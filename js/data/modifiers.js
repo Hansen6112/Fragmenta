@@ -1737,22 +1737,22 @@ registerModifier("set:Examiner:4", {
   source: { kind: "set", id: "Examiner:4", setName: "Examiner", tier: 4 },
   upgrades: "effect:spell_ward",
   hook: "calculateDamage.incoming", order: 999, bucket: null, value: 0.8, behavior: null,
-  when: null, holders: ["player"], state: null,
-  notes: "Spell Ward upgrade: 0.9x -> 0.8x (lower is stronger -- resolveUpgradedValue uses direction 'min' here, see spellWardMultiplier). calculateDamage.incoming is this entry's eventual real home (2d increment 3) -- staged as Rule 1 data now, ahead of that hook's own combinator.",
+  when: null, holders: ["player", "ally"], state: null,
+  notes: "Spell Ward upgrade: 0.9x -> 0.8x (lower is stronger -- resolveUpgradedValue uses direction 'min' here, see spellWardMultiplier). calculateDamage.incoming is this entry's eventual real home (2d increment 3) -- staged as Rule 1 data now, ahead of that hook's own combinator. R1b (28 Nov, slice 11): holders corrected to include ally -- a real gap, not new R1 scope: the BASE entry (effect:spell_ward) was already widened to ['player','ally'] unconditionally back at Amendment 1 gap close (no COMBAT_UNIFY.R1 gate at all), but resolveUpgradedValue's own holders check (line ~877) means an upgrade entry's holders matter independently of its base's -- this one was simply missed then. Matches the base's own un-gated widening exactly, no `when` added.",
 });
 registerModifier("set:River Warden:4", {
   source: { kind: "set", id: "River Warden:4", setName: "River Warden", tier: 4 },
   upgrades: "effect:spell_ward",
   hook: "calculateDamage.incoming", order: 999, bucket: null, value: 0.8, behavior: null,
-  when: null, holders: ["player"], state: null,
-  notes: "Spell Ward upgrade: 0.9x -> 0.8x.",
+  when: null, holders: ["player", "ally"], state: null,
+  notes: "Spell Ward upgrade: 0.9x -> 0.8x. R1b (28 Nov, slice 11): holders corrected to include ally -- see set:Examiner:4's own note above.",
 });
 registerModifier("set:Stormwatch:4", {
   source: { kind: "set", id: "Stormwatch:4", setName: "Stormwatch", tier: 4 },
   upgrades: "effect:spell_ward",
   hook: "calculateDamage.incoming", order: 999, bucket: null, value: 0.8, behavior: null,
-  when: null, holders: ["player"], state: null,
-  notes: "Spell Ward upgrade: 0.9x -> 0.8x.",
+  when: null, holders: ["player", "ally"], state: null,
+  notes: "Spell Ward upgrade: 0.9x -> 0.8x. R1b (28 Nov, slice 11): holders corrected to include ally -- see set:Examiner:4's own note above.",
 });
 
 // ---- 2d, increment 3 (19 Nov): calculateDamage.incoming -- the
@@ -3316,8 +3316,8 @@ registerModifier("set:Heartwood:6", {
     basis: "maxHp", pct: 0.02, round: "ceil", target: "self", unconditionalMessage: true,
     message: (healed) => `Heartwood Vitality mends you for ${healed} health.`,
   },
-  when: (ctx) => ctx.holder.combat.player.actionCounter % 3 === 0, holders: ["player"], state: null,
-  notes: "Heartwood Vitality: every third combat round, restore 2% max Health. combat.player.actionCounter's own UNCONDITIONAL increment stays inline (applyHeartwoodVitality, combat.js) -- shared with Work Refines/Lasting Foundation/Patient Current/Blessing of Valor/Hunter's Instinct/Temporal Echo and others, per Tyler's own established ruling on the identical spellCastCounter/Seedbearer conflict -- only the %3 check + heal move here. Flavor line is unconditional once dispatched (today's own code has no healed>0 gate here, unlike every sibling in this block) -- preserved via unconditionalMessage.",
+  when: (ctx) => modifierStateHost(ctx.holder, ctx.role).actionCounter % 3 === 0 && (ctx.role === "player" || COMBAT_UNIFY.R1), holders: ["player", "ally"], state: null,
+  notes: "Heartwood Vitality: every third combat round, restore 2% max Health. combat.player.actionCounter's own UNCONDITIONAL increment stays inline (applyHeartwoodVitality, combat.js) -- shared with Work Refines/Lasting Foundation/Patient Current/Blessing of Valor/Hunter's Instinct/Temporal Echo and others, per Tyler's own established ruling on the identical spellCastCounter/Seedbearer conflict -- only the %3 check + heal move here. Flavor line is unconditional once dispatched (today's own code has no healed>0 gate here, unlike every sibling in this block) -- preserved via unconditionalMessage. R1b (28 Nov, slice 11): holders widened to ally structurally, gated behind COMBAT_UNIFY.R1 -- healOnEvent already fully holder-generic; read via modifierStateHost instead of the old direct ctx.holder.combat.player.* read. turn.start has no generic ally fan-out (every entry on it is dispatched BY KEY), so a new ally-side runHookEntry call (beginTurn's per-ally loop) was added alongside Lasting Foundation/Work Refines' own identical case.",
 });
 // ================= 2e-3 (25 Nov): cooldown reactions, plus Living Forge =================
 // Blessing of the Hour (Regalia of the Eternal Hour 2pc): feeds

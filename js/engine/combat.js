@@ -4282,6 +4282,10 @@ function beginTurn(state) {
     // that were ever generalized too (not part of this slice).
     lines.push(...runHookEntry("effect:lasting_foundation", ally, "ally", { state, holder: ally, role: "ally" }));
     runHookEntry("effect:work_refines", ally, "ally", { state, holder: ally, role: "ally" });
+    // R1b slice 11: Heartwood Vitality -- same actionCounter-cadence,
+    // explicit-ally-dispatch pattern as Lasting Foundation/Work Refines
+    // just above.
+    lines.push(...runHookEntry("set:Heartwood:6", ally, "ally", { state, holder: ally, role: "ally" }));
     lines.push(...tickAllyStatuses(state, ally));
   });
   // tickAllyStatuses' own DOT tick can call killAlly, whose party-wipe
