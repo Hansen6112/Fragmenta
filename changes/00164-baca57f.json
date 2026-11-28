@@ -1,0 +1,208 @@
+[
+ {
+  "reg": "MODIFIERS",
+  "id": "effect:hunters_instinct",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "when",
+    "old": null,
+    "new": "[fn]"
+   },
+   {
+    "f": "holders",
+    "old": [
+     "player"
+    ],
+    "new": [
+     "player",
+     "ally"
+    ]
+   },
+   {
+    "f": "notes",
+    "old": "Hunter's Instinct. Value delegates to huntersInstinctMultiplier(state) unchanged.",
+    "new": "Hunter's Instinct. Value delegates to huntersInstinctMultiplier(holder, holderRole), generalized R1b (28 Nov) -- reads the new ally.actionCounter (beginTurn's per-ally loop), unblocked alongside the rest of the actionCounter-cadence family. Holders widened to ally structurally, gated behind COMBAT_UNIFY.R1."
+   }
+  ]
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "effect:temporal_echo",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "when",
+    "old": null,
+    "new": "[fn]"
+   },
+   {
+    "f": "holders",
+    "old": [
+     "player"
+    ],
+    "new": [
+     "player",
+     "ally"
+    ]
+   },
+   {
+    "f": "notes",
+    "old": "Temporal Echo. Value delegates to temporalEchoMultiplier(state) unchanged.",
+    "new": "Temporal Echo. Value delegates to temporalEchoMultiplier(holder, holderRole), generalized R1b (28 Nov) -- see effect:hunters_instinct's own note above."
+   }
+  ]
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "set:Regalia of the Crimson Vanguard:2",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "when",
+    "old": null,
+    "new": "[fn]"
+   },
+   {
+    "f": "holders",
+    "old": [
+     "player"
+    ],
+    "new": [
+     "player",
+     "ally"
+    ]
+   },
+   {
+    "f": "notes",
+    "old": "Blessing of Valor. Value delegates to blessingOfValorMultiplier(state) unchanged.",
+    "new": "Blessing of Valor. Value delegates to blessingOfValorMultiplier(holder, holderRole), generalized R1b (28 Nov) -- see effect:hunters_instinct's own note above."
+   }
+  ]
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "effect:foreseen_strike",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "when",
+    "old": null,
+    "new": "[fn]"
+   },
+   {
+    "f": "holders",
+    "old": [
+     "player"
+    ],
+    "new": [
+     "player",
+     "ally"
+    ]
+   },
+   {
+    "f": "notes",
+    "old": "Foreseen Strike. Value delegates to foreseenStrikeDefMultiplier(state) unchanged (every 3rd action, 50% Defense ignore).",
+    "new": "Foreseen Strike. Value delegates to foreseenStrikeDefMultiplier(holder, holderRole), generalized R1b (28 Nov) (every 3rd action, 50% Defense ignore) -- calculateDamage.defenseIgnore already dispatches for an ally (Amendment 1 gap close); see effect:hunters_instinct's own note above."
+   }
+  ]
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "set:Regalia of the Crimson Vanguard:4",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "when",
+    "old": null,
+    "new": "[fn]"
+   },
+   {
+    "f": "holders",
+    "old": [
+     "player"
+    ],
+    "new": [
+     "player",
+     "ally"
+    ]
+   },
+   {
+    "f": "notes",
+    "old": "Commanding Presence. Value delegates to commandingPresenceDefMultiplier(state) unchanged (every 3rd attack, full Defense ignore).",
+    "new": "Commanding Presence. Value delegates to commandingPresenceDefMultiplier(holder, holderRole), generalized R1b (28 Nov) (every 3rd attack, full Defense ignore) -- see effect:foreseen_strike's own note above."
+   }
+  ]
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "effect:calming_presence",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "when",
+    "old": null,
+    "new": "[fn]"
+   },
+   {
+    "f": "holders",
+    "old": [
+     "player"
+    ],
+    "new": [
+     "player",
+     "ally"
+    ]
+   },
+   {
+    "f": "notes",
+    "old": "Calming Presence. Pure read -- value delegates to calmingPresenceMultiplier(holder) unchanged.",
+    "new": "Calming Presence. Value delegates to calmingPresenceMultiplier(holder, holderRole), generalized R1b (28 Nov) -- see effect:hunters_instinct's own note above; calculateDamage.incoming already dispatches for an ally."
+   }
+  ]
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "effect:lasting_foundation",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "holders",
+    "old": [
+     "player"
+    ],
+    "new": [
+     "player",
+     "ally"
+    ]
+   },
+   {
+    "f": "notes",
+    "old": "Lasting Foundation: at the end of every third combat round, restore 10% max Health -- reuses the same shared actionCounter Heartwood Vitality/Work Refines/Patient Current read, checked right after applyHeartwoodVitality's own inline increment for this round.",
+    "new": "Lasting Foundation: at the end of every third combat round, restore 10% max Health -- reuses the same shared actionCounter Heartwood Vitality/Work Refines/Patient Current read, checked right after applyHeartwoodVitality's own inline increment for this round. R1b (28 Nov): holders widened to ally structurally, gated behind COMBAT_UNIFY.R1 -- healOnEvent is already fully holder-generic (proven for an ally many times this migration); see effect:work_refines' own note on why a new ally-side runHookEntry call was needed."
+   }
+  ]
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "effect:work_refines",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "holders",
+    "old": [
+     "player"
+    ],
+    "new": [
+     "player",
+     "ally"
+    ]
+   },
+   {
+    "f": "notes",
+    "old": "Work Refines (Divine Regalia -- Ring of Endless Labor): every 3rd action, +2 Attack/+2 Magic, capped +20/+20 (10 triggers) -- the modulus is this entry's own condition (same shared actionCounter cadence as Heartwood Vitality/Lasting Foundation/Patient Current, per Tyler's own established ruling on the identical conflict). Silent: no flavor line.",
+    "new": "Work Refines (Divine Regalia -- Ring of Endless Labor): every 3rd action, +2 Attack/+2 Magic, capped +20/+20 (10 triggers) -- the modulus is this entry's own condition (same shared actionCounter cadence as Heartwood Vitality/Lasting Foundation/Patient Current, per Tyler's own established ruling on the identical conflict). Silent: no flavor line. R1b (28 Nov): holders widened to ally structurally, gated behind COMBAT_UNIFY.R1 -- turn.start has no generic ally fan-out (every entry here is dispatched BY KEY from beginTurn), so a new ally-side runHookEntry call (beginTurn's per-ally loop) was added alongside Lasting Foundation's own."
+   }
+  ]
+ }
+]

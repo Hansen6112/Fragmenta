@@ -1,0 +1,48 @@
+range: 342e8eeab819e4ae14910d036bb40a9031820f98..baca57f105bc37c949a675802d8dc863bf988b1c
+=== baca57f105bc37c949a675802d8dc863bf988b1c 2026-11-28 20:39:56 +0000
+R1b slice 8: ally action counter, unblocking the actionCounter-cadence family (8 entries)
+Adds ally.actionCounter (beginTurn's per-ally loop, incremented once
+per round for every alive ally) -- the direct parallel of
+combat.player.actionCounter, which is itself incremented once per
+round by applyHeartwoodVitality, not once per literal attack (this
+engine has exactly one player "action" per round). Unblocks:
+
+- Hunter's Instinct, Temporal Echo, Foreseen Strike, Calming Presence,
+  Blessing of Valor, Commanding Presence: simple multiplier reads,
+  generalized to (holder, holderRole) via modifierStateHost, same
+  pattern as every prior R1b slice.
+- Lasting Foundation, Work Refines: dispatched BY KEY from beginTurn
+  (turn.start has no generic ally fan-out -- every entry on it is
+  called explicitly, unlike calculateDamage.outgoing/incoming's own
+  generic dispatch), so each needed a new explicit ally-side
+  runHookEntry call in the per-ally loop. Work Refines' permanent
+  Attack stacks (not duration-limited, unlike ally.buffs) are now also
+  read by effectiveAllyAtk (companion.js); its Magic half stays inert,
+  same standing limitation as every other generalized Magic bonus this
+  migration has touched (no effectiveAllyMagic reader).
+
+Ever Forward (a DIFFERENT field, actionTypeHistory -- a rolling window
+of action TYPES, not this counter) is confirmed moot for an ally, not
+merely deferred: an ally only ever has one action type (its basic
+swing), so "three different action types in a row" has no meaning for
+one.
+
+New proof ledger (13/13): actionCounter increments once per round
+while an ally is alive; each of the 8 entries fires at the right
+cadence (on/off the modulus boundary) with R1 on and stays inert with
+R1 off; Work Refines' stack actually raises effectiveAllyAtk; and the
+player's own combat.player.actionCounter/workRefinesAtkStacks fields
+are confirmed unchanged. Full suite clean at 743/743 (one of several
+runs showed the same pre-existing single-point transient flake with no
+FAIL line, confirmed via 2 clean reruns, same as every prior slice).
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/modifiers.js                               |  56 +++--
+ js/engine/combat.js                                |  74 ++++--
+ js/engine/companion.js                             |   5 +-
+ ...hase2_r1b_action_counter_family_proof_ledger.js | 270 +++++++++++++++++++++
+ tools/tests/run_all.js                             |   1 +
+ 5 files changed, 365 insertions(+), 41 deletions(-)
