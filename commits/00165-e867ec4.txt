@@ -1,0 +1,47 @@
+range: baca57f105bc37c949a675802d8dc863bf988b1c..e867ec4268542a4b175e38594a5f0c90e21b264c
+=== e867ec4268542a4b175e38594a5f0c90e21b264c 2026-11-28 20:47:04 +0000
+R1b slice 9: Queen Carapace, Walls Endure, and a scaling fix to slice 8's Work Refines read
+applyAndReact.onHitTaken had exactly 2 pre-existing dispatch sites,
+both hardcoded to the player (applyPlayerDamage/
+mitigateAndApplyHitOnPlayer) -- two sites because applyPlayerDamage
+has extra callers (reflect/counter damage) mitigateAndApplyHitOnPlayer's
+own chain doesn't reach. The ally pipeline has no such split:
+applyAndReact's own ally-target branch (pipeline.js) is a single
+unified path, so one new dispatch there (site: "applyAllyDamage",
+right after the HP write) now covers what both player sites cover
+together. Queen Carapace/Walls Endure's own behaviors generalized via
+modifierStateHost; both entries' `when` widened to also match the new
+site, gated behind COMBAT_UNIFY.R1. Both permanent Defense stacks are
+now read by effectiveAllyDef (companion.js), flatStat-wrapped at the
+sum, the same convention effectivePlayerDef already uses for these
+same two fields.
+
+That flatStat-at-the-sum convention exposed a real scaling bug in R1b
+slice 8's own Work Refines read: workRefinesGrant stores a RAW,
+unscaled +2-per-trigger delta (shared code with the player, who wraps
+the whole flatStacks sum in flatStat() once at effectivePlayerDef)
+-- slice 8's effectiveAllyAtk read added that raw value in directly,
+undercounting the ally's real bonus by a factor of PLAYER_STAT_SCALE.
+Fixed here: effectiveAllyAtk now wraps just that term in flatStat(),
+matching effectivePlayerDef's own pattern. slice 8's own proof ledger
+updated to assert the corrected magnitude.
+
+New proof ledger (8/8): a positive-damage ally hit grants both sets'
+permanent Defense stacks (capped the same as the player), raises
+effectiveAllyDef by the right flatStat-scaled amount, both stay inert
+with R1 off, both co-fire together off the one new dispatch site, the
+Work Refines scaling fix is re-verified, and the player's own
+combat.player.* fields/dispatch sites are confirmed unchanged. Full
+suite clean at 751/751 x3 (no flake this run).
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/modifiers.js                               |  19 +-
+ js/engine/companion.js                             |  18 +-
+ js/engine/pipeline.js                              |   9 +
+ ...hase2_r1b_action_counter_family_proof_ledger.js |   2 +-
+ ...r1b_queen_carapace_walls_endure_proof_ledger.js | 195 +++++++++++++++++++++
+ tools/tests/run_all.js                             |   1 +
+ 6 files changed, 233 insertions(+), 11 deletions(-)
