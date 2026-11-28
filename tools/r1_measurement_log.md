@@ -89,6 +89,54 @@ directly; allies have no `.combat` substructure at all today), then
 widen those entries' `holders`+`when` the same way R1a did. Separate
 measurement pass once built, same discipline as above.
 
+Built across 11 slices (28 Nov): the full 14-member Avatar-of-X
+cluster, Hold the Line/Rooted Resolve/Rally the Line (a new shared
+buff-stacking system, `grantTemporaryStatBuff`), Bonecaller:6,
+Faithful Heart/Heartward Bond, Endless Current, Timeless Guard,
+Overflowing Life, the 8-member actionCounter-cadence family (a new
+`ally.actionCounter` field) + Heartwood Vitality, Queen Carapace/Walls
+Endure (a new ally-side `applyAndReact.onHitTaken` dispatch site),
+Threads of Consequence/Every Choice Matters (a new ally-side
+`applyAndReact.onZeroDamage` dispatch site), and a real pre-existing
+Spell Ward upgrade-tier gap (Examiner:4/River Warden:4/Stormwatch:4,
+unrelated to R1's own gate). Also fixed, as a byproduct of asking
+whether Vanguard Momentum should generalize to ally: it was wrongly
+persisting across fights (`state.flags.vanguardMomentumStacks`,
+decaying only on `rest`) -- made fight-scoped per Tyler's own
+correction, independent of COMBAT_UNIFY.R1. Deliberately deferred/left
+player-only: Vanguard Momentum's own ally generalization (resolveKill
+hardcodes role:'player' for every kill, regardless of who actually
+landed it -- would need the killer's identity threaded through 11 call
+sites first), Bonecaller/Endless Current (cross-character/no-reliable-
+trigger dependencies, same reasoning as R1a's own 11 exclusions), and
+Ever Forward/Twist of Fate/Blessing of the Hour (each confirmed moot --
+no ally analog exists for the mechanic they key off, not merely
+unbuilt).
+
+### Full R1 (R1a + R1b combined) forced measurement
+
+Same harness (`tools/sim/r1_forced_measure.js`), extended to also force
+Kessa to carry R1b's own reliably-exercised cluster (listed above,
+minus Bonecaller/Endless Current) alongside R1a's original 4 effect
+ids + 5 set tiers -- the same worst-case-stacked-gear discipline R1a's
+own measurement used, and the spec's own R3 process already calls for.
+n=1000, seed 777, undergeared gear tier, Dregnar Ashvein.
+
+| Class | Win rate before -> after | Delta (pts) | 
+|---|---|---|
+| warrior | 73.0% -> 99.9% | **+26.9** |
+| scout | 66.2% -> 99.8% | **+33.6** |
+| apothecary | 60.9% -> 99.7% | **+38.8** |
+| mage | 89.2% -> 100.0% | **+10.8** |
+| bruise | 85.1% -> 99.3% | **+14.2** |
+
+**All 5 classes now exceed the 10-point threshold** -- a much larger
+combined effect than R1a alone (which flagged 3/5, max +21.1), and win
+rate saturates near 100% in nearly every cell at this gear tier. Raw
+output: `tools/baselines/r1_full_forced_measure_n1000.json`. Flagged to
+Tyler per the spec's own process requirement; awaiting his ruling
+before moving to R2.
+
 ## R2, R3 -- not yet started
 
 R2 ("Enemy holders") and R3 (bucketed combination replacing the
