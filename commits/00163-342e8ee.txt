@@ -1,0 +1,67 @@
+range: 3770948f61a04e08264505f353d4bd5c50bfe05e..342e8eeab819e4ae14910d036bb40a9031820f98
+=== 342e8eeab819e4ae14910d036bb40a9031820f98 2026-11-28 20:27:03 +0000
+R1b slice 7: Bonecaller:6, Faithful Heart/Heartward Bond, Endless Current, Timeless Guard, Overflowing Life
+Five more R1b entries, each needing only a small, surgical fix once
+the real dispatch plumbing was read -- none needed new hook
+infrastructure:
+
+- Bonecaller:6 (Bleed Exploitation): the ally outgoing call site
+  (actions.js's allyPlain formula) was simply missing `state` in its
+  ctx. bleedExploitationMultiplier reads the shared activeEnemySlot(
+  state.combat).bleed -- a status the TARGET carries regardless of who
+  inflicted it, so an ally now correctly benefits from bleed the
+  player's own Deep Cut already applied.
+- Faithful Heart / Heartward Bond (applyAndReact.onStatusApplied): the
+  dispatch itself (threadStatusAppliedDuration) was ALREADY generic --
+  every Avatar-of-X trigger already calls applyBeneficialEffectBonuses
+  with (holder, holderRole). Only these two entries' own holders/when
+  and heartwardBondGrant's hardcoded combat.player writes needed
+  fixing (now via grantTemporaryStatBuff; Faithful Heart's own +1
+  duration extension was already holder-agnostic).
+- Endless Current (heal.applied): same shape as Heartward Bond --
+  heal.applied already dispatches generically (healFighter); only
+  endlessCurrentOnHeal's hardcoded combat.player writes needed fixing
+  (modifierStateHost + grantTemporaryStatBuff).
+- Timeless Guard (rollToHit.defender): cooldownGatedBlock was already
+  fully holder-generic, and the ally-"miss"-phase dispatch already
+  existed (pipeline.js's allyMissChain). Only a new ally-side
+  tickModifierCooldown call (beginTurn's per-ally loop) was missing.
+- Overflowing Life (heal.overflow): same shape as Endless Current --
+  heal.overflow already dispatches generically; only the behavior's
+  own `!ctx.holder.combat` guard (which blocked any ally dispatch
+  outright) needed narrowing to player-only.
+
+New proof ledger (13/13): each of the five actually produces its real
+effect for an ally with R1 on, stays inert with R1 off, and the
+player's own combat.player.* fields are confirmed unchanged. Full
+suite clean at 730/730 (one of several runs showed the same pre-
+existing single-point transient flake with no FAIL line, confirmed via
+2 clean reruns, same as every prior slice this engagement).
+
+Surveyed but deferred (need real new infrastructure or a design call,
+not a surgical fix -- flagging for a decision rather than guessing):
+Threads of Consequence/Every Choice Matters (no ally-side "retaliation
+dealt zero damage" dispatch exists at all -- would need new call sites
+parallel to applyDodgeBlockNegateBonuses); Queen Carapace/Walls Endure
+(applyAndReact.onHitTaken has exactly 2 call sites, both hardcoded
+player-only -- same kind of new-dispatch build); Blessing of Valor/
+Commanding Presence/Hunter's Instinct/Temporal Echo/Foreseen Strike/
+Calming Presence/Work Refines/Lasting Foundation/Ever Forward (all key
+off combat.player.actionCounter, a single player-only shared counter
+with no ally analog -- generalizing any one of them means first
+deciding whether allies get their own action counter at all); Twist of
+Fate (its heal half is already generic, but applyAndReact.
+onFavorableRoll has zero ally-side dispatch sites -- Loaded Dice/Winds
+of Change/Unlikely Outcome, the only things that fire it, are each
+deeply player-only RNG systems with no ally equivalent).
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/actions.js                                 |   7 +-
+ js/data/modifiers.js                               |  73 +++---
+ js/engine/combat.js                                |   3 +
+ ...scurrent_timelessguard_overflow_proof_ledger.js | 274 +++++++++++++++++++++
+ tools/tests/run_all.js                             |   1 +
+ 5 files changed, 325 insertions(+), 33 deletions(-)

@@ -1,0 +1,144 @@
+[
+ {
+  "reg": "MODIFIERS",
+  "id": "effect:timeless_guard",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "holders",
+    "old": [
+     "player"
+    ],
+    "new": [
+     "player",
+     "ally"
+    ]
+   },
+   {
+    "f": "notes",
+    "old": "Timeless Guard. Cooldown ticked by tickModifierCooldown, called from the same per-round tick site the old combat.player.timelessGuardCooldown field used.",
+    "new": "Timeless Guard. Cooldown ticked by tickModifierCooldown, called from the same per-round tick site the old combat.player.timelessGuardCooldown field used. R1b (28 Nov): holders widened to ally structurally, gated behind COMBAT_UNIFY.R1 -- cooldownGatedBlock is already fully holder-generic (reads only its own per-holder `state` param, resolved via modifierStateFor); rollToHit.defender's ally-\"miss\"-phase dispatch (pipeline.js's allyMissChain) already exists. Only a new ally-side tickModifierCooldown call (beginTurn's per-ally loop) was needed."
+   }
+  ]
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "set:Bonecaller:6",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "when",
+    "old": null,
+    "new": "[fn]"
+   },
+   {
+    "f": "holders",
+    "old": [
+     "player"
+    ],
+    "new": [
+     "player",
+     "ally"
+    ]
+   },
+   {
+    "f": "notes",
+    "old": "Bleed Exploitation. Value delegates to bleedExploitationMultiplier(state) unchanged.",
+    "new": "Bleed Exploitation. Value delegates to bleedExploitationMultiplier(state) unchanged. R1b (28 Nov): holders widened to ally structurally, gated behind COMBAT_UNIFY.R1 -- fixed the ally outgoing call site (actions.js's allyPlain formula) to pass `state` in its ctx, which this entry's own `ctx.state` read needs; reads the shared activeEnemySlot(state.combat).bleed, so an ally benefits from bleed the player's own Deep Cut inflicted, same as any other shared enemy-side status."
+   }
+  ]
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "effect:faithful_heart",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "holders",
+    "old": [
+     "player"
+    ],
+    "new": [
+     "player",
+     "ally"
+    ]
+   },
+   {
+    "f": "notes",
+    "old": "Faithful Heart: extends any temporary combat buff's own granted duration by 1 round. Returns the extended duration -- threadStatusAppliedDuration folds it into the running value Heartward Bond (order 20) then reads via ctx.duration.",
+    "new": "Faithful Heart: extends any temporary combat buff's own granted duration by 1 round. Returns the extended duration -- threadStatusAppliedDuration folds it into the running value Heartward Bond (order 20) then reads via ctx.duration. R1b (28 Nov): holders widened to ally structurally, gated behind COMBAT_UNIFY.R1 -- purely holder-agnostic already (reads/returns only ctx.duration), so this is a zero-risk widening."
+   }
+  ]
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "set:Regalia of the Eternal Heart:4",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "holders",
+    "old": [
+     "player"
+    ],
+    "new": [
+     "player",
+     "ally"
+    ]
+   },
+   {
+    "f": "notes",
+    "old": "Heartward Bond: +2 Attack/Magic/Defense for the SAME (possibly Faithful-Heart-extended) duration order 10 above already threaded through ctx.duration.",
+    "new": "Heartward Bond: +2 Attack/Magic/Defense for the SAME (possibly Faithful-Heart-extended) duration order 10 above already threaded through ctx.duration. R1b (28 Nov): holders widened to ally structurally, gated behind COMBAT_UNIFY.R1 -- the dispatch itself (threadStatusAppliedDuration, combat.js's applyBeneficialEffectBonuses) was ALREADY generic for any (holder, holderRole), since every Avatar-of-X trigger already calls it that way; only this entry's own holders/when and heartwardBondGrant's hardcoded combat.player writes needed fixing. Faithful Heart (order 10, above) is holder-agnostic already (pure ctx.duration + 1) -- widened alongside for the same reason."
+   }
+  ]
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "set:Regalia of the First Bloom:4",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "when",
+    "old": null,
+    "new": "[fn]"
+   },
+   {
+    "f": "holders",
+    "old": [
+     "player"
+    ],
+    "new": [
+     "player",
+     "ally"
+    ]
+   },
+   {
+    "f": "notes",
+    "old": "Overflowing Life: unhealed overflow converts to Temporary Health, capped at 30% max Health.",
+    "new": "Overflowing Life: unhealed overflow converts to Temporary Health, capped at 30% max Health. R1b (28 Nov): holders widened to ally structurally, gated behind COMBAT_UNIFY.R1 -- heal.overflow already dispatches generically (healFighter, same caller as heal.applied); overflowingLifeConvert's own `!ctx.holder.combat` guard narrowed to player-only so an ally dispatch isn't blocked outright. tempHealth lives on the bare ally record for an ally (abilityFlagHost), the same ally.tempHealth field tickAllyBuffs-adjacent code would need to consume -- no reader currently exists for an ally's own tempHealth, same standing-limitation shape as Magic/Knowledge buffs elsewhere in this migration."
+   }
+  ]
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "set:Regalia of the Endless Tide:4",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "holders",
+    "old": [
+     "player"
+    ],
+    "new": [
+     "player",
+     "ally"
+    ]
+   },
+   {
+    "f": "notes",
+    "old": "Endless Current: whenever you restore Health, +2 Attack/Defense/Magic for 3 rounds, stacking to +10 (5 stacks) -- own dedicated stack counter (genuinely stacks in magnitude, not just refreshes duration like Rally the Line).",
+    "new": "Endless Current: whenever you restore Health, +2 Attack/Defense/Magic for 3 rounds, stacking to +10 (5 stacks) -- own dedicated stack counter (genuinely stacks in magnitude, not just refreshes duration like Rally the Line). R1b (28 Nov): holders widened to ally structurally, gated behind COMBAT_UNIFY.R1 -- heal.applied already dispatches for an ally (any ally self-heal, e.g. Soul Leech, already fires it); endlessCurrentOnHeal generalized to read/write via modifierStateHost/grantTemporaryStatBuff."
+   }
+  ]
+ }
+]
