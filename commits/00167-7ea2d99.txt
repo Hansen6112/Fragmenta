@@ -1,0 +1,54 @@
+range: e043c4271c3c44c58f0244a3d126253ccacbf4eb..7ea2d99810852899c6f2c405a9aca6ee0a5bfdb9
+=== 7ea2d99810852899c6f2c405a9aca6ee0a5bfdb9 2026-11-28 21:08:48 +0000
+R1b slice 11: Heartwood Vitality + a real Spell Ward upgrade-tier gap, found during a final R1b sweep
+Two loose ends from a sweep of R1b's remaining scope:
+
+- Heartwood Vitality (set:Heartwood:6): the same actionCounter-
+  cadence, dispatched-BY-KEY-from-beginTurn shape as Lasting
+  Foundation/Work Refines (R1b slice 8) -- missed in that slice despite
+  being named in the same source comment (applyHeartwoodVitality).
+  Generalized identically: read via modifierStateHost, holders widened
+  (gated behind COMBAT_UNIFY.R1), a new ally-side runHookEntry call
+  added to beginTurn's per-ally loop.
+
+- Spell Ward's 3 upgrade-tier entries (Examiner:4/River Warden:4/
+  Stormwatch:4): a real, PRE-EXISTING gap, not new R1 scope. The base
+  entry (effect:spell_ward) was already widened to ['player','ally']
+  unconditionally back at Amendment 1 gap close, with no COMBAT_UNIFY.R1
+  gate at all -- but resolveUpgradedValue's own holders check means an
+  upgrade entry's holders matter independently of its base's, and all
+  3 upgrades were left at ['player'] only. An ally wearing one of these
+  3 sets was silently getting the base 0.9x Spell Ward ratio instead of
+  the strengthened 0.8x the set actually promises. Fixed to match the
+  base's own un-gated widening exactly (no `when` added).
+
+Also surveyed and confirmed moot, no code needed: Ever Forward (an
+ally only ever has one action type, so "three different action types
+in a row" has no meaning), Twist of Fate (its only dispatch hook,
+applyAndReact.onFavorableRoll, has zero ally-side call sites -- Loaded
+Dice/Winds of Change/Unlikely Outcome are each deeply player-only RNG
+systems), Blessing of the Hour (feeds beginTurn's own player-only
+cooldownDecrement rate, already documented as staying that way), and
+armor_crack/elemental_focus/ambush's own upgrade tiers (their BASE
+entries are still player-only, so no base/upgrade mismatch exists --
+unlike Spell Ward, these are simply not yet in R1's scope at all).
+Vanguard Momentum remains deferred per Tyler's own prior ruling (a
+genuine design question -- ally stat growth persisting ACROSS FIGHTS,
+in save data, not just within one -- not a mechanical gap to fix).
+
+New proof ledger (6/6): Heartwood Vitality heals an ally 2% max Health
+every 3rd round with R1 on and stays inert with R1 off; an ally
+wearing Examiner:4 gets the strengthened 0.8x ratio unconditionally
+(not gated behind R1, matching the base); an ally with only the base
+effect still gets the plain 0.9x; and both the player's own paths are
+confirmed unchanged. Full suite clean at 764/764 x3.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/modifiers.js                               |  16 +--
+ js/engine/combat.js                                |   4 +
+ ...ood_vitality_spell_ward_upgrade_proof_ledger.js | 160 +++++++++++++++++++++
+ tools/tests/run_all.js                             |   1 +
+ 4 files changed, 173 insertions(+), 8 deletions(-)

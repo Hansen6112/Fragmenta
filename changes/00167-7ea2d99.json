@@ -1,0 +1,90 @@
+[
+ {
+  "reg": "MODIFIERS",
+  "id": "set:Examiner:4",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "holders",
+    "old": [
+     "player"
+    ],
+    "new": [
+     "player",
+     "ally"
+    ]
+   },
+   {
+    "f": "notes",
+    "old": "Spell Ward upgrade: 0.9x -> 0.8x (lower is stronger -- resolveUpgradedValue uses direction 'min' here, see spellWardMultiplier). calculateDamage.incoming is this entry's eventual real home (2d increment 3) -- staged as Rule 1 data now, ahead of that hook's own combinator.",
+    "new": "Spell Ward upgrade: 0.9x -> 0.8x (lower is stronger -- resolveUpgradedValue uses direction 'min' here, see spellWardMultiplier). calculateDamage.incoming is this entry's eventual real home (2d increment 3) -- staged as Rule 1 data now, ahead of that hook's own combinator. R1b (28 Nov, slice 11): holders corrected to include ally -- a real gap, not new R1 scope: the BASE entry (effect:spell_ward) was already widened to ['player','ally'] unconditionally back at Amendment 1 gap close (no COMBAT_UNIFY.R1 gate at all), but resolveUpgradedValue's own holders check (line ~877) means an upgrade entry's holders matter independently of its base's -- this one was simply missed then. Matches the base's own un-gated widening exactly, no `when` added."
+   }
+  ]
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "set:River Warden:4",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "holders",
+    "old": [
+     "player"
+    ],
+    "new": [
+     "player",
+     "ally"
+    ]
+   },
+   {
+    "f": "notes",
+    "old": "Spell Ward upgrade: 0.9x -> 0.8x.",
+    "new": "Spell Ward upgrade: 0.9x -> 0.8x. R1b (28 Nov, slice 11): holders corrected to include ally -- see set:Examiner:4's own note above."
+   }
+  ]
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "set:Stormwatch:4",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "holders",
+    "old": [
+     "player"
+    ],
+    "new": [
+     "player",
+     "ally"
+    ]
+   },
+   {
+    "f": "notes",
+    "old": "Spell Ward upgrade: 0.9x -> 0.8x.",
+    "new": "Spell Ward upgrade: 0.9x -> 0.8x. R1b (28 Nov, slice 11): holders corrected to include ally -- see set:Examiner:4's own note above."
+   }
+  ]
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "set:Heartwood:6",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "holders",
+    "old": [
+     "player"
+    ],
+    "new": [
+     "player",
+     "ally"
+    ]
+   },
+   {
+    "f": "notes",
+    "old": "Heartwood Vitality: every third combat round, restore 2% max Health. combat.player.actionCounter's own UNCONDITIONAL increment stays inline (applyHeartwoodVitality, combat.js) -- shared with Work Refines/Lasting Foundation/Patient Current/Blessing of Valor/Hunter's Instinct/Temporal Echo and others, per Tyler's own established ruling on the identical spellCastCounter/Seedbearer conflict -- only the %3 check + heal move here. Flavor line is unconditional once dispatched (today's own code has no healed>0 gate here, unlike every sibling in this block) -- preserved via unconditionalMessage.",
+    "new": "Heartwood Vitality: every third combat round, restore 2% max Health. combat.player.actionCounter's own UNCONDITIONAL increment stays inline (applyHeartwoodVitality, combat.js) -- shared with Work Refines/Lasting Foundation/Patient Current/Blessing of Valor/Hunter's Instinct/Temporal Echo and others, per Tyler's own established ruling on the identical spellCastCounter/Seedbearer conflict -- only the %3 check + heal move here. Flavor line is unconditional once dispatched (today's own code has no healed>0 gate here, unlike every sibling in this block) -- preserved via unconditionalMessage. R1b (28 Nov, slice 11): holders widened to ally structurally, gated behind COMBAT_UNIFY.R1 -- healOnEvent already fully holder-generic; read via modifierStateHost instead of the old direct ctx.holder.combat.player.* read. turn.start has no generic ally fan-out (every entry on it is dispatched BY KEY), so a new ally-side runHookEntry call (beginTurn's per-ally loop) was added alongside Lasting Foundation/Work Refines' own identical case."
+   }
+  ]
+ }
+]
