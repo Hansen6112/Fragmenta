@@ -1,0 +1,48 @@
+diff --git a/js/engine/combat.js b/js/engine/combat.js
+index 918fb2f..b878d44 100644
+--- a/js/engine/combat.js
++++ b/js/engine/combat.js
+@@ -546,7 +546,8 @@ function computeEffectivePlayerAtk(state, siegeCorpsTerm) {
+     (combat.player.avatarOfChaosAtkBonus || 0) +
+     (combat.player.avatarOfEnduranceAtkBonus || 0) +
+     (combat.player.workRefinesAtkStacks || 0) +
+-    (combat.player.avatarOfCreationAtkStacks || 0);
++    (combat.player.avatarOfCreationAtkStacks || 0) +
++    (combat.player.vanguardMomentumStacks || 0);
+   const atk = state.atk + flatStat(flatStacks) + atkBuff + playerBuffStatTotal(state, "atk");
+   return Math.round(atk * dungeonTorchRationMultiplier(state, "atk") * sovereigntyMultiplier(state));
+ }
+diff --git a/js/engine/parser.js b/js/engine/parser.js
+index 37c1cd0..c0ff8d4 100644
+--- a/js/engine/parser.js
++++ b/js/engine/parser.js
+@@ -1427,12 +1427,10 @@ function performRest(state, loc, healAmount, minutes, verb) {
+   const lines = [`You ${verb} at ${loc.name}. Recovered ${healed} health.`, ...advanceTime(state, minutes, "rest")];
+   lines.push(`Day ${state.day}, ${formatTime(state)} (${getDaypart(state.hour)}).`);
+ 
+-  // Vanguard Momentum (Contract Hunter 6pc) persists across fights but
+-  // decays on rest, approximating its "combat only" wording.
+-  if (state.flags.vanguardMomentumStacks) {
+-    state.flags.vanguardMomentumStacks = 0;
+-    state.recomputeStats(true);
+-  }
++  // Vanguard Momentum (Contract Hunter 6pc): R1b (28 Nov, Tyler's own
++  // correction) made this fight-scoped instead -- it never persists
++  // past the fight that grants it any more, so there's nothing left
++  // for a rest to decay.
+   // Passing Whisper (Divine Regalia) decays on rest the same way.
+   if (state.flags.passingWhisperStacks) {
+     state.flags.passingWhisperStacks = 0;
+diff --git a/js/engine/state.js b/js/engine/state.js
+index b5df877..d29a808 100644
+--- a/js/engine/state.js
++++ b/js/engine/state.js
+@@ -507,7 +507,7 @@ class GameState {
+     const pb = this.pointBuy || {};
+     const n = this.level - 1;
+     const oldMaxHealth = this.maxHealth;
+-    this.atk = scaledStat("atk", BASE_ATK + (race.atkMod || 0) + (pb.atk || 0) + Math.round(PLAYER_GROWTH_BASE.atk * cls.growthMult.atk * om("atk") * n) + equipmentBonus(this, "atk") + setStatBonus(this, "atk") + (this.flags.vanguardMomentumStacks || 0) + (this.flags.victorsMomentumStacks || 0));
++    this.atk = scaledStat("atk", BASE_ATK + (race.atkMod || 0) + (pb.atk || 0) + Math.round(PLAYER_GROWTH_BASE.atk * cls.growthMult.atk * om("atk") * n) + equipmentBonus(this, "atk") + setStatBonus(this, "atk") + (this.flags.victorsMomentumStacks || 0));
+     this.def = scaledStat("def", BASE_DEF + (race.defMod || 0) + (pb.def || 0) + Math.round(PLAYER_GROWTH_BASE.def * cls.growthMult.def * om("def") * n) + equipmentBonus(this, "def") + setStatBonus(this, "def") + (this.soulLedgerDefBonus || 0));
+     this.maxHealth = scaledStat("health", BASE_HEALTH + (race.healthMod || 0) + (pb.health || 0) + Math.round(PLAYER_GROWTH_BASE.health * cls.growthMult.health * om("health") * n) + equipmentBonus(this, "health") + setStatBonus(this, "health") + (this.livingLegacyBonus || 0) + (this.soulLedgerHealthBonus || 0));
+     this.magic = scaledStat("magic", BASE_MAGIC + (race.magicMod || 0) + (pb.magic || 0) + Math.round(PLAYER_GROWTH_BASE.magic * cls.growthMult.magic * om("magic") * n) + (this.magicBoost || 0) + equipmentBonus(this, "magic") + setStatBonus(this, "magic") + (this.flags.passingWhisperStacks || 0) + (this.soulLedgerMagicBonus || 0));

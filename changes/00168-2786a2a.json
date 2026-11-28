@@ -1,0 +1,14 @@
+[
+ {
+  "reg": "MODIFIERS",
+  "id": "set:Contract Hunter:6",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "notes",
+    "old": "Vanguard Momentum (Contract Hunter 6pc, task 40, 24 Nov): +1 Attack per kill (stacks to +5), persisting across fights until rest (parser.js cmdRest), not reset per-combat. Moved onto the SAME applyAndReact.onKillLate dispatch Passing Whisper already uses (task 38) -- order:5, before Passing Whisper's own order:10, preserving today's exact output order (applyVanguardMomentum's own call sat directly before applyPassingWhisper's in resolveKill's victory tail).",
+    "new": "Vanguard Momentum (Contract Hunter 6pc, task 40, 24 Nov): +1 Attack per kill (stacks to +5), FIGHT-SCOPED (R1b, 28 Nov, Tyler's own correction -- see the behavior's own note above for why this is a real behavior change, not just a generalization). Moved onto the SAME applyAndReact.onKillLate dispatch Passing Whisper already uses (task 38) -- order:5, before Passing Whisper's own order:10, preserving today's exact output order. Holders left player-only, deliberately NOT widened: resolveKill (combat.js) dispatches onKill/onKillLate with role:'player' HARDCODED regardless of who actually landed the blow (an ally's own killing hit at pipeline.js:988 still routes through this same call) -- widening holders here would be structurally inert/misleading without first threading the real killer's identity through resolveKill's own 11 call sites, a bigger, more invasive change than this slice's scope. Left as a separately-identified, deferred item."
+   }
+  ]
+ }
+]

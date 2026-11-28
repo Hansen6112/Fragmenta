@@ -1,0 +1,71 @@
+range: 7ea2d99810852899c6f2c405a9aca6ee0a5bfdb9..2786a2ad931f1848c23e38fba112b53a90708d31
+=== 2786a2ad931f1848c23e38fba112b53a90708d31 2026-11-28 21:30:28 +0000
+R1 close-out: fix Vanguard Momentum to be fight-scoped (Tyler's own correction), and extend the forced-measure harness to cover full R1
+Vanguard Momentum (Contract Hunter 6pc) was wrongly described and
+implemented as persisting ACROSS FIGHTS (state.flags.
+vanguardMomentumStacks, decaying only on a `rest` command) -- every
+other per-fight stack effect in this engine is fight-scoped, and
+Tyler's own ruling, prompted by a question about generalizing this to
+ally, is that this one should be too. Moved onto the same in-combat
+modifierStateHost storage every other permanent-per-fight stack this
+migration has used (Work Refines, Every Choice Matters); read by
+computeEffectivePlayerAtk (combat.js) instead of recomputeStats's own
+state.atk formula (state.js). The flags field, its recomputeStats(true)
+calls, and the now-dead decay-on-rest block (parser.js's performRest)
+are all removed -- nothing persists any more for a rest to decay.
+
+Deliberately NOT generalized to ally this pass: resolveKill (combat.js)
+dispatches onKill/onKillLate with role:'player' HARDCODED regardless
+of who actually landed the blow -- an ally's own killing hit still
+routes through this same call (pipeline.js:988). Widening this entry's
+holders would be structurally inert/misleading without first threading
+the real killer's identity through resolveKill's own 11 call sites, a
+bigger, more invasive change than this fix's scope -- left player-only,
+deliberately, and noted as a separately-identified, deferred item
+(distinct from Bonecaller's cross-character dependency and the
+genuinely-deferred Vanguard-Momentum-for-ally design question this
+session already asked about and resolved differently).
+
+Also extended tools/sim/r1_forced_measure.js to cover R1b's own
+reliably-exercised cluster (the 14 Avatar-of-X members, Hold the
+Line/Rooted Resolve/Rally the Line, Heartward Bond/Faithful Heart,
+Timeless Guard, Queen Carapace/Walls Endure, the 8-member
+actionCounter-cadence family, Heartwood Vitality, Threads of
+Consequence/Every Choice Matters) alongside R1a's existing 4 effect
+ids + 5 set tiers, to measure the FULL R1 = R1a + R1b combined effect
+this task has always needed, per spec, before moving to R2. Bonecaller
+and Endless Current excluded (cross-character/no-reliable-self-heal
+dependencies, same reasoning R1a already used for its own 11 excluded
+entries).
+
+Result (n=1000, seed 777, undergeared gear tier, Dregnar Ashvein, all
+R1b items forced onto Kessa simultaneously -- a worst-case stacked
+scenario, same discipline as R1a's own and the spec's own R3 "forced
+worst-case-stack" precedent): ALL 5 classes now exceed the 10-point
+threshold -- warrior +26.9, scout +33.6, apothecary +38.8, mage +10.8,
+bruise +14.2 -- with win rate saturating near 100% in nearly every
+cell. Raw output: tools/baselines/r1_full_forced_measure_n1000.json.
+Flagging to Tyler per the spec's own process requirement, same as
+R1a's own ruling request.
+
+New proof ledger (4/4) for the Vanguard Momentum fix: stacks grant +1
+Attack per kill up to +5 within one fight (unchanged cap/magnitude);
+state.flags.vanguardMomentumStacks is never touched; stacks earned in
+one fight do NOT survive into the next (no rest needed in between);
+and the fix is unrelated to COMBAT_UNIFY.R1 (fires identically on or
+off, since it's a bug fix to existing behavior, not a new widening).
+Full suite clean at 768/768 x3.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/modifiers.js                               |  23 ++-
+ js/engine/combat.js                                |   3 +-
+ js/engine/parser.js                                |  10 +-
+ js/engine/state.js                                 |   2 +-
+ tools/baselines/r1_full_forced_measure_n1000.json  | 154 +++++++++++++++++++++
+ tools/sim/r1_forced_measure.js                     |  62 ++++++++-
+ ...anguard_momentum_fightscope_fix_proof_ledger.js | 117 ++++++++++++++++
+ tools/tests/run_all.js                             |   1 +
+ 8 files changed, 355 insertions(+), 17 deletions(-)
