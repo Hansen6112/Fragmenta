@@ -1,0 +1,154 @@
+{
+  "generatedAt": "2026-11-28T21:23:44.807Z",
+  "n": 1000,
+  "seed": 777,
+  "target": {
+    "spawn": "dregnar_ashvein",
+    "L": 30
+  },
+  "forcedEffectIds": [
+    "guardian_spirit",
+    "guided_footsteps",
+    "never_where_expected",
+    "evasive_guard",
+    "rally_the_line",
+    "rooted_resolve",
+    "timeless_guard",
+    "every_choice_matters",
+    "hunters_instinct",
+    "temporal_echo",
+    "foreseen_strike",
+    "calming_presence",
+    "lasting_foundation",
+    "work_refines",
+    "faithful_heart"
+  ],
+  "forcedSetTierKeys": [
+    "River Warden:6",
+    "Regalia of the Endless Horizon:2",
+    "Regalia of the Eternal Heart:2",
+    "Regalia of the Eternal Bastion:2",
+    "Legion:4",
+    "Regalia of the Eternal Heart:6",
+    "Regalia of the Eternal Bastion:6",
+    "Regalia of the Endless Tide:6",
+    "Regalia of the Laughing Gale:6",
+    "Regalia of the Endless Horizon:6",
+    "Regalia of the Crimson Vanguard:6",
+    "Regalia of the Eternal Forge:6",
+    "Regalia of the Final Veil:6",
+    "Regalia of the Woven Thread:6",
+    "Regalia of the Endless Archive:6",
+    "Regalia of the Eternal Hour:6",
+    "Legion:8",
+    "Queen Carapace:6",
+    "Regalia of the Eternal Bastion:4",
+    "Regalia of the Crimson Vanguard:2",
+    "Regalia of the Crimson Vanguard:4",
+    "Heartwood:6",
+    "Regalia of the Eternal Heart:4",
+    "Regalia of the Woven Thread:4"
+  ],
+  "results": {
+    "warrior": {
+      "before": {
+        "n": 1000,
+        "winRate": 0.73,
+        "allyDeathsPerFight": 1.51,
+        "meanRounds": 10.855,
+        "meanPlayerHpPct": 24.949115044247787,
+        "meanAllyHpPct": 21.011498855835242
+      },
+      "after": {
+        "n": 1000,
+        "winRate": 0.999,
+        "allyDeathsPerFight": 0.562,
+        "meanRounds": 8.837,
+        "meanPlayerHpPct": 35.7497471554994,
+        "meanAllyHpPct": 55.50578820239006
+      },
+      "wrDeltaPoints": 26.900000000000002,
+      "flagged": true
+    },
+    "scout": {
+      "before": {
+        "n": 1000,
+        "winRate": 0.662,
+        "allyDeathsPerFight": 1.61,
+        "meanRounds": 11.307,
+        "meanPlayerHpPct": 19.99364876385336,
+        "meanAllyHpPct": 19.93561276379355
+      },
+      "after": {
+        "n": 1000,
+        "winRate": 0.998,
+        "allyDeathsPerFight": 0.525,
+        "meanRounds": 9.089,
+        "meanPlayerHpPct": 33.098337595907935,
+        "meanAllyHpPct": 55.72789855072465
+      },
+      "wrDeltaPoints": 33.599999999999994,
+      "flagged": true
+    },
+    "apothecary": {
+      "before": {
+        "n": 1000,
+        "winRate": 0.609,
+        "allyDeathsPerFight": 1.764,
+        "meanRounds": 11.602,
+        "meanPlayerHpPct": 19.09929292929287,
+        "meanAllyHpPct": 17.195720823798638
+      },
+      "after": {
+        "n": 1000,
+        "winRate": 0.997,
+        "allyDeathsPerFight": 0.626,
+        "meanRounds": 9.268,
+        "meanPlayerHpPct": 33.828282828282774,
+        "meanAllyHpPct": 53.48027459954226
+      },
+      "wrDeltaPoints": 38.800000000000004,
+      "flagged": true
+    },
+    "mage": {
+      "before": {
+        "n": 1000,
+        "winRate": 0.892,
+        "allyDeathsPerFight": 0.824,
+        "meanRounds": 8.991,
+        "meanPlayerHpPct": 31.43833333333324,
+        "meanAllyHpPct": 38.48698830409356
+      },
+      "after": {
+        "n": 1000,
+        "winRate": 1,
+        "allyDeathsPerFight": 0.324,
+        "meanRounds": 7.582,
+        "meanPlayerHpPct": 36.325444444444365,
+        "meanAllyHpPct": 63.464877955759
+      },
+      "wrDeltaPoints": 10.799999999999999,
+      "flagged": true
+    },
+    "bruise": {
+      "before": {
+        "n": 1000,
+        "winRate": 0.851,
+        "allyDeathsPerFight": 0.992,
+        "meanRounds": 9.51,
+        "meanPlayerHpPct": 28.709415584415588,
+        "meanAllyHpPct": 33.68281973048563
+      },
+      "after": {
+        "n": 1000,
+        "winRate": 0.993,
+        "allyDeathsPerFight": 0.366,
+        "meanRounds": 8.031,
+        "meanPlayerHpPct": 35.012824675324715,
+        "meanAllyHpPct": 61.309410119501706
+      },
+      "wrDeltaPoints": 14.200000000000001,
+      "flagged": true
+    }
+  }
+}

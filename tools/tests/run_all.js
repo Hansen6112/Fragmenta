@@ -96,6 +96,7 @@ const LEDGERS = [
   "phase2_r1b_queen_carapace_walls_endure_proof_ledger.js",
   "phase2_r1b_threads_of_consequence_every_choice_matters_proof_ledger.js",
   "phase2_r1b_heartwood_vitality_spell_ward_upgrade_proof_ledger.js",
+  "phase2_r1_vanguard_momentum_fightscope_fix_proof_ledger.js",
 ];
 
 function waitForServer(url, timeoutMs) {

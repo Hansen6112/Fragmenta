@@ -1427,12 +1427,10 @@ function performRest(state, loc, healAmount, minutes, verb) {
   const lines = [`You ${verb} at ${loc.name}. Recovered ${healed} health.`, ...advanceTime(state, minutes, "rest")];
   lines.push(`Day ${state.day}, ${formatTime(state)} (${getDaypart(state.hour)}).`);
 
-  // Vanguard Momentum (Contract Hunter 6pc) persists across fights but
-  // decays on rest, approximating its "combat only" wording.
-  if (state.flags.vanguardMomentumStacks) {
-    state.flags.vanguardMomentumStacks = 0;
-    state.recomputeStats(true);
-  }
+  // Vanguard Momentum (Contract Hunter 6pc): R1b (28 Nov, Tyler's own
+  // correction) made this fight-scoped instead -- it never persists
+  // past the fight that grants it any more, so there's nothing left
+  // for a rest to decay.
   // Passing Whisper (Divine Regalia) decays on rest the same way.
   if (state.flags.passingWhisperStacks) {
     state.flags.passingWhisperStacks = 0;

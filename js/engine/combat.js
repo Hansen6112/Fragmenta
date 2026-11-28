@@ -546,7 +546,8 @@ function computeEffectivePlayerAtk(state, siegeCorpsTerm) {
     (combat.player.avatarOfChaosAtkBonus || 0) +
     (combat.player.avatarOfEnduranceAtkBonus || 0) +
     (combat.player.workRefinesAtkStacks || 0) +
-    (combat.player.avatarOfCreationAtkStacks || 0);
+    (combat.player.avatarOfCreationAtkStacks || 0) +
+    (combat.player.vanguardMomentumStacks || 0);
   const atk = state.atk + flatStat(flatStacks) + atkBuff + playerBuffStatTotal(state, "atk");
   return Math.round(atk * dungeonTorchRationMultiplier(state, "atk") * sovereigntyMultiplier(state));
 }

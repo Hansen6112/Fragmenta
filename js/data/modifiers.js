@@ -3043,19 +3043,32 @@ registerBehavior("passingWhisperOnKill", (ctx) => {
   state.recomputeStats(true);
   return `Passing Whisper — a departing breath lends you strength; +${flatStat(1)} Magic (${before + 1}/15 this streak).`;
 });
+// R1b (28 Nov, Tyler's own correction): Vanguard Momentum is now
+// FIGHT-SCOPED, not persisted across fights -- it had been wrongly
+// described/implemented as surviving until a `rest` command
+// (state.flags.vanguardMomentumStacks + recomputeStats(true), the same
+// shape Passing Whisper, untouched, still uses deliberately). Moved
+// onto the same in-combat modifierStateHost storage every other
+// permanent-per-fight stack this migration has used (Work Refines,
+// Every Choice Matters) -- no recomputeStats call needed any more,
+// since nothing persists to be recomputed from; the stack simply
+// vanishes with the rest of combat.player.* when the fight ends.
+// computeEffectivePlayerAtk (combat.js) and effectiveAllyAtk
+// (companion.js) both read it now; recomputeStats's own old
+// state.flags.vanguardMomentumStacks term and parser.js's own cmdRest
+// reset block are both removed (nothing left to decay).
 registerBehavior("vanguardMomentumGrant", (ctx) => {
-  const state = ctx.state;
-  const before = state.flags.vanguardMomentumStacks || 0;
+  const host = modifierStateHost(ctx.holder, ctx.role);
+  const before = host.vanguardMomentumStacks || 0;
   if (before >= 5) return undefined;
-  state.flags.vanguardMomentumStacks = before + 1;
-  state.recomputeStats(true);
+  host.vanguardMomentumStacks = before + 1;
   return `Vanguard Momentum — the fight sharpens you; +${flatStat(1)} Attack (${before + 1}/5 this streak).`;
 });
 registerModifier("set:Contract Hunter:6", {
   source: { kind: "set", id: "Contract Hunter:6", setName: "Contract Hunter", tier: 6 },
   hook: "applyAndReact.onKillLate", order: 5, bucket: null, value: null, behavior: "vanguardMomentumGrant", params: null,
   when: null, holders: ["player"], state: null,
-  notes: "Vanguard Momentum (Contract Hunter 6pc, task 40, 24 Nov): +1 Attack per kill (stacks to +5), persisting across fights until rest (parser.js cmdRest), not reset per-combat. Moved onto the SAME applyAndReact.onKillLate dispatch Passing Whisper already uses (task 38) -- order:5, before Passing Whisper's own order:10, preserving today's exact output order (applyVanguardMomentum's own call sat directly before applyPassingWhisper's in resolveKill's victory tail).",
+  notes: "Vanguard Momentum (Contract Hunter 6pc, task 40, 24 Nov): +1 Attack per kill (stacks to +5), FIGHT-SCOPED (R1b, 28 Nov, Tyler's own correction -- see the behavior's own note above for why this is a real behavior change, not just a generalization). Moved onto the SAME applyAndReact.onKillLate dispatch Passing Whisper already uses (task 38) -- order:5, before Passing Whisper's own order:10, preserving today's exact output order. Holders left player-only, deliberately NOT widened: resolveKill (combat.js) dispatches onKill/onKillLate with role:'player' HARDCODED regardless of who actually landed the blow (an ally's own killing hit at pipeline.js:988 still routes through this same call) -- widening holders here would be structurally inert/misleading without first threading the real killer's identity through resolveKill's own 11 call sites, a bigger, more invasive change than this slice's scope. Left as a separately-identified, deferred item.",
 });
 // R1b (28 Nov): generalized via modifierStateHost -- queenCarapaceBonus
 // lives directly on the ally record for a non-player holder, now also

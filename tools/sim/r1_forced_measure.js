@@ -1,7 +1,11 @@
 #!/usr/bin/env node
 /*
  * FRAGMENTA -- r1_forced_measure.js (task #49, R1 switch measurement
- * follow-up, 27 Nov).
+ * follow-up, 27 Nov; extended 28 Nov once R1b's own code was built, to
+ * measure the FULL R1 = R1a + R1b combined effect, the same combined
+ * flag this whole file's own COMBAT_UNIFY.R1 on/off toggle has always
+ * represented -- see the R1b addition note further down for exactly
+ * what was added and why).
  *
  * Neither plus3_run.js nor boss_sweep.js can measure R1's real impact:
  * both pick gear by raw-stat scoring (gearFor/gearForTierOffset's own
@@ -57,15 +61,65 @@ console.error(`seed: ${SEED}`);
 
 const TARGET = { spawn: "dregnar_ashvein", L: 30 }; // same target plus3_run.js uses
 
-// The reliably-exercised defensive cluster only -- see header.
-const FORCED_EFFECT_IDS = ["guardian_spirit", "guided_footsteps", "never_where_expected", "evasive_guard"];
-const FORCED_SET_TIER_KEYS = [
+// R1a's own reliably-exercised defensive cluster -- see header above.
+const FORCED_EFFECT_IDS_R1A = ["guardian_spirit", "guided_footsteps", "never_where_expected", "evasive_guard"];
+const FORCED_SET_TIER_KEYS_R1A = [
   "River Warden:6",                      // rollToHit.defender evasion bonus
   "Regalia of the Endless Horizon:2",    // Blessing of Freedom evade (rollToHit.defender)
   "Regalia of the Eternal Heart:2",      // Blessing of Compassion, heal.incoming
   "Regalia of the Eternal Bastion:2",    // Blessing of Stone, calculateDamage.incoming
   "Legion:4",                            // Shield Wall, calculateDamage.incoming
 ];
+
+// R1b (28 Nov) additions -- same "reliably exercised just by Kessa
+// existing, attacking, and taking hits" bar R1a's own cluster used,
+// now that R1b's own code (all 10 commits, R1b slices 1-11) is built.
+// Excluded for the same reason R1a excluded its own 11 action/kill/tag-
+// dependent entries: Bonecaller:6 (needs the PLAYER's own Deep Cut to
+// land first -- a cross-character dependency, not reliably produced by
+// this harness without also forcing the player's gear) and Endless
+// Current (needs an ally self-heal source, none of which fire
+// reliably here either) are left out; their dispatch correctness is
+// already proven by their own dedicated proof ledgers, same as R1a's
+// excluded 11.
+//
+// The 14 Avatar-of-X members (all below-threshold-Health triggers,
+// reliably crossed just from taking hits) + Hold the Line/Rooted
+// Resolve/Rally the Line (same shape) + Heartward Bond/Faithful Heart
+// (co-fires off any Avatar trigger) + Timeless Guard/Queen Carapace/
+// Walls Endure (fire on any incoming attack/hit) + the 8-member
+// actionCounter-cadence family + Heartwood Vitality (fire every round/
+// every-3rd-round, unconditionally) + Threads of Consequence/Every
+// Choice Matters (fire on any miss or zero-damage hit, common in
+// ordinary combat) are ALL reliably exercised.
+const FORCED_EFFECT_IDS_R1B = [
+  "rally_the_line", "rooted_resolve", "timeless_guard", "every_choice_matters",
+  "hunters_instinct", "temporal_echo", "foreseen_strike", "calming_presence",
+  "lasting_foundation", "work_refines", "faithful_heart",
+];
+const FORCED_SET_TIER_KEYS_R1B = [
+  "Regalia of the Eternal Heart:6",      // Avatar of Devotion
+  "Regalia of the Eternal Bastion:6",    // Avatar of Endurance
+  "Regalia of the Endless Tide:6",       // Avatar of Renewal
+  "Regalia of the Laughing Gale:6",      // Avatar of Chaos
+  "Regalia of the Endless Horizon:6",    // Avatar of Freedom
+  "Regalia of the Crimson Vanguard:6",   // Avatar of War
+  "Regalia of the Eternal Forge:6",      // Avatar of Creation
+  "Regalia of the Final Veil:6",         // Avatar of Passing
+  "Regalia of the Woven Thread:6",       // Avatar of Fate
+  "Regalia of the Endless Archive:6",    // Avatar of Knowledge
+  "Regalia of the Eternal Hour:6",       // Avatar of Time
+  "Legion:8",                            // Hold the Line
+  "Queen Carapace:6",                    // onHitTaken permanent Defense
+  "Regalia of the Eternal Bastion:4",    // Walls Endure
+  "Regalia of the Crimson Vanguard:2",   // Blessing of Valor
+  "Regalia of the Crimson Vanguard:4",   // Commanding Presence
+  "Heartwood:6",                         // Heartwood Vitality
+  "Regalia of the Eternal Heart:4",      // Heartward Bond
+  "Regalia of the Woven Thread:4",       // Threads of Consequence
+];
+const FORCED_EFFECT_IDS = [...FORCED_EFFECT_IDS_R1A, ...FORCED_EFFECT_IDS_R1B];
+const FORCED_SET_TIER_KEYS = [...FORCED_SET_TIER_KEYS_R1A, ...FORCED_SET_TIER_KEYS_R1B];
 
 function runCell(sb, cls, r1On, seed) {
   sb.seedRandom(seed);
