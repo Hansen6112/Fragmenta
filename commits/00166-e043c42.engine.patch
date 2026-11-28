@@ -1,0 +1,109 @@
+diff --git a/js/engine/combat.js b/js/engine/combat.js
+index 882ccc3..1a4119a 100644
+--- a/js/engine/combat.js
++++ b/js/engine/combat.js
+@@ -5158,21 +5158,15 @@ function riposteCounterByAllyOnEnemy(state, ally, enemySlot) {
+ // Defense) — called at the same 5 call sites as maybeRiposte.
+ function applyDodgeBlockNegateBonuses(state) {
+   if (!state.combat) return [];
+-  const combat = state.combat;
+   const lines = [];
+-  // Every Choice Matters: migrated (task 40, 24 Nov) -- see modifiers.js's
+-  // own effect:every_choice_matters/everyChoiceMattersGrant, the first
+-  // real dispatch of applyAndReact.onZeroDamage (declared, never
+-  // dispatched before this task). Fan-out is safe here -- nothing else
+-  // is registered on this hook.
++  // Every Choice Matters / Threads of Consequence: migrated (task 40, 24
++  // Nov; Threads of Consequence moved off its own inline if-block onto
++  // this same fan-out R1b slice 10, 28 Nov) -- see modifiers.js's own
++  // effect:every_choice_matters/set:Regalia of the Woven Thread:4:
++  // threads_of_consequence_trigger, the first real dispatches of
++  // applyAndReact.onZeroDamage (declared, never dispatched before task
++  // 40). Fan-out is safe here -- nothing else is registered on this hook.
+   lines.push(...runReactionHook("applyAndReact.onZeroDamage", state, "player", { state, holder: state, role: "player" }));
+-  // 2g: swapped the raw hasSetTier for sourceActiveOn, same set:Regalia
+-  // of the Woven Thread:4 presence check the registry's own entry
+-  // (modifiers.js) already gates the consumption side on.
+-  if (sourceActiveOn(state, { kind: "set", setName: "Regalia of the Woven Thread", tier: 4 }) && !combat.player.threadsOfConsequencePending) {
+-    combat.player.threadsOfConsequencePending = true;
+-    lines.push(`Threads of Consequence — your next strike will land harder for it.`);
+-  }
+   return lines;
+ }
+ 
+diff --git a/js/engine/companion.js b/js/engine/companion.js
+index 9478a5a..62bc786 100644
+--- a/js/engine/companion.js
++++ b/js/engine/companion.js
+@@ -306,18 +306,18 @@ function effectiveAllyAgility(ally) {
+ // call THIS function unconditionally; the pipeline's ally-actor branches
+ // (pipeline.js) only reach it via stat() on the no-kit path and keep the
+ // kit path's own formula fully separate and inline, same as before.
+-// R1b (28 Nov): workRefinesAtkStacks added in -- Work Refines' own
+-// permanent (not duration-limited, unlike ally.buffs) +2-per-trigger
+-// Attack growth, generalized to ally via modifierStateHost (modifiers.js).
+-// Stored RAW (same +2-per-trigger the player's own combat.player.
+-// workRefinesAtkStacks accumulates, since workRefinesGrant is shared
+-// code -- changing its write-side scaling would double-scale the
+-// player), so flatStat() wraps it here at read time, the same place
+-// effectivePlayerDef wraps its OWN raw flatStacks sum (queenCarapaceBonus/
+-// wallsEndureDefStacks/etc., below) -- not wrapped a second time, since
+-// this is the only such term for an ally today.
++// R1b (28 Nov): workRefinesAtkStacks/everyChoiceAtkStacks added in --
++// Work Refines' and Every Choice Matters' own permanent (not duration-
++// limited, unlike ally.buffs) Attack growth, both generalized to ally
++// via modifierStateHost (modifiers.js). Both stored RAW (same raw-
++// per-trigger delta the player's own combat.player.* fields accumulate,
++// since both grant behaviors are shared code -- changing their write-
++// side scaling would double-scale the player), so flatStat() wraps each
++// here at read time, the same place effectivePlayerDef wraps its OWN
++// raw flatStacks sum (queenCarapaceBonus/wallsEndureDefStacks/etc.,
++// below) -- not wrapped a second time.
+ function effectiveAllyAtk(ally) {
+-  const base = ally.atk + allyBuffStatTotal(ally, "atk") + allyStatusStatTotal(ally, "atk") + flatStat(ally.workRefinesAtkStacks || 0);
++  const base = ally.atk + allyBuffStatTotal(ally, "atk") + allyStatusStatTotal(ally, "atk") + flatStat((ally.workRefinesAtkStacks || 0) + (ally.everyChoiceAtkStacks || 0) * 2);
+   return Math.max(0, Math.round(base * (1 + allyStatusStatPctTotal(ally, "atkPct"))));
+ }
+ function effectiveAllyAcc(ally) {
+diff --git a/js/engine/pipeline.js b/js/engine/pipeline.js
+index 504c648..76b41dd 100644
+--- a/js/engine/pipeline.js
++++ b/js/engine/pipeline.js
+@@ -594,6 +594,12 @@ function applyAndReact(actor, target, dmgInfo, ctx, action) {
+     runReactionHook("applyAndReact.onHitTaken", ally, "ally", { state, holder: ally, role: "ally", site: "applyAllyDamage", edmg });
+     const verb = abilityCtx ? `uses ${abilityCtx.name} on` : "strikes";
+     const lines = [`${withThe(creature.name, true)} ${verb} ${ally.name} for ${edmg} damage.`, ...protectionLines, ...mitigation.lines, ...sangAllyLines];
++    // R1b (28 Nov, slice 10): the landed-but-zeroed half of the ally-side
++    // "retaliation dealt 0 damage" signal -- see resolveEnemyAttackOnAlly's
++    // own note (pipeline.js) on the miss half of this same signal.
++    if (COMBAT_UNIFY.R1 && edmg === 0) {
++      lines.push(...runReactionHook("applyAndReact.onZeroDamage", ally, "ally", { state, holder: ally, role: "ally" }));
++    }
+     if (abilityCtx && abilityCtx.inflict) {
+       const inflictLinesAlly = applyAbilityInflictOnAlly(ally, abilityCtx.inflict, creature.name);
+       lines.push(...inflictLinesAlly);
+@@ -749,7 +755,23 @@ function resolveEnemyAttackOnAlly(state, creature, ally, abilityCtx, basicFirstB
+ 
+   const targets = chooseTargets(actor, chosen, ctx);
+   const hitInfo = rollToHit(actor, targets[0], chosen, ctx);
+-  if (!hitInfo.hit) return hitInfo.result;
++  if (!hitInfo.hit) {
++    // R1b (28 Nov, slice 10): a miss is the ally-side "retaliation dealt
++    // 0 damage" case -- the player's own equivalent check
++    // (retaliation.damage === 0, combat.js's 5 call sites) fires
++    // regardless of WHY it was 0 (miss, dodge, block, Defense
++    // negation); this is that same signal for an ally, covering a miss
++    // here and a landed-but-zeroed hit at applyAndReact's own ally-
++    // target branch (pipeline.js), right alongside the onHitTaken
++    // dispatch R1b slice 9 added there. Every rollToHit internal branch
++    // that can produce a miss (plain miss, evasion roll, Avatar of
++    // Freedom's own independent roll) funnels through this one
++    // `hitInfo.hit === false` check, so no per-branch edit is needed.
++    if (COMBAT_UNIFY.R1 && ally.alive && ally.health > 0) {
++      hitInfo.result.lines.push(...runReactionHook("applyAndReact.onZeroDamage", ally, "ally", { state, holder: ally, role: "ally" }));
++    }
++    return hitInfo.result;
++  }
+ 
+   const dmgInfo = calculateDamage(actor, targets[0], chosen, ctx, hitInfo);
+   if (dmgInfo.shortCircuit) return dmgInfo.result;

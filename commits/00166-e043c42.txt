@@ -1,0 +1,54 @@
+range: e867ec4268542a4b175e38594a5f0c90e21b264c..e043c4271c3c44c58f0244a3d126253ccacbf4eb
+=== e043c4271c3c44c58f0244a3d126253ccacbf4eb 2026-11-28 20:56:57 +0000
+R1b slice 10: Threads of Consequence and Every Choice Matters, via a new ally-side onZeroDamage dispatch
+applyAndReact.onZeroDamage had no ally-side dispatch at all before
+this slice -- its only call site (applyDodgeBlockNegateBonuses,
+combat.js) fires at the same 5 "enemy's retaliation on the PLAYER
+dealt 0 damage" locations maybeRiposte uses, with no ally equivalent.
+Added the same signal for an ally at its two possible exits, both in
+resolveEnemyAttackOnAlly's own single chokepoint (pipeline.js, already
+proven in R1b slice 1 for applyAndReact.onLowHealth): a miss (the
+function's own `!hitInfo.hit` early return) and a landed-but-fully-
+mitigated hit (applyAndReact's own ally-target branch, right alongside
+slice 9's onHitTaken dispatch). Every rollToHit internal branch that
+can produce a miss funnels through the one `hitInfo.hit === false`
+check, so no per-branch edit was needed.
+
+Threads of Consequence's own GRANT side moved off its former inline
+if-block inside applyDodgeBlockNegateBonuses onto this same hook as a
+real registry entry (set:Regalia of the Woven Thread:4:
+threads_of_consequence_trigger) for the first time, matching Every
+Choice Matters' own shape exactly -- order:20, after Every Choice
+Matters' order:10, preserving the player's exact output line order.
+Its consumption-side entry (the +40% outgoing bucket) now reads via
+modifierStateHost instead of ctx.state.combat.player directly, and its
+reset-after-consumption was added to allyPlain's own formula
+(actions.js), mirroring rollPlayerDamage's own unconditional reset
+after every attack roll. Every Choice Matters generalized the same way
+every other permanent-stack effect (Work Refines, R1b slice 8/9) has
+been: modifierStateHost for storage, effectiveAllyAtk (companion.js)
+for the Attack half's real read site, Magic left inert.
+
+New proof ledger (7/7): a miss AND a landed-but-zeroed hit both grant
+Every Choice Matters' stack (raising effectiveAllyAtk) and Threads of
+Consequence's pending flag for an ally with R1 on; a real nonzero hit
+grants neither; both stay inert with R1 off; the pending flag actually
+boosts the ally's own next attack by 40% then resets; and the
+player's own paths (now partly registry-driven for Threads of
+Consequence) are confirmed byte-identical. Full suite clean at 758/758
+(one of several runs showed the same pre-existing single-point
+transient flake with no FAIL line, confirmed via 2 clean reruns, same
+as every prior slice this engagement).
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/actions.js                                 |   6 +
+ js/data/modifiers.js                               |  46 ++++-
+ js/engine/combat.js                                |  20 +--
+ js/engine/companion.js                             |  22 +--
+ js/engine/pipeline.js                              |  24 ++-
+ ...onsequence_every_choice_matters_proof_ledger.js | 195 +++++++++++++++++++++
+ tools/tests/run_all.js                             |   1 +
+ 7 files changed, 280 insertions(+), 34 deletions(-)
