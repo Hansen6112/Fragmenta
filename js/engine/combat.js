@@ -957,9 +957,12 @@ function kingslayerMultiplier(state, creature) {
 // each fight. combat.player.actionCounter is incremented by beginTurn() before
 // any damage roll happens, so a value of 1 here means "this is the first
 // action that's executed this fight."
-function huntersInstinctMultiplier(state) {
-  const bonus = masterOfArmsDoubles(state, "hunters_instinct") ? 1.6 : 1.3;
-  return state.combat && state.combat.player.actionCounter === 1 ? bonus : 1;
+// R1b (28 Nov): generalized to (holder, holderRole) -- reads the new
+// ally.actionCounter (beginTurn's per-ally loop) via modifierStateHost.
+function huntersInstinctMultiplier(holder, holderRole) {
+  if (holderRole === "player" && !holder.combat) return 1;
+  const bonus = masterOfArmsDoubles(holder, "hunters_instinct") ? 1.6 : 1.3;
+  return modifierStateHost(holder, holderRole).actionCounter === 1 ? bonus : 1;
 }
 
 // Momentum (Legendary): each of the player's own damage rolls this fight
@@ -1000,10 +1003,13 @@ function executionProtocolMultiplier(state) {
 // beginTurn before any damage roll happens), so this folds into the same
 // multiplication chain as Momentum/Hunter's Instinct rather than needing
 // its own "replay the action" logic.
-function temporalEchoMultiplier(state) {
-  if (!state.combat) return 1;
-  const mult = masterOfArmsDoubles(state, "temporal_echo") ? 3 : 2;
-  return state.combat.player.actionCounter > 0 && state.combat.player.actionCounter % 5 === 0 ? mult : 1;
+// R1b (28 Nov): generalized to (holder, holderRole) -- see
+// huntersInstinctMultiplier's own note above.
+function temporalEchoMultiplier(holder, holderRole) {
+  if (holderRole === "player" && !holder.combat) return 1;
+  const mult = masterOfArmsDoubles(holder, "temporal_echo") ? 3 : 2;
+  const count = modifierStateHost(holder, holderRole).actionCounter;
+  return count > 0 && count % 5 === 0 ? mult : 1;
 }
 
 // River Warden's 6pc set bonus (+2 Magic per "resist," max +8) is a
@@ -1497,10 +1503,14 @@ function peekSiegeCorpsAtkCharge(state) {
 // target's effective Defense. Its "cannot miss" clause is trivially
 // already true — the player's own attacks in this engine always deal at
 // least 1 damage, with no miss/failure state to bypass.
-function foreseenStrikeDefMultiplier(state) {
+// R1b (28 Nov): generalized to (holder, holderRole) -- see
+// huntersInstinctMultiplier's own note above.
+function foreseenStrikeDefMultiplier(holder, holderRole) {
   // 2g: only called from modifiers.js's own value fn for effect:foreseen_strike
   // -- already gated on source presence.
-  return state.combat && state.combat.player.actionCounter > 0 && state.combat.player.actionCounter % 3 === 0 ? 0.5 : 1;
+  if (holderRole === "player" && !holder.combat) return 1;
+  const count = modifierStateHost(holder, holderRole).actionCounter;
+  return count > 0 && count % 3 === 0 ? 0.5 : 1;
 }
 
 // Minimal player-side critical hit system (Divine Regalia — Blessing of
@@ -1652,10 +1662,14 @@ function sharedBurdenMultiplier(state, dmg) {
 // Calming Presence (Divine Regalia — Cloak of Gentle Light): enemies deal
 // 10% less damage during the first three rounds of combat — reuses the
 // shared combat.player.actionCounter (already incremented once per action).
-function calmingPresenceMultiplier(state) {
+// R1b (28 Nov): generalized to (holder, holderRole) -- see
+// huntersInstinctMultiplier's own note above.
+function calmingPresenceMultiplier(holder, holderRole) {
   // 2g: only called from modifiers.js's own value fn for
   // effect:calming_presence -- already gated on source presence.
-  return state.combat && state.combat.player.actionCounter > 0 && state.combat.player.actionCounter <= 3 ? 0.9 : 1;
+  if (holderRole === "player" && !holder.combat) return 1;
+  const count = modifierStateHost(holder, holderRole).actionCounter;
+  return count > 0 && count <= 3 ? 0.9 : 1;
 }
 
 // Avatar of Devotion (Regalia of the Eternal Heart 6pc): a flat 35% cut
@@ -1970,11 +1984,14 @@ function worthyChallengeMultiplier(state) {
 // as Hunter's Instinct/critMultiplier. Its "restore 15% Health if it
 // defeats the target" clause lives in resolveKill instead, since only
 // resolveKill knows the hit was lethal.
-function blessingOfValorMultiplier(state) {
+// R1b (28 Nov): generalized to (holder, holderRole) -- see
+// huntersInstinctMultiplier's own note above.
+function blessingOfValorMultiplier(holder, holderRole) {
   // 2g: only called from modifiers.js's own value fn for
   // set:Regalia of the Crimson Vanguard:2 -- already gated on source
   // presence before this ever runs.
-  return state.combat && state.combat.player.actionCounter === 1 ? 1.3 : 1;
+  if (holderRole === "player" && !holder.combat) return 1;
+  return modifierStateHost(holder, holderRole).actionCounter === 1 ? 1.3 : 1;
 }
 
 // Commanding Presence (Regalia of the Crimson Vanguard 4pc): every 3rd
@@ -1984,11 +2001,15 @@ function blessingOfValorMultiplier(state) {
 // either way). Its "cannot miss"/"cannot be blocked" clauses are
 // trivially already true, the same reasoning as Foreseen Strike/Avatar of
 // Fate's equivalent clauses.
-function commandingPresenceDefMultiplier(state) {
+// R1b (28 Nov): generalized to (holder, holderRole) -- see
+// huntersInstinctMultiplier's own note above.
+function commandingPresenceDefMultiplier(holder, holderRole) {
   // 2g: only called from modifiers.js's own value fn for
   // set:Regalia of the Crimson Vanguard:4 -- already gated on source
   // presence before this ever runs.
-  return state.combat && state.combat.player.actionCounter > 0 && state.combat.player.actionCounter % 3 === 0 ? 0 : 1;
+  if (holderRole === "player" && !holder.combat) return 1;
+  const count = modifierStateHost(holder, holderRole).actionCounter;
+  return count > 0 && count % 3 === 0 ? 0 : 1;
 }
 
 // Faithful Heart (Divine Regalia — Ring of Sacred Vows) and Heartward
@@ -4210,6 +4231,22 @@ function beginTurn(state) {
   if ((state.allyProtectionCooldown || 0) > 0) state.allyProtectionCooldown -= 1;
   aliveAllies(state).forEach((ally) => {
     tickAllyBuffs(ally);
+    // R1b: an ally's own actionCounter -- the direct parallel of
+    // combat.player.actionCounter (incremented once per round by
+    // applyHeartwoodVitality, below), unblocking the whole
+    // actionCounter-cadence family (Hunter's Instinct, Temporal Echo,
+    // Foreseen Strike, Calming Presence, Blessing of Valor, Commanding
+    // Presence, Lasting Foundation, Work Refines) for an ally. Lives
+    // directly on the ally record (modifierStateHost's own bare-holder
+    // resolution), incremented only while the ally is alive -- aliveAllies
+    // already filters this loop to alive allies, so a downed ally's own
+    // counter simply pauses, the ally-side equivalent of combatOngoing's
+    // guard a few lines above protecting the player's increment. Ever
+    // Forward (actionTypeHistory, a rolling window of action TYPES, not
+    // this counter) stays player-only: an ally only ever has one action
+    // type (its basic swing), so "three different action types in a row"
+    // has no meaning for one -- confirmed moot, not merely deferred.
+    ally.actionCounter = (ally.actionCounter || 0) + 1;
     if ((ally.allyProtectionCooldown || 0) > 0) ally.allyProtectionCooldown -= 1;
     // R1b (27 Nov): the Avatar of Devotion/Chaos/Endurance/Renewal window
     // fields this slice generalized live directly on the ally record
@@ -4238,6 +4275,13 @@ function beginTurn(state) {
     // R1b: Timeless Guard's own cooldown, the ally-side counterpart of
     // the player's own tickModifierCooldown call a few lines above.
     tickModifierCooldown(ally, "ally", "effect:timeless_guard");
+    // R1b: Lasting Foundation / Work Refines -- turn.start has no generic
+    // ally fan-out (every entry on it is dispatched BY KEY from this same
+    // function), so these two need their own explicit ally-side call,
+    // the same pattern Avatar of Renewal's per-round heal would need if
+    // that were ever generalized too (not part of this slice).
+    lines.push(...runHookEntry("effect:lasting_foundation", ally, "ally", { state, holder: ally, role: "ally" }));
+    runHookEntry("effect:work_refines", ally, "ally", { state, holder: ally, role: "ally" });
     lines.push(...tickAllyStatuses(state, ally));
   });
   // tickAllyStatuses' own DOT tick can call killAlly, whose party-wipe

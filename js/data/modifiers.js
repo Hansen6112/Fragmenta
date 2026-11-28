@@ -1429,9 +1429,9 @@ registerModifier("effect:kingslayer", {
 registerModifier("effect:hunters_instinct", {
   source: { kind: "effect", id: "hunters_instinct" },
   hook: "calculateDamage.outgoing", order: 50, bucket: "conditional",
-  value: (ctx) => huntersInstinctMultiplier(ctx.state) - 1, behavior: null,
-  when: null, holders: ["player"], state: null,
-  notes: "Hunter's Instinct. Value delegates to huntersInstinctMultiplier(state) unchanged.",
+  value: (ctx) => huntersInstinctMultiplier(ctx.holder, ctx.role) - 1, behavior: null,
+  when: (ctx) => ctx.role === "player" || COMBAT_UNIFY.R1, holders: ["player", "ally"], state: null,
+  notes: "Hunter's Instinct. Value delegates to huntersInstinctMultiplier(holder, holderRole), generalized R1b (28 Nov) -- reads the new ally.actionCounter (beginTurn's per-ally loop), unblocked alongside the rest of the actionCounter-cadence family. Holders widened to ally structurally, gated behind COMBAT_UNIFY.R1.",
 });
 registerModifier("effect:momentum", {
   source: { kind: "effect", id: "momentum" },
@@ -1450,9 +1450,9 @@ registerModifier("effect:execution_protocol", {
 registerModifier("effect:temporal_echo", {
   source: { kind: "effect", id: "temporal_echo" },
   hook: "calculateDamage.outgoing", order: 80, bucket: "burst",
-  value: (ctx) => temporalEchoMultiplier(ctx.state) - 1, behavior: null,
-  when: null, holders: ["player"], state: null,
-  notes: "Temporal Echo. Value delegates to temporalEchoMultiplier(state) unchanged.",
+  value: (ctx) => temporalEchoMultiplier(ctx.holder, ctx.role) - 1, behavior: null,
+  when: (ctx) => ctx.role === "player" || COMBAT_UNIFY.R1, holders: ["player", "ally"], state: null,
+  notes: "Temporal Echo. Value delegates to temporalEchoMultiplier(holder, holderRole), generalized R1b (28 Nov) -- see effect:hunters_instinct's own note above.",
 });
 registerModifier("effect:echoing_arsenal", {
   source: { kind: "effect", id: "echoing_arsenal" },
@@ -1514,9 +1514,9 @@ registerModifier("effect:worthy_challenge", {
 registerModifier("set:Regalia of the Crimson Vanguard:2", {
   source: { kind: "set", id: "Regalia of the Crimson Vanguard:2", setName: "Regalia of the Crimson Vanguard", tier: 2 },
   hook: "calculateDamage.outgoing", order: 130, bucket: "conditional",
-  value: (ctx) => blessingOfValorMultiplier(ctx.state) - 1, behavior: null,
-  when: null, holders: ["player"], state: null,
-  notes: "Blessing of Valor. Value delegates to blessingOfValorMultiplier(state) unchanged.",
+  value: (ctx) => blessingOfValorMultiplier(ctx.holder, ctx.role) - 1, behavior: null,
+  when: (ctx) => ctx.role === "player" || COMBAT_UNIFY.R1, holders: ["player", "ally"], state: null,
+  notes: "Blessing of Valor. Value delegates to blessingOfValorMultiplier(holder, holderRole), generalized R1b (28 Nov) -- see effect:hunters_instinct's own note above.",
 });
 registerModifier("effect:loaded_dice", {
   source: { kind: "effect", id: "loaded_dice" },
@@ -1577,16 +1577,16 @@ registerModifier("effect:stones_patience", {
 registerModifier("effect:foreseen_strike", {
   source: { kind: "effect", id: "foreseen_strike" },
   hook: "calculateDamage.defenseIgnore", order: 10, bucket: "defenseIgnore",
-  value: (ctx) => 1 - foreseenStrikeDefMultiplier(ctx.state), behavior: null,
-  when: null, holders: ["player"], state: null,
-  notes: "Foreseen Strike. Value delegates to foreseenStrikeDefMultiplier(state) unchanged (every 3rd action, 50% Defense ignore).",
+  value: (ctx) => 1 - foreseenStrikeDefMultiplier(ctx.holder, ctx.role), behavior: null,
+  when: (ctx) => ctx.role === "player" || COMBAT_UNIFY.R1, holders: ["player", "ally"], state: null,
+  notes: "Foreseen Strike. Value delegates to foreseenStrikeDefMultiplier(holder, holderRole), generalized R1b (28 Nov) (every 3rd action, 50% Defense ignore) -- calculateDamage.defenseIgnore already dispatches for an ally (Amendment 1 gap close); see effect:hunters_instinct's own note above.",
 });
 registerModifier("set:Regalia of the Crimson Vanguard:4", {
   source: { kind: "set", id: "Regalia of the Crimson Vanguard:4", setName: "Regalia of the Crimson Vanguard", tier: 4 },
   hook: "calculateDamage.defenseIgnore", order: 20, bucket: "defenseIgnore",
-  value: (ctx) => 1 - commandingPresenceDefMultiplier(ctx.state), behavior: null,
-  when: null, holders: ["player"], state: null,
-  notes: "Commanding Presence. Value delegates to commandingPresenceDefMultiplier(state) unchanged (every 3rd attack, full Defense ignore).",
+  value: (ctx) => 1 - commandingPresenceDefMultiplier(ctx.holder, ctx.role), behavior: null,
+  when: (ctx) => ctx.role === "player" || COMBAT_UNIFY.R1, holders: ["player", "ally"], state: null,
+  notes: "Commanding Presence. Value delegates to commandingPresenceDefMultiplier(holder, holderRole), generalized R1b (28 Nov) (every 3rd attack, full Defense ignore) -- see effect:foreseen_strike's own note above.",
 });
 registerModifier("effect:precision_formula", {
   source: { kind: "effect", id: "precision_formula" },
@@ -1796,9 +1796,9 @@ registerModifier("effect:prepared_response", {
 registerModifier("effect:calming_presence", {
   source: { kind: "effect", id: "calming_presence" },
   hook: "calculateDamage.incoming", order: 50, bucket: "incomingMitigation",
-  value: (ctx) => calmingPresenceMultiplier(ctx.holder), behavior: null,
-  when: null, holders: ["player"], state: null,
-  notes: "Calming Presence. Pure read -- value delegates to calmingPresenceMultiplier(holder) unchanged.",
+  value: (ctx) => calmingPresenceMultiplier(ctx.holder, ctx.role), behavior: null,
+  when: (ctx) => ctx.role === "player" || COMBAT_UNIFY.R1, holders: ["player", "ally"], state: null,
+  notes: "Calming Presence. Value delegates to calmingPresenceMultiplier(holder, holderRole), generalized R1b (28 Nov) -- see effect:hunters_instinct's own note above; calculateDamage.incoming already dispatches for an ally.",
 });
 registerModifier("set:Regalia of the Eternal Heart:6", {
   source: { kind: "set", id: "Regalia of the Eternal Heart:6", setName: "Regalia of the Eternal Heart", tier: 6 },
@@ -3348,8 +3348,8 @@ registerModifier("effect:lasting_foundation", {
     basis: "maxHp", pct: 0.1, round: "ceil", target: "self",
     message: (healed) => `Lasting Foundation mends you for ${healed} health.`,
   },
-  when: (ctx) => ctx.holder.combat.player.actionCounter % 3 === 0, holders: ["player"], state: null,
-  notes: "Lasting Foundation: at the end of every third combat round, restore 10% max Health -- reuses the same shared actionCounter Heartwood Vitality/Work Refines/Patient Current read, checked right after applyHeartwoodVitality's own inline increment for this round.",
+  when: (ctx) => modifierStateHost(ctx.holder, ctx.role).actionCounter % 3 === 0 && (ctx.role === "player" || COMBAT_UNIFY.R1), holders: ["player", "ally"], state: null,
+  notes: "Lasting Foundation: at the end of every third combat round, restore 10% max Health -- reuses the same shared actionCounter Heartwood Vitality/Work Refines/Patient Current read, checked right after applyHeartwoodVitality's own inline increment for this round. R1b (28 Nov): holders widened to ally structurally, gated behind COMBAT_UNIFY.R1 -- healOnEvent is already fully holder-generic (proven for an ally many times this migration); see effect:work_refines' own note on why a new ally-side runHookEntry call was needed.",
 });
 registerModifier("effect:flowing_waters", {
   source: { kind: "effect", id: "flowing_waters" },
@@ -3831,17 +3831,23 @@ registerModifier("effect:unwavering_devotion", {
   when: null, holders: ["player"], state: null,
   notes: "Unwavering Devotion (Divine Regalia -- Vestments of Boundless Devotion): every round survived grants +2 Magic, capped +20 (10 stacks) -- Battle Tempered's exact shape, one stat instead of two. Silent: no flavor line.",
 });
+// R1b (28 Nov): generalized via modifierStateHost -- workRefinesAtkStacks
+// lives directly on the ally record for a non-player holder. The Attack
+// half is a real, consumed ally-side effect (effectiveAllyAtk,
+// companion.js, now adds it in); the Magic half stays inert, same
+// standing limitation as every other generalized Magic bonus this
+// migration has touched (no effectiveAllyMagic reader).
 registerBehavior("workRefinesGrant", (ctx) => {
-  const player = ctx.holder.combat.player;
-  if ((player.workRefinesAtkStacks || 0) < 20) player.workRefinesAtkStacks = Math.min(20, (player.workRefinesAtkStacks || 0) + 2);
-  if ((player.workRefinesMagicStacks || 0) < 20) player.workRefinesMagicStacks = Math.min(20, (player.workRefinesMagicStacks || 0) + 2);
+  const host = modifierStateHost(ctx.holder, ctx.role);
+  if ((host.workRefinesAtkStacks || 0) < 20) host.workRefinesAtkStacks = Math.min(20, (host.workRefinesAtkStacks || 0) + 2);
+  if ((host.workRefinesMagicStacks || 0) < 20) host.workRefinesMagicStacks = Math.min(20, (host.workRefinesMagicStacks || 0) + 2);
   return undefined;
 });
 registerModifier("effect:work_refines", {
   source: { kind: "effect", id: "work_refines" },
   hook: "turn.start", order: 17, bucket: null, value: null, behavior: "workRefinesGrant", params: null,
-  when: (ctx) => ctx.holder.combat.player.actionCounter % 3 === 0, holders: ["player"], state: null,
-  notes: "Work Refines (Divine Regalia -- Ring of Endless Labor): every 3rd action, +2 Attack/+2 Magic, capped +20/+20 (10 triggers) -- the modulus is this entry's own condition (same shared actionCounter cadence as Heartwood Vitality/Lasting Foundation/Patient Current, per Tyler's own established ruling on the identical conflict). Silent: no flavor line.",
+  when: (ctx) => modifierStateHost(ctx.holder, ctx.role).actionCounter % 3 === 0 && (ctx.role === "player" || COMBAT_UNIFY.R1), holders: ["player", "ally"], state: null,
+  notes: "Work Refines (Divine Regalia -- Ring of Endless Labor): every 3rd action, +2 Attack/+2 Magic, capped +20/+20 (10 triggers) -- the modulus is this entry's own condition (same shared actionCounter cadence as Heartwood Vitality/Lasting Foundation/Patient Current, per Tyler's own established ruling on the identical conflict). Silent: no flavor line. R1b (28 Nov): holders widened to ally structurally, gated behind COMBAT_UNIFY.R1 -- turn.start has no generic ally fan-out (every entry here is dispatched BY KEY from beginTurn), so a new ally-side runHookEntry call (beginTurn's per-ally loop) was added alongside Lasting Foundation's own.",
 });
 
 // ---- round.start: Unhurried Step -- an ordering effect (actsFirst),

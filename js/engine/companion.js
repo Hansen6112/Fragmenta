@@ -299,8 +299,11 @@ function effectiveAllyAgility(ally) {
 // call THIS function unconditionally; the pipeline's ally-actor branches
 // (pipeline.js) only reach it via stat() on the no-kit path and keep the
 // kit path's own formula fully separate and inline, same as before.
+// R1b (28 Nov): workRefinesAtkStacks added in -- Work Refines' own
+// permanent (not duration-limited, unlike ally.buffs) +2-per-trigger
+// Attack growth, generalized to ally via modifierStateHost (modifiers.js).
 function effectiveAllyAtk(ally) {
-  const base = ally.atk + allyBuffStatTotal(ally, "atk") + allyStatusStatTotal(ally, "atk");
+  const base = ally.atk + allyBuffStatTotal(ally, "atk") + allyStatusStatTotal(ally, "atk") + (ally.workRefinesAtkStacks || 0);
   return Math.max(0, Math.round(base * (1 + allyStatusStatPctTotal(ally, "atkPct"))));
 }
 function effectiveAllyAcc(ally) {
