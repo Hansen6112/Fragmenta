@@ -255,10 +255,17 @@ function hadrianFlatAtkBonus(ally) {
 // resolveEnemyAttackOnAlly calls this instead of reading ally.def
 // directly for ANY ally (not just Hadrian) — it's all zeroes for a
 // non-kit-bearing ally like Kessa, so this is a safe drop-in there too.
+// R1b (28 Nov): queenCarapaceBonus/wallsEndureDefStacks added into the
+// same flatStat-wrapped sum -- Queen Carapace/Walls Endure's own
+// permanent (not duration-limited) Defense growth, generalized to ally
+// via modifierStateHost (modifiers.js). Stored RAW (same shared-code
+// write-side reasoning as Work Refines' own workRefinesAtkStacks,
+// effectiveAllyAtk above), so flatStat() wraps them here, not at grant
+// time.
 function effectiveAllyDef(ally) {
   const base = (ally.def || 0) +
     // v0.11: flat companion bonuses scale with PLAYER_STAT_SCALE, like ally.def itself
-    flatStat((ally.bonusDefAmount || 0) + (ally.reactiveDefBonus || 0) + (ally.ascendedSetDefBonus || 0) + (ally.noNameForgottenDefBonus || 0)) +
+    flatStat((ally.bonusDefAmount || 0) + (ally.reactiveDefBonus || 0) + (ally.ascendedSetDefBonus || 0) + (ally.noNameForgottenDefBonus || 0) + (ally.queenCarapaceBonus || 0) + (ally.wallsEndureDefStacks || 0)) +
     allyBuffStatTotal(ally, "def");
   // allyStatusStatTotal (engine/combat.js): a Defense-reducing status an
   // enemy ability just inflicted on this ally (Shield Crush-style
@@ -302,8 +309,15 @@ function effectiveAllyAgility(ally) {
 // R1b (28 Nov): workRefinesAtkStacks added in -- Work Refines' own
 // permanent (not duration-limited, unlike ally.buffs) +2-per-trigger
 // Attack growth, generalized to ally via modifierStateHost (modifiers.js).
+// Stored RAW (same +2-per-trigger the player's own combat.player.
+// workRefinesAtkStacks accumulates, since workRefinesGrant is shared
+// code -- changing its write-side scaling would double-scale the
+// player), so flatStat() wraps it here at read time, the same place
+// effectivePlayerDef wraps its OWN raw flatStacks sum (queenCarapaceBonus/
+// wallsEndureDefStacks/etc., below) -- not wrapped a second time, since
+// this is the only such term for an ally today.
 function effectiveAllyAtk(ally) {
-  const base = ally.atk + allyBuffStatTotal(ally, "atk") + allyStatusStatTotal(ally, "atk") + (ally.workRefinesAtkStacks || 0);
+  const base = ally.atk + allyBuffStatTotal(ally, "atk") + allyStatusStatTotal(ally, "atk") + flatStat(ally.workRefinesAtkStacks || 0);
   return Math.max(0, Math.round(base * (1 + allyStatusStatPctTotal(ally, "atkPct"))));
 }
 function effectiveAllyAcc(ally) {

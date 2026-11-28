@@ -583,6 +583,15 @@ function applyAndReact(actor, target, dmgInfo, ctx, action) {
     edmg = mitigation.dmg;
     const arenaFloor = combat && combat.isArenaFight && !combat.arenaLethal ? 1 : 0;
     ally.health = Math.max(arenaFloor, ally.health - edmg);
+    // R1b (28 Nov): the ally-side onHitTaken dispatch -- combat.js's
+    // applyPlayerDamage/mitigateAndApplyHitOnPlayer's own two-site split
+    // (site: "applyPlayerDamage"/"mitigateAndApplyHitOnPlayer") has no
+    // analog here: the ally pipeline is this single unified path, so one
+    // dispatch, right after the HP write (matching applyPlayerDamage's
+    // own timing), covers what both player sites cover together. Return
+    // discarded, same as the player's own call (both real members today,
+    // Queen Carapace/Walls Endure, are silent).
+    runReactionHook("applyAndReact.onHitTaken", ally, "ally", { state, holder: ally, role: "ally", site: "applyAllyDamage", edmg });
     const verb = abilityCtx ? `uses ${abilityCtx.name} on` : "strikes";
     const lines = [`${withThe(creature.name, true)} ${verb} ${ally.name} for ${edmg} damage.`, ...protectionLines, ...mitigation.lines, ...sangAllyLines];
     if (abilityCtx && abilityCtx.inflict) {

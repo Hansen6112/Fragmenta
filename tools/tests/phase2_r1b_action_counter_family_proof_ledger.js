@@ -227,7 +227,7 @@ const { seedPageRandom } = require('./seed_rng');
         kessa.actionCounter = 2;
         withEffect('work_refines', () => beginTurn(s));
         const atkAfter = effectiveAllyAtk(kessa);
-        return { pass: kessa.actionCounter === 3 && kessa.workRefinesAtkStacks === 2 && atkAfter === atkBefore + 2, stacks: kessa.workRefinesAtkStacks, atkBefore, atkAfter, actionCounter: kessa.actionCounter };
+        return { pass: kessa.actionCounter === 3 && kessa.workRefinesAtkStacks === 2 && atkAfter === atkBefore + flatStat(2), stacks: kessa.workRefinesAtkStacks, atkBefore, atkAfter, actionCounter: kessa.actionCounter };
       } finally { COMBAT_UNIFY.R1 = origR1; }
     });
 

@@ -3057,27 +3057,30 @@ registerModifier("set:Contract Hunter:6", {
   when: null, holders: ["player"], state: null,
   notes: "Vanguard Momentum (Contract Hunter 6pc, task 40, 24 Nov): +1 Attack per kill (stacks to +5), persisting across fights until rest (parser.js cmdRest), not reset per-combat. Moved onto the SAME applyAndReact.onKillLate dispatch Passing Whisper already uses (task 38) -- order:5, before Passing Whisper's own order:10, preserving today's exact output order (applyVanguardMomentum's own call sat directly before applyPassingWhisper's in resolveKill's victory tail).",
 });
+// R1b (28 Nov): generalized via modifierStateHost -- queenCarapaceBonus
+// lives directly on the ally record for a non-player holder, now also
+// read by effectiveAllyDef (combat.js, alongside wallsEndureDefStacks).
 registerBehavior("queenCarapaceGrant", (ctx) => {
-  const combat = ctx.state.combat;
-  combat.player.queenCarapaceBonus = Math.min(9, combat.player.queenCarapaceBonus + 3);
+  const host = modifierStateHost(ctx.holder, ctx.role);
+  host.queenCarapaceBonus = Math.min(9, (host.queenCarapaceBonus || 0) + 3);
   return undefined;
 });
 registerModifier("set:Queen Carapace:6", {
   source: { kind: "set", id: "Queen Carapace:6", setName: "Queen Carapace", tier: 6 },
   hook: "applyAndReact.onHitTaken", order: 10, bucket: null, value: null, behavior: "queenCarapaceGrant", params: null,
-  when: (ctx) => ctx.site === "mitigateAndApplyHitOnPlayer" && ctx.edmg > 0, holders: ["player"], state: null,
-  notes: "Carapace Adaptation (Queen Carapace 6pc, task 40, 24 Nov): +3 permanent Defense per hit taken (post-mitigation damage > 0), capped +9. First role:'player' dispatch on applyAndReact.onHitTaken -- task 39 wired it for role:'enemy' only (Sure Foundation); this is a separate holder, no collision. Dispatch added at mitigateAndApplyHitOnPlayer's own real site, right after applyPlayerDamage/adaptive_tide's own stack growth (left untouched, out of scope per an existing ruling). `when` checks ctx.site === 'mitigateAndApplyHitOnPlayer' -- applyPlayerDamage's own, separate onHitTaken dispatch (set:Regalia of the Eternal Bastion:4, below) fires from INSIDE mitigateAndApplyHitOnPlayer's own call to applyPlayerDamage too, so without this site check this entry would double-fire on every normal hit (once from each nested dispatch) while ALSO incorrectly widening to reflect/counter damage, which today's code never touches. Read site (combat.player.queenCarapaceBonus, effectivePlayerDef) stays untouched.",
+  when: (ctx) => (ctx.site === "mitigateAndApplyHitOnPlayer" || ctx.site === "applyAllyDamage") && ctx.edmg > 0 && (ctx.role === "player" || COMBAT_UNIFY.R1), holders: ["player", "ally"], state: null,
+  notes: "Carapace Adaptation (Queen Carapace 6pc, task 40, 24 Nov): +3 permanent Defense per hit taken (post-mitigation damage > 0), capped +9. First role:'player' dispatch on applyAndReact.onHitTaken -- task 39 wired it for role:'enemy' only (Sure Foundation); this is a separate holder, no collision. Dispatch added at mitigateAndApplyHitOnPlayer's own real site, right after applyPlayerDamage/adaptive_tide's own stack growth (left untouched, out of scope per an existing ruling). `when` checks ctx.site === 'mitigateAndApplyHitOnPlayer' -- applyPlayerDamage's own, separate onHitTaken dispatch (set:Regalia of the Eternal Bastion:4, below) fires from INSIDE mitigateAndApplyHitOnPlayer's own call to applyPlayerDamage too, so without this site check this entry would double-fire on every normal hit (once from each nested dispatch) while ALSO incorrectly widening to reflect/counter damage, which today's code never touches. Read site (effectiveAllyDef/effectivePlayerDef) stays untouched. R1b (28 Nov): holders widened to ally structurally, gated behind COMBAT_UNIFY.R1 -- a NEW single onHitTaken dispatch site was added for ally (pipeline.js's applyAndReact, the ally-target branch's own HP write, site: 'applyAllyDamage') since the ally pipeline has no raw-vs-mitigated split the way the player's applyPlayerDamage/mitigateAndApplyHitOnPlayer do -- one dispatch covers what both player sites cover together.",
 });
 registerBehavior("wallsEndureGrant", (ctx) => {
-  const combat = ctx.state.combat;
-  combat.player.wallsEndureDefStacks = Math.min(20, (combat.player.wallsEndureDefStacks || 0) + 1);
+  const host = modifierStateHost(ctx.holder, ctx.role);
+  host.wallsEndureDefStacks = Math.min(20, (host.wallsEndureDefStacks || 0) + 1);
   return undefined;
 });
 registerModifier("set:Regalia of the Eternal Bastion:4", {
   source: { kind: "set", id: "Regalia of the Eternal Bastion:4", setName: "Regalia of the Eternal Bastion", tier: 4 },
   hook: "applyAndReact.onHitTaken", order: 20, bucket: null, value: null, behavior: "wallsEndureGrant", params: null,
-  when: (ctx) => ctx.site === "applyPlayerDamage", holders: ["player"], state: null,
-  notes: "Walls Endure (Regalia of the Eternal Bastion 4pc, task 40, 24 Nov): +1 Defense every time damage is actually taken (raw pre-absorption amount, capped +20). Dispatched at applyPlayerDamage's own site (combat.js), NOT Queen Carapace's narrower mitigateAndApplyHitOnPlayer one -- applyPlayerDamage has 4 real callers (reflect/counter/mitigateAndApplyHitOnPlayer/pipeline.js's enemy-attack path), so this fires on ANY damage the player takes, a genuinely broader surface. `when` checks ctx.site === 'applyPlayerDamage' so this never also matches Queen Carapace's own dispatch (same hook, same role, nested call path -- see that entry's own note for the double-fire risk this avoids). Avatar of Endurance (6pc, same function) stays untouched inline, out of scope.",
+  when: (ctx) => (ctx.site === "applyPlayerDamage" || ctx.site === "applyAllyDamage") && (ctx.role === "player" || COMBAT_UNIFY.R1), holders: ["player", "ally"], state: null,
+  notes: "Walls Endure (Regalia of the Eternal Bastion 4pc, task 40, 24 Nov): +1 Defense every time damage is actually taken (raw pre-absorption amount, capped +20). Dispatched at applyPlayerDamage's own site (combat.js), NOT Queen Carapace's narrower mitigateAndApplyHitOnPlayer one -- applyPlayerDamage has 4 real callers (reflect/counter/mitigateAndApplyHitOnPlayer/pipeline.js's enemy-attack path), so this fires on ANY damage the player takes, a genuinely broader surface. `when` checks ctx.site === 'applyPlayerDamage' so this never also matches Queen Carapace's own dispatch (same hook, same role, nested call path -- see that entry's own note for the double-fire risk this avoids). Avatar of Endurance (6pc, same function) stays untouched inline, out of scope. R1b (28 Nov): holders widened to ally structurally, gated behind COMBAT_UNIFY.R1 -- see set:Queen Carapace:6's own note above on the new single ally-side 'applyAllyDamage' dispatch site, which this entry now also matches (both effects co-fire on a genuine ally hit, the ally pipeline's single unified path having no raw-vs-mitigated split to separate them the way the player's two sites do).",
 });
 registerBehavior("firstSwordsLegacyGrant", (ctx) => {
   const creatureObj = ctx.holder;
