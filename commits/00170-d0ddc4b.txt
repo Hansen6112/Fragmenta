@@ -1,0 +1,53 @@
+range: de25ec0a9ccd31ff908ae585606571adbd27c3ee..d0ddc4bc19e2b2a476b4a57407dea490aa30dfe4
+=== d0ddc4bc19e2b2a476b4a57407dea490aa30dfe4 2026-11-28 22:51:56 +0000
+R1 re-measurement tooling: legal loadouts, expected-gear mode, slot-legality guard
+Tyler's own ruling on the full R1 forced measurement: "not decision-grade"
+(100+ set pieces forced onto an 11-slot fighter). Three pieces, per his
+own numbered request:
+
+1. tools/sim/r1_legal_loadout_measure.js: 3 real, slot-legal ally builds
+   (Regalia 6pc + 4pc + effect item; Queen Carapace 6pc + effects;
+   offensive mix), each validated against real EQUIP_SLOTS/ITEM_DEFS
+   before any fight runs, R1 off vs on, vs Dregnar Ashvein and Arbitarius
+   Commander (the only two BESTIARY entries with special:true/
+   legacyScaledCreature scaling -- confirmed via full-bestiary grep that
+   no other "boss"/"elite" creature has real combat difficulty against a
+   full party regardless of gear, so no genuine third target exists in
+   current content).
+
+2. tools/expectedgear.js + sim_common.js's new gearExpected: a median-
+   scoring (not best-scoring) item picker per slot/tier, so set/effect
+   gear -- which raw-stat-best picking has never once selected -- has a
+   real chance to appear. Wired into plus3_run.js (--r1, --gear) and
+   boss_sweep.js/sweep_worker.js (cellSpec.gearMode, workerData.r1On --
+   a plain string/bool, not a function reference, since worker_threads
+   postMessage can't carry one). Supersedes the 6 Nov standalone version
+   of expectedgear.js (e19d630) for a different, broader balance
+   purpose; its REACHABLE source-filter is deliberately not restored
+   here -- ITEM_DEFS' source taxonomy has grown to 31 values since then,
+   many of them exactly where set/effect gear lives, so re-deriving a
+   filter today risked suppressing the very gear this mode exists to
+   surface. Flagged to Tyler rather than guessed at silently.
+
+3. r1_forced_measure.js: checkSlotLegality() throws if a forced loadout
+   needs more real item slots than EQUIP_SLOT_CAPACITY provides --
+   confirmed it throws exactly as intended against the file's own
+   over-stacked lists (135 slots needed vs 11 available). Kept only as
+   a worked illustration of the original mistake, superseded by
+   r1_legal_loadout_measure.js.
+
+Full regression suite green (768/768, 0 audit errors) after all of the
+above -- no production js/ code touched, tools/ only.
+
+R1 (COMBAT_UNIFY.R1) stays off in shipped code. R2 remains on hold
+pending Tyler's review of the re-measurement this unblocks.
+
+
+ tools/expectedgear.js                 | 142 ++++++++++++++-------
+ tools/sim/boss_sweep.js               |  23 +++-
+ tools/sim/plus3_run.js                |  29 ++++-
+ tools/sim/r1_forced_measure.js        |  39 ++++++
+ tools/sim/r1_legal_loadout_measure.js | 231 ++++++++++++++++++++++++++++++++++
+ tools/sim/sim_common.js               |  22 +++-
+ tools/sim/sweep_worker.js             |  27 ++--
+ 7 files changed, 449 insertions(+), 64 deletions(-)
