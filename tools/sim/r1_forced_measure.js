@@ -121,6 +121,44 @@ const FORCED_SET_TIER_KEYS_R1B = [
 const FORCED_EFFECT_IDS = [...FORCED_EFFECT_IDS_R1A, ...FORCED_EFFECT_IDS_R1B];
 const FORCED_SET_TIER_KEYS = [...FORCED_SET_TIER_KEYS_R1A, ...FORCED_SET_TIER_KEYS_R1B];
 
+// Slot-legality check (Tyler's own correction, 28 Nov): the forced
+// loadout above gives Kessa 11 Regalia 6pc Avatars, Legion:8, Queen
+// Carapace:6 and 15 standalone effects simultaneously -- over 100 set
+// pieces on an 11-slot fighter (mainhand/offhand/helmet/chest/gloves/
+// boots/rings/necklace/cloak/trinkets x2 = 11 real item slots total,
+// EQUIP_SLOT_CAPACITY's own sum). setForcedPresence's own hasEffect/
+// hasSetTier monkeypatch never had to respect that -- it can report ANY
+// combination as present with no regard for whether a real character
+// could ever equip it, which is exactly how this got this far
+// unnoticed. This check makes that impossible to miss again: it sums
+// the minimum real pieces the forced lists would require (each set
+// tier key needs AT LEAST that many of its own slots; each standalone
+// effect id needs AT LEAST 1 more, a deliberate undercount since some
+// effect ids happen to live on a set's own piece and would double-count
+// against it in a real loadout -- so passing this check is necessary,
+// not sufficient, for real legality) and throws if that alone already
+// exceeds the real slot total. It is EXPECTED to throw right now, for
+// exactly the reason above -- this script's own forced-measure
+// approach is superseded by r1_legal_loadout_measure.js's real,
+// validated, item-by-item loadouts; this file is kept only as the
+// worked illustration of the mistake the check exists to catch, not as
+// a measurement to run.
+function checkSlotLegality(sb) {
+  const EQUIP_SLOT_CAPACITY = sb.G("EQUIP_SLOT_CAPACITY");
+  const totalSlots = Object.values(EQUIP_SLOT_CAPACITY).reduce((a, b) => a + b, 0);
+  const setPieces = FORCED_SET_TIER_KEYS.reduce((sum, key) => sum + Number(key.split(":").pop()), 0);
+  const effectPieces = FORCED_EFFECT_IDS.length;
+  const minRequired = setPieces + effectPieces;
+  if (minRequired > totalSlots) {
+    throw new Error(
+      `r1_forced_measure.js's forced loadout needs at least ${minRequired} real item slots ` +
+      `(${setPieces} from set-tier pieces + ${effectPieces} standalone effects), but a character only has ` +
+      `${totalSlots} (EQUIP_SLOT_CAPACITY's own sum). This loadout cannot exist on a real character -- ` +
+      `use r1_legal_loadout_measure.js instead, whose 3 builds are each validated against real ITEM_DEFS/slots.`
+    );
+  }
+}
+
 function runCell(sb, cls, r1On, seed) {
   sb.seedRandom(seed);
   const COMBAT_UNIFY = sb.G("COMBAT_UNIFY");
@@ -163,6 +201,7 @@ function runCell(sb, cls, r1On, seed) {
 
 function main() {
   const sb = buildSandbox(false); // DAMAGE_TYPES_V2 off -- orthogonal to R1, kept fixed to bound scope
+  checkSlotLegality(sb);
   const CLASS_IDS = sb.CLASS_IDS;
 
   const results = {};

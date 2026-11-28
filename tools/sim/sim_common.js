@@ -40,6 +40,7 @@ const fs = require("fs");
 const path = require("path");
 const vm = require("vm");
 const { pickSeed } = require("../tests/seed_rng");
+const { expectedGear } = require("../expectedgear");
 
 const ROOT = path.join(__dirname, "..", "..");
 
@@ -184,7 +185,7 @@ function buildSandbox(switchOn) {
     }
   }
 
-  const BESTIARY = G("BESTIARY"), ITEM_DEFS = G("ITEM_DEFS"), EQUIP_SLOTS = G("EQUIP_SLOTS"), GameState = G("GameState");
+  const BESTIARY = G("BESTIARY"), ITEM_DEFS = G("ITEM_DEFS"), EQUIP_SLOTS = G("EQUIP_SLOTS"), EQUIP_SLOT_CAPACITY = G("EQUIP_SLOT_CAPACITY"), GameState = G("GameState");
   const ORIGINS = G("ORIGINS"), ALLY_DEFS = G("ALLY_DEFS"), INJURY_SLOT_DEFS = G("INJURY_SLOT_DEFS");
   const CLASS_IDS = ["warrior", "scout", "apothecary", "mage", "bruise"];
   const ELEMENTS_FOR_SIM = ["fire", "water", "earth", "air", "lightning"]; // same roster tools/combatsim.js uses -- unaffected either side of the switch (Frost has no player-usable signature ability; A3 is pending Tyler and explicitly NOT implemented this step)
@@ -229,6 +230,22 @@ function buildSandbox(switchOn) {
       if (best) eq[slot] = best;
     }
     return (gearCache[key] = eq);
+  }
+
+  // R1 measurement re-do (28 Nov, Tyler's own request item 2): gearFor/
+  // gearForTierOffset above always pick the single BEST-scoring real
+  // item per slot -- raw-stat optimization that never once equips a
+  // set/effect item for its own sake (see expectedgear.js's own header
+  // for why that's exactly why neither harness could ever measure R1).
+  // gearExpected picks the MEDIAN-scoring item per slot+tier instead,
+  // via expectedgear.js's pure data function -- "typical obtainable
+  // gear," not an optimized build, so effect gear actually shows up.
+  const expectedGearCache = {};
+  function gearExpected(L, primary) {
+    const t = gearTier(L);
+    const key = "expected" + t + primary;
+    if (expectedGearCache[key]) return expectedGearCache[key];
+    return (expectedGearCache[key] = expectedGear(ITEM_DEFS, EQUIP_SLOTS, EQUIP_SLOT_CAPACITY, t, primary));
   }
 
   function makePlayer(cls, L) {
@@ -349,7 +366,7 @@ function buildSandbox(switchOn) {
   }
 
   return {
-    G, BESTIARY, CLASS_IDS, gearFor, gearForTierOffset, gearTier, makePlayer, equipPlayer,
+    G, BESTIARY, CLASS_IDS, gearFor, gearForTierOffset, gearExpected, gearTier, makePlayer, equipPlayer,
     buildLegalParty, runFight, injuryGroupsOf, spawnEnemyMage, setForceVariant, setSpawnMode,
     seedRandom, setForcedPresence,
   };
@@ -377,6 +394,7 @@ function runCell(sb, cls, L, cellSpec, key, masterSeed, n) {
     const r = sb.runFight({
       cls, L, spawn: spawnArg, party: cellSpec.party, spawnMode: cellSpec.spawnMode || "asSpawned",
       forceVariant: cellSpec.forceVariant || null,
+      gearFn: cellSpec.gearMode === "expected" ? (lvl, primary) => sb.gearExpected(lvl, primary) : undefined,
     });
     if (!r) continue;
     cnt++;

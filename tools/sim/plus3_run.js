@@ -16,7 +16,20 @@
  * own gear tier. Flagged as a reconstruction judgment call, not an
  * assertion of the original's own tier definitions.
  *
- *   node plus3_run.js --switch off|on --n 1000 --out <file.json>
+ * R1 measurement re-do (28 Nov, Tyler's own request item 2): --r1 on|off
+ * toggles COMBAT_UNIFY.R1 (default off, unchanged from before this
+ * flag existed) -- a SEPARATE switch from --switch, which has always
+ * meant DAMAGE_TYPES_V2 here, not R1. --gear tiers|expected selects
+ * between GEAR_TIERS' own 3-tier raw-stat-best sweep (default,
+ * unchanged) and gearExpected (sim_common.js/tools/expectedgear.js) --
+ * the median-scoring item per slot, so set/effect gear (what R1/R2/R3
+ * actually touch) has a real chance to show up, instead of the
+ * raw-stat-best picker that never once selects it. In --gear expected
+ * mode GEAR_TIERS collapses to a single "expected" tier (no
+ * offset-based sweep -- gearExpected has no tier-offset concept of its
+ * own, it just reads the target's own natural gearTier(L)).
+ *
+ *   node plus3_run.js --switch off|on --r1 off|on --gear tiers|expected --n 1000 --out <file.json>
  */
 const fs = require("fs");
 const { buildSandbox, cellSeed, pickSeed } = require("./sim_common");
@@ -24,6 +37,8 @@ const { buildSandbox, cellSeed, pickSeed } = require("./sim_common");
 const args = process.argv.slice(2);
 const argVal = (flag, def) => { const i = args.indexOf(flag); return i >= 0 ? args[i + 1] : def; };
 const SWITCH = argVal("--switch", "off");
+const R1 = argVal("--r1", "off");
+const GEAR_MODE = argVal("--gear", "tiers");
 const N = Number(argVal("--n", 200));
 const OUT = argVal("--out", null);
 // See boss_sweep.js's own comment on SEED/cellSeed -- same convention,
@@ -40,6 +55,10 @@ const GEAR_TIERS = [
   { key: "normal", offset: 0 },
   { key: "overgeared", offset: 1 },
 ];
+// --gear expected: a single "expected" tier, gearExpected's own median
+// pick at the target's natural gearTier(L) -- no offset sweep, since
+// gearExpected doesn't have an offset concept (see sim_common.js).
+const GEAR_TIERS_EXPECTED = [{ key: "expected", offset: null }];
 
 function runCell(sb, cls, L, spawn, gearFn, key) {
   const seed = cellSeed(SEED, key);
@@ -68,10 +87,12 @@ function runCell(sb, cls, L, spawn, gearFn, key) {
 
 function main() {
   const sb = buildSandbox(SWITCH === "on");
+  sb.G("COMBAT_UNIFY").R1 = R1 === "on";
+  const gearTiers = GEAR_MODE === "expected" ? GEAR_TIERS_EXPECTED : GEAR_TIERS;
   const results = {};
   for (const t of TARGETS) {
-    for (const tier of GEAR_TIERS) {
-      const gearFn = (L, primary) => sb.gearForTierOffset(L, primary, tier.offset);
+    for (const tier of gearTiers) {
+      const gearFn = GEAR_MODE === "expected" ? (L, primary) => sb.gearExpected(L, primary) : (L, primary) => sb.gearForTierOffset(L, primary, tier.offset);
       for (const cls of sb.CLASS_IDS) {
         const key = `${t.key}:${tier.key}:${cls}`;
         results[key] = runCell(sb, cls, t.L, t.spawn, gearFn, key);
@@ -79,7 +100,7 @@ function main() {
       }
     }
   }
-  const payload = { generatedAt: new Date().toISOString(), switch: SWITCH, n: N, seed: SEED, results };
+  const payload = { generatedAt: new Date().toISOString(), switch: SWITCH, r1: R1, gearMode: GEAR_MODE, n: N, seed: SEED, results };
   const text = JSON.stringify(payload, null, 2);
   if (OUT) { fs.writeFileSync(OUT, text); console.log(`wrote ${OUT} (${Object.keys(results).length} cells)`); }
   else console.log(text);

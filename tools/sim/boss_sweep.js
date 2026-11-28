@@ -4,7 +4,16 @@
  * sim_common.js's own header for why this file doesn't exist in git and
  * what "reconstruction" means here).
  *
- *   node boss_sweep.js --switch off|on --n 1000 --out <file.json> [--rows existing|new|all]
+ *   node boss_sweep.js --switch off|on --r1 off|on --gear tiers|expected --n 1000 --out <file.json> [--rows existing|new|all]
+ *
+ * R1 measurement re-do (28 Nov, Tyler's own request item 2): --r1 on|off
+ * toggles COMBAT_UNIFY.R1 (default off) in every worker's own sandbox --
+ * same convention plus3_run.js just added, a separate switch from
+ * --switch (DAMAGE_TYPES_V2). --gear tiers|expected selects gearFor's
+ * own default raw-stat-best pick (unchanged) vs gearExpected's
+ * median-scoring pick (tools/expectedgear.js) -- plain strings only,
+ * threaded through cellSpec.gearMode and workerData.r1On, since
+ * worker_threads postMessage can't carry a function reference.
  *
  * Roster (the 16 Boss-class humanoid BESTIARY ids -- task #57's own
  * "16 Boss-class humanoids", matched here by filtering BESTIARY for
@@ -32,6 +41,8 @@ const { buildSandbox, pickSeed } = require("./sim_common");
 const args = process.argv.slice(2);
 const argVal = (flag, def) => { const i = args.indexOf(flag); return i >= 0 ? args[i + 1] : def; };
 const SWITCH = argVal("--switch", "off");
+const R1 = argVal("--r1", "off");
+const GEAR_MODE = argVal("--gear", "tiers");
 const N = Number(argVal("--n", 200));
 const OUT = argVal("--out", null);
 const ROWS = argVal("--rows", "all"); // existing | new | all
@@ -103,7 +114,7 @@ function buildTaskList(sb) {
       for (const cls of sb.CLASS_IDS) {
         for (const mode of ["alone", "asSpawned"]) {
           const key = `boss:${id}:${mode}:${cls}`;
-          tasks.push({ key, kind: "run", cls, L, cellSpec: { spawn: id, party: true, spawnMode: mode } });
+          tasks.push({ key, kind: "run", cls, L, cellSpec: { spawn: id, party: true, spawnMode: mode, gearMode: GEAR_MODE } });
         }
       }
     }
@@ -114,7 +125,7 @@ function buildTaskList(sb) {
       const party = row.tier !== "normal";
       for (const cls of sb.CLASS_IDS) {
         const key = `new:${row.key}:${cls}`;
-        tasks.push({ key, kind: "run", cls, L, tier: row.tier, cellSpec: { spawn: row.spawn, party, spawnMode: "alone", forceVariant: row.forceVariant } });
+        tasks.push({ key, kind: "run", cls, L, tier: row.tier, cellSpec: { spawn: row.spawn, party, spawnMode: "alone", forceVariant: row.forceVariant, gearMode: GEAR_MODE } });
       }
     }
     for (const el of ENEMY_MAGE_ELEMENTS) {
@@ -134,7 +145,7 @@ function buildTaskList(sb) {
       const L = 20;
       for (const cls of sb.CLASS_IDS) {
         const key = `new:enemyMage_${el}:${cls}`;
-        tasks.push({ key, kind: "run", cls, L, tier: "normal", cellSpec: { spawn: null, party: false, spawnMode: "alone", enemyMageElement: el } });
+        tasks.push({ key, kind: "run", cls, L, tier: "normal", cellSpec: { spawn: null, party: false, spawnMode: "alone", enemyMageElement: el, gearMode: GEAR_MODE } });
       }
     }
   }
@@ -144,7 +155,7 @@ function buildTaskList(sb) {
 function runWorker(chunk) {
   return new Promise((resolve, reject) => {
     const worker = new Worker(path.join(__dirname, "sweep_worker.js"), {
-      workerData: { switchOn: SWITCH === "on", seed: SEED, n: N, tasks: chunk },
+      workerData: { switchOn: SWITCH === "on", r1On: R1 === "on", seed: SEED, n: N, tasks: chunk },
     });
     worker.on("message", resolve);
     worker.on("error", reject);
@@ -184,7 +195,7 @@ async function main() {
     }
   }
 
-  const payload = { generatedAt: new Date().toISOString(), switch: SWITCH, n: N, rows: ROWS, seed: SEED, results };
+  const payload = { generatedAt: new Date().toISOString(), switch: SWITCH, r1: R1, gearMode: GEAR_MODE, n: N, rows: ROWS, seed: SEED, results };
   const text = JSON.stringify(payload, null, 2);
   if (OUT) { fs.writeFileSync(OUT, text); console.log(`wrote ${OUT} (${Object.keys(results).length} cells)`); }
   else console.log(text);
