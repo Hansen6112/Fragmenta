@@ -4235,6 +4235,9 @@ function beginTurn(state) {
       if (ally.avatarOfKnowledgeTurns === 0) ally.knowledgeBuffAmount = 0;
     }
     if (ally.avatarOfTimeTurns > 0) ally.avatarOfTimeTurns -= 1;
+    // R1b: Timeless Guard's own cooldown, the ally-side counterpart of
+    // the player's own tickModifierCooldown call a few lines above.
+    tickModifierCooldown(ally, "ally", "effect:timeless_guard");
     lines.push(...tickAllyStatuses(state, ally));
   });
   // tickAllyStatuses' own DOT tick can call killAlly, whose party-wipe

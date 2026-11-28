@@ -348,7 +348,12 @@ const PIPELINE_FORMULAS = {
     // js/data/modifiers.js) -- today only effect:executioner's own
     // holders include "ally", so .total is 1 or 1.2 here, byte-identical
     // to the old executionerMultiplierFor(ally, ...) call it replaces.
-    const allyOutgoing = calculateOutgoingMultiplier(ally, "ally", { holder: ally, role: "ally", creature, defenderHp: enemySlot.hp, defenderMaxHp: enemySlot.maxHp, isSpell: false });
+    // R1b: `state` added to this ctx -- needed by Bonecaller:6's own
+    // bleedExploitationMultiplier(state), which reads the shared
+    // activeEnemySlot(state.combat).bleed (the target's bleed status is
+    // global, not tied to who inflicted it, so an ally benefits from the
+    // SAME bleed the player's own Deep Cut already applied).
+    const allyOutgoing = calculateOutgoingMultiplier(ally, "ally", { holder: ally, role: "ally", state, creature, defenderHp: enemySlot.hp, defenderMaxHp: enemySlot.maxHp, isSpell: false });
     edmg = Math.round(edmg * allyOutgoing.total);
     if (DAMAGE_TYPES_V2) edmg = Math.round(edmg * dmgTagMultiplier(creature, dType));
     return { edmg, extra: {} };

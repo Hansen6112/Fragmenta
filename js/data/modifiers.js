@@ -1234,8 +1234,8 @@ registerModifier("effect:timeless_guard", {
   source: { kind: "effect", id: "timeless_guard" }, hook: "rollToHit.defender", order: 10,
   bucket: null, value: null, behavior: "cooldownGatedBlock",
   params: { cooldown: 3, line: "Timeless Guard — for a moment, time itself refuses to let the blow land." },
-  when: (ctx) => ctx.phase === "miss", holders: ["player"], state: { cooldown: 0 },
-  notes: "Timeless Guard. Cooldown ticked by tickModifierCooldown, called from the same per-round tick site the old combat.player.timelessGuardCooldown field used.",
+  when: (ctx) => ctx.phase === "miss" && (ctx.role === "player" || COMBAT_UNIFY.R1), holders: ["player", "ally"], state: { cooldown: 0 },
+  notes: "Timeless Guard. Cooldown ticked by tickModifierCooldown, called from the same per-round tick site the old combat.player.timelessGuardCooldown field used. R1b (28 Nov): holders widened to ally structurally, gated behind COMBAT_UNIFY.R1 -- cooldownGatedBlock is already fully holder-generic (reads only its own per-holder `state` param, resolved via modifierStateFor); rollToHit.defender's ally-\"miss\"-phase dispatch (pipeline.js's allyMissChain) already exists. Only a new ally-side tickModifierCooldown call (beginTurn's per-ally loop) was needed.",
 });
 registerModifier("effect:guardian_spirit", {
   source: { kind: "effect", id: "guardian_spirit" }, hook: "rollToHit.defender", order: 20,
@@ -1416,8 +1416,8 @@ registerModifier("set:Bonecaller:6", {
   source: { kind: "set", id: "Bonecaller:6", setName: "Bonecaller", tier: 6 },
   hook: "calculateDamage.outgoing", order: 30, bucket: "conditional",
   value: (ctx) => bleedExploitationMultiplier(ctx.state) - 1, behavior: null,
-  when: null, holders: ["player"], state: null,
-  notes: "Bleed Exploitation. Value delegates to bleedExploitationMultiplier(state) unchanged.",
+  when: (ctx) => ctx.role === "player" || COMBAT_UNIFY.R1, holders: ["player", "ally"], state: null,
+  notes: "Bleed Exploitation. Value delegates to bleedExploitationMultiplier(state) unchanged. R1b (28 Nov): holders widened to ally structurally, gated behind COMBAT_UNIFY.R1 -- fixed the ally outgoing call site (actions.js's allyPlain formula) to pass `state` in its ctx, which this entry's own `ctx.state` read needs; reads the shared activeEnemySlot(state.combat).bleed, so an ally benefits from bleed the player's own Deep Cut inflicted, same as any other shared enemy-side status.",
 });
 registerModifier("effect:kingslayer", {
   source: { kind: "effect", id: "kingslayer" },
@@ -2473,25 +2473,26 @@ registerBehavior("faithfulHeartExtendDuration", (ctx) => ctx.duration + 1);
 registerModifier("effect:faithful_heart", {
   source: { kind: "effect", id: "faithful_heart" },
   hook: "applyAndReact.onStatusApplied", order: 10, bucket: null, value: null, behavior: "faithfulHeartExtendDuration", params: null,
-  when: (ctx) => ctx.side === "receiver", holders: ["player"], state: null,
-  notes: "Faithful Heart: extends any temporary combat buff's own granted duration by 1 round. Returns the extended duration -- threadStatusAppliedDuration folds it into the running value Heartward Bond (order 20) then reads via ctx.duration.",
+  when: (ctx) => ctx.side === "receiver" && (ctx.role === "player" || COMBAT_UNIFY.R1), holders: ["player", "ally"], state: null,
+  notes: "Faithful Heart: extends any temporary combat buff's own granted duration by 1 round. Returns the extended duration -- threadStatusAppliedDuration folds it into the running value Heartward Bond (order 20) then reads via ctx.duration. R1b (28 Nov): holders widened to ally structurally, gated behind COMBAT_UNIFY.R1 -- purely holder-agnostic already (reads/returns only ctx.duration), so this is a zero-risk widening.",
 });
+// R1b (28 Nov): generalized to grantTemporaryStatBuff(ctx.holder, ctx.role,
+// ...) instead of the old hardcoded ctx.holder.combat.player writes --
+// the Magic third is inert for an ally (no effectiveAllyMagic reader),
+// same standing limitation as every other generalized Magic buff this
+// migration has touched.
 registerBehavior("heartwardBondGrant", (ctx) => {
-  const combat = ctx.holder.combat;
   const d = ctx.duration;
-  combat.player.atkBuffTurns = Math.max(combat.player.atkBuffTurns || 0, d);
-  combat.player.atkBuffAmount = Math.max(combat.player.atkBuffAmount || 0, flatStat(2));
-  combat.player.magicBuffTurns = Math.max(combat.player.magicBuffTurns || 0, d);
-  combat.player.magicBuffAmount = Math.max(combat.player.magicBuffAmount || 0, flatStat(2));
-  combat.player.defBuffTurns = Math.max(combat.player.defBuffTurns, d);
-  combat.player.defBuffAmount = Math.max(combat.player.defBuffAmount, flatStat(2));
+  grantTemporaryStatBuff(ctx.holder, ctx.role, "atk", flatStat(2), d);
+  grantTemporaryStatBuff(ctx.holder, ctx.role, "magic", flatStat(2), d);
+  grantTemporaryStatBuff(ctx.holder, ctx.role, "def", flatStat(2), d);
   return undefined;
 });
 registerModifier("set:Regalia of the Eternal Heart:4", {
   source: { kind: "set", id: "Regalia of the Eternal Heart:4", setName: "Regalia of the Eternal Heart", tier: 4 },
   hook: "applyAndReact.onStatusApplied", order: 20, bucket: null, value: null, behavior: "heartwardBondGrant", params: null,
-  when: (ctx) => ctx.side === "receiver", holders: ["player"], state: null,
-  notes: "Heartward Bond: +2 Attack/Magic/Defense for the SAME (possibly Faithful-Heart-extended) duration order 10 above already threaded through ctx.duration.",
+  when: (ctx) => ctx.side === "receiver" && (ctx.role === "player" || COMBAT_UNIFY.R1), holders: ["player", "ally"], state: null,
+  notes: "Heartward Bond: +2 Attack/Magic/Defense for the SAME (possibly Faithful-Heart-extended) duration order 10 above already threaded through ctx.duration. R1b (28 Nov): holders widened to ally structurally, gated behind COMBAT_UNIFY.R1 -- the dispatch itself (threadStatusAppliedDuration, combat.js's applyBeneficialEffectBonuses) was ALREADY generic for any (holder, holderRole), since every Avatar-of-X trigger already calls it that way; only this entry's own holders/when and heartwardBondGrant's hardcoded combat.player writes needed fixing. Faithful Heart (order 10, above) is holder-agnostic already (pure ctx.duration + 1) -- widened alongside for the same reason.",
 });
 
 // Imperial Authority (MIL-IE008) / Company Standard (SANG-IAG-IE004) /
@@ -2775,8 +2776,14 @@ registerModifier("always:healing_received_pct_status", {
 // heal.overflow: Regalia of the First Bloom:4 (Overflowing Life).
 // Converts unhealed overflow into capped Temporary Health. `ctx.overflow`
 // is populated by healFighter itself, right after the HP write.
+// R1b (28 Nov): the `!ctx.holder.combat` guard narrowed to player-only --
+// abilityFlagHost already resolves generically (role==="player" ->
+// combat.player, else the bare holder), same shape as modifierStateHost;
+// an ally has no `.combat` at all, so the old bare guard would have
+// blocked an ally dispatch outright even though nothing else here needs
+// combat.
 registerBehavior("overflowingLifeConvert", (ctx) => {
-  if (!ctx.holder.combat) return undefined;
+  if (ctx.role === "player" && !ctx.holder.combat) return undefined;
   const host = abilityFlagHost(ctx);
   const cap = Math.round(ctx.holder.maxHealth * 0.3);
   const beforeTemp = host.tempHealth || 0;
@@ -2786,8 +2793,8 @@ registerBehavior("overflowingLifeConvert", (ctx) => {
 registerModifier("set:Regalia of the First Bloom:4", {
   source: { kind: "set", id: "Regalia of the First Bloom:4", setName: "Regalia of the First Bloom", tier: 4 },
   hook: "heal.overflow", order: 10, bucket: null, value: null, behavior: "overflowingLifeConvert", params: null,
-  when: null, holders: ["player"], state: null,
-  notes: "Overflowing Life: unhealed overflow converts to Temporary Health, capped at 30% max Health.",
+  when: (ctx) => ctx.role === "player" || COMBAT_UNIFY.R1, holders: ["player", "ally"], state: null,
+  notes: "Overflowing Life: unhealed overflow converts to Temporary Health, capped at 30% max Health. R1b (28 Nov): holders widened to ally structurally, gated behind COMBAT_UNIFY.R1 -- heal.overflow already dispatches generically (healFighter, same caller as heal.applied); overflowingLifeConvert's own `!ctx.holder.combat` guard narrowed to player-only so an ally dispatch isn't blocked outright. tempHealth lives on the bare ally record for an ally (abilityFlagHost), the same ally.tempHealth field tickAllyBuffs-adjacent code would need to consume -- no reader currently exists for an ally's own tempHealth, same standing-limitation shape as Magic/Knowledge buffs elsewhere in this migration.",
 });
 
 // ================= 2e-2 (23 Nov, Tyler): heal.applied =================
@@ -2818,25 +2825,27 @@ registerModifier("effect:compassions_grace", {
   when: (ctx) => ctx.amountHealed > 0, holders: ["player"], state: null,
   notes: "Compassion's Grace: whenever you restore Health, gain a Defense stack (+2 Defense, 5 stacks max, approximated as permanent-for-the-fight same as Living Steel/Every Choice Matters/Battle Tempered).",
 });
+// R1b (28 Nov): generalized to (ctx.holder, ctx.role) -- endlessCurrentStacks
+// via modifierStateHost (was a flat combat.player field), the three buff
+// grants via grantTemporaryStatBuff (Magic inert for an ally, same
+// standing limitation as every other generalized Magic buff).
 registerBehavior("endlessCurrentOnHeal", (ctx) => {
-  const state = ctx.holder;
-  const combat = state.combat;
-  combat.player.endlessCurrentStacks = Math.min(5, (combat.player.endlessCurrentStacks || 0) + 1);
-  const dur = applyBeneficialEffectBonuses(state, "player", 3);
-  const grant = applyBlessingOfCreationBonus(state, "player", flatStat(combat.player.endlessCurrentStacks * 2));
-  combat.player.atkBuffTurns = Math.max(combat.player.atkBuffTurns || 0, dur);
-  combat.player.atkBuffAmount = Math.max(combat.player.atkBuffAmount || 0, grant);
-  combat.player.defBuffTurns = Math.max(combat.player.defBuffTurns, dur);
-  combat.player.defBuffAmount = Math.max(combat.player.defBuffAmount, grant);
-  combat.player.magicBuffTurns = Math.max(combat.player.magicBuffTurns || 0, dur);
-  combat.player.magicBuffAmount = Math.max(combat.player.magicBuffAmount || 0, grant);
+  const holder = ctx.holder;
+  const holderRole = ctx.role;
+  const host = modifierStateHost(holder, holderRole);
+  host.endlessCurrentStacks = Math.min(5, (host.endlessCurrentStacks || 0) + 1);
+  const dur = applyBeneficialEffectBonuses(holder, holderRole, 3);
+  const grant = applyBlessingOfCreationBonus(holder, holderRole, flatStat(host.endlessCurrentStacks * 2));
+  grantTemporaryStatBuff(holder, holderRole, "atk", grant, dur);
+  grantTemporaryStatBuff(holder, holderRole, "def", grant, dur);
+  grantTemporaryStatBuff(holder, holderRole, "magic", grant, dur);
   return undefined;
 });
 registerModifier("set:Regalia of the Endless Tide:4", {
   source: { kind: "set", id: "Regalia of the Endless Tide:4", setName: "Regalia of the Endless Tide", tier: 4 },
   hook: "heal.applied", order: 30, bucket: null, value: null, behavior: "endlessCurrentOnHeal", params: null,
-  when: (ctx) => ctx.amountHealed > 0, holders: ["player"], state: null,
-  notes: "Endless Current: whenever you restore Health, +2 Attack/Defense/Magic for 3 rounds, stacking to +10 (5 stacks) -- own dedicated stack counter (genuinely stacks in magnitude, not just refreshes duration like Rally the Line).",
+  when: (ctx) => ctx.amountHealed > 0 && (ctx.role === "player" || COMBAT_UNIFY.R1), holders: ["player", "ally"], state: null,
+  notes: "Endless Current: whenever you restore Health, +2 Attack/Defense/Magic for 3 rounds, stacking to +10 (5 stacks) -- own dedicated stack counter (genuinely stacks in magnitude, not just refreshes duration like Rally the Line). R1b (28 Nov): holders widened to ally structurally, gated behind COMBAT_UNIFY.R1 -- heal.applied already dispatches for an ally (any ally self-heal, e.g. Soul Leech, already fires it); endlessCurrentOnHeal generalized to read/write via modifierStateHost/grantTemporaryStatBuff.",
 });
 
 // ================= 2e-1: heal SOURCES (healOnEvent) =================
