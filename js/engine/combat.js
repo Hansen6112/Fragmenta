@@ -5158,21 +5158,15 @@ function riposteCounterByAllyOnEnemy(state, ally, enemySlot) {
 // Defense) — called at the same 5 call sites as maybeRiposte.
 function applyDodgeBlockNegateBonuses(state) {
   if (!state.combat) return [];
-  const combat = state.combat;
   const lines = [];
-  // Every Choice Matters: migrated (task 40, 24 Nov) -- see modifiers.js's
-  // own effect:every_choice_matters/everyChoiceMattersGrant, the first
-  // real dispatch of applyAndReact.onZeroDamage (declared, never
-  // dispatched before this task). Fan-out is safe here -- nothing else
-  // is registered on this hook.
+  // Every Choice Matters / Threads of Consequence: migrated (task 40, 24
+  // Nov; Threads of Consequence moved off its own inline if-block onto
+  // this same fan-out R1b slice 10, 28 Nov) -- see modifiers.js's own
+  // effect:every_choice_matters/set:Regalia of the Woven Thread:4:
+  // threads_of_consequence_trigger, the first real dispatches of
+  // applyAndReact.onZeroDamage (declared, never dispatched before task
+  // 40). Fan-out is safe here -- nothing else is registered on this hook.
   lines.push(...runReactionHook("applyAndReact.onZeroDamage", state, "player", { state, holder: state, role: "player" }));
-  // 2g: swapped the raw hasSetTier for sourceActiveOn, same set:Regalia
-  // of the Woven Thread:4 presence check the registry's own entry
-  // (modifiers.js) already gates the consumption side on.
-  if (sourceActiveOn(state, { kind: "set", setName: "Regalia of the Woven Thread", tier: 4 }) && !combat.player.threadsOfConsequencePending) {
-    combat.player.threadsOfConsequencePending = true;
-    lines.push(`Threads of Consequence — your next strike will land harder for it.`);
-  }
   return lines;
 }
 

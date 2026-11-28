@@ -594,6 +594,12 @@ function applyAndReact(actor, target, dmgInfo, ctx, action) {
     runReactionHook("applyAndReact.onHitTaken", ally, "ally", { state, holder: ally, role: "ally", site: "applyAllyDamage", edmg });
     const verb = abilityCtx ? `uses ${abilityCtx.name} on` : "strikes";
     const lines = [`${withThe(creature.name, true)} ${verb} ${ally.name} for ${edmg} damage.`, ...protectionLines, ...mitigation.lines, ...sangAllyLines];
+    // R1b (28 Nov, slice 10): the landed-but-zeroed half of the ally-side
+    // "retaliation dealt 0 damage" signal -- see resolveEnemyAttackOnAlly's
+    // own note (pipeline.js) on the miss half of this same signal.
+    if (COMBAT_UNIFY.R1 && edmg === 0) {
+      lines.push(...runReactionHook("applyAndReact.onZeroDamage", ally, "ally", { state, holder: ally, role: "ally" }));
+    }
     if (abilityCtx && abilityCtx.inflict) {
       const inflictLinesAlly = applyAbilityInflictOnAlly(ally, abilityCtx.inflict, creature.name);
       lines.push(...inflictLinesAlly);
@@ -749,7 +755,23 @@ function resolveEnemyAttackOnAlly(state, creature, ally, abilityCtx, basicFirstB
 
   const targets = chooseTargets(actor, chosen, ctx);
   const hitInfo = rollToHit(actor, targets[0], chosen, ctx);
-  if (!hitInfo.hit) return hitInfo.result;
+  if (!hitInfo.hit) {
+    // R1b (28 Nov, slice 10): a miss is the ally-side "retaliation dealt
+    // 0 damage" case -- the player's own equivalent check
+    // (retaliation.damage === 0, combat.js's 5 call sites) fires
+    // regardless of WHY it was 0 (miss, dodge, block, Defense
+    // negation); this is that same signal for an ally, covering a miss
+    // here and a landed-but-zeroed hit at applyAndReact's own ally-
+    // target branch (pipeline.js), right alongside the onHitTaken
+    // dispatch R1b slice 9 added there. Every rollToHit internal branch
+    // that can produce a miss (plain miss, evasion roll, Avatar of
+    // Freedom's own independent roll) funnels through this one
+    // `hitInfo.hit === false` check, so no per-branch edit is needed.
+    if (COMBAT_UNIFY.R1 && ally.alive && ally.health > 0) {
+      hitInfo.result.lines.push(...runReactionHook("applyAndReact.onZeroDamage", ally, "ally", { state, holder: ally, role: "ally" }));
+    }
+    return hitInfo.result;
+  }
 
   const dmgInfo = calculateDamage(actor, targets[0], chosen, ctx, hitInfo);
   if (dmgInfo.shortCircuit) return dmgInfo.result;

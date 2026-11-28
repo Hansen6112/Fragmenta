@@ -1500,9 +1500,9 @@ registerModifier("set:Regalia of the Woven Thread:6", {
 registerModifier("set:Regalia of the Woven Thread:4", {
   source: { kind: "set", id: "Regalia of the Woven Thread:4", setName: "Regalia of the Woven Thread", tier: 4 },
   hook: "calculateDamage.outgoing", order: 110, bucket: "burst",
-  value: (ctx) => (ctx.state.combat.player.threadsOfConsequencePending ? 1.4 : 1) - 1, behavior: null,
-  when: null, holders: ["player"], state: null,
-  notes: "Threads of Consequence. Pure read of combat.player.threadsOfConsequencePending (set elsewhere, on an enemy miss) -- the flag's own reset-to-false stays exactly where it is today, in the caller's own tail, not moved into this entry's state yet.",
+  value: (ctx) => (modifierStateHost(ctx.holder, ctx.role).threadsOfConsequencePending ? 1.4 : 1) - 1, behavior: null,
+  when: (ctx) => ctx.role === "player" || COMBAT_UNIFY.R1, holders: ["player", "ally"], state: null,
+  notes: "Threads of Consequence. Read of threadsOfConsequencePending via modifierStateHost (set by this set's OWN trigger entry below, on a zero-damage retaliation) -- the flag's own reset-to-false stays exactly where it is today, in the caller's own tail (rollPlayerDamage for the player; allyPlain's own formula, actions.js, for an ally -- R1b slice 10, 28 Nov), not moved into this entry's state. R1b: holders widened to ally structurally, gated behind COMBAT_UNIFY.R1.",
 });
 registerModifier("effect:worthy_challenge", {
   source: { kind: "effect", id: "worthy_challenge" },
@@ -3108,19 +3108,47 @@ registerModifier("effect:sang_cu_ie002_marked_target", {
   holders: ["enemy"], state: null,
   notes: "Marked Target (task 40, 24 Nov): once per combat, the first landed hit against the player marks them (combat.player.exposedTarget), granting a +8 accuracy bonus to the next qualifying ally attack (U3a, off by default -- widens it so an ally's own landed hit can ALSO set the mark) or player attack (unconditional, no switch). Holders corrected to 'enemy' -- the catalogue's old 'player' value was stale, this is a Sanguivorum creature effect. Dispatched by KEY (runHookEntry), not fan-out, at its own two real sites (applyAndReactReactionOnAlly/applyAndReactReactionOnPlayer, pipeline.js) -- NOT folded into the already-dispatched applyAndReact.onHitDealt fan-out call sitting right above each site, because that call is gated `!abilityCtx` (Guarded Strike's own real gate) while Marked Target's own gate has never checked abilityCtx at all -- it also fires on an ABILITY-based counter (e.g. Arena Riposte), a genuinely broader trigger surface. Fan-out dispatch would have either double-fired Guarded Strike et al. (if unconditional) or silently narrowed Marked Target to plain counters only (if reusing the existing gate) -- by-key dispatch avoids both. `ctx.targetKind` ('ally'/'player') lets one entry serve both real call sites with their different U3a gating. The read/consume side (combat.player.exposedTarget, pipeline.js's rollToHit ally/player branches) stays untouched.",
 });
+// R1b (28 Nov): generalized via modifierStateHost -- everyChoiceAtkStacks/
+// everyChoiceMagicStacks live directly on the ally record for a
+// non-player holder. Permanent (not duration-limited), same shape as
+// Work Refines -- the Attack half is now also read by effectiveAllyAtk
+// (companion.js); the Magic half stays inert, same standing limitation
+// as every other generalized Magic bonus this migration has touched.
 registerBehavior("everyChoiceMattersGrant", (ctx) => {
-  const combat = ctx.holder.combat;
-  const atkStacks = combat.player.everyChoiceAtkStacks || 0;
+  const host = modifierStateHost(ctx.holder, ctx.role);
+  const atkStacks = host.everyChoiceAtkStacks || 0;
   if (atkStacks >= 5) return undefined;
-  combat.player.everyChoiceAtkStacks = atkStacks + 1;
-  combat.player.everyChoiceMagicStacks = (combat.player.everyChoiceMagicStacks || 0) + 1;
+  host.everyChoiceAtkStacks = atkStacks + 1;
+  host.everyChoiceMagicStacks = (host.everyChoiceMagicStacks || 0) + 1;
   return `Every Choice Matters — the near miss sharpens you; +${flatStat(2)} Attack, +${flatStat(2)} Magic (now +${flatStat((atkStacks + 1) * 2)}/+${flatStat((atkStacks + 1) * 2)}).`;
 });
 registerModifier("effect:every_choice_matters", {
   source: { kind: "effect", id: "every_choice_matters" },
   hook: "applyAndReact.onZeroDamage", order: 10, bucket: null, value: null, behavior: "everyChoiceMattersGrant", params: null,
-  when: null, holders: ["player"], state: null,
-  notes: "Every Choice Matters (Divine Regalia, task 40, 24 Nov): +2 Attack/+2 Magic stacking per 'zero damage retaliation' (dodge/stun/Decoy/reduced-to-0), capped at 5 stacks. First real dispatch of applyAndReact.onZeroDamage (declared in MOD_HOOKS, never dispatched before this task) -- dispatched via fan-out (runReactionHook) INSIDE applyDodgeBlockNegateBonuses's own body (combat.js), the single shared function already called at all 9 real zero-damage call sites (same ones maybeRiposte uses) -- no per-call-site edits needed. Threads of Consequence (Regalia of the Woven Thread 4pc) shares this same function but is a genuinely independent if-block (own gate, own effect, no shared state) -- left untouched inline, not part of this task's scope.",
+  when: (ctx) => ctx.role === "player" || COMBAT_UNIFY.R1, holders: ["player", "ally"], state: null,
+  notes: "Every Choice Matters (Divine Regalia, task 40, 24 Nov): +2 Attack/+2 Magic stacking per 'zero damage retaliation' (dodge/stun/Decoy/reduced-to-0), capped at 5 stacks. First real dispatch of applyAndReact.onZeroDamage (declared in MOD_HOOKS, never dispatched before this task) -- dispatched via fan-out (runReactionHook) INSIDE applyDodgeBlockNegateBonuses's own body (combat.js), the single shared function already called at all 9 real zero-damage call sites (same ones maybeRiposte uses) -- no per-call-site edits needed. Threads of Consequence (Regalia of the Woven Thread 4pc) now shares this same hook as its own registry entry too (below), not inline. R1b (28 Nov, slice 10): holders widened to ally structurally, gated behind COMBAT_UNIFY.R1 -- a NEW ally-side applyAndReact.onZeroDamage dispatch was added (pipeline.js's resolveEnemyAttackOnAlly, for a miss, and applyAndReact's own ally-target branch, for a landed-but-zeroed hit) -- the ally pipeline had no 'retaliation dealt 0 damage' signal at all before this slice.",
+});
+// R1b (28 Nov, slice 10): Threads of Consequence's own GRANT side,
+// moved off its former inline if-block inside applyDodgeBlockNegateBonuses
+// (combat.js) onto this same hook, right alongside Every Choice Matters
+// -- order:20, after Every Choice Matters' own order:10, preserving
+// today's exact output line order for the player (the inline block used
+// to run immediately after Every Choice Matters' own fan-out call).
+// Keyed distinctly from set:Regalia of the Woven Thread:4 (the
+// calculateDamage.outgoing consumption-side entry, above) -- same set
+// tier, unrelated dispatch point, same precedent as every other
+// trigger/consumer pair this migration has used.
+registerBehavior("threadsOfConsequenceGrant", (ctx) => {
+  const host = modifierStateHost(ctx.holder, ctx.role);
+  if (host.threadsOfConsequencePending) return undefined;
+  host.threadsOfConsequencePending = true;
+  return `Threads of Consequence — your next strike will land harder for it.`;
+});
+registerModifier("set:Regalia of the Woven Thread:4:threads_of_consequence_trigger", {
+  source: { kind: "set", id: "Regalia of the Woven Thread:4", setName: "Regalia of the Woven Thread", tier: 4 },
+  hook: "applyAndReact.onZeroDamage", order: 20, bucket: null, value: null, behavior: "threadsOfConsequenceGrant", params: null,
+  when: (ctx) => ctx.role === "player" || COMBAT_UNIFY.R1, holders: ["player", "ally"], state: null,
+  notes: "Threads of Consequence's own window-GRANT trigger: on a zero-damage retaliation, sets threadsOfConsequencePending (consumed by set:Regalia of the Woven Thread:4's own calculateDamage.outgoing entry, above, and reset in the caller's own next-attack tail -- rollPlayerDamage for the player, allyPlain's own formula for an ally). Holders widened to ally structurally, gated behind COMBAT_UNIFY.R1 -- see effect:every_choice_matters' own note above on the new ally-side onZeroDamage dispatch this slice adds.",
 });
 // Open Road (Divine Regalia -- Wayfinder's Compass, 2e-3, 25 Nov): the
 // same "this turn's retaliation dealt zero damage" signal Every Choice

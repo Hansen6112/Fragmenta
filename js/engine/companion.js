@@ -306,18 +306,18 @@ function effectiveAllyAgility(ally) {
 // call THIS function unconditionally; the pipeline's ally-actor branches
 // (pipeline.js) only reach it via stat() on the no-kit path and keep the
 // kit path's own formula fully separate and inline, same as before.
-// R1b (28 Nov): workRefinesAtkStacks added in -- Work Refines' own
-// permanent (not duration-limited, unlike ally.buffs) +2-per-trigger
-// Attack growth, generalized to ally via modifierStateHost (modifiers.js).
-// Stored RAW (same +2-per-trigger the player's own combat.player.
-// workRefinesAtkStacks accumulates, since workRefinesGrant is shared
-// code -- changing its write-side scaling would double-scale the
-// player), so flatStat() wraps it here at read time, the same place
-// effectivePlayerDef wraps its OWN raw flatStacks sum (queenCarapaceBonus/
-// wallsEndureDefStacks/etc., below) -- not wrapped a second time, since
-// this is the only such term for an ally today.
+// R1b (28 Nov): workRefinesAtkStacks/everyChoiceAtkStacks added in --
+// Work Refines' and Every Choice Matters' own permanent (not duration-
+// limited, unlike ally.buffs) Attack growth, both generalized to ally
+// via modifierStateHost (modifiers.js). Both stored RAW (same raw-
+// per-trigger delta the player's own combat.player.* fields accumulate,
+// since both grant behaviors are shared code -- changing their write-
+// side scaling would double-scale the player), so flatStat() wraps each
+// here at read time, the same place effectivePlayerDef wraps its OWN
+// raw flatStacks sum (queenCarapaceBonus/wallsEndureDefStacks/etc.,
+// below) -- not wrapped a second time.
 function effectiveAllyAtk(ally) {
-  const base = ally.atk + allyBuffStatTotal(ally, "atk") + allyStatusStatTotal(ally, "atk") + flatStat(ally.workRefinesAtkStacks || 0);
+  const base = ally.atk + allyBuffStatTotal(ally, "atk") + allyStatusStatTotal(ally, "atk") + flatStat((ally.workRefinesAtkStacks || 0) + (ally.everyChoiceAtkStacks || 0) * 2);
   return Math.max(0, Math.round(base * (1 + allyStatusStatPctTotal(ally, "atkPct"))));
 }
 function effectiveAllyAcc(ally) {

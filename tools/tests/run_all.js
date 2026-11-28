@@ -94,6 +94,7 @@ const LEDGERS = [
   "phase2_r1b_bonecaller_heartwardbond_endlesscurrent_timelessguard_overflow_proof_ledger.js",
   "phase2_r1b_action_counter_family_proof_ledger.js",
   "phase2_r1b_queen_carapace_walls_endure_proof_ledger.js",
+  "phase2_r1b_threads_of_consequence_every_choice_matters_proof_ledger.js",
 ];
 
 function waitForServer(url, timeoutMs) {

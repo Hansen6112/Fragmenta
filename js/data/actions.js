@@ -356,6 +356,12 @@ const PIPELINE_FORMULAS = {
     const allyOutgoing = calculateOutgoingMultiplier(ally, "ally", { holder: ally, role: "ally", state, creature, defenderHp: enemySlot.hp, defenderMaxHp: enemySlot.maxHp, isSpell: false });
     edmg = Math.round(edmg * allyOutgoing.total);
     if (DAMAGE_TYPES_V2) edmg = Math.round(edmg * dmgTagMultiplier(creature, dType));
+    // R1b (28 Nov, slice 10): Threads of Consequence's own reset-after-
+    // consumption -- the ally-side equivalent of rollPlayerDamage's own
+    // unconditional `combat.player.threadsOfConsequencePending = false`
+    // tail (reset on every attack roll regardless of whether the set
+    // tier was even active, matching the player's exact behavior).
+    if (COMBAT_UNIFY.R1) ally.threadsOfConsequencePending = false;
     return { edmg, extra: {} };
   },
 
