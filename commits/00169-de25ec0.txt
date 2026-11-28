@@ -1,0 +1,9 @@
+range: 2786a2ad931f1848c23e38fba112b53a90708d31..de25ec0a9ccd31ff908ae585606571adbd27c3ee
+=== de25ec0a9ccd31ff908ae585606571adbd27c3ee 2026-11-28 21:30:56 +0000
+Update R1 measurement log with the full R1b build summary and the combined R1a+R1b forced-measure result
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ tools/r1_measurement_log.md | 48 +++++++++++++++++++++++++++++++++++++++++++++
+ 1 file changed, 48 insertions(+)
