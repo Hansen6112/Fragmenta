@@ -1,0 +1,52 @@
+range: b3019e4cbe84893582aac150ca9e827520e60bd3..59759f7a3ce2618faf8f9fb7a2fae6dd9e79b85d
+=== 59759f7a3ce2618faf8f9fb7a2fae6dd9e79b85d 2026-11-29 18:01:49 +0000
+R1 re-measurement follow-up: restore expectedgear.js, add effect-count report, pick mid-boss substitute
+Per Tyler's review of the R1 re-measurement (29 Nov):
+
+1. tools/expectedgear.js restored to its approved Phase 4 form (e19d630)
+   rather than replaced outright. Its REACHABLE filter is extended to
+   cover all 32 current js/data/items.js source values (up from the 4 it
+   originally handled) instead of dropping the filter: shop/starter/
+   crafted always reachable, monster capped at tier<=4, job/contract
+   reachable only with a region -- everything else (faction, world_boss,
+   every hidden_*/ancient_*/secret_* family, arena, dungeon, exploration,
+   companion, quest family, enemy_gear) stays not-reachable, matching the
+   original's own tier<=4 discipline (all of it is tier 5+ anyway).
+
+2. tools/sim/gear_expected.js is a new, separate module -- the sim
+   harness's own --gear expected median-picker, now filtered through the
+   same reachability rule, as a separate consumer rather than a
+   replacement of tools/expectedgear.js's own approved standalone-script
+   form. sim_common.js's gearExpected now requires this instead of
+   ../expectedgear (which would have re-run that file's own CLI body at
+   require time once restored -- caught and fixed before it could ship).
+
+3. tools/sim/report_expected_gear_effects.js + r1_gated_keys.json answer
+   the "is the R1-off-vs-on null result real" question directly: at tier
+   4 (the only tier any measured cell -- Dregnar, Arbitarius, the full
+   boss_sweep roster -- actually uses), the ALLY loadout carries ZERO of
+   the 70 COMBAT_UNIFY.R1-gated effect ids or set names, for either
+   primary stat, and no gated set tier is ever reached by the per-slot
+   median picks at any tier. The null is real: typical/median gear at
+   this level range has no R1 content, and sets never assemble from
+   independent per-slot picks, exactly as suspected.
+
+4. bandit_warlord picked as the mid-level-boss substitute for Arbitarius
+   Commander (whose ~0% win rate left no headroom): dangerClass boss,
+   levelRange 26-30 (same as Dregnar), all 5 classes land in the
+   requested 30-70% win-rate band as-spawned (58-67%) per the existing
+   expected-gear boss_sweep data.
+
+Suite 768/768, audit 0 errors, unchanged.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ tools/baselines/r1_expected_gear_effect_counts.txt |  22 +++
+ tools/expectedgear.js                              | 185 ++++++++++-----------
+ tools/sim/gear_expected.js                         |  93 +++++++++++
+ tools/sim/r1_gated_keys.json                       |  72 ++++++++
+ tools/sim/report_expected_gear_effects.js          | 127 ++++++++++++++
+ tools/sim/sim_common.js                            |  18 +-
+ 6 files changed, 410 insertions(+), 107 deletions(-)
