@@ -1,0 +1,12 @@
+range: b2634fddc7caa1b0287463541615bed7176fadc6..d7d6542f79111e45279136e3536e0e2669eade66
+=== d7d6542f79111e45279136e3536e0e2669eade66 2026-11-29 19:38:34 +0000
+R1+R3 re-measurement result (final): bandit_warlord legal-loadout
+Second of the two R1+R3-together re-runs landed (n=1000, seed 777).
+Full report follows.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ .../r1r3_legal_loadout_bandit_warlord_n1000.json   | 516 +++++++++++++++++++++
+ 1 file changed, 516 insertions(+)
