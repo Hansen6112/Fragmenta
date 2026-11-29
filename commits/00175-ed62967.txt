@@ -1,0 +1,53 @@
+range: 59759f7a3ce2618faf8f9fb7a2fae6dd9e79b85d..ed62967957e0f4fc125930561c6f6a03ddc2de5d
+=== ed62967957e0f4fc125930561c6f6a03ddc2de5d 2026-11-29 18:15:28 +0000
+Build R3: bucketed combination replaces the uncapped product (off by default)
+Phase 2 spec section 5's third switch. COMBAT_UNIFY.R3 (off by default,
+js/engine/pipeline.js) toggles calculateOutgoingMultiplier/
+calculateDefenseIgnoreMultiplier/calculateIncomingDamage (js/data/
+modifiers.js) between today's legacy uncapped product and section 4's
+add-inside-a-bucket-then-multiply-across-buckets rule, each bucket
+capped at MOD_BUCKET_CAPS' own provisional values.
+
+Each entry's own behavior/value is still invoked exactly once, in
+order -- R3 only changes how the already-resolved numbers combine
+afterward, never side-effect order or count, so R3-off stays
+byte-identical (confirmed: full suite 768/768, unchanged).
+
+calculateIncomingDamage is the one place R3 changes what an entry's own
+`when`/value can observe, not just the combination: Tyler's own 19 Nov
+ruling ("Ordered entries, rounding after each, are fine for the legacy
+mode. R3 replaces that with sum, cap, round once.") replaces per-step
+rounding with sum-then-cap-then-round-once for the ratio-based
+incomingMitigation bucket; directApply entries (Shield Wall/Master
+Duelist/Unbroken Line) stay sequential and outside bucket math in both
+modes, per spec section 4's own bucket membership list.
+
+Scope line, documented rather than silently assumed: only the early
+calculateDamage.outgoing dispatch and calculateDamage.incoming's own
+non-abilityPhase entries are bucketed. calculateLateOutgoingMultiplier,
+calculateElementCastMultiplier, and calculateAbilityIncomingMultiplier
+are separate dispatch points at different pipeline times operating on
+different entry subsets -- bucketing across dispatch points that never
+share a running total today would be a bigger pipeline change, not a
+combinator tweak. The spec's own worked example is entirely built from
+entries that dispatch through the one function this switch does touch.
+
+tools/sim/r3_forced_stack_measure.js is the spec's own required extra
+R3 measurement ("report the largest single hit per class with and
+without R3, using the 2a catalogue's worst-case stacks as forced test
+cases") -- forces the spec's own worked example stack (Execution
+Protocol, Temporal Echo, Kingslayer, Momentum@5, Tempered Steel@15,
+Threads of Consequence, a guaranteed crit) directly via setForcedPresence
+and measures calculateOutgoingMultiplier once, R3 off vs on. Result
+matches the spec's own worked example exactly for all 5 classes:
+legacy x20.475 -> bucketed x8.203 (spec: x20.5 -> x8.2).
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/modifiers.js                         | 105 +++++++++++++++++++++++++--
+ js/engine/pipeline.js                        |  35 +++++++++
+ tools/baselines/r3_forced_stack_measure.json |  26 +++++++
+ tools/sim/r3_forced_stack_measure.js         |  89 +++++++++++++++++++++++
+ 4 files changed, 250 insertions(+), 5 deletions(-)

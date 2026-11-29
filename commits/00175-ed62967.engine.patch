@@ -1,0 +1,46 @@
+diff --git a/js/engine/pipeline.js b/js/engine/pipeline.js
+index 76b41dd..f8d70b1 100644
+--- a/js/engine/pipeline.js
++++ b/js/engine/pipeline.js
+@@ -150,6 +150,41 @@ const COMBAT_UNIFY = {
+   // from any "move the number" migration, same discipline as every U-flag
+   // above.
+   R1: false,
++  // R2 (Phase 2 spec, "Enemy holders"): worn-gear combat effects work on
++  // the creatures wearing them -- the second of the spec's own three
++  // widening rules. Not yet built (29 Nov) -- R2a's own safe slice
++  // (calculateDamage.outgoing/defenseIgnore, already enemy-generic via
++  // actions.js's enemy attack-roll call sites, D2's "an enemy's kit
++  // applies to whatever it hits") is catalogued but holders haven't
++  // been widened yet. Reserved here so R3's own switch has a stable
++  // neighbor to sit next to; reading this flag anywhere is currently a
++  // no-op (nothing checks it).
++  R2: false,
++  // R3 (Phase 2 spec section 5, "Bucketed combination"): replaces the
++  // legacy uncapped PRODUCT of every active outgoing/defenseIgnore/
++  // incoming multiplier with section 4's add-inside-a-bucket-then-
++  // multiply-across-buckets rule, each bucket capped (MOD_BUCKET_CAPS,
++  // modifiers.js). Off by default, byte-identical to today when off --
++  // same discipline as every other switch here. See modifiers.js's own
++  // calculateOutgoingMultiplier/calculateDefenseIgnoreMultiplier/
++  // calculateIncomingDamage for exactly what changes when this is on.
++  // Scope line (29 Nov, documented rather than silently assumed): only
++  // the EARLY calculateDamage.outgoing dispatch (calculateOutgoingMultiplier
++  // itself) and calculateDamage.incoming's own non-abilityPhase ratio
++  // entries are bucketed under this switch. calculateLateOutgoingMultiplier
++  // (Opening Reach/Clash of Steel/the enemy's own wearer chain),
++  // calculateElementCastMultiplier (Elemental Focus/Surging Conduit/Twin
++  // Rivers), and calculateAbilityIncomingMultiplier (Spell Ward/Storm
++  // Barrier/Stonewarden 6pc) are separate dispatch POINTS in the
++  // pipeline, each operating on its own entry subset at a different
++  // time -- bucketing a value across dispatch points that never share a
++  // running total today would be a materially bigger pipeline change,
++  // not a combinator tweak, and the spec's own worked example (section
++  // 4's x20.5 -> x8.2 stack) is entirely made of entries that already
++  // dispatch from the one function this switch does touch, so it's
++  // measurable and correct as scoped. Flagged for Tyler, same as any
++  // other switch's own documented exclusion.
++  R3: false,
+ };
+ 
+ // ---- Step 1: choose action ----
