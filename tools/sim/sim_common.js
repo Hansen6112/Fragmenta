@@ -40,7 +40,7 @@ const fs = require("fs");
 const path = require("path");
 const vm = require("vm");
 const { pickSeed } = require("../tests/seed_rng");
-const { expectedGear } = require("../expectedgear");
+const { expectedGear } = require("./gear_expected");
 
 const ROOT = path.join(__dirname, "..", "..");
 
@@ -186,6 +186,7 @@ function buildSandbox(switchOn) {
   }
 
   const BESTIARY = G("BESTIARY"), ITEM_DEFS = G("ITEM_DEFS"), EQUIP_SLOTS = G("EQUIP_SLOTS"), EQUIP_SLOT_CAPACITY = G("EQUIP_SLOT_CAPACITY"), GameState = G("GameState");
+  const LOOT_BY_TIER = G("LOOT_BY_TIER");
   const ORIGINS = G("ORIGINS"), ALLY_DEFS = G("ALLY_DEFS"), INJURY_SLOT_DEFS = G("INJURY_SLOT_DEFS");
   const CLASS_IDS = ["warrior", "scout", "apothecary", "mage", "bruise"];
   const ELEMENTS_FOR_SIM = ["fire", "water", "earth", "air", "lightning"]; // same roster tools/combatsim.js uses -- unaffected either side of the switch (Frost has no player-usable signature ability; A3 is pending Tyler and explicitly NOT implemented this step)
@@ -235,17 +236,20 @@ function buildSandbox(switchOn) {
   // R1 measurement re-do (28 Nov, Tyler's own request item 2): gearFor/
   // gearForTierOffset above always pick the single BEST-scoring real
   // item per slot -- raw-stat optimization that never once equips a
-  // set/effect item for its own sake (see expectedgear.js's own header
-  // for why that's exactly why neither harness could ever measure R1).
-  // gearExpected picks the MEDIAN-scoring item per slot+tier instead,
-  // via expectedgear.js's pure data function -- "typical obtainable
-  // gear," not an optimized build, so effect gear actually shows up.
+  // set/effect item for its own sake (see tools/expectedgear.js's own
+  // header for why that's exactly why neither harness could ever
+  // measure R1). gearExpected picks the MEDIAN-scoring item per
+  // slot+tier instead, restricted to REACHABLE gear (gear_expected.js's
+  // own filter, mirroring tools/expectedgear.js's -- 29 Nov, Tyler's
+  // "separate consumer, not a replacement" instruction) -- "typical
+  // obtainable gear," not an optimized build, so effect gear actually
+  // shows up.
   const expectedGearCache = {};
   function gearExpected(L, primary) {
     const t = gearTier(L);
     const key = "expected" + t + primary;
     if (expectedGearCache[key]) return expectedGearCache[key];
-    return (expectedGearCache[key] = expectedGear(ITEM_DEFS, EQUIP_SLOTS, EQUIP_SLOT_CAPACITY, t, primary));
+    return (expectedGearCache[key] = expectedGear(ITEM_DEFS, LOOT_BY_TIER, EQUIP_SLOTS, EQUIP_SLOT_CAPACITY, t, primary));
   }
 
   function makePlayer(cls, L) {

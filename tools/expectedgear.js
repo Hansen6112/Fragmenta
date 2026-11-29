@@ -1,101 +1,86 @@
-/*
- * FRAGMENTA -- expectedgear.js (R1 measurement re-do, 28 Nov, Tyler's
- * own request item 2).
- *
- * SUPERSEDES the 6 Nov version of this same file (commit e19d630, "Add
- * tools/expectedgear.js: expected-gear profile (median, reachable-only
- * loadouts)") -- a standalone vm script for a different, broader balance-
- * measurement purpose, with its own REACHABLE filter (source: shop/
- * starter/monster-tier<=4/job-with-region/LOOT_BY_TIER membership).
- * That filter is NOT restored here, on purpose: ITEM_DEFS' own `source`
- * taxonomy has grown to 31 distinct values since 6 Nov (secret_quest,
- * hidden_vault, world_boss, faction, ancient_titan, ...), many of them
- * exactly where named/set/effect gear lives -- re-deriving a "typical"
- * vs "rare" split today would risk filtering out the very set/effect
- * items this mode exists to surface ("so effect gear actually appears",
- * Tyler's own wording), on an unreviewed judgment call nobody asked for.
- * Flagged to Tyler directly rather than guessed at silently -- revisit
- * if he wants reachability folded back in with an up-to-date source list.
- *
- * gearFor/gearForTierOffset (tools/sim/sim_common.js) always pick the
- * single BEST-scoring real item per slot+tier (atk/magic + def + health*
- * 0.5) -- which means neither harness has ever once equipped a set
- * piece or an effect-only item for its own sake: raw-stat optimization
- * systematically avoids anything that trades a stat point for a special
- * effect, which is most of what R1 (and R2/R3) touch. That's WHY
- * r1_forced_measure.js's own header says neither harness can measure R1
- * at all -- not a coincidence, the direct consequence of always picking
- * the top of the list.
- *
- * expectedGear(ITEM_DEFS, EQUIP_SLOT_CAPACITY, gearTierFn, L, primary)
- * picks the MEDIAN-scoring real item per slot+tier instead -- the gear
- * a typical character actually carries at that point in the game, not
- * an optimized min-max build -- so set/effect items that happen to
- * score around the middle of their slot's own tier actually get
- * equipped some of the time, the same way a real player's own loot RNG
- * would produce a mix rather than always rolling the chase item.
- *
- * Pure data function, no vm/sandbox dependency -- sim_common.js's own
- * buildSandbox calls this with its OWN sandboxed ITEM_DEFS/
- * EQUIP_SLOT_CAPACITY/gearTier, the same scoring formula gearFor
- * already uses (so a build that's "the best" under that formula and
- * "the median" happen to differ only in WHICH item within a tier gets
- * picked, never in what counts as strong).
- *
- * Deterministic: for an even-sized candidate list, the LOWER of the two
- * middle items is picked (Math.floor), not a coin flip -- same
- * candidate list, same level/primary, always the same equipped item,
- * so a seeded run stays reproducible without needing its own RNG draw.
- * Trinkets get exactly 2 items (its own capacity) -- the two items
- * straddling the true median (floor and ceil of (len-1)/2), not two
- * copies of one.
- */
-function scoreItem(def, primary) {
-  if (!def.bonuses) return -1;
-  return (def.bonuses[primary] || 0) + (def.bonuses.def || 0) + (def.bonuses.health || 0) * 0.5;
+// Proposed tools/expectedgear.js. Run from the repo root: node tools/expectedgear.js out.json
+// Prints per-band/archetype stat totals and writes the full named-item loadouts to out.json.
+// Expected-gear profile: for each level band (-> item tier), archetype and slot,
+// pick the REAL item whose archetype score is the median among common-source items.
+//
+// RESTORED to this, its approved Phase 4 form (commit e19d630), on Tyler's own
+// instruction (29 Nov) -- a 28 Nov rewrite for the R1 re-measurement had replaced
+// this file outright rather than extending its REACHABLE filter, which Tyler
+// rejected: "map the 31 current source values into its reachable / not-reachable
+// filter rather than dropping it." Only the REACHABLE block below changed from
+// the e19d630 original; everything else (the band/archetype/scoring/median-pick
+// logic, the vm/CLI shape) is byte-identical to that commit.
+//
+// The 29 Nov source-taxonomy mapping (ITEM_DEFS' `source` has grown from 4
+// values at authoring time to 32): reachable means the SAME thing it always
+// did here -- a routine, always-available-to-anyone-doing-normal-content
+// acquisition path, not a one-off/rare/chase reward. Of the 28 new values:
+//   - job's sibling `contract` (263 items, a guild-contract reward track) gets
+//     job's own treatment exactly: reachable only with a `region` (73/263 --
+//     the rest read as one-off faction/story contracts, same reasoning job's
+//     own region gate already drew a line on).
+//   - `faction` (70 items, tier 2-4, all named SET pieces, zero of them carry
+//     a `region`) is the one Tyler flagged by name as a likely set/effect
+//     leak -- no region, no repeatable-shop marker, nothing distinguishing it
+//     from a one-off faction-reputation reward. NOT reachable.
+//   - `crafted` (9 items, tier 1-3, mostly consumables outside EQUIP_SLOTS
+//     anyway) is a repeatable, always-available acquisition path with no
+//     rarity gate at all -- same as shop/starter. Reachable.
+//   - everything else new -- `enemy_gear`, `world_boss`, `dungeon`,
+//     `exploration`, `companion`, `quest`/`devotion_quest`/`legendary_quest`,
+//     `arena`/`arena_champion`, `secret_quest`/`secret_encounter`, every
+//     `hidden_*`, every `ancient_*`, `lost_capital`, `puzzle_dungeon`,
+//     `forgotten_library` -- is tier 5+ exclusively (confirmed directly
+//     against ITEM_DEFS) and reads as one-off/rare by its own name (world
+//     boss drops, hidden/secret/ancient finds, arena-ladder and quest
+//     rewards). NOT reachable, matching the ORIGINAL filter's own tier<=4
+//     ceiling for monster loot -- this tool never reached above tier 4 for
+//     ANY source before today, so excluding tier 5+ content entirely is the
+//     existing discipline, not a new one. Flagged, not guessed at: this is a
+//     judgment call on `faction` specifically that Tyler should get to
+//     override if faction-reputation gear turns out to be more "typical"
+//     than it looks from the data alone.
+//   - Practically moot for tools/sim/'s own --gear expected consumer today:
+//     sim_common.js's own gearTier(L) caps at tier 4 for every level, so the
+//     tier-5+ sources above were never reachable from that candidate pool
+//     regardless of this filter -- the REACHABLE/not split only actually
+//     bites on contract vs faction at tiers 2-4, right now.
+const fs=require('fs'),vm=require('vm');const c={console,Math,Object,Infinity,Set,JSON};
+let src='';for(const f of ['data/areaTypes','data/world','data/bestiary','data/creaturetags','data/factions','data/jobs','data/equipment','data/items']) src+=fs.readFileSync('js/'+f+'.js','utf8')+'\n;\n';
+src+=`
+// Only items a player can actually obtain today (v0.3): source tags alone are not reliable,
+// so membership is by real acquisition path: shop stock, kill loot (capped at tier 4),
+// job/contract loot lists (regional), regional job loot, starter kits, crafting.
+const REACHABLE=new Set();
+for(const [n,d] of Object.entries(ITEM_DEFS)){
+  if(d.source==='shop'||d.source==='starter'||d.source==='crafted')REACHABLE.add(n);
+  if(d.source==='monster'&&d.tier<=4)REACHABLE.add(n);
+  if((d.source==='job'||d.source==='contract')&&d.region)REACHABLE.add(n);
 }
-
-// candidatesForSlot: every real item in `itemDefs` belonging to `slot`
-// at exactly tier `tier` (same `Number(d.rarity || d.tier) !== tier`
-// filter gearFor/gearForTierOffset already use), sorted by score
-// ascending -- ties broken by item name for a stable, deterministic
-// order regardless of Object.entries' own iteration order.
-function candidatesForSlot(itemDefs, slot, tier, primary) {
-  const out = [];
-  for (const [id, def] of Object.entries(itemDefs)) {
-    if (def.slot !== slot || !def.bonuses || Number(def.rarity || def.tier) !== tier) continue;
-    out.push({ id, score: scoreItem(def, primary) });
-  }
-  out.sort((a, b) => a.score - b.score || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
-  return out;
-}
-
-function medianPick(candidates) {
-  if (!candidates.length) return null;
-  const mid = Math.floor((candidates.length - 1) / 2);
-  return candidates[mid].id;
-}
-
-// Returns an equipment map { slot: itemId, ..., trinkets: [id, id] | [id] }
-// for every slot that has at least one real candidate at this tier --
-// a slot with none (same as gearFor's own silent skip) is simply left
-// out, the caller's own equipPlayer/buildLegalParty already treats a
-// missing key as "nothing in that slot."
-function expectedGear(itemDefs, equipSlots, equipSlotCapacity, tier, primary) {
-  const eq = {};
-  for (const slot of equipSlots) {
-    const candidates = candidatesForSlot(itemDefs, slot, tier, primary);
-    if (!candidates.length) continue;
-    if (slot === "trinkets" && equipSlotCapacity.trinkets > 1) {
-      const lo = Math.floor((candidates.length - 1) / 2);
-      const hi = Math.ceil((candidates.length - 1) / 2);
-      const picks = lo === hi ? [candidates[lo].id] : [candidates[lo].id, candidates[hi].id];
-      eq.trinkets = picks;
-    } else {
-      eq[slot] = medianPick(candidates);
-    }
-  }
-  return eq;
-}
-
-module.exports = { expectedGear, scoreItem, candidatesForSlot, medianPick };
+for(const t in LOOT_BY_TIER)for(const n of LOOT_BY_TIER[t])REACHABLE.add(n);
+const BANDS=[{band:'1-5',tier:1},{band:'6-11',tier:2},{band:'12-17',tier:3},{band:'18-25',tier:4}]; // matches tools/combatsim.js gearTier()
+const ARCH={
+ martial:{primary:['atk'],score:b=>(b.atk||0)+(b.def||0)+(b.health||0)/5+(b.accuracy||0)+(b.agility||0)},
+ caster:{primary:['magic'],score:b=>(b.magic||0)+(b.def||0)+(b.health||0)/5+(b.knowledge||0)/2},
+ apothecary:{primary:['knowledge'],score:b=>(b.knowledge||0)+(b.def||0)+(b.health||0)/5+(b.atk||0)/2},
+};
+const DEF_SLOTS=new Set(['helmet','chest','gloves','boots','cloak']); // armor: primary stat not required
+const out={};
+for(const {band,tier} of BANDS){out[band]={};
+ for(const [a,cfg] of Object.entries(ARCH)){const loadout={},tot={atk:0,def:0,health:0,magic:0,knowledge:0,accuracy:0,agility:0};let pools={};const usedSets=new Set();
+  for(const slot of EQUIP_SLOTS){
+   let pool=Object.entries(ITEM_DEFS).filter(([n,d])=>d.slot===slot&&d.tier===tier&&REACHABLE.has(n));
+   const all=pool.length;
+   if(!DEF_SLOTS.has(slot)){const p=pool.filter(([n,d])=>cfg.primary.some(k=>(d.bonuses||{})[k]>0)); if(p.length)pool=p;}
+   pool.sort((x,y)=>cfg.score(x[1].bonuses||{})-cfg.score(y[1].bonuses||{}));
+   const cap=EQUIP_SLOT_CAPACITY[slot]||1;const picks=[];
+   // median outward (m, m+1, m-1, m+2, ...), skipping items from a set already in the loadout
+   if(pool.length){const m=Math.floor(pool.length/2);const order=[m];for(let d=1;d<pool.length;d++){if(m+d<pool.length)order.push(m+d);if(m-d>=0)order.push(m-d);}
+    for(const i of order){if(picks.length>=cap)break;const it=pool[i];const st=it[1].set;if(st&&usedSets.has(st))continue;picks.push(it);if(st)usedSets.add(st);}}
+   loadout[slot]=picks.map(([n,d])=>({name:n,bonuses:d.bonuses,set:d.set||null,effects:(d.effects||[]).length}));pools[slot]=pool.length+'/'+all;
+   for(const [n,d] of picks)for(const k in tot)tot[k]+=(d.bonuses||{})[k]||0;}
+  out[band][a]={totals:tot,loadout,pools};}}
+fs.writeFileSync(process.argv[2],JSON.stringify(out,null,1));
+for(const b in out){for(const a in out[b])console.log(b.padEnd(6),a.padEnd(11),JSON.stringify(out[b][a].totals));}
+`;
+vm.runInNewContext(src,Object.assign(c,{fs,process}));

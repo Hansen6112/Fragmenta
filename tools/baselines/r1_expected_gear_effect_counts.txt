@@ -1,0 +1,22 @@
+R1-gated effect ids (17): timeless_guard, guardian_spirit, guided_footsteps, never_where_expected, evasive_guard, hunters_instinct, temporal_echo, foreseen_strike, calming_presence, opening_reach, faithful_heart, guarded_strike, every_choice_matters, lasting_foundation, rooted_resolve, rally_the_line, work_refines
+R1-gated set names (26): Regalia of the Endless Horizon, River Warden, Fragmenta, Drake Hunter, Bonecaller, Regalia of the Woven Thread, Regalia of the Crimson Vanguard, Regalia of the Laughing Gale, Regalia of the Eternal Hour, Contract Hunter, Vanguard, Conduit Master, Examiner, Legion, Regalia of the Eternal Heart, Regalia of the Eternal Bastion, Regalia of the Endless Tide, Norrvael, Siege Corps, Stonewarden, Regalia of the First Bloom, Queen Carapace, Heartwood, Regalia of the Final Veil, Regalia of the Endless Archive, Regalia of the Eternal Forge
+
+-- PLAYER loadouts (gearExpected(L, primary), one per tier x primary) --
+tier=1 primary=atk: total=10 anyEffect=0 anySet=0 r1Effect=0 unreachable=0 gatedSetTierReached=none
+tier=1 primary=magic: total=10 anyEffect=0 anySet=0 r1Effect=0 unreachable=0 gatedSetTierReached=none
+tier=2 primary=atk: total=11 anyEffect=6 anySet=1 r1Effect=2 unreachable=0 gatedSetTierReached=none
+tier=2 primary=magic: total=11 anyEffect=8 anySet=3 r1Effect=3 unreachable=0 gatedSetTierReached=none
+tier=3 primary=atk: total=11 anyEffect=10 anySet=4 r1Effect=4 unreachable=0 gatedSetTierReached=none
+tier=3 primary=magic: total=11 anyEffect=11 anySet=2 r1Effect=0 unreachable=0 gatedSetTierReached=none
+tier=4 primary=atk: total=10 anyEffect=9 anySet=4 r1Effect=0 unreachable=0 gatedSetTierReached=none
+tier=4 primary=magic: total=10 anyEffect=10 anySet=4 r1Effect=3 unreachable=0 gatedSetTierReached=none
+
+-- ALLY loadout (gearExpected(L, "atk"), shared by Kessa/Hadrian/merc, one per tier) --
+tier=1: total=10 anyEffect=0 anySet=0 r1Effect=0 unreachable=0 gatedSetTierReached=none
+tier=2: total=11 anyEffect=6 anySet=1 r1Effect=2 unreachable=0 gatedSetTierReached=none
+tier=3: total=11 anyEffect=10 anySet=4 r1Effect=4 unreachable=0 gatedSetTierReached=none
+tier=4: total=10 anyEffect=9 anySet=4 r1Effect=0 unreachable=0 gatedSetTierReached=none
+
+-- Full legal-party cell totals (player + 3 identical allies), tier=4 (every measured cell's own tier -- Dregnar/Arbitarius/bandit_warlord/every boss_sweep roster entry are all level>=18) --
+primary=atk (player+Kessa+Hadrian+merc): total=40 anyEffect=36 anySet=16 r1Effect=0
+primary=magic (player+Kessa+Hadrian+merc): total=40 anyEffect=37 anySet=16 r1Effect=3
