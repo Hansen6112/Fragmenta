@@ -1,0 +1,325 @@
+[
+ {
+  "reg": "MODIFIERS",
+  "id": "set:Drake Hunter:6",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "holders",
+    "old": [
+     "player",
+     "ally"
+    ],
+    "new": [
+     "player",
+     "ally",
+     "enemy"
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "set:Bonecaller:6",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "holders",
+    "old": [
+     "player",
+     "ally"
+    ],
+    "new": [
+     "player",
+     "ally",
+     "enemy"
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "effect:hunters_instinct",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "holders",
+    "old": [
+     "player",
+     "ally"
+    ],
+    "new": [
+     "player",
+     "ally",
+     "enemy"
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "effect:temporal_echo",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "holders",
+    "old": [
+     "player",
+     "ally"
+    ],
+    "new": [
+     "player",
+     "ally",
+     "enemy"
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "set:Regalia of the Woven Thread:4",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "holders",
+    "old": [
+     "player",
+     "ally"
+    ],
+    "new": [
+     "player",
+     "ally",
+     "enemy"
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "set:Regalia of the Crimson Vanguard:2",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "holders",
+    "old": [
+     "player",
+     "ally"
+    ],
+    "new": [
+     "player",
+     "ally",
+     "enemy"
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "set:Regalia of the Laughing Gale:6",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "holders",
+    "old": [
+     "player",
+     "ally"
+    ],
+    "new": [
+     "player",
+     "ally",
+     "enemy"
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "set:Regalia of the Eternal Hour:6",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "holders",
+    "old": [
+     "player",
+     "ally"
+    ],
+    "new": [
+     "player",
+     "ally",
+     "enemy"
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "effect:foreseen_strike",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "holders",
+    "old": [
+     "player",
+     "ally"
+    ],
+    "new": [
+     "player",
+     "ally",
+     "enemy"
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "set:Regalia of the Crimson Vanguard:4",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "holders",
+    "old": [
+     "player",
+     "ally"
+    ],
+    "new": [
+     "player",
+     "ally",
+     "enemy"
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "set:Drake Hunter:4",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "holders",
+    "old": [
+     "player",
+     "ally"
+    ],
+    "new": [
+     "player",
+     "ally",
+     "enemy"
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "set:Regalia of the Crimson Vanguard:6",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "holders",
+    "old": [
+     "player",
+     "ally"
+    ],
+    "new": [
+     "player",
+     "ally",
+     "enemy"
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "set:Contract Hunter:4",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "holders",
+    "old": [
+     "player",
+     "ally"
+    ],
+    "new": [
+     "player",
+     "ally",
+     "enemy"
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "set:Vanguard:6",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "holders",
+    "old": [
+     "player",
+     "ally"
+    ],
+    "new": [
+     "player",
+     "ally",
+     "enemy"
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "set:Conduit Master:6",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "holders",
+    "old": [
+     "player",
+     "ally"
+    ],
+    "new": [
+     "player",
+     "ally",
+     "enemy"
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "set:Fragmenta:4",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "holders",
+    "old": [
+     "player",
+     "ally"
+    ],
+    "new": [
+     "player",
+     "ally",
+     "enemy"
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "set:Norrvael:6",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "holders",
+    "old": [
+     "player",
+     "ally"
+    ],
+    "new": [
+     "player",
+     "ally",
+     "enemy"
+    ]
+   }
+  ]
+ }
+]

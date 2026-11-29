@@ -1,0 +1,42 @@
+range: ed62967957e0f4fc125930561c6f6a03ddc2de5d..97bc8473816e935f15595c34f6755a80c8b09dea
+=== 97bc8473816e935f15595c34f6755a80c8b09dea 2026-11-29 18:17:49 +0000
+Build R2a: widen the safe outgoing/defenseIgnore slice to enemy holders
+Phase 2 spec's second switch (P2-3, "Enemies get their worn gear's
+combat effects"). COMBAT_UNIFY.R2 (off by default, already reserved in
+pipeline.js) now has a real first slice: the 17 calculateDamage.outgoing/
+.defenseIgnore registry entries confirmed to need zero new plumbing --
+that hook already dispatches for role:"enemy" today via actions.js's
+own enemy attack-roll call sites (D2's "an enemy's kit applies to
+whatever it hits", Phase 1), and modifierStateHost already falls
+through generically for "enemy" the same way it does for "ally" (no new
+per-holder state storage needed either).
+
+Widened: Drake Hunter:6/4, Bonecaller:6, hunters_instinct, temporal_echo,
+Regalia of the Woven Thread:4, Regalia of the Crimson Vanguard:2/6/4,
+Regalia of the Laughing Gale:6, Regalia of the Eternal Hour:6, Contract
+Hunter:4, Vanguard:6, Conduit Master:6, Fragmenta:4, Norrvael:6,
+foreseen_strike. Each entry's `when` is now role-aware -- ctx.role ===
+"player" || (ally && R1) || (enemy && R2) -- rather than letting R1
+alone leak to enemy now that holders includes it; `effect:opening_reach`
+itself needed no change (already unconditionally enemy-capable, no R1
+gate at all -- only its own Norrvael:6 upgrade tier was gated, now
+fixed here too).
+
+Smoke-tested directly (forced Hunter's Instinct onto an enemy holder):
+R2 off -> factor 1 (unchanged), R2 on -> factor 1.3 (applies correctly).
+Suite 768/768, audit 0 errors, unchanged with R2 off (the default).
+
+Remaining R2 scope (not this slice, catalogued but not built): rollToHit.
+defender, applyAndReact.onZeroDamage/onActionUsed/onKill/onStatusApplied,
+fight.start, turn.start, heal.*, and calculateDamage.incoming each need
+either a new enemy-side dispatch site or an architectural call from
+Tyler (heal/incoming-mitigation risk double-counting against the
+enemy's own pre-existing, already-generic mitigation chain) -- closely
+mirroring R1b's own scope and effort, not a quick follow-up.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/modifiers.js | 34 +++++++++++++++++-----------------
+ 1 file changed, 17 insertions(+), 17 deletions(-)
