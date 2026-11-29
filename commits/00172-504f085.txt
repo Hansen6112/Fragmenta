@@ -1,0 +1,10 @@
+range: e17a5e1df42fa3715cd54c3da8a30a9a136828df..504f0859011805b3f41454e120fe0edf53cbfe5a
+=== 504f0859011805b3f41454e120fe0edf53cbfe5a 2026-11-29 00:08:35 +0000
+R1 re-measurement results (partial): Arbitarius legal-loadout
+Fourth of six runs landed. Only the two boss_sweep expected-gear runs
+(R1 off/on) remain; heavily CPU-oversubscribed in this container so
+still in progress. Full report once those two land.
+
+
+ .../r1_legal_loadout_arbitarius_n1000.json         | 516 +++++++++++++++++++++
+ 1 file changed, 516 insertions(+)
