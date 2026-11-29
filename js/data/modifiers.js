@@ -528,10 +528,25 @@ function calculateOutgoingMultiplier(holder, holderRole, ctx) {
   // one call site that's actually supposed to trigger it -- caught by
   // the regression suite (snapshot mismatches on plain hits with no
   // gear at all) during this migration's own development.
+  //
+  // R3 (29 Nov): every entry's own behavior/value is still invoked
+  // EXACTLY ONCE, in order, same as always -- R3 only changes how the
+  // already-resolved numbers COMBINE afterward, never how many times or
+  // in what order a behavior's own side effects fire (that would be a
+  // real behavior change the spec never asked for). `legacyTotal` is
+  // computed the identical way this function always has, so R3-off
+  // stays byte-identical; `bucketRecords` (crit/variance/no-bucket
+  // entries excluded -- they stay individual product factors in both
+  // modes, per spec section 4's own "crit: single source" and
+  // "variance: stays as a product") feeds `sumBucket` only with plain,
+  // already-resolved numbers -- never a raw entry with its own
+  // `behavior` field -- so nothing is ever re-invoked a second time.
   const entries = modifiersForHook(holder, holderRole, "calculateDamage.outgoing", ctx)
     .filter((e) => !e.upgrades && !e.lateOutgoingPhase && !e.elementCastPhase && !e.amplifies);
-  let total = 1;
+  let legacyTotal = 1;
+  let factorProduct = 1; // crit/variance/no-bucket entries: unchanged in both modes
   const byKey = {};
+  const bucketRecords = [];
   for (const entry of entries) {
     const key = Object.keys(MODIFIERS).find((k) => MODIFIERS[k] === entry);
     let result;
@@ -544,7 +559,19 @@ function calculateOutgoingMultiplier(holder, holderRole, ctx) {
     const v = typeof result === "number" ? result : 0;
     const factor = entry.bucket === "crit" || entry.bucket === "variance" ? v : 1 + v;
     byKey[key] = factor;
-    total *= factor;
+    legacyTotal *= factor;
+    if (!entry.bucket || entry.bucket === "crit" || entry.bucket === "variance") {
+      factorProduct *= factor;
+    } else {
+      bucketRecords.push({ bucket: entry.bucket, value: v });
+    }
+  }
+  let total = legacyTotal;
+  if (COMBAT_UNIFY.R3) {
+    total = factorProduct;
+    for (const bucketName of new Set(bucketRecords.map((r) => r.bucket))) {
+      total *= 1 + sumBucket(bucketRecords, bucketName, ctx);
+    }
   }
   return { total, byKey };
 }
@@ -654,15 +681,30 @@ function calculateBaseRollAdvantage(holder, holderRole, ctx) {
 // it directly (armorCrackAmount(state), unchanged), same as today --
 // this registry entry exists purely so the catalogue/audit has one.
 function calculateDefenseIgnoreMultiplier(holder, holderRole, ctx) {
+  // R3 (29 Nov): same single-pass, resolve-once discipline as
+  // calculateOutgoingMultiplier above -- runHook already invoked each
+  // entry's own behavior/value exactly once; R3 only changes how the
+  // results COMBINE. The spec's own §4 defenseIgnore bucket is additive
+  // (not 1+v the way outgoing buckets are), capped at -100% (Defense
+  // can't go below 0) -- MOD_BUCKET_CAPS.defenseIgnore already holds 1.00
+  // for exactly this.
   const results = runHook("calculateDamage.defenseIgnore", holder, holderRole, ctx);
-  let total = 1;
+  let legacyTotal = 1;
+  let factorProduct = 1;
   const byKey = {};
+  const bucketRecords = [];
   for (const r of results) {
     if (r.entry.upgrades || r.entry.flatAmount) continue;
     const v = typeof r.result === "number" ? r.result : 0;
     const factor = 1 - v;
     byKey[r.key] = factor;
-    total *= factor;
+    legacyTotal *= factor;
+    if (r.entry.bucket === "defenseIgnore") bucketRecords.push({ bucket: "defenseIgnore", value: v });
+    else factorProduct *= factor;
+  }
+  let total = legacyTotal;
+  if (COMBAT_UNIFY.R3) {
+    total = bucketRecords.length ? factorProduct * (1 - sumBucket(bucketRecords, "defenseIgnore", ctx)) : factorProduct;
   }
   return { total, byKey };
 }
@@ -711,9 +753,62 @@ function threadIncomingEntries(entries, ctx, holder, holderRole, edmg) {
   }
   return { edmg, byKey };
 }
+// R3 (29 Nov), Tyler's own ruling quoted above threadIncomingEntries:
+// "Ordered entries, rounding after each, are fine for the legacy mode.
+// R3 replaces that with sum, cap, round once." `directApply` entries
+// (Shield Wall/Master Duelist/Unbroken Line) stay OUTSIDE bucket math in
+// BOTH modes -- spec section 4's own incoming-mitigation bucket listing
+// never names them, and they already do their own internal rounding/
+// state writes -- so they still apply sequentially, in order, exactly
+// as threadIncomingEntries already does; only the ratio-based
+// "incomingMitigation" entries between/around them stop threading edmg
+// step by step and instead get summed, capped once (MOD_BUCKET_CAPS.
+// incomingMitigation = 0.60, §4's "damage never falls below ×0.4"), and
+// applied in a single combined reduction after the loop, on top of
+// whatever edmg the directApply entries already left.
+//
+// Each ratio entry's own `when`/value is still evaluated at its own
+// position in `order`, against whatever edmg is current at that point
+// (so a `directApply` entry earlier in order still changes what a later
+// ratio entry sees -- Shared Burden's own dmg>30%maxHealth gate, same
+// one threadIncomingEntries's own header cites, reads a real, order-
+// respecting edmg here too) -- it just no longer applies its OWN ratio
+// immediately, since there is no more "running total" to apply it to
+// under sum-then-cap. This is the one place R3 changes WHAT an entry's
+// gate can observe, not just how the numbers combine -- an intentional,
+// named consequence of Tyler's own "sum, cap, round once" ruling, not an
+// oversight.
+function threadIncomingEntriesBucketed(entries, ctx, holder, holderRole, edmg) {
+  const byKey = {};
+  const bucketRecords = [];
+  for (const entry of entries) {
+    const key = Object.keys(MODIFIERS).find((k) => MODIFIERS[k] === entry);
+    ctx.edmg = edmg;
+    let result;
+    if (entry.behavior) {
+      const holderState = modifierStateFor(holder, holderRole, key, entry);
+      result = MODIFIER_BEHAVIORS[entry.behavior](ctx, entry, holderState);
+    } else if (entry.value != null) {
+      result = typeof entry.value === "function" ? entry.value(ctx) : entry.value;
+    }
+    if (entry.directApply) {
+      edmg = typeof result === "number" ? result : edmg;
+    } else if (entry.bucket === "incomingMitigation") {
+      const v = typeof result === "number" ? result : 0;
+      bucketRecords.push({ bucket: "incomingMitigation", value: v });
+    }
+    byKey[key] = edmg;
+  }
+  if (bucketRecords.length) {
+    edmg = Math.round(edmg * (1 - sumBucket(bucketRecords, "incomingMitigation", ctx)));
+  }
+  ctx.edmg = edmg;
+  return { edmg, byKey };
+}
 function calculateIncomingDamage(holder, holderRole, ctx) {
   const entries = modifiersForHook(holder, holderRole, "calculateDamage.incoming", ctx)
-    .filter((e) => !e.upgrades && !e.abilityPhase); // Rule 1 skip (Spell Ward's own upgrade entries share this hook); abilityPhase entries (2d increment 3c -- Spell Ward/Storm Barrier/Stonewarden 6pc) are dispatched separately, earlier in the pipeline, by calculateAbilityIncomingMultiplier -- see that function's own header on why one hook needs two dispatch points.
+    .filter((e) => !e.upgrades && !e.abilityPhase); // Rule 1 skip (Spell Ward's own upgrade entries share this hook); abilityPhase entries (2d increment 3c -- Spell Ward/Storm Barrier/Stonewarden 6pc) are dispatched separately, earlier in the pipeline, by calculateAbilityIncomingMultiplier -- see that function's own header on why one hook needs two dispatch points. Scoped OUT of R3's own bucket math for the same reason (separate dispatch point/timing, documented in COMBAT_UNIFY.R3's own pipeline.js comment) -- always threaded sequentially, regardless of R3.
+  if (COMBAT_UNIFY.R3) return threadIncomingEntriesBucketed(entries, ctx, holder, holderRole, ctx.edmg);
   return threadIncomingEntries(entries, ctx, holder, holderRole, ctx.edmg);
 }
 
