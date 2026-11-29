@@ -1504,14 +1504,14 @@ registerModifier("set:Drake Hunter:6", {
   source: { kind: "set", id: "Drake Hunter:6", setName: "Drake Hunter", tier: 6 },
   hook: "calculateDamage.outgoing", order: 20, bucket: "conditional",
   value: (ctx) => dragonslayerMultiplier(ctx.holder, ctx.creature) - 1, behavior: null,
-  when: (ctx) => ctx.role === "player" || COMBAT_UNIFY.R1, holders: ["player", "ally"], state: null,
+  when: (ctx) => ctx.role === "player" || (ctx.role === "ally" && COMBAT_UNIFY.R1) || (ctx.role === "enemy" && COMBAT_UNIFY.R2), holders: ["player", "ally", "enemy"], state: null,
   notes: "Dragonslayer. Value delegates to dragonslayerMultiplier(holder, creature) -- reads ctx.holder, not ctx.state (Amendment 1 gap close). R1 (27 Nov): holders widened to ally structurally, gated behind COMBAT_UNIFY.R1 (off by default) -- confirmed dragonslayerMultiplier reads only creature.monsterTag, no combat.player reference.",
 });
 registerModifier("set:Bonecaller:6", {
   source: { kind: "set", id: "Bonecaller:6", setName: "Bonecaller", tier: 6 },
   hook: "calculateDamage.outgoing", order: 30, bucket: "conditional",
   value: (ctx) => bleedExploitationMultiplier(ctx.state) - 1, behavior: null,
-  when: (ctx) => ctx.role === "player" || COMBAT_UNIFY.R1, holders: ["player", "ally"], state: null,
+  when: (ctx) => ctx.role === "player" || (ctx.role === "ally" && COMBAT_UNIFY.R1) || (ctx.role === "enemy" && COMBAT_UNIFY.R2), holders: ["player", "ally", "enemy"], state: null,
   notes: "Bleed Exploitation. Value delegates to bleedExploitationMultiplier(state) unchanged. R1b (28 Nov): holders widened to ally structurally, gated behind COMBAT_UNIFY.R1 -- fixed the ally outgoing call site (actions.js's allyPlain formula) to pass `state` in its ctx, which this entry's own `ctx.state` read needs; reads the shared activeEnemySlot(state.combat).bleed, so an ally benefits from bleed the player's own Deep Cut inflicted, same as any other shared enemy-side status.",
 });
 registerModifier("effect:kingslayer", {
@@ -1525,7 +1525,7 @@ registerModifier("effect:hunters_instinct", {
   source: { kind: "effect", id: "hunters_instinct" },
   hook: "calculateDamage.outgoing", order: 50, bucket: "conditional",
   value: (ctx) => huntersInstinctMultiplier(ctx.holder, ctx.role) - 1, behavior: null,
-  when: (ctx) => ctx.role === "player" || COMBAT_UNIFY.R1, holders: ["player", "ally"], state: null,
+  when: (ctx) => ctx.role === "player" || (ctx.role === "ally" && COMBAT_UNIFY.R1) || (ctx.role === "enemy" && COMBAT_UNIFY.R2), holders: ["player", "ally", "enemy"], state: null,
   notes: "Hunter's Instinct. Value delegates to huntersInstinctMultiplier(holder, holderRole), generalized R1b (28 Nov) -- reads the new ally.actionCounter (beginTurn's per-ally loop), unblocked alongside the rest of the actionCounter-cadence family. Holders widened to ally structurally, gated behind COMBAT_UNIFY.R1.",
 });
 registerModifier("effect:momentum", {
@@ -1546,7 +1546,7 @@ registerModifier("effect:temporal_echo", {
   source: { kind: "effect", id: "temporal_echo" },
   hook: "calculateDamage.outgoing", order: 80, bucket: "burst",
   value: (ctx) => temporalEchoMultiplier(ctx.holder, ctx.role) - 1, behavior: null,
-  when: (ctx) => ctx.role === "player" || COMBAT_UNIFY.R1, holders: ["player", "ally"], state: null,
+  when: (ctx) => ctx.role === "player" || (ctx.role === "ally" && COMBAT_UNIFY.R1) || (ctx.role === "enemy" && COMBAT_UNIFY.R2), holders: ["player", "ally", "enemy"], state: null,
   notes: "Temporal Echo. Value delegates to temporalEchoMultiplier(holder, holderRole), generalized R1b (28 Nov) -- see effect:hunters_instinct's own note above.",
 });
 registerModifier("effect:echoing_arsenal", {
@@ -1596,7 +1596,7 @@ registerModifier("set:Regalia of the Woven Thread:4", {
   source: { kind: "set", id: "Regalia of the Woven Thread:4", setName: "Regalia of the Woven Thread", tier: 4 },
   hook: "calculateDamage.outgoing", order: 110, bucket: "burst",
   value: (ctx) => (modifierStateHost(ctx.holder, ctx.role).threadsOfConsequencePending ? 1.4 : 1) - 1, behavior: null,
-  when: (ctx) => ctx.role === "player" || COMBAT_UNIFY.R1, holders: ["player", "ally"], state: null,
+  when: (ctx) => ctx.role === "player" || (ctx.role === "ally" && COMBAT_UNIFY.R1) || (ctx.role === "enemy" && COMBAT_UNIFY.R2), holders: ["player", "ally", "enemy"], state: null,
   notes: "Threads of Consequence. Read of threadsOfConsequencePending via modifierStateHost (set by this set's OWN trigger entry below, on a zero-damage retaliation) -- the flag's own reset-to-false stays exactly where it is today, in the caller's own tail (rollPlayerDamage for the player; allyPlain's own formula, actions.js, for an ally -- R1b slice 10, 28 Nov), not moved into this entry's state. R1b: holders widened to ally structurally, gated behind COMBAT_UNIFY.R1.",
 });
 registerModifier("effect:worthy_challenge", {
@@ -1610,7 +1610,7 @@ registerModifier("set:Regalia of the Crimson Vanguard:2", {
   source: { kind: "set", id: "Regalia of the Crimson Vanguard:2", setName: "Regalia of the Crimson Vanguard", tier: 2 },
   hook: "calculateDamage.outgoing", order: 130, bucket: "conditional",
   value: (ctx) => blessingOfValorMultiplier(ctx.holder, ctx.role) - 1, behavior: null,
-  when: (ctx) => ctx.role === "player" || COMBAT_UNIFY.R1, holders: ["player", "ally"], state: null,
+  when: (ctx) => ctx.role === "player" || (ctx.role === "ally" && COMBAT_UNIFY.R1) || (ctx.role === "enemy" && COMBAT_UNIFY.R2), holders: ["player", "ally", "enemy"], state: null,
   notes: "Blessing of Valor. Value delegates to blessingOfValorMultiplier(holder, holderRole), generalized R1b (28 Nov) -- see effect:hunters_instinct's own note above.",
 });
 registerModifier("effect:loaded_dice", {
@@ -1624,7 +1624,7 @@ registerModifier("set:Regalia of the Laughing Gale:6", {
   source: { kind: "set", id: "Regalia of the Laughing Gale:6", setName: "Regalia of the Laughing Gale", tier: 6 },
   hook: "calculateDamage.outgoing", order: 150, bucket: "variance",
   value: (ctx) => avatarOfChaosDamageMultiplier(ctx.holder, ctx.role), behavior: null,
-  when: (ctx) => ctx.role === "player" || COMBAT_UNIFY.R1, holders: ["player", "ally"], state: null,
+  when: (ctx) => ctx.role === "player" || (ctx.role === "ally" && COMBAT_UNIFY.R1) || (ctx.role === "enemy" && COMBAT_UNIFY.R2), holders: ["player", "ally", "enemy"], state: null,
   notes: "Avatar of Chaos's damage randomization. Value delegates to avatarOfChaosDamageMultiplier(holder, role) -- a pure RNG read (0.75 + Math.random()), no state write. 'variance' bucket, raw multiplier (not a delta) -- see loaded_dice's own note. R1b (27 Nov): holders widened to ally structurally, gated behind COMBAT_UNIFY.R1 (off by default) -- avatarOfChaosDamageMultiplier generalized to modifierStateHost(holder, role); checkAvatarOfChaos (combat.js) generalized the same way, through the new applyAndReact.onLowHealth ally dispatch (R1b slice 1).",
 });
 registerModifier("effect:momentum_unbound", {
@@ -1652,7 +1652,7 @@ registerModifier("set:Regalia of the Eternal Hour:6", {
   source: { kind: "set", id: "Regalia of the Eternal Hour:6", setName: "Regalia of the Eternal Hour", tier: 6 },
   hook: "calculateDamage.outgoing", order: 180, bucket: "burst",
   value: (ctx) => (modifierStateHost(ctx.holder, ctx.role).avatarOfTimeTurns > 0 ? 1.25 : 1) - 1, behavior: null,
-  when: (ctx) => ctx.role === "player" || COMBAT_UNIFY.R1, holders: ["player", "ally"], state: null,
+  when: (ctx) => ctx.role === "player" || (ctx.role === "ally" && COMBAT_UNIFY.R1) || (ctx.role === "enemy" && COMBAT_UNIFY.R2), holders: ["player", "ally", "enemy"], state: null,
   notes: "Avatar of Time's own +25% damage window. R1b (27 Nov, slice 6): holders widened to ally structurally, gated behind COMBAT_UNIFY.R1 -- read via modifierStateHost instead of the old direct ctx.state.combat.player.* read; calculateDamage.outgoing already dispatches for an ally.",
 });
 registerModifier("effect:stones_patience", {
@@ -1673,14 +1673,14 @@ registerModifier("effect:foreseen_strike", {
   source: { kind: "effect", id: "foreseen_strike" },
   hook: "calculateDamage.defenseIgnore", order: 10, bucket: "defenseIgnore",
   value: (ctx) => 1 - foreseenStrikeDefMultiplier(ctx.holder, ctx.role), behavior: null,
-  when: (ctx) => ctx.role === "player" || COMBAT_UNIFY.R1, holders: ["player", "ally"], state: null,
+  when: (ctx) => ctx.role === "player" || (ctx.role === "ally" && COMBAT_UNIFY.R1) || (ctx.role === "enemy" && COMBAT_UNIFY.R2), holders: ["player", "ally", "enemy"], state: null,
   notes: "Foreseen Strike. Value delegates to foreseenStrikeDefMultiplier(holder, holderRole), generalized R1b (28 Nov) (every 3rd action, 50% Defense ignore) -- calculateDamage.defenseIgnore already dispatches for an ally (Amendment 1 gap close); see effect:hunters_instinct's own note above.",
 });
 registerModifier("set:Regalia of the Crimson Vanguard:4", {
   source: { kind: "set", id: "Regalia of the Crimson Vanguard:4", setName: "Regalia of the Crimson Vanguard", tier: 4 },
   hook: "calculateDamage.defenseIgnore", order: 20, bucket: "defenseIgnore",
   value: (ctx) => 1 - commandingPresenceDefMultiplier(ctx.holder, ctx.role), behavior: null,
-  when: (ctx) => ctx.role === "player" || COMBAT_UNIFY.R1, holders: ["player", "ally"], state: null,
+  when: (ctx) => ctx.role === "player" || (ctx.role === "ally" && COMBAT_UNIFY.R1) || (ctx.role === "enemy" && COMBAT_UNIFY.R2), holders: ["player", "ally", "enemy"], state: null,
   notes: "Commanding Presence. Value delegates to commandingPresenceDefMultiplier(holder, holderRole), generalized R1b (28 Nov) (every 3rd attack, full Defense ignore) -- see effect:foreseen_strike's own note above.",
 });
 registerModifier("effect:precision_formula", {
@@ -1762,28 +1762,28 @@ registerModifier("set:Drake Hunter:4", {
   source: { kind: "set", id: "Drake Hunter:4", setName: "Drake Hunter", tier: 4 },
   upgrades: "effect:executioner.threshold",
   hook: "calculateDamage.outgoing", order: 10, bucket: null, value: 0.4, behavior: null,
-  when: (ctx) => ctx.role === "player" || COMBAT_UNIFY.R1, holders: ["player", "ally"], state: null,
+  when: (ctx) => ctx.role === "player" || (ctx.role === "ally" && COMBAT_UNIFY.R1) || (ctx.role === "enemy" && COMBAT_UNIFY.R2), holders: ["player", "ally", "enemy"], state: null,
   notes: "Executioner threshold upgrade: 30% -> 40% HP. Virtual tag (not effect:executioner itself -- that entry's own value is the 1.2x damage number; this is the HP% gate read by executionerThreshold via resolveUpgradedValue). R1 (27 Nov): holders widened to ally structurally, gated behind COMBAT_UNIFY.R1 (off by default) -- executionerThreshold(state, holderRole) already passes holderRole through generically, no ternary gate; resolveUpgradedValue's own new `when` check is what makes this reversal possible.",
 });
 registerModifier("set:Regalia of the Crimson Vanguard:6", {
   source: { kind: "set", id: "Regalia of the Crimson Vanguard:6", setName: "Regalia of the Crimson Vanguard", tier: 6 },
   upgrades: "effect:executioner.threshold",
   hook: "calculateDamage.outgoing", order: 10, bucket: null, value: 0.4, behavior: null,
-  when: (ctx) => ctx.role === "player" || COMBAT_UNIFY.R1, holders: ["player", "ally"], state: null,
+  when: (ctx) => ctx.role === "player" || (ctx.role === "ally" && COMBAT_UNIFY.R1) || (ctx.role === "enemy" && COMBAT_UNIFY.R2), holders: ["player", "ally", "enemy"], state: null,
   notes: "Executioner threshold upgrade: 30% -> 40% HP. R1 (27 Nov): holders widened to ally structurally, gated behind COMBAT_UNIFY.R1 (off by default) -- same reasoning as set:Drake Hunter:4 above.",
 });
 registerModifier("set:Contract Hunter:4", {
   source: { kind: "set", id: "Contract Hunter:4", setName: "Contract Hunter", tier: 4 },
   upgrades: "effect:executioner.threshold",
   hook: "calculateDamage.outgoing", order: 10, bucket: null, value: 0.4, behavior: null,
-  when: (ctx) => ctx.role === "player" || COMBAT_UNIFY.R1, holders: ["player", "ally"], state: null,
+  when: (ctx) => ctx.role === "player" || (ctx.role === "ally" && COMBAT_UNIFY.R1) || (ctx.role === "enemy" && COMBAT_UNIFY.R2), holders: ["player", "ally", "enemy"], state: null,
   notes: "Executioner threshold upgrade: 30% -> 40% HP. R1 (27 Nov): holders widened to ally structurally, gated behind COMBAT_UNIFY.R1 (off by default) -- same reasoning as set:Drake Hunter:4 above.",
 });
 registerModifier("set:Vanguard:6", {
   source: { kind: "set", id: "Vanguard:6", setName: "Vanguard", tier: 6 },
   upgrades: "effect:executioner.threshold",
   hook: "calculateDamage.outgoing", order: 10, bucket: null, value: 0.4, behavior: null,
-  when: (ctx) => ctx.role === "player" || COMBAT_UNIFY.R1, holders: ["player", "ally"], state: null,
+  when: (ctx) => ctx.role === "player" || (ctx.role === "ally" && COMBAT_UNIFY.R1) || (ctx.role === "enemy" && COMBAT_UNIFY.R2), holders: ["player", "ally", "enemy"], state: null,
   notes: "Executioner threshold upgrade: 30% -> 40% HP (vanguard_executioner_40). Genuinely missing before 2d close-out, same as set:Vanguard:4 above -- see that entry's note. R1 (27 Nov): holders widened to ally structurally, gated behind COMBAT_UNIFY.R1 (off by default) -- same reasoning as set:Drake Hunter:4 above.",
 });
 registerModifier("set:Scout Corps:6", {
@@ -1797,14 +1797,14 @@ registerModifier("set:Conduit Master:6", {
   source: { kind: "set", id: "Conduit Master:6", setName: "Conduit Master", tier: 6 },
   upgrades: "effect:surging_conduit_charges",
   hook: "calculateDamage.outgoing", order: 999, bucket: null, value: 2, behavior: null,
-  when: (ctx) => ctx.role === "player" || COMBAT_UNIFY.R1, holders: ["player", "ally"], state: null,
+  when: (ctx) => ctx.role === "player" || (ctx.role === "ally" && COMBAT_UNIFY.R1) || (ctx.role === "enemy" && COMBAT_UNIFY.R2), holders: ["player", "ally", "enemy"], state: null,
   notes: "Surging Conduit charge-count upgrade: 1 -> 2 per fight. A charge COUNT, not a multiplier -- surgingConduitCharges itself isn't dispatched through any hook yet (Surging Conduit's own damage bonus is still unmigrated), so this is pure Rule 1 data ahead of that. R1 (27 Nov): holders widened to ally structurally, gated behind COMBAT_UNIFY.R1 (via resolveUpgradedValue's own new `when` check) for consistency; inert either way until surgingConduitCharges itself is migrated.",
 });
 registerModifier("set:Fragmenta:4", {
   source: { kind: "set", id: "Fragmenta:4", setName: "Fragmenta", tier: 4 },
   upgrades: "effect:surging_conduit_charges",
   hook: "calculateDamage.outgoing", order: 999, bucket: null, value: 2, behavior: null,
-  when: (ctx) => ctx.role === "player" || COMBAT_UNIFY.R1, holders: ["player", "ally"], state: null,
+  when: (ctx) => ctx.role === "player" || (ctx.role === "ally" && COMBAT_UNIFY.R1) || (ctx.role === "enemy" && COMBAT_UNIFY.R2), holders: ["player", "ally", "enemy"], state: null,
   notes: "Surging Conduit charge-count upgrade: 1 -> 2 per fight (not 3, if somehow both this and Conduit Master:6 are active -- resolveUpgradedValue's Math.max already gives that, same as the old inline OR). R1 (27 Nov): holders widened to ally structurally, gated behind COMBAT_UNIFY.R1 for consistency; inert either way until surgingConduitCharges itself is migrated.",
 });
 registerModifier("set:Novitiate:4", {
@@ -2148,7 +2148,7 @@ registerModifier("set:Norrvael:6", {
   source: { kind: "set", id: "Norrvael:6", setName: "Norrvael", tier: 6 },
   upgrades: "effect:opening_reach",
   hook: "calculateDamage.outgoing", order: 200, bucket: null, value: 1.3, behavior: null,
-  when: (ctx) => ctx.role === "player" || COMBAT_UNIFY.R1, holders: ["player", "ally"], state: null,
+  when: (ctx) => ctx.role === "player" || (ctx.role === "ally" && COMBAT_UNIFY.R1) || (ctx.role === "enemy" && COMBAT_UNIFY.R2), holders: ["player", "ally", "enemy"], state: null,
   notes: "Opening Reach upgrade: 1.15x -> 1.3x. R1 (27 Nov, reversing the prior player-only ruling): holders widened to ally structurally, gated behind COMBAT_UNIFY.R1 (off by default) -- openingReachRatio's own role==='player' ternary removed to match (above); enemy still gets the flat 1.15x only, until R2.",
 });
 registerModifier("effect:clash_of_steel", {
