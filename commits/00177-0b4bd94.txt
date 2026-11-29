@@ -1,0 +1,21 @@
+range: 97bc8473816e935f15595c34f6755a80c8b09dea..0b4bd94c6def485b694f0b7ed6ee134582f070f1
+=== 0b4bd94c6def485b694f0b7ed6ee134582f070f1 2026-11-29 18:20:09 +0000
+r1_legal_loadout_measure.js: R1+R3 together, bandit_warlord replaces Arbitarius
+Per Tyler's review of the first R1 re-measurement (29 Nov): the
+before/after comparison is now R1+R3 both on vs. both off (not R1
+alone), and the second target is bandit_warlord (dangerClass boss,
+levelRange 26-30, fought AS SPAWNED with its natural escort -- a real
+30-70% win-rate fight per tools/baselines/r1_expected_gear_bosssweep_off_n1000.json)
+rather than Arbitarius Commander, whose ~0% win rate at every gear tier
+left no headroom to measure anything. The "single unescorted non-special
+boss is a 100% loss" finding stays in this file's own header comment,
+kept for Phase 4's power budget as Tyler asked, not papered over.
+
+Full n=1000 runs for both targets launched; results to follow.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ tools/sim/r1_legal_loadout_measure.js | 71 +++++++++++++++++++++++------------
+ 1 file changed, 48 insertions(+), 23 deletions(-)
