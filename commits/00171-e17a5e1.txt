@@ -1,0 +1,18 @@
+range: d0ddc4bc19e2b2a476b4a57407dea490aa30dfe4..e17a5e1df42fa3715cd54c3da8a30a9a136828df
+=== e17a5e1df42fa3715cd54c3da8a30a9a136828df 2026-11-29 00:01:23 +0000
+R1 re-measurement results (partial): plus3 expected-gear + Dregnar legal-loadout
+Three of the six runs from the re-measurement tooling commit have
+landed: plus3_run.js R1 off/on in --gear expected mode, and
+r1_legal_loadout_measure.js vs Dregnar Ashvein. The remaining three
+(Arbitarius legal-loadout, boss_sweep expected-gear off/on) are still
+running; committing these as they land rather than holding the branch
+open on a single large commit.
+
+No interpretation yet -- full report with any >10-point cell flagged
+to Tyler once all six are in.
+
+
+ .../r1_expected_gear_plus3_off_n1000.json          | 130 ++++++
+ .../baselines/r1_expected_gear_plus3_on_n1000.json | 130 ++++++
+ .../baselines/r1_legal_loadout_dregnar_n1000.json  | 516 +++++++++++++++++++++
+ 3 files changed, 776 insertions(+)
