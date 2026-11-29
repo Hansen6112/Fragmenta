@@ -41,15 +41,17 @@
  *      trinket) that happen to clear Blessing of Valor's 2pc threshold
  *      as a side effect, not the design goal.
  *
- * Two targets: Dregnar Ashvein and Arbitarius Commander, both
- * undergeared -- same roster plus3_run.js already established. A
- * genuine "mid-level boss" was tried first (diamond_tail, ironTusk,
- * both dangerClass:"boss", fought at L15 down to gearForTierOffset's
- * own floor) and discarded: neither is special:true, so neither gets
- * legacyScaledCreature's own intrinsic stat doubling (the thing that
- * makes Dregnar/Arbitarius a real fight for a full party) -- both won
- * 30/30 regardless of gear tier, a ceiling with no information in it.
- * See the TARGETS comment below for the full finding.
+ * Two targets: Dregnar Ashvein (undergeared) and, as of 29 Nov, Tyler's
+ * own replacement for Arbitarius Commander -- see TARGETS below.
+ *
+ * 29 Nov (Tyler's review of the first re-measurement): two changes --
+ * (1) the comparison is now R1+R3 ON together vs. both OFF (not R1
+ * alone -- "re-run the legal-loadout measurement with R1 + R3 on
+ * together"), since R1 was accepted in principle and R3 (bucketed
+ * combination) is now built; (2) Arbitarius Commander is replaced as
+ * the second target -- its own ~0% win rate (see TARGETS' own comment
+ * below) left no headroom to measure anything, so Tyler asked for a
+ * boss_sweep cell with a genuine 30-70% win rate as-spawned instead.
  *
  *   node r1_legal_loadout_measure.js --n 1000 --seed 777 --out <file.json>
  */
@@ -80,17 +82,39 @@ console.error(`seed: ${SEED}`);
 // pushed to gearForTierOffset's own floor-clamped worst gear (offset
 // -3, no different from -1 once clamped), still won 30/30 for every
 // class tried -- a full party with any Phase-1-era allies simply
-// overwhelms a single non-special enemy regardless of level or gear,
-// so no "mid-level boss" cell would carry any information (100% both
-// sides of the switch, every time). Arbitarius Commander (L29,
-// special-tier-equivalent, already plus3_run.js's own 2nd established
-// target) is used instead -- NOT a genuinely lower-level encounter,
-// but the only other real threat this content has, same tier as
-// Dregnar rather than a fabricated substitute. Flagged plainly in the
-// report rather than silently standing in for "mid-level."
+// overwhelms a single UNESCORTED non-special enemy regardless of level
+// or gear (100% loss for the enemy, every time) -- a real finding, kept
+// here for Phase 4's own eventual per-enemy power budget per Tyler's
+// 29 Nov instruction ("keep the finding... noted for Phase 4"), NOT
+// something this script needs to work around by fabricating a
+// substitute "mid-level" difficulty that doesn't exist.
+//
+// Arbitarius Commander (used in the first re-measurement, same
+// special-tier-equivalent target plus3_run.js already established) was
+// itself a weak second target for a DIFFERENT reason, Tyler's own 29
+// Nov finding: its ~0% win rate at every gear tier (confirmed in
+// tools/baselines/r1a_plus3_baseline_dtoff.json, 0.1%-9.2% even
+// overgeared) leaves essentially no headroom for ANY build/switch
+// combination to move -- not an escort problem, a floor problem.
+// Replaced per his own instruction: pick a boss_sweep cell with a
+// genuine 30-70% win rate AS SPAWNED (with its natural escort/
+// packmates, not unescorted-solo) instead. bandit_warlord qualifies
+// directly against tools/baselines/r1_expected_gear_bosssweep_off_n1000.json
+// (dangerClass:"boss", levelRange [26,30] -- same range as Dregnar's
+// own L30, not a lower-tier stand-in): every one of the 5 classes lands
+// at 58-67% win rate as-spawned under median/typical gear, a real
+// contested fight with real headroom in both directions.
+// spawnMode matters here: Dregnar is special:true and fought ALONE (no
+// escort needed -- legacyScaledCreature's own intrinsic doubling is
+// what makes him threatening solo, the established plus3_run.js
+// convention). bandit_warlord is an ordinary boss -- its own 30-70%
+// win-rate finding (above) was measured AS SPAWNED, with its natural
+// escort/packmates; fighting him unescorted would collapse straight
+// into the "single unescorted non-special boss is a 100% loss" finding
+// this same comment block preserves, not a real mid-difficulty fight.
 const TARGETS = [
-  { key: "dregnar_ashvein_undergeared", spawn: "dregnar_ashvein", L: 30, gearFn: (sb) => (L, primary) => sb.gearForTierOffset(L, primary, -1) },
-  { key: "arbitarius_commander_undergeared", spawn: "arbitarius_commander", L: 29, gearFn: (sb) => (L, primary) => sb.gearForTierOffset(L, primary, -1) },
+  { key: "dregnar_ashvein_undergeared", spawn: "dregnar_ashvein", L: 30, spawnMode: "alone", gearFn: (sb) => (L, primary) => sb.gearForTierOffset(L, primary, -1) },
+  { key: "bandit_warlord_undergeared", spawn: "bandit_warlord", L: 28, spawnMode: "asSpawned", gearFn: (sb) => (L, primary) => sb.gearForTierOffset(L, primary, -1) },
 ];
 
 const BUILDS = {
@@ -153,16 +177,17 @@ function equipLoadout(sb, kessa, L, loadout) {
   sb.G("recomputeAllyStats")(kessa, L);
 }
 
-function runCell(sb, cls, target, buildName, r1On, seed) {
+function runCell(sb, cls, target, buildName, r1On, r3On, seed) {
   sb.seedRandom(seed);
   const COMBAT_UNIFY = sb.G("COMBAT_UNIFY");
   COMBAT_UNIFY.R1 = r1On;
+  COMBAT_UNIFY.R3 = r3On;
   const loadout = buildName ? BUILDS[buildName] : null;
   const gearFn = target.gearFn(sb);
   let wins = 0, allyDeaths = 0, n = 0, roundsSum = 0, playerHpSum = 0, allyHpSum = 0, allyHpCells = 0;
   for (let i = 0; i < N; i++) {
     const r = sb.runFight({
-      cls, L: target.L, spawn: target.spawn, party: true, spawnMode: "alone", gearFn,
+      cls, L: target.L, spawn: target.spawn, party: true, spawnMode: target.spawnMode || "alone", gearFn,
       afterParty: loadout ? (s) => {
         const kessa = s.party.find((a) => a.defId === "kessa");
         equipLoadout(sb, kessa, target.L, loadout);
@@ -203,8 +228,8 @@ function main() {
       console.log(`\n-- ${target.key} / ${buildName} --`);
       for (const cls of CLASS_IDS) {
         const seed = cellSeed(SEED, `${target.key}:${buildName}:${cls}`);
-        const before = runCell(sb, cls, target, buildName === "baseline_no_kessa_gear" ? null : buildName, false, seed);
-        const after = runCell(sb, cls, target, buildName === "baseline_no_kessa_gear" ? null : buildName, true, seed);
+        const before = runCell(sb, cls, target, buildName === "baseline_no_kessa_gear" ? null : buildName, false, false, seed);
+        const after = runCell(sb, cls, target, buildName === "baseline_no_kessa_gear" ? null : buildName, true, true, seed);
         const wrDeltaPoints = before.winRate != null && after.winRate != null ? (after.winRate - before.winRate) * 100 : null;
         // arbitarius_commander's own established baseline (tools/baselines/
         // r1a_plus3_baseline_dtoff.json) sits at 0.1%-9.2% win rate across
