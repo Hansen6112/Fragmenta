@@ -1,0 +1,15 @@
+range: 504f0859011805b3f41454e120fe0edf53cbfe5a..b3019e4cbe84893582aac150ca9e827520e60bd3
+=== b3019e4cbe84893582aac150ca9e827520e60bd3 2026-11-29 02:54:39 +0000
+R1 re-measurement results (final): boss_sweep expected-gear sweep
+Last of six runs landed. All six measurement files are now in:
+plus3_run + r1_legal_loadout_measure (Dregnar/Arbitarius) + boss_sweep,
+each R1 off vs on, expected-gear mode where applicable. Full report to
+follow.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ .../r1_expected_gear_bosssweep_off_n1000.json      | 3576 ++++++++++++++++++++
+ .../r1_expected_gear_bosssweep_on_n1000.json       | 3576 ++++++++++++++++++++
+ 2 files changed, 7152 insertions(+)
