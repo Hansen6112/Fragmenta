@@ -6680,17 +6680,9 @@ function applyRegrowth(state) {
 // unlike Vanguard Momentum/Passing Whisper above). Every 100th kill offers
 // a one-time permanent +1 Health/Magic/Defense choice — see cmdChoose in
 // engine/parser.js for the "choose health/magic/defense" resolution.
-function applySoulLedger(state, creature) {
-  // 2g: no registry entry wraps this -- swapped the raw hasEffect for
-  // sourceActiveOn, same primitive.
-  if (!sourceActiveOn(state, { kind: "effect", id: "soul_ledger" })) return [];
-  state.soulLedgerCount = (state.soulLedgerCount || 0) + 1;
-  if (state.soulLedgerCount % 100 === 0) {
-    state.flags.pendingSoulLedgerChoice = true;
-    return [`Soul Ledger — the 100th soul is recorded. Choose a permanent gift: 'choose health', 'choose magic', or 'choose defense'.`];
-  }
-  return [];
-}
+// M1 close-out (30 Nov): moved off its own direct applySoulLedger(state,
+// creature) call onto the registry (effect:soul_ledger, modifiers.js),
+// same position -- see that entry's own note.
 
 // Archive Eternal (2e-2, 23 Nov): moved onto applyAndReact.onKill
 // (js/data/modifiers.js, archiveEternalOnKill) -- see resolveKill's own
@@ -6854,7 +6846,7 @@ function resolveKill(state, creature) {
   state.recomputeStats(true);
   out.push(...applyRegrowth(state));
   out.push(...runReactionHook("applyAndReact.onKillLate", state, "player", { state, holder: state, role: "player", creature }));
-  out.push(...applySoulLedger(state, creature));
+  out.push(...runHookEntry("effect:soul_ledger", state, "player", { state, holder: state, role: "player", creature }));
   // Reward-ineligible summons (isSummoned, above) skip XP too — "no
   // rewards from the summon" means gold, loot, AND XP.
   if (!isSummoned) out.push(...state.gainXp(xpFromKill(state, creature)));

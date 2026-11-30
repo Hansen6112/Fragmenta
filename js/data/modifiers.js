@@ -3420,6 +3420,34 @@ registerModifier("effect:archive_eternal", {
   when: null, holders: ["player"], state: null,
   notes: "Archive Eternal: the first time each creature species is recorded, +1 permanent Knowledge. Moved off its own direct applyArchiveEternal(state, creature) call, same position.",
 });
+// Soul Ledger (M1 close-out, real migration, 30 Nov): same shape as
+// Archive Eternal just above -- permanent, whole-game state written
+// directly on the holder (soulLedgerCount/flags.pendingSoulLedgerChoice
+// are never reset by rest or a new fight), not through modifierState.
+// Dispatched BY KEY (runHookEntry), not the generic applyAndReact.onKill
+// fan-out above every other entry on this hook uses -- resolveKill's
+// own call to applySoulLedger sits well AFTER that fan-out, with real
+// output (gold, loot, job progress) in between; merging it into the
+// early fan-out would move Soul Ledger's own "100th soul" line earlier
+// in the output, a real, visible reorder this migration's own
+// byte-identical mandate doesn't allow. `hook` here is still
+// "applyAndReact.onKill" as a catalogue label (M3), not a live fan-out
+// membership -- same convention turn.start's own by-key entries use.
+registerBehavior("soulLedgerOnKill", (ctx) => {
+  const holder = ctx.holder;
+  holder.soulLedgerCount = (holder.soulLedgerCount || 0) + 1;
+  if (holder.soulLedgerCount % 100 === 0) {
+    holder.flags.pendingSoulLedgerChoice = true;
+    return `Soul Ledger — the 100th soul is recorded. Choose a permanent gift: 'choose health', 'choose magic', or 'choose defense'.`;
+  }
+  return undefined;
+});
+registerModifier("effect:soul_ledger", {
+  source: { kind: "effect", id: "soul_ledger" },
+  hook: "applyAndReact.onKill", order: 999, bucket: null, value: null, behavior: "soulLedgerOnKill", params: null,
+  when: null, holders: ["player"], state: null,
+  notes: "Soul Ledger: a permanent, uncapped, whole-game kill counter (not reset by rest or a new fight). Every 100th kill offers a one-time permanent +1 Health/Magic/Defense choice (cmdChoose, engine/parser.js). Dispatched by key at applySoulLedger's own exact existing call site in resolveKill (combat.js) -- see this block's own header on why it isn't on the shared early fan-out.",
+});
 registerBehavior("battleScholarOnKill", (ctx) => {
   const state = ctx.holder;
   if (state.battleScholarBonus < 50) state.battleScholarBonus += 1;
