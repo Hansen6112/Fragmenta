@@ -225,6 +225,15 @@ const MOD_HOOKS = [
   // direction. Same by-key dispatch, same shared stackGrowthApply
   // behavior.
   "applyAndReact.onIncomingStackGrowth",
+  // applyAndReact.onSpellCastHitDealt (M1 close-out, 30 Nov): Spell
+  // Echo's own home -- a spell-cast-only on-hit chance, dispatched by
+  // key from useElementAbility's own exact existing position. Not
+  // applyAndReact.onHitDealt (that hook's own generic fan-out fires
+  // from a DIFFERENT, earlier point in the element-cast flow with a
+  // ctx shape this behavior's own params -- castDamageDealt,
+  // elementKey -- aren't part of) and not onPhysicalOnHitEffect
+  // (spell-only, the opposite of that hook's own name).
+  "applyAndReact.onSpellCastHitDealt",
 ];
 function statHook(key) { return `stat.${key}`; }
 function isKnownHook(hook) { return MOD_HOOKS.includes(hook) || /^stat\.\w+$/.test(hook); }
@@ -2514,6 +2523,15 @@ registerModifier("effect:trailblazer", {
   when: null, holders: ["player"], state: null,
   notes: "Trailblazer: once per fight, bypasses every non-cooldown activation restriction on the first Ability/Tactic used. Read by activationRestrictionsBypassed/consumeTrailblazer (combat.js) directly -- see this block's own header.",
 });
+// M1 close-out (30 Nov): World Walker. Same activation-bypass shape as
+// Trailblazer just above -- presence-only, read by useElementAbility
+// (pipeline.js) directly, for Transportation casts specifically.
+registerModifier("effect:world_walker", {
+  source: { kind: "effect", id: "world_walker" },
+  hook: "chooseAction", order: 999, bucket: null, value: null, behavior: null,
+  when: null, holders: ["player"], state: null,
+  notes: "World Walker: bypasses the 'element not yet opened' restriction for Transportation casts specifically. Read by useElementAbility (pipeline.js) directly -- see effect:trailblazer's own note above.",
+});
 
 // ---- 2e §3 follow-up (20 Nov, Tyler's rulings on the redirected rows) ----
 // calculateDamage.baseRoll: Arcane Convergence (Artifact). Rolls the
@@ -3124,6 +3142,22 @@ registerModifier("set:Bonecaller:4", {
   hook: "applyAndReact.onPhysicalOnHitEffect", order: 999, bucket: null, value: 0.35, behavior: null,
   when: null, holders: ["player"], state: null,
   notes: "Deep Cut chance upgrade: 20% -> 35% (bonecaller_deepcut_35). Read by deepCutChance (data/sets.js) directly, not via resolveUpgradedValue -- bookkeeping only, same shape as the spell_ward upgrade entries above.",
+});
+// M1 close-out, real migration (30 Nov): Spell Echo. Dispatched by key
+// at useElementAbility's own exact existing position (pipeline.js) --
+// its own Math.random() roll must stay at that exact point in the
+// cast-resolution sequence. Master of Arms doubling (0.2 -> 0.4) reads
+// masterOfArmsDoubles directly inside the behavior, same as today.
+registerBehavior("spellEchoApply", (ctx) => {
+  const spellEchoChance = masterOfArmsDoubles(ctx.holder, "spell_echo") ? 0.4 : 0.2;
+  if (ctx.castDamageDealt <= 0 || Math.random() >= spellEchoChance) return undefined;
+  return resolveSpellEchoOnEnemy(ctx.holder, ctx.creature, ctx.castDamageDealt, ctx.elementKey);
+});
+registerModifier("effect:spell_echo", {
+  source: { kind: "effect", id: "spell_echo" },
+  hook: "applyAndReact.onSpellCastHitDealt", order: 10, bucket: null, value: null, behavior: "spellEchoApply", params: null,
+  when: (ctx) => activeEnemySlot(ctx.state.combat).hp > 0, holders: ["player"], state: null,
+  notes: "Spell Echo: a 20% chance (40% with Master of Arms) for a landed spell cast to echo for extra damage, only while the target survives the original cast. Dispatched by key -- see this entry's own header.",
 });
 
 // ================= task 40 (24 Nov): remaining REVIEW rows needing no

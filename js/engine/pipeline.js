@@ -2213,14 +2213,17 @@ function playerAttack(state) {
 // initiative order, low-health/evasion/Riposte checks where each
 // tactic's own original code has them) stays exactly where
 // useDecoyLegacy/useAmbushLegacy/useDisarmLegacy had it.
-function useDecoy(state) {
+function useDecoy(holder) {
+  const state = holder;
+  // M2 close-out (30 Nov): param renamed state -> holder -- genuinely
+  // player-only, `const state = holder` alias.
   if (!state.combat) return ["There's nothing here to use that on."];
   if (!classHasTactics(state)) return ["Decoys aren't how your training works. Try your class's own ability instead."];
   let creature = getCombatCreature(state);
   if (creature.friendly) return [`${withThe(creature.name, true)} isn't attacking you. No need for a decoy.`];
   const t = TACTICS.decoy;
   if (state.knowledge < t.knowledgeReq && !activationRestrictionsBypassed(state)) return [`You don't know that tactic yet. (needs Knowledge ${t.knowledgeReq}+)`];
-  if ((state.combat.cooldowns.decoy || 0) > 0 && !hasModifier(state, "player", "effect:perfect_recall")) return [`Decoy is still recovering — ${state.combat.cooldowns.decoy} more turn(s).`];
+  if ((state.combat.cooldowns.decoy || 0) > 0 && !hasModifier(holder, "player", "effect:perfect_recall")) return [`Decoy is still recovering — ${state.combat.cooldowns.decoy} more turn(s).`];
 
   const out = beginTurn(state);
   if (!state.combat) return out;
@@ -2248,7 +2251,7 @@ function useDecoy(state) {
     decoyMemory = { cooldown: 0, fired: false };
   } else {
     let baseCooldown = t.cooldown;
-    if (hasModifier(state, "player", "set:First Kingdom:6") || hasModifier(state, "player", "effect:master_strategist")) baseCooldown = applyFirstKingdomCooldown(baseCooldown);
+    if (hasModifier(holder, "player", "set:First Kingdom:6") || hasModifier(holder, "player", "effect:master_strategist")) baseCooldown = applyFirstKingdomCooldown(baseCooldown);
     decoyMemory = applyTacticalMemory(state, baseCooldown);
   }
   if (borrowedSecondsActive(state) && decoyMemory.cooldown > 0) {
@@ -2385,7 +2388,10 @@ function useAmbush(state) {
   return checkReflectDeath(state, out);
 }
 
-function useDisarm(state) {
+function useDisarm(holder) {
+  const state = holder;
+  // M2 close-out (30 Nov): param renamed state -> holder -- genuinely
+  // player-only, `const state = holder` alias.
   if (!state.combat) return ["There's nothing here to disarm."];
   if (!classHasTactics(state)) return ["Disarm isn't how your training works. Try your class's own ability instead."];
   let creature = getCombatCreature(state);
@@ -2394,7 +2400,7 @@ function useDisarm(state) {
   const disarmBypass = activationRestrictionsBypassed(state);
   if (state.knowledge < t.knowledgeReq && !disarmBypass) return [`You don't know that tactic yet. (needs Knowledge ${t.knowledgeReq}+)`];
   if (activeEnemySlot(state.combat).disarmed && !disarmBypass) return [`It's already lost whatever you could have disarmed.`];
-  if ((state.combat.cooldowns.disarm || 0) > 0 && !hasModifier(state, "player", "effect:perfect_recall")) return [`Disarm is still recovering — ${state.combat.cooldowns.disarm} more turn(s).`];
+  if ((state.combat.cooldowns.disarm || 0) > 0 && !hasModifier(holder, "player", "effect:perfect_recall")) return [`Disarm is still recovering — ${state.combat.cooldowns.disarm} more turn(s).`];
 
   const out = beginTurn(state);
   if (!state.combat) return out;
@@ -2421,7 +2427,7 @@ function useDisarm(state) {
     disarmMemory = { cooldown: 0, fired: false };
   } else {
     let baseCooldown = t.cooldown;
-    if (hasModifier(state, "player", "set:First Kingdom:6") || hasModifier(state, "player", "effect:master_strategist")) baseCooldown = applyFirstKingdomCooldown(baseCooldown);
+    if (hasModifier(holder, "player", "set:First Kingdom:6") || hasModifier(holder, "player", "effect:master_strategist")) baseCooldown = applyFirstKingdomCooldown(baseCooldown);
     disarmMemory = applyTacticalMemory(state, baseCooldown);
   }
   if (borrowedSecondsActive(state) && disarmMemory.cooldown > 0) {
@@ -2500,14 +2506,17 @@ function useDisarm(state) {
 // `break` out of the switch on a miss falls through to that same
 // unconditional tail, it doesn't return early the way every other
 // action's own miss branch does.
-function useElementAbility(state, elementKey) {
+function useElementAbility(holder, elementKey) {
+  const state = holder;
+  // M2 close-out (30 Nov): param renamed state -> holder -- genuinely
+  // player-only, `const state = holder` alias.
   const a = ELEMENT_ABILITIES[elementKey];
   if (!state.combat) return [`Nothing to ${a.name.toLowerCase()} outside a fight.`];
   let creature = getCombatCreature(state);
   if (creature.friendly) return [`${withThe(creature.name, true)} isn't fighting you. Save it.`];
   // 2g: no registry entry wraps this -- swapped the raw hasEffect for
   // sourceActiveOn, same primitive.
-  const worldWalkerBypass = elementKey === "transportation" && sourceActiveOn(state, { kind: "effect", id: "world_walker" });
+  const worldWalkerBypass = elementKey === "transportation" && sourceActiveOn(holder, { kind: "effect", id: "world_walker" });
   const elementalBypass = activationRestrictionsBypassed(state);
   if (!worldWalkerBypass && !elementalBypass && elementKey !== state.primaryElement && elementKey !== state.secondaryElement && elementKey !== state.tertiaryElement) {
     return [`You haven't opened yourself to ${ELEMENTS[elementKey].name}.`];
@@ -2541,17 +2550,17 @@ function useElementAbility(state, elementKey) {
   out.push(...applyEndlessStudy(state, elementKey), ...applyWanderersReward(state, elementKey), ...applyActionTypeTracking(state, "elemental"), ...applyPerfectMemory(state, elementKey));
   consumeTrailblazer(state);
   let cooldown = a.cooldown;
-  if (hasModifier(state, "player", "effect:conduit_mastery")) cooldown = Math.max(1, cooldown - 1);
-  const noviceFreeCastKey = hasModifier(state, "player", "effect:rivers_favor") ? "effect:rivers_favor"
-    : hasModifier(state, "player", "set:Novitiate:6") ? "set:Novitiate:6" : null;
+  if (hasModifier(holder, "player", "effect:conduit_mastery")) cooldown = Math.max(1, cooldown - 1);
+  const noviceFreeCastKey = hasModifier(holder, "player", "effect:rivers_favor") ? "effect:rivers_favor"
+    : hasModifier(holder, "player", "set:Novitiate:6") ? "set:Novitiate:6" : null;
   if (noviceFreeCastKey && runHookEntryValue(noviceFreeCastKey, state, "player", { state, holder: state, role: "player" })) {
     cooldown = 0;
     out.push(`First casting's free — the conduit hasn't tired yet.`);
-  } else if (hasModifier(state, "player", "effect:conduit_ease") && Math.random() < conduitEaseChance(state)) {
+  } else if (hasModifier(holder, "player", "effect:conduit_ease") && Math.random() < conduitEaseChance(state)) {
     cooldown = Math.max(1, cooldown - 1);
     out.push(`The conduit answers easier than expected — ${a.name} will recover faster this time.`);
   }
-  if (hasModifier(state, "player", "effect:eureka") && state.combat.player.spellCastCounter % 4 === 0) {
+  if (hasModifier(holder, "player", "effect:eureka") && state.combat.player.spellCastCounter % 4 === 0) {
     cooldown = 0;
     out.push(`Eureka — the insight arrives before the cost does.`);
   }
@@ -2679,12 +2688,9 @@ function useElementAbility(state, elementKey) {
     out.push(synergy.message(withThe(creature.name, false)));
   }
 
-  const spellEchoChance = masterOfArmsDoubles(state, "spell_echo") ? 0.4 : 0.2;
-  // 2g: no registry entry wraps this -- swapped the raw hasEffect for
-  // sourceActiveOn, same primitive.
-  if (activeEnemySlot(state.combat).hp > 0 && castDamageDealt > 0 && sourceActiveOn(state, { kind: "effect", id: "spell_echo" }) && Math.random() < spellEchoChance) {
-    out.push(...resolveSpellEchoOnEnemy(state, creature, castDamageDealt, elementKey));
-  }
+  // M1 close-out (30 Nov): dispatched by key (effect:spell_echo,
+  // modifiers.js) at this exact position -- see that entry's own note.
+  out.push(...runHookEntry("effect:spell_echo", holder, "player", { state, holder, role: "player", creature, castDamageDealt, elementKey }));
 
   if (activeEnemySlot(state.combat).hp <= 0) {
     out.push(...resolveKill(state, creature));
