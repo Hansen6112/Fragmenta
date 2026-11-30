@@ -1,0 +1,116 @@
+[
+ {
+  "reg": "MODIFIERS",
+  "id": "set:Legion:4",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "holders",
+    "old": [
+     "player",
+     "ally"
+    ],
+    "new": [
+     "player",
+     "ally",
+     "enemy"
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "effect:calming_presence",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "holders",
+    "old": [
+     "player",
+     "ally"
+    ],
+    "new": [
+     "player",
+     "ally",
+     "enemy"
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "set:Regalia of the Eternal Heart:6",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "holders",
+    "old": [
+     "player",
+     "ally"
+    ],
+    "new": [
+     "player",
+     "ally",
+     "enemy"
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "set:Regalia of the Eternal Bastion:2",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "holders",
+    "old": [
+     "player",
+     "ally"
+    ],
+    "new": [
+     "player",
+     "ally",
+     "enemy"
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "set:Regalia of the Eternal Bastion:6",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "holders",
+    "old": [
+     "player",
+     "ally"
+    ],
+    "new": [
+     "player",
+     "ally",
+     "enemy"
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "set:Regalia of the Endless Tide:6",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "holders",
+    "old": [
+     "player",
+     "ally"
+    ],
+    "new": [
+     "player",
+     "ally",
+     "enemy"
+    ]
+   }
+  ]
+ }
+]

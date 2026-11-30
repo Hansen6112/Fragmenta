@@ -1,0 +1,53 @@
+range: 9398af6915f3572b58121653ede918ff75a2d5ed..0987447f7632991a97c36a9d2a533266eb0ffa84
+=== 0987447f7632991a97c36a9d2a533266eb0ffa84 2026-11-30 11:41:58 +0000
+R2b: unify enemy incoming-mitigation into one capped bucket under R3
+Per Tyler's instruction: "each defender has one incoming-mitigation
+bucket. Creature dmgReduction, enemy passives (Thick Hide's flat
+reduction stays flat), the Sanguivorum chain and worn-gear entries all
+add into it, under the same 60% cap, with no separate chains."
+
+The 4 always:sang_* entries (sang_cu_defender_mitigation, sang_one_hit_
+mitigation, sang_repeatable_mitigation, sang_ally_protection) were
+already real registry entries, already bucket:"incomingMitigation",
+already holders:["enemy"] -- the actual gap was dispatch: they went
+through a separate, parallel, always-uncapped combinator
+(calculateEnemyIncomingMultiplier) instead of the player/ally's own
+bucket-aware calculateIncomingDamage. combat.js's rollPlayerDamage now
+routes the enemy defender through calculateIncomingDamage itself when
+R3 is on (enemyIncomingDamage, a new small wrapper) -- creature's own
+transient dmgReduction self-buff (applyEnemySelfModifier, a per-fight
+state value, not a registry entry) folds into the SAME bucket sum via
+calculateIncomingDamage's new `extraMitigation` param. R3 off stays the
+exact old flat-product-then-single-round legacy path, byte-identical
+-- the combination SHAPE itself (sum-then-cap-once vs multiply-then-
+round-once) is what R3 governs, same discipline as the player's own
+incoming side.
+
+Thick Hide and its 9 siblings are untouched, on purpose: a different
+hook entirely (calculateDamage.enemyFlatReduction, dispatched by key),
+deliberately isolated from this bucket already -- exactly the "stays
+flat" Tyler asked for, no code change needed.
+
+Also widened the 6 real worn-gear calculateDamage.incoming entries
+(Legion:4, calming_presence, Regalia of the Eternal Heart:6, Regalia of
+the Eternal Bastion:2/6, Regalia of the Endless Tide:6) to holders
+including "enemy", gated on COMBAT_UNIFY.R2 -- they now have a live
+dispatch path via the same enemyIncomingDamage route. set:Examiner:4
+(Spell Ward's own upgrade) is deliberately NOT widened here: it's a
+different dispatch point (calculateAbilityIncomingMultiplier) with no
+enemy-defender call site at all yet -- widening it now would be
+presence-only/inert, deferred alongside the rest of R2b's remaining
+new-dispatch-site work.
+
+Suite 768/768, audit 0 errors, unchanged with R3 off. Stress-tested 400
+more fights (Dregnar + bandit_warlord) with R1+R2+R3 all on: zero
+crashes. R3's own forced cross-dispatch-point proof still passes
+exactly (combined factor 2.00x).
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/modifiers.js | 12 ++++++------
+ js/engine/combat.js  | 30 ++++++++++++++++++++++++++++--
+ 2 files changed, 34 insertions(+), 8 deletions(-)
