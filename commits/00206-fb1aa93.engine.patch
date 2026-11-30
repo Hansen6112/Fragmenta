@@ -1,0 +1,21 @@
+diff --git a/js/engine/combat.js b/js/engine/combat.js
+index 8198fb1..87e04c2 100644
+--- a/js/engine/combat.js
++++ b/js/engine/combat.js
+@@ -6187,12 +6187,10 @@ function mitigateAndApplyHitOnPlayer(state, edmg, kind) {
+   edmg = calculateIncomingDamage(state, "player", { state, holder: state, role: "player", kind, edmg, bucketTotals }).edmg;
+   edmg = applyDamageCap(state, "player", { state, holder: state, role: "player", edmg });
+   const absorbLines = applyPlayerDamage(state, edmg);
+-  // 2g: swapped the raw hasEffect for sourceActiveOn, same stack-growth
+-  // shape as momentum_unbound/tempered_steel above.
+-  if (edmg > 0 && sourceActiveOn(state, { kind: "effect", id: "adaptive_tide" })) {
+-    const key = kind === "magic" ? "adaptiveTideMagicStacks" : "adaptiveTidePhysicalStacks";
+-    combat[key] = Math.min(5, (combat[key] || 0) + 1);
+-  }
++  // M2 close-out (30 Nov): dispatched by key (effect:adaptive_tide:
++  // growth, modifiers.js) at this exact position -- see that entry's
++  // own note.
++  runHookEntry("effect:adaptive_tide:growth", state, "player", { state, holder: state, role: "player", kind, edmg });
+   runReactionHook("applyAndReact.onHitTaken", state, "player", { state, holder: state, role: "player", site: "mitigateAndApplyHitOnPlayer", edmg });
+   return { edmg, absorbLines };
+ }

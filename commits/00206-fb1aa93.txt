@@ -1,0 +1,27 @@
+range: c0df00d5b25d2c8cc2d8affafb317d9983f1c0a6..fb1aa932eb6681ea851aacc833c6a83cae0bdcc9
+=== fb1aa932eb6681ea851aacc833c6a83cae0bdcc9 2026-11-30 23:41:15 +0000
+M2: Adaptive Tide's growth half, with a pre-existing bug preserved on purpose
+Dispatched by key (effect:adaptive_tide:growth, new hook
+applyAndReact.onIncomingStackGrowth -- the defender-side twin of
+onAttackStackGrowth, since this grows on a hit TAKEN not an attack
+LANDED) at mitigateAndApplyHitOnPlayer's own exact position.
+
+Found while migrating: the growth target and the read target are
+different object paths today -- growth writes state.combat[field],
+but adaptiveTidePhysical/MagicMultiplier (combat.js) reads
+state.combat.player[field]. Adaptive Tide's own damage reduction has
+likely never actually applied in live play. This migration's mandate
+is byte-identical behavior, so the bug is reproduced exactly (the
+behavior writes to ctx.holder.combat[field], not modifierStateHost's
+combat.player), not silently fixed -- flagged in the code for Tyler to
+rule on separately.
+
+Verified: full suite 768/768 (twice), audit 0 errors/92 warnings.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/modifiers.js | 36 ++++++++++++++++++++++++++++++++++++
+ js/engine/combat.js  | 10 ++++------
+ 2 files changed, 40 insertions(+), 6 deletions(-)

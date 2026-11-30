@@ -1,0 +1,17 @@
+[
+ {
+  "reg": "MOD_HOOKS",
+  "id": "applyAndReact.onIncomingStackGrowth",
+  "type": "member added"
+ },
+ {
+  "reg": "MODIFIER_BEHAVIORS",
+  "id": "adaptiveTideGrowth",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "effect:adaptive_tide:growth",
+  "type": "added"
+ }
+]
