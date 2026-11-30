@@ -1,0 +1,78 @@
+[
+ {
+  "reg": "MODIFIERS",
+  "id": "set:Regalia of the Eternal Heart:2",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "holders",
+    "old": [
+     "player",
+     "ally"
+    ],
+    "new": [
+     "player",
+     "ally",
+     "enemy"
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "always:healing_received_pct_status",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "holders",
+    "old": [
+     "player",
+     "ally"
+    ],
+    "new": [
+     "player",
+     "ally",
+     "enemy"
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "set:Regalia of the First Bloom:4",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "holders",
+    "old": [
+     "player",
+     "ally"
+    ],
+    "new": [
+     "player",
+     "ally",
+     "enemy"
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "set:Regalia of the Endless Tide:4",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "holders",
+    "old": [
+     "player",
+     "ally"
+    ],
+    "new": [
+     "player",
+     "ally",
+     "enemy"
+    ]
+   }
+  ]
+ }
+]

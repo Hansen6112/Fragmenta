@@ -1,0 +1,39 @@
+range: 0987447f7632991a97c36a9d2a533266eb0ffa84..efdcce2cfddb54f24985ccafff1866b3d818b5b1
+=== efdcce2cfddb54f24985ccafff1866b3d818b5b1 2026-11-30 11:45:23 +0000
+R2b: route enemy healing through healFighter and heal.incoming
+Per Tyler's instruction: "Enemy heals route through healFighter
+(extended to enemy receivers) and its heal.incoming hook."
+
+healFighter's own target-combatant resolution had only two branches
+(player/ally) -- any other role silently fell into makeAllyCombatant,
+wrong for an enemy. Fixed via findEnemyCombatant(ctx.state, receiver),
+the same lookup-by-creature-object helper the pipeline's own enemy-side
+entry points already use (combatant.js) -- no new combatant-view code
+needed, just reaching the existing one correctly.
+
+enemyRegenPerTurnHeal (the only real enemy heal source that exists
+today -- 5 passives, 2f migration) now routes through healFighter
+instead of calling applyHealing directly, so heal.incoming/heal.applied/
+heal.overflow entries have a live enemy-side heal to fire against.
+Verified byte-identical in magnitude (maxHp 1700, 3% regen -> +51,
+exactly as before).
+
+Widened the 4 real heal.incoming/heal.overflow/heal.applied entries
+(Regalia of the Eternal Heart:2, healing_received_pct_status, Regalia
+of the First Bloom:4, Regalia of the Endless Tide:4) to holders
+including "enemy", gated on COMBAT_UNIFY.R2, same role-aware `when`
+pattern as every other R2 widening -- inert with R2 off (confirmed:
+zero matching entries, amount passes through unchanged), live once R2
+is on.
+
+Suite 768/768, audit 0 errors, unchanged. Stress-tested 100 fights
+against a real regenPerTurn-passive boss (greatMatriarchBear), R2
+off/on: zero crashes.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/modifiers.js | 24 +++++++++++++++++-------
+ js/engine/combat.js  |  8 +++++++-
+ 2 files changed, 24 insertions(+), 8 deletions(-)
