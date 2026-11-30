@@ -1,0 +1,23 @@
+range: fb1aa932eb6681ea851aacc833c6a83cae0bdcc9..88b816fa74d7880ee604894f9848832b4fe2a71a
+=== 88b816fa74d7880ee604894f9848832b4fe2a71a 2026-11-30 23:44:17 +0000
+M1 close-out, real migration: Soul Ledger
+Moved off its own direct applySoulLedger(state, creature) call onto
+the registry (effect:soul_ledger), dispatched by key at the exact same
+position in resolveKill -- NOT the shared early applyAndReact.onKill
+fan-out every other entry on this hook uses, since real output (gold,
+loot, job progress) sits between that fan-out and Soul Ledger's own
+call site; merging them would visibly reorder output. Same "permanent,
+whole-game state written directly on the holder" shape Archive Eternal
+already established (soulLedgerCount/flags.pendingSoulLedgerChoice are
+never reset by rest or a new fight) -- not through modifierState.
+
+31 M1 gaps -> 11. Verified: full suite 768/768 (767/768 once, the known
+pre-existing flake), audit 0 errors/91 warnings.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/modifiers.js | 28 ++++++++++++++++++++++++++++
+ js/engine/combat.js  | 16 ++++------------
+ 2 files changed, 32 insertions(+), 12 deletions(-)

@@ -1,0 +1,12 @@
+[
+ {
+  "reg": "MODIFIER_BEHAVIORS",
+  "id": "soulLedgerOnKill",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "effect:soul_ledger",
+  "type": "added"
+ }
+]
