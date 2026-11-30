@@ -203,6 +203,20 @@ const MOD_HOOKS = [
   // those sites, with a ctx that crashes outright (confirmed by the
   // suite, not by inspection alone).
   "applyAndReact.onPhysicalOnHitEffect",
+  // applyAndReact.onAttackStackGrowth (M2 close-out, 30 Nov, Tyler's own
+  // directive -- names Tempered Steel directly, overturning 2g's prior
+  // "stack-growth gates, not hook-dispatched" ruling for this family).
+  // Tempered Steel/Momentum/Worthy Challenge's own GROWTH increment
+  // (not their damage-multiplier read, which already has its own
+  // "effect:<id>" entry under calculateDamage.outgoing -- see each
+  // entry's own note: "the stack's own growth stays... not moved into
+  // this entry's state yet"). Dispatched by key
+  // (effect:<id>:growth), from rollPlayerDamage/
+  // rollPlayerDamageCoreForPipeline's own exact existing position --
+  // its own dedicated hook, not applyAndReact.onHitDealt, which is a
+  // real generic fan-out a few lines later in the same function (same
+  // collision class as onPhysicalOnHitEffect's own note above).
+  "applyAndReact.onAttackStackGrowth",
 ];
 function statHook(key) { return `stat.${key}`; }
 function isKnownHook(hook) { return MOD_HOOKS.includes(hook) || /^stat\.\w+$/.test(hook); }
@@ -1786,6 +1800,38 @@ registerModifier("effect:tempered_steel", {
   value: (ctx) => temperedSteelMultiplier(ctx.state) - 1, behavior: null,
   when: null, holders: ["player"], state: null,
   notes: "Tempered Steel. Value delegates to temperedSteelMultiplier(state) unchanged.",
+});
+// Tempered Steel/Momentum/Worthy Challenge's own GROWTH half (M2
+// close-out, 30 Nov) -- a DISTINCT key from each effect's own
+// damage-multiplier entry above (registerModifier would collide on a
+// repeat of the same key), dispatched via applyAndReact.
+// onAttackStackGrowth. Writes the SAME flat combat.player.<field> the
+// read side already consumes (temperedSteelMultiplier etc., data/
+// sets.js) -- not moved into this entry's own `state` (modifierStateFor)
+// yet, matching "move first" exactly as each base entry's own note
+// anticipated, not a storage restructuring.
+registerBehavior("stackGrowthApply", (ctx, entry) => {
+  const host = modifierStateHost(ctx.holder, ctx.role);
+  const field = entry.params.field;
+  host[field] = Math.min(entry.params.cap, (host[field] || 0) + 1);
+});
+registerModifier("effect:tempered_steel:growth", {
+  source: { kind: "effect", id: "tempered_steel" },
+  hook: "applyAndReact.onAttackStackGrowth", order: 10, bucket: null, value: null, behavior: "stackGrowthApply",
+  params: { field: "temperedSteelStacks", cap: 15 }, when: null, holders: ["player"], state: null,
+  notes: "Tempered Steel: every successful attack permanently grows its own stack (cap 15, +2%/stack via effect:tempered_steel's own multiplier entry above) for the next hit.",
+});
+registerModifier("effect:momentum:growth", {
+  source: { kind: "effect", id: "momentum" },
+  hook: "applyAndReact.onAttackStackGrowth", order: 20, bucket: null, value: null, behavior: "stackGrowthApply",
+  params: { field: "momentumStacks", cap: 5 }, when: null, holders: ["player"], state: null,
+  notes: "Momentum: every successful attack permanently grows its own stack (cap 5, +10%/stack via effect:momentum's own multiplier entry above) for the next hit.",
+});
+registerModifier("effect:worthy_challenge:growth", {
+  source: { kind: "effect", id: "worthy_challenge" },
+  hook: "applyAndReact.onAttackStackGrowth", order: 30, bucket: null, value: null, behavior: "stackGrowthApply",
+  params: { field: "worthyChallengeStacks", cap: 10 }, when: null, holders: ["player"], state: null,
+  notes: "Worthy Challenge: every successful attack permanently grows its own stack (cap 10, +5%/stack via effect:worthy_challenge's own multiplier entry above) for the next hit.",
 });
 registerModifier("effect:master_craftsman", {
   source: { kind: "effect", id: "master_craftsman" },

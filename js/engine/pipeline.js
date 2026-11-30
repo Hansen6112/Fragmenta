@@ -1902,19 +1902,13 @@ function rollPlayerDamageCoreForPipeline(actor, target, ctx, activeElement, acti
       state.combat.player.avatarOfCreationAtkStacks = (state.combat.player.avatarOfCreationAtkStacks || 0) + 2;
     }
   }
-  // 2g: swapped each raw hasEffect/hasSetTier for sourceActiveOn below --
-  // same stack-growth shape as combat.js's own identical block (rollPlayerDamage).
-  if (sourceActiveOn(state, { kind: "effect", id: "tempered_steel" })) {
-    state.combat.player.temperedSteelStacks = Math.min(15, (state.combat.player.temperedSteelStacks || 0) + 1);
-  }
+  // M2 close-out (30 Nov): same by-key dispatch as combat.js's own
+  // identical block (rollPlayerDamage) -- see that block's own comment.
+  runHookEntry("effect:tempered_steel:growth", state, "player", { state, holder: state, role: "player" });
   state.combat.player.threadsOfConsequencePending = false;
   state.combat.enemyActedFirstThisRound = false;
-  if (sourceActiveOn(state, { kind: "effect", id: "momentum" })) {
-    state.combat.player.momentumStacks = Math.min(5, (state.combat.player.momentumStacks || 0) + 1);
-  }
-  if (sourceActiveOn(state, { kind: "effect", id: "worthy_challenge" })) {
-    state.combat.player.worthyChallengeStacks = Math.min(10, (state.combat.player.worthyChallengeStacks || 0) + 1);
-  }
+  runHookEntry("effect:momentum:growth", state, "player", { state, holder: state, role: "player" });
+  runHookEntry("effect:worthy_challenge:growth", state, "player", { state, holder: state, role: "player" });
   if ((outgoing.byKey[CRIT_MODIFIER_KEY] || 1) > 1) {
     if (sourceActiveOn(state, { kind: "set", setName: "Regalia of the Laughing Gale", tier: 2 })) {
       state.combat.player.blessingOfFortuneCritStacks = Math.min(5, (state.combat.player.blessingOfFortuneCritStacks || 0) + 1);

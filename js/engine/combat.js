@@ -2312,20 +2312,17 @@ function rollPlayerDamage(state, creature, activeElement) {
   // grows its own stack for the NEXT hit, capped at 15 (+30%) — the same
   // "read the stack before this roll, grow it after" ordering Momentum/
   // Worthy Challenge use above.
-  // 2g: swapped each raw hasEffect/hasSetTier for sourceActiveOn below --
-  // same primitive, no behavior change. These are stack-growth gates, not
-  // hook-dispatched -- no registry entry wraps this specific increment.
-  if (sourceActiveOn(state, { kind: "effect", id: "tempered_steel" })) {
-    state.combat.player.temperedSteelStacks = Math.min(15, (state.combat.player.temperedSteelStacks || 0) + 1);
-  }
+  // M2 close-out (30 Nov, Tyler's own directive): dispatched by key
+  // (effect:<id>:growth, modifiers.js), at this exact position -- see
+  // that entry's own note for why it's a distinct key from each
+  // effect's own damage-multiplier entry, and its own dedicated hook
+  // (not applyAndReact.onHitDealt, a real generic fan-out a few lines
+  // below).
+  runHookEntry("effect:tempered_steel:growth", state, "player", { state, holder: state, role: "player" });
   state.combat.player.threadsOfConsequencePending = false;
   state.combat.enemyActedFirstThisRound = false;
-  if (sourceActiveOn(state, { kind: "effect", id: "momentum" })) {
-    state.combat.player.momentumStacks = Math.min(5, (state.combat.player.momentumStacks || 0) + 1);
-  }
-  if (sourceActiveOn(state, { kind: "effect", id: "worthy_challenge" })) {
-    state.combat.player.worthyChallengeStacks = Math.min(10, (state.combat.player.worthyChallengeStacks || 0) + 1);
-  }
+  runHookEntry("effect:momentum:growth", state, "player", { state, holder: state, role: "player" });
+  runHookEntry("effect:worthy_challenge:growth", state, "player", { state, holder: state, role: "player" });
   // Blessing of Fortune (Regalia of the Laughing Gale 2pc) and Avatar of
   // Chaos (6pc): both key off THIS hit having just critted (the crit
   // entry's own resolved factor, outgoing.byKey[CRIT_MODIFIER_KEY] > 1,
