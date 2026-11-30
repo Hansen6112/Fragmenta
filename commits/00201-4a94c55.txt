@@ -1,0 +1,25 @@
+range: 51cac5ba8391e336be49766606a81e8b99de8081..4a94c5583448c005c66a7d149489b36cc15f59f7
+=== 4a94c5583448c005c66a7d149489b36cc15f59f7 2026-11-30 23:24:03 +0000
+M2: mechanical state->holder rename, batch 1 (sets.js, synergy.js)
+Per Tyler's ruling ("fix it anyway"): renames the literal `state`
+parameter to `holder` in 9 functions whose sourceActiveOn/hasModifier
+calls were flagged by the renamed-check sweep -- 7 already read a
+real generic holder (ctx.holder flows in under the name "state":
+spellWardMultiplier, ambushMultiplier, armorCrackAmount,
+riposteMultiplier, regrowthHealPct, deepCutChance, hasColdproof), 2
+are genuinely player-only with no other caller
+(genericSynergyMultiplier, getSynergy -- cast history is player-
+exclusive state). Every call site passes its argument positionally,
+so this is a pure identifier rename, zero behavior change.
+
+71 -> 51 remaining sourceActiveOn(state,/hasModifier(state,"player",
+occurrences. Verified: full suite 767/768 (known pre-existing flake
+only), audit 0 errors/94 warnings.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/sets.js    | 60 +++++++++++++++++++++++++++++++-----------------------
+ js/data/synergy.js | 20 ++++++++++++------
+ 2 files changed, 49 insertions(+), 31 deletions(-)
