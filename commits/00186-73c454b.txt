@@ -1,0 +1,11 @@
+range: dfc45b7a416fff0692b750059da3f3293a2fac2b..73c454b19f51ace2e32f46f244ced03c9e2e5df6
+=== 73c454b19f51ace2e32f46f244ced03c9e2e5df6 2026-11-30 12:19:21 +0000
+R2 measurement result (partial): plus3_run expected-gear, R2 on
+Second of six landed. Four more to go.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ .../baselines/r2_expected_gear_plus3_on_n1000.json | 132 +++++++++++++++++++++
+ 1 file changed, 132 insertions(+)
