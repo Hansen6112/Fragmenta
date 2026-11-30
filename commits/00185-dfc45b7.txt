@@ -1,0 +1,13 @@
+range: c0a774135741243d238c4415b59a00ad5570f1ef..dfc45b7a416fff0692b750059da3f3293a2fac2b
+=== dfc45b7a416fff0692b750059da3f3293a2fac2b 2026-11-30 12:18:53 +0000
+R2 measurement result (partial): plus3_run expected-gear, R2 off
+First of six R2 measurement runs landed. Five more to go (plus3_run R2
+on, boss_sweep off/on, enemy legal-loadout Dregnar/bandit_warlord).
+Full report once all land.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ .../r2_expected_gear_plus3_off_n1000.json          | 132 +++++++++++++++++++++
+ 1 file changed, 132 insertions(+)
