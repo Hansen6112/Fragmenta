@@ -1,0 +1,65 @@
+range: 2c04e5bba4be74463b8fe24ba628262ba7706692..9398af6915f3572b58121653ede918ff75a2d5ed
+=== 9398af6915f3572b58121653ede918ff75a2d5ed 2026-11-30 11:38:28 +0000
+R3: cover every damage calculation point, not just the early dispatch
+Per Tyler's 29 Nov instruction: carried a per-hit ctx.bucketTotals
+accumulator through calculateLateOutgoingMultiplier, calculateElementCastMultiplier,
+and calculateAbilityIncomingMultiplier, so every dispatch point for one
+hit shares the SAME bucket cap as calculateOutgoingMultiplier/
+calculateIncomingDamage instead of each getting its own fresh cap.
+
+sumBucket now accepts an optional bucketTotals tracker and applies only
+the remaining room under a bucket's cap, updating the tracker so the
+next dispatch point sees what's left. Each entry's own behavior/value
+is still invoked exactly once, in order, everywhere -- only the
+COMBINATION changes.
+
+Bridging (since each dispatch point builds its own fresh ctx literal
+rather than sharing one object naturally):
+- Player outgoing: calculateDamagePlayerActor/rollPlayerDamageCoreForPipeline
+  already share `action` -- every ctx literal reads
+  action._bucketTotals || (action._bucketTotals = {}).
+- Element cast (a separate, earlier function): its own ctx.bucketTotals
+  is copied onto action._bucketTotals right after `action` is built.
+- Enemy outgoing + the ability-phase incoming variant: both live inside
+  the one enemyCore function per hit, so a single local `bucketTotals`
+  threaded through its own calls covers it with no bridge needed.
+- The ability-phase variant -> calculateIncomingDamage's own LATER
+  dispatch (mitigateAndApplyHitOnPlayer, no `action` param at all):
+  bridged via a transient state.combat._bucketTotals, set by enemyCore
+  before returning and consumed+deleted at mitigateAndApplyHitOnPlayer's
+  own top.
+
+Also folds the enemy's own transient dmgReduction self-buff into the
+same incomingMitigation bucket sum as a synthetic record (not a
+registry entry -- it's per-fight state, not gear/passive-driven) via
+calculateIncomingDamage's new optional `extraMitigation` param -- R2b's
+own first piece of the "one bucket per defender" architecture Tyler
+asked for next.
+
+Proof (tools/sim/r3_forced_stack_measure.js): forces a "conditional"-
+bucket stack that already saturates the +100% cap from the EARLY
+dispatch alone (Kingslayer, Hunter's Instinct, Blessing of Valor,
+Master Craftsman = +105%), then adds Opening Reach -- a LATE,
+lateOutgoingPhase entry, same bucket -- on top. Legacy: combined 2.915x
+(late always applies in full, no shared cap). R3-on: combined EXACTLY
+2.00x (the bucket's own cap) -- Opening Reach's own late addition
+correctly got zero remaining room. tools/audit.js's M4 is now a hard
+error (was a warning) now that every real dispatch point enforces its
+declared cap.
+
+Suite 768/768, audit 0 errors, unchanged with R3 off. Stress-tested
+500 real fights (Dregnar + bandit_warlord, all 5 classes) with
+R1+R2+R3 all on: zero crashes.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/actions.js                           |  61 ++++++++-----
+ js/data/modifiers.js                         | 125 ++++++++++++++++++++++++---
+ js/engine/combat.js                          |  14 ++-
+ js/engine/pipeline.js                        |  85 +++++++++++++-----
+ tools/audit.js                               |  11 ++-
+ tools/baselines/r3_forced_stack_measure.json |  15 +++-
+ tools/sim/r3_forced_stack_measure.js         |  62 ++++++++++++-
+ 7 files changed, 316 insertions(+), 57 deletions(-)

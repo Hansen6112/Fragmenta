@@ -1,0 +1,170 @@
+diff --git a/js/engine/combat.js b/js/engine/combat.js
+index b878d44..0935758 100644
+--- a/js/engine/combat.js
++++ b/js/engine/combat.js
+@@ -6080,6 +6080,18 @@ function lowHealthTriggerChecksForAlly(state, ally) {
+ // mitigation, absorbLines from applyPlayerDamage's Temporary Health.
+ function mitigateAndApplyHitOnPlayer(state, edmg, kind) {
+   const combat = state.combat;
++  // R3 (29 Nov): consumes (and clears, so it never leaks into a LATER
++  // hit that didn't set it) the bucketTotals enemyCore (actions.js) may
++  // have left on state.combat right before returning its own edmg --
++  // the bridge from calculateAbilityIncomingMultiplier's own earlier
++  // dispatch (same hit) into calculateIncomingDamage's dispatch below,
++  // since this function has no `action`/other shared object reaching
++  // it from enemyCore. Undefined (the common case: R3 off, or this
++  // edmg came from a path that never went through enemyCore -- e.g.
++  // the flee-attempt free hit at this file's own line ~6932) is fine:
++  // calculateIncomingDamage already defaults to a fresh local tracker.
++  const bucketTotals = combat._bucketTotals;
++  delete combat._bucketTotals;
+   // 2d, increment 3 (19 Nov): the twelve-step chain below (Shield
+   // Wall..Shared Burden) now comes from the registry's own
+   // calculateDamage.incoming entries, via calculateIncomingDamage's
+@@ -6091,7 +6103,7 @@ function mitigateAndApplyHitOnPlayer(state, edmg, kind) {
+   // a damage-value cap, outside the buckets, applied after this chain
+   // and after the damage-type tag system) -- applyDamageCap is called
+   // separately, right where applyUnyieldingWall used to sit.
+-  edmg = calculateIncomingDamage(state, "player", { state, holder: state, role: "player", kind, edmg }).edmg;
++  edmg = calculateIncomingDamage(state, "player", { state, holder: state, role: "player", kind, edmg, bucketTotals }).edmg;
+   edmg = applyDamageCap(state, "player", { state, holder: state, role: "player", edmg });
+   const absorbLines = applyPlayerDamage(state, edmg);
+   // 2g: swapped the raw hasEffect for sourceActiveOn, same stack-growth
+diff --git a/js/engine/pipeline.js b/js/engine/pipeline.js
+index f8d70b1..170dadf 100644
+--- a/js/engine/pipeline.js
++++ b/js/engine/pipeline.js
+@@ -168,22 +168,54 @@ const COMBAT_UNIFY = {
+   // same discipline as every other switch here. See modifiers.js's own
+   // calculateOutgoingMultiplier/calculateDefenseIgnoreMultiplier/
+   // calculateIncomingDamage for exactly what changes when this is on.
+-  // Scope line (29 Nov, documented rather than silently assumed): only
+-  // the EARLY calculateDamage.outgoing dispatch (calculateOutgoingMultiplier
+-  // itself) and calculateDamage.incoming's own non-abilityPhase ratio
+-  // entries are bucketed under this switch. calculateLateOutgoingMultiplier
+-  // (Opening Reach/Clash of Steel/the enemy's own wearer chain),
+-  // calculateElementCastMultiplier (Elemental Focus/Surging Conduit/Twin
+-  // Rivers), and calculateAbilityIncomingMultiplier (Spell Ward/Storm
+-  // Barrier/Stonewarden 6pc) are separate dispatch POINTS in the
+-  // pipeline, each operating on its own entry subset at a different
+-  // time -- bucketing a value across dispatch points that never share a
+-  // running total today would be a materially bigger pipeline change,
+-  // not a combinator tweak, and the spec's own worked example (section
+-  // 4's x20.5 -> x8.2 stack) is entirely made of entries that already
+-  // dispatch from the one function this switch does touch, so it's
+-  // measurable and correct as scoped. Flagged for Tyler, same as any
+-  // other switch's own documented exclusion.
++  // Cross-dispatch-point coverage (29 Nov, Tyler's own instruction:
++  // "R3 must cover every damage calculation point before it ships"):
++  // calculateLateOutgoingMultiplier (Opening Reach/Clash of Steel/the
++  // enemy's own wearer chain), calculateElementCastMultiplier
++  // (Elemental Focus/Surging Conduit/Twin Rivers), and
++  // calculateAbilityIncomingMultiplier (Spell Ward/Storm Barrier/
++  // Stonewarden 6pc) are separate dispatch POINTS at different times in
++  // the pipeline, each operating on its own entry subset -- but every
++  // one of them now shares the SAME bucketTotals object as the early
++  // calculateOutgoingMultiplier/calculateIncomingDamage dispatch for
++  // the one hit it belongs to, so "every point applies only the
++  // remaining room under each bucket's cap," not a fresh cap per point.
++  // The bridge, since each dispatch point builds its own fresh ctx
++  // literal rather than sharing one object naturally:
++  //   - Player outgoing, one hit: calculateDamagePlayerActor already
++  //     calls rollPlayerDamageCoreForPipeline (-> calculateOutgoingMultiplier)
++  //     then its own calculateLateOutgoingMultiplier calls, all with
++  //     `action` in scope -- every ctx literal at every one of those
++  //     call sites reads `action._bucketTotals || (action._bucketTotals = {})`,
++  //     so they all share one object by construction.
++  //   - Element cast (useElementAbility, a separate, EARLIER function
++  //     that computes action.dmgMult before the 5-step pipeline even
++  //     runs): calculateElementCastMultiplier's own ctx.bucketTotals is
++  //     copied onto `action._bucketTotals` right after `action` itself
++  //     is built, so the later calls above pick up the same tracker
++  //     instead of starting fresh.
++  //   - Enemy outgoing + the ability-phase incoming variant: both live
++  //     inside the ONE enemyCore function (actions.js) for a given hit,
++  //     so a single local `bucketTotals` declared there, threaded into
++  //     every one of its own calculateOutgoingMultiplier/
++  //     calculateLateOutgoingMultiplier/calculateAbilityIncomingMultiplier
++  //     calls, covers it with no cross-function bridge needed.
++  //   - The ability-phase incoming variant -> calculateIncomingDamage's
++  //     own LATER dispatch (mitigateAndApplyHitOnPlayer, a different
++  //     function with no `action` parameter at all): bridged via a
++  //     transient `state.combat._bucketTotals`, set by enemyCore right
++  //     before it returns edmg and consumed (then deleted) at the top
++  //     of mitigateAndApplyHitOnPlayer -- the lowest-footprint option
++  //     that didn't require adding a new parameter to every caller of
++  //     either function.
++  // Proof: tools/sim/r3_forced_stack_measure.js forces a stack spanning
++  // the early dispatch point (burst: Execution Protocol +100%, Temporal
++  // Echo +100%, Threads of Consequence +40%, already +240% pre-cap,
++  // over burst's own +150% cap from the early point alone) AND a late
++  // point (Decisive Impact, also burst) on top, and confirms the
++  // combined factor stays capped at exactly the spec's own +150%
++  // (x2.5), not higher -- proving the late entry correctly got zero
++  // remaining room once the early entries had already saturated it.
+   R3: false,
+ };
+ 
+@@ -1803,7 +1835,7 @@ function rollPlayerDamageCoreForPipeline(actor, target, ctx, activeElement, acti
+     const spellDType = DAMAGE_TYPES_V2 ? (action && action.damageType && action.damageType !== "inherit" ? action.damageType : elementKeyToDamageType(activeElement)) : null;
+     const spellMitigateDef = DAMAGE_TYPES_V2 ? resistingDefenseValue(spellDType, effDef, creature.magic) : effDef;
+     const spellPower = base * multiplier;
+-    outgoing = calculateOutgoingMultiplier(state, "player", { state, holder: state, role: "player", creature, isSpell: true, defenderHp: activeEnemySlot(state.combat).hp, defenderMaxHp: activeEnemySlot(state.combat).maxHp });
++    outgoing = calculateOutgoingMultiplier(state, "player", { state, holder: state, role: "player", creature, isSpell: true, defenderHp: activeEnemySlot(state.combat).hp, defenderMaxHp: activeEnemySlot(state.combat).maxHp, bucketTotals: action._bucketTotals || (action._bucketTotals = {}) });
+     const preMitigation = Math.round(mitigate(spellPower, spellMitigateDef) * matchup * outgoing.total);
+     dmg = Math.max(1, Math.round(preMitigation * (1 - (creature.dmgReduction || 0)) * sangMit));
+     // A3 (off by default): Avatar of Knowledge shifts the TARGET's own
+@@ -1830,7 +1862,7 @@ function rollPlayerDamageCoreForPipeline(actor, target, ctx, activeElement, acti
+     const atk = stat(state, actor, "atk");
+     const base = mitigate(randInt(Math.max(1, atk - 2), atk + 2), weaponMitigateDef);
+     state.combat.player.weaponAttackCounter = (state.combat.player.weaponAttackCounter || 0) + 1;
+-    outgoing = calculateOutgoingMultiplier(state, "player", { state, holder: state, role: "player", creature, isSpell: false, atk, effDef, defenderHp: activeEnemySlot(state.combat).hp, defenderMaxHp: activeEnemySlot(state.combat).maxHp });
++    outgoing = calculateOutgoingMultiplier(state, "player", { state, holder: state, role: "player", creature, isSpell: false, atk, effDef, defenderHp: activeEnemySlot(state.combat).hp, defenderMaxHp: activeEnemySlot(state.combat).maxHp, bucketTotals: action._bucketTotals || (action._bucketTotals = {}) });
+     dmg = Math.max(1, Math.round(base * outgoing.total * (1 - (creature.dmgReduction || 0)) * sangMit));
+     if (DAMAGE_TYPES_V2) dmg = Math.round(dmg * dmgTagMultiplier(creature, weaponDType));
+     if (state.combat.player.avatarOfCreationTurns > 0) {
+@@ -1909,7 +1941,7 @@ function calculateDamagePlayerActor(actor, target, action, ctx, hitInfo) {
+   // in a bucket like every other damage multiplier (R3). Single
+   // Math.round, same as the inline call it replaces; action.lateOutgoingGroup
+   // is unset (and this a no-op) for every action except ambush.
+-  if (action.lateOutgoingGroup) dmg = calculateLateOutgoingMultiplier(state, "player", { holder: state, role: "player", edmg: dmg }, action.lateOutgoingGroup).edmg;
++  if (action.lateOutgoingGroup) dmg = calculateLateOutgoingMultiplier(state, "player", { holder: state, role: "player", edmg: dmg, bucketTotals: action._bucketTotals || (action._bucketTotals = {}) }, action.lateOutgoingGroup).edmg;
+ 
+   const openingReach = action.openingReach || "none";
+   if (openingReach === "physicalGated" ? physicalBranch : openingReach === "unconditional") {
+@@ -1931,7 +1963,7 @@ function calculateDamagePlayerActor(actor, target, action, ctx, hitInfo) {
+   // value function still reads borrowedSecondsActive(ctx.holder)
+   // unchanged, so it's a no-op (factor 1, edmg unchanged) exactly when
+   // the old inline condition was false, same single Math.round either way.
+-  if (action.borrowedSecondsBonusInDamage) dmg = calculateLateOutgoingMultiplier(state, "player", { holder: state, role: "player", edmg: dmg }, "borrowedSeconds").edmg;
++  if (action.borrowedSecondsBonusInDamage) dmg = calculateLateOutgoingMultiplier(state, "player", { holder: state, role: "player", edmg: dmg, bucketTotals: action._bucketTotals || (action._bucketTotals = {}) }, "borrowedSeconds").edmg;
+ 
+   let feintBonusApplied = false;
+   if (action.consumesFeintBonus && state.combat.player.nextAttackBonus) {
+@@ -2518,7 +2550,17 @@ function useElementAbility(state, elementKey) {
+   // wearer doesn't have that effect, same as any other effect-sourced
+   // entry's result only existing when sourceActiveOn is true. `|| 1`
+   // recovers today's exact "not equipped -> no-op factor" default.
+-  const elementCast = calculateElementCastMultiplier(state, "player", { state, holder: state, role: "player" });
++  // R3 (29 Nov): elementCastCtx's own `.bucketTotals` (set lazily, only
++  // when COMBAT_UNIFY.R3 is on -- see calculateElementCastMultiplier's
++  // own header) is bridged onto the `action` object below, right after
++  // it's built, so the LATER calculateOutgoingMultiplier/
++  // calculateLateOutgoingMultiplier calls for this same cast (inside
++  // calculateDamagePlayerActor/rollPlayerDamageCoreForPipeline, which
++  // already receive `action` as a parameter) see the SAME shared
++  // tracker -- a fresh ctx literal per call site otherwise has no way
++  // to share state across these three separate functions.
++  const elementCastCtx = { state, holder: state, role: "player" };
++  const elementCast = calculateElementCastMultiplier(state, "player", elementCastCtx);
+   const twinRiversFactor = elementCast.byKey["effect:twin_rivers"] || 1;
+   const focusFactor = elementCast.byKey["effect:elemental_focus"] || 1;
+   const surgeFactor = elementCast.byKey["effect:surging_conduit"] || 1;
+@@ -2578,6 +2620,7 @@ function useElementAbility(state, elementKey) {
+     const actor = makePlayerCombatant(state);
+     const target = makeEnemyCombatant(state, enemySlot, state.combat.activeIndex);
+     const action = Object.assign({}, getActionDef(elementKey), { dmgMult: elementalDmgMult });
++    if (elementCastCtx.bucketTotals) action._bucketTotals = elementCastCtx.bucketTotals;
+     const ctx = { state, pendingAction: action, target };
+     const chosen = chooseAction(actor, ctx);
+     const targets = chooseTargets(actor, chosen, ctx);
