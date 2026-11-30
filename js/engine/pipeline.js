@@ -1910,9 +1910,10 @@ function rollPlayerDamageCoreForPipeline(actor, target, ctx, activeElement, acti
   runHookEntry("effect:momentum:growth", state, "player", { state, holder: state, role: "player" });
   runHookEntry("effect:worthy_challenge:growth", state, "player", { state, holder: state, role: "player" });
   if ((outgoing.byKey[CRIT_MODIFIER_KEY] || 1) > 1) {
-    if (sourceActiveOn(state, { kind: "set", setName: "Regalia of the Laughing Gale", tier: 2 })) {
-      state.combat.player.blessingOfFortuneCritStacks = Math.min(5, (state.combat.player.blessingOfFortuneCritStacks || 0) + 1);
-    }
+    // M2 close-out (30 Nov): same by-key dispatch as combat.js's own
+    // identical block -- see set:Regalia of the Laughing Gale:2:growth's
+    // own note.
+    runHookEntry("set:Regalia of the Laughing Gale:2:growth", state, "player", { state, holder: state, role: "player" });
     if (state.combat.player.avatarOfChaosTurns > 0) {
       const statName = ["Atk", "Def", "Magic", "Knowledge"][Math.floor(Math.random() * 4)];
       const field = "avatarOfChaos" + statName + "Bonus";

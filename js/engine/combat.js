@@ -2350,11 +2350,10 @@ function rollPlayerDamage(state, creature, activeElement) {
   // same "read the stack before this roll, grow it after" ordering
   // Momentum/Worthy Challenge use, and just as silent (no line) as those.
   if ((outgoing.byKey[CRIT_MODIFIER_KEY] || 1) > 1) {
-    // 2g: see the tempered_steel/momentum/worthy_challenge note above --
-    // same sourceActiveOn swap, same stack-growth shape.
-    if (sourceActiveOn(state, { kind: "set", setName: "Regalia of the Laughing Gale", tier: 2 })) {
-      state.combat.player.blessingOfFortuneCritStacks = Math.min(5, (state.combat.player.blessingOfFortuneCritStacks || 0) + 1);
-    }
+    // M2 close-out (30 Nov): dispatched by key, same shape as the
+    // tempered_steel/momentum/worthy_challenge batch above -- see
+    // set:Regalia of the Laughing Gale:2:growth's own note.
+    runHookEntry("set:Regalia of the Laughing Gale:2:growth", state, "player", { state, holder: state, role: "player" });
     if (state.combat.player.avatarOfChaosTurns > 0) {
       const stat = ["Atk", "Def", "Magic", "Knowledge"][Math.floor(Math.random() * 4)];
       const field = "avatarOfChaos" + stat + "Bonus";

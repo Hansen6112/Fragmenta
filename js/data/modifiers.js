@@ -4464,7 +4464,13 @@ registerModifier("set:Regalia of the Laughing Gale:2", {
   source: { kind: "set", id: "Regalia of the Laughing Gale:2", setName: "Regalia of the Laughing Gale", tier: 2 },
   hook: "stat.critChance", order: 30, bucket: null, value: (ctx) => Math.min(ctx.holder.combat.player.blessingOfFortuneCritStacks || 0, 5) * 0.05, behavior: null,
   when: null, holders: ["player"], state: null,
-  notes: "Blessing of Fortune: +5% crit chance per stack (cap 5 stacks, +25%) -- the stack itself grows via effect:tempered_steel:growth's own sibling dispatch shape (see that entry's own M2 close-out note), right after critMultiplier's result is read for the current hit. Avatar of Chaos's x2 doubling and Unlikely Outcome's guaranteed-crit override both stay inline in critMultiplier -- a doubling/override of the SUMMED chance, not an additive source of their own.",
+  notes: "Blessing of Fortune: +5% crit chance per stack (cap 5 stacks, +25%) -- the stack itself grows via set:Regalia of the Laughing Gale:2:growth's own sibling entry (below), right after critMultiplier's result is read for the current hit. Avatar of Chaos's x2 doubling and Unlikely Outcome's guaranteed-crit override both stay inline in critMultiplier -- a doubling/override of the SUMMED chance, not an additive source of their own.",
+});
+registerModifier("set:Regalia of the Laughing Gale:2:growth", {
+  source: { kind: "set", id: "Regalia of the Laughing Gale:2", setName: "Regalia of the Laughing Gale", tier: 2 },
+  hook: "applyAndReact.onAttackStackGrowth", order: 40, bucket: null, value: null, behavior: "stackGrowthApply",
+  params: { field: "blessingOfFortuneCritStacks", cap: 5 }, when: null, holders: ["player"], state: null,
+  notes: "Blessing of Fortune's own growth half (M2 close-out, 30 Nov): every hit that just crit permanently grows its own stack (cap 5, +5%/stack via this set tier's own crit-chance entry above). Dispatched by key at rollPlayerDamage's own exact existing position, inside the SAME 'this hit just crit' guard Avatar of Chaos's own random-stat-pick growth shares (that growth has no sourceActiveOn check of its own -- reads combat.player.avatarOfChaosTurns directly -- so it's untouched).",
 });
 registerBehavior("unsettlingDebuff", (ctx) => {
   if (Math.random() >= 0.2) return undefined;
