@@ -1,0 +1,32 @@
+[
+ {
+  "reg": "MOD_HOOKS",
+  "id": "applyAndReact.onPhysicalOnHitEffect",
+  "type": "member added"
+ },
+ {
+  "reg": "MODIFIER_BEHAVIORS",
+  "id": "deepCutApply",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIER_BEHAVIORS",
+  "id": "hamstringApply",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "effect:deep_cut",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "effect:hamstring",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "set:Bonecaller:4",
+  "type": "added"
+ }
+]
