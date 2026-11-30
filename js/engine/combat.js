@@ -5033,7 +5033,17 @@ function tickEnemyPassives(state, e) {
   }
   // 2g: no registry entry wraps either of these -- called directly from
   // tickEnemyPassives' own per-round tick. Swapped the raw hasEffect for
-  // sourceActiveOn, same primitive.
+  // sourceActiveOn, same primitive. M1 close-out (30 Nov, Tyler's item
+  // 3): both already read the real holder (`creature`, never the
+  // global `state`) and are gear-sourced (equipped Sanguivorum item
+  // effects), not a creature.passives entry -- they don't fit
+  // healthBelowPctSelfBuff's own bestiary-passive-keyed dispatch
+  // (dispatched by pid from THIS SAME function's `trigger ===
+  // "healthBelowPct"` branch, above), so they stay their own bespoke
+  // inline block exactly as before. set:sang_cu_ie008_handlers_
+  // resilience/set:sang_cu_ie013_conquerors_resolve below are
+  // presence-only bookkeeping entries (M1 catalogue closure only, same
+  // shape as set:Vaeloris:6's own entry) -- not a new dispatch path.
   if (sourceActiveOn(creature, { kind: "effect", id: "sang_cu_ie008_handlers_resilience" }) && !creature.handlersResilienceUsed && e.hp / e.maxHp <= 0.5) {
     creature.handlersResilienceUsed = true;
     applyEnemySelfModifier(state.combat, creature, { def: 5, turns: 2 });

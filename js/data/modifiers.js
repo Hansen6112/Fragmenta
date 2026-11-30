@@ -2908,6 +2908,40 @@ registerModifier("effect:dra_e05_sure_foundation", {
   when: null, holders: ["enemy"], state: null,
   notes: "Sure Foundation (DRA-E05, boots -- Stillwater Sabatons/First Sword's Regalia). Banks +2 effective Defense (2-round expiry) against this same creature's NEXT incoming physical hit, after this creature's own physical hit just landed. Dispatch sites keep today's own exact gates inline (grantSureFoundationCharge, modifiers.js -- the unconditional-clear-then-conditional-regrant pair, called at the SAME 4 real sites Guarded Strike/Brace already clear/grant at: combat.js's rollPlayerDamage physical branch, unconditional; pipeline.js's applyAndReactAllyActor kit-ally branch, U3e-gated; pipeline.js's plain-ally branch, unconditional; pipeline.js's applyAndReactPlayerActor, isPhysical-gated) rather than folding them into `when`. Holders corrected to 'enemy' only -- no code path ever checks this effect against the player's own equipment, despite the item existing in the player's loot table; the catalogue's old 'player' value was stale. The peek (combat.js:2034, pipeline.js:1666 -- `creature.sureFoundationBonusDef || 0`, added to effDef only in the physical branch) and the decay tick (combat.js, once per round) stay untouched inline -- a single-source field never needs peekRetaliationDefBonus-style summing, and the decay is a passive timer, not a reaction.",
 });
+// M1 close-out (30 Nov, Tyler's own item 3, naming these two directly):
+// both already dispatch correctly for any enemy wearer (sourceActiveOn
+// reads `creature`, tickEnemyPassives' own per-round tick, combat.js --
+// 2f's own "done" claim was right about the dispatch; the M1 gap was
+// pure bookkeeping, no MODIFIERS[...] entry ever existed for either
+// id). Presence-only, same shape as set:Vaeloris:6's own entry above --
+// not folded into healthBelowPctSelfBuff (that behavior is dispatched
+// by pid from creature.passives, a bestiary-passive mechanism; these
+// two are gear-sourced Sanguivorum item effects, checked directly, and
+// stay their own bespoke inline block -- see tickEnemyPassives' own
+// comment just above them).
+registerModifier("effect:sang_cu_ie008_handlers_resilience", {
+  source: { kind: "effect", id: "sang_cu_ie008_handlers_resilience" },
+  hook: "turn.start", order: 999, bucket: null, value: null, behavior: null,
+  when: null, holders: ["enemy"], state: null,
+  notes: "Handler's Resilience: once per combat, at/below 50% Health, +5 Defense for 2 rounds. Read by tickEnemyPassives (combat.js) directly, not independently dispatched -- see this block's own header.",
+});
+registerModifier("effect:sang_cu_ie013_conquerors_resolve", {
+  source: { kind: "effect", id: "sang_cu_ie013_conquerors_resolve" },
+  hook: "turn.start", order: 999, bucket: null, value: null, behavior: null,
+  when: null, holders: ["enemy"], state: null,
+  notes: "Conqueror's Resolve: once per combat, at/below 35% Health, +10% Attack for 2 rounds. Read by tickEnemyPassives (combat.js) directly, not independently dispatched -- see effect:sang_cu_ie008_handlers_resilience's own note above.",
+});
+// Same M1 close-out, third Sanguivorum id named in the catalogue's own
+// Group A finding (not named directly by Tyler, but same shape): also
+// already dispatches correctly for the real enemy holder
+// (sourceActiveOn(creature, ...), pipeline.js's applyAndReact enemy-
+// attacks-ally branch, right after the HP write, once per fight).
+registerModifier("effect:sang_cu_ie003_serrated_opening", {
+  source: { kind: "effect", id: "sang_cu_ie003_serrated_opening" },
+  hook: "applyAndReact.onHitDealt", order: 999, bucket: null, value: null, behavior: null,
+  when: null, holders: ["enemy"], state: null,
+  notes: "Serrated Opening: once per combat, the first hit this creature deals that doesn't already inflict Bleed on the target inflicts Bleed. Read by applyAndReact (pipeline.js, the enemy-attacks-ally branch) directly, right after the HP write -- not independently dispatched.",
+});
 registerModifier("effect:adaptive_ward", {
   source: { kind: "effect", id: "adaptive_ward" },
   hook: "calculateDamage.incoming", order: 1, bucket: "incomingMitigation", abilityPhase: true,
@@ -3519,6 +3553,49 @@ registerModifier("effect:regrowth", {
   hook: "fight.end", order: 10, bucket: null, value: null, behavior: "regrowthHeal",
   params: null, when: null, holders: ["player"], state: null,
   notes: "Regrowth: flat post-combat heal, whether combat ended by winning or by fleeing successfully.",
+});
+// M1 close-out (30 Nov, Tyler's own item 3): Vaeloris:4/Heartwood:4/
+// Elder Bark:4 (Nature's Grace, 5%->10%) and Vaeloris:6 (Forest
+// Guardian, the next-fight Defense charge) were flagged by M1 as
+// having no registry entry, even though both mechanics already read
+// their presence check generically (regrowthHeal's own ctx.holder,
+// not a hardcoded state/player) -- same "folded into another entry's
+// own behavior, no separate dispatch" shape as river_harmony/master_of_
+// arms before them (Amendment 1/2g precedent). `upgrades:
+// "effect:regrowth"` for the three 4pc tiers lets resolveUpgradedValue
+// document the 0.05->0.1 heal-pct raise as real Rule 1 data even though
+// regrowthHealPct (data/sets.js) still reads its own three
+// sourceActiveOn checks directly rather than calling
+// resolveUpgradedValue -- a pure catalogue/M1 closure, zero behavior
+// change. Vaeloris:6 has no numeric value to upgrade (a side-effect
+// flag, not a multiplier), so it gets a presence-only entry instead,
+// same shape as effect:master_of_arms's own entry above.
+registerModifier("set:Vaeloris:4", {
+  source: { kind: "set", id: "Vaeloris:4", setName: "Vaeloris", tier: 4 },
+  upgrades: "effect:regrowth",
+  hook: "fight.end", order: 999, bucket: null, value: 0.1, behavior: null,
+  when: null, holders: ["player"], state: null,
+  notes: "Nature's Grace: Regrowth heals 10% instead of 5%. Read by regrowthHealPct (data/sets.js) directly, not via resolveUpgradedValue -- see this block's own header.",
+});
+registerModifier("set:Heartwood:4", {
+  source: { kind: "set", id: "Heartwood:4", setName: "Heartwood", tier: 4 },
+  upgrades: "effect:regrowth",
+  hook: "fight.end", order: 999, bucket: null, value: 0.1, behavior: null,
+  when: null, holders: ["player"], state: null,
+  notes: "Regrowth heals 10% instead of 5% (heartwood_regrowth_10). See set:Vaeloris:4's own note above.",
+});
+registerModifier("set:Elder Bark:4", {
+  source: { kind: "set", id: "Elder Bark:4", setName: "Elder Bark", tier: 4 },
+  upgrades: "effect:regrowth",
+  hook: "fight.end", order: 999, bucket: null, value: 0.1, behavior: null,
+  when: null, holders: ["player"], state: null,
+  notes: "Regrowth heals 10% instead of 5% (elderbark_regrowth_10). See set:Vaeloris:4's own note above.",
+});
+registerModifier("set:Vaeloris:6", {
+  source: { kind: "set", id: "Vaeloris:6", setName: "Vaeloris", tier: 6 },
+  hook: "fight.end", order: 999, bucket: null, value: null, behavior: null,
+  when: null, holders: ["player"], state: null,
+  notes: "Forest Guardian: +2 Defense for the player's NEXT fight whenever Regrowth activates (vaeloris_forest_guardian). Presence-only -- read by regrowthHeal's own hasSetTier(ctx.holder, 'Vaeloris', 6) check directly, same as effect:master_of_arms's own entry above, not independently dispatched.",
 });
 
 // ---- turn.start (2e-1): six sources, each dispatched via runHookEntry
