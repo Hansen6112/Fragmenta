@@ -1,0 +1,49 @@
+range: 3bec49fb940127541a32eb03f9beba04e4a27a5b..9e7fc121ea95b0e4dc9d17725d8b81ceab88ff0e
+=== 9e7fc121ea95b0e4dc9d17725d8b81ceab88ff0e 2026-11-30 22:14:48 +0000
+R2b: build the remaining enemy-side dispatch sites (item 1)
+rollToHit.defender: adds the enemy-as-defender miss chain to
+rollToHitPlayerActor/rollToHitAllyActor, mirroring the existing
+player/ally branches -- previously the enemy had no registry-based
+miss chain at all when defending.
+
+applyAndReact.onZeroDamage: adds the enemy-as-defender dispatch to
+applyAndReactPlayerActor/applyAndReactAllyActor (gated on
+COMBAT_UNIFY.R2), mirroring the ally-side R1b work.
+
+turn.start: adds a generic fan-out for the enemy's own worn-gear
+entries in tickEnemyPassives, explicitly excluding passive-sourced
+entries (already dispatched by that same function's own per-pid loop)
+to avoid double-firing them -- runHook gained an optional excludeEntry
+filter for this, applied before any behavior runs, unused by every
+other caller.
+
+applyAndReact.onHitTaken was investigated and found to already be
+fully dispatched for "enemy" via grantSureFoundationCharge's own 4
+exact call sites (effect:dra_e05_sure_foundation's own `when: null`
+design deliberately relies on this, not a hook-wide fan-out) -- an
+earlier draft of this commit added a second, generic dispatch call
+alongside it, which double-fired Sure Foundation and broke
+phase1_step1e_i/ii's pipeline-parity tests (snapshot mismatch, no
+visible text difference). Removed; onHitTaken needed no new dispatch
+site.
+
+Verified: full suite 768/768 (confirmed clean across 5 repeated runs,
+after first catching and fixing the double-dispatch above), audit 0
+errors/103 warnings (unchanged), and 200 stress-test fights with
+R1+R2+R3 all on (bandit_warlord asSpawned + Dregnar solo, all 5
+classes) with no exceptions or non-finite results.
+
+R2 stays off. No registry entry's holders include "enemy" for
+rollToHit.defender, applyAndReact.onZeroDamage, or a non-passive
+turn.start source yet, so every new dispatch site is a no-op today --
+byte-identical, matching this engagement's own "move first, change
+later" discipline.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/modifiers.js  | 15 +++++++++++++--
+ js/engine/combat.js   | 18 ++++++++++++++++++
+ js/engine/pipeline.js | 46 +++++++++++++++++++++++++++++++++++++++++++++-
+ 3 files changed, 76 insertions(+), 3 deletions(-)
