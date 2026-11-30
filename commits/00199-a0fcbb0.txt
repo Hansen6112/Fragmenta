@@ -1,0 +1,34 @@
+range: 0bd4be2806290dd8b6f4f0d3b453a0e22dec931f..a0fcbb078f3837204271916b826ecf6450b5e40b
+=== a0fcbb078f3837204271916b826ecf6450b5e40b 2026-11-30 23:16:34 +0000
+M2: stack-growth family (Tempered Steel, Momentum, Worthy Challenge)
+Per Tyler's ruling: overturns 2g's prior "stack-growth gates, not
+hook-dispatched" exemption for this family. Each effect's own
+damage-multiplier entry already existed (effect:<id>, calculateDamage.
+outgoing) with a note anticipating this: "the stack's own growth
+stays... not moved into this entry's state yet." Adds a sibling
+registry key (effect:<id>:growth) for the growth increment itself,
+dispatched by key (runHookEntry) at the exact existing position in
+rollPlayerDamage/rollPlayerDamageCoreForPipeline -- writes the same
+flat combat.player.<field> the read side already consumes, not a
+storage restructuring.
+
+New dedicated hook applyAndReact.onAttackStackGrowth, not the
+pre-existing applyAndReact.onHitDealt -- that hook is a real generic
+fan-out a few lines later in the same function (same collision class
+already documented for onPhysicalOnHitEffect/onHitTakenPassive).
+
+Verified: full suite 768/768 (767/768 twice, only the known
+pre-existing phase2_step2d_outgoing_ledger.js flake, confirmed flaky
+on the clean tree too), audit 0 errors/97 warnings, the R3
+forced-stack proof still matches spec exactly (20.475x -> 8.203x,
+Tempered Steel@15 included), 100 stress-test fights with R1+R2+R3 all
+on.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/modifiers.js  | 46 ++++++++++++++++++++++++++++++++++++++++++++++
+ js/engine/combat.js   | 21 +++++++++------------
+ js/engine/pipeline.js | 16 +++++-----------
+ 3 files changed, 60 insertions(+), 23 deletions(-)

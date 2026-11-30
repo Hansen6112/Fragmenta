@@ -1,0 +1,27 @@
+[
+ {
+  "reg": "MOD_HOOKS",
+  "id": "applyAndReact.onAttackStackGrowth",
+  "type": "member added"
+ },
+ {
+  "reg": "MODIFIER_BEHAVIORS",
+  "id": "stackGrowthApply",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "effect:tempered_steel:growth",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "effect:momentum:growth",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "effect:worthy_challenge:growth",
+  "type": "added"
+ }
+]
