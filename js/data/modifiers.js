@@ -4392,6 +4392,34 @@ registerModifier("set:Regalia of the Endless Archive:2:insight_reveal", {
   when: null, holders: ["player"], state: null,
   notes: "Blessing of Insight's fight.start half: reveals which elements the enemy is weak against, at the start of combat -- only meaningful against elemental creatures. This set tier's OTHER half (a +20% crit spell chance) is a separate, already-catalogued stat.critChance concern under the bare 'set:Regalia of the Endless Archive:2' key -- found while reading this batch's own real code (startCombat, combat.js), not previously flagged as its own row. Compound key, same convention as First Sword's Regalia:10:legacy.",
 });
+// stat.critChance (M1 close-out, 30 Nov, Tyler's own ruling: add a new
+// hook for this rather than leave it catalogue-only). Blessing of
+// Guidance/Insight/Fortune's own three ADDITIVE crit-chance sources --
+// critMultiplier (combat.js) still does exactly ONE roll against their
+// SUM, per the pre-existing always:crit entry's own note ("splitting
+// them into three independent rolls would change the odds"; still
+// true -- this hook sums contributions, it doesn't roll them
+// separately). `isKnownHook` already accepts any `stat.<word>` name via
+// its own regex, so no MOD_HOOKS list change was needed, unlike the
+// applyAndReact.* additions above.
+registerModifier("set:Regalia of the Woven Thread:2", {
+  source: { kind: "set", id: "Regalia of the Woven Thread:2", setName: "Regalia of the Woven Thread", tier: 2 },
+  hook: "stat.critChance", order: 10, bucket: null, value: (ctx) => (ctx.holder.combat.player.actionCounter === 1 ? 0.25 : 0), behavior: null,
+  when: null, holders: ["player"], state: null,
+  notes: "Blessing of Guidance: +25% crit chance on the player's very first action of combat (actionCounter === 1).",
+});
+registerModifier("set:Regalia of the Endless Archive:2", {
+  source: { kind: "set", id: "Regalia of the Endless Archive:2", setName: "Regalia of the Endless Archive", tier: 2 },
+  hook: "stat.critChance", order: 20, bucket: null, value: (ctx) => (ctx.isSpell ? 0.2 : 0), behavior: null,
+  when: null, holders: ["player"], state: null,
+  notes: "Blessing of Insight's crit-chance half: +20% on a spell cast. See set:Regalia of the Endless Archive:2:insight_reveal's own note for this same tier's OTHER half (the fight.start weakness reveal).",
+});
+registerModifier("set:Regalia of the Laughing Gale:2", {
+  source: { kind: "set", id: "Regalia of the Laughing Gale:2", setName: "Regalia of the Laughing Gale", tier: 2 },
+  hook: "stat.critChance", order: 30, bucket: null, value: (ctx) => Math.min(ctx.holder.combat.player.blessingOfFortuneCritStacks || 0, 5) * 0.05, behavior: null,
+  when: null, holders: ["player"], state: null,
+  notes: "Blessing of Fortune: +5% crit chance per stack (cap 5 stacks, +25%) -- the stack itself grows via effect:tempered_steel:growth's own sibling dispatch shape (see that entry's own M2 close-out note), right after critMultiplier's result is read for the current hit. Avatar of Chaos's x2 doubling and Unlikely Outcome's guaranteed-crit override both stay inline in critMultiplier -- a doubling/override of the SUMMED chance, not an additive source of their own.",
+});
 registerBehavior("unsettlingDebuff", (ctx) => {
   if (Math.random() >= 0.2) return undefined;
   activeEnemySlot(ctx.holder.combat).enemyAtkPenalty += 2;

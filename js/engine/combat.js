@@ -1541,19 +1541,13 @@ function critMultiplier(state, isSpell) {
     combat.player.unlikelyOutcomeGuaranteedCrit = false;
     return combat.player.avatarOfFateTurns > 0 ? 2.0 : 1.5;
   }
-  // 2g: swapped each raw hasSetTier for sourceActiveOn -- same primitive,
-  // no behavior change. This composite crit-chance roll has no single
-  // registry source of its own to gate on (modifiers.js's own
-  // sourceActiveOn comment explains why), so each clause still checks
-  // its own set individually, just through the registry's own check now.
-  let chance = 0;
-  if (sourceActiveOn(state, { kind: "set", setName: "Regalia of the Woven Thread", tier: 2 }) && combat.player.actionCounter === 1) chance += 0.25;
-  if (isSpell && sourceActiveOn(state, { kind: "set", setName: "Regalia of the Endless Archive", tier: 2 })) chance += 0.2;
-  // Blessing of Fortune (Regalia of the Laughing Gale 2pc): +5% Critical
-  // Chance per successful crit this fight, capped at +25% (5 stacks) — the
-  // stack itself grows in rollPlayerDamage, right after this function's
-  // result is read for the current hit.
-  if (sourceActiveOn(state, { kind: "set", setName: "Regalia of the Laughing Gale", tier: 2 })) chance += Math.min(combat.player.blessingOfFortuneCritStacks || 0, 5) * 0.05;
+  // M1 close-out (30 Nov, Tyler's own ruling: a new hook for this
+  // composite roll). Blessing of Guidance/Insight/Fortune's own
+  // additive chances now sum via stat.critChance (modifiers.js) --
+  // still exactly ONE roll against the sum, same as the always:crit
+  // entry's own note explains ("splitting them into three independent
+  // rolls would change the odds").
+  let chance = sumNumeric(runHook("stat.critChance", state, "player", { state, holder: state, role: "player", isSpell }));
   // Avatar of Chaos (Regalia of the Laughing Gale 6pc): doubles whatever
   // crit chance is on offer for its 4-round window.
   if (combat.player.avatarOfChaosTurns > 0) chance *= 2;
