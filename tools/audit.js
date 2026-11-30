@@ -1034,11 +1034,18 @@ for (const [key, entry] of Object.entries(MODIFIERS_TABLE)) {
 // M4: every bucket any entry actually uses has a cap (MOD_BUCKET_CAPS)
 // or is explicitly uncapped (MOD_UNCAPPED_BUCKETS) — catches a typo'd
 // bucket name silently escaping both the cap and the "deliberately
-// uncapped" list.
+// uncapped" list. Warning until R3 covered every real dispatch point
+// (calculateOutgoingMultiplier/calculateLateOutgoingMultiplier/
+// calculateElementCastMultiplier/calculateIncomingDamage/
+// calculateAbilityIncomingMultiplier, all sharing one bucketTotals per
+// hit, 29 Nov) -- now that it does, a bucket name with no real cap
+// enforcement anywhere is a real bug, not a heads-up, so this is an
+// error from here on (Tyler's own instruction: "M4 -> error once
+// that's done").
 for (const [key, entry] of Object.entries(MODIFIERS_TABLE)) {
   if (!entry.bucket) continue;
   if (!(entry.bucket in MOD_BUCKET_CAPS_TABLE) && !MOD_UNCAPPED_BUCKETS_SET.has(entry.bucket)) {
-    warn("modifiers", `MODIFIERS["${key}"] uses bucket "${entry.bucket}", which has no cap and isn't marked uncapped (M4)`);
+    err("modifiers", `MODIFIERS["${key}"] uses bucket "${entry.bucket}", which has no cap and isn't marked uncapped (M4)`);
   }
 }
 

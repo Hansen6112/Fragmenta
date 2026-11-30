@@ -74,6 +74,56 @@ function measureFor(sb, cls, L) {
   return { legacy: legacy.total, bucketed: bucketed.total };
 }
 
+/*
+ * Cross-dispatch-point proof (29 Nov, Tyler's own instruction: "Prove it
+ * with a forced stack that spans the core point and a late point and
+ * still caps at the spec values"). Saturates the "conditional" bucket
+ * (cap +100%) from the EARLY dispatch alone (Kingslayer +25%, Hunter's
+ * Instinct +30%, Blessing of Valor +30%, Master Craftsman +20% = +105%,
+ * already over cap on its own), then adds Opening Reach -- a LATE,
+ * lateOutgoingPhase:"openingReach" entry, also "conditional" -- on top,
+ * via the SAME shared ctx.bucketTotals calculateOutgoingMultiplier and
+ * calculateLateOutgoingMultiplier both read/write. If the cap genuinely
+ * spans both dispatch points, the combined factor must land at EXACTLY
+ * 1 + 1.00 = 2.00 (conditional's own cap), not 2.00 * 1.15 (what
+ * Opening Reach's own +15% would add if it got a fresh, un-shared cap
+ * of its own at its own dispatch point).
+ */
+function measureCrossPointFor(sb, L) {
+  const makePlayer = sb.makePlayer, G = sb.G;
+  const s = makePlayer("warrior", L);
+  s.equipment = {};
+  G("startCombat")(s, "bandit_warlord", L);
+  if (!s.combat) throw new Error(`startCombat failed at L${L}`);
+  const enemy = s.combat.enemies[0];
+  enemy.dangerClass = "boss"; // Kingslayer's own isNotableCreature gate
+  enemy.def = 0; // Master Craftsman's own atk-def>=10 gate (atk fixed at 50 below)
+  s.combat.player.actionCounter = 1; // Hunter's Instinct's own "first action" gate
+
+  sb.setForcedPresence(s, ["kingslayer", "hunters_instinct", "master_craftsman", "opening_reach"], ["Regalia of the Crimson Vanguard:2"]);
+
+  const calculateOutgoingMultiplier = G("calculateOutgoingMultiplier");
+  const calculateLateOutgoingMultiplier = G("calculateLateOutgoingMultiplier");
+  const COMBAT_UNIFY = G("COMBAT_UNIFY");
+
+  function run(r3On) {
+    COMBAT_UNIFY.R3 = r3On;
+    const ctx = { state: s, holder: s, role: "player", creature: enemy, isSpell: false, atk: 50, effDef: 10, defenderHp: enemy.hp, defenderMaxHp: enemy.maxHp };
+    const early = calculateOutgoingMultiplier(s, "player", ctx);
+    ctx.edmg = 1000; // an arbitrary round base -- only the FACTOR matters here, not any real damage roll
+    const earlyApplied = Math.round(ctx.edmg * early.total);
+    ctx.edmg = earlyApplied;
+    s.combat.player.firstPhysicalAttackDone = false; // abilityFlagHost(ctx).firstPhysicalAttackDone -- Opening Reach's own one-shot gate, fresh for both the R3-off and R3-on call
+    const late = calculateLateOutgoingMultiplier(s, "player", ctx, "openingReach");
+    COMBAT_UNIFY.R3 = false;
+    return { earlyFactor: early.total, lateFactor: late.edmg / earlyApplied, combinedFactor: late.edmg / 1000 };
+  }
+
+  const legacy = run(false);
+  const bucketed = run(true);
+  return { legacy, bucketed };
+}
+
 const sb = buildSandbox(false);
 console.log("Forced worst-case stack (spec section 4's own example): Execution Protocol, Temporal Echo, Kingslayer, Momentum@5, Tempered Steel@15, Threads of Consequence, guaranteed crit.");
 console.log("Spec's own worked example: legacy (uncapped product) x20.5 -> bucketed (R3) x8.2.\n");
@@ -83,7 +133,17 @@ for (const cls of sb.CLASS_IDS) {
   results[cls] = r;
   console.log(`${cls.padEnd(11)} legacy=${r.legacy.toFixed(3)}x   R3-bucketed=${r.bucketed.toFixed(3)}x   ratio(legacy/bucketed)=${(r.legacy / r.bucketed).toFixed(2)}`);
 }
+
+console.log("\nCross-dispatch-point proof (early 'conditional' saturation + a late 'conditional' entry, Opening Reach):");
+const crossPoint = measureCrossPointFor(sb, 30);
+console.log(`legacy:   early factor ${crossPoint.legacy.earlyFactor.toFixed(3)}x, late adds another ${crossPoint.legacy.lateFactor.toFixed(3)}x on top, combined ${crossPoint.legacy.combinedFactor.toFixed(3)}x (legacy never shared a cap -- late always gets its own full effect)`);
+console.log(`R3-on:    early factor ${crossPoint.bucketed.earlyFactor.toFixed(3)}x (conditional bucket already capped at +100% -> x2.00), late adds another ${crossPoint.bucketed.lateFactor.toFixed(3)}x on top, combined ${crossPoint.bucketed.combinedFactor.toFixed(3)}x`);
+const crossPointCorrect = Math.abs(crossPoint.bucketed.combinedFactor - 2.0) < 1e-9;
+console.log(crossPointCorrect
+  ? "PASS: combined factor is exactly 2.00x (conditional's own cap) -- Opening Reach's own late addition correctly got ZERO remaining room once the early dispatch had already saturated the bucket."
+  : `FAIL: expected exactly 2.00x, got ${crossPoint.bucketed.combinedFactor.toFixed(4)}x -- the cap did NOT correctly span both dispatch points.`);
+
 require("fs").writeFileSync(
   require("path").join(__dirname, "..", "baselines", "r3_forced_stack_measure.json"),
-  JSON.stringify({ generatedAt: new Date().toISOString(), note: "spec example: legacy x20.5 -> bucketed x8.2", results }, null, 2)
+  JSON.stringify({ generatedAt: new Date().toISOString(), note: "spec example: legacy x20.5 -> bucketed x8.2", results, crossPointProof: { ...crossPoint, pass: crossPointCorrect } }, null, 2)
 );

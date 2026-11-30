@@ -485,12 +485,29 @@ function sumNumeric(results) {
 // (e.g. a "conditional" bucket summing to 0.45 means that bucket
 // contributes ×1.45) — multiplying bucket totals together is the
 // caller's job (calculateDamage.outgoing's own leaf function, 2d).
-function sumBucket(entries, bucketName, ctx) {
+// `bucketTotals` (29 Nov, Tyler's own "every point applies only the
+// remaining room" instruction): when passed, an object shared across
+// EVERY dispatch point that touches this same bucket for THIS SAME HIT
+// (ctx.bucketTotals, or the per-enclosing-function/action-bridged
+// equivalent each call site threads through -- see COMBAT_UNIFY.R3's
+// own pipeline.js comment for the full list of bridges). Without it
+// (omitted), this is exactly the old single-call, locally-capped
+// behavior -- still correct for any one-dispatch-point hook, just not
+// aware of a sibling dispatch elsewhere for the same hit.
+function sumBucket(entries, bucketName, ctx, bucketTotals) {
   const inBucket = entries.filter((e) => e.bucket === bucketName);
   let sum = 0;
   for (const e of inBucket) sum += typeof e.value === "function" ? e.value(ctx) : e.value;
   if (!MOD_UNCAPPED_BUCKETS.has(bucketName) && bucketName in MOD_BUCKET_CAPS) {
-    sum = Math.min(sum, MOD_BUCKET_CAPS[bucketName]);
+    const cap = MOD_BUCKET_CAPS[bucketName];
+    if (bucketTotals) {
+      const used = bucketTotals[bucketName] || 0;
+      const remaining = Math.max(0, cap - used);
+      sum = Math.min(sum, remaining);
+      bucketTotals[bucketName] = used + sum;
+    } else {
+      sum = Math.min(sum, cap);
+    }
   }
   return sum;
 }
@@ -569,8 +586,13 @@ function calculateOutgoingMultiplier(holder, holderRole, ctx) {
   let total = legacyTotal;
   if (COMBAT_UNIFY.R3) {
     total = factorProduct;
+    // 29 Nov: shared across every dispatch point for this hit (late-
+    // outgoing-phase, element-cast) via ctx.bucketTotals -- see
+    // COMBAT_UNIFY.R3's own pipeline.js comment for how each call site
+    // bridges this same object in.
+    const bucketTotals = ctx.bucketTotals || (ctx.bucketTotals = {});
     for (const bucketName of new Set(bucketRecords.map((r) => r.bucket))) {
-      total *= 1 + sumBucket(bucketRecords, bucketName, ctx);
+      total *= 1 + sumBucket(bucketRecords, bucketName, ctx, bucketTotals);
     }
   }
   return { total, byKey };
@@ -601,8 +623,52 @@ function calculateOutgoingMultiplier(holder, holderRole, ctx) {
 // black_ice_reserve, Tyrant's Edge) lets Decisive Impact's own untouched
 // position stay exactly where it is, between the two dispatch calls,
 // rather than forcing it to move.
+// R3 (29 Nov): late-outgoing-phase entries store a straight RATIO
+// (Opening Reach 1.15/1.3, Clash of Steel 1.5, ...), not a delta the
+// way the early-dispatch outgoing entries do (1+v) -- converted to a
+// delta (ratio-1) here so it can share the SAME bucket sum/cap as the
+// early dispatch, through the caller's own shared `bucketTotals`
+// (ctx.bucketTotals, or the action-bridged equivalent -- see
+// COMBAT_UNIFY.R3's own pipeline.js comment). Applies only the
+// REMAINING room left in that bucket (sumBucket's own bucketTotals-
+// aware cap): if the early dispatch already saturated a bucket, this
+// call's own members have nothing left to add -- "every point applies
+// only the remaining room under each bucket's cap," Tyler's own words.
+// Legacy (R3 off) stays threadIncomingEntries, byte-identical, untouched.
+function threadLateOutgoingBucketed(entries, ctx, holder, holderRole, edmg) {
+  const byKey = {};
+  const bucketTotals = ctx.bucketTotals || (ctx.bucketTotals = {});
+  const byBucket = {};
+  for (const entry of entries) {
+    const key = Object.keys(MODIFIERS).find((k) => MODIFIERS[k] === entry);
+    ctx.edmg = edmg;
+    let result;
+    if (entry.behavior) {
+      const holderState = modifierStateFor(holder, holderRole, key, entry);
+      result = MODIFIER_BEHAVIORS[entry.behavior](ctx, entry, holderState);
+    } else if (entry.value != null) {
+      result = typeof entry.value === "function" ? entry.value(ctx) : entry.value;
+    }
+    const ratio = typeof result === "number" ? result : 1;
+    if (entry.directApply) {
+      edmg = Math.round(ratio);
+    } else if (entry.bucket && entry.bucket !== "crit" && entry.bucket !== "variance") {
+      (byBucket[entry.bucket] = byBucket[entry.bucket] || []).push({ bucket: entry.bucket, value: ratio - 1 });
+    } else {
+      edmg = Math.round(edmg * ratio);
+    }
+    byKey[key] = edmg;
+  }
+  for (const bucketName of Object.keys(byBucket)) {
+    const added = sumBucket(byBucket[bucketName], bucketName, ctx, bucketTotals);
+    edmg = Math.round(edmg * (1 + added));
+  }
+  ctx.edmg = edmg;
+  return { edmg, byKey };
+}
 function calculateLateOutgoingMultiplier(holder, holderRole, ctx, group) {
   const entries = modifiersForHook(holder, holderRole, "calculateDamage.outgoing", ctx).filter((e) => e.lateOutgoingPhase === group);
+  if (COMBAT_UNIFY.R3) return threadLateOutgoingBucketed(entries, ctx, holder, holderRole, ctx.edmg);
   return threadIncomingEntries(entries, ctx, holder, holderRole, ctx.edmg);
 }
 
@@ -628,8 +694,23 @@ function calculateElementCastMultiplier(holder, holderRole, ctx) {
   // physical/late dispatch -- caught by the regression suite the same way.
   const entries = modifiersForHook(holder, holderRole, "calculateDamage.outgoing", ctx)
     .filter((e) => e.elementCastPhase);
+  // R3 (29 Nov): the one real consumer of this function (useElementAbility,
+  // pipeline.js) reads `byKey` directly, per entry, in a fixed left-to-
+  // right order (dmgMult *= twinRiversFactor, then *focusFactor,
+  // *surgeFactor, elsewhere) -- it never reads `.total`. So byKey ITSELF
+  // must carry the bucket-capped factor under R3, not a separate
+  // aggregate -- unlike calculateOutgoingMultiplier/defenseIgnore's own
+  // byKey (which stays each entry's raw individual factor regardless of
+  // R3, for a different pair of callers that want the uncapped number).
+  // Each entry's own bucket contribution is capped against the SAME
+  // shared bucketTotals the early/late outgoing dispatch for this same
+  // cast will go on to read (bridged via `action._bucketTotals`,
+  // pipeline.js's own call site) -- processed one at a time, in order,
+  // so Elemental Focus and Twin Rivers (both "conditional") consume
+  // remaining room sequentially, not as a single batched sum.
   let total = 1;
   const byKey = {};
+  const bucketTotals = COMBAT_UNIFY.R3 ? (ctx.bucketTotals || (ctx.bucketTotals = {})) : null;
   for (const entry of entries) {
     const key = Object.keys(MODIFIERS).find((k) => MODIFIERS[k] === entry);
     let result;
@@ -640,8 +721,13 @@ function calculateElementCastMultiplier(holder, holderRole, ctx) {
       result = typeof entry.value === "function" ? entry.value(ctx) : entry.value;
     }
     const v = typeof result === "number" ? result : 1;
-    byKey[key] = v;
-    total *= v;
+    let factor = v;
+    if (bucketTotals && entry.bucket && entry.bucket !== "crit" && entry.bucket !== "variance") {
+      const added = sumBucket([{ bucket: entry.bucket, value: v - 1 }], entry.bucket, ctx, bucketTotals);
+      factor = 1 + added;
+    }
+    byKey[key] = factor;
+    total *= factor;
   }
   return { total, byKey };
 }
@@ -704,7 +790,8 @@ function calculateDefenseIgnoreMultiplier(holder, holderRole, ctx) {
   }
   let total = legacyTotal;
   if (COMBAT_UNIFY.R3) {
-    total = bucketRecords.length ? factorProduct * (1 - sumBucket(bucketRecords, "defenseIgnore", ctx)) : factorProduct;
+    const bucketTotals = ctx.bucketTotals || (ctx.bucketTotals = {});
+    total = bucketRecords.length ? factorProduct * (1 - sumBucket(bucketRecords, "defenseIgnore", ctx, bucketTotals)) : factorProduct;
   }
   return { total, byKey };
 }
@@ -778,9 +865,16 @@ function threadIncomingEntries(entries, ctx, holder, holderRole, edmg) {
 // gate can observe, not just how the numbers combine -- an intentional,
 // named consequence of Tyler's own "sum, cap, round once" ruling, not an
 // oversight.
-function threadIncomingEntriesBucketed(entries, ctx, holder, holderRole, edmg) {
+// `extraMitigation` (29 Nov, R2b): an enemy's own transient dmgReduction
+// self-buff (creature.dmgReduction, applyEnemySelfModifier) -- a plain
+// percentage that must share this SAME capped bucket for an enemy
+// defender, but isn't itself a registry entry (it's a per-fight state
+// value, not gear/passive-driven), so it's folded in as a synthetic
+// bucket record rather than forcing a fake MODIFIERS entry to exist.
+function threadIncomingEntriesBucketed(entries, ctx, holder, holderRole, edmg, extraMitigation) {
   const byKey = {};
   const bucketRecords = [];
+  if (extraMitigation) bucketRecords.push({ bucket: "incomingMitigation", value: extraMitigation });
   for (const entry of entries) {
     const key = Object.keys(MODIFIERS).find((k) => MODIFIERS[k] === entry);
     ctx.edmg = edmg;
@@ -800,15 +894,19 @@ function threadIncomingEntriesBucketed(entries, ctx, holder, holderRole, edmg) {
     byKey[key] = edmg;
   }
   if (bucketRecords.length) {
-    edmg = Math.round(edmg * (1 - sumBucket(bucketRecords, "incomingMitigation", ctx)));
+    // 29 Nov: shared across the ability-phase dispatch (earlier, same
+    // hit) via the caller's own bucketTotals -- see COMBAT_UNIFY.R3's
+    // own pipeline.js comment for how each call site bridges this in.
+    const bucketTotals = ctx.bucketTotals || (ctx.bucketTotals = {});
+    edmg = Math.round(edmg * (1 - sumBucket(bucketRecords, "incomingMitigation", ctx, bucketTotals)));
   }
   ctx.edmg = edmg;
   return { edmg, byKey };
 }
-function calculateIncomingDamage(holder, holderRole, ctx) {
+function calculateIncomingDamage(holder, holderRole, ctx, extraMitigation) {
   const entries = modifiersForHook(holder, holderRole, "calculateDamage.incoming", ctx)
-    .filter((e) => !e.upgrades && !e.abilityPhase); // Rule 1 skip (Spell Ward's own upgrade entries share this hook); abilityPhase entries (2d increment 3c -- Spell Ward/Storm Barrier/Stonewarden 6pc) are dispatched separately, earlier in the pipeline, by calculateAbilityIncomingMultiplier -- see that function's own header on why one hook needs two dispatch points. Scoped OUT of R3's own bucket math for the same reason (separate dispatch point/timing, documented in COMBAT_UNIFY.R3's own pipeline.js comment) -- always threaded sequentially, regardless of R3.
-  if (COMBAT_UNIFY.R3) return threadIncomingEntriesBucketed(entries, ctx, holder, holderRole, ctx.edmg);
+    .filter((e) => !e.upgrades && !e.abilityPhase); // Rule 1 skip (Spell Ward's own upgrade entries share this hook); abilityPhase entries (2d increment 3c -- Spell Ward/Storm Barrier/Stonewarden 6pc) are dispatched separately, earlier in the pipeline, by calculateAbilityIncomingMultiplier -- see that function's own header. R3 (29 Nov): the two dispatch points now share ONE capped bucket per hit via a threaded bucketTotals, even though they're still two separate calls at two separate times -- see COMBAT_UNIFY.R3's own pipeline.js comment.
+  if (COMBAT_UNIFY.R3) return threadIncomingEntriesBucketed(entries, ctx, holder, holderRole, ctx.edmg, extraMitigation);
   return threadIncomingEntries(entries, ctx, holder, holderRole, ctx.edmg);
 }
 
@@ -831,6 +929,11 @@ function calculateIncomingDamage(holder, holderRole, ctx) {
 // default, but the mechanism itself was never player-only).
 function calculateAbilityIncomingMultiplier(holder, holderRole, ctx) {
   const entries = modifiersForHook(holder, holderRole, "calculateDamage.incoming", ctx).filter((e) => e.abilityPhase);
+  // R3 (29 Nov): shares its own "incomingMitigation" bucket cap with
+  // calculateIncomingDamage's own later dispatch for this same hit, via
+  // the threaded bucketTotals -- see that function's own comment and
+  // COMBAT_UNIFY.R3's own pipeline.js comment for the call-site bridge.
+  if (COMBAT_UNIFY.R3) return threadIncomingEntriesBucketed(entries, ctx, holder, holderRole, ctx.edmg);
   return threadIncomingEntries(entries, ctx, holder, holderRole, ctx.edmg);
 }
 

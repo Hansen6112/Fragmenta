@@ -6080,6 +6080,18 @@ function lowHealthTriggerChecksForAlly(state, ally) {
 // mitigation, absorbLines from applyPlayerDamage's Temporary Health.
 function mitigateAndApplyHitOnPlayer(state, edmg, kind) {
   const combat = state.combat;
+  // R3 (29 Nov): consumes (and clears, so it never leaks into a LATER
+  // hit that didn't set it) the bucketTotals enemyCore (actions.js) may
+  // have left on state.combat right before returning its own edmg --
+  // the bridge from calculateAbilityIncomingMultiplier's own earlier
+  // dispatch (same hit) into calculateIncomingDamage's dispatch below,
+  // since this function has no `action`/other shared object reaching
+  // it from enemyCore. Undefined (the common case: R3 off, or this
+  // edmg came from a path that never went through enemyCore -- e.g.
+  // the flee-attempt free hit at this file's own line ~6932) is fine:
+  // calculateIncomingDamage already defaults to a fresh local tracker.
+  const bucketTotals = combat._bucketTotals;
+  delete combat._bucketTotals;
   // 2d, increment 3 (19 Nov): the twelve-step chain below (Shield
   // Wall..Shared Burden) now comes from the registry's own
   // calculateDamage.incoming entries, via calculateIncomingDamage's
@@ -6091,7 +6103,7 @@ function mitigateAndApplyHitOnPlayer(state, edmg, kind) {
   // a damage-value cap, outside the buckets, applied after this chain
   // and after the damage-type tag system) -- applyDamageCap is called
   // separately, right where applyUnyieldingWall used to sit.
-  edmg = calculateIncomingDamage(state, "player", { state, holder: state, role: "player", kind, edmg }).edmg;
+  edmg = calculateIncomingDamage(state, "player", { state, holder: state, role: "player", kind, edmg, bucketTotals }).edmg;
   edmg = applyDamageCap(state, "player", { state, holder: state, role: "player", edmg });
   const absorbLines = applyPlayerDamage(state, edmg);
   // 2g: swapped the raw hasEffect for sourceActiveOn, same stack-growth

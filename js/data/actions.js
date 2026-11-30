@@ -501,6 +501,19 @@ const PIPELINE_FORMULAS = {
     const creature = actor.ref.creatureObj;
     const { atkSpread, extraDef, abilityCtx, basicFirstBonus } = action;
     const bonusDef = extraDef || 0;
+    // R3 (29 Nov, "every point applies only the remaining room"): one
+    // shared tracker for this ENTIRE hit's outgoing + ability-phase-
+    // incoming dispatch -- every calculateOutgoingMultiplier/
+    // calculateLateOutgoingMultiplier/calculateAbilityIncomingMultiplier/
+    // calculateDefenseIgnoreMultiplier call below threads this same
+    // object in. Only one of the ally-target/player-target branches
+    // below ever runs per call, so there's no cross-branch leak risk in
+    // declaring it once, unconditionally, here. Bridged onward to
+    // calculateIncomingDamage's own LATER dispatch (mitigateAndApplyHitOnPlayer,
+    // a different function with no `action` parameter) via a transient
+    // `state.combat._bucketTotals`, set right before this function
+    // returns its final edmg -- see that function's own comment.
+    const bucketTotals = {};
 
     if (target.kind === "ally") {
       const ally = target.ref;
@@ -517,7 +530,7 @@ const PIPELINE_FORMULAS = {
       // defenseIgnore bucket, dispatched the same way the player's own
       // effDef computation is. No entry's holders include "enemy" today,
       // so .total is always 1, a no-op multiply.
-      const enemyDefIgnore = calculateDefenseIgnoreMultiplier(creature, "enemy", { holder: creature, role: "enemy", creature: ally, isSpell: false }).total;
+      const enemyDefIgnore = calculateDefenseIgnoreMultiplier(creature, "enemy", { holder: creature, role: "enemy", creature: ally, isSpell: false, bucketTotals }).total;
       const effectiveDef = (stat(state, target, "def") + bankedDef) * enemyDefIgnore;
 
       // U1 (off by default): an enemy mage's hit on an ally uses the
@@ -537,14 +550,14 @@ const PIPELINE_FORMULAS = {
         // mitigateDef === def -- no behavior change.
         const dType = DAMAGE_TYPES_V2 ? resolveDamageType(action, equipmentWeaponDamageType(creature), creature.attackType, creature.elementType) : null;
         const mitigateDef = DAMAGE_TYPES_V2 ? resistingDefenseValue(dType, def, ally.magic) : def;
-        const enemyOutgoingMagic = calculateOutgoingMultiplier(creature, "enemy", { holder: creature, role: "enemy", creature: ally, defenderHp: ally.health, defenderMaxHp: ally.maxHealth, isSpell: true });
+        const enemyOutgoingMagic = calculateOutgoingMultiplier(creature, "enemy", { holder: creature, role: "enemy", creature: ally, defenderHp: ally.health, defenderMaxHp: ally.maxHealth, isSpell: true, bucketTotals });
         let edmg = Math.max(1, Math.round(mitigate(Math.max(1, base), mitigateDef) * matchup * enemyOutgoingMagic.total));
         if (DAMAGE_TYPES_V2) edmg = Math.round(edmg * dmgTagMultiplier(ally, dType));
         // 2d close-out (19 Nov): dispatched via the registry's own
         // effect:dra_e07_unquenched_focus entry, which reproduces
         // today's exact COMBAT_UNIFY.U2 asymmetry (unconditional for the
         // player-target branch, U2-gated here) inside its own `when`.
-        edmg = calculateLateOutgoingMultiplier(creature, "enemy", { holder: creature, role: "enemy", targetRole: "ally", kind: "magic", edmg }, "enemyWearerMagic").edmg;
+        edmg = calculateLateOutgoingMultiplier(creature, "enemy", { holder: creature, role: "enemy", targetRole: "ally", kind: "magic", edmg, bucketTotals }, "enemyWearerMagic").edmg;
         // 2d, increment 3c (19 Nov): Spell Ward/Storm Barrier/Stonewarden
         // 6pc, dispatched via the registry's ability-phase entries
         // (calculateAbilityIncomingMultiplier, js/data/modifiers.js) --
@@ -554,7 +567,7 @@ const PIPELINE_FORMULAS = {
         // 20 Nov) shares this same dispatch now too (order 1, before
         // Spell Ward's 5) -- `creature` is passed so its own behavior
         // can read the attacking enemy's element.
-        edmg = calculateAbilityIncomingMultiplier(ally, "ally", { state, holder: ally, role: "ally", kind: "magic", edmg, creature }).edmg;
+        edmg = calculateAbilityIncomingMultiplier(ally, "ally", { state, holder: ally, role: "ally", kind: "magic", edmg, creature, bucketTotals }).edmg;
         return { shortCircuit: false, edmg, kind: "magic", elName: ELEMENTS[creature.element].name.toLowerCase() };
       }
 
@@ -570,20 +583,20 @@ const PIPELINE_FORMULAS = {
         ? (abilityCtx.dmgMult > 0 ? Math.max(1, Math.round(mitigate(abilityPower(rawAtk, abilityCtx.dmgMult), flatMitigateDef))) : 0)
         : (creature.atk !== 0 ? Math.max(1, Math.round(mitigate(randInt(Math.max(1, rawAtk - 1), rawAtk + 1), flatMitigateDef) * (basicFirstBonus ? basicFirstBonus.dmgMultBonus : 1))) : 0);
       if (!abilityCtx) edmg = applyOpeningReachForActor(creature, edmg, "enemy");
-      const enemyOutgoingFlat = calculateOutgoingMultiplier(creature, "enemy", { holder: creature, role: "enemy", creature: ally, defenderHp: ally.health, defenderMaxHp: ally.maxHealth, isSpell: false });
+      const enemyOutgoingFlat = calculateOutgoingMultiplier(creature, "enemy", { holder: creature, role: "enemy", creature: ally, defenderHp: ally.health, defenderMaxHp: ally.maxHealth, isSpell: false, bucketTotals });
       edmg = Math.round(edmg * enemyOutgoingFlat.total);
       if (DAMAGE_TYPES_V2) edmg = Math.round(edmg * dmgTagMultiplier(ally, flatDType));
       if (hitInfo.bankedPrepDmgMultBonus > 0) edmg = Math.round(edmg * hitInfo.bankedPrepDmgMultBonus);
       // 2d close-out (19 Nov): dra_e01/dra_e04, dispatched via the
       // registry (group "enemyWearer1") -- see calculateLateOutgoingMultiplier's
       // own header on why the chain splits into two groups.
-      edmg = calculateLateOutgoingMultiplier(creature, "enemy", { holder: creature, role: "enemy", kind: "flat", edmg }, "enemyWearer1").edmg;
+      edmg = calculateLateOutgoingMultiplier(creature, "enemy", { holder: creature, role: "enemy", kind: "flat", edmg, bucketTotals }, "enemyWearer1").edmg;
       // Executioner's Seal/Tyrant's Edge: checked against the ALLY's own
       // HP% here (the actual target of this hit), not the player's.
       // dra_e06/dra_e09/Tyrant's Edge, dispatched via the registry
       // (group "enemyWearer2") -- defenderHp/defenderMaxHp carry the
       // ally's own HP%, matching the comment above exactly.
-      edmg = calculateLateOutgoingMultiplier(creature, "enemy", { holder: creature, role: "enemy", kind: "flat", edmg, defenderHp: ally.health, defenderMaxHp: ally.maxHealth }, "enemyWearer2").edmg;
+      edmg = calculateLateOutgoingMultiplier(creature, "enemy", { holder: creature, role: "enemy", kind: "flat", edmg, defenderHp: ally.health, defenderMaxHp: ally.maxHealth, bucketTotals }, "enemyWearer2").edmg;
       // U3b (off by default): Flowing Discipline's banked +10% on an
       // ally target too, same bank/consume shape as the player branch's
       // own.
@@ -608,14 +621,14 @@ const PIPELINE_FORMULAS = {
       // not interleaved with enemyWearer1/enemyWearer2 the way it is in
       // the player-target branch below. targetRole: "ally" since this
       // IS the ally-target branch.
-      edmg = calculateLateOutgoingMultiplier(creature, "enemy", { holder: creature, role: "enemy", targetRole: "ally", edmg }, "decisiveImpact").edmg;
+      edmg = calculateLateOutgoingMultiplier(creature, "enemy", { holder: creature, role: "enemy", targetRole: "ally", edmg, bucketTotals }, "decisiveImpact").edmg;
       // Toxic Preparation, dispatched via the registry (group
       // "toxicPreparation") -- U3d's own gate (off by default) now
       // lives in the entry's own `when`, reading `ctx.targetRole`.
       // U3d (off by default): Toxic Preparation reads the ALLY's own
       // Sanguivorum-poison status (ally.statuses["sang_iag_poison"])
       // rather than the player's combat.player.playerStatuses["sang_iag_poison"].
-      edmg = calculateLateOutgoingMultiplier(creature, "enemy", { holder: creature, role: "enemy", targetRole: "ally", edmg, targetPoisoned: !!(ally.statuses && ally.statuses["sang_iag_poison"]) }, "toxicPreparation").edmg;
+      edmg = calculateLateOutgoingMultiplier(creature, "enemy", { holder: creature, role: "enemy", targetRole: "ally", edmg, targetPoisoned: !!(ally.statuses && ally.statuses["sang_iag_poison"]), bucketTotals }, "toxicPreparation").edmg;
       // Stonewarden 6pc's first-hit-taken reduction has no switch yet --
       // tools/combat_asymmetry_register.md flags it needs-Tyler (is it
       // kind A or kind B?) rather than guessing a U3 slot for it here.
@@ -635,20 +648,20 @@ const PIPELINE_FORMULAS = {
       // Amendment 1 gap close (19 Nov): the attacking enemy's own
       // defenseIgnore bucket (no-op today, same reasoning as the
       // ally-target branch above).
-      const enemyDefIgnoreMagic = calculateDefenseIgnoreMultiplier(creature, "enemy", { holder: creature, role: "enemy", creature: state, isSpell: true }).total;
+      const enemyDefIgnoreMagic = calculateDefenseIgnoreMultiplier(creature, "enemy", { holder: creature, role: "enemy", creature: state, isSpell: true, bucketTotals }).total;
       const def = (effectivePlayerDef(state) + bonusDef + coldBonus) * enemyDefIgnoreMagic;
       // Damage Types v2 (off by default) — see the ally-target magic
       // branch's own comment, above, for the full reasoning.
       const dType = DAMAGE_TYPES_V2 ? resolveDamageType(action, equipmentWeaponDamageType(creature), creature.attackType, creature.elementType) : null;
       const mitigateDef = DAMAGE_TYPES_V2 ? resistingDefenseValue(dType, def, state.magic) : def;
-      const enemyOutgoingMagicVsPlayer = calculateOutgoingMultiplier(creature, "enemy", { holder: creature, role: "enemy", creature: state, defenderHp: state.health, defenderMaxHp: state.maxHealth, isSpell: true });
+      const enemyOutgoingMagicVsPlayer = calculateOutgoingMultiplier(creature, "enemy", { holder: creature, role: "enemy", creature: state, defenderHp: state.health, defenderMaxHp: state.maxHealth, isSpell: true, bucketTotals });
       let edmg = Math.max(1, Math.round(mitigate(Math.max(1, base), mitigateDef) * matchup * enemyOutgoingMagicVsPlayer.total));
       if (DAMAGE_TYPES_V2) edmg = Math.round(edmg * dmgTagMultiplier(state, dType));
       // 2d close-out (19 Nov): dispatched via the registry's own
       // effect:dra_e07_unquenched_focus entry (group "enemyWearerMagic")
       // -- unconditional for this player-target branch, matching its
       // own `when` exactly (role === "player").
-      edmg = calculateLateOutgoingMultiplier(creature, "enemy", { holder: creature, role: "enemy", targetRole: "player", kind: "magic", edmg }, "enemyWearerMagic").edmg;
+      edmg = calculateLateOutgoingMultiplier(creature, "enemy", { holder: creature, role: "enemy", targetRole: "player", kind: "magic", edmg, bucketTotals }, "enemyWearerMagic").edmg;
       // 2d, increment 3c (19 Nov): Spell Ward/Storm Barrier/Stonewarden
       // 6pc, dispatched via the registry's ability-phase entries
       // (calculateAbilityIncomingMultiplier, js/data/modifiers.js) --
@@ -657,7 +670,7 @@ const PIPELINE_FORMULAS = {
       // (order 1, before Spell Ward's 5) -- `creature` is passed so its
       // own behavior can read the attacking enemy's element.
       const swMult = spellWardMultiplier(state, "player");
-      edmg = calculateAbilityIncomingMultiplier(state, "player", { state, holder: state, role: "player", kind: "magic", edmg, creature }).edmg;
+      edmg = calculateAbilityIncomingMultiplier(state, "player", { state, holder: state, role: "player", kind: "magic", edmg, creature, bucketTotals }).edmg;
       // Phase 2 Amendment 1 regression fix (18 Nov, caught by widening
       // the parity-fixture comparison instead of omitting these fields):
       // this write used to target the old flat combat.player.
@@ -685,7 +698,7 @@ const PIPELINE_FORMULAS = {
     // Amendment 1 gap close (19 Nov): the attacking enemy's own
     // defenseIgnore bucket (no-op today, same reasoning as the
     // ally-target branch above).
-    const enemyDefIgnoreFlat = calculateDefenseIgnoreMultiplier(creature, "enemy", { holder: creature, role: "enemy", creature: state, isSpell: false }).total;
+    const enemyDefIgnoreFlat = calculateDefenseIgnoreMultiplier(creature, "enemy", { holder: creature, role: "enemy", creature: state, isSpell: false, bucketTotals }).total;
     const playerDef = (effectivePlayerDef(state) + bonusDef) * enemyDefIgnoreFlat;
     // Damage Types v2 (off by default) — see the ally-target flat
     // branch's own comment, above, for the full reasoning.
@@ -695,7 +708,7 @@ const PIPELINE_FORMULAS = {
       ? (abilityCtx.dmgMult > 0 ? Math.max(1, Math.round(mitigate(abilityPower(atk, abilityCtx.dmgMult), flatMitigateDef))) : 0)
       : (creature.atk !== 0 ? Math.max(1, Math.round(mitigate(randInt(Math.max(1, atk - 1), atk + (atkSpread || 2)), flatMitigateDef) * (basicFirstBonus ? basicFirstBonus.dmgMultBonus : 1))) : 0);
     if (!abilityCtx) edmg = applyOpeningReachForActor(creature, edmg, "enemy");
-    const enemyOutgoingFlatVsPlayer = calculateOutgoingMultiplier(creature, "enemy", { holder: creature, role: "enemy", creature: state, defenderHp: state.health, defenderMaxHp: state.maxHealth, isSpell: false });
+    const enemyOutgoingFlatVsPlayer = calculateOutgoingMultiplier(creature, "enemy", { holder: creature, role: "enemy", creature: state, defenderHp: state.health, defenderMaxHp: state.maxHealth, isSpell: false, bucketTotals });
     edmg = Math.round(edmg * enemyOutgoingFlatVsPlayer.total);
     if (DAMAGE_TYPES_V2) edmg = Math.round(edmg * dmgTagMultiplier(state, flatDType));
     if (hitInfo.bankedPrepDmgMultBonus > 0) edmg = Math.round(edmg * hitInfo.bankedPrepDmgMultBonus);
@@ -704,16 +717,16 @@ const PIPELINE_FORMULAS = {
     // untouched, unrelated to this migration) -- see
     // calculateLateOutgoingMultiplier's own header on why the chain
     // splits into two groups around it.
-    edmg = calculateLateOutgoingMultiplier(creature, "enemy", { holder: creature, role: "enemy", kind: "flat", edmg }, "enemyWearer1").edmg;
+    edmg = calculateLateOutgoingMultiplier(creature, "enemy", { holder: creature, role: "enemy", kind: "flat", edmg, bucketTotals }, "enemyWearer1").edmg;
     // 2e §3 follow-up (20 Nov): Decisive Impact, dispatched via the
     // registry (group "decisiveImpact") -- interleaved here, between
     // enemyWearer1 and enemyWearer2, exactly where the inline check
     // used to sit. targetRole: "player" since this IS the player-
     // target branch.
-    edmg = calculateLateOutgoingMultiplier(creature, "enemy", { holder: creature, role: "enemy", targetRole: "player", edmg }, "decisiveImpact").edmg;
+    edmg = calculateLateOutgoingMultiplier(creature, "enemy", { holder: creature, role: "enemy", targetRole: "player", edmg, bucketTotals }, "decisiveImpact").edmg;
     // dra_e06/dra_e09/Tyrant's Edge (group "enemyWearer2"), dispatched
     // via the registry AFTER Decisive Impact, same reasoning.
-    edmg = calculateLateOutgoingMultiplier(creature, "enemy", { holder: creature, role: "enemy", kind: "flat", edmg, defenderHp: state.health, defenderMaxHp: state.maxHealth }, "enemyWearer2").edmg;
+    edmg = calculateLateOutgoingMultiplier(creature, "enemy", { holder: creature, role: "enemy", kind: "flat", edmg, defenderHp: state.health, defenderMaxHp: state.maxHealth, bucketTotals }, "enemyWearer2").edmg;
     if (edmg > 0 && hasSetTier(creature, "First Sword's Regalia", 6) && creature.flowingDisciplinePending) {
       creature.flowingDisciplinePending = false;
       creature.flowingDisciplineTurnsLeft = 0;
@@ -730,12 +743,20 @@ const PIPELINE_FORMULAS = {
     // Barrier's own `when: ctx.kind === "magic"` gate means they never
     // fire here (kind: "physical"), matching today's exact scope (this
     // branch never had them).
-    edmg = calculateAbilityIncomingMultiplier(state, "player", { state, holder: state, role: "player", kind: "physical", edmg }).edmg;
+    edmg = calculateAbilityIncomingMultiplier(state, "player", { state, holder: state, role: "player", kind: "physical", edmg, bucketTotals }).edmg;
     // Toxic Preparation, dispatched via the registry (group
     // "toxicPreparation") -- unconditional here (ctx.targetRole ===
     // "player"), matching today's exact lack of a COMBAT_UNIFY gate in
     // this branch.
-    edmg = calculateLateOutgoingMultiplier(creature, "enemy", { holder: creature, role: "enemy", targetRole: "player", edmg, targetPoisoned: !!(combat.player.playerStatuses && combat.player.playerStatuses["sang_iag_poison"]) }, "toxicPreparation").edmg;
+    edmg = calculateLateOutgoingMultiplier(creature, "enemy", { holder: creature, role: "enemy", targetRole: "player", edmg, targetPoisoned: !!(combat.player.playerStatuses && combat.player.playerStatuses["sang_iag_poison"]), bucketTotals }, "toxicPreparation").edmg;
+    // R3 (29 Nov): bridges this hit's own bucketTotals to
+    // calculateIncomingDamage's own LATER dispatch, inside
+    // mitigateAndApplyHitOnPlayer (combat.js) -- a different function
+    // with no `action`/other shared object reaching it, hence the
+    // transient `state.combat` field rather than a new parameter
+    // threaded through every caller of either function. Consumed (and
+    // deleted) at that function's own top -- see its own comment.
+    if (COMBAT_UNIFY.R3) state.combat._bucketTotals = bucketTotals;
     return { shortCircuit: false, edmg, kind: "physical" };
   },
 
