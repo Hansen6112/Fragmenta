@@ -3124,6 +3124,26 @@ registerBehavior("hamstringApply", (ctx) => {
   enemySlot.enemyAtkPenalty = (enemySlot.enemyAtkPenalty || 0) + 1;
   return `Your strike catches the tendon — ${withThe(ctx.creature.name, false)}'s attacks are weaker for the rest of this fight.`;
 });
+// M1 close-out, real migration (30 Nov): Evasive Release. Shares
+// applyAndReact.onPhysicalOnHitEffect's hook LABEL with Deep Cut/
+// Hamstring (same conceptual family, a physical-hit-landed effect),
+// but dispatches from a DIFFERENT exact position -- applyAndReact
+// PlayerActor's own "unconditional" branch (Decoy/Ambush/Disarm only,
+// pipeline.js), not applyPhysicalOnHitEffects itself. Moving it INTO
+// applyPhysicalOnHitEffects would also reach basic_attack's own
+// "gated" branch, which today's code never lets it fire for -- by-key
+// dispatch has no collision risk regardless of the shared label, so
+// this stays safe, just noted for any future reader diffing the two.
+registerBehavior("evasiveReleaseApply", (ctx) => {
+  ctx.holder.combat.player.evasionCharges += 1;
+  return `You're already moving again — the next counter aimed at you will have to find you first.`;
+});
+registerModifier("effect:evasive_release", {
+  source: { kind: "effect", id: "evasive_release" },
+  hook: "applyAndReact.onPhysicalOnHitEffect", order: 20, bucket: null, value: null, behavior: "evasiveReleaseApply", params: null,
+  when: (ctx) => !!ctx.evasiveReleaseCheck, holders: ["player"], state: null,
+  notes: "Evasive Release: Decoy/Ambush/Disarm (action.evasiveReleaseCheck) grant an evasion charge outright. Dispatched by key at applyAndReactPlayerActor's own exact existing position (pipeline.js) -- see this block's own header.",
+});
 registerModifier("effect:hamstring", {
   source: { kind: "effect", id: "hamstring" },
   hook: "applyAndReact.onPhysicalOnHitEffect", order: 20, bucket: null, value: null, behavior: "hamstringApply", params: null,

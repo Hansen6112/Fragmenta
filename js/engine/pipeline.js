@@ -2088,12 +2088,9 @@ function applyAndReactPlayerActor(actor, target, dmgInfo, ctx, action) {
     // arenaRiposteCounterOnPlayer, only playerAttackLegacy does.
     // Preserved exactly.
     lines.push(...applyPhysicalOnHitEffects(state, creature));
-    // 2g: no registry entry wraps this -- swapped the raw hasEffect for
-    // sourceActiveOn, same primitive.
-    if (action.evasiveReleaseCheck && sourceActiveOn(state, { kind: "effect", id: "evasive_release" })) {
-      state.combat.player.evasionCharges += 1;
-      lines.push(`You're already moving again — the next counter aimed at you will have to find you first.`);
-    }
+    // M1 close-out (30 Nov): dispatched by key (effect:evasive_release,
+    // modifiers.js) at this exact position -- see that entry's own note.
+    lines.push(...runHookEntry("effect:evasive_release", state, "player", { state, holder: state, role: "player", evasiveReleaseCheck: action.evasiveReleaseCheck }));
   }
   // Generic, chance-gated on-hit effect: declared as { chance, hookName }
   // on the definition (named hook resolved by NAME, never by action
