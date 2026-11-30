@@ -73,7 +73,6 @@ WARNINGS (97)
   [ability] passive guardian_directive (trigger "leaderAura") is on 1 creature(s) but no engine code handles that trigger — inert
   [ability] passive arcane_reflection (trigger "firstMagicalHitPerRoundReduction") is on 1 creature(s) but no engine code handles that trigger — inert
   [modifiers] EFFECT_DEFS.evasive_release (combat) has no registry entry yet (M1)
-  [modifiers] EFFECT_DEFS.coldproof (defense) has no registry entry yet (M1)
   [modifiers] EFFECT_DEFS.spell_echo (legendary) has no registry entry yet (M1)
   [modifiers] EFFECT_DEFS.mirror_soul (artifact) has no registry entry yet (M1)
   [modifiers] EFFECT_DEFS.world_walker (artifact) has no registry entry yet (M1)
@@ -96,6 +95,7 @@ WARNINGS (97)
   [modifiers] MODIFIERS["effect:sang_cu_ie008_handlers_resilience"] is presence-only (no behavior, no value) -- widening its holders would do nothing (M3, Amendment 1)
   [modifiers] MODIFIERS["effect:sang_cu_ie013_conquerors_resolve"] is presence-only (no behavior, no value) -- widening its holders would do nothing (M3, Amendment 1)
   [modifiers] MODIFIERS["effect:sang_cu_ie003_serrated_opening"] is presence-only (no behavior, no value) -- widening its holders would do nothing (M3, Amendment 1)
+  [modifiers] MODIFIERS["effect:coldproof"] is presence-only (no behavior, no value) -- widening its holders would do nothing (M3, Amendment 1)
   [modifiers] MODIFIERS["set:Vaeloris:6"] is presence-only (no behavior, no value) -- widening its holders would do nothing (M3, Amendment 1)
 
 [items] live-reachable: 1368/1865; reserved: 497 ({"contract":263,"faction":70,"world_boss (unworn)":20,"hidden_dungeon":3,"quest":11,"exploration":10,"ancient_vault":14,"secret_quest":6,"dungeon":7,"hidden_quest":3,"hidden_temple":6,"ancient_temple":2,"hidden_vault":1,"ancient_titan":1,"forgotten_library":1,"lost_capital":1,"ancient_fortress":1,"hidden_river_shrine":1,"legendary_quest":1,"puzzle_dungeon":1,"hidden_archive":1,"secret_encounter":1,"devotion_quest":72}); R2 violations: 0

@@ -1,0 +1,17 @@
+range: 998766a6149e7ec7215455c3f833047814daaa97..0bd4be2806290dd8b6f4f0d3b453a0e22dec931f
+=== 0bd4be2806290dd8b6f4f0d3b453a0e22dec931f 2026-11-30 22:29:01 +0000
+M1 close-out, batch 3: Coldproof (presence-only, zero behavior change)
+hasColdproof already reads its real holder generically (both call
+sites in data/actions.js pass `ally` or `state` directly) -- pure
+bookkeeping, same shape as the Vaeloris:6/Handler's Resilience batch.
+
+31 M1 gaps -> 20. Verified: full suite 768/768, audit 0 errors/97
+warnings.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/modifiers.js | 6 ++++++
+ js/data/sets.js      | 5 +++++
+ 2 files changed, 11 insertions(+)
