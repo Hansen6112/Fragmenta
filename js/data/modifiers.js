@@ -1047,7 +1047,26 @@ function calculateEnemyIncomingMultiplier(holder, holderRole, ctx) {
   const results = runHook("calculateDamage.incoming", holder, holderRole, ctx);
   let total = 1;
   for (const r of results) {
-    if (r.entry.upgrades) continue;
+    // R2b (29 Nov, bug found while measuring R2): a `directApply` entry's
+    // own behavior (Shield Wall/Master Duelist/Unbroken Line) returns a
+    // REPLACEMENT edmg, not a ratio to multiply in -- and this call
+    // site's own ctx (rollPlayerDamage, above) never sets ctx.edmg at
+    // all, since every entry this function used to ever reach (the
+    // always:sang_* chain) is a plain value/ratio with no edmg
+    // dependence. Widening set:Legion:4 (Shield Wall, directApply) to
+    // "enemy" exposed this: applyShieldWall(holder, undefined) ->
+    // Math.round(undefined*0.9) -> NaN, multiplied into `total`,
+    // corrupting the enemy's own HP to NaN on the very next hit it took
+    // (confirmed directly: a forced R2-on legal-loadout fight ended
+    // round 1 with the enemy's hp literally NaN). Skipped here, same as
+    // `upgrades` already is -- this legacy combinator genuinely cannot
+    // apply a directApply entry correctly (no running edmg, no
+    // replace-not-multiply semantics); it stays inert for an enemy
+    // wearer under R2 alone, same "inert until X is migrated" precedent
+    // used elsewhere, until R3 is ALSO on and routes the enemy defender
+    // through calculateIncomingDamage instead (enemyIncomingDamage,
+    // combat.js), which handles directApply correctly.
+    if (r.entry.upgrades || r.entry.directApply) continue;
     total *= typeof r.result === "number" ? r.result : 1;
   }
   return total;
