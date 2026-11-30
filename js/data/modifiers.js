@@ -217,6 +217,14 @@ const MOD_HOOKS = [
   // real generic fan-out a few lines later in the same function (same
   // collision class as onPhysicalOnHitEffect's own note above).
   "applyAndReact.onAttackStackGrowth",
+  // applyAndReact.onIncomingStackGrowth: the defender-side twin of
+  // onAttackStackGrowth just above -- Adaptive Tide's own stack grows
+  // when a hit LANDS on this holder (mitigateAndApplyHitOnPlayer's own
+  // tail), not when this holder successfully attacks, so it gets its
+  // own hook name rather than overloading "Attack" with the opposite
+  // direction. Same by-key dispatch, same shared stackGrowthApply
+  // behavior.
+  "applyAndReact.onIncomingStackGrowth",
 ];
 function statHook(key) { return `stat.${key}`; }
 function isKnownHook(hook) { return MOD_HOOKS.includes(hook) || /^stat\.\w+$/.test(hook); }
@@ -2128,6 +2136,34 @@ registerModifier("effect:adaptive_tide.magic", {
   value: (ctx) => adaptiveTideMagicMultiplier(ctx.holder), behavior: null,
   when: (ctx) => ctx.kind === "magic", holders: ["player"], state: null,
   notes: "Adaptive Tide, magic side. See the physical side's own notes.",
+});
+// M2 close-out (30 Nov): the stack-growth half, same sibling-key shape
+// as the tempered_steel/momentum/worthy_challenge batch, dispatched by
+// key at mitigateAndApplyHitOnPlayer's own exact existing position.
+// One entry (not a .physical/.magic pair like the read side) since
+// there's only one growth action, branching on ctx.kind internally --
+// the original inline code was a single check with a kind ternary too.
+registerBehavior("adaptiveTideGrowth", (ctx) => {
+  // BUG PRESERVED, NOT FIXED (30 Nov): today's own code writes this
+  // stack onto `state.combat[field]` directly, never
+  // `state.combat.player[field]` -- the read side (adaptiveTidePhysical/
+  // MagicMultiplier, combat.js) reads `state.combat.player[field]`.
+  // These are two different object paths: the stack this grows is
+  // never the one the read side ever sees, so Adaptive Tide's own
+  // damage-reduction has likely never actually applied in live play.
+  // This migration's own mandate is byte-identical behavior, not a bug
+  // fix Tyler never asked for -- `ctx.holder.combat[field]` reproduces
+  // today's exact (broken) write target. Flagging this for Tyler
+  // rather than silently fixing it.
+  const field = ctx.kind === "magic" ? "adaptiveTideMagicStacks" : "adaptiveTidePhysicalStacks";
+  const combat = ctx.holder.combat;
+  combat[field] = Math.min(5, (combat[field] || 0) + 1);
+});
+registerModifier("effect:adaptive_tide:growth", {
+  source: { kind: "effect", id: "adaptive_tide" },
+  hook: "applyAndReact.onIncomingStackGrowth", order: 10, bucket: null, value: null, behavior: "adaptiveTideGrowth",
+  when: (ctx) => ctx.edmg > 0, holders: ["player"], state: null,
+  notes: "Adaptive Tide's own growth half: every hit taken (post-mitigation damage > 0) permanently grows the matching physical/magic stack (cap 5, -5%/stack via the two read-side entries above) -- except the growth target and the read target are different object paths today; see adaptiveTideGrowth's own comment (modifiers.js is read-only data here, the real explanation lives in the behavior).",
 });
 registerModifier("effect:shared_burden", {
   source: { kind: "effect", id: "shared_burden" },
