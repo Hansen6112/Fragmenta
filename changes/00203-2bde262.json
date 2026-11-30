@@ -1,0 +1,19 @@
+[
+ {
+  "reg": "MODIFIERS",
+  "id": "set:Regalia of the Laughing Gale:2",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "notes",
+    "old": "Blessing of Fortune: +5% crit chance per stack (cap 5 stacks, +25%) -- the stack itself grows via effect:tempered_steel:growth's own sibling dispatch shape (see that entry's own M2 close-out note), right after critMultiplier's result is read for the current hit. Avatar of Chaos's x2 doubling and Unlikely Outcome's guaranteed-crit override both stay inline in critMultiplier -- a doubling/override of the SUMMED chance, not an additive source of their own.",
+    "new": "Blessing of Fortune: +5% crit chance per stack (cap 5 stacks, +25%) -- the stack itself grows via set:Regalia of the Laughing Gale:2:growth's own sibling entry (below), right after critMultiplier's result is read for the current hit. Avatar of Chaos's x2 doubling and Unlikely Outcome's guaranteed-crit override both stay inline in critMultiplier -- a doubling/override of the SUMMED chance, not an additive source of their own."
+   }
+  ]
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "set:Regalia of the Laughing Gale:2:growth",
+  "type": "added"
+ }
+]
