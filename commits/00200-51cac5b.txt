@@ -1,0 +1,24 @@
+range: a0fcbb078f3837204271916b826ecf6450b5e40b..51cac5ba8391e336be49766606a81e8b99de8081
+=== 51cac5ba8391e336be49766606a81e8b99de8081 2026-11-30 23:20:30 +0000
+M1 close-out, batch 4: crit-chance hook (Blessing of Guidance/Insight/Fortune)
+New hook stat.critChance (no MOD_HOOKS change needed -- isKnownHook
+already accepts any stat.<word> name via regex). critMultiplier still
+does exactly ONE roll against the SUMMED chance from all registered
+sources, preserving the pre-existing always:crit entry's own
+documented constraint ("splitting them into three independent rolls
+would change the odds"). Blessing of Insight's OTHER half (the
+fight.start weakness reveal, already its own compound-keyed entry)
+is untouched.
+
+31 M1 gaps -> 17. Verified: full suite 768/768 across 3 repeated runs,
+audit 0 errors/94 warnings, the R3 forced-stack proof still matches
+spec exactly (includes a guaranteed-crit case via Unlikely Outcome),
+100 stress-test fights with R1+R2+R3 all on.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/modifiers.js | 28 ++++++++++++++++++++++++++++
+ js/engine/combat.js  | 20 +++++++-------------
+ 2 files changed, 35 insertions(+), 13 deletions(-)
