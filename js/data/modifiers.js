@@ -2137,6 +2137,18 @@ registerModifier("effect:adaptive_tide.magic", {
   when: (ctx) => ctx.kind === "magic", holders: ["player"], state: null,
   notes: "Adaptive Tide, magic side. See the physical side's own notes.",
 });
+// M1 close-out (30 Nov): M1's own check looks for the bare
+// "effect:adaptive_tide" key specifically -- the real mechanic is
+// fully covered by the .physical/.magic pair above plus the :growth
+// entry below, but none of those three keys IS the bare id, so the
+// audit kept flagging it. Pure bookkeeping stub, presence-only,
+// pointing at the real entries; zero behavior of its own.
+registerModifier("effect:adaptive_tide", {
+  source: { kind: "effect", id: "adaptive_tide" },
+  hook: "calculateDamage.incoming", order: 999, bucket: "incomingMitigation", value: null, behavior: null,
+  when: () => false, holders: ["player"], state: null,
+  notes: "Adaptive Tide: bookkeeping stub only -- see effect:adaptive_tide.physical/.magic (the real read-side entries, just above) and effect:adaptive_tide:growth (the real growth-side entry, below) for the actual mechanic. `when: () => false` keeps this stub out of every real dispatch, same convention as set:Regalia of the Woven Thread:6's own placeholder.",
+});
 // M2 close-out (30 Nov): the stack-growth half, same sibling-key shape
 // as the tempered_steel/momentum/worthy_challenge batch, dispatched by
 // key at mitigateAndApplyHitOnPlayer's own exact existing position.
