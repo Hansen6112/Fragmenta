@@ -2925,7 +2925,7 @@ registerModifier("effect:flourishing_soul", {
 registerModifier("set:Regalia of the Eternal Heart:2", {
   source: { kind: "set", id: "Regalia of the Eternal Heart:2", setName: "Regalia of the Eternal Heart", tier: 2 },
   hook: "heal.incoming", order: 20, bucket: null, value: 1.25, behavior: null, params: null,
-  when: (ctx) => ctx.role === "player" || COMBAT_UNIFY.R1, holders: ["player", "ally"], state: null,
+  when: (ctx) => ctx.role === "player" || (ctx.role === "ally" && COMBAT_UNIFY.R1) || (ctx.role === "enemy" && COMBAT_UNIFY.R2), holders: ["player", "ally", "enemy"], state: null,
   notes: "Blessing of Compassion: +25% healing received, stacking multiplicatively with Flourishing Soul. The 'removes one minor negative status effect' clause is a pre-existing no-op (nothing in this engine inflicts one on the player) -- untouched, not this entry's concern. R1 (27 Nov): holders widened to ally structurally, gated behind COMBAT_UNIFY.R1 (off by default) -- plain value:1.25, no state.",
 });
 // Avatar of Devotion/Avatar of Endurance: both read a turn-counter
@@ -2967,7 +2967,7 @@ registerModifier("always:healing_received_pct_status", {
     const pct = statusStatPctTotalFor(ctx.holder, ctx.role, "healingReceivedPct");
     return pct ? 1 + pct : 1;
   }, behavior: null, params: null,
-  when: (ctx) => ctx.role === "player" || COMBAT_UNIFY.R1, holders: ["player", "ally"], state: null,
+  when: (ctx) => ctx.role === "player" || (ctx.role === "ally" && COMBAT_UNIFY.R1) || (ctx.role === "enemy" && COMBAT_UNIFY.R2), holders: ["player", "ally", "enemy"], state: null,
   notes: "healingReceivedPct status total (Ashen Lungs, off by default -- only ever inflicted when DAMAGE_TYPES_V2 is on). Widening to ally is real (Tyler's own ruling, 2e-1): ally heals read nothing from this today -- gated behind R1, off by default, same discipline as every other staged widening this engagement.",
 });
 
@@ -2991,7 +2991,7 @@ registerBehavior("overflowingLifeConvert", (ctx) => {
 registerModifier("set:Regalia of the First Bloom:4", {
   source: { kind: "set", id: "Regalia of the First Bloom:4", setName: "Regalia of the First Bloom", tier: 4 },
   hook: "heal.overflow", order: 10, bucket: null, value: null, behavior: "overflowingLifeConvert", params: null,
-  when: (ctx) => ctx.role === "player" || COMBAT_UNIFY.R1, holders: ["player", "ally"], state: null,
+  when: (ctx) => ctx.role === "player" || (ctx.role === "ally" && COMBAT_UNIFY.R1) || (ctx.role === "enemy" && COMBAT_UNIFY.R2), holders: ["player", "ally", "enemy"], state: null,
   notes: "Overflowing Life: unhealed overflow converts to Temporary Health, capped at 30% max Health. R1b (28 Nov): holders widened to ally structurally, gated behind COMBAT_UNIFY.R1 -- heal.overflow already dispatches generically (healFighter, same caller as heal.applied); overflowingLifeConvert's own `!ctx.holder.combat` guard narrowed to player-only so an ally dispatch isn't blocked outright. tempHealth lives on the bare ally record for an ally (abilityFlagHost), the same ally.tempHealth field tickAllyBuffs-adjacent code would need to consume -- no reader currently exists for an ally's own tempHealth, same standing-limitation shape as Magic/Knowledge buffs elsewhere in this migration.",
 });
 
@@ -3042,7 +3042,7 @@ registerBehavior("endlessCurrentOnHeal", (ctx) => {
 registerModifier("set:Regalia of the Endless Tide:4", {
   source: { kind: "set", id: "Regalia of the Endless Tide:4", setName: "Regalia of the Endless Tide", tier: 4 },
   hook: "heal.applied", order: 30, bucket: null, value: null, behavior: "endlessCurrentOnHeal", params: null,
-  when: (ctx) => ctx.amountHealed > 0 && (ctx.role === "player" || COMBAT_UNIFY.R1), holders: ["player", "ally"], state: null,
+  when: (ctx) => ctx.amountHealed > 0 && (ctx.role === "player" || (ctx.role === "ally" && COMBAT_UNIFY.R1) || (ctx.role === "enemy" && COMBAT_UNIFY.R2)), holders: ["player", "ally", "enemy"], state: null,
   notes: "Endless Current: whenever you restore Health, +2 Attack/Defense/Magic for 3 rounds, stacking to +10 (5 stacks) -- own dedicated stack counter (genuinely stacks in magnitude, not just refreshes duration like Rally the Line). R1b (28 Nov): holders widened to ally structurally, gated behind COMBAT_UNIFY.R1 -- heal.applied already dispatches for an ally (any ally self-heal, e.g. Soul Leech, already fires it); endlessCurrentOnHeal generalized to read/write via modifierStateHost/grantTemporaryStatBuff.",
 });
 
@@ -4378,13 +4378,23 @@ registerModifier("passive:earthen_form", {
 // risk a field-naming mismatch). State lives on the per-fight enemy
 // slot (ctx.enemySlot), passed explicitly since the presence check's
 // own holder (creature, for sourceActiveOn's "passive" case) is a
-// different object. applyHealing/makeEnemyCombatant stay the exact
-// unchanged pathway already used for every other enemy heal.
+// different object.
+//
+// R2b (29 Nov, "Enemy heals route through healFighter... and its
+// heal.incoming hook"): routed through healFighter instead of calling
+// applyHealing directly -- the only real enemy heal source that exists
+// today, so this is what actually gives heal.incoming/heal.applied/
+// heal.overflow entries (e.g. a doubled-healing-received effect) a live
+// enemy-side heal to fire against, once R2 widens their own holders.
+// healFighter's own target resolution now finds the enemy's combatant
+// view via findEnemyCombatant(ctx.state, receiver) -- the same unchanged
+// pathway makeEnemyCombatant/applyHealing always used, just reached one
+// layer up now.
 registerBehavior("enemyRegenPerTurnHeal", (ctx, entry) => {
   const e = ctx.enemySlot;
   if (!(e.hp > 0 && e.hp < e.maxHp)) return undefined;
   const heal = Math.max(1, Math.round(e.maxHp * entry.params.pct));
-  const healed = applyHealing(makeEnemyCombatant(ctx.state, e, ctx.state.combat.enemies.indexOf(e)), heal, "enemy_regen", { state: ctx.state });
+  const { healed } = healFighter(ctx.creature, "enemy", heal, "enemy_regen", { state: ctx.state });
   if (healed <= 0) return undefined;
   return `${withThe(ctx.creature.name, true)} recovers ${healed} health.`;
 });

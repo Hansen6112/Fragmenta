@@ -1093,7 +1093,13 @@ function healFighter(receiver, role, amount, source, ctx) {
   ctx.holder = receiver;
   ctx.role = role;
   const { edmg: amt } = calculateHealIncoming(receiver, role, ctx, amount);
-  const target = role === "player" ? makePlayerCombatant(receiver) : makeAllyCombatant(receiver);
+  // R2b (29 Nov, "Enemy heals route through healFighter, extended to
+  // enemy receivers"): findEnemyCombatant(ctx.state, receiver) is the
+  // same lookup-by-creature-object helper the pipeline's own enemy-side
+  // entry points already use (combatant.js's own header on it) -- the
+  // caller must set ctx.state for an enemy receiver, same as every
+  // other enemy-role dispatch in this file already requires.
+  const target = role === "player" ? makePlayerCombatant(receiver) : role === "ally" ? makeAllyCombatant(receiver) : findEnemyCombatant(ctx.state, receiver);
   const healed = applyHealing(target, amt, source, ctx);
   ctx.amountHealed = healed;
   const appliedLines = calculateHealApplied(receiver, role, ctx);
