@@ -2606,7 +2606,12 @@ function buildInitiativeOrder(state) {
   for (const ally of aliveAllies(state)) {
     entries.push({ kind: "ally", ref: ally, group: 0, speed: effectiveAllySpeed(ally), actsFirst: !!ally.actsFirst });
   }
-  entries.push({ kind: "player", group: 0, speed: effectivePlayerSpeedForInitiative(state), actsFirst: hasModifier(state, "player", "effect:unhurried_step") });
+  // M2 close-out (30 Nov): `state` genuinely means the whole combat
+  // state in this function (it also builds the ally/enemy entries) --
+  // renaming the SIGNATURE to "holder" would be wrong here. `playerHolder`
+  // is the same object, named for what this one call actually needs.
+  const playerHolder = state;
+  entries.push({ kind: "player", group: 0, speed: effectivePlayerSpeedForInitiative(state), actsFirst: hasModifier(playerHolder, "player", "effect:unhurried_step") });
   combat.enemies.forEach((e, i) => {
     if (!e.alive || !e.creatureObj || e.creatureObj.friendly) return;
     entries.push({ kind: "enemy", ref: e, index: i, group: 1, speed: effectiveEnemySpeed(e), actsFirst: !!e.creatureObj.actsFirst });
@@ -4081,9 +4086,14 @@ function allySupportAction(state, ally) {
 // happened, and the caller must check state.combat.hp afterward — burn or
 // bleed alone can finish a creature off before the player's own action
 // resolves. Burn and Bleed tick independently and don't interact.
-function beginTurn(state) {
+function beginTurn(holder) {
+  const state = holder;
   const combat = state.combat;
   const lines = [];
+  // M2 close-out (30 Nov): param renamed state -> holder -- genuinely
+  // player-only (this function never touches an ally/enemy; those have
+  // their own separate tick functions). `const state = holder` alias
+  // keeps the rest of this large function unchanged.
   // Avatar of Freedom (Regalia of the Endless Horizon 6pc) and Avatar of
   // Creation (Regalia of the Eternal Forge 6pc): both speed up cooldown
   // recovery for their own 4-round windows — read BEFORE the decrement
@@ -4098,10 +4108,10 @@ function beginTurn(state) {
   // entries. The hasSetTier/hasEffect presence reads below moved to
   // hasModifier; the modulus condition, the decrement formula, and the
   // completion-counting loop itself all stay exactly inline.
-  const blessingOfTheHourRound = hasModifier(state, "player", "set:Regalia of the Eternal Hour:2") && (combat.player.actionCounter + 1) % 4 === 0;
+  const blessingOfTheHourRound = hasModifier(holder, "player", "set:Regalia of the Eternal Hour:2") && (combat.player.actionCounter + 1) % 4 === 0;
   const cooldownDecrement = combat.player.avatarOfFreedomTurns > 0 || combat.player.avatarOfCreationTurns > 0 || blessingOfTheHourRound ? 2 : 1;
   let livingForgeCompletions = 0;
-  const livingForgeActive = hasModifier(state, "player", "effect:living_forge");
+  const livingForgeActive = hasModifier(holder, "player", "effect:living_forge");
   for (const key of Object.keys(combat.cooldowns)) {
     const before = combat.cooldowns[key];
     if (before > 0) {
@@ -4190,7 +4200,7 @@ function beginTurn(state) {
   // 2g: swapped the raw hasEffect for sourceActiveOn -- still needed here
   // even though runHookEntry below has its own internal gate, since the
   // onFavorableRoll fan-out on the next line has no gate of its own.
-  if (sourceActiveOn(state, { kind: "effect", id: "winds_of_change" })) {
+  if (sourceActiveOn(holder, { kind: "effect", id: "winds_of_change" })) {
     lines.push(...runHookEntry("effect:winds_of_change", state, "player", { state, holder: state, role: "player" }));
     lines.push(...runReactionHook("applyAndReact.onFavorableRoll", state, "player", { state, holder: state, role: "player" }));
   }
@@ -5099,10 +5109,13 @@ function tickEnemyPassives(state, e) {
 // dead") stays outside the pipeline, same as every other reaction's own
 // wrapper; the actual roll/damage/kill now runs through
 // resolveRiposteCounterPlayer, steps 2-5.
-function maybeRiposte(state, creature) {
-  if (!hasModifier(state, "player", "effect:riposte")) return [];
-  if (!state.combat || activeEnemySlot(state.combat).hp <= 0) return [];
-  return resolveRiposteCounterPlayer(state, creature);
+function maybeRiposte(holder, creature) {
+  // M2 close-out (30 Nov): param renamed state -> holder -- genuinely
+  // player-only (the player's own Riposte; see the comment just below
+  // on why enemy/ally Riposte is a separate, parallel mechanism).
+  if (!hasModifier(holder, "player", "effect:riposte")) return [];
+  if (!holder.combat || activeEnemySlot(holder.combat).hp <= 0) return [];
+  return resolveRiposteCounterPlayer(holder, creature);
 }
 
 // Generalized Riposte, for an enemy or ally wearer: the same "a free 0.5x
@@ -5266,14 +5279,12 @@ function cooldownDisplayName(key) {
 // Called at the same 5 call sites as applyDodgeBlockNegateBonuses.
 function applyLaughingGaleMissBonuses(state) {
   if (!state.combat) return [];
-  const combat = state.combat;
   const lines = [];
-  // 2g: no registry entry wraps this -- swapped the raw hasEffect for
-  // sourceActiveOn, same primitive.
-  if (sourceActiveOn(state, { kind: "effect", id: "unlikely_outcome" }) && !combat.player.unlikelyOutcomeGuaranteedCrit) {
-    combat.player.unlikelyOutcomeGuaranteedCrit = true;
-    lines.push(`Unlikely Outcome — the miss steadies your hand; your next strike is a guaranteed critical hit.`);
-  }
+  // M1 close-out (30 Nov): Unlikely Outcome's own grant moved onto
+  // applyDodgeBlockNegateBonuses's own applyAndReact.onZeroDamage
+  // fan-out (effect:unlikely_outcome, modifiers.js) -- see that entry's
+  // own note for why. This function keeps only its own onFavorableRoll
+  // dispatch now.
   lines.push(...runReactionHook("applyAndReact.onFavorableRoll", state, "player", { state, holder: state, role: "player" }));
   return lines;
 }

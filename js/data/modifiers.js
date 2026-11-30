@@ -3553,6 +3553,30 @@ registerModifier("set:Regalia of the Woven Thread:4:threads_of_consequence_trigg
   when: (ctx) => ctx.role === "player" || COMBAT_UNIFY.R1, holders: ["player", "ally"], state: null,
   notes: "Threads of Consequence's own window-GRANT trigger: on a zero-damage retaliation, sets threadsOfConsequencePending (consumed by set:Regalia of the Woven Thread:4's own calculateDamage.outgoing entry, above, and reset in the caller's own next-attack tail -- rollPlayerDamage for the player, allyPlain's own formula for an ally). Holders widened to ally structurally, gated behind COMBAT_UNIFY.R1 -- see effect:every_choice_matters' own note above on the new ally-side onZeroDamage dispatch this slice adds.",
 });
+// M1 close-out, real migration (30 Nov): Unlikely Outcome moves onto
+// the SAME safe fan-out point Every Choice Matters/Threads of
+// Consequence already use (applyDodgeBlockNegateBonuses's own
+// runReactionHook call, "fan-out is safe here -- nothing else is
+// registered on this hook"), rather than staying its own inline check
+// inside the sibling function applyLaughingGaleMissBonuses (combat.js)
+// -- both are called at the same 5/9 zero-damage-retaliation sites, and
+// neither this grant nor Every Choice Matters'/Threads of Consequence's
+// own grants consume any Math.random(), so moving it changes no
+// observable order. Player-only (no ally/enemy equivalent "next attack
+// crits" request exists for this item) -- order:30, after both
+// existing entries, preserving today's exact output line order.
+registerBehavior("unlikelyOutcomeGrant", (ctx) => {
+  const host = modifierStateHost(ctx.holder, ctx.role);
+  if (host.unlikelyOutcomeGuaranteedCrit) return undefined;
+  host.unlikelyOutcomeGuaranteedCrit = true;
+  return `Unlikely Outcome — the miss steadies your hand; your next strike is a guaranteed critical hit.`;
+});
+registerModifier("effect:unlikely_outcome", {
+  source: { kind: "effect", id: "unlikely_outcome" },
+  hook: "applyAndReact.onZeroDamage", order: 30, bucket: null, value: null, behavior: "unlikelyOutcomeGrant", params: null,
+  when: null, holders: ["player"], state: null,
+  notes: "Unlikely Outcome: on a zero-damage retaliation, the player's next attack is a guaranteed critical hit (consumed by critMultiplier's own combat.player.unlikelyOutcomeGuaranteedCrit check, combat.js). See this block's own header on why the dispatch moved here from its own inline check.",
+});
 // Open Road (Divine Regalia -- Wayfinder's Compass, 2e-3, 25 Nov): the
 // same "this turn's retaliation dealt zero damage" signal Every Choice
 // Matters above already uses -- but dispatched BY KEY at its OWN real
