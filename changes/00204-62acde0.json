@@ -1,0 +1,12 @@
+[
+ {
+  "reg": "MODIFIER_BEHAVIORS",
+  "id": "unlikelyOutcomeGrant",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "effect:unlikely_outcome",
+  "type": "added"
+ }
+]

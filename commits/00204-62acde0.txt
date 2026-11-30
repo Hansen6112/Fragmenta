@@ -1,0 +1,29 @@
+range: 2bde262011c73dfc5d32f8c8e9e189bc6b3a545c..62acde018942e8595810a1313b6903edd48c6d0e
+=== 62acde018942e8595810a1313b6903edd48c6d0e 2026-11-30 23:35:06 +0000
+M2/M1: batch 3 -- buildInitiativeOrder, beginTurn, maybeRiposte, Unlikely Outcome real migration
+buildInitiativeOrder: `state` genuinely means the whole multi-holder
+combat state here (it also builds ally/enemy entries), so the
+signature stays -- a local `playerHolder` alias at just the one
+player-specific hasModifier call instead.
+
+beginTurn, maybeRiposte: mechanical state->holder rename
+(genuinely player-only), `const state = holder` alias.
+
+Unlikely Outcome (M1 gap): real migration, not just bookkeeping --
+moved onto applyDodgeBlockNegateBonuses's own existing
+applyAndReact.onZeroDamage fan-out (the same safe dispatch point Every
+Choice Matters/Threads of Consequence already use), off its own inline
+check inside the sibling function applyLaughingGaleMissBonuses. Order
+30, after both existing entries; none of the three grants consume
+Math.random(), so the move changes no observable order.
+
+31 M1 gaps -> 13. Verified: full suite 768/768 (twice), audit 0
+errors/93 warnings.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/modifiers.js | 24 ++++++++++++++++++++++++
+ js/engine/combat.js  | 43 +++++++++++++++++++++++++++----------------
+ 2 files changed, 51 insertions(+), 16 deletions(-)
