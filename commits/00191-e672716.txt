@@ -1,0 +1,13 @@
+range: e439e268df34145722b20071cafed61f56b13aee..e6727166c6a0047a6944dd1c6d985a4501a03833
+=== e6727166c6a0047a6944dd1c6d985a4501a03833 2026-11-30 14:31:06 +0000
+R2 measurement result (post-fix, partial): enemy legal-loadout, Dregnar
+Zero flagged cells this time -- the previous (pre-fix) version of this
+file showed absurd 0%->100% win-rate swings, which was the NaN bug, not
+a real effect.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ .../baselines/r2_legal_loadout_dregnar_n1000.json  | 92 +++++++++++-----------
+ 1 file changed, 46 insertions(+), 46 deletions(-)
