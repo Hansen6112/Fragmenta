@@ -1,5 +1,5 @@
 
-WARNINGS (90)
+WARNINGS (89)
   [race] human stat mods sum to 11, RACE_BUDGET says 9
   [race] dragonkin stat mods sum to 11, RACE_BUDGET says 9
   [race] lizardfolk stat mods sum to 12, RACE_BUDGET says 9
@@ -72,7 +72,6 @@ WARNINGS (90)
   [ability] passive artificial_construct (trigger "elementalResist") is on 1 creature(s) but no engine code handles that trigger — inert
   [ability] passive guardian_directive (trigger "leaderAura") is on 1 creature(s) but no engine code handles that trigger — inert
   [ability] passive arcane_reflection (trigger "firstMagicalHitPerRoundReduction") is on 1 creature(s) but no engine code handles that trigger — inert
-  [modifiers] EFFECT_DEFS.evasive_release (combat) has no registry entry yet (M1)
   [modifiers] EFFECT_DEFS.mirror_soul (artifact) has no registry entry yet (M1)
   [modifiers] SETS.White Watch tier 4 ("whitewatch_riposte_75") has no registry entry yet (M1)
   [modifiers] SETS.White Watch tier 6 ("whitewatch_riposte_def") has no registry entry yet (M1)
@@ -96,4 +95,4 @@ WARNINGS (90)
 [combat] P1 HP-writes-outside-applyAndReact found: 0 (must be 0)
 [combat] P3 alias/proxy-regression hits found: 0 (must be 0)
 
-0 error(s), 90 warning(s) across 53 scripts.
+0 error(s), 89 warning(s) across 53 scripts.

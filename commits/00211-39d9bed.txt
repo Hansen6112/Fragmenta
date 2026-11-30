@@ -1,0 +1,20 @@
+range: b84aec1b195e6ca058a51779b7666b8b07113ecf..39d9bed43e2e943b0db62d25c92e68cbe5cc1620
+=== 39d9bed43e2e943b0db62d25c92e68cbe5cc1620 2026-11-30 23:56:25 +0000
+M1 close-out, real migration: Evasive Release
+Dispatched by key at applyAndReactPlayerActor's own exact existing
+position (the "unconditional" Decoy/Ambush/Disarm branch) -- shares
+applyAndReact.onPhysicalOnHitEffect's hook label with Deep Cut/
+Hamstring conceptually, but stays at its own real position rather than
+moving into applyPhysicalOnHitEffects itself, which would also reach
+basic_attack's "gated" branch (today's code never lets it fire there).
+
+31 M1 gaps -> 7. Verified: full suite 768/768 (767/768 once, the known
+pre-existing flake), audit 0 errors/89 warnings.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/modifiers.js  | 20 ++++++++++++++++++++
+ js/engine/pipeline.js |  9 +++------
+ 2 files changed, 23 insertions(+), 6 deletions(-)

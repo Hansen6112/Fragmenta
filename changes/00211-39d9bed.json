@@ -1,0 +1,12 @@
+[
+ {
+  "reg": "MODIFIER_BEHAVIORS",
+  "id": "evasiveReleaseApply",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "effect:evasive_release",
+  "type": "added"
+ }
+]
