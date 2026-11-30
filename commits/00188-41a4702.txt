@@ -1,0 +1,43 @@
+range: 248fd8a7a3b9e234475f533b9cd140e65e906382..41a470238a7f28464fa12f37fcf7394989262eac
+=== 41a470238a7f28464fa12f37fcf7394989262eac 2026-11-30 13:14:17 +0000
+Fix NaN corruption: calculateEnemyIncomingMultiplier didn't skip directApply entries
+Found while running the R2 legal-enemy-loadout measurement: Build A
+(Legion:4 among its pieces) on Dregnar with R2 on produced a 0%->100%
+win-rate swing -- not a real effect, a crash in disguise.
+
+set:Legion:4 (Shield Wall, directApply:true) was widened to holders
+including "enemy" in the R2b incoming-mitigation commit, but
+calculateEnemyIncomingMultiplier (the LEGACY, R3-off enemy-incoming
+combinator, rollPlayerDamage's own sangMit) only ever filtered out
+`upgrades` entries -- it treats every other matching entry's `result`
+as a ratio to multiply in. A directApply entry's own behavior
+(applyShieldWall) returns a REPLACEMENT edmg, not a ratio, and this
+call site's own ctx never sets ctx.edmg at all (every entry it used to
+ever reach -- the always:sang_* chain -- is a plain ratio with no edmg
+dependence). applyShieldWall(holder, undefined) -> Math.round(undefined
+* 0.9) -> NaN, multiplied into sangMit, corrupting the enemy's HP to
+NaN on its very next hit taken -- confirmed directly by tracing a
+single fight round by round.
+
+Fixed by skipping directApply entries here too, same as `upgrades`
+already is -- this legacy combinator genuinely cannot apply one
+correctly (no running edmg, no replace-not-multiply semantics). Shield
+Wall/Master Duelist/Unbroken Line stay inert for an enemy wearer under
+R2 alone (same "inert until X is migrated" precedent used elsewhere in
+this engagement), until R3 is ALSO on and routes the enemy defender
+through calculateIncomingDamage (enemyIncomingDamage, combat.js),
+which already handles directApply correctly.
+
+Suite 768/768, audit 0 errors, unchanged. Stress-tested 1200 fights
+(3 legal-enemy-loadout builds x 2 targets x 5 classes x 10 x 2 R2
+states, plus 6 boss_sweep-roster spawns x 5 classes x 10 x 2 R2 states
+under expected gear): zero NaN/crash issues. The three already-landed
+R2 measurement results (committed before this fix) are being redone
+from scratch to be certain nothing else in that data is affected.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/modifiers.js | 21 ++++++++++++++++++++-
+ 1 file changed, 20 insertions(+), 1 deletion(-)
