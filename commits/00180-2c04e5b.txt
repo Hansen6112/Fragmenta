@@ -1,0 +1,16 @@
+range: d7d6542f79111e45279136e3536e0e2669eade66..2c04e5bba4be74463b8fe24ba628262ba7706692
+=== 2c04e5bba4be74463b8fe24ba628262ba7706692 2026-11-30 11:19:07 +0000
+Record Build C as Phase 4 power-budget input
+Tyler's 29 Nov ruling: Build C's own numbers against Dregnar (75.6%-
+93.7% win rate before any switch, 93.4%-97.9% with R1+R3 on) are kept
+as the "strongest legal ally build" Phase 4's eventual per-enemy power
+budget needs to test bosses against -- not a Phase 2 bug, R1's own
+magnitude stands as measured. No existing Phase 4 doc to append to, so
+this starts tools/combat_rebuild_phase4_notes.md as a running list.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ tools/combat_rebuild_phase4_notes.md | 39 ++++++++++++++++++++++++++++++++++++
+ 1 file changed, 39 insertions(+)
