@@ -2121,6 +2121,32 @@ function enemyRepeatableMitigationMultiplier(creature) {
   return 0.9;
 }
 
+// R2b (29 Nov, Tyler's own "each defender has one incoming-mitigation
+// bucket" instruction): under R3, retires the flat, uncapped
+// calculateEnemyIncomingMultiplier product + separate dmgReduction
+// multiply (today's legacy shape, kept byte-identical with R3 off) in
+// favor of routing the enemy defender through the SAME
+// calculateIncomingDamage combinator the player/ally already use --
+// the 4 always:sang_* entries (already real registry entries, already
+// bucket:"incomingMitigation", already holders:["enemy"] -- they were
+// just never actually COMBINED through the bucket math) and any
+// R2-widened worn-gear incoming entries now add into ONE capped bucket
+// (MOD_BUCKET_CAPS.incomingMitigation, 60%) alongside creature.dmgReduction
+// (folded in as calculateIncomingDamage's own `extraMitigation` param --
+// a transient per-fight self-buff value, not a registry entry, per
+// that function's own comment). Thick Hide and its 9 siblings stay
+// completely untouched -- a different hook entirely
+// (calculateDamage.enemyFlatReduction, dispatched by key from
+// applyEnemyFlatDamageReduction), deliberately isolated from this
+// bucket since Tyler's own instruction is explicit that they "stay
+// flat," not folded into the percentage sum.
+function enemyIncomingDamage(creature, state, preMitigation, sangMitLegacy) {
+  if (COMBAT_UNIFY.R3) {
+    return Math.max(1, calculateIncomingDamage(creature, "enemy", { state, holder: creature, role: "enemy", edmg: preMitigation }, creature.dmgReduction || 0).edmg);
+  }
+  return Math.max(1, Math.round(preMitigation * (1 - (creature.dmgReduction || 0)) * sangMitLegacy));
+}
+
 function rollPlayerDamage(state, creature, activeElement) {
   const defPenalty = (state.combat && activeEnemySlot(state.combat).enemyDefPenalty) || 0;
   // Smuggler's Guard / Commander's Poise (Sanguivorum Criminal
@@ -2223,7 +2249,7 @@ function rollPlayerDamage(state, creature, activeElement) {
     // percentage shave off whatever damage already made it through every
     // other multiplier and the Defense subtraction above — applied last,
     // same as a shield would be, not folded into the multiplier chain.
-    dmg = Math.max(1, Math.round(preMitigation * (1 - (creature.dmgReduction || 0)) * sangMit));
+    dmg = enemyIncomingDamage(creature, state, preMitigation, sangMit);
     if (DAMAGE_TYPES_V2) {
       dmg = Math.round(dmg * dmgTagMultiplierForAttacker(state, "player", creature, spellDType));
     }
@@ -2257,7 +2283,7 @@ function rollPlayerDamage(state, creature, activeElement) {
     // dmgReduction: see the magic branch above for why this is
     // the last step, after every other multiplier.
     outgoing = calculateOutgoingMultiplier(state, "player", { state, holder: state, role: "player", creature, isSpell: false, atk, effDef, defenderHp: activeEnemySlot(state.combat).hp, defenderMaxHp: activeEnemySlot(state.combat).maxHp });
-    dmg = Math.max(1, Math.round(base * outgoing.total * (1 - (creature.dmgReduction || 0)) * sangMit));
+    dmg = enemyIncomingDamage(creature, state, base * outgoing.total, sangMit);
     // Sure Foundation (DRA-E05): this physical hit just landed (dmg is
     // always >= 1 by this point — a miss never reaches rollPlayerDamage
     // at all) — so any pending charge is now spent (whether or not this

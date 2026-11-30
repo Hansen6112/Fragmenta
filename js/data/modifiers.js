@@ -1967,7 +1967,7 @@ registerModifier("set:Legion:4", {
   source: { kind: "set", id: "Legion:4", setName: "Legion", tier: 4 },
   hook: "calculateDamage.incoming", order: 10, bucket: "incomingMitigation", value: null,
   behavior: "shieldWallApply", directApply: true, params: null,
-  when: (ctx) => ctx.role === "player" || COMBAT_UNIFY.R1, holders: ["player", "ally"], state: null,
+  when: (ctx) => ctx.role === "player" || (ctx.role === "ally" && COMBAT_UNIFY.R1) || (ctx.role === "enemy" && COMBAT_UNIFY.R2), holders: ["player", "ally", "enemy"], state: null,
   notes: "Shield Wall. directApply -- wraps applyShieldWall(holder, edmg) unchanged, which already does its own Math.round(dmg * 0.9). R1 (27 Nov): holders widened to ally structurally, gated behind COMBAT_UNIFY.R1 (off by default) -- applyShieldWall(holder, edmg) is already holder-generic. modifiersForHook checks `when` regardless of directApply (threadIncomingEntries only walks entries it already passed), same precedent as Toxic Preparation's own COMBAT_UNIFY.U3d gate on a directApply entry.",
 });
 registerModifier("effect:master_duelist", {
@@ -1995,35 +1995,35 @@ registerModifier("effect:calming_presence", {
   source: { kind: "effect", id: "calming_presence" },
   hook: "calculateDamage.incoming", order: 50, bucket: "incomingMitigation",
   value: (ctx) => calmingPresenceMultiplier(ctx.holder, ctx.role), behavior: null,
-  when: (ctx) => ctx.role === "player" || COMBAT_UNIFY.R1, holders: ["player", "ally"], state: null,
+  when: (ctx) => ctx.role === "player" || (ctx.role === "ally" && COMBAT_UNIFY.R1) || (ctx.role === "enemy" && COMBAT_UNIFY.R2), holders: ["player", "ally", "enemy"], state: null,
   notes: "Calming Presence. Value delegates to calmingPresenceMultiplier(holder, holderRole), generalized R1b (28 Nov) -- see effect:hunters_instinct's own note above; calculateDamage.incoming already dispatches for an ally.",
 });
 registerModifier("set:Regalia of the Eternal Heart:6", {
   source: { kind: "set", id: "Regalia of the Eternal Heart:6", setName: "Regalia of the Eternal Heart", tier: 6 },
   hook: "calculateDamage.incoming", order: 60, bucket: "incomingMitigation",
   value: (ctx) => avatarOfDevotionDamageMultiplier(ctx.holder, ctx.role), behavior: null,
-  when: (ctx) => ctx.role === "player" || COMBAT_UNIFY.R1, holders: ["player", "ally"], state: null,
+  when: (ctx) => ctx.role === "player" || (ctx.role === "ally" && COMBAT_UNIFY.R1) || (ctx.role === "enemy" && COMBAT_UNIFY.R2), holders: ["player", "ally", "enemy"], state: null,
   notes: "Avatar of Devotion. Pure read of modifierStateHost(holder, role).avatarOfDevotionTurns. R1b (27 Nov): holders widened to ally structurally, gated behind COMBAT_UNIFY.R1 (off by default) -- avatarOfDevotionDamageMultiplier generalized; checkAvatarOfDevotion (combat.js) generalized the same way, through the new applyAndReact.onLowHealth ally dispatch (R1b slice 1).",
 });
 registerModifier("set:Regalia of the Eternal Bastion:2", {
   source: { kind: "set", id: "Regalia of the Eternal Bastion:2", setName: "Regalia of the Eternal Bastion", tier: 2 },
   hook: "calculateDamage.incoming", order: 70, bucket: "incomingMitigation",
   value: (ctx) => blessingOfStoneMultiplier(ctx.holder), behavior: null,
-  when: (ctx) => ctx.role === "player" || COMBAT_UNIFY.R1, holders: ["player", "ally"], state: null,
+  when: (ctx) => ctx.role === "player" || (ctx.role === "ally" && COMBAT_UNIFY.R1) || (ctx.role === "enemy" && COMBAT_UNIFY.R2), holders: ["player", "ally", "enemy"], state: null,
   notes: "Blessing of Stone. Pure read of current Health vs. 50% max -- live, not a once-per-fight gate. R1 (27 Nov): holders widened to ally structurally, gated behind COMBAT_UNIFY.R1 (off by default) -- blessingOfStoneMultiplier(ctx.holder) reads only holder.health/maxHealth, generic.",
 });
 registerModifier("set:Regalia of the Eternal Bastion:6", {
   source: { kind: "set", id: "Regalia of the Eternal Bastion:6", setName: "Regalia of the Eternal Bastion", tier: 6 },
   hook: "calculateDamage.incoming", order: 80, bucket: "incomingMitigation",
   value: (ctx) => avatarOfEnduranceDamageMultiplier(ctx.holder, ctx.role), behavior: null,
-  when: (ctx) => ctx.role === "player" || COMBAT_UNIFY.R1, holders: ["player", "ally"], state: null,
+  when: (ctx) => ctx.role === "player" || (ctx.role === "ally" && COMBAT_UNIFY.R1) || (ctx.role === "enemy" && COMBAT_UNIFY.R2), holders: ["player", "ally", "enemy"], state: null,
   notes: "Avatar of Endurance. Pure read of modifierStateHost(holder, role).avatarOfEnduranceTurns. R1b (27 Nov): holders widened to ally structurally, gated behind COMBAT_UNIFY.R1 (off by default) -- avatarOfEnduranceDamageMultiplier generalized; checkAvatarOfEndurance (combat.js) generalized the same way, through the new applyAndReact.onLowHealth ally dispatch (R1b slice 1).",
 });
 registerModifier("set:Regalia of the Endless Tide:6", {
   source: { kind: "set", id: "Regalia of the Endless Tide:6", setName: "Regalia of the Endless Tide", tier: 6 },
   hook: "calculateDamage.incoming", order: 90, bucket: "incomingMitigation",
   value: (ctx) => avatarOfRenewalDamageMultiplier(ctx.holder, ctx.role), behavior: null,
-  when: (ctx) => ctx.role === "player" || COMBAT_UNIFY.R1, holders: ["player", "ally"], state: null,
+  when: (ctx) => ctx.role === "player" || (ctx.role === "ally" && COMBAT_UNIFY.R1) || (ctx.role === "enemy" && COMBAT_UNIFY.R2), holders: ["player", "ally", "enemy"], state: null,
   notes: "Avatar of Renewal. Pure read of modifierStateHost(holder, role).avatarOfRenewalTurns. R1b (27 Nov): holders widened to ally structurally, gated behind COMBAT_UNIFY.R1 (off by default) -- avatarOfRenewalDamageMultiplier generalized; checkAvatarOfRenewal (combat.js) generalized the same way, through the new applyAndReact.onLowHealth ally dispatch (R1b slice 1). Avatar of Renewal's own per-round 10% heal (always:avatar_of_renewal_heal) stays player-only -- not part of this slice.",
 });
 registerModifier("effect:adaptive_tide.physical", {
