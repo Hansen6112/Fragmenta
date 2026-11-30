@@ -42,6 +42,8 @@ const args = process.argv.slice(2);
 const argVal = (flag, def) => { const i = args.indexOf(flag); return i >= 0 ? args[i + 1] : def; };
 const SWITCH = argVal("--switch", "off");
 const R1 = argVal("--r1", "off");
+const R2 = argVal("--r2", "off");
+const R3 = argVal("--r3", "off");
 const GEAR_MODE = argVal("--gear", "tiers");
 const N = Number(argVal("--n", 200));
 const OUT = argVal("--out", null);
@@ -155,7 +157,7 @@ function buildTaskList(sb) {
 function runWorker(chunk) {
   return new Promise((resolve, reject) => {
     const worker = new Worker(path.join(__dirname, "sweep_worker.js"), {
-      workerData: { switchOn: SWITCH === "on", r1On: R1 === "on", seed: SEED, n: N, tasks: chunk },
+      workerData: { switchOn: SWITCH === "on", r1On: R1 === "on", r2On: R2 === "on", r3On: R3 === "on", seed: SEED, n: N, tasks: chunk },
     });
     worker.on("message", resolve);
     worker.on("error", reject);
@@ -195,7 +197,7 @@ async function main() {
     }
   }
 
-  const payload = { generatedAt: new Date().toISOString(), switch: SWITCH, r1: R1, gearMode: GEAR_MODE, n: N, rows: ROWS, seed: SEED, results };
+  const payload = { generatedAt: new Date().toISOString(), switch: SWITCH, r1: R1, r2: R2, r3: R3, gearMode: GEAR_MODE, n: N, rows: ROWS, seed: SEED, results };
   const text = JSON.stringify(payload, null, 2);
   if (OUT) { fs.writeFileSync(OUT, text); console.log(`wrote ${OUT} (${Object.keys(results).length} cells)`); }
   else console.log(text);

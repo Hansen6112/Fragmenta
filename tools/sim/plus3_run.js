@@ -38,6 +38,8 @@ const args = process.argv.slice(2);
 const argVal = (flag, def) => { const i = args.indexOf(flag); return i >= 0 ? args[i + 1] : def; };
 const SWITCH = argVal("--switch", "off");
 const R1 = argVal("--r1", "off");
+const R2 = argVal("--r2", "off");
+const R3 = argVal("--r3", "off");
 const GEAR_MODE = argVal("--gear", "tiers");
 const N = Number(argVal("--n", 200));
 const OUT = argVal("--out", null);
@@ -88,6 +90,8 @@ function runCell(sb, cls, L, spawn, gearFn, key) {
 function main() {
   const sb = buildSandbox(SWITCH === "on");
   sb.G("COMBAT_UNIFY").R1 = R1 === "on";
+  sb.G("COMBAT_UNIFY").R2 = R2 === "on";
+  sb.G("COMBAT_UNIFY").R3 = R3 === "on";
   const gearTiers = GEAR_MODE === "expected" ? GEAR_TIERS_EXPECTED : GEAR_TIERS;
   const results = {};
   for (const t of TARGETS) {
@@ -100,7 +104,7 @@ function main() {
       }
     }
   }
-  const payload = { generatedAt: new Date().toISOString(), switch: SWITCH, r1: R1, gearMode: GEAR_MODE, n: N, seed: SEED, results };
+  const payload = { generatedAt: new Date().toISOString(), switch: SWITCH, r1: R1, r2: R2, r3: R3, gearMode: GEAR_MODE, n: N, seed: SEED, results };
   const text = JSON.stringify(payload, null, 2);
   if (OUT) { fs.writeFileSync(OUT, text); console.log(`wrote ${OUT} (${Object.keys(results).length} cells)`); }
   else console.log(text);

@@ -315,7 +315,7 @@ function buildSandbox(switchOn) {
   // already drive every ally's and every enemy's turn inside that single call
   // (confirmed by reading js/engine/pipeline.js's own playerAttack body).
   function runFight(opts) {
-    const { cls, L, spawn, party, forceVariant, spawnMode, maxRounds, afterParty } = opts;
+    const { cls, L, spawn, party, forceVariant, spawnMode, maxRounds, afterParty, afterCombatStart } = opts;
     setSpawnMode(spawnMode || "asSpawned");
     const s = makePlayer(cls, L);
     equipPlayer(s, L, opts.gearFn || gearFor);
@@ -333,6 +333,12 @@ function buildSandbox(switchOn) {
     G("startCombat")(s, spawn, L);
     setForceVariant(null);
     if (!s.combat) return null;
+    // Optional per-fight hook (R2 legal-enemy-loadout measurement, 29
+    // Nov): runs right after THIS fight's own enemy roster exists --
+    // startCombat builds it fresh every call, so there's no enemy
+    // object from a previous fight to equip ahead of time, the same
+    // reasoning afterParty's own comment gives for allies.
+    if (afterCombatStart) afterCombatStart(s);
     let rounds = 0;
     const cap = maxRounds || 200;
     // A downed-but-not-dead player (state.playerDowned -- "downed, not

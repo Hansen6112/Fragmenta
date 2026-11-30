@@ -21,9 +21,11 @@
 const { parentPort, workerData } = require("worker_threads");
 const { buildSandbox, runCell } = require("./sim_common");
 
-const { switchOn, r1On, seed, n, tasks } = workerData;
+const { switchOn, r1On, r2On, r3On, seed, n, tasks } = workerData;
 const sb = buildSandbox(switchOn);
 sb.G("COMBAT_UNIFY").R1 = !!r1On;
+sb.G("COMBAT_UNIFY").R2 = !!r2On;
+sb.G("COMBAT_UNIFY").R3 = !!r3On;
 const out = {};
 for (const t of tasks) {
   const r = runCell(sb, t.cls, t.L, t.cellSpec, t.key, seed, n);
