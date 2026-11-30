@@ -1,0 +1,9 @@
+range: cfc79524416657620558caa14358193c9df6b284..e439e268df34145722b20071cafed61f56b13aee
+=== e439e268df34145722b20071cafed61f56b13aee 2026-11-30 13:39:40 +0000
+R2 measurement result (post-fix, partial): plus3_run expected-gear, R2 off
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ tools/baselines/r2_expected_gear_plus3_off_n1000.json | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
