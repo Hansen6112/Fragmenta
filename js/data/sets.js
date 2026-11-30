@@ -748,6 +748,11 @@ function jobGoldMultiplier(state, job) {
 function hasColdproof(state) {
   // 2g: called directly from data/actions.js's own water-cast bonus --
   // swapped the raw hasEffect/hasSetTier for sourceActiveOn, same primitive.
+  // M1 close-out (30 Nov): already holder-generic (the param named
+  // `state` here is really just "whichever holder called it" -- both
+  // call sites pass `ally` or `state` directly, data/actions.js), so
+  // this needed only the bookkeeping entry (effect:coldproof, modifiers.js),
+  // not a new dispatch path.
   return sourceActiveOn(state, { kind: "effect", id: "coldproof" }) || sourceActiveOn(state, { kind: "set", setName: "Leviathan", tier: 4 });
 }
 

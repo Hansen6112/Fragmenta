@@ -3004,6 +3004,12 @@ registerModifier("effect:hamstring", {
   when: null, holders: ["player"], state: null,
   notes: "Hamstring: once per fight, a physical hit permanently weakens this enemy's own Attack for the rest of the fight.",
 });
+registerModifier("effect:coldproof", {
+  source: { kind: "effect", id: "coldproof" },
+  hook: "stat.def", order: 999, bucket: null, value: null, behavior: null,
+  when: null, holders: ["player", "ally"], state: null,
+  notes: "Coldproof: +2 effective Defense vs a Water-elemental attack. Presence-only -- read by hasColdproof (data/sets.js) directly, already holder-generic, from data/actions.js's two call sites (player and ally, both inside the same COMBAT_UNIFY.U1 gate). Leviathan:4 grants it outright (see hasColdproof's own OR) -- not a separate entry here, same as Vaeloris:6's own fold-in above.",
+});
 registerModifier("set:Bonecaller:4", {
   source: { kind: "set", id: "Bonecaller:4", setName: "Bonecaller", tier: 4 },
   upgrades: "effect:deep_cut",
