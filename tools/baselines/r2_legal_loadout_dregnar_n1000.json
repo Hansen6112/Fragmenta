@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-30T13:06:46.332Z",
+  "generatedAt": "2026-11-30T14:30:53.735Z",
   "n": 1000,
   "seed": 777,
   "targets": [
@@ -75,16 +75,16 @@
           },
           "after": {
             "n": 1000,
-            "winRate": 1,
-            "allyDeathsPerFight": 0.008,
-            "meanRounds": 1.047,
-            "meanPlayerHpPct": 99.1,
-            "meanAllyHpPct": 99.36075896262393
+            "winRate": 0.001,
+            "allyDeathsPerFight": 2.999,
+            "meanRounds": 7.597,
+            "meanPlayerHpPct": 0.1,
+            "meanAllyHpPct": 0.008333333333333333
           },
-          "wrDeltaPoints": 99.9,
-          "allyHpDeltaPts": 99.29778540554283,
-          "allyDeathsDelta": -2.989,
-          "flagged": true
+          "wrDeltaPoints": 0,
+          "allyHpDeltaPts": -0.05464022374777523,
+          "allyDeathsDelta": 0.002000000000000224,
+          "flagged": false
         },
         "scout": {
           "before": {
@@ -97,16 +97,16 @@
           },
           "after": {
             "n": 1000,
-            "winRate": 1,
-            "allyDeathsPerFight": 0.01,
-            "meanRounds": 1.05,
-            "meanPlayerHpPct": 98.8,
-            "meanAllyHpPct": 99.26204042715483
+            "winRate": 0,
+            "allyDeathsPerFight": 3,
+            "meanRounds": 7.509,
+            "meanPlayerHpPct": 0,
+            "meanAllyHpPct": 0
           },
-          "wrDeltaPoints": 100,
-          "allyHpDeltaPts": 99.26204042715483,
-          "allyDeathsDelta": -2.99,
-          "flagged": true
+          "wrDeltaPoints": 0,
+          "allyHpDeltaPts": 0,
+          "allyDeathsDelta": 0,
+          "flagged": false
         },
         "apothecary": {
           "before": {
@@ -119,16 +119,16 @@
           },
           "after": {
             "n": 1000,
-            "winRate": 1,
-            "allyDeathsPerFight": 0.003,
-            "meanRounds": 1.035,
-            "meanPlayerHpPct": 98.8,
-            "meanAllyHpPct": 99.56521103483344
+            "winRate": 0,
+            "allyDeathsPerFight": 3,
+            "meanRounds": 7.54,
+            "meanPlayerHpPct": 0,
+            "meanAllyHpPct": 0
           },
-          "wrDeltaPoints": 100,
-          "allyHpDeltaPts": 99.56521103483344,
-          "allyDeathsDelta": -2.997,
-          "flagged": true
+          "wrDeltaPoints": 0,
+          "allyHpDeltaPts": 0,
+          "allyDeathsDelta": 0,
+          "flagged": false
         },
         "mage": {
           "before": {
@@ -141,16 +141,16 @@
           },
           "after": {
             "n": 1000,
-            "winRate": 1,
-            "allyDeathsPerFight": 0.012,
-            "meanRounds": 1.049,
-            "meanPlayerHpPct": 98.6,
-            "meanAllyHpPct": 99.26489702517162
+            "winRate": 0.019,
+            "allyDeathsPerFight": 2.973,
+            "meanRounds": 7.515,
+            "meanPlayerHpPct": 1.6777777777777776,
+            "meanAllyHpPct": 0.3634121535723366
           },
-          "wrDeltaPoints": 98.7,
-          "allyHpDeltaPts": 98.89035469107552,
-          "allyDeathsDelta": -2.969,
-          "flagged": true
+          "wrDeltaPoints": 0.6,
+          "allyHpDeltaPts": -0.011130180523773237,
+          "allyDeathsDelta": -0.008000000000000007,
+          "flagged": false
         },
         "bruise": {
           "before": {
@@ -163,16 +163,16 @@
           },
           "after": {
             "n": 1000,
-            "winRate": 1,
-            "allyDeathsPerFight": 0.008,
-            "meanRounds": 1.058,
-            "meanPlayerHpPct": 98.2,
-            "meanAllyHpPct": 99.22237223493514
+            "winRate": 0.004,
+            "allyDeathsPerFight": 2.994,
+            "meanRounds": 7.509,
+            "meanPlayerHpPct": 0.17653061224489794,
+            "meanAllyHpPct": 0.10679379608441394
           },
-          "wrDeltaPoints": 99.4,
-          "allyHpDeltaPts": 99.05630943300277,
-          "allyDeathsDelta": -2.983,
-          "flagged": true
+          "wrDeltaPoints": -0.2,
+          "allyHpDeltaPts": -0.05926900584795319,
+          "allyDeathsDelta": 0.0030000000000001137,
+          "flagged": false
         }
       },
       "B_queen_carapace_plus_effects": {
