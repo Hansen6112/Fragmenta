@@ -2452,6 +2452,20 @@ registerModifier("effect:borrowed_seconds", {
   when: null, holders: ["player"], state: null,
   notes: "Borrowed Seconds's damage-bonus branch (basic_attack/ambush only, per action.borrowedSecondsBonusInDamage -- every cooldown-bearing action gets the refund branch instead, untouched/2e-3). Burst bucket: every-4th-action is a primed/limited-use trigger, Bucket Review Rule 2.",
 });
+// M1 close-out (30 Nov): Trailblazer. Presence-only -- read by
+// activationRestrictionsBypassed/consumeTrailblazer (combat.js)
+// directly, a once-per-fight activation-restriction bypass with no
+// clean fit in any of the 5 pipeline hooks (it's consumed at the
+// moment an Ability/Tactic resolves, not at any damage/rollToHit/
+// applyAndReact point) -- same category as Avatar of Freedom's own
+// bypass half, which that entry's own note already calls "moot for an
+// ally in practice... stay player-only."
+registerModifier("effect:trailblazer", {
+  source: { kind: "effect", id: "trailblazer" },
+  hook: "chooseAction", order: 999, bucket: null, value: null, behavior: null,
+  when: null, holders: ["player"], state: null,
+  notes: "Trailblazer: once per fight, bypasses every non-cooldown activation restriction on the first Ability/Tactic used. Read by activationRestrictionsBypassed/consumeTrailblazer (combat.js) directly -- see this block's own header.",
+});
 
 // ---- 2e §3 follow-up (20 Nov, Tyler's rulings on the redirected rows) ----
 // calculateDamage.baseRoll: Arcane Convergence (Artifact). Rolls the
@@ -3960,6 +3974,38 @@ registerModifier("set:Regalia of the First Bloom:6", {
   when: (ctx) => ctx.holder.combat && !ctx.holder.combat.player.avatarOfBloomUsed && ctx.holder.health > 0 && ctx.holder.health < ctx.holder.maxHealth * 0.25,
   holders: ["player"], state: null,
   notes: "Avatar of Bloom: once per fight, the first time Health drops below 25%, a 50% max Health heal plus +25% Attack/Magic/Defense for 3 turns -- the heal now routes through healFighter; avatarOfBloomUsed stays the existing flat combat.player field.",
+});
+// M1 close-out (30 Nov): Blessing of Acceptance. Presence-only -- read
+// directly inside applyPlayerStatus (combat.js), one of 7 sequential,
+// early-returning presence checks a 2g review explicitly found "live,
+// reachable protective logic... no new registry entries needed since
+// nothing here is hook-dispatched" (that review's own wording).
+// Nothing in Tyler's 30 Nov message named this block directly (unlike
+// Blessing of Guidance/Tempered Steel/Unlikely Outcome), so this stays
+// the same documented-presence shape as Vaeloris:6/Coldproof above,
+// not a restructure into applyAndReact.onStatusApplied (whose 5
+// existing users all react to a status THIS fighter grants, the
+// opposite direction from a status landing ON them).
+registerModifier("set:Regalia of the Final Veil:2", {
+  source: { kind: "set", id: "Regalia of the Final Veil:2", setName: "Regalia of the Final Veil", tier: 2 },
+  hook: "applyAndReact.onStatusApplied", order: 999, bucket: null, value: null, behavior: null,
+  when: null, holders: ["player"], state: null,
+  notes: "Blessing of Acceptance: every negative status lands with 1 fewer round of duration (floor 1). Read by applyPlayerStatus (combat.js) directly -- see this block's own header.",
+});
+// M1 close-out (30 Nov): Mercy of the Veil. Same presence-only, "read
+// directly at its own existing call site" treatment as Blessing of
+// Acceptance just above (checkMercyOfTheVeil, combat.js, called once
+// from pipeline.js -- not folded into the lowHealthReactionWrap/
+// applyAndReact.onLowHealth fan-out used by Hold the Line/Rooted
+// Resolve, since this behavior's own full-cleanse-and-flag shape would
+// need its own behavior function regardless, and Tyler's message
+// didn't name this one directly -- a real fold-in is left for a future
+// increment if wanted, this round only closes the M1/M2 bookkeeping).
+registerModifier("set:Regalia of the Final Veil:4", {
+  source: { kind: "set", id: "Regalia of the Final Veil:4", setName: "Regalia of the Final Veil", tier: 4 },
+  hook: "applyAndReact.onLowHealth", order: 999, bucket: null, value: null, behavior: null,
+  when: null, holders: ["player"], state: null,
+  notes: "Mercy of the Veil: once per combat, the first time Health drops below 40%, every active status is cleared outright. Read by checkMercyOfTheVeil (combat.js) directly -- see this block's own header.",
 });
 registerModifier("set:Regalia of the Final Veil:6", {
   source: { kind: "always" },

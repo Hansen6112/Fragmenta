@@ -252,12 +252,16 @@ function mainhandGrants(state, effectId) {
 // array, not a hardcoded id repeated at each of this function's 9 call
 // sites. Every existing call site is unchanged; only this function's
 // own internals now consult the registry's data.
-function masterOfArmsDoubles(state, effectId) {
+function masterOfArmsDoubles(holder, effectId) {
   // 2g: swapped the raw hasEffect for sourceActiveOn -- this function is
   // itself the shared presence-check helper every one of its 9 call
   // sites goes through, so the check genuinely needs to stay here.
+  // M2 close-out (30 Nov): param renamed state -> holder -- already
+  // holder-generic (several call sites already pass `holder`/
+  // `ctx.holder`, not just the player's `state`), so this was the
+  // literal "state" text match only, no behavior change.
   const entry = MODIFIERS["effect:master_of_arms"];
-  return sourceActiveOn(state, { kind: "effect", id: "master_of_arms" }) && entry.amplifies.includes(effectId) && mainhandGrants(state, effectId);
+  return sourceActiveOn(holder, { kind: "effect", id: "master_of_arms" }) && entry.amplifies.includes(effectId) && mainhandGrants(holder, effectId);
 }
 
 // Creature names that are already articled ("The Turned") or proper nouns
@@ -600,7 +604,8 @@ function effectivePlayerSpeedForInitiative(state) {
 // specifically softening a Defense reduction. `spec` is either a
 // STATUS_EFFECTS entry (named) or a raw { debuff, dot, turns } shape for an
 // ability's own `inflict.custom`. Returns any line worth printing, or [].
-function applyPlayerStatus(state, key, spec, sourceName) {
+function applyPlayerStatus(holder, key, spec, sourceName) {
+  const state = holder;
   const combat = state.combat;
   if (!combat) return [];
   const label = spec.name || key;
@@ -618,34 +623,37 @@ function applyPlayerStatus(state, key, spec, sourceName) {
   // each hasEffect swapped for sourceActiveOn below, same primitive, no
   // behavior change, no new registry entries needed since nothing here
   // is hook-dispatched (every check is a sequential, early-returning
-  // presence test already, not a fan-out).
-  if (sourceActiveOn(state, { kind: "effect", id: "immutable" })) {
+  // presence test already, not a fan-out). M2 close-out (30 Nov,
+  // Tyler's own "fix it anyway" ruling): param renamed state -> holder
+  // -- genuinely player-only (every write is combat.player.X), `const
+  // state = holder` alias keeps the rest of the function unchanged.
+  if (sourceActiveOn(holder, { kind: "effect", id: "immutable" })) {
     return [`Immutable turns ${label} aside completely.`];
   }
-  if (sourceActiveOn(state, { kind: "effect", id: "fortunes_favor" }) && Math.random() < 0.35) {
+  if (sourceActiveOn(holder, { kind: "effect", id: "fortunes_favor" }) && Math.random() < 0.35) {
     combat.player.orderedMindDefStacks = Math.min(12, (combat.player.orderedMindDefStacks || 0) + 2);
     return [`Fortune's Favor lets ${label} simply fail to take hold.`];
   }
   const isCrowdControl = !!spec.debuff && !spec.dot;
-  if (isCrowdControl && sourceActiveOn(state, { kind: "effect", id: "natures_persistence" }) && !combat.player.naturesPersistenceUsed) {
+  if (isCrowdControl && sourceActiveOn(holder, { kind: "effect", id: "natures_persistence" }) && !combat.player.naturesPersistenceUsed) {
     combat.player.naturesPersistenceUsed = true;
-    if (sourceActiveOn(state, { kind: "effect", id: "ordered_mind" })) combat.player.orderedMindDefStacks = Math.min(12, (combat.player.orderedMindDefStacks || 0) + 2);
+    if (sourceActiveOn(holder, { kind: "effect", id: "ordered_mind" })) combat.player.orderedMindDefStacks = Math.min(12, (combat.player.orderedMindDefStacks || 0) + 2);
     return [`Nature's Persistence shrugs off ${label} entirely.`];
   }
   let turns = spec.turns != null ? spec.turns : 2;
   // Blessing of Acceptance (Regalia of the Final Veil 2pc): every negative
   // status lands with 1 fewer round of duration (never below 1).
-  if (sourceActiveOn(state, { kind: "effect", id: "blessing_of_acceptance" })) turns = Math.max(1, turns - 1);
+  if (sourceActiveOn(holder, { kind: "effect", id: "blessing_of_acceptance" })) turns = Math.max(1, turns - 1);
   let debuff = spec.debuff;
-  if (debuff && debuff.def && (sourceActiveOn(state, { kind: "effect", id: "unbreakable" }) || sourceActiveOn(state, { kind: "effect", id: "corrosionproof" }))) {
+  if (debuff && debuff.def && (sourceActiveOn(holder, { kind: "effect", id: "unbreakable" }) || sourceActiveOn(holder, { kind: "effect", id: "corrosionproof" }))) {
     // Unbreakable (Legendary): the FIRST Defense reduction each fight is
     // ignored outright. Corrosionproof (defensive utility): every
     // Defense-reducing status lands 2 points softer, floored at 0.
-    if (sourceActiveOn(state, { kind: "effect", id: "unbreakable" }) && !combat.player.unbreakableUsed) {
+    if (sourceActiveOn(holder, { kind: "effect", id: "unbreakable" }) && !combat.player.unbreakableUsed) {
       combat.player.unbreakableUsed = true;
       return [`Unbreakable ignores the Defense loss from ${label} entirely.`];
     }
-    if (sourceActiveOn(state, { kind: "effect", id: "corrosionproof" })) {
+    if (sourceActiveOn(holder, { kind: "effect", id: "corrosionproof" })) {
       debuff = { ...debuff, def: Math.min(0, debuff.def + 2) };
     }
   }
@@ -862,10 +870,13 @@ function tickPlayerStatuses(state) {
 // healed, Cleansing Current clears one random active status, and if it
 // actually cleared something, Calm Waters grants a temporary Defense/Magic
 // bonus on top. Called from applyHeal.
-function applyStatusCleanseOnHeal(state) {
+function applyStatusCleanseOnHeal(holder) {
+  const state = holder;
   // 2g: no registry entry wraps this -- called directly from applyHeal.
-  // Swapped the raw hasEffect for sourceActiveOn, same primitive.
-  if (!sourceActiveOn(state, { kind: "effect", id: "cleansing_current" })) return [];
+  // Swapped the raw hasEffect for sourceActiveOn, same primitive. M2
+  // close-out (30 Nov): param renamed state -> holder -- genuinely
+  // player-only, `const state = holder` alias keeps the rest unchanged.
+  if (!sourceActiveOn(holder, { kind: "effect", id: "cleansing_current" })) return [];
   const combat = state.combat;
   if (!combat || !combat.player.playerStatuses) return [];
   const keys = Object.keys(combat.player.playerStatuses);
@@ -874,7 +885,7 @@ function applyStatusCleanseOnHeal(state) {
   const cleared = combat.player.playerStatuses[key];
   delete combat.player.playerStatuses[key];
   const lines = [`Cleansing Current washes away ${cleared.name}.`];
-  if (sourceActiveOn(state, { kind: "effect", id: "calm_waters" })) {
+  if (sourceActiveOn(holder, { kind: "effect", id: "calm_waters" })) {
     combat.player.calmWatersDefBonus = Math.min(12, (combat.player.calmWatersDefBonus || 0) + 4);
     combat.player.calmWatersMagicBonus = Math.min(12, (combat.player.calmWatersMagicBonus || 0) + 4);
     combat.player.calmWatersTurns = 2;
@@ -892,11 +903,14 @@ function applyStatusCleanseOnHeal(state) {
 // combat the player's Health drops below 40%, every active status is
 // removed outright. Checked anywhere player Health just changed downward,
 // the same reactive-safety-net pattern Hold the Line/Rooted Resolve use.
-function checkMercyOfTheVeil(state) {
+function checkMercyOfTheVeil(holder) {
+  const state = holder;
   const combat = state.combat;
   // 2g: no registry entry wraps this -- called directly from pipeline.js.
-  // Swapped the raw hasEffect for sourceActiveOn, same primitive.
-  if (!combat || !sourceActiveOn(state, { kind: "effect", id: "mercy_of_the_veil" }) || combat.player.mercyOfTheVeilUsed) return [];
+  // Swapped the raw hasEffect for sourceActiveOn, same primitive. M2
+  // close-out (30 Nov): param renamed state -> holder -- genuinely
+  // player-only, `const state = holder` alias keeps the rest unchanged.
+  if (!combat || !sourceActiveOn(holder, { kind: "effect", id: "mercy_of_the_veil" }) || combat.player.mercyOfTheVeilUsed) return [];
   if (state.health > state.maxHealth * 0.4) return [];
   combat.player.mercyOfTheVeilUsed = true;
   const hadAny = Object.keys(combat.player.playerStatuses || {}).length > 0;
@@ -1794,12 +1808,13 @@ function masterCraftsmanMultiplier(atk, creature) {
 // read-only check (no "used" flag) — "every 4th action" is naturally
 // self-gating via the modulus, the same shape Calming Presence/Work
 // Refines already use.
-function borrowedSecondsActive(state) {
+function borrowedSecondsActive(holder) {
   // 2g: this shared helper has 2 real callers (modifiers.js's own value
   // fn for the damage-bonus branch, and combat.js's own cooldown-refund
   // branch below) -- swapped the raw hasEffect for sourceActiveOn, same
-  // primitive, check stays since both callers need it.
-  return sourceActiveOn(state, { kind: "effect", id: "borrowed_seconds" }) && state.combat && state.combat.player.actionCounter > 0 && state.combat.player.actionCounter % 4 === 0;
+  // primitive, check stays since both callers need it. M2 close-out (30
+  // Nov): param renamed state -> holder -- genuinely player-only.
+  return sourceActiveOn(holder, { kind: "effect", id: "borrowed_seconds" }) && holder.combat && holder.combat.player.actionCounter > 0 && holder.combat.player.actionCounter % 4 === 0;
 }
 
 // Timeless Guard (Divine Regalia — Chronal Dial): the first incoming
@@ -1852,13 +1867,16 @@ function applyBlessingOfCreationBonus(holder, holderRole, amount) {
 // category). Called at the same 6 action-entry points as
 // applyEndlessStudy, right alongside it, with the same category string
 // every one of those call sites already passes for that purpose.
-function applyActionTypeTracking(state, actionType) {
+function applyActionTypeTracking(holder, actionType) {
+  const state = holder;
   if (!state.combat) return [];
   const combat = state.combat;
   const lines = [];
   // 2g: swapped the raw hasEffect for sourceActiveOn, same stack-growth
   // shape as tempered_steel/momentum/worthy_challenge (see that note).
-  if (sourceActiveOn(state, { kind: "effect", id: "momentum_unbound" }) && combat.player.lastActionType && combat.player.lastActionType !== actionType && (combat.player.momentumUnboundStacks || 0) < 6) {
+  // M2 close-out (30 Nov): param renamed state -> holder -- genuinely
+  // player-only, `const state = holder` alias keeps the rest unchanged.
+  if (sourceActiveOn(holder, { kind: "effect", id: "momentum_unbound" }) && combat.player.lastActionType && combat.player.lastActionType !== actionType && (combat.player.momentumUnboundStacks || 0) < 6) {
     combat.player.momentumUnboundStacks = (combat.player.momentumUnboundStacks || 0) + 1;
     lines.push(`Momentum Unbound builds — the shift in rhythm adds +5% damage (now +${combat.player.momentumUnboundStacks * 5}%).`);
   }
@@ -1881,12 +1899,14 @@ function applyActionTypeTracking(state, actionType) {
 // action joins it, so the current action never counts as its own
 // "previous" use. "An ability" is read to include the plain Attack too —
 // the same generic actionKey Endless Study already treats uniformly.
-function applyWanderersReward(state, actionKey) {
+function applyWanderersReward(holder, actionKey) {
+  const state = holder;
   // 2g: swapped the raw hasEffect for sourceActiveOn -- kept explicit
   // (not just relying on runHookEntry's own internal gate below) since
   // the recentActionKeys tracking after it should stay gated exactly as
-  // today, not run unconditionally.
-  if (!sourceActiveOn(state, { kind: "effect", id: "wanderers_reward" }) || !state.combat) return [];
+  // today, not run unconditionally. M2 close-out (30 Nov): param
+  // renamed state -> holder -- genuinely player-only.
+  if (!sourceActiveOn(holder, { kind: "effect", id: "wanderers_reward" }) || !state.combat) return [];
   // Migrated (task 40, 24 Nov) -- see modifiers.js's own
   // effect:wanderers_reward/wanderersRewardGrant, dispatched BY KEY at
   // this function's own 8 real call sites (unchanged). The grant check
@@ -1907,9 +1927,11 @@ function applyWanderersReward(state, actionKey) {
 // separate tracking list rather than piggybacking on
 // combat.player.endlessStudyKeys. Called only from the tactic/elemental-ability
 // action functions, never from playerAttack.
-function applyPerfectMemory(state, actionKey) {
-  // 2g: see applyWanderersReward's own note just above.
-  if (!sourceActiveOn(state, { kind: "effect", id: "perfect_memory" }) || !state.combat) return [];
+function applyPerfectMemory(holder, actionKey) {
+  const state = holder;
+  // 2g: see applyWanderersReward's own note just above. M2 close-out
+  // (30 Nov): param renamed state -> holder -- genuinely player-only.
+  if (!sourceActiveOn(holder, { kind: "effect", id: "perfect_memory" }) || !state.combat) return [];
   if (!state.combat.player.perfectMemoryKeys) state.combat.player.perfectMemoryKeys = [];
   // Migrated (task 40, 24 Nov) -- see modifiers.js's own
   // effect:perfect_memory/perfectMemoryGrant, dispatched BY KEY at this
@@ -1928,22 +1950,25 @@ function applyPerfectMemory(state, actionKey) {
 // Ability/Tactic that actually goes on to resolve). Read at every
 // restriction gate EXCEPT cooldowns, per both effects' own wording
 // ("cooldowns still apply normally").
-function activationRestrictionsBypassed(state) {
-  const combat = state.combat;
+function activationRestrictionsBypassed(holder) {
+  const combat = holder.combat;
   if (!combat) return false;
   if (combat.player.avatarOfFreedomTurns > 0) return true;
   // 2g: no registry entry wraps this -- swapped the raw hasEffect for
-  // sourceActiveOn, same primitive.
-  return sourceActiveOn(state, { kind: "effect", id: "trailblazer" }) && !combat.player.trailblazerUsed;
+  // sourceActiveOn, same primitive. M2 close-out (30 Nov): param
+  // renamed state -> holder -- genuinely player-only.
+  return sourceActiveOn(holder, { kind: "effect", id: "trailblazer" }) && !combat.player.trailblazerUsed;
 }
 
 // Consumes Trailblazer's one-time bypass, unconditionally, the moment any
 // Ability/Tactic actually resolves — whether or not the bypass was
 // actually needed for that particular use, the same "first use, no matter
 // what" consumption Perfect Timing (Mythic) already established.
-function consumeTrailblazer(state) {
-  if (state.combat && sourceActiveOn(state, { kind: "effect", id: "trailblazer" }) && !state.combat.player.trailblazerUsed) {
-    state.combat.player.trailblazerUsed = true;
+function consumeTrailblazer(holder) {
+  // M2 close-out (30 Nov): param renamed state -> holder -- genuinely
+  // player-only.
+  if (holder.combat && sourceActiveOn(holder, { kind: "effect", id: "trailblazer" }) && !holder.combat.player.trailblazerUsed) {
+    holder.combat.player.trailblazerUsed = true;
   }
 }
 
