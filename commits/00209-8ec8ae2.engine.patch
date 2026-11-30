@@ -1,0 +1,78 @@
+diff --git a/js/engine/combat.js b/js/engine/combat.js
+index bb3e6d0..5759a8a 100644
+--- a/js/engine/combat.js
++++ b/js/engine/combat.js
+@@ -6890,7 +6890,8 @@ Events.on("enemy.killed", ({ state }) => {
+ // Battle Scholar / Living Legacy / Victor's Momentum (2e-2, 23 Nov):
+ // moved onto applyAndReact.onKill (js/data/modifiers.js) -- see
+ // resolveKill's own early dispatch, above.
+-Events.on("enemy.killed", ({ state }) => {
++Events.on("enemy.killed", ({ state: holder }) => {
++  const state = holder;
+   // Swift Passage (Divine Regalia — Windstep Boots): defeating an enemy
+   // queues a charge that grants the next Ability or Tactic used a free
+   // cooldown — since a kill always ends this engine's single-enemy fight,
+@@ -6898,7 +6899,9 @@ Events.on("enemy.killed", ({ state }) => {
+   // "queue a charge for the next fight" pattern Forest Guardian (Vaeloris
+   // 6pc) already established (see startCombat, where the charge is
+   // transferred onto the fresh combat object).
+-  if (hasModifier(state, "player", "effect:swift_passage")) {
++  // M2 close-out (30 Nov): param renamed state -> holder (destructured
++  // as `{ state: holder }`), `const state = holder` alias.
++  if (hasModifier(holder, "player", "effect:swift_passage")) {
+     state.flags.swiftPassageCharge = true;
+   }
+ });
+@@ -7079,7 +7082,11 @@ function classHasApothecary(state) {
+   return !!cls && !!cls.usesApothecary;
+ }
+ 
+-function useFeint(state) {
++function useFeint(holder) {
++  const state = holder;
++  // M2 close-out (30 Nov): param renamed state -> holder -- genuinely
++  // player-only (the player's own Tactic command handler), `const
++  // state = holder` alias keeps the rest unchanged.
+   if (!state.combat) return ["There's nothing here to feint at."];
+   if (!classHasTactics(state)) return ["Feinting isn't how your training works. Try your class's own ability instead."];
+   let creature = getCombatCreature(state);
+@@ -7091,7 +7098,7 @@ function useFeint(state) {
+   // than zeroing state.combat.cooldowns.feint — cooldowns still accrue
+   // normally underneath (so losing the effect mid-fight falls back to
+   // whatever's actually stored), they just never block the next use.
+-  if ((state.combat.cooldowns.feint || 0) > 0 && !hasModifier(state, "player", "effect:perfect_recall")) return [`Feint is still recovering — ${state.combat.cooldowns.feint} more turn(s).`];
++  if ((state.combat.cooldowns.feint || 0) > 0 && !hasModifier(holder, "player", "effect:perfect_recall")) return [`Feint is still recovering — ${state.combat.cooldowns.feint} more turn(s).`];
+ 
+   const out = beginTurn(state);
+   // beginTurn can itself end the fight now — a burn/bleed tick on a
+@@ -7127,8 +7134,8 @@ function useFeint(state) {
+     state.combat.player.hourglassReserveReady = false;
+     feintMemory = { cooldown: 0, fired: false };
+   } else {
+-    let baseCooldown = hasModifier(state, "player", "effect:feinting_edge") ? 1 : t.cooldown;
+-    if (hasModifier(state, "player", "set:First Kingdom:6") || hasModifier(state, "player", "effect:master_strategist")) baseCooldown = applyFirstKingdomCooldown(baseCooldown);
++    let baseCooldown = hasModifier(holder, "player", "effect:feinting_edge") ? 1 : t.cooldown;
++    if (hasModifier(holder, "player", "set:First Kingdom:6") || hasModifier(holder, "player", "effect:master_strategist")) baseCooldown = applyFirstKingdomCooldown(baseCooldown);
+     feintMemory = applyTacticalMemory(state, baseCooldown);
+   }
+   // Borrowed Seconds (Divine Regalia — Epochkeeper): refunds 50% of
+@@ -7180,14 +7187,16 @@ function useFeint(state) {
+ // stats never got their own dedicated fields. Ally-cast always goes
+ // through ally.buffs (companion.js's tickAllyBuffs already ages it down),
+ // the same storage crafted-potion-on-ally already uses out of combat.
+-function useApothecaryAbility(state, key, targetArg) {
++function useApothecaryAbility(holder, key, targetArg) {
++  const state = holder;
+   const a = APOTHECARY_ABILITIES[key];
+   if (!state.combat) return [`Nothing to ${a.name.toLowerCase()} outside a fight. Try 'explore' if you're looking for one.`];
+   if (!classHasApothecary(state)) return [`${a.name} isn't something your training covers. Try your class's own ability instead.`];
+   if (state.knowledge < a.knowledgeReq && !activationRestrictionsBypassed(state)) return [`You don't know that yet. (needs Knowledge ${a.knowledgeReq}+)`];
+   // 2g: swapped the raw hasEffect for hasModifier, same registry-aware
+-  // presence check Feint's own cooldown gate (useFeint, above) already uses.
+-  if ((state.combat.cooldowns[key] || 0) > 0 && !hasModifier(state, "player", "effect:perfect_recall")) return [`${a.name} is still recovering — ${state.combat.cooldowns[key]} more turn(s).`];
++  // presence check Feint's own cooldown gate (useFeint, above) already
++  // uses. M2 close-out (30 Nov): param renamed state -> holder.
++  if ((state.combat.cooldowns[key] || 0) > 0 && !hasModifier(holder, "player", "effect:perfect_recall")) return [`${a.name} is still recovering — ${state.combat.cooldowns[key]} more turn(s).`];
+ 
+   const onMatch = (targetArg || "").trim().match(/^on\s+(.+)$/i);
+   let ally = null;

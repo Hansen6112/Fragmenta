@@ -1,0 +1,15 @@
+range: a70434bde5367f18e8f975cedbfa8fdca105846a..8ec8ae2b5d3ecc7e7fef3373bcc8d05b0120eb00
+=== 8ec8ae2b5d3ecc7e7fef3373bcc8d05b0120eb00 2026-11-30 23:47:38 +0000
+M2: batch 5 -- Swift Passage listener, useFeint, useApothecaryAbility
+Mechanical state->holder rename (Tyler's "fix it anyway" ruling):
+the Swift Passage Events.on("enemy.killed") listener (destructured
+param), useFeint, useApothecaryAbility -- all genuinely player-only.
+
+Verified: full suite 768/768, audit 0 errors/91 warnings.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/engine/combat.js | 27 ++++++++++++++++++---------
+ 1 file changed, 18 insertions(+), 9 deletions(-)
