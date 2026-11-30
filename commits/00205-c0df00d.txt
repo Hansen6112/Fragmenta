@@ -1,0 +1,22 @@
+range: 62acde018942e8595810a1313b6903edd48c6d0e..c0df00d5b25d2c8cc2d8affafb317d9983f1c0a6
+=== c0df00d5b25d2c8cc2d8affafb317d9983f1c0a6 2026-11-30 23:38:11 +0000
+M2/M1: batch 4 -- startCombat rename, Endless Bloom real migration
+startCombat: mechanical state->holder rename (genuinely the player's
+own combat-launching state throughout), `const state = holder` alias.
+
+Endless Bloom (M1 gap): real migration. The tick half was already
+migrated (always:endless_bloom_tick); this closes the setup half --
+moved off the Events.on("combat.started") listener's own inline check
+onto a real fight.start entry (effect:endless_bloom), dispatched by
+key at that same listener.
+
+31 M1 gaps -> 12. Verified: full suite 768/768 (twice), audit 0
+errors/92 warnings.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/modifiers.js | 19 ++++++++++++++++++-
+ js/engine/combat.js  | 24 +++++++++++++-----------
+ 2 files changed, 31 insertions(+), 12 deletions(-)

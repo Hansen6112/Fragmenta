@@ -1,0 +1,24 @@
+[
+ {
+  "reg": "MODIFIER_BEHAVIORS",
+  "id": "endlessBloomSetup",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "always:endless_bloom_tick",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "notes",
+    "old": "Endless Bloom: a 5-round Regeneration HoT set up once at combat start (startCombat's own combat.player.regen), ticked here identically in shape to burn/bleed but healing instead. source:'always' since presence is driven by combat.player.regen (set elsewhere), not a hasEffect/hasSetTier check at this read site -- the behavior's own regen/turnsLeft check reproduces today's exact guard.",
+    "new": "Endless Bloom: a 5-round Regeneration HoT set up once at combat start (effect:endless_bloom's own fight.start entry, below), ticked here identically in shape to burn/bleed but healing instead. source:'always' since presence is driven by combat.player.regen (set elsewhere), not a hasEffect/hasSetTier check at this read site -- the behavior's own regen/turnsLeft check reproduces today's exact guard."
+   }
+  ]
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "effect:endless_bloom",
+  "type": "added"
+ }
+]

@@ -1,5 +1,5 @@
 
-WARNINGS (93)
+WARNINGS (92)
   [race] human stat mods sum to 11, RACE_BUDGET says 9
   [race] dragonkin stat mods sum to 11, RACE_BUDGET says 9
   [race] lizardfolk stat mods sum to 12, RACE_BUDGET says 9
@@ -76,7 +76,6 @@ WARNINGS (93)
   [modifiers] EFFECT_DEFS.spell_echo (legendary) has no registry entry yet (M1)
   [modifiers] EFFECT_DEFS.mirror_soul (artifact) has no registry entry yet (M1)
   [modifiers] EFFECT_DEFS.world_walker (artifact) has no registry entry yet (M1)
-  [modifiers] EFFECT_DEFS.endless_bloom (regalia) has no registry entry yet (M1)
   [modifiers] EFFECT_DEFS.soul_ledger (regalia) has no registry entry yet (M1)
   [modifiers] EFFECT_DEFS.adaptive_tide (regalia) has no registry entry yet (M1)
   [modifiers] SETS.White Watch tier 4 ("whitewatch_riposte_75") has no registry entry yet (M1)
@@ -99,4 +98,4 @@ WARNINGS (93)
 [combat] P1 HP-writes-outside-applyAndReact found: 0 (must be 0)
 [combat] P3 alias/proxy-regression hits found: 0 (must be 0)
 
-0 error(s), 93 warning(s) across 53 scripts.
+0 error(s), 92 warning(s) across 53 scripts.
