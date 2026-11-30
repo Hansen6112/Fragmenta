@@ -1,0 +1,25 @@
+range: 8ec8ae2b5d3ecc7e7fef3373bcc8d05b0120eb00..b84aec1b195e6ca058a51779b7666b8b07113ecf
+=== b84aec1b195e6ca058a51779b7666b8b07113ecf 2026-11-30 23:54:15 +0000
+M2/M1: batch 6 -- useDecoy, useDisarm, useElementAbility renames; Spell Echo + World Walker real/bookkeeping migrations
+Mechanical state->holder rename for useDecoy/useDisarm/useElementAbility
+(genuinely player-only command handlers).
+
+Spell Echo (M1 gap, real migration): dispatched by key (new hook
+applyAndReact.onSpellCastHitDealt, not the generic onHitDealt fan-out
+or onPhysicalOnHitEffect -- spell-only, different ctx shape) at
+useElementAbility's own exact existing position; its own Math.random()
+roll stays at that exact point.
+
+World Walker (M1 gap): presence-only bookkeeping, same shape as
+Trailblazer -- an activation-bypass with no other caller.
+
+31 M1 gaps -> 8. Verified: full suite 768/768 (3 repeated runs after
+Spell Echo), audit 0 errors/90 warnings.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/modifiers.js  | 34 ++++++++++++++++++++++++++++++++++
+ js/engine/pipeline.js | 44 +++++++++++++++++++++++++-------------------
+ 2 files changed, 59 insertions(+), 19 deletions(-)

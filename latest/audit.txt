@@ -1,5 +1,5 @@
 
-WARNINGS (91)
+WARNINGS (90)
   [race] human stat mods sum to 11, RACE_BUDGET says 9
   [race] dragonkin stat mods sum to 11, RACE_BUDGET says 9
   [race] lizardfolk stat mods sum to 12, RACE_BUDGET says 9
@@ -73,9 +73,7 @@ WARNINGS (91)
   [ability] passive guardian_directive (trigger "leaderAura") is on 1 creature(s) but no engine code handles that trigger — inert
   [ability] passive arcane_reflection (trigger "firstMagicalHitPerRoundReduction") is on 1 creature(s) but no engine code handles that trigger — inert
   [modifiers] EFFECT_DEFS.evasive_release (combat) has no registry entry yet (M1)
-  [modifiers] EFFECT_DEFS.spell_echo (legendary) has no registry entry yet (M1)
   [modifiers] EFFECT_DEFS.mirror_soul (artifact) has no registry entry yet (M1)
-  [modifiers] EFFECT_DEFS.world_walker (artifact) has no registry entry yet (M1)
   [modifiers] SETS.White Watch tier 4 ("whitewatch_riposte_75") has no registry entry yet (M1)
   [modifiers] SETS.White Watch tier 6 ("whitewatch_riposte_def") has no registry entry yet (M1)
   [modifiers] SETS.Pre-Kabal tier 6 ("prekabal_generic_synergy_140") has no registry entry yet (M1)
@@ -84,6 +82,7 @@ WARNINGS (91)
   [modifiers] SETS.First Sword's Regalia tier 10 ("first_swords_legacy,elemental_sovereignty") has no registry entry yet (M1)
   [modifiers] MODIFIERS["effect:adaptive_tide"] is presence-only (no behavior, no value) -- widening its holders would do nothing (M3, Amendment 1)
   [modifiers] MODIFIERS["effect:trailblazer"] is presence-only (no behavior, no value) -- widening its holders would do nothing (M3, Amendment 1)
+  [modifiers] MODIFIERS["effect:world_walker"] is presence-only (no behavior, no value) -- widening its holders would do nothing (M3, Amendment 1)
   [modifiers] MODIFIERS["effect:sang_cu_ie008_handlers_resilience"] is presence-only (no behavior, no value) -- widening its holders would do nothing (M3, Amendment 1)
   [modifiers] MODIFIERS["effect:sang_cu_ie013_conquerors_resolve"] is presence-only (no behavior, no value) -- widening its holders would do nothing (M3, Amendment 1)
   [modifiers] MODIFIERS["effect:sang_cu_ie003_serrated_opening"] is presence-only (no behavior, no value) -- widening its holders would do nothing (M3, Amendment 1)
@@ -97,4 +96,4 @@ WARNINGS (91)
 [combat] P1 HP-writes-outside-applyAndReact found: 0 (must be 0)
 [combat] P3 alias/proxy-regression hits found: 0 (must be 0)
 
-0 error(s), 91 warning(s) across 53 scripts.
+0 error(s), 90 warning(s) across 53 scripts.

@@ -1,0 +1,22 @@
+[
+ {
+  "reg": "MOD_HOOKS",
+  "id": "applyAndReact.onSpellCastHitDealt",
+  "type": "member added"
+ },
+ {
+  "reg": "MODIFIER_BEHAVIORS",
+  "id": "spellEchoApply",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "effect:world_walker",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "effect:spell_echo",
+  "type": "added"
+ }
+]
