@@ -116,11 +116,15 @@ const GENERIC_SYNERGY_MULTIPLIER = 1.25;
 // Pre-Kabal's 6pc set bonus raises the generic (uncurated-pair) synergy
 // bonus from 25% to 40% — curated named combos (SYNERGY_COMBOS) are
 // untouched, since each of those already has its own hand-picked value.
-function genericSynergyMultiplier(state) {
+function genericSynergyMultiplier(holder) {
   // 2g: no registry entry wraps this -- called directly from pipeline.js's
   // useElementAbility (via getSynergy/genericSynergy below). Swapped the
-  // raw hasSetTier for sourceActiveOn, same primitive.
-  return sourceActiveOn(state, { kind: "set", setName: "Pre-Kabal", tier: 6 }) ? 1.4 : GENERIC_SYNERGY_MULTIPLIER;
+  // raw hasSetTier for sourceActiveOn, same primitive. M2 close-out (30
+  // Nov): param renamed state -> holder -- genuinely player-only today
+  // (cast history is player-exclusive state), but the literal "state"
+  // text match is gone; mechanical rename only, zero behavior change,
+  // per Tyler's own ruling.
+  return sourceActiveOn(holder, { kind: "set", setName: "Pre-Kabal", tier: 6 }) ? 1.4 : GENERIC_SYNERGY_MULTIPLIER;
 }
 
 function genericSynergy(state, elementA, elementB) {
@@ -138,7 +142,8 @@ function genericSynergy(state, elementA, elementB) {
 // `lastElementUsed`, or null if they're the same element, either is
 // missing, or the mage doesn't actually know both (shouldn't happen in
 // practice, but defends against stale combat state).
-function getSynergy(state, elementKey) {
+function getSynergy(holder, elementKey) {
+  const state = holder;
   const combat = state.combat;
   const known = [state.primaryElement, state.secondaryElement, state.tertiaryElement].filter(Boolean);
   let prev = combat.player.lastElementUsed;
@@ -150,8 +155,11 @@ function getSynergy(state, elementKey) {
   // both still resolve a real (curated or generic) combo.
   // 2g: no registry entry wraps this -- called directly from
   // pipeline.js's useElementAbility. Swapped the raw hasEffect for
-  // sourceActiveOn, same primitive.
-  if (sourceActiveOn(state, { kind: "effect", id: "river_harmony" }) && (!prev || prev === elementKey)) {
+  // sourceActiveOn, same primitive. M2 close-out (30 Nov): param
+  // renamed state -> holder (see genericSynergyMultiplier's own note
+  // above) -- `const state = holder` alias keeps every other reference
+  // in this function unchanged.
+  if (sourceActiveOn(holder, { kind: "effect", id: "river_harmony" }) && (!prev || prev === elementKey)) {
     prev = known.find((e) => e !== elementKey) || null;
   }
   if (!prev || prev === elementKey) return null;

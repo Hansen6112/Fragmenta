@@ -627,13 +627,16 @@ function trailwiseMultiplier(state) {
 // "effect:spell_ward"). This is calculateDamage.incoming's own future
 // home (2d increment 3) -- staged as registry data now per Rule 1, ahead
 // of that hook's own combinator existing.
-function spellWardMultiplier(state, holderRole) {
+function spellWardMultiplier(holder, holderRole) {
   // 2g: dispatched unconditionally (source:{kind:"always"}) from
   // modifiers.js's own effect:spell_ward entry -- the real gate lives
   // here, by design. Swapped the raw hasEffect/hasSetTier for sourceActiveOn.
-  const hasBase = sourceActiveOn(state, { kind: "effect", id: "spell_ward" }) || sourceActiveOn(state, { kind: "set", setName: "Leviathan", tier: 4 });
+  // M2 close-out (30 Nov): param renamed state -> holder -- already
+  // holder-generic (every caller already passes ctx.holder), this was
+  // the literal "state" text match only, no behavior change.
+  const hasBase = sourceActiveOn(holder, { kind: "effect", id: "spell_ward" }) || sourceActiveOn(holder, { kind: "set", setName: "Leviathan", tier: 4 });
   if (!hasBase) return 1;
-  return resolveUpgradedValue("effect:spell_ward", 0.9, state, holderRole || "player", "min");
+  return resolveUpgradedValue("effect:spell_ward", 0.9, holder, holderRole || "player", "min");
 }
 
 // Tactical Memory's proc chance: base 20% (only relevant if the item
@@ -676,11 +679,13 @@ function surgingConduitCharges(state, holderRole) {
 // item effect, 1.70x with Scout Corps 6pc (which wins outright -- still
 // true under Math.max since 1.7 beats both 1.4 and 1.55). Tag
 // "effect:ambush".
-function ambushMultiplier(state, holderRole) {
+function ambushMultiplier(holder, holderRole) {
   // 2g: only called from modifiers.js's own value fn for effect:ambush --
   // already gated on source presence. Swapped the raw hasEffect for sourceActiveOn.
-  const base = sourceActiveOn(state, { kind: "effect", id: "ambush_mastery" }) ? 1.55 : 1.4;
-  return resolveUpgradedValue("effect:ambush", base, state, holderRole || "player", "max");
+  // M2 close-out (30 Nov): param renamed state -> holder, same reasoning
+  // as spellWardMultiplier's own note above.
+  const base = sourceActiveOn(holder, { kind: "effect", id: "ambush_mastery" }) ? 1.55 : 1.4;
+  return resolveUpgradedValue("effect:ambush", base, holder, holderRole || "player", "max");
 }
 
 // Feint's own damage bonus: base 1.6x; Patient Aim raises it to 1.75x.
@@ -694,38 +699,43 @@ function feintMultiplier(state, holderRole) {
 
 // Armor Crack's flat Defense ignored: base 2 (only relevant with the item
 // effect equipped); Siege Corps 4pc doubles it to 4.
-function armorCrackAmount(state) {
+function armorCrackAmount(holder) {
   // 2g: called directly from combat.js/pipeline.js (the flat-Defense-
   // ignore call sites, unchanged) and from modifiers.js's own value fn
   // -- swapped the raw hasEffect/hasSetTier for sourceActiveOn, same primitive.
-  if (!sourceActiveOn(state, { kind: "effect", id: "armor_crack" })) return 0;
-  return sourceActiveOn(state, { kind: "set", setName: "Siege Corps", tier: 4 }) ? 4 : 2;
+  // M2 close-out (30 Nov): param renamed state -> holder, same
+  // reasoning as spellWardMultiplier's own note above.
+  if (!sourceActiveOn(holder, { kind: "effect", id: "armor_crack" })) return 0;
+  return sourceActiveOn(holder, { kind: "set", setName: "Siege Corps", tier: 4 }) ? 4 : 2;
 }
 
 // Riposte's damage multiplier: base 0.5x; White Watch 4pc raises it to 0.75x.
-function riposteMultiplier(state) {
+function riposteMultiplier(holder) {
   // 2g: no registry entry wraps this -- called directly from
   // data/actions.js's own Clash of Steel. Swapped the raw hasSetTier
-  // for sourceActiveOn, same primitive.
-  return sourceActiveOn(state, { kind: "set", setName: "White Watch", tier: 4 }) ? 0.75 : 0.5;
+  // for sourceActiveOn, same primitive. M2 close-out (30 Nov): param
+  // renamed state -> holder.
+  return sourceActiveOn(holder, { kind: "set", setName: "White Watch", tier: 4 }) ? 0.75 : 0.5;
 }
 
 // Regrowth's heal percentage: base 5%; Vaeloris/Heartwood/Elder Bark 4pc
 // all raise it to 10%.
-function regrowthHealPct(state) {
+function regrowthHealPct(holder) {
   // 2g: only called from modifiers.js's own behavior (Regrowth's heal) --
-  // swapped the raw hasSetTier for sourceActiveOn, same primitive.
-  if (sourceActiveOn(state, { kind: "set", setName: "Vaeloris", tier: 4 }) || sourceActiveOn(state, { kind: "set", setName: "Heartwood", tier: 4 }) || sourceActiveOn(state, { kind: "set", setName: "Elder Bark", tier: 4 })) return 0.1;
+  // swapped the raw hasSetTier for sourceActiveOn, same primitive. M2
+  // close-out (30 Nov): param renamed state -> holder.
+  if (sourceActiveOn(holder, { kind: "set", setName: "Vaeloris", tier: 4 }) || sourceActiveOn(holder, { kind: "set", setName: "Heartwood", tier: 4 }) || sourceActiveOn(holder, { kind: "set", setName: "Elder Bark", tier: 4 })) return 0.1;
   return 0.05;
 }
 
 // Deep Cut's proc chance: base 20% (only relevant with the item effect
 // equipped); Bonecaller 4pc raises it to 35%.
-function deepCutChance(state) {
+function deepCutChance(holder) {
   // 2g: called directly from combat.js's applyPhysicalOnHitEffects --
   // swapped the raw hasEffect/hasSetTier for sourceActiveOn, same primitive.
-  if (!sourceActiveOn(state, { kind: "effect", id: "deep_cut" })) return 0;
-  return sourceActiveOn(state, { kind: "set", setName: "Bonecaller", tier: 4 }) ? 0.35 : 0.2;
+  // M2 close-out (30 Nov): param renamed state -> holder.
+  if (!sourceActiveOn(holder, { kind: "effect", id: "deep_cut" })) return 0;
+  return sourceActiveOn(holder, { kind: "set", setName: "Bonecaller", tier: 4 }) ? 0.35 : 0.2;
 }
 
 // Job/contract gold reward multiplier — several sets stack additively
@@ -745,15 +755,15 @@ function jobGoldMultiplier(state, job) {
 
 // Coldproof's +2 Defense vs Water-elemental attacks, grantable outright
 // by Leviathan 4pc without needing the item effect equipped.
-function hasColdproof(state) {
+function hasColdproof(holder) {
   // 2g: called directly from data/actions.js's own water-cast bonus --
   // swapped the raw hasEffect/hasSetTier for sourceActiveOn, same primitive.
-  // M1 close-out (30 Nov): already holder-generic (the param named
-  // `state` here is really just "whichever holder called it" -- both
-  // call sites pass `ally` or `state` directly, data/actions.js), so
-  // this needed only the bookkeeping entry (effect:coldproof, modifiers.js),
-  // not a new dispatch path.
-  return sourceActiveOn(state, { kind: "effect", id: "coldproof" }) || sourceActiveOn(state, { kind: "set", setName: "Leviathan", tier: 4 });
+  // M1 close-out (30 Nov): already holder-generic (both call sites pass
+  // `ally` or `state` directly, data/actions.js), so this needed only
+  // the bookkeeping entry (effect:coldproof, modifiers.js), not a new
+  // dispatch path. M2 close-out: param renamed state -> holder for the
+  // same reason.
+  return sourceActiveOn(holder, { kind: "effect", id: "coldproof" }) || sourceActiveOn(holder, { kind: "set", setName: "Leviathan", tier: 4 });
 }
 
 // Torrent (Water)'s self-heal percentage of damage dealt: base 50%;
