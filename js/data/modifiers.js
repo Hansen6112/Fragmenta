@@ -3767,7 +3767,24 @@ registerModifier("always:endless_bloom_tick", {
   source: { kind: "always" },
   hook: "turn.start", order: 10, bucket: null, value: null, behavior: "endlessBloomTick",
   params: null, when: null, holders: ["player"], state: null,
-  notes: "Endless Bloom: a 5-round Regeneration HoT set up once at combat start (startCombat's own combat.player.regen), ticked here identically in shape to burn/bleed but healing instead. source:'always' since presence is driven by combat.player.regen (set elsewhere), not a hasEffect/hasSetTier check at this read site -- the behavior's own regen/turnsLeft check reproduces today's exact guard.",
+  notes: "Endless Bloom: a 5-round Regeneration HoT set up once at combat start (effect:endless_bloom's own fight.start entry, below), ticked here identically in shape to burn/bleed but healing instead. source:'always' since presence is driven by combat.player.regen (set elsewhere), not a hasEffect/hasSetTier check at this read site -- the behavior's own regen/turnsLeft check reproduces today's exact guard.",
+});
+// M1 close-out, real migration (30 Nov): Endless Bloom's own SETUP half
+// (the tick half, always:endless_bloom_tick, was already migrated
+// above) -- moved off its own Events.on("combat.started") listener's
+// inline check onto a real fight.start entry, dispatched by key at
+// that same listener (the listener itself is the right place; no need
+// to move this into startCombat's own body).
+registerBehavior("endlessBloomSetup", (ctx) => {
+  const healPerTurn = Math.ceil(ctx.holder.maxHealth * 0.05);
+  if (healPerTurn <= 0) return undefined;
+  ctx.holder.combat.player.regen = { turnsLeft: applyBeneficialEffectBonuses(ctx.holder, "player", 5), healPerTurn };
+});
+registerModifier("effect:endless_bloom", {
+  source: { kind: "effect", id: "endless_bloom" },
+  hook: "fight.start", order: 30, bucket: null, value: null, behavior: "endlessBloomSetup", params: null,
+  when: null, holders: ["player"], state: null,
+  notes: "Endless Bloom: a 5-round Regeneration HoT (5% max Health/round) set up the moment any fight begins. Dispatched by key from the combat.started event listener (combat.js) -- see this block's own header.",
 });
 registerModifier("set:Regalia of the First Bloom:2", {
   source: { kind: "set", id: "Regalia of the First Bloom:2", setName: "Regalia of the First Bloom", tier: 2 },

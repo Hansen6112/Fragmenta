@@ -5698,7 +5698,13 @@ function legacyScaledCreature(creature) {
   return out;
 }
 
-function startCombat(state, creatureIdOrObject, preRolledLevel) {
+function startCombat(holder, creatureIdOrObject, preRolledLevel) {
+  const state = holder;
+  // M2 close-out (30 Nov): param renamed state -> holder -- this large
+  // function's `state` is the player's own combat-launching state
+  // throughout (it resets ally sub-fields living ON state.party, but
+  // the function's own single parameter is always the player), `const
+  // state = holder` alias keeps every other reference unchanged.
   // Per-combat ally flags: allies live on state.party, persistent across
   // fights (unlike an enemy's creatureObj, rebuilt fresh every encounter
   // below) — anything meant to gate "once per fight" on an ally has to be
@@ -5923,7 +5929,7 @@ function startCombat(state, creatureIdOrObject, preRolledLevel) {
     // (Amendment 1, Phase 2 step 2c rework) -- modifierState below.
     perfectMemoryKeys: [], // Perfect Memory's (Divine Regalia) list of distinct Tactics/Elemental Abilities already used this fight
     perfectMemoryKnowledgeBonus: 0, // Perfect Memory's stacking +2 Knowledge per first-use, capped at 16 (8 distinct actions)
-    hourglassReserveReady: hasModifier(state, "player", "effect:hourglass_reserve"), // Hourglass Reserve's (Divine Regalia) once-per-combat free-cooldown charge, available from combat start
+    hourglassReserveReady: hasModifier(holder, "player", "effect:hourglass_reserve"), // Hourglass Reserve's (Divine Regalia) once-per-combat free-cooldown charge, available from combat start
     avatarOfTimeUsed: false, // gates Avatar of Time's (Regalia of the Eternal Hour 6pc) below-25%-HP burst
     avatarOfTimeTurns: 0, // Avatar of Time's temporary all-cooldowns-zeroed/frozen-buffs/+25%-damage duration remaining
     cooldowns: {},
@@ -6086,17 +6092,13 @@ function startCombat(state, creatureIdOrObject, preRolledLevel) {
 
 // "combat.started" listeners — every one of these is a hardwired, line-
 // free reaction to a fight beginning that used to sit inline above.
-Events.on("combat.started", ({ state }) => {
+Events.on("combat.started", ({ state: holder }) => {
   // Endless Bloom (Divine Regalia — Seed of First Dawn): a 5-round
   // Regeneration HoT set up at the moment any fight begins, ticked in
-  // beginTurn the same way burn/bleed are.
-  // 2g: no registry entry wraps this -- an Events.on("combat.started")
-  // listener, not the modifier registry's own fight.start hook. Swapped
-  // the raw hasEffect for sourceActiveOn, same primitive.
-  if (sourceActiveOn(state, { kind: "effect", id: "endless_bloom" })) {
-    const healPerTurn = Math.ceil(state.maxHealth * 0.05);
-    if (healPerTurn > 0) state.combat.player.regen = { turnsLeft: applyBeneficialEffectBonuses(state, "player", 5), healPerTurn };
-  }
+  // beginTurn the same way burn/bleed are. M1 close-out (30 Nov): real
+  // migration -- dispatched by key (effect:endless_bloom, modifiers.js)
+  // now, not an inline sourceActiveOn check. See that entry's own note.
+  runHookEntry("effect:endless_bloom", holder, "player", { state: holder, holder, role: "player" });
 });
 Events.on("combat.started", ({ state }) => {
   // Forest Guardian (Vaeloris 6pc): a Defense charge earned when Regrowth
