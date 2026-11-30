@@ -190,6 +190,19 @@ const MOD_HOOKS = [
   // as anything in combat.js -- never just grep combat.js/pipeline.js
   // for a hook name and stop there.
   "applyAndReact.onHitTakenPassive",
+  // applyAndReact.onPhysicalOnHitEffect (M1 close-out, 30 Nov): Deep
+  // Cut/Hamstring's own home -- deliberately NOT the pre-existing
+  // "applyAndReact.onHitDealt" hook, even though both are dispatched
+  // by-key only, from applyPhysicalOnHitEffects (combat.js). Caught the
+  // SAME way onHitTakenPassive's own note above describes: onHitDealt
+  // is a REAL generic fan-out already (Guarded Strike/Marked Target/
+  // healOnEvent sources all dispatch through it, from rollPlayerDamage/
+  // rollPlayerDamageCoreForPipeline/useElementAbility/the ally-actor
+  // branches), with a ctx shape that has no `creature` field -- sharing
+  // its name would have made these two ALSO fire from every one of
+  // those sites, with a ctx that crashes outright (confirmed by the
+  // suite, not by inspection alone).
+  "applyAndReact.onPhysicalOnHitEffect",
 ];
 function statHook(key) { return `stat.${key}`; }
 function isKnownHook(hook) { return MOD_HOOKS.includes(hook) || /^stat\.\w+$/.test(hook); }
@@ -2948,6 +2961,55 @@ registerModifier("effect:adaptive_ward", {
   value: null, behavior: "adaptiveWardRatio", params: null,
   when: (ctx) => ctx.kind === "magic", holders: ["player", "ally"], state: null,
   notes: "Adaptive Ward. Magic-only (today's own code only ever reads it inside the creature.element-gated magic branches).",
+});
+
+// M1 close-out, real migration (30 Nov, Tyler's own item 2 examples --
+// deep_cut/hamstring named via applyPhysicalOnHitEffects, combat.js).
+// Both dispatch BY KEY (runHookEntry), at applyPhysicalOnHitEffects'
+// own exact existing position, not a hook-wide fan-out -- deep_cut's
+// own Math.random() roll must stay at that exact point in the call
+// sequence (playerAttack/Decoy/Ambush/Disarm all share this one
+// function), same "order matters" discipline as turn.start/Sure
+// Foundation's own by-key dispatch elsewhere in this file. Hook is
+// applyAndReact.onPhysicalOnHitEffect, NOT the pre-existing
+// applyAndReact.onHitDealt -- see that hook's own MOD_HOOKS comment
+// (an earlier draft of this used onHitDealt and crashed: that hook is
+// a REAL generic fan-out, with a ctx shape that has no `creature`
+// field, so these two would have fired a second time from every one
+// of its other dispatch sites too). Still player-only
+// (holders: ["player"]) -- applyPhysicalOnHitEffects has no ally/enemy
+// equivalent call site today, so this is Phase-1 "move first" only,
+// byte-identical.
+registerBehavior("deepCutApply", (ctx) => {
+  if (Math.random() >= deepCutChance(ctx.holder)) return undefined;
+  activeEnemySlot(ctx.holder.combat).bleed = { turnsLeft: 3, dmgPerTurn: Math.max(1, Math.round(ctx.holder.atk / 6)) };
+  return `${withThe(ctx.creature.name, true)} is left bleeding.`;
+});
+registerModifier("effect:deep_cut", {
+  source: { kind: "effect", id: "deep_cut" },
+  hook: "applyAndReact.onPhysicalOnHitEffect", order: 10, bucket: null, value: null, behavior: "deepCutApply", params: null,
+  when: null, holders: ["player"], state: null,
+  notes: "Deep Cut: on a physical hit, deepCutChance's own roll (20%, or 35% under Bonecaller:4 -- see set:Bonecaller:4 below) inflicts a 3-round bleed.",
+});
+registerBehavior("hamstringApply", (ctx) => {
+  const enemySlot = activeEnemySlot(ctx.holder.combat);
+  if (enemySlot.hamstringApplied) return undefined;
+  enemySlot.hamstringApplied = true;
+  enemySlot.enemyAtkPenalty = (enemySlot.enemyAtkPenalty || 0) + 1;
+  return `Your strike catches the tendon — ${withThe(ctx.creature.name, false)}'s attacks are weaker for the rest of this fight.`;
+});
+registerModifier("effect:hamstring", {
+  source: { kind: "effect", id: "hamstring" },
+  hook: "applyAndReact.onPhysicalOnHitEffect", order: 20, bucket: null, value: null, behavior: "hamstringApply", params: null,
+  when: null, holders: ["player"], state: null,
+  notes: "Hamstring: once per fight, a physical hit permanently weakens this enemy's own Attack for the rest of the fight.",
+});
+registerModifier("set:Bonecaller:4", {
+  source: { kind: "set", id: "Bonecaller:4", setName: "Bonecaller", tier: 4 },
+  upgrades: "effect:deep_cut",
+  hook: "applyAndReact.onPhysicalOnHitEffect", order: 999, bucket: null, value: 0.35, behavior: null,
+  when: null, holders: ["player"], state: null,
+  notes: "Deep Cut chance upgrade: 20% -> 35% (bonecaller_deepcut_35). Read by deepCutChance (data/sets.js) directly, not via resolveUpgradedValue -- bookkeeping only, same shape as the spell_ward upgrade entries above.",
 });
 
 // ================= task 40 (24 Nov): remaining REVIEW rows needing no

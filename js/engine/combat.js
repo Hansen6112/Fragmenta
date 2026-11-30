@@ -2454,19 +2454,12 @@ function applyOpeningReachForActor(actor, dmg, role) {
 // deepCutChance (data/sets.js) resolves Bonecaller's higher proc chance.
 function applyPhysicalOnHitEffects(state, creature) {
   const lines = [];
-  const combat = state.combat;
-  // 2g: no registry entry wraps either of these -- called directly from
-  // playerAttack/Decoy/Ambush/Disarm. Swapped the raw hasEffect for
-  // sourceActiveOn, same primitive.
-  if (sourceActiveOn(state, { kind: "effect", id: "deep_cut" }) && Math.random() < deepCutChance(state)) {
-    activeEnemySlot(combat).bleed = { turnsLeft: 3, dmgPerTurn: Math.max(1, Math.round(state.atk / 6)) };
-    lines.push(`${withThe(creature.name, true)} is left bleeding.`);
-  }
-  if (sourceActiveOn(state, { kind: "effect", id: "hamstring" }) && !activeEnemySlot(combat).hamstringApplied) {
-    activeEnemySlot(combat).hamstringApplied = true;
-    activeEnemySlot(combat).enemyAtkPenalty = (activeEnemySlot(combat).enemyAtkPenalty || 0) + 1;
-    lines.push(`Your strike catches the tendon — ${withThe(creature.name, false)}'s attacks are weaker for the rest of this fight.`);
-  }
+  // M1 close-out (30 Nov, item 2): both dispatched by key, at this
+  // exact position -- deep_cut's own Math.random() roll must stay
+  // right here in the call sequence (see effect:deep_cut's own note,
+  // modifiers.js). Replaces the old inline sourceActiveOn checks.
+  lines.push(...runHookEntry("effect:deep_cut", state, "player", { state, holder: state, role: "player", creature }));
+  lines.push(...runHookEntry("effect:hamstring", state, "player", { state, holder: state, role: "player", creature }));
   lines.push(...checkCounteringGuard(state, creature));
   lines.push(...checkEnemyLowHealthTriggers(state, creature));
   return lines;
