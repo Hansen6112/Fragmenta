@@ -1,0 +1,29 @@
+range: 9e7fc121ea95b0e4dc9d17725d8b81ceab88ff0e..9ecbd1de17ca541473207352d4521b07b68150d5
+=== 9ecbd1de17ca541473207352d4521b07b68150d5 2026-11-30 22:19:42 +0000
+M1 close-out, batch 1: 7 presence-only gaps (zero behavior change)
+Vaeloris:4/6, Heartwood:4, Elder Bark:4 (Regrowth's own heal-pct
+upgrade and Forest Guardian's defense-charge side effect -- both
+already read ctx.holder generically inside regrowthHeal's own
+behavior, same "folded into another entry" shape as river_harmony/
+master_of_arms before them).
+
+sang_cu_ie003_serrated_opening, sang_cu_ie008_handlers_resilience,
+sang_cu_ie013_conquerors_resolve: all three were already dispatching
+correctly for the real enemy holder (sourceActiveOn(creature, ...),
+never the global state) -- 2f's "done" claim about handlers_resilience/
+conquerors_resolve was right about the dispatch; the M1 flag was pure
+bookkeeping (no MODIFIERS[...] entry had ever been registered for any
+of the three).
+
+31 M1 gaps -> 24. Verified: full suite 768/768, audit 0 errors/100
+warnings (3 M1 warnings traded for 1 new, accurate Amendment-1
+presence-only note on set:Vaeloris:6, same class master_of_arms
+already carries).
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/modifiers.js | 77 ++++++++++++++++++++++++++++++++++++++++++++++++++++
+ js/engine/combat.js  | 12 +++++++-
+ 2 files changed, 88 insertions(+), 1 deletion(-)

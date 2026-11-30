@@ -1,0 +1,37 @@
+[
+ {
+  "reg": "MODIFIERS",
+  "id": "effect:sang_cu_ie008_handlers_resilience",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "effect:sang_cu_ie013_conquerors_resolve",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "effect:sang_cu_ie003_serrated_opening",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "set:Vaeloris:4",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "set:Heartwood:4",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "set:Elder Bark:4",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "set:Vaeloris:6",
+  "type": "added"
+ }
+]
