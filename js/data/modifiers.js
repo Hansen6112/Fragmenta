@@ -451,9 +451,20 @@ function tickModifierCooldown(holder, holderRole, key) {
 // chain — matching today's sequential if/return structure AND its
 // Math.random() call order, since a later entry is never even reached
 // once an earlier one stops the chain).
-function runHook(hook, holder, holderRole, ctx) {
+// `excludeEntry` (R2b, 30 Nov, item 1): an optional (entry) => boolean
+// filter, applied AFTER modifiersForHook's own hook/holder/when
+// narrowing and BEFORE any behavior runs -- so an excluded entry's
+// behavior never executes at all, not just its line suppressed from the
+// result. Needed for the enemy's own generic "turn.start" fan-out
+// (tickEnemyPassives, combat.js): a `source.kind === "passive"` entry
+// is already dispatched by that same function's own per-pid loop
+// (passive:<pid> keys, via runHookEntry) just above, so the generic
+// fan-out excludes them to avoid firing their behavior twice for the
+// same tick. Every other caller omits this param and is unaffected.
+function runHook(hook, holder, holderRole, ctx, excludeEntry) {
   if (!holder) return [];
-  const entries = modifiersForHook(holder, holderRole, hook, ctx);
+  let entries = modifiersForHook(holder, holderRole, hook, ctx);
+  if (excludeEntry) entries = entries.filter((entry) => !excludeEntry(entry));
   const results = [];
   for (const entry of entries) {
     const key = Object.keys(MODIFIERS).find((k) => MODIFIERS[k] === entry);

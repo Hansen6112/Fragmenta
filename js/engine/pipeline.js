@@ -952,6 +952,10 @@ function rollToHitAllyActor(actor, target, action, ctx) {
       const riposteLines = COMBAT_UNIFY.U3g ? riposteCounterByEnemyOnAlly(state, enemySlot, ally) : [];
       return { hit: false, result: { lines: [missLine, ...riposteLines], damage: null } };
     }
+    // R2b (30 Nov): the enemy-as-defender miss chain -- see
+    // rollToHitPlayerActor's own copy of this same dispatch for why.
+    const kitDefenderMissChain = firstStop(runHook("rollToHit.defender", creature, "enemy", { phase: "miss", creature, state, holder: creature, role: "enemy" }));
+    if (kitDefenderMissChain) return { hit: false, result: { lines: [kitDefenderMissChain.miss], damage: 0 } };
     return { hit: true };
   }
 
@@ -959,6 +963,9 @@ function rollToHitAllyActor(actor, target, action, ctx) {
   if (!attackConnects(allyAcc + allyAttackerBonus, effectiveEnemyAgility(enemySlot))) {
     return { hit: false, result: { lines: [`${ally.name} lunges at ${withThe(creature.name, false)} and misses.`, ...riposteCounterByEnemyOnAlly(state, enemySlot, ally)], damage: null } };
   }
+  // R2b (30 Nov): same enemy-as-defender miss chain, plain-ally branch.
+  const defenderMissChain = firstStop(runHook("rollToHit.defender", creature, "enemy", { phase: "miss", creature, state, holder: creature, role: "enemy" }));
+  if (defenderMissChain) return { hit: false, result: { lines: [defenderMissChain.miss], damage: 0 } };
   return { hit: true };
 }
 
@@ -1003,6 +1010,16 @@ function applyAndReactAllyActor(actor, target, dmgInfo, ctx, action) {
     }
     enemySlot.hp -= edmg;
     enemySlot.lastDamageType = "physical";
+    // R2b (30 Nov, item 1): the enemy-as-defender onZeroDamage dispatch
+    // -- mirrors applyAndReact's own ally-target branch (R1b, 28 Nov,
+    // "the landed-but-zeroed half"), just for the enemy taking the hit
+    // instead. No registry entry's holders include "enemy" for this
+    // hook without also requiring COMBAT_UNIFY.R2, so this is a no-op
+    // today, byte-identical. (onHitTaken itself is NOT added here --
+    // grantSureFoundationCharge, just above when COMBAT_UNIFY.U3e is on,
+    // already dispatches it generically for "enemy"; a second call here
+    // would double-fire Sure Foundation.)
+    const zeroDamageLinesKit = COMBAT_UNIFY.R2 && edmg === 0 ? runReactionHook("applyAndReact.onZeroDamage", creature, "enemy", { state, holder: creature, role: "enemy" }) : [];
     // Step 1f-iii §4: a reaction declares its own flavorLine (a function,
     // same declared-field convention as Hadrian's own actives already
     // use) when neither of the two existing lines fits -- e.g. Last
@@ -1014,6 +1031,7 @@ function applyAndReactAllyActor(actor, target, dmgInfo, ctx, action) {
       : action.ability
         ? [`${ally.name} lands ${action.ability.name} on ${withThe(creature.name, false)} for ${edmg} damage.`]
         : [`${ally.name} strikes ${withThe(creature.name, false)} for ${edmg} damage.`];
+    lines.push(...zeroDamageLinesKit);
     let killed = false;
     if (enemySlot.hp <= 0 && enemySlot.alive) {
       lines.push(...killEnemyAsAlly(state, enemySlot));
@@ -1046,7 +1064,12 @@ function applyAndReactAllyActor(actor, target, dmgInfo, ctx, action) {
   grantSureFoundationCharge(creature, "enemy", { state, holder: creature, role: "enemy" });
   enemySlot.hp -= edmg;
   enemySlot.lastDamageType = "physical";
-  const lines = [`${ally.name} strikes ${withThe(creature.name, false)} for ${edmg} damage.`];
+  // R2b (30 Nov, item 1): same enemy-as-defender onZeroDamage dispatch
+  // as the kit branch above -- see that branch's own comment. (Here
+  // grantSureFoundationCharge just above runs unconditionally, so
+  // onHitTaken is already dispatched for "enemy" every time.)
+  const zeroDamageLinesPlain = COMBAT_UNIFY.R2 && edmg === 0 ? runReactionHook("applyAndReact.onZeroDamage", creature, "enemy", { state, holder: creature, role: "enemy" }) : [];
+  const lines = [`${ally.name} strikes ${withThe(creature.name, false)} for ${edmg} damage.`, ...zeroDamageLinesPlain];
   // Guarded Strike ON THE ALLY ITSELF: banks +2 Defense against whatever
   // hits this ally next — unconditional (no edmg > 0 guard in the
   // original, unlike the enemy/ally-as-target versions elsewhere in
@@ -1715,6 +1738,16 @@ function rollToHitPlayerActor(actor, target, action, ctx) {
     const lines = action.missLine(state, creature);
     return { hit: false, result: { lines, damage: null } };
   }
+  // R2b (30 Nov, Tyler's own "build the remaining enemy-side dispatch
+  // sites" item 1): the enemy-as-defender half of the same miss chain
+  // rollToHit's own player/ally branches already dispatch (Timeless
+  // Guard/Guardian Spirit/Guided Footsteps/Never Where Expected/Blessing
+  // of Freedom today) -- no registry entry's holders include "enemy" for
+  // this hook yet, so this is always null, byte-identical. Wired so a
+  // future enemy-held entry is actually reachable, same "move first"
+  // promise as rollToHit.attacker's own copy just above.
+  const defenderMissChain = firstStop(runHook("rollToHit.defender", creature, "enemy", { phase: "miss", creature, state, holder: creature, role: "enemy" }));
+  if (defenderMissChain) return { hit: false, result: { lines: [defenderMissChain.miss], damage: 0 } };
   return { hit: true };
 }
 
@@ -2027,7 +2060,18 @@ function applyAndReactPlayerActor(actor, target, dmgInfo, ctx, action) {
 
   enemySlot.hp -= edmg;
   enemySlot.lastDamageType = reportPhysical ? "physical" : dmgInfo.activeElement;
+  // R2b (30 Nov, item 1): the enemy-as-defender onZeroDamage dispatch --
+  // mirrors applyAndReact's own ally-target branch (R1b, 28 Nov). No
+  // registry entry's holders include "enemy" for this hook without also
+  // requiring COMBAT_UNIFY.R2, so this is a no-op today, byte-identical.
+  // (onHitTaken itself is NOT added here: Sure Foundation's own registry
+  // entry -- effect:dra_e05_sure_foundation -- is deliberately dispatched
+  // ONLY from grantSureFoundationCharge's 4 exact call sites, `when:
+  // null` by design per that entry's own notes; a generic dispatch here
+  // would fire it a second time.)
+  const zeroDamageLinesPlayer = COMBAT_UNIFY.R2 && edmg === 0 ? runReactionHook("applyAndReact.onZeroDamage", creature, "enemy", { state, holder: creature, role: "enemy" }) : [];
   const lines = action.flavorLine(state, creature, edmg, dmgInfo);
+  lines.push(...zeroDamageLinesPlayer);
 
   // No "&& enemySlot.alive" guard here, unlike the ally-actor branches
   // above -- playerAttackLegacy's own kill check is the bare

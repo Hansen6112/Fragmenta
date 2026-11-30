@@ -5044,6 +5044,24 @@ function tickEnemyPassives(state, e) {
     applyEnemySelfModifier(state.combat, creature, { atkPct: 0.10, turns: 2 });
     lines.push(`${withThe(creature.name, true)} fights on, all the harder for the wound.`);
   }
+  // R2b (30 Nov, Tyler's own "build the remaining enemy-side dispatch
+  // sites" item 1): a generic turn.start fan-out for the enemy's OWN
+  // WORN-GEAR entries (set bonuses, items, statuses) -- the gear-based
+  // counterpart to beginTurn's own per-key turn.start dispatch for the
+  // player. Excludes any `source.kind === "passive"` entry: those are
+  // already dispatched by this same function's own per-pid loop above
+  // (passive:<pid> keys, via runHookEntry/runHookEntryValue) -- firing
+  // them again here by hook name would run their behavior twice for the
+  // same tick. No gear-based entry has ever been authored with an R2
+  // `when` gate on a passive source (passives are already
+  // enemy-exclusive; nothing to widen), so this exclusion is safe for
+  // every entry registered today and any future R2-widened one. No
+  // registry entry's holders include "enemy" for a non-passive
+  // turn.start source yet, so this is always a no-op, byte-identical.
+  for (const r of runHook("turn.start", creature, "enemy", { state, holder: creature, role: "enemy", enemySlot: e, creature }, (entry) => entry.source.kind === "passive")) {
+    if (typeof r.result === "string") lines.push(r.result);
+    else if (Array.isArray(r.result)) lines.push(...r.result);
+  }
   return lines;
 }
 
