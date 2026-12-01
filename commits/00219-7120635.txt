@@ -1,0 +1,14 @@
+range: 161458609b5b7fc0efc3b76280eec7c526f05c63..7120635167e73b8102a9e15a56ec85963d18c32c
+=== 7120635167e73b8102a9e15a56ec85963d18c32c 2026-12-01 07:25:15 +0000
+Record plus3_run R1+R2+R3-off baseline (N=1000) for the closing measurement
+Second half of the standard-harness measurement (Tyler's item 4), N=1000
+since plus3_run's own scope (2 targets x 3 gear tiers x 5 classes,
+single-threaded) comfortably fits the time budget unlike boss_sweep's
+~290-cell all-rows sweep. The --on companion is next.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ .../r123_expected_gear_plus3_off_n1000.json        | 132 +++++++++++++++++++++
+ 1 file changed, 132 insertions(+)
