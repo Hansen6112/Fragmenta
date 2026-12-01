@@ -1,0 +1,15 @@
+range: 3b7194e506c28ad7e597a13903c26a5fa1ee44b0..feb1d0a13dfa184a4968d59ff2982196f57ec448
+=== feb1d0a13dfa184a4968d59ff2982196f57ec448 2026-12-01 22:01:06 +0000
+Record plus3_run R1+R2+R3-on with DAMAGE_TYPES_V2 on (N=1000) -- 0/10 flagged
+Last of the 6 switch-on measurement reruns (Tyler's item 1). Deltas
+-1.2 to +1.8 points -- noise-level at N=1000, same as the switch-off
+companion. Arbitarius Commander flat 0% regardless (pre-existing
+floor). All switch-on closing-measurement files now complete:
+legal-loadout x2, boss_sweep off/on, plus3_run off/on.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ ...r123_switchon_expected_gear_plus3_on_n1000.json | 132 +++++++++++++++++++++
+ 1 file changed, 132 insertions(+)
