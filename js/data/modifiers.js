@@ -3742,34 +3742,27 @@ registerBehavior("firstSwordsLegacyGrant", (ctx) => {
   creatureObj.legacyTurnsLeft = 3;
   return `First Sword's Legacy answers in kind — the Regalia itself steadies ${withThe(creatureObj.name, false)}'s grip.`;
 });
-registerModifier("set:First Sword's Regalia:10:legacy", {
+// M1/M3 close-out (1 Dec, Tyler's own item 3, naming "First Sword's
+// Regalia 10" among the five enemy-held entries to give real
+// behaviour): this used to be TWO entries -- a real compound-keyed one
+// ("...:10:legacy", first_swords_legacy only) plus a separate bare-key
+// `when:()=>false` placeholder, needed only because M1's own check
+// wants the exact bare "set:First Sword's Regalia:10" row and doesn't
+// recognize a suffixed/compound key as satisfying it. Consolidated
+// into ONE real entry under the bare key -- first_swords_legacy IS
+// the enemy-held half of this tier Tyler asked to be given real
+// behaviour; elemental_sovereignty (the OTHER half of this tier, the
+// one PLAYER-held exception) stays its own live inline hasSetTier
+// read (data/actions.js's water-cast heal action) per Tyler's own 24
+// Nov ruling, named directly as a named exception in his 1 Dec
+// instruction -- it was never a second MODIFIERS entry to begin with,
+// so there's nothing left to consolidate for it.
+registerModifier("set:First Sword's Regalia:10", {
   source: { kind: "set", id: "First Sword's Regalia:10", setName: "First Sword's Regalia", tier: 10 },
   hook: "applyAndReact.onLowHealth", order: 10, bucket: null, value: null, behavior: "firstSwordsLegacyGrant", params: null,
   when: (ctx) => !ctx.holder.legacyUsed && ctx.e.maxHp > 0 && ctx.e.hp / ctx.e.maxHp <= 0.4,
   holders: ["enemy"], state: null,
-  notes: "First Sword's Legacy (First Sword's Regalia 10pc, task 40, 24 Nov): once per combat, the first time HP is observed at or below 40% at the top of a normal action -- a Dregnar-boss-specific mirror of DRA-P03 First Sword's Resolve (dregnarResolveDamagingAttempt, combat.js, left untouched, its own independent once-per-combat gate/fields), holders corrected to 'enemy' only -- `hasSetTier(creatureObj, ...)` there always checked the ENEMY/boss's own equipment, never the player; the catalogue's old blank/unclear holder column is finalized here. First role:'enemy' dispatch on applyAndReact.onLowHealth -- every existing entry on this hook is role:'player' only (Love Endures/Avatar of Bloom/etc., tasks 25/2e-1), so this is purely additive, no collision. `ctx.e` (the enemy slot, for hp/maxHp) is passed alongside `ctx.holder` (creatureObj, for the flat legacyUsed/legacyCharges/legacyTurnsLeft fields) at this one dispatch call site.",
-});
-// M1 close-out (30 Nov, Tyler's own item 3): M1's own bare-key check
-// wants an EXACT "set:First Sword's Regalia:10" row -- the compound key
-// just above (":10:legacy", first_swords_legacy only) doesn't satisfy
-// it, same "M1 wants the bare key, a suffixed/compound key doesn't
-// count" quirk as effect:adaptive_tide's own bare-key stub (2e-2).
-// Tier 10 grants TWO unrelated effects with TWO different real holders
-// -- first_swords_legacy (just above, enemy: Dregnar's own once-per-
-// combat HP-threshold grant) and elemental_sovereignty (actions.js:162,
-// `hasSetTier(h.state, "First Sword's Regalia", 10)` inside the water-
-// cast heal action -- h.state is the PLAYER there, a live, already-
-// holder-correct inline read, and the exact inline-exemption the
-// catalogue flagged for M2's own advance documentation, see
-// M2_EXACT_EXCEPTIONS's own comment above this file's hook list) --
-// so a single real entry can't represent both. Bare-key presence-only
-// stub, when:()=>false, same shape as set:Regalia of the Woven
-// Thread:6's own placeholder -- exists solely to close the M1 warning.
-registerModifier("set:First Sword's Regalia:10", {
-  source: { kind: "set", id: "First Sword's Regalia:10", setName: "First Sword's Regalia", tier: 10 },
-  hook: "applyAndReact.onLowHealth", order: 999, bucket: null, value: null, behavior: null,
-  when: () => false, holders: ["player", "enemy"], state: null,
-  notes: "M1 bare-key placeholder only -- First Sword's Legacy (enemy) is the real compound entry just above (set:First Sword's Regalia:10:legacy); Elemental Sovereignty (player) stays its own live inline hasSetTier read (data/actions.js:162) -- see this entry's own header comment for why tier 10 needs two holders and can't be one real dispatched entry.",
+  notes: "First Sword's Legacy (First Sword's Regalia 10pc, task 40, 24 Nov): once per combat, the first time HP is observed at or below 40% at the top of a normal action -- a Dregnar-boss-specific mirror of DRA-P03 First Sword's Resolve (dregnarResolveDamagingAttempt, combat.js, left untouched, its own independent once-per-combat gate/fields), holders corrected to 'enemy' only -- `hasSetTier(creatureObj, ...)` there always checked the ENEMY/boss's own equipment, never the player; the catalogue's old blank/unclear holder column is finalized here. First role:'enemy' dispatch on applyAndReact.onLowHealth -- every existing entry on this hook is role:'player' only (Love Endures/Avatar of Bloom/etc., tasks 25/2e-1), so this is purely additive, no collision. `ctx.e` (the enemy slot, for hp/maxHp) is passed alongside `ctx.holder` (creatureObj, for the flat legacyUsed/legacyCharges/legacyTurnsLeft fields) at this one dispatch call site. Key consolidated from 'set:First Sword's Regalia:10:legacy' to the bare 'set:First Sword's Regalia:10' (1 Dec) -- see this block's own header for why.",
 });
 registerBehavior("markedTargetGrant", (ctx) => {
   ctx.holder.markedTargetUsed = true;
