@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-01T07:04:51.389Z",
+  "generatedAt": "2026-12-01T16:12:11.907Z",
   "switch": "off",
   "r1": "on",
   "r2": "on",
@@ -12,94 +12,104 @@
     "boss:tribal_warleader:alone:warrior": {
       "n": 300,
       "winRate": 1,
-      "allyDeathsPerFight": 0.08666666666666667,
-      "injuryTotals": {},
-      "meanRounds": 13.2,
-      "meanPlayerHpPct": 88.18750000000001,
-      "meanAllyHpPct": 77.84378902202006,
+      "allyDeathsPerFight": 0.08333333333333333,
+      "injuryTotals": {
+        "trauma": 23
+      },
+      "meanRounds": 13.483333333333333,
+      "meanPlayerHpPct": 67.90661834040544,
+      "meanAllyHpPct": 77.02147377388346,
       "seed": 382136786,
       "L": 25
     },
     "boss:tribal_warleader:asSpawned:warrior": {
       "n": 300,
       "winRate": 1,
-      "allyDeathsPerFight": 0.07333333333333333,
-      "injuryTotals": {},
-      "meanRounds": 13.116666666666667,
-      "meanPlayerHpPct": 86.42857142857142,
-      "meanAllyHpPct": 77.1796362677523,
+      "allyDeathsPerFight": 0.1,
+      "injuryTotals": {
+        "trauma": 22
+      },
+      "meanRounds": 13.633333333333333,
+      "meanPlayerHpPct": 68.96944247996225,
+      "meanAllyHpPct": 76.32823331895077,
       "seed": 3950123311,
       "L": 25
     },
     "boss:tribal_warleader:alone:scout": {
       "n": 300,
       "winRate": 1,
-      "allyDeathsPerFight": 0.09666666666666666,
+      "allyDeathsPerFight": 0.11333333333333333,
       "injuryTotals": {
-        "trauma": 3
+        "trauma": 71
       },
-      "meanRounds": 13.956666666666667,
-      "meanPlayerHpPct": 80.22101449275364,
-      "meanAllyHpPct": 76.39645902249957,
+      "meanRounds": 15.143333333333333,
+      "meanPlayerHpPct": 61.35459228217225,
+      "meanAllyHpPct": 74.47173690169305,
       "seed": 3358256511,
       "L": 25
     },
     "boss:tribal_warleader:asSpawned:scout": {
       "n": 300,
       "winRate": 1,
-      "allyDeathsPerFight": 0.08333333333333333,
+      "allyDeathsPerFight": 0.09333333333333334,
       "injuryTotals": {
-        "trauma": 2
+        "trauma": 73
       },
-      "meanRounds": 13.816666666666666,
-      "meanPlayerHpPct": 81.48550724637687,
-      "meanAllyHpPct": 75.60352641050886,
+      "meanRounds": 15.213333333333333,
+      "meanPlayerHpPct": 60.10834642919508,
+      "meanAllyHpPct": 75.60001576554149,
       "seed": 2685537230,
       "L": 25
     },
     "boss:tribal_warleader:alone:apothecary": {
       "n": 300,
       "winRate": 1,
-      "allyDeathsPerFight": 0.10666666666666667,
-      "injuryTotals": {},
-      "meanRounds": 14.153333333333334,
-      "meanPlayerHpPct": 84.42333333333343,
-      "meanAllyHpPct": 75.48853494787228,
+      "allyDeathsPerFight": 0.12,
+      "injuryTotals": {
+        "trauma": 58
+      },
+      "meanRounds": 15.313333333333333,
+      "meanPlayerHpPct": 65.99222222222227,
+      "meanAllyHpPct": 73.07144353354647,
       "seed": 3907662036,
       "L": 25
     },
     "boss:tribal_warleader:asSpawned:apothecary": {
       "n": 300,
       "winRate": 1,
-      "allyDeathsPerFight": 0.10333333333333333,
-      "injuryTotals": {},
-      "meanRounds": 14.163333333333334,
-      "meanPlayerHpPct": 82.09333333333339,
-      "meanAllyHpPct": 76.38965052127702,
+      "allyDeathsPerFight": 0.08,
+      "injuryTotals": {
+        "trauma": 57
+      },
+      "meanRounds": 14.993333333333334,
+      "meanPlayerHpPct": 66.35111111111112,
+      "meanAllyHpPct": 74.61999780573163,
       "seed": 1134120142,
       "L": 25
     },
     "boss:tribal_warleader:alone:mage": {
       "n": 300,
       "winRate": 1,
-      "allyDeathsPerFight": 0.07333333333333333,
+      "allyDeathsPerFight": 0.06,
       "injuryTotals": {
-        "trauma": 1
+        "trauma": 46
       },
-      "meanRounds": 10.926666666666666,
-      "meanPlayerHpPct": 83.96707818930044,
-      "meanAllyHpPct": 81.09234449275516,
+      "meanRounds": 11.97,
+      "meanPlayerHpPct": 66.79876543209875,
+      "meanAllyHpPct": 79.04261416649152,
       "seed": 999939968,
       "L": 25
     },
     "boss:tribal_warleader:asSpawned:mage": {
       "n": 300,
       "winRate": 1,
-      "allyDeathsPerFight": 0.08333333333333333,
-      "injuryTotals": {},
-      "meanRounds": 11.063333333333333,
-      "meanPlayerHpPct": 82.27777777777786,
-      "meanAllyHpPct": 80.10369485287335,
+      "allyDeathsPerFight": 0.08,
+      "injuryTotals": {
+        "trauma": 38
+      },
+      "meanRounds": 11.933333333333334,
+      "meanPlayerHpPct": 65.81563786008229,
+      "meanAllyHpPct": 78.9246862565044,
       "seed": 3632893953,
       "L": 25
     },
@@ -108,614 +118,648 @@
       "winRate": 1,
       "allyDeathsPerFight": 0.05333333333333334,
       "injuryTotals": {
-        "trauma": 3
+        "trauma": 45
       },
-      "meanRounds": 11.426666666666666,
-      "meanPlayerHpPct": 83.00364403528955,
-      "meanAllyHpPct": 80.3847627424298,
+      "meanRounds": 12.3,
+      "meanPlayerHpPct": 64.83975834292295,
+      "meanAllyHpPct": 79.90887129786364,
       "seed": 3289338110,
       "L": 25
     },
     "boss:tribal_warleader:asSpawned:bruise": {
       "n": 300,
       "winRate": 1,
-      "allyDeathsPerFight": 0.06333333333333334,
-      "injuryTotals": {},
-      "meanRounds": 11.26,
-      "meanPlayerHpPct": 84.04924242424238,
-      "meanAllyHpPct": 79.33226883659519,
+      "allyDeathsPerFight": 0.05,
+      "injuryTotals": {
+        "trauma": 47
+      },
+      "meanRounds": 12.063333333333333,
+      "meanPlayerHpPct": 68.43344840813201,
+      "meanAllyHpPct": 78.19133734202192,
       "seed": 2489919359,
       "L": 25
     },
     "boss:mercenary_commander:alone:warrior": {
       "n": 300,
       "winRate": 1,
-      "allyDeathsPerFight": 0.19666666666666666,
+      "allyDeathsPerFight": 0.21333333333333335,
       "injuryTotals": {
-        "trauma": 1
+        "trauma": 74
       },
-      "meanRounds": 13.226666666666667,
-      "meanPlayerHpPct": 77.05277777777782,
-      "meanAllyHpPct": 63.55746915937666,
+      "meanRounds": 14.46,
+      "meanPlayerHpPct": 50.69722222222225,
+      "meanAllyHpPct": 61.52627101483908,
       "seed": 2826325819,
       "L": 28
     },
     "boss:mercenary_commander:asSpawned:warrior": {
       "n": 300,
-      "winRate": 0.88,
-      "allyDeathsPerFight": 1.0333333333333334,
+      "winRate": 0.7466666666666667,
+      "allyDeathsPerFight": 1.6333333333333333,
       "injuryTotals": {
-        "trauma": 11
+        "trauma": 110
       },
-      "meanRounds": 15.543333333333333,
-      "meanPlayerHpPct": 54.03611111111114,
-      "meanAllyHpPct": 29.665562166254627,
+      "meanRounds": 17.45,
+      "meanPlayerHpPct": 25.258333333333287,
+      "meanAllyHpPct": 18.713472202680475,
       "seed": 1075893761,
       "L": 28
     },
     "boss:mercenary_commander:alone:scout": {
       "n": 300,
-      "winRate": 1,
-      "allyDeathsPerFight": 0.18333333333333332,
+      "winRate": 0.9966666666666667,
+      "allyDeathsPerFight": 0.2733333333333333,
       "injuryTotals": {
-        "trauma": 5
+        "trauma": 137
       },
-      "meanRounds": 13.916666666666666,
-      "meanPlayerHpPct": 68.37631416202848,
-      "meanAllyHpPct": 64.63072906779463,
+      "meanRounds": 15.64,
+      "meanPlayerHpPct": 47.36595547309834,
+      "meanAllyHpPct": 57.382775704489866,
       "seed": 1485580517,
       "L": 28
     },
     "boss:mercenary_commander:asSpawned:scout": {
       "n": 300,
-      "winRate": 0.86,
-      "allyDeathsPerFight": 1.03,
+      "winRate": 0.65,
+      "allyDeathsPerFight": 1.8533333333333333,
       "injuryTotals": {
-        "trauma": 41
+        "trauma": 124
       },
-      "meanRounds": 16.263333333333332,
-      "meanPlayerHpPct": 43.451453308596186,
-      "meanAllyHpPct": 28.930913058140657,
+      "meanRounds": 17.996666666666666,
+      "meanPlayerHpPct": 21.036641929499126,
+      "meanAllyHpPct": 14.213206136932286,
       "seed": 2524219849,
       "L": 28
     },
     "boss:mercenary_commander:alone:apothecary": {
       "n": 300,
       "winRate": 1,
-      "allyDeathsPerFight": 0.17666666666666667,
+      "allyDeathsPerFight": 0.2866666666666667,
       "injuryTotals": {
-        "trauma": 5
+        "trauma": 122
       },
-      "meanRounds": 14.076666666666666,
-      "meanPlayerHpPct": 68.95383251500276,
-      "meanAllyHpPct": 62.71195914915538,
+      "meanRounds": 15.72,
+      "meanPlayerHpPct": 46.94517184942721,
+      "meanAllyHpPct": 57.39010903931212,
       "seed": 4227144188,
       "L": 28
     },
     "boss:mercenary_commander:asSpawned:apothecary": {
       "n": 300,
-      "winRate": 0.86,
-      "allyDeathsPerFight": 1.1433333333333333,
+      "winRate": 0.6533333333333333,
+      "allyDeathsPerFight": 1.92,
       "injuryTotals": {
-        "trauma": 25
+        "trauma": 92
       },
-      "meanRounds": 17.093333333333334,
-      "meanPlayerHpPct": 43.83456082924166,
-      "meanAllyHpPct": 27.712042341229694,
+      "meanRounds": 18.076666666666668,
+      "meanPlayerHpPct": 20.546303873431526,
+      "meanAllyHpPct": 15.028678373857371,
       "seed": 836611463,
       "L": 28
     },
     "boss:mercenary_commander:alone:mage": {
       "n": 300,
       "winRate": 1,
-      "allyDeathsPerFight": 0.14,
+      "allyDeathsPerFight": 0.16666666666666666,
       "injuryTotals": {
-        "trauma": 4
+        "trauma": 102
       },
-      "meanRounds": 10.56,
-      "meanPlayerHpPct": 73.40450563204007,
-      "meanAllyHpPct": 70.19566027706868,
+      "meanRounds": 12.013333333333334,
+      "meanPlayerHpPct": 53.53637880684185,
+      "meanAllyHpPct": 64.40929521610208,
       "seed": 3422515629,
       "L": 28
     },
     "boss:mercenary_commander:asSpawned:mage": {
       "n": 300,
-      "winRate": 0.91,
-      "allyDeathsPerFight": 0.8666666666666667,
+      "winRate": 0.6666666666666666,
+      "allyDeathsPerFight": 1.8333333333333333,
       "injuryTotals": {
-        "trauma": 32
+        "trauma": 101
       },
-      "meanRounds": 12.823333333333334,
-      "meanPlayerHpPct": 51.58456403838131,
-      "meanAllyHpPct": 32.69446644288558,
+      "meanRounds": 16.083333333333332,
+      "meanPlayerHpPct": 22.047267417605372,
+      "meanAllyHpPct": 15.624751149613973,
       "seed": 1251662524,
       "L": 28
     },
     "boss:mercenary_commander:alone:bruise": {
       "n": 300,
       "winRate": 1,
-      "allyDeathsPerFight": 0.15,
+      "allyDeathsPerFight": 0.2,
       "injuryTotals": {
-        "trauma": 6
+        "trauma": 118
       },
-      "meanRounds": 11.203333333333333,
-      "meanPlayerHpPct": 70.98201501658808,
-      "meanAllyHpPct": 68.92935195049122,
+      "meanRounds": 12.646666666666667,
+      "meanPlayerHpPct": 49.31320935917582,
+      "meanAllyHpPct": 63.40004440632872,
       "seed": 3776890214,
       "L": 28
     },
     "boss:mercenary_commander:asSpawned:bruise": {
       "n": 300,
-      "winRate": 0.8766666666666667,
-      "allyDeathsPerFight": 0.96,
+      "winRate": 0.7,
+      "allyDeathsPerFight": 1.7666666666666666,
       "injuryTotals": {
-        "trauma": 33
+        "trauma": 126
       },
-      "meanRounds": 13.32,
-      "meanPlayerHpPct": 45.715339619346935,
-      "meanAllyHpPct": 31.583845960289693,
+      "meanRounds": 16.63,
+      "meanPlayerHpPct": 22.29884756416966,
+      "meanAllyHpPct": 15.874435726957278,
       "seed": 2536497419,
       "L": 28
     },
     "boss:merchant_lord_guard_captain:alone:warrior": {
       "n": 300,
       "winRate": 1,
-      "allyDeathsPerFight": 0.016666666666666666,
-      "injuryTotals": {},
-      "meanRounds": 10.62,
-      "meanPlayerHpPct": 95.37499999999997,
-      "meanAllyHpPct": 81.6374607705385,
+      "allyDeathsPerFight": 0.013333333333333334,
+      "injuryTotals": {
+        "trauma": 7
+      },
+      "meanRounds": 10.936666666666667,
+      "meanPlayerHpPct": 76.96460985384249,
+      "meanAllyHpPct": 81.91307719399177,
       "seed": 1580493022,
       "L": 25
     },
     "boss:merchant_lord_guard_captain:asSpawned:warrior": {
       "n": 300,
-      "winRate": 0.8466666666666667,
-      "allyDeathsPerFight": 0.96,
+      "winRate": 0.7,
+      "allyDeathsPerFight": 1.41,
       "injuryTotals": {
-        "trauma": 1
+        "trauma": 52
       },
-      "meanRounds": 16.676666666666666,
-      "meanPlayerHpPct": 68.52976190476194,
-      "meanAllyHpPct": 31.06071927747724,
+      "meanRounds": 16.55666666666667,
+      "meanPlayerHpPct": 35.784358793022214,
+      "meanAllyHpPct": 25.344983515328543,
       "seed": 3158578229,
       "L": 25
     },
     "boss:merchant_lord_guard_captain:alone:scout": {
       "n": 300,
       "winRate": 1,
-      "allyDeathsPerFight": 0.016666666666666666,
-      "injuryTotals": {},
-      "meanRounds": 11.083333333333334,
-      "meanPlayerHpPct": 90.88768115942028,
-      "meanAllyHpPct": 81.2161842964143,
+      "allyDeathsPerFight": 0.01,
+      "injuryTotals": {
+        "trauma": 20
+      },
+      "meanRounds": 11.54,
+      "meanPlayerHpPct": 73.6173825737734,
+      "meanAllyHpPct": 80.57059588215128,
       "seed": 2528420243,
       "L": 25
     },
     "boss:merchant_lord_guard_captain:asSpawned:scout": {
       "n": 300,
-      "winRate": 0.8066666666666666,
-      "allyDeathsPerFight": 1.0733333333333333,
+      "winRate": 0.5866666666666667,
+      "allyDeathsPerFight": 1.6366666666666667,
       "injuryTotals": {
-        "trauma": 7
+        "trauma": 74
       },
-      "meanRounds": 16.826666666666668,
-      "meanPlayerHpPct": 57.261000523834504,
-      "meanAllyHpPct": 28.86805597043824,
+      "meanRounds": 16.476666666666667,
+      "meanPlayerHpPct": 27.36895407717822,
+      "meanAllyHpPct": 20.855561548305253,
       "seed": 1951150815,
       "L": 25
     },
     "boss:merchant_lord_guard_captain:alone:apothecary": {
       "n": 300,
       "winRate": 1,
-      "allyDeathsPerFight": 0.013333333333333334,
-      "injuryTotals": {},
-      "meanRounds": 11.293333333333333,
-      "meanPlayerHpPct": 93.05333333333334,
-      "meanAllyHpPct": 80.39651268065838,
+      "allyDeathsPerFight": 0.01,
+      "injuryTotals": {
+        "trauma": 16
+      },
+      "meanRounds": 11.746666666666666,
+      "meanPlayerHpPct": 73.99222222222225,
+      "meanAllyHpPct": 80.72520790231637,
       "seed": 2165701937,
       "L": 25
     },
     "boss:merchant_lord_guard_captain:asSpawned:apothecary": {
       "n": 300,
-      "winRate": 0.83,
-      "allyDeathsPerFight": 1.0266666666666666,
+      "winRate": 0.5833333333333334,
+      "allyDeathsPerFight": 1.7433333333333334,
       "injuryTotals": {
-        "trauma": 11
+        "trauma": 64
       },
-      "meanRounds": 17.283333333333335,
-      "meanPlayerHpPct": 57.04999999999999,
-      "meanAllyHpPct": 30.31653814523475,
+      "meanRounds": 16.82,
+      "meanPlayerHpPct": 25.68333333333331,
+      "meanAllyHpPct": 20.6137516088228,
       "seed": 561348958,
       "L": 25
     },
     "boss:merchant_lord_guard_captain:alone:mage": {
       "n": 300,
       "winRate": 1,
-      "allyDeathsPerFight": 0,
-      "injuryTotals": {},
-      "meanRounds": 9.163333333333334,
-      "meanPlayerHpPct": 93.82592592592599,
-      "meanAllyHpPct": 86.29678032607927,
+      "allyDeathsPerFight": 0.013333333333333334,
+      "injuryTotals": {
+        "trauma": 21
+      },
+      "meanRounds": 9.416666666666666,
+      "meanPlayerHpPct": 78.43991769547323,
+      "meanAllyHpPct": 84.84636341509287,
       "seed": 1469999567,
       "L": 25
     },
     "boss:merchant_lord_guard_captain:asSpawned:mage": {
       "n": 300,
-      "winRate": 0.9233333333333333,
-      "allyDeathsPerFight": 0.6466666666666666,
+      "winRate": 0.7066666666666667,
+      "allyDeathsPerFight": 1.32,
       "injuryTotals": {
-        "trauma": 8
+        "trauma": 83
       },
-      "meanRounds": 14.46,
-      "meanPlayerHpPct": 69.85308641975311,
-      "meanAllyHpPct": 41.44640951316746,
+      "meanRounds": 15.63,
+      "meanPlayerHpPct": 32.692181069958906,
+      "meanAllyHpPct": 29.062925715718723,
       "seed": 3844528594,
       "L": 25
     },
     "boss:merchant_lord_guard_captain:alone:bruise": {
       "n": 300,
       "winRate": 1,
-      "allyDeathsPerFight": 0.0033333333333333335,
-      "injuryTotals": {},
-      "meanRounds": 9.406666666666666,
-      "meanPlayerHpPct": 94.42045454545458,
-      "meanAllyHpPct": 84.8358991521642,
+      "allyDeathsPerFight": 0.01,
+      "injuryTotals": {
+        "trauma": 12
+      },
+      "meanRounds": 9.643333333333333,
+      "meanPlayerHpPct": 77.92366705024935,
+      "meanAllyHpPct": 85.11473460416501,
       "seed": 1667487109,
       "L": 25
     },
     "boss:merchant_lord_guard_captain:asSpawned:bruise": {
       "n": 300,
-      "winRate": 0.9,
-      "allyDeathsPerFight": 0.6433333333333333,
+      "winRate": 0.72,
+      "allyDeathsPerFight": 1.2966666666666666,
       "injuryTotals": {
-        "trauma": 7
+        "trauma": 81
       },
-      "meanRounds": 14.863333333333333,
-      "meanPlayerHpPct": 68.47684119677791,
-      "meanAllyHpPct": 40.67469169607726,
+      "meanRounds": 15.866666666666667,
+      "meanPlayerHpPct": 34.18551016494057,
+      "meanAllyHpPct": 28.297598290314607,
       "seed": 3626011181,
       "L": 25
     },
     "boss:merchant_lord_shieldmaster:alone:warrior": {
       "n": 300,
       "winRate": 1,
-      "allyDeathsPerFight": 0.01,
-      "injuryTotals": {},
-      "meanRounds": 17.393333333333334,
-      "meanPlayerHpPct": 74.66944444444447,
-      "meanAllyHpPct": 82.81230159527783,
+      "allyDeathsPerFight": 0.006666666666666667,
+      "injuryTotals": {
+        "trauma": 72
+      },
+      "meanRounds": 18.446666666666665,
+      "meanPlayerHpPct": 41.92777777777773,
+      "meanAllyHpPct": 83.29189899030509,
       "seed": 1729977418,
       "L": 28
     },
     "boss:merchant_lord_shieldmaster:asSpawned:warrior": {
       "n": 300,
       "winRate": 1,
-      "allyDeathsPerFight": 0.03333333333333333,
-      "injuryTotals": {},
-      "meanRounds": 17.373333333333335,
-      "meanPlayerHpPct": 78.45833333333333,
-      "meanAllyHpPct": 72.34978649228715,
+      "allyDeathsPerFight": 0.02,
+      "injuryTotals": {
+        "trauma": 58
+      },
+      "meanRounds": 18.92,
+      "meanPlayerHpPct": 42.0555555555555,
+      "meanAllyHpPct": 72.78769665526922,
       "seed": 2027956191,
       "L": 28
     },
     "boss:merchant_lord_shieldmaster:alone:scout": {
       "n": 300,
       "winRate": 1,
-      "allyDeathsPerFight": 0.013333333333333334,
+      "allyDeathsPerFight": 0.02,
       "injuryTotals": {
-        "trauma": 1
+        "trauma": 147
       },
-      "meanRounds": 17.876666666666665,
-      "meanPlayerHpPct": 62.09322820037102,
-      "meanAllyHpPct": 82.38415062567142,
+      "meanRounds": 20.10333333333333,
+      "meanPlayerHpPct": 35.0946196660483,
+      "meanAllyHpPct": 81.42090000796563,
       "seed": 3432109553,
       "L": 28
     },
     "boss:merchant_lord_shieldmaster:asSpawned:scout": {
       "n": 300,
-      "winRate": 0.9933333333333333,
-      "allyDeathsPerFight": 0.04666666666666667,
+      "winRate": 0.9966666666666667,
+      "allyDeathsPerFight": 0.03666666666666667,
       "injuryTotals": {
-        "trauma": 1
+        "trauma": 153
       },
-      "meanRounds": 18.2,
-      "meanPlayerHpPct": 66.108843537415,
-      "meanAllyHpPct": 71.34779661975895,
+      "meanRounds": 20.513333333333332,
+      "meanPlayerHpPct": 35.84307359307367,
+      "meanAllyHpPct": 71.76850355511192,
       "seed": 2814064276,
       "L": 28
     },
     "boss:merchant_lord_shieldmaster:alone:apothecary": {
       "n": 300,
       "winRate": 1,
-      "allyDeathsPerFight": 0.006666666666666667,
-      "injuryTotals": {},
-      "meanRounds": 18.133333333333333,
-      "meanPlayerHpPct": 68.27564102564106,
-      "meanAllyHpPct": 81.40779913599353,
+      "allyDeathsPerFight": 0.013333333333333334,
+      "injuryTotals": {
+        "trauma": 145
+      },
+      "meanRounds": 20.403333333333332,
+      "meanPlayerHpPct": 33.529800872885964,
+      "meanAllyHpPct": 81.87518694952718,
       "seed": 2425032204,
       "L": 28
     },
     "boss:merchant_lord_shieldmaster:asSpawned:apothecary": {
       "n": 300,
-      "winRate": 0.9966666666666667,
-      "allyDeathsPerFight": 0.05,
+      "winRate": 0.99,
+      "allyDeathsPerFight": 0.043333333333333335,
       "injuryTotals": {
-        "trauma": 1
+        "trauma": 148
       },
-      "meanRounds": 18.45,
-      "meanPlayerHpPct": 69.00961538461537,
-      "meanAllyHpPct": 71.77549734715925,
+      "meanRounds": 20.823333333333334,
+      "meanPlayerHpPct": 35.80953355155485,
+      "meanAllyHpPct": 72.4061077871504,
       "seed": 913231948,
       "L": 28
     },
     "boss:merchant_lord_shieldmaster:alone:mage": {
       "n": 300,
       "winRate": 1,
-      "allyDeathsPerFight": 0.01,
-      "injuryTotals": {},
-      "meanRounds": 14.056666666666667,
-      "meanPlayerHpPct": 91.09929078014183,
-      "meanAllyHpPct": 84.69357571074325,
+      "allyDeathsPerFight": 0.006666666666666667,
+      "injuryTotals": {
+        "trauma": 9
+      },
+      "meanRounds": 14.306666666666667,
+      "meanPlayerHpPct": 81.14259491030455,
+      "meanAllyHpPct": 85.2053701879806,
       "seed": 3645722480,
       "L": 28
     },
     "boss:merchant_lord_shieldmaster:asSpawned:mage": {
       "n": 300,
-      "winRate": 1,
-      "allyDeathsPerFight": 0.013333333333333334,
-      "injuryTotals": {},
-      "meanRounds": 14.27,
-      "meanPlayerHpPct": 90.69148936170207,
-      "meanAllyHpPct": 74.6742197253434,
+      "winRate": 0.9966666666666667,
+      "allyDeathsPerFight": 0.016666666666666666,
+      "injuryTotals": {
+        "trauma": 25
+      },
+      "meanRounds": 14.853333333333333,
+      "meanPlayerHpPct": 69.57062995410926,
+      "meanAllyHpPct": 74.25723759879749,
       "seed": 1231940184,
       "L": 28
     },
     "boss:merchant_lord_shieldmaster:alone:bruise": {
       "n": 300,
       "winRate": 1,
-      "allyDeathsPerFight": 0,
-      "injuryTotals": {},
-      "meanRounds": 14.54,
-      "meanPlayerHpPct": 90.04710144927542,
-      "meanAllyHpPct": 86.14812882972019,
+      "allyDeathsPerFight": 0.0033333333333333335,
+      "injuryTotals": {
+        "trauma": 10
+      },
+      "meanRounds": 15.283333333333333,
+      "meanPlayerHpPct": 78.2831325301205,
+      "meanAllyHpPct": 85.52404976784386,
       "seed": 829938989,
       "L": 28
     },
     "boss:merchant_lord_shieldmaster:asSpawned:bruise": {
       "n": 300,
-      "winRate": 1,
-      "allyDeathsPerFight": 0.02,
+      "winRate": 0.9966666666666667,
+      "allyDeathsPerFight": 0.04666666666666667,
       "injuryTotals": {
-        "trauma": 1
+        "trauma": 25
       },
-      "meanRounds": 14.893333333333333,
-      "meanPlayerHpPct": 91.2391304347826,
-      "meanAllyHpPct": 73.51650873200387,
+      "meanRounds": 15.703333333333333,
+      "meanPlayerHpPct": 69.5913654618474,
+      "meanAllyHpPct": 74.47840400751299,
       "seed": 2313827110,
       "L": 28
     },
     "boss:amahri_field_commander:alone:warrior": {
       "n": 300,
       "winRate": 1,
-      "allyDeathsPerFight": 0.043333333333333335,
-      "injuryTotals": {},
-      "meanRounds": 11.116666666666667,
-      "meanPlayerHpPct": 86.18103448275859,
-      "meanAllyHpPct": 77.16293605061819,
+      "allyDeathsPerFight": 0.06,
+      "injuryTotals": {
+        "trauma": 15
+      },
+      "meanRounds": 11.473333333333333,
+      "meanPlayerHpPct": 66.59250663129974,
+      "meanAllyHpPct": 75.70227572128188,
       "seed": 3741793341,
       "L": 27
     },
     "boss:amahri_field_commander:asSpawned:warrior": {
       "n": 300,
-      "winRate": 0.5866666666666667,
-      "allyDeathsPerFight": 1.8033333333333332,
+      "winRate": 0.43333333333333335,
+      "allyDeathsPerFight": 2.1233333333333335,
       "injuryTotals": {
-        "trauma": 14
+        "trauma": 47
       },
-      "meanRounds": 16.673333333333332,
-      "meanPlayerHpPct": 35.264920424403165,
-      "meanAllyHpPct": 21.317588653908683,
+      "meanRounds": 15.78,
+      "meanPlayerHpPct": 16.70037577365162,
+      "meanAllyHpPct": 15.095086773157185,
       "seed": 3034969092,
       "L": 27
     },
     "boss:amahri_field_commander:alone:scout": {
       "n": 300,
       "winRate": 1,
-      "allyDeathsPerFight": 0.04,
+      "allyDeathsPerFight": 0.05,
       "injuryTotals": {
-        "trauma": 1
+        "trauma": 83
       },
-      "meanRounds": 12.136666666666667,
-      "meanPlayerHpPct": 80.74652777777777,
-      "meanAllyHpPct": 75.2870910293301,
+      "meanRounds": 12.726666666666667,
+      "meanPlayerHpPct": 59.37556524547806,
+      "meanAllyHpPct": 74.7054721608075,
       "seed": 4141269083,
       "L": 27
     },
     "boss:amahri_field_commander:asSpawned:scout": {
       "n": 300,
-      "winRate": 0.5466666666666666,
-      "allyDeathsPerFight": 1.8966666666666667,
+      "winRate": 0.36333333333333334,
+      "allyDeathsPerFight": 2.3633333333333333,
       "injuryTotals": {
-        "trauma": 39
+        "trauma": 57
       },
-      "meanRounds": 17.246666666666666,
-      "meanPlayerHpPct": 27.845364987080103,
-      "meanAllyHpPct": 19.266418565495403,
+      "meanRounds": 15.803333333333333,
+      "meanPlayerHpPct": 12.410852713178302,
+      "meanAllyHpPct": 10.989845139089413,
       "seed": 3716447616,
       "L": 27
     },
     "boss:amahri_field_commander:alone:apothecary": {
       "n": 300,
       "winRate": 1,
-      "allyDeathsPerFight": 0.04,
-      "injuryTotals": {},
-      "meanRounds": 11.63,
-      "meanPlayerHpPct": 82.04248366013076,
-      "meanAllyHpPct": 77.16146042089568,
+      "allyDeathsPerFight": 0.03666666666666667,
+      "injuryTotals": {
+        "trauma": 66
+      },
+      "meanRounds": 12.766666666666667,
+      "meanPlayerHpPct": 59.102941176470544,
+      "meanAllyHpPct": 76.0328816656538,
       "seed": 3576537987,
       "L": 27
     },
     "boss:amahri_field_commander:asSpawned:apothecary": {
       "n": 300,
-      "winRate": 0.5733333333333334,
-      "allyDeathsPerFight": 1.7866666666666666,
+      "winRate": 0.4033333333333333,
+      "allyDeathsPerFight": 2.23,
       "injuryTotals": {
-        "trauma": 22
+        "trauma": 68
       },
-      "meanRounds": 17.07,
-      "meanPlayerHpPct": 32.30583972719523,
-      "meanAllyHpPct": 20.729390866371578,
+      "meanRounds": 16.633333333333333,
+      "meanPlayerHpPct": 15.968599033816416,
+      "meanAllyHpPct": 12.713677552758016,
       "seed": 161712202,
       "L": 27
     },
     "boss:amahri_field_commander:alone:mage": {
       "n": 300,
       "winRate": 1,
-      "allyDeathsPerFight": 0.03333333333333333,
+      "allyDeathsPerFight": 0.05,
       "injuryTotals": {
-        "trauma": 1
+        "trauma": 52
       },
-      "meanRounds": 9.333333333333334,
-      "meanPlayerHpPct": 81.9148936170213,
-      "meanAllyHpPct": 81.32496105611318,
+      "meanRounds": 10.32,
+      "meanPlayerHpPct": 65.6245723821443,
+      "meanAllyHpPct": 79.5788246775666,
       "seed": 730189314,
       "L": 27
     },
     "boss:amahri_field_commander:asSpawned:mage": {
       "n": 300,
-      "winRate": 0.67,
-      "allyDeathsPerFight": 1.52,
+      "winRate": 0.45666666666666667,
+      "allyDeathsPerFight": 2.02,
       "injuryTotals": {
-        "trauma": 23
+        "trauma": 72
       },
-      "meanRounds": 15.006666666666666,
-      "meanPlayerHpPct": 39.08001668752609,
-      "meanAllyHpPct": 26.69665142431908,
+      "meanRounds": 15.69,
+      "meanPlayerHpPct": 18.51919065498542,
+      "meanAllyHpPct": 15.99904561738211,
       "seed": 3566668916,
       "L": 27
     },
     "boss:amahri_field_commander:alone:bruise": {
       "n": 300,
       "winRate": 1,
-      "allyDeathsPerFight": 0.03333333333333333,
+      "allyDeathsPerFight": 0.023333333333333334,
       "injuryTotals": {
-        "trauma": 1
+        "trauma": 54
       },
-      "meanRounds": 10.01,
-      "meanPlayerHpPct": 82.4023048716606,
-      "meanAllyHpPct": 79.67475808818914,
+      "meanRounds": 10.536666666666667,
+      "meanPlayerHpPct": 62.39056224899605,
+      "meanAllyHpPct": 79.44300065940025,
       "seed": 525078663,
       "L": 27
     },
     "boss:amahri_field_commander:asSpawned:bruise": {
       "n": 300,
-      "winRate": 0.6533333333333333,
-      "allyDeathsPerFight": 1.5533333333333332,
+      "winRate": 0.4066666666666667,
+      "allyDeathsPerFight": 2.1266666666666665,
       "injuryTotals": {
-        "trauma": 34
+        "trauma": 60
       },
-      "meanRounds": 15.766666666666667,
-      "meanPlayerHpPct": 34.36685873930502,
-      "meanAllyHpPct": 24.912749172636943,
+      "meanRounds": 15.19,
+      "meanPlayerHpPct": 17.793129037890665,
+      "meanAllyHpPct": 15.056395728311733,
       "seed": 501040949,
       "L": 27
     },
     "boss:sardarr_army_commander:alone:warrior": {
       "n": 300,
       "winRate": 1,
-      "allyDeathsPerFight": 0.023333333333333334,
-      "injuryTotals": {},
-      "meanRounds": 11.983333333333333,
-      "meanPlayerHpPct": 86.59836065573768,
-      "meanAllyHpPct": 79.37558319603897,
+      "allyDeathsPerFight": 0.06666666666666667,
+      "injuryTotals": {
+        "trauma": 23
+      },
+      "meanRounds": 12.983333333333333,
+      "meanPlayerHpPct": 63.8096373571784,
+      "meanAllyHpPct": 76.05294011852038,
       "seed": 3231107666,
       "L": 29
     },
     "boss:sardarr_army_commander:asSpawned:warrior": {
       "n": 300,
-      "winRate": 1,
-      "allyDeathsPerFight": 0.25666666666666665,
+      "winRate": 0.9866666666666667,
+      "allyDeathsPerFight": 0.43666666666666665,
       "injuryTotals": {
-        "trauma": 1
+        "trauma": 83
       },
-      "meanRounds": 13.35,
-      "meanPlayerHpPct": 84.55464480874316,
-      "meanAllyHpPct": 54.99030577200084,
+      "meanRounds": 15.563333333333333,
+      "meanPlayerHpPct": 51.67928464977647,
+      "meanAllyHpPct": 49.40818111686307,
       "seed": 3357115772,
       "L": 29
     },
     "boss:sardarr_army_commander:alone:scout": {
       "n": 300,
       "winRate": 1,
-      "allyDeathsPerFight": 0.04666666666666667,
-      "injuryTotals": {},
-      "meanRounds": 12.32,
-      "meanPlayerHpPct": 82.14285714285717,
-      "meanAllyHpPct": 78.30029987905081,
+      "allyDeathsPerFight": 0.05,
+      "injuryTotals": {
+        "trauma": 64
+      },
+      "meanRounds": 13.393333333333333,
+      "meanPlayerHpPct": 59.40197897340752,
+      "meanAllyHpPct": 76.46351656775504,
       "seed": 2112292542,
       "L": 29
     },
     "boss:sardarr_army_commander:asSpawned:scout": {
       "n": 300,
-      "winRate": 1,
-      "allyDeathsPerFight": 0.2866666666666667,
+      "winRate": 0.9866666666666667,
+      "allyDeathsPerFight": 0.37666666666666665,
       "injuryTotals": {
-        "trauma": 5
+        "trauma": 152
       },
-      "meanRounds": 13.746666666666666,
-      "meanPlayerHpPct": 72.54839208410637,
-      "meanAllyHpPct": 56.30614247873634,
+      "meanRounds": 16.726666666666667,
+      "meanPlayerHpPct": 42.68429189857767,
+      "meanAllyHpPct": 50.099253378958984,
       "seed": 2183423746,
       "L": 29
     },
     "boss:sardarr_army_commander:alone:apothecary": {
       "n": 300,
       "winRate": 1,
-      "allyDeathsPerFight": 0.03,
-      "injuryTotals": {},
-      "meanRounds": 12.686666666666667,
-      "meanPlayerHpPct": 83.25157232704399,
-      "meanAllyHpPct": 78.55879661027973,
+      "allyDeathsPerFight": 0.07333333333333333,
+      "injuryTotals": {
+        "trauma": 52
+      },
+      "meanRounds": 13.783333333333333,
+      "meanPlayerHpPct": 64.03455809334656,
+      "meanAllyHpPct": 74.69321726607238,
       "seed": 213771134,
       "L": 29
     },
     "boss:sardarr_army_commander:asSpawned:apothecary": {
       "n": 300,
-      "winRate": 0.9966666666666667,
-      "allyDeathsPerFight": 0.28,
+      "winRate": 0.9866666666666667,
+      "allyDeathsPerFight": 0.5066666666666667,
       "injuryTotals": {
-        "trauma": 1
+        "trauma": 124
       },
-      "meanRounds": 13.853333333333333,
-      "meanPlayerHpPct": 77.63836477987425,
-      "meanAllyHpPct": 55.452573408429096,
+      "meanRounds": 17.383333333333333,
+      "meanPlayerHpPct": 46.917974180734944,
+      "meanAllyHpPct": 46.223679534657556,
       "seed": 2003111284,
       "L": 29
     },
     "boss:sardarr_army_commander:alone:mage": {
       "n": 300,
       "winRate": 1,
-      "allyDeathsPerFight": 0.02,
+      "allyDeathsPerFight": 0.023333333333333334,
       "injuryTotals": {
-        "trauma": 1
+        "trauma": 56
       },
-      "meanRounds": 9.873333333333333,
-      "meanPlayerHpPct": 83.84375000000001,
-      "meanAllyHpPct": 82.26863204951594,
+      "meanRounds": 11.05,
+      "meanPlayerHpPct": 65.5557978036176,
+      "meanAllyHpPct": 78.95855560651569,
       "seed": 1405009185,
       "L": 29
     },
     "boss:sardarr_army_commander:asSpawned:mage": {
       "n": 300,
-      "winRate": 1,
-      "allyDeathsPerFight": 0.20666666666666667,
+      "winRate": 0.9766666666666667,
+      "allyDeathsPerFight": 0.51,
       "injuryTotals": {
-        "trauma": 5
+        "trauma": 140
       },
-      "meanRounds": 10.67,
-      "meanPlayerHpPct": 74.33115310077525,
-      "meanAllyHpPct": 59.74875330495828,
+      "meanRounds": 15.42,
+      "meanPlayerHpPct": 44.45050064599476,
+      "meanAllyHpPct": 45.2962515931837,
       "seed": 1412273702,
       "L": 29
     },
@@ -724,423 +768,427 @@
       "winRate": 1,
       "allyDeathsPerFight": 0.016666666666666666,
       "injuryTotals": {
-        "trauma": 1
+        "trauma": 45
       },
-      "meanRounds": 10.063333333333333,
-      "meanPlayerHpPct": 85.08865248226945,
-      "meanAllyHpPct": 81.83085864672493,
+      "meanRounds": 10.78,
+      "meanPlayerHpPct": 67.18790154359618,
+      "meanAllyHpPct": 80.7002180581239,
       "seed": 684021236,
       "L": 29
     },
     "boss:sardarr_army_commander:asSpawned:bruise": {
       "n": 300,
-      "winRate": 1,
-      "allyDeathsPerFight": 0.22666666666666666,
+      "winRate": 0.98,
+      "allyDeathsPerFight": 0.37333333333333335,
       "injuryTotals": {
-        "trauma": 9
+        "trauma": 122
       },
-      "meanRounds": 11.18,
-      "meanPlayerHpPct": 75.66387150604926,
-      "meanAllyHpPct": 58.33378214896967,
+      "meanRounds": 14.443333333333333,
+      "meanPlayerHpPct": 47.50112640801004,
+      "meanAllyHpPct": 51.04400656627508,
       "seed": 2533912620,
       "L": 29
     },
     "boss:bandit_captain:alone:warrior": {
       "n": 300,
       "winRate": 1,
-      "allyDeathsPerFight": 0.05,
-      "injuryTotals": {},
-      "meanRounds": 10.68,
-      "meanPlayerHpPct": 90.4454545454546,
-      "meanAllyHpPct": 78.82591617886658,
+      "allyDeathsPerFight": 0.043333333333333335,
+      "injuryTotals": {
+        "trauma": 19
+      },
+      "meanRounds": 11.146666666666667,
+      "meanPlayerHpPct": 70.37575757575762,
+      "meanAllyHpPct": 78.26710608913999,
       "seed": 3794546809,
       "L": 24
     },
     "boss:bandit_captain:asSpawned:warrior": {
       "n": 300,
-      "winRate": 0.65,
-      "allyDeathsPerFight": 1.71,
+      "winRate": 0.42333333333333334,
+      "allyDeathsPerFight": 2.3266666666666667,
       "injuryTotals": {
-        "trauma": 13
+        "trauma": 65
       },
-      "meanRounds": 13.826666666666666,
-      "meanPlayerHpPct": 36.397979797979815,
-      "meanAllyHpPct": 18.02039326254644,
+      "meanRounds": 12.263333333333334,
+      "meanPlayerHpPct": 12.158585858585866,
+      "meanAllyHpPct": 8.294447484811577,
       "seed": 2950208938,
       "L": 24
     },
     "boss:bandit_captain:alone:scout": {
       "n": 300,
       "winRate": 1,
-      "allyDeathsPerFight": 0.05,
-      "injuryTotals": {},
-      "meanRounds": 11.186666666666667,
-      "meanPlayerHpPct": 85.48913043478254,
-      "meanAllyHpPct": 76.68308107228391,
+      "allyDeathsPerFight": 0.02,
+      "injuryTotals": {
+        "trauma": 37
+      },
+      "meanRounds": 11.773333333333333,
+      "meanPlayerHpPct": 65.23424131307839,
+      "meanAllyHpPct": 77.18067694668443,
       "seed": 4144340900,
       "L": 24
     },
     "boss:bandit_captain:asSpawned:scout": {
       "n": 300,
-      "winRate": 0.62,
-      "allyDeathsPerFight": 1.8833333333333333,
+      "winRate": 0.37666666666666665,
+      "allyDeathsPerFight": 2.466666666666667,
       "injuryTotals": {
-        "trauma": 36
+        "trauma": 53
       },
-      "meanRounds": 13.496666666666666,
-      "meanPlayerHpPct": 26.418107211454494,
-      "meanAllyHpPct": 15.825752088463954,
+      "meanRounds": 12.02,
+      "meanPlayerHpPct": 10.607953553343819,
+      "meanAllyHpPct": 6.942531695827365,
       "seed": 1504324992,
       "L": 24
     },
     "boss:bandit_captain:alone:apothecary": {
       "n": 300,
       "winRate": 1,
-      "allyDeathsPerFight": 0.03666666666666667,
+      "allyDeathsPerFight": 0.05,
       "injuryTotals": {
-        "trauma": 1
+        "trauma": 32
       },
-      "meanRounds": 11.28,
-      "meanPlayerHpPct": 85.67486085343238,
-      "meanAllyHpPct": 78.691150117233,
+      "meanRounds": 12.11,
+      "meanPlayerHpPct": 61.80303030303029,
+      "meanAllyHpPct": 75.73419187935822,
       "seed": 2625514057,
       "L": 24
     },
     "boss:bandit_captain:asSpawned:apothecary": {
       "n": 300,
-      "winRate": 0.5533333333333333,
-      "allyDeathsPerFight": 1.92,
+      "winRate": 0.4033333333333333,
+      "allyDeathsPerFight": 2.38,
       "injuryTotals": {
-        "trauma": 13
+        "trauma": 67
       },
-      "meanRounds": 13.803333333333333,
-      "meanPlayerHpPct": 26.25525664811379,
-      "meanAllyHpPct": 15.190246949349282,
+      "meanRounds": 11.98,
+      "meanPlayerHpPct": 12.148886827458265,
+      "meanAllyHpPct": 7.990679933398074,
       "seed": 1145748017,
       "L": 24
     },
     "boss:bandit_captain:alone:mage": {
       "n": 300,
       "winRate": 1,
-      "allyDeathsPerFight": 0.03,
-      "injuryTotals": {},
-      "meanRounds": 9.12,
-      "meanPlayerHpPct": 89.2407407407408,
-      "meanAllyHpPct": 80.88553733123724,
+      "allyDeathsPerFight": 0.023333333333333334,
+      "injuryTotals": {
+        "trauma": 26
+      },
+      "meanRounds": 9.506666666666666,
+      "meanPlayerHpPct": 69.54691358024697,
+      "meanAllyHpPct": 81.30177432248993,
       "seed": 2380261806,
       "L": 24
     },
     "boss:bandit_captain:asSpawned:mage": {
       "n": 300,
-      "winRate": 0.67,
-      "allyDeathsPerFight": 1.7533333333333334,
+      "winRate": 0.39,
+      "allyDeathsPerFight": 2.38,
       "injuryTotals": {
-        "trauma": 23
+        "trauma": 63
       },
-      "meanRounds": 11.976666666666667,
-      "meanPlayerHpPct": 31.09711934156379,
-      "meanAllyHpPct": 18.738295480762527,
+      "meanRounds": 11.366666666666667,
+      "meanPlayerHpPct": 12.202469135802465,
+      "meanAllyHpPct": 7.93138964450954,
       "seed": 1339144318,
       "L": 24
     },
     "boss:bandit_captain:alone:bruise": {
       "n": 300,
       "winRate": 1,
-      "allyDeathsPerFight": 0.023333333333333334,
-      "injuryTotals": {},
-      "meanRounds": 9.36,
-      "meanPlayerHpPct": 87.35984848484851,
-      "meanAllyHpPct": 80.71377715539671,
+      "allyDeathsPerFight": 0.016666666666666666,
+      "injuryTotals": {
+        "trauma": 40
+      },
+      "meanRounds": 10.016666666666667,
+      "meanPlayerHpPct": 64.76635021097053,
+      "meanAllyHpPct": 80.13738122448109,
       "seed": 2838371834,
       "L": 24
     },
     "boss:bandit_captain:asSpawned:bruise": {
       "n": 300,
-      "winRate": 0.6966666666666667,
-      "allyDeathsPerFight": 1.6166666666666667,
+      "winRate": 0.43666666666666665,
+      "allyDeathsPerFight": 2.2933333333333334,
       "injuryTotals": {
-        "trauma": 41
+        "trauma": 80
       },
-      "meanRounds": 12.32,
-      "meanPlayerHpPct": 31.039077483697742,
-      "meanAllyHpPct": 20.464773769858507,
+      "meanRounds": 12.02,
+      "meanPlayerHpPct": 13.557585347142306,
+      "meanAllyHpPct": 8.899979522233133,
       "seed": 643901248,
       "L": 24
     },
     "boss:bandit_warlord:alone:warrior": {
       "n": 300,
       "winRate": 1,
-      "allyDeathsPerFight": 0.23,
+      "allyDeathsPerFight": 0.28,
       "injuryTotals": {
-        "trauma": 4
+        "trauma": 65
       },
-      "meanRounds": 8.873333333333333,
-      "meanPlayerHpPct": 79.03888888888889,
-      "meanAllyHpPct": 66.0154721624803,
+      "meanRounds": 9.836666666666666,
+      "meanPlayerHpPct": 55.227777777777774,
+      "meanAllyHpPct": 60.79660408836003,
       "seed": 2708345239,
       "L": 28
     },
     "boss:bandit_warlord:asSpawned:warrior": {
       "n": 300,
-      "winRate": 0.8866666666666667,
-      "allyDeathsPerFight": 0.82,
+      "winRate": 0.7033333333333334,
+      "allyDeathsPerFight": 1.5266666666666666,
       "injuryTotals": {
-        "trauma": 11
+        "trauma": 61
       },
-      "meanRounds": 9.843333333333334,
-      "meanPlayerHpPct": 59.63333333333338,
-      "meanAllyHpPct": 44.58222518512564,
+      "meanRounds": 10.59,
+      "meanPlayerHpPct": 34.37777777777774,
+      "meanAllyHpPct": 28.08760158924778,
       "seed": 1101992209,
       "L": 28
     },
     "boss:bandit_warlord:alone:scout": {
       "n": 300,
-      "winRate": 1,
-      "allyDeathsPerFight": 0.22,
+      "winRate": 0.9966666666666667,
+      "allyDeathsPerFight": 0.2966666666666667,
       "injuryTotals": {
-        "trauma": 19
+        "trauma": 113
       },
-      "meanRounds": 9.226666666666667,
-      "meanPlayerHpPct": 71.9621212121212,
-      "meanAllyHpPct": 64.9000695314518,
+      "meanRounds": 10.43,
+      "meanPlayerHpPct": 54.227118119975245,
+      "meanAllyHpPct": 59.10958473196519,
       "seed": 2909496990,
       "L": 28
     },
     "boss:bandit_warlord:asSpawned:scout": {
       "n": 300,
-      "winRate": 0.8733333333333333,
-      "allyDeathsPerFight": 0.98,
+      "winRate": 0.68,
+      "allyDeathsPerFight": 1.4166666666666667,
       "injuryTotals": {
-        "trauma": 33
+        "trauma": 99
       },
-      "meanRounds": 10.356666666666667,
-      "meanPlayerHpPct": 52.438466295609196,
-      "meanAllyHpPct": 40.51758818173766,
+      "meanRounds": 11.27,
+      "meanPlayerHpPct": 30.33719851576999,
+      "meanAllyHpPct": 28.45387563399062,
       "seed": 4157480679,
       "L": 28
     },
     "boss:bandit_warlord:alone:apothecary": {
       "n": 300,
-      "winRate": 1,
-      "allyDeathsPerFight": 0.22333333333333333,
+      "winRate": 0.9933333333333333,
+      "allyDeathsPerFight": 0.36333333333333334,
       "injuryTotals": {
-        "trauma": 11
+        "trauma": 119
       },
-      "meanRounds": 9.62,
-      "meanPlayerHpPct": 71.52625477359526,
-      "meanAllyHpPct": 63.61273598073966,
+      "meanRounds": 11.376666666666667,
+      "meanPlayerHpPct": 52.54875886524831,
+      "meanAllyHpPct": 54.448120640791096,
       "seed": 3244503961,
       "L": 28
     },
     "boss:bandit_warlord:asSpawned:apothecary": {
       "n": 300,
-      "winRate": 0.87,
-      "allyDeathsPerFight": 0.9633333333333334,
+      "winRate": 0.6133333333333333,
+      "allyDeathsPerFight": 1.54,
       "injuryTotals": {
-        "trauma": 28
+        "trauma": 86
       },
-      "meanRounds": 10.926666666666666,
-      "meanPlayerHpPct": 51.231042007637704,
-      "meanAllyHpPct": 40.38635888204741,
+      "meanRounds": 11.09,
+      "meanPlayerHpPct": 28.431192034915437,
+      "meanAllyHpPct": 25.891371474386897,
       "seed": 1653862501,
       "L": 28
     },
     "boss:bandit_warlord:alone:mage": {
       "n": 300,
-      "winRate": 1,
-      "allyDeathsPerFight": 0.10666666666666667,
+      "winRate": 0.9866666666666667,
+      "allyDeathsPerFight": 0.34,
       "injuryTotals": {
-        "trauma": 7
+        "trauma": 97
       },
-      "meanRounds": 7.4,
-      "meanPlayerHpPct": 76.79178139340843,
-      "meanAllyHpPct": 69.70053373205977,
+      "meanRounds": 9.456666666666667,
+      "meanPlayerHpPct": 61.08577388402171,
+      "meanAllyHpPct": 59.07558362869315,
       "seed": 6613930,
       "L": 28
     },
     "boss:bandit_warlord:asSpawned:mage": {
       "n": 300,
-      "winRate": 0.8966666666666666,
-      "allyDeathsPerFight": 0.7366666666666667,
+      "winRate": 0.64,
+      "allyDeathsPerFight": 1.44,
       "injuryTotals": {
-        "trauma": 17
+        "trauma": 88
       },
-      "meanRounds": 8.206666666666667,
-      "meanPlayerHpPct": 57.37713808927829,
-      "meanAllyHpPct": 46.71073509037971,
+      "meanRounds": 9.866666666666667,
+      "meanPlayerHpPct": 33.42269503546104,
+      "meanAllyHpPct": 30.103029494288965,
       "seed": 4256508511,
       "L": 28
     },
     "boss:bandit_warlord:alone:bruise": {
       "n": 300,
-      "winRate": 1,
-      "allyDeathsPerFight": 0.13333333333333333,
+      "winRate": 0.9933333333333333,
+      "allyDeathsPerFight": 0.22,
       "injuryTotals": {
-        "trauma": 10
+        "trauma": 116
       },
-      "meanRounds": 7.636666666666667,
-      "meanPlayerHpPct": 73.62371224026543,
-      "meanAllyHpPct": 71.31082126024641,
+      "meanRounds": 9.113333333333333,
+      "meanPlayerHpPct": 60.78474768639786,
+      "meanAllyHpPct": 63.90129868969687,
       "seed": 2283062316,
       "L": 28
     },
     "boss:bandit_warlord:asSpawned:bruise": {
       "n": 300,
-      "winRate": 0.8833333333333333,
-      "allyDeathsPerFight": 0.8866666666666667,
+      "winRate": 0.6766666666666666,
+      "allyDeathsPerFight": 1.3533333333333333,
       "injuryTotals": {
-        "trauma": 29
+        "trauma": 95
       },
-      "meanRounds": 8.736666666666666,
-      "meanPlayerHpPct": 53.44333857167805,
-      "meanAllyHpPct": 42.36299471367408,
+      "meanRounds": 10.02,
+      "meanPlayerHpPct": 35.069277108433674,
+      "meanAllyHpPct": 31.4097325793563,
       "seed": 140857824,
       "L": 28
     },
     "boss:highway_captain:alone:warrior": {
       "n": 300,
-      "winRate": 0.49666666666666665,
-      "allyDeathsPerFight": 2.0833333333333335,
+      "winRate": 0.22,
+      "allyDeathsPerFight": 2.6033333333333335,
       "injuryTotals": {
-        "trauma": 46
+        "trauma": 44
       },
-      "meanRounds": 18.77,
-      "meanPlayerHpPct": 18.876288659793822,
-      "meanAllyHpPct": 11.467937106968312,
+      "meanRounds": 18.29,
+      "meanPlayerHpPct": 8.49939544355352,
+      "meanAllyHpPct": 4.421366791534467,
       "seed": 2202567083,
       "L": 23
     },
     "boss:highway_captain:asSpawned:warrior": {
       "n": 300,
-      "winRate": 0.05333333333333334,
-      "allyDeathsPerFight": 2.9766666666666666,
+      "winRate": 0.03333333333333333,
+      "allyDeathsPerFight": 3,
       "injuryTotals": {},
-      "meanRounds": 7.166666666666667,
-      "meanPlayerHpPct": 0.8055555555555554,
-      "meanAllyHpPct": 0.25847037607633794,
+      "meanRounds": 5.596666666666667,
+      "meanPlayerHpPct": 0.3117283950617284,
+      "meanAllyHpPct": 0,
       "seed": 2430416895,
       "L": 23
     },
     "boss:highway_captain:alone:scout": {
       "n": 300,
-      "winRate": 0.4033333333333333,
-      "allyDeathsPerFight": 2.3066666666666666,
+      "winRate": 0.19333333333333333,
+      "allyDeathsPerFight": 2.6333333333333333,
       "injuryTotals": {
-        "trauma": 47
+        "trauma": 40
       },
-      "meanRounds": 18.543333333333333,
-      "meanPlayerHpPct": 14.990946502057598,
-      "meanAllyHpPct": 8.323531011933433,
+      "meanRounds": 17.566666666666666,
+      "meanPlayerHpPct": 6.804938271604937,
+      "meanAllyHpPct": 3.8050602643057236,
       "seed": 3720784899,
       "L": 23
     },
     "boss:highway_captain:asSpawned:scout": {
       "n": 300,
-      "winRate": 0.03666666666666667,
-      "allyDeathsPerFight": 2.993333333333333,
-      "injuryTotals": {
-        "trauma": 1
-      },
-      "meanRounds": 6.006666666666667,
-      "meanPlayerHpPct": 0.3263374485596708,
-      "meanAllyHpPct": 0.1140725745988904,
+      "winRate": 0.016666666666666666,
+      "allyDeathsPerFight": 3,
+      "injuryTotals": {},
+      "meanRounds": 5.14,
+      "meanPlayerHpPct": 0.048148148148148155,
+      "meanAllyHpPct": 0,
       "seed": 3448593261,
       "L": 23
     },
     "boss:highway_captain:alone:apothecary": {
       "n": 300,
-      "winRate": 0.36666666666666664,
-      "allyDeathsPerFight": 2.35,
+      "winRate": 0.15666666666666668,
+      "allyDeathsPerFight": 2.7066666666666666,
       "injuryTotals": {
-        "trauma": 49
+        "trauma": 31
       },
-      "meanRounds": 19.276666666666667,
-      "meanPlayerHpPct": 14.487726098191228,
-      "meanAllyHpPct": 7.759317645903581,
+      "meanRounds": 18.11,
+      "meanPlayerHpPct": 5.294169896640827,
+      "meanAllyHpPct": 3.5789062323761924,
       "seed": 2839711391,
       "L": 23
     },
     "boss:highway_captain:asSpawned:apothecary": {
       "n": 300,
-      "winRate": 0.03666666666666667,
-      "allyDeathsPerFight": 2.99,
+      "winRate": 0.03,
+      "allyDeathsPerFight": 3,
       "injuryTotals": {},
-      "meanRounds": 6.3,
-      "meanPlayerHpPct": 0.3159722222222222,
-      "meanAllyHpPct": 0.1350463178595456,
+      "meanRounds": 5.24,
+      "meanPlayerHpPct": 0.24305555555555555,
+      "meanAllyHpPct": 0,
       "seed": 3123833211,
       "L": 23
     },
     "boss:highway_captain:alone:mage": {
       "n": 300,
-      "winRate": 0.64,
-      "allyDeathsPerFight": 1.7566666666666666,
+      "winRate": 0.25333333333333335,
+      "allyDeathsPerFight": 2.54,
       "injuryTotals": {
-        "trauma": 73
+        "trauma": 51
       },
-      "meanRounds": 16.343333333333334,
-      "meanPlayerHpPct": 26.48417721518986,
-      "meanAllyHpPct": 16.860692452331964,
+      "meanRounds": 16.89666666666667,
+      "meanPlayerHpPct": 10.744198312236291,
+      "meanAllyHpPct": 4.724861895681645,
       "seed": 2309809298,
       "L": 23
     },
     "boss:highway_captain:asSpawned:mage": {
       "n": 300,
-      "winRate": 0.07666666666666666,
-      "allyDeathsPerFight": 2.9566666666666666,
-      "injuryTotals": {
-        "trauma": 5
-      },
-      "meanRounds": 6.086666666666667,
-      "meanPlayerHpPct": 1.0983410049865745,
-      "meanAllyHpPct": 0.3987472747370279,
+      "winRate": 0.02666666666666667,
+      "allyDeathsPerFight": 3,
+      "injuryTotals": {},
+      "meanRounds": 5.05,
+      "meanPlayerHpPct": 0.2159090909090909,
+      "meanAllyHpPct": 0,
       "seed": 2877385624,
       "L": 23
     },
     "boss:highway_captain:alone:bruise": {
       "n": 300,
-      "winRate": 0.56,
-      "allyDeathsPerFight": 1.8866666666666667,
+      "winRate": 0.2,
+      "allyDeathsPerFight": 2.6466666666666665,
       "injuryTotals": {
-        "trauma": 65
+        "trauma": 45
       },
-      "meanRounds": 16.976666666666667,
-      "meanPlayerHpPct": 23.55058894593776,
-      "meanAllyHpPct": 15.467568541276036,
+      "meanRounds": 17.05666666666667,
+      "meanPlayerHpPct": 7.641045001510115,
+      "meanAllyHpPct": 3.6634159238956645,
       "seed": 443185673,
       "L": 23
     },
     "boss:highway_captain:asSpawned:bruise": {
       "n": 300,
-      "winRate": 0.06666666666666667,
-      "allyDeathsPerFight": 2.973333333333333,
+      "winRate": 0.02666666666666667,
+      "allyDeathsPerFight": 2.9966666666666666,
       "injuryTotals": {
-        "trauma": 3
+        "trauma": 1
       },
-      "meanRounds": 6.096666666666667,
-      "meanPlayerHpPct": 0.992248062015504,
-      "meanAllyHpPct": 0.20118279398670638,
+      "meanRounds": 4.886666666666667,
+      "meanPlayerHpPct": 0.24433705829054658,
+      "meanAllyHpPct": 0.007797270955165691,
       "seed": 2026335414,
       "L": 23
     },
     "boss:roadlord:alone:warrior": {
       "n": 300,
-      "winRate": 0.0033333333333333335,
+      "winRate": 0,
       "allyDeathsPerFight": 3,
       "injuryTotals": {},
-      "meanRounds": 13.383333333333333,
-      "meanPlayerHpPct": 0.2672413793103448,
+      "meanRounds": 11.483333333333333,
+      "meanPlayerHpPct": 0,
       "meanAllyHpPct": 0,
       "seed": 2273654780,
       "L": 27
     },
     "boss:roadlord:asSpawned:warrior": {
       "n": 300,
-      "winRate": 0.07,
+      "winRate": 0.013333333333333334,
       "allyDeathsPerFight": 3,
       "injuryTotals": {},
-      "meanRounds": 6.95,
-      "meanPlayerHpPct": 0.5459770114942528,
+      "meanRounds": 5.173333333333333,
+      "meanPlayerHpPct": 0.06609195402298851,
       "meanAllyHpPct": 0,
       "seed": 4234997909,
       "L": 27
@@ -1150,7 +1198,7 @@
       "winRate": 0,
       "allyDeathsPerFight": 3,
       "injuryTotals": {},
-      "meanRounds": 12.826666666666666,
+      "meanRounds": 11.413333333333334,
       "meanPlayerHpPct": 0,
       "meanAllyHpPct": 0,
       "seed": 4236348293,
@@ -1158,11 +1206,11 @@
     },
     "boss:roadlord:asSpawned:scout": {
       "n": 300,
-      "winRate": 0.03666666666666667,
+      "winRate": 0.016666666666666666,
       "allyDeathsPerFight": 3,
       "injuryTotals": {},
-      "meanRounds": 6.12,
-      "meanPlayerHpPct": 0.1875,
+      "meanRounds": 4.78,
+      "meanPlayerHpPct": 0.07638888888888888,
       "meanAllyHpPct": 0,
       "seed": 3169513542,
       "L": 27
@@ -1172,7 +1220,7 @@
       "winRate": 0,
       "allyDeathsPerFight": 3,
       "injuryTotals": {},
-      "meanRounds": 13.016666666666667,
+      "meanRounds": 11.153333333333334,
       "meanPlayerHpPct": 0,
       "meanAllyHpPct": 0,
       "seed": 2745441835,
@@ -1180,11 +1228,11 @@
     },
     "boss:roadlord:asSpawned:apothecary": {
       "n": 300,
-      "winRate": 0.04666666666666667,
+      "winRate": 0.02,
       "allyDeathsPerFight": 3,
       "injuryTotals": {},
-      "meanRounds": 6.253333333333333,
-      "meanPlayerHpPct": 0.43790849673202614,
+      "meanRounds": 4.976666666666667,
+      "meanPlayerHpPct": 0.15359477124183007,
       "meanAllyHpPct": 0,
       "seed": 4220095788,
       "L": 27
@@ -1194,7 +1242,7 @@
       "winRate": 0,
       "allyDeathsPerFight": 3,
       "injuryTotals": {},
-      "meanRounds": 12.726666666666667,
+      "meanRounds": 11.233333333333333,
       "meanPlayerHpPct": 0,
       "meanAllyHpPct": 0,
       "seed": 2375175812,
@@ -1202,11 +1250,11 @@
     },
     "boss:roadlord:asSpawned:mage": {
       "n": 300,
-      "winRate": 0.03666666666666667,
+      "winRate": 0.0033333333333333335,
       "allyDeathsPerFight": 3,
       "injuryTotals": {},
-      "meanRounds": 5.986666666666666,
-      "meanPlayerHpPct": 0.2553191489361702,
+      "meanRounds": 4.77,
+      "meanPlayerHpPct": 0.0035460992907801418,
       "meanAllyHpPct": 0,
       "seed": 1884341195,
       "L": 27
@@ -1216,7 +1264,7 @@
       "winRate": 0,
       "allyDeathsPerFight": 3,
       "injuryTotals": {},
-      "meanRounds": 12.59,
+      "meanRounds": 11.15,
       "meanPlayerHpPct": 0,
       "meanAllyHpPct": 0,
       "seed": 68076685,
@@ -1224,153 +1272,153 @@
     },
     "boss:roadlord:asSpawned:bruise": {
       "n": 300,
-      "winRate": 0.04666666666666667,
+      "winRate": 0.006666666666666667,
       "allyDeathsPerFight": 3,
       "injuryTotals": {},
-      "meanRounds": 5.803333333333334,
-      "meanPlayerHpPct": 0.3659420289855072,
+      "meanRounds": 4.7,
+      "meanPlayerHpPct": 0.03260869565217392,
       "meanAllyHpPct": 0,
       "seed": 3137888400,
       "L": 27
     },
     "boss:vigilis_unit_commander:alone:warrior": {
       "n": 300,
-      "winRate": 0.16333333333333333,
-      "allyDeathsPerFight": 2.716666666666667,
+      "winRate": 0.03666666666666667,
+      "allyDeathsPerFight": 2.9566666666666666,
       "injuryTotals": {
-        "trauma": 17
+        "trauma": 9
       },
-      "meanRounds": 20.736666666666668,
-      "meanPlayerHpPct": 5.6990495137046855,
-      "meanAllyHpPct": 2.9036413551754308,
+      "meanRounds": 18.43,
+      "meanPlayerHpPct": 1.1729664014146772,
+      "meanAllyHpPct": 0.4133094474301824,
       "seed": 1252070470,
       "L": 27
     },
     "boss:vigilis_unit_commander:asSpawned:warrior": {
       "n": 300,
-      "winRate": 0.16,
-      "allyDeathsPerFight": 2.7266666666666666,
+      "winRate": 0.04,
+      "allyDeathsPerFight": 2.933333333333333,
       "injuryTotals": {
-        "trauma": 19
+        "trauma": 9
       },
-      "meanRounds": 20.686666666666667,
-      "meanPlayerHpPct": 5.925950486295313,
-      "meanAllyHpPct": 3.049636276308374,
+      "meanRounds": 18.45,
+      "meanPlayerHpPct": 1.3853890362511054,
+      "meanAllyHpPct": 0.7621128297660109,
       "seed": 1604640748,
       "L": 27
     },
     "boss:vigilis_unit_commander:alone:scout": {
       "n": 300,
-      "winRate": 0.1,
-      "allyDeathsPerFight": 2.85,
+      "winRate": 0.016666666666666666,
+      "allyDeathsPerFight": 2.973333333333333,
       "injuryTotals": {
-        "trauma": 10
+        "trauma": 3
       },
-      "meanRounds": 20.05,
-      "meanPlayerHpPct": 3.5360142118863043,
-      "meanAllyHpPct": 1.7708600601170057,
+      "meanRounds": 17.346666666666668,
+      "meanPlayerHpPct": 0.4735142118863048,
+      "meanAllyHpPct": 0.21082063017984826,
       "seed": 316761349,
       "L": 27
     },
     "boss:vigilis_unit_commander:asSpawned:scout": {
       "n": 300,
-      "winRate": 0.09,
-      "allyDeathsPerFight": 2.8566666666666665,
+      "winRate": 0.02,
+      "allyDeathsPerFight": 2.9766666666666666,
       "injuryTotals": {
-        "trauma": 8
+        "trauma": 6
       },
-      "meanRounds": 19.956666666666667,
-      "meanPlayerHpPct": 3.7052648578811374,
-      "meanAllyHpPct": 1.5714922607854094,
+      "meanRounds": 17.456666666666667,
+      "meanPlayerHpPct": 0.6041666666666665,
+      "meanAllyHpPct": 0.14106785502386915,
       "seed": 831252070,
       "L": 27
     },
     "boss:vigilis_unit_commander:alone:apothecary": {
       "n": 300,
-      "winRate": 0.09333333333333334,
-      "allyDeathsPerFight": 2.8566666666666665,
+      "winRate": 0.023333333333333334,
+      "allyDeathsPerFight": 2.97,
       "injuryTotals": {
-        "trauma": 12
+        "trauma": 6
       },
-      "meanRounds": 20.236666666666668,
-      "meanPlayerHpPct": 4.03218243819267,
-      "meanAllyHpPct": 1.2054522878126825,
+      "meanRounds": 17.663333333333334,
+      "meanPlayerHpPct": 0.7985933503836317,
+      "meanAllyHpPct": 0.22388341304080284,
       "seed": 1171830345,
       "L": 27
     },
     "boss:vigilis_unit_commander:asSpawned:apothecary": {
       "n": 300,
-      "winRate": 0.08333333333333333,
-      "allyDeathsPerFight": 2.8633333333333333,
+      "winRate": 0.02,
+      "allyDeathsPerFight": 2.953333333333333,
       "injuryTotals": {
-        "trauma": 14
+        "trauma": 5
       },
-      "meanRounds": 20.226666666666667,
-      "meanPlayerHpPct": 3.240125035521456,
-      "meanAllyHpPct": 1.4432987543223763,
+      "meanRounds": 17.92,
+      "meanPlayerHpPct": 0.8639528275078144,
+      "meanAllyHpPct": 0.4705075179778773,
       "seed": 4073145984,
       "L": 27
     },
     "boss:vigilis_unit_commander:alone:mage": {
       "n": 300,
-      "winRate": 0.22,
-      "allyDeathsPerFight": 2.62,
+      "winRate": 0.03666666666666667,
+      "allyDeathsPerFight": 2.94,
       "injuryTotals": {
-        "trauma": 23
+        "trauma": 7
       },
-      "meanRounds": 18.976666666666667,
-      "meanPlayerHpPct": 9.68210262828535,
-      "meanAllyHpPct": 4.487571716370703,
+      "meanRounds": 17.436666666666667,
+      "meanPlayerHpPct": 1.6924906132665833,
+      "meanAllyHpPct": 0.5235145415252213,
       "seed": 2084858918,
       "L": 27
     },
     "boss:vigilis_unit_commander:asSpawned:mage": {
       "n": 300,
-      "winRate": 0.23666666666666666,
-      "allyDeathsPerFight": 2.5633333333333335,
+      "winRate": 0.05333333333333334,
+      "allyDeathsPerFight": 2.9066666666666667,
       "injuryTotals": {
-        "trauma": 24
+        "trauma": 7
       },
-      "meanRounds": 18.776666666666667,
-      "meanPlayerHpPct": 9.135753024614093,
-      "meanAllyHpPct": 5.8944827777753845,
+      "meanRounds": 17.196666666666665,
+      "meanPlayerHpPct": 2.511138923654568,
+      "meanAllyHpPct": 1.0959281430817318,
       "seed": 948437556,
       "L": 27
     },
     "boss:vigilis_unit_commander:alone:bruise": {
       "n": 300,
-      "winRate": 0.22,
-      "allyDeathsPerFight": 2.5933333333333333,
+      "winRate": 0.023333333333333334,
+      "allyDeathsPerFight": 2.9633333333333334,
       "injuryTotals": {
-        "trauma": 24
+        "trauma": 4
       },
-      "meanRounds": 18.73,
-      "meanPlayerHpPct": 8.924829753797802,
-      "meanAllyHpPct": 4.958524580979101,
+      "meanRounds": 17.243333333333332,
+      "meanPlayerHpPct": 1.2286537454164483,
+      "meanAllyHpPct": 0.28524068591042984,
       "seed": 491030922,
       "L": 27
     },
     "boss:vigilis_unit_commander:asSpawned:bruise": {
       "n": 300,
-      "winRate": 0.14666666666666667,
-      "allyDeathsPerFight": 2.75,
+      "winRate": 0.03,
+      "allyDeathsPerFight": 2.94,
       "injuryTotals": {
-        "trauma": 19
+        "trauma": 8
       },
-      "meanRounds": 19.163333333333334,
-      "meanPlayerHpPct": 6.290771782783308,
-      "meanAllyHpPct": 2.765893008584655,
+      "meanRounds": 16.96,
+      "meanPlayerHpPct": 0.9385367557185263,
+      "meanAllyHpPct": 0.738995748136847,
       "seed": 3702520640,
       "L": 27
     },
     "boss:arbitarius_commander:alone:warrior": {
       "n": 300,
-      "winRate": 0.0033333333333333335,
-      "allyDeathsPerFight": 2.9966666666666666,
+      "winRate": 0,
+      "allyDeathsPerFight": 3,
       "injuryTotals": {},
-      "meanRounds": 19.293333333333333,
-      "meanPlayerHpPct": 0.07650273224043716,
-      "meanAllyHpPct": 0.0020729684908789387,
+      "meanRounds": 17.013333333333332,
+      "meanPlayerHpPct": 0,
+      "meanAllyHpPct": 0,
       "seed": 3524062738,
       "L": 29
     },
@@ -1379,7 +1427,7 @@
       "winRate": 0,
       "allyDeathsPerFight": 3,
       "injuryTotals": {},
-      "meanRounds": 19.723333333333333,
+      "meanRounds": 16.77,
       "meanPlayerHpPct": 0,
       "meanAllyHpPct": 0,
       "seed": 1272083923,
@@ -1387,25 +1435,23 @@
     },
     "boss:arbitarius_commander:alone:scout": {
       "n": 300,
-      "winRate": 0.0033333333333333335,
-      "allyDeathsPerFight": 2.99,
+      "winRate": 0,
+      "allyDeathsPerFight": 3,
       "injuryTotals": {},
-      "meanRounds": 19.08,
-      "meanPlayerHpPct": 0.11904761904761905,
-      "meanAllyHpPct": 0.22429519071310114,
+      "meanRounds": 16.5,
+      "meanPlayerHpPct": 0,
+      "meanAllyHpPct": 0,
       "seed": 2631475921,
       "L": 29
     },
     "boss:arbitarius_commander:asSpawned:scout": {
       "n": 300,
-      "winRate": 0.0033333333333333335,
-      "allyDeathsPerFight": 2.9966666666666666,
-      "injuryTotals": {
-        "trauma": 1
-      },
-      "meanRounds": 19.083333333333332,
-      "meanPlayerHpPct": 0.10204081632653061,
-      "meanAllyHpPct": 0.01824212271973466,
+      "winRate": 0,
+      "allyDeathsPerFight": 3,
+      "injuryTotals": {},
+      "meanRounds": 16.673333333333332,
+      "meanPlayerHpPct": 0,
+      "meanAllyHpPct": 0,
       "seed": 2629879112,
       "L": 29
     },
@@ -1414,7 +1460,7 @@
       "winRate": 0,
       "allyDeathsPerFight": 3,
       "injuryTotals": {},
-      "meanRounds": 18.966666666666665,
+      "meanRounds": 16.78,
       "meanPlayerHpPct": 0,
       "meanAllyHpPct": 0,
       "seed": 2509466891,
@@ -1422,25 +1468,23 @@
     },
     "boss:arbitarius_commander:asSpawned:apothecary": {
       "n": 300,
-      "winRate": 0.0033333333333333335,
-      "allyDeathsPerFight": 2.9966666666666666,
+      "winRate": 0,
+      "allyDeathsPerFight": 3,
       "injuryTotals": {},
-      "meanRounds": 19.19333333333333,
-      "meanPlayerHpPct": 0.2578616352201258,
-      "meanAllyHpPct": 0.026948590381426208,
+      "meanRounds": 16.786666666666665,
+      "meanPlayerHpPct": 0,
+      "meanAllyHpPct": 0,
       "seed": 3332550853,
       "L": 29
     },
     "boss:arbitarius_commander:alone:mage": {
       "n": 300,
-      "winRate": 0.0033333333333333335,
-      "allyDeathsPerFight": 2.9966666666666666,
-      "injuryTotals": {
-        "trauma": 1
-      },
-      "meanRounds": 17.99,
-      "meanPlayerHpPct": 0.10069444444444445,
-      "meanAllyHpPct": 0.019071310116086232,
+      "winRate": 0,
+      "allyDeathsPerFight": 3,
+      "injuryTotals": {},
+      "meanRounds": 16.29,
+      "meanPlayerHpPct": 0,
+      "meanAllyHpPct": 0,
       "seed": 218971366,
       "L": 29
     },
@@ -1449,7 +1493,7 @@
       "winRate": 0,
       "allyDeathsPerFight": 3,
       "injuryTotals": {},
-      "meanRounds": 18.21,
+      "meanRounds": 16.206666666666667,
       "meanPlayerHpPct": 0,
       "meanAllyHpPct": 0,
       "seed": 4208826810,
@@ -1460,7 +1504,7 @@
       "winRate": 0,
       "allyDeathsPerFight": 3,
       "injuryTotals": {},
-      "meanRounds": 18.126666666666665,
+      "meanRounds": 16.36,
       "meanPlayerHpPct": 0,
       "meanAllyHpPct": 0,
       "seed": 2972635735,
@@ -1468,268 +1512,262 @@
     },
     "boss:arbitarius_commander:asSpawned:bruise": {
       "n": 300,
-      "winRate": 0.006666666666666667,
-      "allyDeathsPerFight": 2.993333333333333,
+      "winRate": 0,
+      "allyDeathsPerFight": 3,
       "injuryTotals": {},
-      "meanRounds": 18.043333333333333,
-      "meanPlayerHpPct": 0.39361702127659576,
-      "meanAllyHpPct": 0.05265339966832504,
+      "meanRounds": 16.296666666666667,
+      "meanPlayerHpPct": 0,
+      "meanAllyHpPct": 0,
       "seed": 3156153592,
       "L": 29
     },
     "boss:watch_captain:alone:warrior": {
       "n": 300,
-      "winRate": 0.43666666666666665,
-      "allyDeathsPerFight": 2.2066666666666666,
+      "winRate": 0.12,
+      "allyDeathsPerFight": 2.79,
       "injuryTotals": {
-        "trauma": 41
+        "trauma": 28
       },
-      "meanRounds": 25.526666666666667,
-      "meanPlayerHpPct": 17.31730769230768,
-      "meanAllyHpPct": 9.421434150233136,
+      "meanRounds": 24.39,
+      "meanPlayerHpPct": 4.538240495137046,
+      "meanAllyHpPct": 2.260959477766428,
       "seed": 1974189256,
       "L": 27
     },
     "boss:watch_captain:asSpawned:warrior": {
       "n": 300,
-      "winRate": 0.03333333333333333,
-      "allyDeathsPerFight": 2.97,
-      "injuryTotals": {
-        "trauma": 1
-      },
-      "meanRounds": 10.18,
-      "meanPlayerHpPct": 0.5660919540229885,
-      "meanAllyHpPct": 0.4898532798342736,
+      "winRate": 0.02,
+      "allyDeathsPerFight": 3,
+      "injuryTotals": {},
+      "meanRounds": 8.223333333333333,
+      "meanPlayerHpPct": 0.11781609195402301,
+      "meanAllyHpPct": 0,
       "seed": 2996887108,
       "L": 27
     },
     "boss:watch_captain:alone:scout": {
       "n": 300,
-      "winRate": 0.31333333333333335,
-      "allyDeathsPerFight": 2.51,
+      "winRate": 0.09666666666666666,
+      "allyDeathsPerFight": 2.8466666666666667,
       "injuryTotals": {
-        "trauma": 48
+        "trauma": 23
       },
-      "meanRounds": 25.89,
-      "meanPlayerHpPct": 11.83058785529716,
-      "meanAllyHpPct": 5.7798821603238295,
+      "meanRounds": 24.25,
+      "meanPlayerHpPct": 3.725613695090439,
+      "meanAllyHpPct": 1.8257468774257628,
       "seed": 3828853910,
       "L": 27
     },
     "boss:watch_captain:asSpawned:scout": {
       "n": 300,
-      "winRate": 0.013333333333333334,
-      "allyDeathsPerFight": 2.986666666666667,
+      "winRate": 0.02,
+      "allyDeathsPerFight": 3,
       "injuryTotals": {},
-      "meanRounds": 9.723333333333333,
-      "meanPlayerHpPct": 0.14930555555555558,
-      "meanAllyHpPct": 0.2568943728777198,
+      "meanRounds": 8.083333333333334,
+      "meanPlayerHpPct": 0.041666666666666664,
+      "meanAllyHpPct": 0,
       "seed": 2398237627,
       "L": 27
     },
     "boss:watch_captain:alone:apothecary": {
       "n": 300,
-      "winRate": 0.3333333333333333,
-      "allyDeathsPerFight": 2.4066666666666667,
+      "winRate": 0.10333333333333333,
+      "allyDeathsPerFight": 2.8466666666666667,
       "injuryTotals": {
-        "trauma": 36
+        "trauma": 27
       },
-      "meanRounds": 25.986666666666668,
-      "meanPlayerHpPct": 13.818414322250636,
-      "meanAllyHpPct": 7.732363435413489,
+      "meanRounds": 24.426666666666666,
+      "meanPlayerHpPct": 3.1897556123898845,
+      "meanAllyHpPct": 1.6566602546329219,
       "seed": 89014671,
       "L": 27
     },
     "boss:watch_captain:asSpawned:apothecary": {
       "n": 300,
-      "winRate": 0.03,
-      "allyDeathsPerFight": 2.99,
-      "injuryTotals": {
-        "trauma": 3
-      },
-      "meanRounds": 9.79,
-      "meanPlayerHpPct": 0.45666382495027,
-      "meanAllyHpPct": 0.04383479842797428,
+      "winRate": 0.02666666666666667,
+      "allyDeathsPerFight": 3,
+      "injuryTotals": {},
+      "meanRounds": 8.113333333333333,
+      "meanPlayerHpPct": 0.12418300653594772,
+      "meanAllyHpPct": 0,
       "seed": 1701551801,
       "L": 27
     },
     "boss:watch_captain:alone:mage": {
       "n": 300,
-      "winRate": 0.5233333333333333,
-      "allyDeathsPerFight": 1.9866666666666666,
+      "winRate": 0.15,
+      "allyDeathsPerFight": 2.73,
       "injuryTotals": {
-        "trauma": 63
+        "trauma": 29
       },
-      "meanRounds": 23.566666666666666,
-      "meanPlayerHpPct": 21.867709637046318,
-      "meanAllyHpPct": 13.07237792593933,
+      "meanRounds": 23.426666666666666,
+      "meanPlayerHpPct": 6.4824780976220255,
+      "meanAllyHpPct": 3.4387365851299236,
       "seed": 2475263817,
       "L": 27
     },
     "boss:watch_captain:asSpawned:mage": {
       "n": 300,
-      "winRate": 0.02666666666666667,
-      "allyDeathsPerFight": 2.98,
-      "injuryTotals": {
-        "trauma": 1
-      },
-      "meanRounds": 9.116666666666667,
-      "meanPlayerHpPct": 0.33712974551522734,
-      "meanAllyHpPct": 0.27781536886433256,
+      "winRate": 0.006666666666666667,
+      "allyDeathsPerFight": 2.993333333333333,
+      "injuryTotals": {},
+      "meanRounds": 8.216666666666667,
+      "meanPlayerHpPct": 0.10283687943262411,
+      "meanAllyHpPct": 0.05520143315418906,
       "seed": 2320908234,
       "L": 27
     },
     "boss:watch_captain:alone:bruise": {
       "n": 300,
-      "winRate": 0.4766666666666667,
-      "allyDeathsPerFight": 2.1266666666666665,
+      "winRate": 0.16,
+      "allyDeathsPerFight": 2.7333333333333334,
       "injuryTotals": {
-        "trauma": 68
+        "trauma": 29
       },
-      "meanRounds": 23.706666666666667,
-      "meanPlayerHpPct": 19.721451021477186,
-      "meanAllyHpPct": 12.222630456633526,
+      "meanRounds": 22.876666666666665,
+      "meanPlayerHpPct": 7.222585996158548,
+      "meanAllyHpPct": 3.517271787386729,
       "seed": 86001586,
       "L": 27
     },
     "boss:watch_captain:asSpawned:bruise": {
       "n": 300,
-      "winRate": 0.02,
-      "allyDeathsPerFight": 2.98,
+      "winRate": 0.01,
+      "allyDeathsPerFight": 3,
       "injuryTotals": {},
-      "meanRounds": 9.41,
-      "meanPlayerHpPct": 0.5326086956521741,
-      "meanAllyHpPct": 0.3440194975628047,
+      "meanRounds": 8.116666666666667,
+      "meanPlayerHpPct": 0.06521739130434784,
+      "meanAllyHpPct": 0,
       "seed": 289039354,
       "L": 27
     },
     "boss:free_company_captain:alone:warrior": {
       "n": 300,
-      "winRate": 0.8133333333333334,
-      "allyDeathsPerFight": 1.4066666666666667,
+      "winRate": 0.57,
+      "allyDeathsPerFight": 2.2533333333333334,
       "injuryTotals": {
-        "trauma": 32
+        "trauma": 59
       },
-      "meanRounds": 20.456666666666667,
-      "meanPlayerHpPct": 48.039987034417706,
-      "meanAllyHpPct": 27.787949502325194,
+      "meanRounds": 21.29,
+      "meanPlayerHpPct": 19.55737270155587,
+      "meanAllyHpPct": 11.422854964393848,
       "seed": 2490506457,
       "L": 25
     },
     "boss:free_company_captain:asSpawned:warrior": {
       "n": 300,
-      "winRate": 0.5633333333333334,
-      "allyDeathsPerFight": 2.03,
+      "winRate": 0.5,
+      "allyDeathsPerFight": 2.6733333333333333,
       "injuryTotals": {
         "trauma": 25
       },
-      "meanRounds": 20.466666666666665,
-      "meanPlayerHpPct": 29.21702616690242,
-      "meanAllyHpPct": 14.03775045083917,
+      "meanRounds": 18.54,
+      "meanPlayerHpPct": 14.764409476661966,
+      "meanAllyHpPct": 4.40944586426514,
       "seed": 4207876232,
       "L": 25
     },
     "boss:free_company_captain:alone:scout": {
       "n": 300,
-      "winRate": 0.7333333333333333,
-      "allyDeathsPerFight": 1.7066666666666668,
+      "winRate": 0.44666666666666666,
+      "allyDeathsPerFight": 2.57,
       "injuryTotals": {
-        "trauma": 54
+        "trauma": 42
       },
-      "meanRounds": 22.083333333333332,
-      "meanPlayerHpPct": 33.802558058320216,
-      "meanAllyHpPct": 20.46229979606211,
+      "meanRounds": 21.456666666666667,
+      "meanPlayerHpPct": 12.429631569757287,
+      "meanAllyHpPct": 5.8902709091646654,
       "seed": 1698662442,
       "L": 25
     },
     "boss:free_company_captain:asSpawned:scout": {
       "n": 300,
-      "winRate": 0.4866666666666667,
-      "allyDeathsPerFight": 2.3633333333333333,
+      "winRate": 0.37,
+      "allyDeathsPerFight": 2.88,
       "injuryTotals": {
-        "trauma": 26
+        "trauma": 16
       },
-      "meanRounds": 19.986666666666668,
-      "meanPlayerHpPct": 21.087611314824503,
-      "meanAllyHpPct": 8.348275194441678,
+      "meanRounds": 17.976666666666667,
+      "meanPlayerHpPct": 8.446568884232583,
+      "meanAllyHpPct": 1.210831848975332,
       "seed": 3351995633,
       "L": 25
     },
     "boss:free_company_captain:alone:apothecary": {
       "n": 300,
-      "winRate": 0.7166666666666667,
-      "allyDeathsPerFight": 1.7133333333333334,
+      "winRate": 0.52,
+      "allyDeathsPerFight": 2.473333333333333,
       "injuryTotals": {
-        "trauma": 41
+        "trauma": 38
       },
-      "meanRounds": 22.413333333333334,
-      "meanPlayerHpPct": 33.44666666666665,
-      "meanAllyHpPct": 20.441244500499703,
+      "meanRounds": 21.113333333333333,
+      "meanPlayerHpPct": 16.58888888888888,
+      "meanAllyHpPct": 7.757996725192784,
       "seed": 528686965,
       "L": 25
     },
     "boss:free_company_captain:asSpawned:apothecary": {
       "n": 300,
-      "winRate": 0.49333333333333335,
-      "allyDeathsPerFight": 2.33,
+      "winRate": 0.39666666666666667,
+      "allyDeathsPerFight": 2.87,
       "injuryTotals": {
-        "trauma": 20
+        "trauma": 12
       },
-      "meanRounds": 20.413333333333334,
-      "meanPlayerHpPct": 22.52333333333333,
-      "meanAllyHpPct": 9.219863014961591,
+      "meanRounds": 17.706666666666667,
+      "meanPlayerHpPct": 7.687777777777778,
+      "meanAllyHpPct": 1.4569786953138546,
       "seed": 2090772189,
       "L": 25
     },
     "boss:free_company_captain:alone:mage": {
       "n": 300,
-      "winRate": 0.85,
-      "allyDeathsPerFight": 1.2966666666666666,
+      "winRate": 0.5466666666666666,
+      "allyDeathsPerFight": 2.1166666666666667,
       "injuryTotals": {
-        "trauma": 45
+        "trauma": 60
       },
-      "meanRounds": 18.266666666666666,
-      "meanPlayerHpPct": 48.132510288065895,
-      "meanAllyHpPct": 29.268758873879346,
+      "meanRounds": 20.206666666666667,
+      "meanPlayerHpPct": 23.69012345679014,
+      "meanAllyHpPct": 13.107507624621526,
       "seed": 1958870623,
       "L": 25
     },
     "boss:free_company_captain:asSpawned:mage": {
       "n": 300,
-      "winRate": 0.6966666666666667,
-      "allyDeathsPerFight": 1.8433333333333333,
+      "winRate": 0.44,
+      "allyDeathsPerFight": 2.6266666666666665,
       "injuryTotals": {
-        "trauma": 29
+        "trauma": 39
       },
-      "meanRounds": 17.836666666666666,
-      "meanPlayerHpPct": 35.09958847736627,
-      "meanAllyHpPct": 16.884217678795984,
+      "meanRounds": 17.596666666666668,
+      "meanPlayerHpPct": 13.420164609053495,
+      "meanAllyHpPct": 5.088793097089921,
       "seed": 1344939331,
       "L": 25
     },
     "boss:free_company_captain:alone:bruise": {
       "n": 300,
-      "winRate": 0.8366666666666667,
-      "allyDeathsPerFight": 1.2866666666666666,
+      "winRate": 0.45666666666666667,
+      "allyDeathsPerFight": 2.2733333333333334,
       "injuryTotals": {
-        "trauma": 43
+        "trauma": 57
       },
-      "meanRounds": 18.13,
-      "meanPlayerHpPct": 47.471039509014204,
-      "meanAllyHpPct": 30.885403413470208,
+      "meanRounds": 19.956666666666667,
+      "meanPlayerHpPct": 18.868479094744906,
+      "meanAllyHpPct": 11.077347867134288,
       "seed": 4241736658,
       "L": 25
     },
     "boss:free_company_captain:asSpawned:bruise": {
       "n": 300,
-      "winRate": 0.6733333333333333,
-      "allyDeathsPerFight": 1.9833333333333334,
+      "winRate": 0.41,
+      "allyDeathsPerFight": 2.6766666666666667,
       "injuryTotals": {
-        "trauma": 36
+        "trauma": 25
       },
-      "meanRounds": 18.073333333333334,
-      "meanPlayerHpPct": 32.31266781741465,
-      "meanAllyHpPct": 14.419337681303718,
+      "meanRounds": 17.10333333333333,
+      "meanPlayerHpPct": 13.582182585347146,
+      "meanAllyHpPct": 4.404910643492242,
       "seed": 1327542311,
       "L": 25
     },
@@ -1738,7 +1776,7 @@
       "winRate": 0,
       "allyDeathsPerFight": 3,
       "injuryTotals": {},
-      "meanRounds": 12.903333333333334,
+      "meanRounds": 11.96,
       "meanPlayerHpPct": 0,
       "meanAllyHpPct": 0,
       "seed": 2963637188,
@@ -1749,7 +1787,7 @@
       "winRate": 0,
       "allyDeathsPerFight": 3,
       "injuryTotals": {},
-      "meanRounds": 12.88,
+      "meanRounds": 11.873333333333333,
       "meanPlayerHpPct": 0,
       "meanAllyHpPct": 0,
       "seed": 565169989,
@@ -1760,7 +1798,7 @@
       "winRate": 0,
       "allyDeathsPerFight": 3,
       "injuryTotals": {},
-      "meanRounds": 12.396666666666667,
+      "meanRounds": 11.866666666666667,
       "meanPlayerHpPct": 0,
       "meanAllyHpPct": 0,
       "seed": 2851181566,
@@ -1771,7 +1809,7 @@
       "winRate": 0,
       "allyDeathsPerFight": 3,
       "injuryTotals": {},
-      "meanRounds": 12.403333333333334,
+      "meanRounds": 11.906666666666666,
       "meanPlayerHpPct": 0,
       "meanAllyHpPct": 0,
       "seed": 2984434436,
@@ -1782,7 +1820,7 @@
       "winRate": 0,
       "allyDeathsPerFight": 3,
       "injuryTotals": {},
-      "meanRounds": 12.416666666666666,
+      "meanRounds": 11.896666666666667,
       "meanPlayerHpPct": 0,
       "meanAllyHpPct": 0,
       "seed": 2412682328,
@@ -1793,7 +1831,7 @@
       "winRate": 0,
       "allyDeathsPerFight": 3,
       "injuryTotals": {},
-      "meanRounds": 12.536666666666667,
+      "meanRounds": 11.546666666666667,
       "meanPlayerHpPct": 0,
       "meanAllyHpPct": 0,
       "seed": 4148147322,
@@ -1804,7 +1842,7 @@
       "winRate": 0,
       "allyDeathsPerFight": 3,
       "injuryTotals": {},
-      "meanRounds": 12.336666666666666,
+      "meanRounds": 12.01,
       "meanPlayerHpPct": 0,
       "meanAllyHpPct": 0,
       "seed": 274456448,
@@ -1815,7 +1853,7 @@
       "winRate": 0,
       "allyDeathsPerFight": 3,
       "injuryTotals": {},
-      "meanRounds": 12.14,
+      "meanRounds": 11.903333333333334,
       "meanPlayerHpPct": 0,
       "meanAllyHpPct": 0,
       "seed": 2331710726,
@@ -1826,7 +1864,7 @@
       "winRate": 0,
       "allyDeathsPerFight": 3,
       "injuryTotals": {},
-      "meanRounds": 12.36,
+      "meanRounds": 11.823333333333334,
       "meanPlayerHpPct": 0,
       "meanAllyHpPct": 0,
       "seed": 3158193790,
@@ -1837,7 +1875,7 @@
       "winRate": 0,
       "allyDeathsPerFight": 3,
       "injuryTotals": {},
-      "meanRounds": 12.283333333333333,
+      "meanRounds": 11.846666666666666,
       "meanPlayerHpPct": 0,
       "meanAllyHpPct": 0,
       "seed": 2655234530,
@@ -1845,139 +1883,137 @@
     },
     "boss:militia_warleader:alone:warrior": {
       "n": 300,
-      "winRate": 0.14333333333333334,
-      "allyDeathsPerFight": 2.8433333333333333,
+      "winRate": 0.03666666666666667,
+      "allyDeathsPerFight": 2.9566666666666666,
       "injuryTotals": {
         "trauma": 1
       },
-      "meanRounds": 12.64,
-      "meanPlayerHpPct": 7.28448275862069,
-      "meanAllyHpPct": 3.230131674153758,
+      "meanRounds": 10.98,
+      "meanPlayerHpPct": 2.2931034482758617,
+      "meanAllyHpPct": 0.7095578569920139,
       "seed": 80349101,
       "L": 27
     },
     "boss:militia_warleader:asSpawned:warrior": {
       "n": 300,
-      "winRate": 0.09,
-      "allyDeathsPerFight": 2.93,
+      "winRate": 0.02666666666666667,
+      "allyDeathsPerFight": 2.97,
       "injuryTotals": {
-        "trauma": 5
+        "trauma": 2
       },
-      "meanRounds": 12.64,
-      "meanPlayerHpPct": 3.8968832891246676,
-      "meanAllyHpPct": 1.2578571356741328,
+      "meanRounds": 10.863333333333333,
+      "meanPlayerHpPct": 1.2729885057471264,
+      "meanAllyHpPct": 0.4867861344918092,
       "seed": 2726264941,
       "L": 27
     },
     "boss:militia_warleader:alone:scout": {
       "n": 300,
-      "winRate": 0.12666666666666668,
-      "allyDeathsPerFight": 2.9133333333333336,
-      "injuryTotals": {
-        "trauma": 1
-      },
-      "meanRounds": 12.52,
-      "meanPlayerHpPct": 4.732638888888889,
-      "meanAllyHpPct": 1.5121076819420562,
+      "winRate": 0.023333333333333334,
+      "allyDeathsPerFight": 2.99,
+      "injuryTotals": {},
+      "meanRounds": 10.796666666666667,
+      "meanPlayerHpPct": 0.8541666666666667,
+      "meanAllyHpPct": 0.13819800302739935,
       "seed": 3395097831,
       "L": 27
     },
     "boss:militia_warleader:asSpawned:scout": {
       "n": 300,
-      "winRate": 0.09,
-      "allyDeathsPerFight": 2.9566666666666666,
+      "winRate": 0.03,
+      "allyDeathsPerFight": 2.986666666666667,
       "injuryTotals": {
         "trauma": 1
       },
-      "meanRounds": 12.333333333333334,
-      "meanPlayerHpPct": 2.9214308785529712,
-      "meanAllyHpPct": 0.7592973292131587,
+      "meanRounds": 10.816666666666666,
+      "meanPlayerHpPct": 1.3333333333333335,
+      "meanAllyHpPct": 0.23009623797025375,
       "seed": 3182579261,
       "L": 27
     },
     "boss:militia_warleader:alone:apothecary": {
       "n": 300,
-      "winRate": 0.09,
+      "winRate": 0.02,
       "allyDeathsPerFight": 2.97,
       "injuryTotals": {},
-      "meanRounds": 12.583333333333334,
-      "meanPlayerHpPct": 2.843137254901961,
-      "meanAllyHpPct": 0.3944109476736864,
+      "meanRounds": 10.86,
+      "meanPlayerHpPct": 1.1895424836601305,
+      "meanAllyHpPct": 0.550920837960389,
       "seed": 1061086070,
       "L": 27
     },
     "boss:militia_warleader:asSpawned:apothecary": {
       "n": 300,
-      "winRate": 0.1,
-      "allyDeathsPerFight": 2.9433333333333334,
+      "winRate": 0.02,
+      "allyDeathsPerFight": 2.9766666666666666,
       "injuryTotals": {
-        "trauma": 5
+        "trauma": 1
       },
-      "meanRounds": 12.35,
-      "meanPlayerHpPct": 3.5187553282182433,
-      "meanAllyHpPct": 0.8751932828319832,
+      "meanRounds": 10.8,
+      "meanPlayerHpPct": 1.3954248366013073,
+      "meanAllyHpPct": 0.3967930732796332,
       "seed": 348446549,
       "L": 27
     },
     "boss:militia_warleader:alone:mage": {
       "n": 300,
-      "winRate": 0.15666666666666668,
-      "allyDeathsPerFight": 2.8566666666666665,
+      "winRate": 0.03333333333333333,
+      "allyDeathsPerFight": 2.95,
       "injuryTotals": {
-        "trauma": 5
+        "trauma": 2
       },
-      "meanRounds": 11.77,
-      "meanPlayerHpPct": 5.95060492282019,
-      "meanAllyHpPct": 2.505451665285134,
+      "meanRounds": 10.8,
+      "meanPlayerHpPct": 1.9860659157279932,
+      "meanAllyHpPct": 0.926017868456098,
       "seed": 2413530155,
       "L": 27
     },
     "boss:militia_warleader:asSpawned:mage": {
       "n": 300,
-      "winRate": 0.13666666666666666,
-      "allyDeathsPerFight": 2.92,
+      "winRate": 0.05,
+      "allyDeathsPerFight": 2.9233333333333333,
       "injuryTotals": {
-        "trauma": 3
+        "trauma": 4
       },
-      "meanRounds": 12.02,
-      "meanPlayerHpPct": 6.2061743846474755,
-      "meanAllyHpPct": 1.2196499862804508,
+      "meanRounds": 10.633333333333333,
+      "meanPlayerHpPct": 3.6562786816854405,
+      "meanAllyHpPct": 1.4000625400752107,
       "seed": 3909756590,
       "L": 27
     },
     "boss:militia_warleader:alone:bruise": {
       "n": 300,
-      "winRate": 0.18333333333333332,
-      "allyDeathsPerFight": 2.8666666666666667,
+      "winRate": 0.05333333333333334,
+      "allyDeathsPerFight": 2.9433333333333334,
       "injuryTotals": {
-        "trauma": 2
+        "trauma": 3
       },
-      "meanRounds": 11.96,
-      "meanPlayerHpPct": 8.18840579710145,
-      "meanAllyHpPct": 2.5276864338317866,
+      "meanRounds": 10.78,
+      "meanPlayerHpPct": 2.6306966998428494,
+      "meanAllyHpPct": 0.9079650484302488,
       "seed": 4270207608,
       "L": 27
     },
     "boss:militia_warleader:asSpawned:bruise": {
       "n": 300,
-      "winRate": 0.17,
-      "allyDeathsPerFight": 2.9066666666666667,
+      "winRate": 0.056666666666666664,
+      "allyDeathsPerFight": 2.96,
       "injuryTotals": {
-        "trauma": 1
+        "trauma": 3
       },
-      "meanRounds": 11.956666666666667,
-      "meanPlayerHpPct": 6.699275362318839,
-      "meanAllyHpPct": 1.5265371522046334,
+      "meanRounds": 10.6,
+      "meanPlayerHpPct": 2.4130434782608696,
+      "meanAllyHpPct": 0.7234361509409025,
       "seed": 2985288583,
       "L": 27
     },
     "new:fire_ashWolf:warrior": {
       "n": 300,
-      "winRate": 0.9966666666666667,
+      "winRate": 0.9533333333333334,
       "allyDeathsPerFight": 0,
       "injuryTotals": {},
-      "meanRounds": 5.326666666666667,
-      "meanPlayerHpPct": 87.40833333333343,
+      "meanRounds": 5.28,
+      "meanPlayerHpPct": 64.43750000000004,
       "meanAllyHpPct": null,
       "seed": 3038874205,
       "L": 13,
@@ -1985,11 +2021,11 @@
     },
     "new:fire_ashWolf:scout": {
       "n": 300,
-      "winRate": 1,
+      "winRate": 0.8966666666666666,
       "allyDeathsPerFight": 0,
       "injuryTotals": {},
-      "meanRounds": 5.38,
-      "meanPlayerHpPct": 84.25238095238089,
+      "meanRounds": 5.12,
+      "meanPlayerHpPct": 57.06666666666662,
       "meanAllyHpPct": null,
       "seed": 1707997721,
       "L": 13,
@@ -1997,11 +2033,11 @@
     },
     "new:fire_ashWolf:apothecary": {
       "n": 300,
-      "winRate": 1,
+      "winRate": 0.8533333333333334,
       "allyDeathsPerFight": 0,
       "injuryTotals": {},
-      "meanRounds": 6.76,
-      "meanPlayerHpPct": 79.5855855855856,
+      "meanRounds": 6.273333333333333,
+      "meanPlayerHpPct": 51.73423423423426,
       "meanAllyHpPct": null,
       "seed": 2228183851,
       "L": 13,
@@ -2009,11 +2045,11 @@
     },
     "new:fire_ashWolf:mage": {
       "n": 300,
-      "winRate": 0.9933333333333333,
+      "winRate": 0.7766666666666666,
       "allyDeathsPerFight": 0,
       "injuryTotals": {},
-      "meanRounds": 7.276666666666666,
-      "meanPlayerHpPct": 70.58585858585856,
+      "meanRounds": 6.576666666666667,
+      "meanPlayerHpPct": 40.04040404040403,
       "meanAllyHpPct": null,
       "seed": 213695766,
       "L": 13,
@@ -2021,11 +2057,11 @@
     },
     "new:fire_ashWolf:bruise": {
       "n": 300,
-      "winRate": 0.9966666666666667,
+      "winRate": 0.7366666666666667,
       "allyDeathsPerFight": 0,
       "injuryTotals": {},
-      "meanRounds": 7.276666666666666,
-      "meanPlayerHpPct": 71.16145833333334,
+      "meanRounds": 6.763333333333334,
+      "meanPlayerHpPct": 35.895833333333336,
       "meanAllyHpPct": null,
       "seed": 3565247323,
       "L": 13,
@@ -2033,11 +2069,11 @@
     },
     "new:frost_frostWolf:warrior": {
       "n": 300,
-      "winRate": 1,
+      "winRate": 0.9966666666666667,
       "allyDeathsPerFight": 0,
       "injuryTotals": {},
-      "meanRounds": 4.523333333333333,
-      "meanPlayerHpPct": 90.93750000000001,
+      "meanRounds": 4.463333333333333,
+      "meanPlayerHpPct": 74.98333333333339,
       "meanAllyHpPct": null,
       "seed": 1616842786,
       "L": 13,
@@ -2045,11 +2081,11 @@
     },
     "new:frost_frostWolf:scout": {
       "n": 300,
-      "winRate": 1,
+      "winRate": 0.9933333333333333,
       "allyDeathsPerFight": 0,
       "injuryTotals": {},
-      "meanRounds": 4.33,
-      "meanPlayerHpPct": 92.87142857142857,
+      "meanRounds": 4.293333333333333,
+      "meanPlayerHpPct": 79.21428571428565,
       "meanAllyHpPct": null,
       "seed": 3120144399,
       "L": 13,
@@ -2057,11 +2093,11 @@
     },
     "new:frost_frostWolf:apothecary": {
       "n": 300,
-      "winRate": 1,
+      "winRate": 0.97,
       "allyDeathsPerFight": 0,
       "injuryTotals": {},
-      "meanRounds": 4.746666666666667,
-      "meanPlayerHpPct": 89.35135135135131,
+      "meanRounds": 4.683333333333334,
+      "meanPlayerHpPct": 70.85585585585586,
       "meanAllyHpPct": null,
       "seed": 3578143845,
       "L": 13,
@@ -2069,11 +2105,11 @@
     },
     "new:frost_frostWolf:mage": {
       "n": 300,
-      "winRate": 1,
+      "winRate": 0.9533333333333334,
       "allyDeathsPerFight": 0,
       "injuryTotals": {},
-      "meanRounds": 5.83,
-      "meanPlayerHpPct": 78.56565656565661,
+      "meanRounds": 5.693333333333333,
+      "meanPlayerHpPct": 54.3434343434344,
       "meanAllyHpPct": null,
       "seed": 465285235,
       "L": 13,
@@ -2081,11 +2117,11 @@
     },
     "new:frost_frostWolf:bruise": {
       "n": 300,
-      "winRate": 1,
+      "winRate": 0.92,
       "allyDeathsPerFight": 0,
       "injuryTotals": {},
-      "meanRounds": 6.633333333333334,
-      "meanPlayerHpPct": 78.98958333333333,
+      "meanRounds": 6.4,
+      "meanPlayerHpPct": 54.93749999999999,
       "meanAllyHpPct": null,
       "seed": 4055262478,
       "L": 13,
@@ -2093,11 +2129,11 @@
     },
     "new:water_lesserElemental_pinned:warrior": {
       "n": 300,
-      "winRate": 0.9966666666666667,
+      "winRate": 0.8966666666666666,
       "allyDeathsPerFight": 0,
       "injuryTotals": {},
-      "meanRounds": 6.376666666666667,
-      "meanPlayerHpPct": 73.79012345679014,
+      "meanRounds": 6,
+      "meanPlayerHpPct": 53.537037037037074,
       "meanAllyHpPct": null,
       "seed": 4170962140,
       "L": 3,
@@ -2105,11 +2141,11 @@
     },
     "new:water_lesserElemental_pinned:scout": {
       "n": 300,
-      "winRate": 0.99,
+      "winRate": 0.8866666666666667,
       "allyDeathsPerFight": 0,
       "injuryTotals": {},
-      "meanRounds": 6.35,
-      "meanPlayerHpPct": 72.92592592592595,
+      "meanRounds": 5.9,
+      "meanPlayerHpPct": 50.85185185185181,
       "meanAllyHpPct": null,
       "seed": 4220969068,
       "L": 3,
@@ -2117,11 +2153,11 @@
     },
     "new:water_lesserElemental_pinned:apothecary": {
       "n": 300,
-      "winRate": 0.9866666666666667,
+      "winRate": 0.8733333333333333,
       "allyDeathsPerFight": 0,
       "injuryTotals": {},
-      "meanRounds": 6.453333333333333,
-      "meanPlayerHpPct": 71.86419753086419,
+      "meanRounds": 5.96,
+      "meanPlayerHpPct": 51.38888888888889,
       "meanAllyHpPct": null,
       "seed": 3344275071,
       "L": 3,
@@ -2129,11 +2165,11 @@
     },
     "new:water_lesserElemental_pinned:mage": {
       "n": 300,
-      "winRate": 0.9833333333333333,
+      "winRate": 0.8166666666666667,
       "allyDeathsPerFight": 0,
       "injuryTotals": {},
-      "meanRounds": 5.976666666666667,
-      "meanPlayerHpPct": 69.94230769230768,
+      "meanRounds": 5.6033333333333335,
+      "meanPlayerHpPct": 45.92307692307692,
       "meanAllyHpPct": null,
       "seed": 1680625345,
       "L": 3,
@@ -2141,11 +2177,11 @@
     },
     "new:water_lesserElemental_pinned:bruise": {
       "n": 300,
-      "winRate": 0.99,
+      "winRate": 0.7866666666666666,
       "allyDeathsPerFight": 0,
       "injuryTotals": {},
-      "meanRounds": 6.576666666666667,
-      "meanPlayerHpPct": 67.31410256410267,
+      "meanRounds": 5.736666666666666,
+      "meanPlayerHpPct": 44.198717948717956,
       "meanAllyHpPct": null,
       "seed": 2392011285,
       "L": 3,
@@ -2153,11 +2189,11 @@
     },
     "new:lightning_youngSkrelDrak_pinned:warrior": {
       "n": 300,
-      "winRate": 0.9466666666666667,
+      "winRate": 0.5533333333333333,
       "allyDeathsPerFight": 0,
       "injuryTotals": {},
-      "meanRounds": 7.493333333333333,
-      "meanPlayerHpPct": 57.574999999999996,
+      "meanRounds": 6.193333333333333,
+      "meanPlayerHpPct": 22.21250000000001,
       "meanAllyHpPct": null,
       "seed": 2421024205,
       "L": 13,
@@ -2165,11 +2201,11 @@
     },
     "new:lightning_youngSkrelDrak_pinned:scout": {
       "n": 300,
-      "winRate": 0.9033333333333333,
+      "winRate": 0.41333333333333333,
       "allyDeathsPerFight": 0,
       "injuryTotals": {},
-      "meanRounds": 7.083333333333333,
-      "meanPlayerHpPct": 52.976190476190474,
+      "meanRounds": 5.45,
+      "meanPlayerHpPct": 16.16190476190476,
       "meanAllyHpPct": null,
       "seed": 3616717709,
       "L": 13,
@@ -2177,11 +2213,11 @@
     },
     "new:lightning_youngSkrelDrak_pinned:apothecary": {
       "n": 300,
-      "winRate": 0.8666666666666667,
+      "winRate": 0.37666666666666665,
       "allyDeathsPerFight": 0,
       "injuryTotals": {},
-      "meanRounds": 8.11,
-      "meanPlayerHpPct": 46.53153153153149,
+      "meanRounds": 6.243333333333333,
+      "meanPlayerHpPct": 14.46846846846846,
       "meanAllyHpPct": null,
       "seed": 118111607,
       "L": 13,
@@ -2189,11 +2225,11 @@
     },
     "new:lightning_youngSkrelDrak_pinned:mage": {
       "n": 300,
-      "winRate": 0.8033333333333333,
+      "winRate": 0.26666666666666666,
       "allyDeathsPerFight": 0,
       "injuryTotals": {},
-      "meanRounds": 9.04,
-      "meanPlayerHpPct": 32.57070707070705,
+      "meanRounds": 6.3533333333333335,
+      "meanPlayerHpPct": 7.010101010101014,
       "meanAllyHpPct": null,
       "seed": 1308534575,
       "L": 13,
@@ -2201,11 +2237,11 @@
     },
     "new:lightning_youngSkrelDrak_pinned:bruise": {
       "n": 300,
-      "winRate": 0.77,
+      "winRate": 0.22,
       "allyDeathsPerFight": 0,
       "injuryTotals": {},
-      "meanRounds": 9.353333333333333,
-      "meanPlayerHpPct": 28.036458333333332,
+      "meanRounds": 6.176666666666667,
+      "meanPlayerHpPct": 5.692708333333334,
       "meanAllyHpPct": null,
       "seed": 2541565064,
       "L": 13,
@@ -2213,11 +2249,11 @@
     },
     "new:acid_youngSkrelDrak_pinned:warrior": {
       "n": 300,
-      "winRate": 0.9566666666666667,
+      "winRate": 0.5333333333333333,
       "allyDeathsPerFight": 0,
       "injuryTotals": {},
-      "meanRounds": 7.35,
-      "meanPlayerHpPct": 58.8375,
+      "meanRounds": 6.24,
+      "meanPlayerHpPct": 22.370833333333337,
       "meanAllyHpPct": null,
       "seed": 1745488384,
       "L": 13,
@@ -2225,11 +2261,11 @@
     },
     "new:acid_youngSkrelDrak_pinned:scout": {
       "n": 300,
-      "winRate": 0.9233333333333333,
+      "winRate": 0.4633333333333333,
       "allyDeathsPerFight": 0,
       "injuryTotals": {},
-      "meanRounds": 7.076666666666667,
-      "meanPlayerHpPct": 54.38571428571425,
+      "meanRounds": 5.68,
+      "meanPlayerHpPct": 18.0095238095238,
       "meanAllyHpPct": null,
       "seed": 3762841501,
       "L": 13,
@@ -2237,11 +2273,11 @@
     },
     "new:acid_youngSkrelDrak_pinned:apothecary": {
       "n": 300,
-      "winRate": 0.9066666666666666,
+      "winRate": 0.44,
       "allyDeathsPerFight": 0,
       "injuryTotals": {},
-      "meanRounds": 7.986666666666666,
-      "meanPlayerHpPct": 49.08558558558555,
+      "meanRounds": 6.026666666666666,
+      "meanPlayerHpPct": 17.74774774774775,
       "meanAllyHpPct": null,
       "seed": 800854918,
       "L": 13,
@@ -2249,11 +2285,11 @@
     },
     "new:acid_youngSkrelDrak_pinned:mage": {
       "n": 300,
-      "winRate": 0.7633333333333333,
+      "winRate": 0.20666666666666667,
       "allyDeathsPerFight": 0,
       "injuryTotals": {},
-      "meanRounds": 9.263333333333334,
-      "meanPlayerHpPct": 30.282828282828277,
+      "meanRounds": 6.263333333333334,
+      "meanPlayerHpPct": 5.580808080808083,
       "meanAllyHpPct": null,
       "seed": 4194816272,
       "L": 13,
@@ -2261,11 +2297,11 @@
     },
     "new:acid_youngSkrelDrak_pinned:bruise": {
       "n": 300,
-      "winRate": 0.76,
+      "winRate": 0.16,
       "allyDeathsPerFight": 0,
       "injuryTotals": {},
-      "meanRounds": 8.96,
-      "meanPlayerHpPct": 31.390625,
+      "meanRounds": 6.22,
+      "meanPlayerHpPct": 3.8072916666666665,
       "meanAllyHpPct": null,
       "seed": 2656406860,
       "L": 13,
@@ -2277,7 +2313,7 @@
       "allyDeathsPerFight": 0,
       "injuryTotals": {},
       "meanRounds": 2.3666666666666667,
-      "meanPlayerHpPct": 96.78333333333336,
+      "meanPlayerHpPct": 88.14166666666668,
       "meanAllyHpPct": null,
       "seed": 1632885718,
       "L": 13,
@@ -2285,11 +2321,11 @@
     },
     "new:earth_duneWolf:scout": {
       "n": 300,
-      "winRate": 1,
+      "winRate": 0.9833333333333333,
       "allyDeathsPerFight": 0,
       "injuryTotals": {},
-      "meanRounds": 2.99,
-      "meanPlayerHpPct": 93.49999999999996,
+      "meanRounds": 2.9133333333333336,
+      "meanPlayerHpPct": 81.02857142857142,
       "meanAllyHpPct": null,
       "seed": 3575876826,
       "L": 13,
@@ -2297,11 +2333,11 @@
     },
     "new:earth_duneWolf:apothecary": {
       "n": 300,
-      "winRate": 1,
+      "winRate": 0.9833333333333333,
       "allyDeathsPerFight": 0,
       "injuryTotals": {},
-      "meanRounds": 5.13,
-      "meanPlayerHpPct": 88.50900900900899,
+      "meanRounds": 5.066666666666666,
+      "meanPlayerHpPct": 68.72522522522522,
       "meanAllyHpPct": null,
       "seed": 2738372479,
       "L": 13,
@@ -2309,11 +2345,11 @@
     },
     "new:earth_duneWolf:mage": {
       "n": 300,
-      "winRate": 1,
+      "winRate": 0.9833333333333333,
       "allyDeathsPerFight": 0,
       "injuryTotals": {},
-      "meanRounds": 4.6033333333333335,
-      "meanPlayerHpPct": 85.14646464646472,
+      "meanRounds": 4.583333333333333,
+      "meanPlayerHpPct": 65.26262626262628,
       "meanAllyHpPct": null,
       "seed": 2845488022,
       "L": 13,
@@ -2321,11 +2357,11 @@
     },
     "new:earth_duneWolf:bruise": {
       "n": 300,
-      "winRate": 1,
+      "winRate": 0.9666666666666667,
       "allyDeathsPerFight": 0,
       "injuryTotals": {},
-      "meanRounds": 4.76,
-      "meanPlayerHpPct": 83.328125,
+      "meanRounds": 4.8133333333333335,
+      "meanPlayerHpPct": 61.53125000000001,
       "meanAllyHpPct": null,
       "seed": 2142210658,
       "L": 13,
@@ -2333,11 +2369,11 @@
     },
     "new:poison_giantSerpent:warrior": {
       "n": 300,
-      "winRate": 1,
+      "winRate": 0.98,
       "allyDeathsPerFight": 0,
       "injuryTotals": {},
-      "meanRounds": 3.8233333333333333,
-      "meanPlayerHpPct": 89.953125,
+      "meanRounds": 3.776666666666667,
+      "meanPlayerHpPct": 71.75520833333333,
       "meanAllyHpPct": null,
       "seed": 2651308468,
       "L": 8,
@@ -2345,11 +2381,11 @@
     },
     "new:poison_giantSerpent:scout": {
       "n": 300,
-      "winRate": 1,
+      "winRate": 0.95,
       "allyDeathsPerFight": 0,
       "injuryTotals": {},
-      "meanRounds": 4.41,
-      "meanPlayerHpPct": 85.16091954022995,
+      "meanRounds": 4.383333333333334,
+      "meanPlayerHpPct": 62.06321839080458,
       "meanAllyHpPct": null,
       "seed": 3745393393,
       "L": 8,
@@ -2357,11 +2393,11 @@
     },
     "new:poison_giantSerpent:apothecary": {
       "n": 300,
-      "winRate": 1,
+      "winRate": 0.9666666666666667,
       "allyDeathsPerFight": 0,
       "injuryTotals": {},
-      "meanRounds": 4.376666666666667,
-      "meanPlayerHpPct": 86.01666666666665,
+      "meanRounds": 4.34,
+      "meanPlayerHpPct": 63.87222222222228,
       "meanAllyHpPct": null,
       "seed": 2991362634,
       "L": 8,
@@ -2369,11 +2405,11 @@
     },
     "new:poison_giantSerpent:mage": {
       "n": 300,
-      "winRate": 1,
+      "winRate": 0.9466666666666667,
       "allyDeathsPerFight": 0,
       "injuryTotals": {},
-      "meanRounds": 4.503333333333333,
-      "meanPlayerHpPct": 84.45555555555546,
+      "meanRounds": 4.513333333333334,
+      "meanPlayerHpPct": 59.794444444444515,
       "meanAllyHpPct": null,
       "seed": 2411738309,
       "L": 8,
@@ -2381,11 +2417,11 @@
     },
     "new:poison_giantSerpent:bruise": {
       "n": 300,
-      "winRate": 1,
+      "winRate": 0.97,
       "allyDeathsPerFight": 0,
       "injuryTotals": {},
-      "meanRounds": 4.34,
-      "meanPlayerHpPct": 85.82777777777773,
+      "meanRounds": 4.276666666666666,
+      "meanPlayerHpPct": 63.633333333333276,
       "meanAllyHpPct": null,
       "seed": 3626633708,
       "L": 8,
@@ -2397,7 +2433,7 @@
       "allyDeathsPerFight": 0,
       "injuryTotals": {},
       "meanRounds": 3.0933333333333333,
-      "meanPlayerHpPct": 93.37037037037055,
+      "meanPlayerHpPct": 83.77160493827168,
       "meanAllyHpPct": null,
       "seed": 1783234860,
       "L": 3,
@@ -2409,7 +2445,7 @@
       "allyDeathsPerFight": 0,
       "injuryTotals": {},
       "meanRounds": 3.3566666666666665,
-      "meanPlayerHpPct": 92.30864197530876,
+      "meanPlayerHpPct": 80.95679012345684,
       "meanAllyHpPct": null,
       "seed": 396505337,
       "L": 3,
@@ -2417,11 +2453,11 @@
     },
     "new:force_homunculus:apothecary": {
       "n": 300,
-      "winRate": 1,
+      "winRate": 0.9966666666666667,
       "allyDeathsPerFight": 0,
       "injuryTotals": {},
-      "meanRounds": 3.2866666666666666,
-      "meanPlayerHpPct": 92.75308641975327,
+      "meanRounds": 3.296666666666667,
+      "meanPlayerHpPct": 82.141975308642,
       "meanAllyHpPct": null,
       "seed": 878268132,
       "L": 3,
@@ -2429,11 +2465,11 @@
     },
     "new:force_homunculus:mage": {
       "n": 300,
-      "winRate": 1,
+      "winRate": 0.9933333333333333,
       "allyDeathsPerFight": 0,
       "injuryTotals": {},
-      "meanRounds": 3.3533333333333335,
-      "meanPlayerHpPct": 91.03846153846152,
+      "meanRounds": 3.3066666666666666,
+      "meanPlayerHpPct": 77.60256410256407,
       "meanAllyHpPct": null,
       "seed": 91387309,
       "L": 3,
@@ -2441,11 +2477,11 @@
     },
     "new:force_homunculus:bruise": {
       "n": 300,
-      "winRate": 1,
+      "winRate": 0.9933333333333333,
       "allyDeathsPerFight": 0,
       "injuryTotals": {},
-      "meanRounds": 3.4366666666666665,
-      "meanPlayerHpPct": 90.91025641025638,
+      "meanRounds": 3.433333333333333,
+      "meanPlayerHpPct": 76.42948717948718,
       "meanAllyHpPct": null,
       "seed": 4003359205,
       "L": 3,
@@ -2453,11 +2489,11 @@
     },
     "new:spatial_rauThaulnMaur:warrior": {
       "n": 300,
-      "winRate": 1,
+      "winRate": 0.9333333333333333,
       "allyDeathsPerFight": 0,
       "injuryTotals": {},
-      "meanRounds": 6.136666666666667,
-      "meanPlayerHpPct": 82.16049382716055,
+      "meanRounds": 5.943333333333333,
+      "meanPlayerHpPct": 56.475308641975275,
       "meanAllyHpPct": null,
       "seed": 1961680857,
       "L": 3,
@@ -2465,11 +2501,11 @@
     },
     "new:spatial_rauThaulnMaur:scout": {
       "n": 300,
-      "winRate": 1,
+      "winRate": 0.92,
       "allyDeathsPerFight": 0,
       "injuryTotals": {},
-      "meanRounds": 6.19,
-      "meanPlayerHpPct": 82.1851851851852,
+      "meanRounds": 5.97,
+      "meanPlayerHpPct": 55.85802469135802,
       "meanAllyHpPct": null,
       "seed": 3261196166,
       "L": 3,
@@ -2477,11 +2513,11 @@
     },
     "new:spatial_rauThaulnMaur:apothecary": {
       "n": 300,
-      "winRate": 1,
+      "winRate": 0.9233333333333333,
       "allyDeathsPerFight": 0,
       "injuryTotals": {},
-      "meanRounds": 6.176666666666667,
-      "meanPlayerHpPct": 80.89506172839508,
+      "meanRounds": 5.953333333333333,
+      "meanPlayerHpPct": 56.7037037037037,
       "meanAllyHpPct": null,
       "seed": 3226261691,
       "L": 3,
@@ -2489,11 +2525,11 @@
     },
     "new:spatial_rauThaulnMaur:mage": {
       "n": 300,
-      "winRate": 1,
+      "winRate": 0.8366666666666667,
       "allyDeathsPerFight": 0,
       "injuryTotals": {},
-      "meanRounds": 6.296666666666667,
-      "meanPlayerHpPct": 76.53846153846156,
+      "meanRounds": 5.886666666666667,
+      "meanPlayerHpPct": 48.192307692307665,
       "meanAllyHpPct": null,
       "seed": 699038607,
       "L": 3,
@@ -2501,11 +2537,11 @@
     },
     "new:spatial_rauThaulnMaur:bruise": {
       "n": 300,
-      "winRate": 0.9966666666666667,
+      "winRate": 0.86,
       "allyDeathsPerFight": 0,
       "injuryTotals": {},
-      "meanRounds": 5.913333333333333,
-      "meanPlayerHpPct": 76.98717948717955,
+      "meanRounds": 5.876666666666667,
+      "meanPlayerHpPct": 48.64743589743586,
       "meanAllyHpPct": null,
       "seed": 1657746150,
       "L": 3,
@@ -2513,11 +2549,11 @@
     },
     "new:spirit_restlessDead:warrior": {
       "n": 300,
-      "winRate": 1,
+      "winRate": 0.9966666666666667,
       "allyDeathsPerFight": 0,
       "injuryTotals": {},
-      "meanRounds": 4.766666666666667,
-      "meanPlayerHpPct": 93.49479166666667,
+      "meanRounds": 4.753333333333333,
+      "meanPlayerHpPct": 76.27604166666667,
       "meanAllyHpPct": null,
       "seed": 307441878,
       "L": 8,
@@ -2525,11 +2561,11 @@
     },
     "new:spirit_restlessDead:scout": {
       "n": 300,
-      "winRate": 1,
+      "winRate": 0.9866666666666667,
       "allyDeathsPerFight": 0,
       "injuryTotals": {},
-      "meanRounds": 4.74,
-      "meanPlayerHpPct": 91.06896551724132,
+      "meanRounds": 4.703333333333333,
+      "meanPlayerHpPct": 69.8390804597702,
       "meanAllyHpPct": null,
       "seed": 1909326615,
       "L": 8,
@@ -2537,11 +2573,11 @@
     },
     "new:spirit_restlessDead:apothecary": {
       "n": 300,
-      "winRate": 1,
+      "winRate": 0.9933333333333333,
       "allyDeathsPerFight": 0,
       "injuryTotals": {},
-      "meanRounds": 4.6433333333333335,
-      "meanPlayerHpPct": 92.25555555555552,
+      "meanRounds": 4.62,
+      "meanPlayerHpPct": 73.01666666666665,
       "meanAllyHpPct": null,
       "seed": 2015419370,
       "L": 8,
@@ -2549,11 +2585,11 @@
     },
     "new:spirit_restlessDead:mage": {
       "n": 300,
-      "winRate": 1,
+      "winRate": 0.9766666666666667,
       "allyDeathsPerFight": 0,
       "injuryTotals": {},
-      "meanRounds": 4.946666666666666,
-      "meanPlayerHpPct": 90.3833333333333,
+      "meanRounds": 4.9,
+      "meanPlayerHpPct": 68.31111111111116,
       "meanAllyHpPct": null,
       "seed": 92721537,
       "L": 8,
@@ -2561,11 +2597,11 @@
     },
     "new:spirit_restlessDead:bruise": {
       "n": 300,
-      "winRate": 1,
+      "winRate": 0.9966666666666667,
       "allyDeathsPerFight": 0,
       "injuryTotals": {},
-      "meanRounds": 4.876666666666667,
-      "meanPlayerHpPct": 90.79444444444442,
+      "meanRounds": 4.863333333333333,
+      "meanPlayerHpPct": 68.9388888888889,
       "meanAllyHpPct": null,
       "seed": 1899245022,
       "L": 8,
@@ -2574,11 +2610,13 @@
     "new:necrotic_bloatedSulDaun:warrior": {
       "n": 300,
       "winRate": 1,
-      "allyDeathsPerFight": 0.21333333333333335,
-      "injuryTotals": {},
-      "meanRounds": 6.656666666666666,
-      "meanPlayerHpPct": 80.2148148148148,
-      "meanAllyHpPct": 61.68452216839313,
+      "allyDeathsPerFight": 0.17,
+      "injuryTotals": {
+        "trauma": 47
+      },
+      "meanRounds": 6.67,
+      "meanPlayerHpPct": 54.61769547325104,
+      "meanAllyHpPct": 62.25190261749402,
       "seed": 3208505957,
       "L": 17,
       "tier": "boss"
@@ -2586,11 +2624,13 @@
     "new:necrotic_bloatedSulDaun:scout": {
       "n": 300,
       "winRate": 1,
-      "allyDeathsPerFight": 0.20333333333333334,
-      "injuryTotals": {},
-      "meanRounds": 6.67,
-      "meanPlayerHpPct": 75.14912280701756,
-      "meanAllyHpPct": 60.339808140883434,
+      "allyDeathsPerFight": 0.28,
+      "injuryTotals": {
+        "trauma": 101
+      },
+      "meanRounds": 7.423333333333333,
+      "meanPlayerHpPct": 51.208462332301416,
+      "meanAllyHpPct": 56.80914963173027,
       "seed": 3019200186,
       "L": 17,
       "tier": "boss"
@@ -2598,11 +2638,13 @@
     "new:necrotic_bloatedSulDaun:apothecary": {
       "n": 300,
       "winRate": 1,
-      "allyDeathsPerFight": 0.2866666666666667,
-      "injuryTotals": {},
-      "meanRounds": 6.86,
-      "meanPlayerHpPct": 77.11666666666676,
-      "meanAllyHpPct": 58.25580194397403,
+      "allyDeathsPerFight": 0.2633333333333333,
+      "injuryTotals": {
+        "trauma": 74
+      },
+      "meanRounds": 7.403333333333333,
+      "meanPlayerHpPct": 47.41527777777778,
+      "meanAllyHpPct": 56.85187154541998,
       "seed": 277189801,
       "L": 17,
       "tier": "boss"
@@ -2610,11 +2652,13 @@
     "new:necrotic_bloatedSulDaun:mage": {
       "n": 300,
       "winRate": 1,
-      "allyDeathsPerFight": 0.2,
-      "injuryTotals": {},
-      "meanRounds": 6.803333333333334,
-      "meanPlayerHpPct": 70.77777777777791,
-      "meanAllyHpPct": 59.82123929435759,
+      "allyDeathsPerFight": 0.28,
+      "injuryTotals": {
+        "trauma": 98
+      },
+      "meanRounds": 7.346666666666667,
+      "meanPlayerHpPct": 45.965669515669525,
+      "meanAllyHpPct": 57.243009877418515,
       "seed": 723054277,
       "L": 17,
       "tier": "boss"
@@ -2622,86 +2666,84 @@
     "new:necrotic_bloatedSulDaun:bruise": {
       "n": 300,
       "winRate": 1,
-      "allyDeathsPerFight": 0.26666666666666666,
+      "allyDeathsPerFight": 0.37333333333333335,
       "injuryTotals": {
-        "trauma": 1
+        "trauma": 123
       },
-      "meanRounds": 7.02,
-      "meanPlayerHpPct": 67.09047619047614,
-      "meanAllyHpPct": 59.080244725406025,
+      "meanRounds": 7.95,
+      "meanPlayerHpPct": 41.40476190476187,
+      "meanAllyHpPct": 53.46193233290008,
       "seed": 918379308,
       "L": 17,
       "tier": "boss"
     },
     "new:divine_elderThuelnMaur:warrior": {
       "n": 300,
-      "winRate": 0.74,
-      "allyDeathsPerFight": 1.73,
+      "winRate": 0.31666666666666665,
+      "allyDeathsPerFight": 2.473333333333333,
       "injuryTotals": {
-        "trauma": 31
+        "trauma": 65,
+        "burns": 3
       },
-      "meanRounds": 21.016666666666666,
-      "meanPlayerHpPct": 34.149484536082475,
-      "meanAllyHpPct": 19.496998395694256,
+      "meanRounds": 24.926666666666666,
+      "meanPlayerHpPct": 10.9744495354461,
+      "meanAllyHpPct": 6.261901586657058,
       "seed": 1165391653,
       "L": 23,
       "tier": "world_boss"
     },
     "new:divine_elderThuelnMaur:scout": {
       "n": 300,
-      "winRate": 0.6733333333333333,
-      "allyDeathsPerFight": 1.9333333333333333,
+      "winRate": 0.32,
+      "allyDeathsPerFight": 2.5166666666666666,
       "injuryTotals": {
-        "trauma": 77,
-        "burns": 3
+        "trauma": 86
       },
-      "meanRounds": 23.373333333333335,
-      "meanPlayerHpPct": 24.74074074074075,
-      "meanAllyHpPct": 14.351202632176086,
+      "meanRounds": 25.02,
+      "meanPlayerHpPct": 10.929218106995883,
+      "meanAllyHpPct": 5.232817407712609,
       "seed": 1560131919,
       "L": 23,
       "tier": "world_boss"
     },
     "new:divine_elderThuelnMaur:apothecary": {
       "n": 300,
-      "winRate": 0.57,
-      "allyDeathsPerFight": 2.05,
+      "winRate": 0.2633333333333333,
+      "allyDeathsPerFight": 2.5733333333333333,
       "injuryTotals": {
-        "trauma": 39,
-        "burns": 1
+        "trauma": 58
       },
-      "meanRounds": 23.683333333333334,
-      "meanPlayerHpPct": 24.054990310077518,
-      "meanAllyHpPct": 12.455921069218693,
+      "meanRounds": 26.1,
+      "meanPlayerHpPct": 9.06968669250646,
+      "meanAllyHpPct": 4.653687249285759,
       "seed": 1404307692,
       "L": 23,
       "tier": "world_boss"
     },
     "new:divine_elderThuelnMaur:mage": {
       "n": 300,
-      "winRate": 0.8633333333333333,
-      "allyDeathsPerFight": 1.41,
+      "winRate": 0.41333333333333333,
+      "allyDeathsPerFight": 2.2666666666666666,
       "injuryTotals": {
-        "trauma": 54,
-        "burns": 1
+        "trauma": 81
       },
-      "meanRounds": 16.463333333333335,
-      "meanPlayerHpPct": 37.66757767548909,
-      "meanAllyHpPct": 25.924510713285752,
+      "meanRounds": 22.643333333333334,
+      "meanPlayerHpPct": 15.178365937859606,
+      "meanAllyHpPct": 9.558143808958901,
       "seed": 3993498472,
       "L": 23,
       "tier": "world_boss"
     },
     "new:divine_elderThuelnMaur:bruise": {
       "n": 300,
-      "winRate": 0.7466666666666667,
-      "allyDeathsPerFight": 1.7033333333333334,
+      "winRate": 0.36,
+      "allyDeathsPerFight": 2.4066666666666667,
       "injuryTotals": {
-        "trauma": 49
+        "trauma": 75
       },
-      "meanRounds": 18.913333333333334,
-      "meanPlayerHpPct": 30.227222390013086,
-      "meanAllyHpPct": 20.40225710824221,
+      "meanRounds": 23.663333333333334,
+      "meanPlayerHpPct": 12.781787979462392,
+      "meanAllyHpPct": 7.2660407353001695,
       "seed": 3852186932,
       "L": 23,
       "tier": "world_boss"
@@ -2709,11 +2751,13 @@
     "new:allresist_elderLorvaunNauri:warrior": {
       "n": 300,
       "winRate": 1,
-      "allyDeathsPerFight": 0.07333333333333333,
-      "injuryTotals": {},
-      "meanRounds": 3.07,
-      "meanPlayerHpPct": 81.18333333333332,
-      "meanAllyHpPct": 86.45067861665082,
+      "allyDeathsPerFight": 0.06666666666666667,
+      "injuryTotals": {
+        "trauma": 34
+      },
+      "meanRounds": 3.033333333333333,
+      "meanPlayerHpPct": 78.90694444444442,
+      "meanAllyHpPct": 85.3389066951567,
       "seed": 1802102290,
       "L": 13,
       "tier": "elite"
@@ -2723,11 +2767,11 @@
       "winRate": 1,
       "allyDeathsPerFight": 0.08666666666666667,
       "injuryTotals": {
-        "trauma": 3
+        "trauma": 48
       },
-      "meanRounds": 3.0966666666666667,
-      "meanPlayerHpPct": 79.51428571428542,
-      "meanAllyHpPct": 85.92228751187088,
+      "meanRounds": 3.3966666666666665,
+      "meanPlayerHpPct": 69.98253968253954,
+      "meanAllyHpPct": 84.10294199113643,
       "seed": 138150021,
       "L": 13,
       "tier": "elite"
@@ -2735,23 +2779,27 @@
     "new:allresist_elderLorvaunNauri:apothecary": {
       "n": 300,
       "winRate": 1,
-      "allyDeathsPerFight": 0.07333333333333333,
-      "injuryTotals": {},
-      "meanRounds": 3.0833333333333335,
-      "meanPlayerHpPct": 82.77027027027026,
-      "meanAllyHpPct": 86.14410414688184,
+      "allyDeathsPerFight": 0.07666666666666666,
+      "injuryTotals": {
+        "trauma": 34
+      },
+      "meanRounds": 3.13,
+      "meanPlayerHpPct": 74.20640043028104,
+      "meanAllyHpPct": 85.07820512820516,
       "seed": 1141481330,
       "L": 13,
       "tier": "elite"
     },
     "new:allresist_elderLorvaunNauri:mage": {
       "n": 300,
-      "winRate": 1,
-      "allyDeathsPerFight": 0.07333333333333333,
-      "injuryTotals": {},
-      "meanRounds": 3.1266666666666665,
-      "meanPlayerHpPct": 75.671717171717,
-      "meanAllyHpPct": 86.01214981006649,
+      "winRate": 0.9933333333333333,
+      "allyDeathsPerFight": 0.08333333333333333,
+      "injuryTotals": {
+        "trauma": 50
+      },
+      "meanRounds": 3.28,
+      "meanPlayerHpPct": 68.10743023454864,
+      "meanAllyHpPct": 84.98167339347896,
       "seed": 2360906407,
       "L": 13,
       "tier": "elite"
@@ -2759,241 +2807,240 @@
     "new:allresist_elderLorvaunNauri:bruise": {
       "n": 300,
       "winRate": 1,
-      "allyDeathsPerFight": 0.09333333333333334,
+      "allyDeathsPerFight": 0.09,
       "injuryTotals": {
-        "trauma": 2
+        "trauma": 41
       },
-      "meanRounds": 3.21,
-      "meanPlayerHpPct": 71.2950790229885,
-      "meanAllyHpPct": 85.12122704969923,
+      "meanRounds": 3.4566666666666666,
+      "meanPlayerHpPct": 66.70240660919542,
+      "meanAllyHpPct": 82.9644448401393,
       "seed": 174973265,
       "L": 13,
       "tier": "elite"
     },
     "new:variant_juvenileDravenDrak_white:warrior": {
       "n": 300,
-      "winRate": 0.11333333333333333,
-      "allyDeathsPerFight": 2.83,
+      "winRate": 0.03,
+      "allyDeathsPerFight": 2.9433333333333334,
       "injuryTotals": {
-        "trauma": 12,
+        "trauma": 6,
         "laceration": 1
       },
-      "meanRounds": 11.506666666666666,
-      "meanPlayerHpPct": 3.8,
-      "meanAllyHpPct": 1.6676123773345997,
+      "meanRounds": 10.416666666666666,
+      "meanPlayerHpPct": 0.8819444444444445,
+      "meanAllyHpPct": 0.6853276353276353,
       "seed": 2033333929,
       "L": 13,
       "tier": "boss"
     },
     "new:variant_juvenileDravenDrak_white:scout": {
       "n": 300,
-      "winRate": 0.08333333333333333,
-      "allyDeathsPerFight": 2.8766666666666665,
+      "winRate": 0.03,
+      "allyDeathsPerFight": 2.9466666666666668,
       "injuryTotals": {
-        "trauma": 13,
-        "laceration": 1
+        "trauma": 7
       },
-      "meanRounds": 11.166666666666666,
-      "meanPlayerHpPct": 2.9788359788359786,
-      "meanAllyHpPct": 0.8219669990503324,
+      "meanRounds": 10.453333333333333,
+      "meanPlayerHpPct": 1.204232804232804,
+      "meanAllyHpPct": 0.36657169990503324,
       "seed": 3950811504,
       "L": 13,
       "tier": "boss"
     },
     "new:variant_juvenileDravenDrak_white:apothecary": {
       "n": 300,
-      "winRate": 0.07666666666666666,
-      "allyDeathsPerFight": 2.86,
+      "winRate": 0.006666666666666667,
+      "allyDeathsPerFight": 2.99,
       "injuryTotals": {
-        "trauma": 10,
-        "burns": 1
+        "trauma": 2
       },
-      "meanRounds": 11.363333333333333,
-      "meanPlayerHpPct": 2.4342476805163367,
-      "meanAllyHpPct": 1.2974180911680915,
+      "meanRounds": 10.16,
+      "meanPlayerHpPct": 0.22885572139303484,
+      "meanAllyHpPct": 0.03814300411522634,
       "seed": 746676598,
       "L": 13,
       "tier": "boss"
     },
     "new:variant_juvenileDravenDrak_white:mage": {
       "n": 300,
-      "winRate": 0.08,
-      "allyDeathsPerFight": 2.8633333333333333,
+      "winRate": 0.016666666666666666,
+      "allyDeathsPerFight": 2.973333333333333,
       "injuryTotals": {
-        "laceration": 2,
-        "trauma": 9
+        "trauma": 5
       },
-      "meanRounds": 11.226666666666667,
-      "meanPlayerHpPct": 2.1367060434857046,
-      "meanAllyHpPct": 1.3832284742006964,
+      "meanRounds": 10.356666666666667,
+      "meanPlayerHpPct": 0.44966615305598356,
+      "meanAllyHpPct": 0.17309670781893005,
       "seed": 1260463401,
       "L": 13,
       "tier": "boss"
     },
     "new:variant_juvenileDravenDrak_white:bruise": {
       "n": 300,
-      "winRate": 0.06333333333333334,
-      "allyDeathsPerFight": 2.92,
+      "winRate": 0.01,
+      "allyDeathsPerFight": 2.9833333333333334,
       "injuryTotals": {
-        "trauma": 10
+        "trauma": 3
       },
-      "meanRounds": 11.403333333333334,
-      "meanPlayerHpPct": 1.6057830459770117,
-      "meanAllyHpPct": 0.6430555555555554,
+      "meanRounds": 10.496666666666666,
+      "meanPlayerHpPct": 0.25,
+      "meanAllyHpPct": 0.10993589743589743,
       "seed": 4220711586,
       "L": 13,
       "tier": "boss"
     },
     "new:variant_ancientSkrelDrak_heatedmist:warrior": {
       "n": 300,
-      "winRate": 0.22333333333333333,
-      "allyDeathsPerFight": 2.6766666666666667,
+      "winRate": 0.043333333333333335,
+      "allyDeathsPerFight": 2.9466666666666668,
       "injuryTotals": {
-        "trauma": 12
+        "trauma": 10
       },
-      "meanRounds": 10.076666666666666,
-      "meanPlayerHpPct": 8.278573246786307,
-      "meanAllyHpPct": 2.912512921362479,
+      "meanRounds": 9.313333333333333,
+      "meanPlayerHpPct": 1.4491218022145858,
+      "meanAllyHpPct": 0.4292433488986819,
       "seed": 2429984405,
       "L": 23,
       "tier": "boss"
     },
     "new:variant_ancientSkrelDrak_heatedmist:scout": {
       "n": 300,
-      "winRate": 0.11666666666666667,
-      "allyDeathsPerFight": 2.87,
+      "winRate": 0.023333333333333334,
+      "allyDeathsPerFight": 2.973333333333333,
       "injuryTotals": {
-        "trauma": 13,
-        "burns": 1
+        "trauma": 7
       },
-      "meanRounds": 9.893333333333333,
-      "meanPlayerHpPct": 3.916049382716048,
-      "meanAllyHpPct": 0.9272210478544898,
+      "meanRounds": 9.106666666666667,
+      "meanPlayerHpPct": 0.7604938271604939,
+      "meanAllyHpPct": 0.14597390913180386,
       "seed": 1813890106,
       "L": 23,
       "tier": "boss"
     },
     "new:variant_ancientSkrelDrak_heatedmist:apothecary": {
       "n": 300,
-      "winRate": 0.11,
-      "allyDeathsPerFight": 2.8666666666666667,
+      "winRate": 0.04,
+      "allyDeathsPerFight": 2.96,
       "injuryTotals": {
-        "trauma": 17
+        "trauma": 8
       },
-      "meanRounds": 10.076666666666666,
-      "meanPlayerHpPct": 3.6778908268733845,
-      "meanAllyHpPct": 1.003752337124484,
+      "meanRounds": 9.283333333333333,
+      "meanPlayerHpPct": 1.1228197674418605,
+      "meanAllyHpPct": 0.23448043184885292,
       "seed": 3703855226,
       "L": 23,
       "tier": "boss"
     },
     "new:variant_ancientSkrelDrak_heatedmist:mage": {
       "n": 300,
-      "winRate": 0.3566666666666667,
-      "allyDeathsPerFight": 2.47,
+      "winRate": 0.04666666666666667,
+      "allyDeathsPerFight": 2.9233333333333333,
       "injuryTotals": {
-        "trauma": 28
+        "trauma": 6
       },
-      "meanRounds": 8.843333333333334,
-      "meanPlayerHpPct": 12.521576524741079,
-      "meanAllyHpPct": 5.056689450727646,
+      "meanRounds": 8.9,
+      "meanPlayerHpPct": 1.8786440352896048,
+      "meanAllyHpPct": 0.44615192204852194,
       "seed": 1249395368,
       "L": 23,
       "tier": "boss"
     },
     "new:variant_ancientSkrelDrak_heatedmist:bruise": {
       "n": 300,
-      "winRate": 0.2733333333333333,
-      "allyDeathsPerFight": 2.6,
+      "winRate": 0.04,
+      "allyDeathsPerFight": 2.953333333333333,
       "injuryTotals": {
-        "trauma": 19
+        "trauma": 10
       },
-      "meanRounds": 9.03,
-      "meanPlayerHpPct": 9.699184536393837,
-      "meanAllyHpPct": 3.568233419188238,
+      "meanRounds": 8.986666666666666,
+      "meanPlayerHpPct": 1.4074297795228028,
+      "meanAllyHpPct": 0.3548849716758427,
       "seed": 2186895952,
       "L": 23,
       "tier": "boss"
     },
     "new:variant_elemental_fire:warrior": {
       "n": 300,
-      "winRate": 1,
-      "allyDeathsPerFight": 0.26666666666666666,
+      "winRate": 0.9966666666666667,
+      "allyDeathsPerFight": 0.2633333333333333,
       "injuryTotals": {
-        "trauma": 4
+        "trauma": 59,
+        "burns": 12
       },
-      "meanRounds": 3.8566666666666665,
-      "meanPlayerHpPct": 82.84841954022988,
-      "meanAllyHpPct": 78.94303201506587,
+      "meanRounds": 4.0633333333333335,
+      "meanPlayerHpPct": 76.19971264367814,
+      "meanAllyHpPct": 77.52705656088817,
       "seed": 317906699,
       "L": 8,
       "tier": "elite"
     },
     "new:variant_elemental_fire:scout": {
       "n": 300,
-      "winRate": 1,
-      "allyDeathsPerFight": 0.24,
+      "winRate": 0.9966666666666667,
+      "allyDeathsPerFight": 0.2633333333333333,
       "injuryTotals": {
-        "trauma": 8
+        "trauma": 76,
+        "burns": 13
       },
-      "meanRounds": 3.723333333333333,
-      "meanPlayerHpPct": 83.08178603006189,
-      "meanAllyHpPct": 79.21344352727286,
+      "meanRounds": 3.9966666666666666,
+      "meanPlayerHpPct": 77.71839080459777,
+      "meanAllyHpPct": 78.80143235822727,
       "seed": 1196262495,
       "L": 8,
       "tier": "elite"
     },
     "new:variant_elemental_fire:apothecary": {
       "n": 300,
-      "winRate": 1,
-      "allyDeathsPerFight": 0.29,
+      "winRate": 0.9966666666666667,
+      "allyDeathsPerFight": 0.31666666666666665,
       "injuryTotals": {
-        "trauma": 7
+        "trauma": 76,
+        "burns": 12
       },
-      "meanRounds": 3.93,
-      "meanPlayerHpPct": 82.70000000000002,
-      "meanAllyHpPct": 78.42329245326349,
+      "meanRounds": 4.336666666666667,
+      "meanPlayerHpPct": 73.91666666666679,
+      "meanAllyHpPct": 76.6539885109075,
       "seed": 2273207128,
       "L": 8,
       "tier": "elite"
     },
     "new:variant_elemental_fire:mage": {
       "n": 300,
-      "winRate": 1,
-      "allyDeathsPerFight": 0.2833333333333333,
+      "winRate": 0.9933333333333333,
+      "allyDeathsPerFight": 0.33,
       "injuryTotals": {
-        "trauma": 9,
-        "burns": 2
+        "trauma": 81,
+        "burns": 8
       },
-      "meanRounds": 3.8933333333333335,
-      "meanPlayerHpPct": 83.77222222222221,
-      "meanAllyHpPct": 79.19837983645006,
+      "meanRounds": 4.286666666666667,
+      "meanPlayerHpPct": 74.10000000000012,
+      "meanAllyHpPct": 75.49366610806617,
       "seed": 2397714465,
       "L": 8,
       "tier": "elite"
     },
     "new:variant_elemental_fire:bruise": {
       "n": 300,
-      "winRate": 1,
-      "allyDeathsPerFight": 0.29,
+      "winRate": 0.9966666666666667,
+      "allyDeathsPerFight": 0.32666666666666666,
       "injuryTotals": {
-        "burns": 1,
-        "trauma": 3
+        "trauma": 88,
+        "burns": 4
       },
-      "meanRounds": 3.82,
-      "meanPlayerHpPct": 82.97222222222221,
-      "meanAllyHpPct": 79.67054575411795,
+      "meanRounds": 4.236666666666666,
+      "meanPlayerHpPct": 75.6777777777779,
+      "meanAllyHpPct": 76.63970123025446,
       "seed": 772301872,
       "L": 8,
       "tier": "elite"
     },
     "new:enemyMage_fire:warrior": {
       "n": 300,
-      "winRate": 1,
+      "winRate": 0.9666666666666667,
       "allyDeathsPerFight": 0,
       "injuryTotals": {},
-      "meanRounds": 2.9433333333333334,
-      "meanPlayerHpPct": 88.67666666666668,
+      "meanRounds": 2.8666666666666667,
+      "meanPlayerHpPct": 70.56333333333338,
       "meanAllyHpPct": null,
       "seed": 3271916799,
       "L": 20,
@@ -3001,11 +3048,11 @@
     },
     "new:enemyMage_fire:scout": {
       "n": 300,
-      "winRate": 1,
+      "winRate": 0.97,
       "allyDeathsPerFight": 0,
       "injuryTotals": {},
-      "meanRounds": 2.9433333333333334,
-      "meanPlayerHpPct": 89.15503875968992,
+      "meanRounds": 2.9,
+      "meanPlayerHpPct": 71.52713178294583,
       "meanAllyHpPct": null,
       "seed": 3416204365,
       "L": 20,
@@ -3013,11 +3060,11 @@
     },
     "new:enemyMage_fire:apothecary": {
       "n": 300,
-      "winRate": 0.9966666666666667,
+      "winRate": 0.9666666666666667,
       "allyDeathsPerFight": 0,
       "injuryTotals": {},
-      "meanRounds": 2.98,
-      "meanPlayerHpPct": 86.4444444444444,
+      "meanRounds": 2.9033333333333333,
+      "meanPlayerHpPct": 67.51481481481483,
       "meanAllyHpPct": null,
       "seed": 578522828,
       "L": 20,
@@ -3025,11 +3072,11 @@
     },
     "new:enemyMage_fire:mage": {
       "n": 300,
-      "winRate": 1,
+      "winRate": 0.95,
       "allyDeathsPerFight": 0,
       "injuryTotals": {},
-      "meanRounds": 1.4833333333333334,
-      "meanPlayerHpPct": 92.14682539682532,
+      "meanRounds": 1.5133333333333334,
+      "meanPlayerHpPct": 76.20634920634916,
       "meanAllyHpPct": null,
       "seed": 3022889512,
       "L": 20,
@@ -3037,11 +3084,11 @@
     },
     "new:enemyMage_fire:bruise": {
       "n": 300,
-      "winRate": 1,
+      "winRate": 0.9533333333333334,
       "allyDeathsPerFight": 0,
       "injuryTotals": {},
-      "meanRounds": 1.67,
-      "meanPlayerHpPct": 93.97560975609757,
+      "meanRounds": 1.59,
+      "meanPlayerHpPct": 83.90650406504065,
       "meanAllyHpPct": null,
       "seed": 4102092365,
       "L": 20,
@@ -3049,11 +3096,11 @@
     },
     "new:enemyMage_water:warrior": {
       "n": 300,
-      "winRate": 1,
+      "winRate": 0.9733333333333334,
       "allyDeathsPerFight": 0,
       "injuryTotals": {},
-      "meanRounds": 2.99,
-      "meanPlayerHpPct": 88.55666666666667,
+      "meanRounds": 2.9266666666666667,
+      "meanPlayerHpPct": 69.44000000000001,
       "meanAllyHpPct": null,
       "seed": 2159054210,
       "L": 20,
@@ -3061,11 +3108,11 @@
     },
     "new:enemyMage_water:scout": {
       "n": 300,
-      "winRate": 1,
+      "winRate": 0.97,
       "allyDeathsPerFight": 0,
       "injuryTotals": {},
-      "meanRounds": 3.0366666666666666,
-      "meanPlayerHpPct": 87.93798449612392,
+      "meanRounds": 2.973333333333333,
+      "meanPlayerHpPct": 68.2131782945737,
       "meanAllyHpPct": null,
       "seed": 2596295664,
       "L": 20,
@@ -3073,11 +3120,11 @@
     },
     "new:enemyMage_water:apothecary": {
       "n": 300,
-      "winRate": 1,
+      "winRate": 0.9533333333333334,
       "allyDeathsPerFight": 0,
       "injuryTotals": {},
-      "meanRounds": 3.006666666666667,
-      "meanPlayerHpPct": 86.25555555555553,
+      "meanRounds": 2.9833333333333334,
+      "meanPlayerHpPct": 63.607407407407436,
       "meanAllyHpPct": null,
       "seed": 2928266825,
       "L": 20,
@@ -3085,11 +3132,11 @@
     },
     "new:enemyMage_water:mage": {
       "n": 300,
-      "winRate": 1,
+      "winRate": 0.9766666666666667,
       "allyDeathsPerFight": 0,
       "injuryTotals": {},
-      "meanRounds": 1.4933333333333334,
-      "meanPlayerHpPct": 94.50793650793659,
+      "meanRounds": 1.5166666666666666,
+      "meanPlayerHpPct": 82.48015873015872,
       "meanAllyHpPct": null,
       "seed": 3821902732,
       "L": 20,
@@ -3097,11 +3144,11 @@
     },
     "new:enemyMage_water:bruise": {
       "n": 300,
-      "winRate": 1,
+      "winRate": 0.98,
       "allyDeathsPerFight": 0,
       "injuryTotals": {},
-      "meanRounds": 1.5133333333333334,
-      "meanPlayerHpPct": 96.91869918699189,
+      "meanRounds": 1.4733333333333334,
+      "meanPlayerHpPct": 90.10162601626016,
       "meanAllyHpPct": null,
       "seed": 4028601898,
       "L": 20,
@@ -3109,11 +3156,11 @@
     },
     "new:enemyMage_earth:warrior": {
       "n": 300,
-      "winRate": 1,
+      "winRate": 0.9666666666666667,
       "allyDeathsPerFight": 0,
       "injuryTotals": {},
-      "meanRounds": 2.8733333333333335,
-      "meanPlayerHpPct": 88.60666666666667,
+      "meanRounds": 2.8266666666666667,
+      "meanPlayerHpPct": 70.06666666666668,
       "meanAllyHpPct": null,
       "seed": 1017027890,
       "L": 20,
@@ -3121,11 +3168,11 @@
     },
     "new:enemyMage_earth:scout": {
       "n": 300,
-      "winRate": 1,
+      "winRate": 0.9633333333333334,
       "allyDeathsPerFight": 0,
       "injuryTotals": {},
-      "meanRounds": 2.9133333333333336,
-      "meanPlayerHpPct": 88.69379844961239,
+      "meanRounds": 2.8033333333333332,
+      "meanPlayerHpPct": 70.11240310077524,
       "meanAllyHpPct": null,
       "seed": 2153693803,
       "L": 20,
@@ -3133,11 +3180,11 @@
     },
     "new:enemyMage_earth:apothecary": {
       "n": 300,
-      "winRate": 1,
+      "winRate": 0.9533333333333334,
       "allyDeathsPerFight": 0,
       "injuryTotals": {},
-      "meanRounds": 3.0633333333333335,
-      "meanPlayerHpPct": 85.88888888888884,
+      "meanRounds": 2.93,
+      "meanPlayerHpPct": 63.52222222222223,
       "meanAllyHpPct": null,
       "seed": 103944588,
       "L": 20,
@@ -3145,11 +3192,11 @@
     },
     "new:enemyMage_earth:mage": {
       "n": 300,
-      "winRate": 1,
+      "winRate": 0.97,
       "allyDeathsPerFight": 0,
       "injuryTotals": {},
-      "meanRounds": 1.4966666666666666,
-      "meanPlayerHpPct": 94.65476190476188,
+      "meanRounds": 1.4933333333333334,
+      "meanPlayerHpPct": 82.83730158730152,
       "meanAllyHpPct": null,
       "seed": 2849082292,
       "L": 20,
@@ -3157,11 +3204,11 @@
     },
     "new:enemyMage_earth:bruise": {
       "n": 300,
-      "winRate": 1,
+      "winRate": 0.9833333333333333,
       "allyDeathsPerFight": 0,
       "injuryTotals": {},
-      "meanRounds": 1.61,
-      "meanPlayerHpPct": 96.49593495934958,
+      "meanRounds": 1.59,
+      "meanPlayerHpPct": 88.98780487804878,
       "meanAllyHpPct": null,
       "seed": 1262368963,
       "L": 20,
@@ -3169,11 +3216,11 @@
     },
     "new:enemyMage_lightning:warrior": {
       "n": 300,
-      "winRate": 1,
+      "winRate": 0.96,
       "allyDeathsPerFight": 0,
       "injuryTotals": {},
-      "meanRounds": 3,
-      "meanPlayerHpPct": 88.01333333333326,
+      "meanRounds": 3.02,
+      "meanPlayerHpPct": 66.46666666666673,
       "meanAllyHpPct": null,
       "seed": 467618892,
       "L": 20,
@@ -3181,11 +3228,11 @@
     },
     "new:enemyMage_lightning:scout": {
       "n": 300,
-      "winRate": 1,
+      "winRate": 0.9466666666666667,
       "allyDeathsPerFight": 0,
       "injuryTotals": {},
-      "meanRounds": 3.1,
-      "meanPlayerHpPct": 87.86821705426354,
+      "meanRounds": 3.05,
+      "meanPlayerHpPct": 67.42635658914733,
       "meanAllyHpPct": null,
       "seed": 1180599114,
       "L": 20,
@@ -3193,11 +3240,11 @@
     },
     "new:enemyMage_lightning:apothecary": {
       "n": 300,
-      "winRate": 1,
+      "winRate": 0.9566666666666667,
       "allyDeathsPerFight": 0,
       "injuryTotals": {},
-      "meanRounds": 3.013333333333333,
-      "meanPlayerHpPct": 86.51111111111106,
+      "meanRounds": 3.04,
+      "meanPlayerHpPct": 64.35555555555554,
       "meanAllyHpPct": null,
       "seed": 3805119990,
       "L": 20,
@@ -3205,11 +3252,11 @@
     },
     "new:enemyMage_lightning:mage": {
       "n": 300,
-      "winRate": 1,
+      "winRate": 0.9833333333333333,
       "allyDeathsPerFight": 0,
       "injuryTotals": {},
-      "meanRounds": 1.5033333333333334,
-      "meanPlayerHpPct": 95.10317460317471,
+      "meanRounds": 1.5233333333333334,
+      "meanPlayerHpPct": 84.14682539682535,
       "meanAllyHpPct": null,
       "seed": 277302903,
       "L": 20,
@@ -3217,11 +3264,11 @@
     },
     "new:enemyMage_lightning:bruise": {
       "n": 300,
-      "winRate": 1,
+      "winRate": 0.9866666666666667,
       "allyDeathsPerFight": 0,
       "injuryTotals": {},
-      "meanRounds": 1.5833333333333333,
-      "meanPlayerHpPct": 96.260162601626,
+      "meanRounds": 1.5333333333333334,
+      "meanPlayerHpPct": 90.00000000000003,
       "meanAllyHpPct": null,
       "seed": 1467279897,
       "L": 20,
@@ -3229,11 +3276,11 @@
     },
     "new:enemyMage_acid:warrior": {
       "n": 300,
-      "winRate": 1,
+      "winRate": 0.96,
       "allyDeathsPerFight": 0,
       "injuryTotals": {},
-      "meanRounds": 3.02,
-      "meanPlayerHpPct": 88.01666666666664,
+      "meanRounds": 2.933333333333333,
+      "meanPlayerHpPct": 68.6966666666667,
       "meanAllyHpPct": null,
       "seed": 3960830304,
       "L": 20,
@@ -3241,11 +3288,11 @@
     },
     "new:enemyMage_acid:scout": {
       "n": 300,
-      "winRate": 1,
+      "winRate": 0.9866666666666667,
       "allyDeathsPerFight": 0,
       "injuryTotals": {},
-      "meanRounds": 2.91,
-      "meanPlayerHpPct": 90.1472868217054,
+      "meanRounds": 2.9,
+      "meanPlayerHpPct": 71.96899224806211,
       "meanAllyHpPct": null,
       "seed": 632436202,
       "L": 20,
@@ -3253,11 +3300,11 @@
     },
     "new:enemyMage_acid:apothecary": {
       "n": 300,
-      "winRate": 1,
+      "winRate": 0.9566666666666667,
       "allyDeathsPerFight": 0,
       "injuryTotals": {},
-      "meanRounds": 2.993333333333333,
-      "meanPlayerHpPct": 86.17777777777776,
+      "meanRounds": 2.816666666666667,
+      "meanPlayerHpPct": 66.41481481481485,
       "meanAllyHpPct": null,
       "seed": 2891808462,
       "L": 20,
@@ -3265,11 +3312,11 @@
     },
     "new:enemyMage_acid:mage": {
       "n": 300,
-      "winRate": 1,
+      "winRate": 0.9633333333333334,
       "allyDeathsPerFight": 0,
       "injuryTotals": {},
-      "meanRounds": 1.4866666666666666,
-      "meanPlayerHpPct": 94.420634920635,
+      "meanRounds": 1.42,
+      "meanPlayerHpPct": 82.53968253968249,
       "meanAllyHpPct": null,
       "seed": 620510521,
       "L": 20,
@@ -3277,11 +3324,11 @@
     },
     "new:enemyMage_acid:bruise": {
       "n": 300,
-      "winRate": 1,
+      "winRate": 0.98,
       "allyDeathsPerFight": 0,
       "injuryTotals": {},
-      "meanRounds": 1.6033333333333333,
-      "meanPlayerHpPct": 96.43089430894301,
+      "meanRounds": 1.5333333333333334,
+      "meanPlayerHpPct": 89.55284552845526,
       "meanAllyHpPct": null,
       "seed": 3735554426,
       "L": 20,
@@ -3289,11 +3336,11 @@
     },
     "new:enemyMage_force:warrior": {
       "n": 300,
-      "winRate": 1,
+      "winRate": 0.9733333333333334,
       "allyDeathsPerFight": 0,
       "injuryTotals": {},
-      "meanRounds": 3.006666666666667,
-      "meanPlayerHpPct": 87.60666666666664,
+      "meanRounds": 2.9766666666666666,
+      "meanPlayerHpPct": 68.62666666666668,
       "meanAllyHpPct": null,
       "seed": 174410954,
       "L": 20,
@@ -3301,11 +3348,11 @@
     },
     "new:enemyMage_force:scout": {
       "n": 300,
-      "winRate": 1,
+      "winRate": 0.9566666666666667,
       "allyDeathsPerFight": 0,
       "injuryTotals": {},
-      "meanRounds": 3.03,
-      "meanPlayerHpPct": 88.1705426356589,
+      "meanRounds": 2.96,
+      "meanPlayerHpPct": 69.4496124031008,
       "meanAllyHpPct": null,
       "seed": 935430425,
       "L": 20,
@@ -3313,11 +3360,11 @@
     },
     "new:enemyMage_force:apothecary": {
       "n": 300,
-      "winRate": 1,
+      "winRate": 0.9533333333333334,
       "allyDeathsPerFight": 0,
       "injuryTotals": {},
-      "meanRounds": 3.05,
-      "meanPlayerHpPct": 86.28518518518514,
+      "meanRounds": 2.9566666666666666,
+      "meanPlayerHpPct": 63.68888888888892,
       "meanAllyHpPct": null,
       "seed": 371726997,
       "L": 20,
@@ -3325,11 +3372,11 @@
     },
     "new:enemyMage_force:mage": {
       "n": 300,
-      "winRate": 1,
+      "winRate": 0.9866666666666667,
       "allyDeathsPerFight": 0,
       "injuryTotals": {},
-      "meanRounds": 1.4833333333333334,
-      "meanPlayerHpPct": 94.638888888889,
+      "meanRounds": 1.4666666666666666,
+      "meanPlayerHpPct": 83.6587301587301,
       "meanAllyHpPct": null,
       "seed": 3955345698,
       "L": 20,
@@ -3337,11 +3384,11 @@
     },
     "new:enemyMage_force:bruise": {
       "n": 300,
-      "winRate": 0.9933333333333333,
+      "winRate": 0.9566666666666667,
       "allyDeathsPerFight": 0,
       "injuryTotals": {},
-      "meanRounds": 1.6166666666666667,
-      "meanPlayerHpPct": 94.94715447154469,
+      "meanRounds": 1.5333333333333334,
+      "meanPlayerHpPct": 85.72764227642269,
       "meanAllyHpPct": null,
       "seed": 2995384394,
       "L": 20,
@@ -3349,11 +3396,11 @@
     },
     "new:enemyMage_transportation:warrior": {
       "n": 300,
-      "winRate": 1,
+      "winRate": 0.9633333333333334,
       "allyDeathsPerFight": 0,
       "injuryTotals": {},
-      "meanRounds": 2.91,
-      "meanPlayerHpPct": 88.69,
+      "meanRounds": 2.8566666666666665,
+      "meanPlayerHpPct": 70.0433333333334,
       "meanAllyHpPct": null,
       "seed": 1634706549,
       "L": 20,
@@ -3361,11 +3408,11 @@
     },
     "new:enemyMage_transportation:scout": {
       "n": 300,
-      "winRate": 1,
+      "winRate": 0.9833333333333333,
       "allyDeathsPerFight": 0,
       "injuryTotals": {},
-      "meanRounds": 2.9266666666666667,
-      "meanPlayerHpPct": 89.07364341085272,
+      "meanRounds": 2.8933333333333335,
+      "meanPlayerHpPct": 70.79844961240323,
       "meanAllyHpPct": null,
       "seed": 1749950911,
       "L": 20,
@@ -3373,11 +3420,11 @@
     },
     "new:enemyMage_transportation:apothecary": {
       "n": 300,
-      "winRate": 1,
+      "winRate": 0.96,
       "allyDeathsPerFight": 0,
       "injuryTotals": {},
-      "meanRounds": 2.9766666666666666,
-      "meanPlayerHpPct": 85.94444444444437,
+      "meanRounds": 2.9,
+      "meanPlayerHpPct": 64.43703703703711,
       "meanAllyHpPct": null,
       "seed": 1594281538,
       "L": 20,
@@ -3385,11 +3432,11 @@
     },
     "new:enemyMage_transportation:mage": {
       "n": 300,
-      "winRate": 1,
+      "winRate": 0.9466666666666667,
       "allyDeathsPerFight": 0,
       "injuryTotals": {},
-      "meanRounds": 1.5166666666666666,
-      "meanPlayerHpPct": 93.29365079365084,
+      "meanRounds": 1.5366666666666666,
+      "meanPlayerHpPct": 80.65873015873015,
       "meanAllyHpPct": null,
       "seed": 4195229268,
       "L": 20,
@@ -3397,11 +3444,11 @@
     },
     "new:enemyMage_transportation:bruise": {
       "n": 300,
-      "winRate": 1,
+      "winRate": 0.9466666666666667,
       "allyDeathsPerFight": 0,
       "injuryTotals": {},
-      "meanRounds": 1.7033333333333334,
-      "meanPlayerHpPct": 95.03658536585368,
+      "meanRounds": 1.6966666666666668,
+      "meanPlayerHpPct": 83.01219512195121,
       "meanAllyHpPct": null,
       "seed": 1481323735,
       "L": 20,
@@ -3409,11 +3456,11 @@
     },
     "new:enemyMage_air:warrior": {
       "n": 300,
-      "winRate": 1,
+      "winRate": 0.9533333333333334,
       "allyDeathsPerFight": 0,
       "injuryTotals": {},
-      "meanRounds": 2.783333333333333,
-      "meanPlayerHpPct": 89.53333333333332,
+      "meanRounds": 2.816666666666667,
+      "meanPlayerHpPct": 70.19333333333329,
       "meanAllyHpPct": null,
       "seed": 374517221,
       "L": 20,
@@ -3421,11 +3468,11 @@
     },
     "new:enemyMage_air:scout": {
       "n": 300,
-      "winRate": 1,
+      "winRate": 0.9733333333333334,
       "allyDeathsPerFight": 0,
       "injuryTotals": {},
-      "meanRounds": 2.9766666666666666,
-      "meanPlayerHpPct": 88.70155038759687,
+      "meanRounds": 2.9033333333333333,
+      "meanPlayerHpPct": 71.31395348837218,
       "meanAllyHpPct": null,
       "seed": 2398341637,
       "L": 20,
@@ -3433,11 +3480,11 @@
     },
     "new:enemyMage_air:apothecary": {
       "n": 300,
-      "winRate": 1,
+      "winRate": 0.9433333333333334,
       "allyDeathsPerFight": 0,
       "injuryTotals": {},
-      "meanRounds": 2.9466666666666668,
-      "meanPlayerHpPct": 85.58148148148142,
+      "meanRounds": 2.88,
+      "meanPlayerHpPct": 63.56666666666665,
       "meanAllyHpPct": null,
       "seed": 3120713449,
       "L": 20,
@@ -3445,11 +3492,11 @@
     },
     "new:enemyMage_air:mage": {
       "n": 300,
-      "winRate": 1,
+      "winRate": 0.95,
       "allyDeathsPerFight": 0,
       "injuryTotals": {},
-      "meanRounds": 1.6133333333333333,
-      "meanPlayerHpPct": 93.0595238095239,
+      "meanRounds": 1.5633333333333332,
+      "meanPlayerHpPct": 80.09126984126983,
       "meanAllyHpPct": null,
       "seed": 3654949215,
       "L": 20,
@@ -3457,11 +3504,11 @@
     },
     "new:enemyMage_air:bruise": {
       "n": 300,
-      "winRate": 1,
+      "winRate": 0.9633333333333334,
       "allyDeathsPerFight": 0,
       "injuryTotals": {},
-      "meanRounds": 1.6366666666666667,
-      "meanPlayerHpPct": 95.42276422764229,
+      "meanRounds": 1.5633333333333332,
+      "meanPlayerHpPct": 85.85772357723575,
       "meanAllyHpPct": null,
       "seed": 1991423727,
       "L": 20,
