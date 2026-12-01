@@ -1,0 +1,12 @@
+range: 456ab8742f714216747d066df9fc1fbdc2238e37..c3aefd618d267b762f3c8671c19f398bb75de7d7
+=== c3aefd618d267b762f3c8671c19f398bb75de7d7 2026-12-01 21:15:00 +0000
+Record boss_sweep R1+R2+R3-off baseline with DAMAGE_TYPES_V2 on (N=300)
+Standard-harness half of Tyler's item 1 (rerun everything with the
+live DAMAGE_TYPES_V2 configuration). --on companion next.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ ..._switchon_expected_gear_bosssweep_off_n300.json | 3635 ++++++++++++++++++++
+ 1 file changed, 3635 insertions(+)
