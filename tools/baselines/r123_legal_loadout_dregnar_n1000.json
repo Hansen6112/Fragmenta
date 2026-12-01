@@ -1,0 +1,516 @@
+{
+  "generatedAt": "2026-12-01T01:28:30.110Z",
+  "n": 1000,
+  "seed": 777,
+  "targets": [
+    {
+      "key": "dregnar_ashvein_undergeared",
+      "spawn": "dregnar_ashvein",
+      "L": 30
+    },
+    {
+      "key": "bandit_warlord_undergeared",
+      "spawn": "bandit_warlord",
+      "L": 28
+    }
+  ],
+  "builds": {
+    "A_regalia_plus_4pc_plus_effect": {
+      "mainhand": "Warfather's Edge",
+      "offhand": "Bulwark of Champions",
+      "chest": "Armor of the First Legion",
+      "rings": "Ring of Conquest",
+      "gloves": "Gauntlets of the Unyielding",
+      "helmet": "a legion strategist's helm",
+      "boots": "legion relay boots",
+      "necklace": "a legion honor chain",
+      "cloak": "a legion field command cloak",
+      "trinkets": [
+        "General's Standard",
+        "The Black Feather"
+      ]
+    },
+    "B_queen_carapace_plus_effects": {
+      "mainhand": "a serrated carapace blade",
+      "offhand": "a layered carapace shield",
+      "helmet": "a queen carapace helm",
+      "chest": "layered carapace armor",
+      "gloves": "chitin claw gloves",
+      "boots": "hive walker boots",
+      "rings": "Ring of Endless Labor",
+      "necklace": "a legion honor chain",
+      "cloak": "Cloak of Gentle Light",
+      "trinkets": [
+        "Keystone of Endurance",
+        "General's Standard"
+      ]
+    },
+    "C_offensive_mix": {
+      "mainhand": "Loom of Destinies",
+      "offhand": "Verdant Aegis",
+      "helmet": "Warden's Vigil",
+      "chest": "Armor of the First Legion",
+      "gloves": "Voidwoven Gloves",
+      "boots": "Boots of the Hidden Path",
+      "rings": "Ring of Unbroken Consequence",
+      "necklace": "a legion honor chain",
+      "cloak": "Cloak of Gentle Light",
+      "trinkets": [
+        "General's Standard",
+        "Keystone of Endurance"
+      ]
+    }
+  },
+  "results": {
+    "dregnar_ashvein_undergeared": {
+      "A_regalia_plus_4pc_plus_effect": {
+        "warrior": {
+          "before": {
+            "n": 1000,
+            "winRate": 0.059,
+            "allyDeathsPerFight": 2.908,
+            "meanRounds": 7.542,
+            "meanPlayerHpPct": 2.4970361005759227,
+            "meanAllyHpPct": 1.5713562544968651
+          },
+          "after": {
+            "n": 1000,
+            "winRate": 0.521,
+            "allyDeathsPerFight": 2.063,
+            "meanRounds": 7.079,
+            "meanPlayerHpPct": 23.738474504846188,
+            "meanAllyHpPct": 17.959571898447948
+          },
+          "wrDeltaPoints": 46.2,
+          "allyHpDeltaPts": 16.38821564395108,
+          "allyDeathsDelta": -0.8449999999999998,
+          "flagged": true
+        },
+        "scout": {
+          "before": {
+            "n": 1000,
+            "winRate": 0.048,
+            "allyDeathsPerFight": 2.912,
+            "meanRounds": 7.568,
+            "meanPlayerHpPct": 2.2254049445865296,
+            "meanAllyHpPct": 1.4275542193442288
+          },
+          "after": {
+            "n": 1000,
+            "winRate": 0.431,
+            "allyDeathsPerFight": 2.242,
+            "meanRounds": 7.125,
+            "meanPlayerHpPct": 19.695353793691375,
+            "meanAllyHpPct": 13.812804502004303
+          },
+          "wrDeltaPoints": 38.3,
+          "allyHpDeltaPts": 12.385250282660074,
+          "allyDeathsDelta": -0.6699999999999999,
+          "flagged": true
+        },
+        "apothecary": {
+          "before": {
+            "n": 1000,
+            "winRate": 0.048,
+            "allyDeathsPerFight": 2.931,
+            "meanRounds": 7.554,
+            "meanPlayerHpPct": 2.2333333333333334,
+            "meanAllyHpPct": 1.0970680439921883
+          },
+          "after": {
+            "n": 1000,
+            "winRate": 0.428,
+            "allyDeathsPerFight": 2.204,
+            "meanRounds": 7.107,
+            "meanPlayerHpPct": 19.561212121212122,
+            "meanAllyHpPct": 15.432893925377748
+          },
+          "wrDeltaPoints": 38,
+          "allyHpDeltaPts": 14.33582588138556,
+          "allyDeathsDelta": -0.7269999999999999,
+          "flagged": true
+        },
+        "mage": {
+          "before": {
+            "n": 1000,
+            "winRate": 0.169,
+            "allyDeathsPerFight": 2.723,
+            "meanRounds": 7.321,
+            "meanPlayerHpPct": 9.197222222222216,
+            "meanAllyHpPct": 5.069285126940079
+          },
+          "after": {
+            "n": 1000,
+            "winRate": 0.653,
+            "allyDeathsPerFight": 1.779,
+            "meanRounds": 6.397,
+            "meanPlayerHpPct": 30.221777777777753,
+            "meanAllyHpPct": 25.047127145647043
+          },
+          "wrDeltaPoints": 48.4,
+          "allyHpDeltaPts": 19.977842018706966,
+          "allyDeathsDelta": -0.944,
+          "flagged": true
+        },
+        "bruise": {
+          "before": {
+            "n": 1000,
+            "winRate": 0.158,
+            "allyDeathsPerFight": 2.726,
+            "meanRounds": 7.371,
+            "meanPlayerHpPct": 8.380890538033384,
+            "meanAllyHpPct": 4.610710247713024
+          },
+          "after": {
+            "n": 1000,
+            "winRate": 0.582,
+            "allyDeathsPerFight": 1.925,
+            "meanRounds": 6.69,
+            "meanPlayerHpPct": 26.06407699443409,
+            "meanAllyHpPct": 21.735026724226547
+          },
+          "wrDeltaPoints": 42.39999999999999,
+          "allyHpDeltaPts": 17.12431647651352,
+          "allyDeathsDelta": -0.8009999999999999,
+          "flagged": true
+        }
+      },
+      "B_queen_carapace_plus_effects": {
+        "warrior": {
+          "before": {
+            "n": 1000,
+            "winRate": 0.569,
+            "allyDeathsPerFight": 1.851,
+            "meanRounds": 10.458,
+            "meanPlayerHpPct": 19.52275600505687,
+            "meanAllyHpPct": 14.370809918170165
+          },
+          "after": {
+            "n": 1000,
+            "winRate": 0.938,
+            "allyDeathsPerFight": 0.922,
+            "meanRounds": 9.222,
+            "meanPlayerHpPct": 39.040455120101235,
+            "meanAllyHpPct": 33.872826086956515
+          },
+          "wrDeltaPoints": 36.9,
+          "allyHpDeltaPts": 19.502016168786348,
+          "allyDeathsDelta": -0.9289999999999999,
+          "flagged": true
+        },
+        "scout": {
+          "before": {
+            "n": 1000,
+            "winRate": 0.477,
+            "allyDeathsPerFight": 2.03,
+            "meanRounds": 10.753,
+            "meanPlayerHpPct": 14.166751918158537,
+            "meanAllyHpPct": 12.23730405205559
+          },
+          "after": {
+            "n": 1000,
+            "winRate": 0.819,
+            "allyDeathsPerFight": 1.242,
+            "meanRounds": 9.932,
+            "meanPlayerHpPct": 30.019863597612943,
+            "meanAllyHpPct": 26.82890417036379
+          },
+          "wrDeltaPoints": 34.199999999999996,
+          "allyHpDeltaPts": 14.591600118308198,
+          "allyDeathsDelta": -0.7879999999999998,
+          "flagged": true
+        },
+        "apothecary": {
+          "before": {
+            "n": 1000,
+            "winRate": 0.448,
+            "allyDeathsPerFight": 2.106,
+            "meanRounds": 10.956,
+            "meanPlayerHpPct": 13.236464646464583,
+            "meanAllyHpPct": 11.140567386374837
+          },
+          "after": {
+            "n": 1000,
+            "winRate": 0.819,
+            "allyDeathsPerFight": 1.25,
+            "meanRounds": 10.119,
+            "meanPlayerHpPct": 29.184949494949482,
+            "meanAllyHpPct": 26.67896085970623
+          },
+          "wrDeltaPoints": 37.099999999999994,
+          "allyHpDeltaPts": 15.538393473331393,
+          "allyDeathsDelta": -0.8559999999999999,
+          "flagged": true
+        },
+        "mage": {
+          "before": {
+            "n": 1000,
+            "winRate": 0.673,
+            "allyDeathsPerFight": 1.479,
+            "meanRounds": 9.34,
+            "meanPlayerHpPct": 25.36488888888883,
+            "meanAllyHpPct": 23.475638371290554
+          },
+          "after": {
+            "n": 1000,
+            "winRate": 0.968,
+            "allyDeathsPerFight": 0.645,
+            "meanRounds": 7.883,
+            "meanPlayerHpPct": 45.23899999999995,
+            "meanAllyHpPct": 43.219572611653376
+          },
+          "wrDeltaPoints": 29.499999999999993,
+          "allyHpDeltaPts": 19.743934240362822,
+          "allyDeathsDelta": -0.8340000000000001,
+          "flagged": true
+        },
+        "bruise": {
+          "before": {
+            "n": 1000,
+            "winRate": 0.623,
+            "allyDeathsPerFight": 1.672,
+            "meanRounds": 9.774,
+            "meanPlayerHpPct": 23.016581632653,
+            "meanAllyHpPct": 18.755735482598844
+          },
+          "after": {
+            "n": 1000,
+            "winRate": 0.95,
+            "allyDeathsPerFight": 0.748,
+            "meanRounds": 8.332,
+            "meanPlayerHpPct": 39.85725881261599,
+            "meanAllyHpPct": 38.999795425416565
+          },
+          "wrDeltaPoints": 32.699999999999996,
+          "allyHpDeltaPts": 20.24405994281772,
+          "allyDeathsDelta": -0.9239999999999999,
+          "flagged": true
+        }
+      },
+      "C_offensive_mix": {
+        "warrior": {
+          "before": {
+            "n": 1000,
+            "winRate": 0.713,
+            "allyDeathsPerFight": 1.522,
+            "meanRounds": 13.401,
+            "meanPlayerHpPct": 21.561272650653173,
+            "meanAllyHpPct": 20.77809312936125
+          },
+          "after": {
+            "n": 1000,
+            "winRate": 0.998,
+            "allyDeathsPerFight": 0.472,
+            "meanRounds": 10.034,
+            "meanPlayerHpPct": 43.83818654305378,
+            "meanAllyHpPct": 54.136553945249624
+          },
+          "wrDeltaPoints": 28.500000000000004,
+          "allyHpDeltaPts": 33.35846081588838,
+          "allyDeathsDelta": -1.05,
+          "flagged": true
+        },
+        "scout": {
+          "before": {
+            "n": 1000,
+            "winRate": 0.61,
+            "allyDeathsPerFight": 1.864,
+            "meanRounds": 14.356,
+            "meanPlayerHpPct": 17.94236999147483,
+            "meanAllyHpPct": 13.942686527106815
+          },
+          "after": {
+            "n": 1000,
+            "winRate": 0.995,
+            "allyDeathsPerFight": 0.577,
+            "meanRounds": 10.755,
+            "meanPlayerHpPct": 36.29215686274512,
+            "meanAllyHpPct": 49.31708937198071
+          },
+          "wrDeltaPoints": 38.5,
+          "allyHpDeltaPts": 35.37440284487389,
+          "allyDeathsDelta": -1.2870000000000001,
+          "flagged": true
+        },
+        "apothecary": {
+          "before": {
+            "n": 1000,
+            "winRate": 0.595,
+            "allyDeathsPerFight": 1.901,
+            "meanRounds": 14.486,
+            "meanPlayerHpPct": 17.796464646464585,
+            "meanAllyHpPct": 12.824993290391843
+          },
+          "after": {
+            "n": 1000,
+            "winRate": 0.993,
+            "allyDeathsPerFight": 0.601,
+            "meanRounds": 10.952,
+            "meanPlayerHpPct": 37.99444444444447,
+            "meanAllyHpPct": 48.062983091787444
+          },
+          "wrDeltaPoints": 39.800000000000004,
+          "allyHpDeltaPts": 35.2379898013956,
+          "allyDeathsDelta": -1.3,
+          "flagged": true
+        },
+        "mage": {
+          "before": {
+            "n": 1000,
+            "winRate": 0.884,
+            "allyDeathsPerFight": 0.982,
+            "meanRounds": 11.392,
+            "meanPlayerHpPct": 28.426444444444353,
+            "meanAllyHpPct": 31.982139023081068
+          },
+          "after": {
+            "n": 1000,
+            "winRate": 1,
+            "allyDeathsPerFight": 0.417,
+            "meanRounds": 8.728,
+            "meanPlayerHpPct": 44.7136666666666,
+            "meanAllyHpPct": 58.49628287707995
+          },
+          "wrDeltaPoints": 11.6,
+          "allyHpDeltaPts": 26.51414385399888,
+          "allyDeathsDelta": -0.565,
+          "flagged": true
+        },
+        "bruise": {
+          "before": {
+            "n": 1000,
+            "winRate": 0.84,
+            "allyDeathsPerFight": 1.115,
+            "meanRounds": 11.986,
+            "meanPlayerHpPct": 25.912847866419224,
+            "meanAllyHpPct": 28.253730542136335
+          },
+          "after": {
+            "n": 1000,
+            "winRate": 0.999,
+            "allyDeathsPerFight": 0.415,
+            "meanRounds": 9.151,
+            "meanPlayerHpPct": 41.77298237476828,
+            "meanAllyHpPct": 56.51084272678484
+          },
+          "wrDeltaPoints": 15.900000000000002,
+          "allyHpDeltaPts": 28.257112184648502,
+          "allyDeathsDelta": -0.7,
+          "flagged": true
+        }
+      },
+      "baseline_no_gear_swap": {
+        "warrior": {
+          "before": {
+            "n": 1000,
+            "winRate": 0.574,
+            "allyDeathsPerFight": 1.983,
+            "meanRounds": 13.694,
+            "meanPlayerHpPct": 17.136571147633077,
+            "meanAllyHpPct": 13.0298080345792
+          },
+          "after": {
+            "n": 1000,
+            "winRate": 0.962,
+            "allyDeathsPerFight": 0.931,
+            "meanRounds": 11.871,
+            "meanPlayerHpPct": 36.1960738867818,
+            "meanAllyHpPct": 32.63244724129163
+          },
+          "wrDeltaPoints": 38.800000000000004,
+          "allyHpDeltaPts": 19.602639206712432,
+          "allyDeathsDelta": -1.052,
+          "flagged": true
+        },
+        "scout": {
+          "before": {
+            "n": 1000,
+            "winRate": 0.446,
+            "allyDeathsPerFight": 2.242,
+            "meanRounds": 14.216,
+            "meanPlayerHpPct": 12.940409207161071,
+            "meanAllyHpPct": 8.591606915840323
+          },
+          "after": {
+            "n": 1000,
+            "winRate": 0.843,
+            "allyDeathsPerFight": 1.343,
+            "meanRounds": 13.107,
+            "meanPlayerHpPct": 27.60247229326515,
+            "meanAllyHpPct": 23.183999491482325
+          },
+          "wrDeltaPoints": 39.699999999999996,
+          "allyHpDeltaPts": 14.592392575642002,
+          "allyDeathsDelta": -0.899,
+          "flagged": true
+        },
+        "apothecary": {
+          "before": {
+            "n": 1000,
+            "winRate": 0.418,
+            "allyDeathsPerFight": 2.3,
+            "meanRounds": 14.356,
+            "meanPlayerHpPct": 12.19232323232317,
+            "meanAllyHpPct": 8.156224256292909
+          },
+          "after": {
+            "n": 1000,
+            "winRate": 0.871,
+            "allyDeathsPerFight": 1.276,
+            "meanRounds": 13.217,
+            "meanPlayerHpPct": 29.285555555555547,
+            "meanAllyHpPct": 24.114576659038903
+          },
+          "wrDeltaPoints": 45.300000000000004,
+          "allyHpDeltaPts": 15.958352402745994,
+          "allyDeathsDelta": -1.0239999999999998,
+          "flagged": true
+        },
+        "mage": {
+          "before": {
+            "n": 1000,
+            "winRate": 0.773,
+            "allyDeathsPerFight": 1.326,
+            "meanRounds": 11.69,
+            "meanPlayerHpPct": 24.392111111111035,
+            "meanAllyHpPct": 24.502963386727707
+          },
+          "after": {
+            "n": 1000,
+            "winRate": 0.97,
+            "allyDeathsPerFight": 0.653,
+            "meanRounds": 9.663,
+            "meanPlayerHpPct": 40.78188888888884,
+            "meanAllyHpPct": 41.597682430714485
+          },
+          "wrDeltaPoints": 19.699999999999996,
+          "allyHpDeltaPts": 17.094719043986778,
+          "allyDeathsDelta": -0.673,
+          "flagged": true
+        },
+        "bruise": {
+          "before": {
+            "n": 1000,
+            "winRate": 0.72,
+            "allyDeathsPerFight": 1.495,
+            "meanRounds": 12.193,
+            "meanPlayerHpPct": 22.347588126159476,
+            "meanAllyHpPct": 21.089129163488437
+          },
+          "after": {
+            "n": 1000,
+            "winRate": 0.97,
+            "allyDeathsPerFight": 0.725,
+            "meanRounds": 10.371,
+            "meanPlayerHpPct": 34.77657699443425,
+            "meanAllyHpPct": 38.50787058225272
+          },
+          "wrDeltaPoints": 25,
+          "allyHpDeltaPts": 17.418741418764284,
+          "allyDeathsDelta": -0.7700000000000001,
+          "flagged": true
+        }
+      }
+    }
+  }
+}
