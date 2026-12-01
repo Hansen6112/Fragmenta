@@ -1,0 +1,18 @@
+range: cad673333d4991d2e892741e7039867b28fff1b9..7510b57d90fa987cc0de1835a42aca50f515ab21
+=== 7510b57d90fa987cc0de1835a42aca50f515ab21 2026-12-01 06:14:39 +0000
+Record boss_sweep R1+R2+R3-off baseline (N=300) for the closing measurement
+Standard-harness half of Tyler's item 4. N=300, not 1000 -- the
+all-rows sweep at N=1000 hit the 2-hour background execution cap twice
+without finishing, even running alone at full 4-core throughput (the
+full ~290-cell x 5-class roster is simply too large for N=1000 on this
+hardware within any single background run). N=300 matches the existing
+precedent already in this directory (r2_expected_gear_bosssweep_*_n300.json
+used the same N for this identical harness+mode for exactly this
+reason). The --r1 on --r2 on --r3 on companion run is next.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ .../r123_expected_gear_bosssweep_off_n300.json     | 3553 ++++++++++++++++++++
+ 1 file changed, 3553 insertions(+)
