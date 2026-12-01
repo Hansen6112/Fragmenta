@@ -1,0 +1,27 @@
+range: 054b6753f9aa333a783a81e4e270eb417a75c008..c90d04b496076c43c0027338dfb4c957831bd20e
+=== c90d04b496076c43c0027338dfb4c957831bd20e 2026-12-01 19:44:41 +0000
+Document the 9 remaining presence-only entries as known exceptions
+Tyler's item 3, second half: list the 9 presence-only M3 entries that
+don't get real behaviour (the 5 enemy-held ones already do, previous
+2 commits) as known exceptions in the catalogue, each with its own
+reason. New §7 in tools/modifier_catalogue.md: adaptive_tide (bare-key
+bookkeeping stub, M1's own "wants the exact bare key" quirk),
+trailblazer/world_walker/Vaeloris:6 (restriction-bypass or side-effect
+flags with no value/behavior shape to return), mirror_soul (Tyler's
+own 24 Nov control-flow-substitution ruling), coldproof (flat Defense
+add, not a bucket multiplier), Regalia of the Final Veil 2pc/4pc
+(status-duration/status-clear logic living inside its one real
+caller), White Watch:6 (player-only by design -- the player's own
+uncapped riposte counter, a dedicated non-generic path). Re-confirmed
+each against its real call site while writing the table, not assumed
+from an earlier pass.
+
+Full suite 774/774, audit unchanged at 82 warnings (documentation
+only, no code change).
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ tools/modifier_catalogue.md | 20 ++++++++++++++++++++
+ 1 file changed, 20 insertions(+)
