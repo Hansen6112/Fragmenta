@@ -1,0 +1,16 @@
+range: fec6d829fb995f4a29737bd9dcdbaeaac8584ad3..b7f675df9feebbabca0e42c5a630c7603f018948
+=== b7f675df9feebbabca0e42c5a630c7603f018948 2026-12-01 14:52:22 +0000
+Rerun R1+R3 Build C legal-loadout measurement vs. Dregnar (post R3-bug-fix)
+Tyler's item 3: rerun with the incoming-mitigation bucket fix (fec6d82)
+in place. Dramatically different from the pre-fix run: 20/20 cells
+flagged before (max |delta| 48.4 points) -> now 5/20 flagged (max
+|delta| 19.6 points, dregnar_ashvein_undergeared/C_offensive_mix/
+apothecary). A real, bounded R1+R3 effect, not the bug's systemic
+explosion. bandit_warlord companion run still in flight.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ .../r1r3_legal_loadout_dregnar_n1000.json          | 330 ++++++++++-----------
+ 1 file changed, 165 insertions(+), 165 deletions(-)
