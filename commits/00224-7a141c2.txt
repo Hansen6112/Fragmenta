@@ -1,0 +1,19 @@
+range: f2993b7e467003f4097334f842085a53673b154f..7a141c21d239926cbaa8dfa621c6281b16c44220
+=== 7a141c21d239926cbaa8dfa621c6281b16c44220 2026-12-01 15:00:33 +0000
+Rerun R1+R2+R3 closing legal-loadout measurement vs. Dregnar (post R3-bug-fix)
+Tyler's item 3/4. Large improvement from the bug fix (20/20 flagged,
+max |delta| 48.4 before -> 13/20 flagged, max |delta| 30.9 after), but
+still a real, substantial effect with all three switches on together
+against Dregnar specifically -- consistent with R2 (enemy gear
+widening) now contributing a genuine effect on top of R1+R3, and
+Dregnar's own special:true/legacyScaledCreature intrinsic scaling
+still interacting meaningfully. Worth flagging to Tyler as a real
+finding, not a bug artifact. bandit_warlord companion run still in
+flight.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ .../r123_legal_loadout_dregnar_n1000.json          | 342 ++++++++++-----------
+ 1 file changed, 171 insertions(+), 171 deletions(-)
