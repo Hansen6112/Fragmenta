@@ -1,0 +1,20 @@
+range: 9e83fe8d8b8c4845397eeb0d0033e75c9e1f3096..2f99d5c562234bba8ed016bcf02cd7dff6209d8a
+=== 2f99d5c562234bba8ed016bcf02cd7dff6209d8a 2026-12-01 16:12:37 +0000
+Rerun boss_sweep R1+R2+R3-on (N=300) post R3-bug-fix -- zero flagged cells
+Dramatic confirmation the bug (fec6d82) was the entire story for this
+harness: pre-fix, 87/285 cells flagged, ALL positive (never negative
+beyond -0.7), median +3.3/mean +8.9/max +60.0 win-rate points. Post-fix,
+with R1+R2+R3 all on vs. the already-confirmed-identical off baseline:
+0/280 flagged, every single cell's delta is exactly 0.0. With expected
+(median-scoring) gear, none of the three switches move the standard
+boss roster at all -- a real, if unremarkable, finding in its own
+right (R1/R2's widened effects and R3's bucket caps simply don't
+engage for this gear profile), and strong confirmation the fix is
+complete. plus3_run off/on reruns next.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ .../r123_expected_gear_bosssweep_on_n300.json      | 2561 ++++++++++----------
+ 1 file changed, 1304 insertions(+), 1257 deletions(-)
