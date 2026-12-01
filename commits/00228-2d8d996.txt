@@ -1,0 +1,27 @@
+range: 95cf5e9fd92fabdd1fc63d11e787ed767c8df74d..2d8d9964e4ff4dc4704399f6742ff195174e0a31
+=== 2d8d9964e4ff4dc4704399f6742ff195174e0a31 2026-12-01 16:30:00 +0000
+Record post-Phase 2 baseline (post_phase2_baseline_95cf5e9.json)
+Per combat_rebuild_phase2_spec.md's own 2g row: "Switches decided by
+Tyler; post_phase2_baseline_<commit>.json recorded in tools/baselines/."
+Closes out Tyler's four directives: R2b dispatch completion, M2's
+sourceActiveOn(state,...)/hasModifier(state,"player",...) count driven
+to zero (71 -> 0), all 31 M1 registry gaps closed, and the R1+R2+R3
+closing measurement (legal loadouts on allies+enemies, standard
+harness) -- rerun after fixing a real R3 incoming-mitigation bucket
+bug the measurement itself surfaced (fec6d82).
+
+One finding flagged for Tyler per his own ">10 points" rule, confirmed
+to survive the bug fix (not a symptom of it): Dregnar Ashvein,
+R1+R2+R3 all on, with real curated gear equipped on BOTH the ally and
+Dregnar himself -- 13/20 cells flagged, max delta 30.9 points.
+Specific to Dregnar's own intrinsic scaling and to powerful gear on
+both sides simultaneously (bandit_warlord and default/expected gear
+both show essentially no effect). Full detail in the baseline file's
+own flaggedForTyler section.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ tools/baselines/post_phase2_baseline_95cf5e9.json | 33 +++++++++++++++++++++++
+ 1 file changed, 33 insertions(+)
