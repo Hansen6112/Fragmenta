@@ -1,0 +1,60 @@
+range: 7119aeac01e8ba3e2a9fe01ebc5146fa9296d295..fec6d829fb995f4a29737bd9dcdbaeaac8584ad3
+=== fec6d829fb995f4a29737bd9dcdbaeaac8584ad3 2026-12-01 13:55:59 +0000
+Fix R3's incoming-mitigation bucket: ratio entries misread as reductions
+Tyler relaying Systems' own trace: threadIncomingEntriesBucketed
+(js/data/modifiers.js) pushed every non-directApply incomingMitigation
+entry's raw result straight into the bucket AS A REDUCTION (0 = no
+change). Every real entry on that hook+bucket actually returns a
+RATIO (1 = no change -- the same convention the legacy, R3-off
+sequential chain has always multiplied in directly) -- confirmed by
+reading every one of their own underlying functions: calmingPresence-
+Multiplier, avatarOfDevotion/Endurance/RenewalDamageMultiplier,
+blessingOfStoneMultiplier, adaptiveTidePhysical/MagicMultiplier,
+sharedBurdenMultiplier, preparedResponseMultiplier, spellWardMultiplier,
+stormBarrierRatio, firstHitTakenRatio, sangCuDefenderMitigation,
+enemyOneHitMitigation/RepeatableMitigation/AllyProtectionMultiplier --
+all of them. So an INACTIVE entry's ratio of 1 was read as "reduce
+damage by 100%," capped to MOD_BUCKET_CAPS.incomingMitigation (60%) by
+sumBucket -- a flat, unconditional 60% damage reduction on every hit
+whenever even one such entry merely EXISTS on the hook list, active or
+not.
+
+Traced directly: a solo acid_youngSkrelDrak:bruise cell (R1/R2 off,
+byte-identical 18.5%->18.5%) jumped to 79% win rate with R3 alone.
+This is the root cause of the "pervasive, always-positive" flagged-
+cell pattern the whole R1+R2+R3 closing measurement found -- confirmed
+fixed: the same cell (seed 777, N=300) now measures identically
+whether R3 is off, on alone, or on with R1+R2 (16.0% all three ways).
+
+Fix: threadIncomingEntriesBucketed converts each entry's own ratio
+result to a reduction (1 - ratio) once, at the single point where
+it's read, rather than touching 15+ individual entry functions.
+`extraMitigation` (creature.dmgReduction) is the one exception --
+already a genuine reduction, left untouched.
+
+New permanent regression ledger (Tyler's own item 2, invariant tests):
+phase2_r3_incoming_bucket_ratio_bug_ledger.js -- (a) R3 on, nothing
+active: byte-identical to R3 off; (b) a single active entry gives
+exactly its own reduction (Stonewarden 6pc -> x0.75, Spell Ward -> x0.9);
+(c) an entry present but inactive contributes nothing (direct
+regression guard for this exact bug shape); (d) two active entries
+sum then cap once; (e) outgoing: no bonuses means identical to R3 off
+(confirms the outgoing combinator was already correct -- every
+outgoing entry already does its own `- 1` conversion per-entry, unlike
+incoming's now-fixed central conversion). 6/6 passing, wired into
+run_all.js. Full suite 774/774, audit 0 errors/88 warnings, R3's own
+canonical worked example (r3_forced_stack_measure.js, spec section 4:
+legacy x20.5 -> bucketed x8.2) unaffected, confirming the fix is
+scoped to incoming only.
+
+Next: rerun the R1+R3 Build C measurement and the full R1+R2+R3
+closing measurement with this fix in place.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/modifiers.js                               |  32 +++-
+ .../phase2_r3_incoming_bucket_ratio_bug_ledger.js  | 196 +++++++++++++++++++++
+ tools/tests/run_all.js                             |   1 +
+ 3 files changed, 227 insertions(+), 2 deletions(-)
