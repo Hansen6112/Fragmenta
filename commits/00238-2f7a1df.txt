@@ -1,0 +1,34 @@
+range: feb1d0a13dfa184a4968d59ff2982196f57ec448..2f7a1df363f9a0b12e276b148b1f0391a55321d9
+=== 2f7a1df363f9a0b12e276b148b1f0391a55321d9 2026-12-01 22:03:01 +0000
+Record post-Phase 2 baseline reflecting the live DAMAGE_TYPES_V2-on configuration
+Supersedes post_phase2_baseline_95cf5e9.json, which measured R1+R2+R3
+with DAMAGE_TYPES_V2 off -- not the live configuration (live since 13
+Nov; Tyler's own 1 Dec correction). That file is kept, not deleted,
+but labeled: its numbers reflect the switch-off state only.
+
+This file covers the switch-on rerun of everything (Tyler's item 1):
+legal-loadout vs. both Dregnar and bandit_warlord (reporting only each
+boss's own real-gear no-swap row, per Tyler's item 2 acceptance that
+the player-gear-on-enemy rows are an artificial scenario out of
+scope), boss_sweep off/on at N=300, plus3_run off/on at N=1000. Every
+measurement shows either exactly 0.0 delta or noise-level movement --
+R1+R2+R3 together have no measurable effect in any realistic
+configuration with the live switch on.
+
+Also records the R3 bucket-math bug fix (fec6d82, unaffected by the
+switch) and the presence-only close-out (Tyler's item 3): 5 enemy-held
+entries given real registry dispatch, 9 others documented as known
+exceptions in tools/modifier_catalogue.md.
+
+Full suite 774/774 (confirmed the one transient failure on a second
+run was the known flaky phase2_step2d_outgoing_ledger.js), audit 0
+errors/82 warnings.
+
+This closes out all of Tyler's outstanding items and Phase 2 itself.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ tools/baselines/post_phase2_baseline_feb1d0a.json | 56 +++++++++++++++++++++++
+ 1 file changed, 56 insertions(+)
