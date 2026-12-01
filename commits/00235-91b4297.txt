@@ -1,0 +1,15 @@
+range: c3aefd618d267b762f3c8671c19f398bb75de7d7..91b429769b4c8e100633909010af849a333d4207
+=== 91b429769b4c8e100633909010af849a333d4207 2026-12-01 21:47:09 +0000
+Record boss_sweep R1+R2+R3-on with DAMAGE_TYPES_V2 on (N=300) -- 0/285 flagged
+Same finding as the switch-off measurement: every cell's delta is
+exactly 0.0 -- expected (median-scoring) auto-gear doesn't equip the
+specific named items R1/R2/R3's widened registry entries key off,
+switch on or off. Standard-harness half of Tyler's item 1 now
+complete for boss_sweep; plus3_run off/on next.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ ...3_switchon_expected_gear_bosssweep_on_n300.json | 3635 ++++++++++++++++++++
+ 1 file changed, 3635 insertions(+)
