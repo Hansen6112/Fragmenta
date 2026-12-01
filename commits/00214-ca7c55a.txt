@@ -1,0 +1,21 @@
+range: 2dbcae09e2696f27e5ba694e955116c784e8c14d..ca7c55a1e1506337bfc988be58db48b9faf9c806
+=== ca7c55a1e1506337bfc988be58db48b9faf9c806 2026-12-01 00:16:35 +0000
+Add r123_legal_loadout_measure.js for the Phase 2 closing measurement
+Tyler's item 4: "the closing measurement with R1 + R2 + R3 all on
+together: legal loadouts (allies and enemies) and the standard
+harness." Combines r1_legal_loadout_measure.js's ally-equip hook
+(afterParty) and r2_legal_loadout_measure.js's enemy-equip hook
+(afterCombatStart) in the same fight, same 2 targets and 3 legal
+builds, comparing R1=R2=R3=false vs. all three true. Measurement runs
+(legal-loadout vs. both targets, plus the standard boss_sweep/plus3_run
+harness with --r1/--r2/--r3 on vs. off) are in flight in the
+background; results and any flagged cells (>10 point win-rate delta,
+or the established secondary allyHp/allyDeaths flags) to follow once
+they finish, ahead of recording the post-Phase 2 baseline.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ tools/sim/r123_legal_loadout_measure.js | 182 ++++++++++++++++++++++++++++++++
+ 1 file changed, 182 insertions(+)
