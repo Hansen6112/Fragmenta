@@ -1,0 +1,22 @@
+range: c90d04b496076c43c0027338dfb4c957831bd20e..00ff5da7e4946ff2ed57907a338166e6dea423df
+=== 00ff5da7e4946ff2ed57907a338166e6dea423df 2026-12-01 20:39:09 +0000
+Rerun R1+R2+R3 legal-loadout measurement vs. Dregnar with DAMAGE_TYPES_V2 on
+Tyler's item 1 (1 Dec): every r123 measurement had run with the switch
+off, which is not the live configuration (live since 13 Nov). This is
+the switch-on rerun for Dregnar.
+
+baseline_no_gear_swap (Dregnar's own REAL gear, no deliberate equip):
+exactly 0.0 delta across all 5 classes -- confirms Tyler's own item 2
+ruling directly: with his real loadout, R1+R2+R3 has zero effect. The
+three player-build rows (A/B/C, player gear equipped onto Dregnar)
+still show large flagged deltas (up to +32.2 points), but per Tyler's
+own ruling these never happen in play and aren't reported as a live
+concern -- his difficulty is a Phase 4 item. bandit_warlord companion
+run still in flight.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ .../r123_switchon_legal_loadout_dregnar_n1000.json | 517 +++++++++++++++++++++
+ 1 file changed, 517 insertions(+)
