@@ -1,0 +1,16 @@
+range: b7f675df9feebbabca0e42c5a630c7603f018948..f2993b7e467003f4097334f842085a53673b154f
+=== f2993b7e467003f4097334f842085a53673b154f 2026-12-01 14:55:38 +0000
+Rerun R1+R3 Build C legal-loadout measurement vs. bandit_warlord (post R3-bug-fix)
+Companion to the already-committed Dregnar rerun. Same dramatic
+improvement: 16/20 flagged before the fix -> now 1/20 (max |delta|
+down to 11.4 points, bandit_warlord_undergeared/C_offensive_mix/mage).
+Both legal-loadout R1+R3 Build C targets now show real, bounded
+effects consistent with a genuine (non-buggy) R1+R3 interaction. The
+R1+R2+R3 closing-measurement legal-loadout reruns are still in flight.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ tools/baselines/r1r3_legal_loadout_bandit_warlord_n1000.json | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
