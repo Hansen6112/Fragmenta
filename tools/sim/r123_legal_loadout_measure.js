@@ -34,6 +34,14 @@ const argVal = (flag, def) => { const i = args.indexOf(flag); return i >= 0 ? ar
 const N = Number(argVal("--n", 1000));
 const OUT = argVal("--out", null);
 const TARGET_FILTER = argVal("--target", null);
+// 1 Dec (Tyler's own correction): DAMAGE_TYPES_V2 has been the live
+// configuration since 13 Nov -- this script used to hardcode
+// buildSandbox(false) (switch off), same mistake r1/r2's own scripts
+// made, so every r123 measurement was run against a configuration
+// nobody actually plays. --switch on|off, default off to match
+// boss_sweep.js/plus3_run.js's own existing CLI convention -- callers
+// measuring the real game pass --switch on explicitly.
+const SWITCH = argVal("--switch", "off");
 const SEED = argVal("--seed", null) != null ? Number(argVal("--seed", null)) >>> 0 : pickSeed();
 console.error(`seed: ${SEED}`);
 
@@ -145,7 +153,7 @@ function runCell(sb, cls, target, buildName, switchesOn, seed) {
 }
 
 function main() {
-  const sb = buildSandbox(false); // DAMAGE_TYPES_V2 off -- orthogonal to R1/R2/R3, kept fixed to bound scope, same convention as r1/r2's own scripts
+  const sb = buildSandbox(SWITCH === "on"); // 1 Dec: was hardcoded false -- see SWITCH's own header comment above
   const CLASS_IDS = sb.CLASS_IDS;
 
   for (const [name, loadout] of Object.entries(BUILDS)) {
@@ -175,7 +183,7 @@ function main() {
     }
   }
 
-  const payload = { generatedAt: new Date().toISOString(), n: N, seed: SEED, targets: TARGETS.map((t) => ({ key: t.key, spawn: t.spawn, L: t.L })), builds: BUILDS, results };
+  const payload = { generatedAt: new Date().toISOString(), switch: SWITCH, n: N, seed: SEED, targets: TARGETS.map((t) => ({ key: t.key, spawn: t.spawn, L: t.L })), builds: BUILDS, results };
   if (OUT) { fs.writeFileSync(OUT, JSON.stringify(payload, null, 2)); console.log(`\nwrote ${OUT}`); }
 }
 

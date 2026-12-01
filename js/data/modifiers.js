@@ -2629,6 +2629,34 @@ registerModifier("effect:patient_aim", {
 // branch's own call site dispatches this group exactly where the inline
 // check used to sit, so the relative order is preserved exactly either
 // way.
+// Winter's Verdict (First Sword's Regalia 8pc) -- M1/M3 close-out (1
+// Dec, Tyler's own item 3): used to be presence-only, its own note
+// pointing at two real inline checks in data/actions.js (the ally-
+// target flat branch, gated behind COMBAT_UNIFY.U3c/off by default;
+// the player-target flat branch, unconditional -- a pre-existing
+// asymmetry, not introduced here). Now a real lateOutgoingPhase bucket
+// entry, dispatched at the SAME two call sites, right where each
+// inline check used to sit (order 225, between enemyWearer2's 224 and
+// Decisive Impact's own 226 -- this comment block's own header already
+// documents Decisive Impact firing "AFTER... Winter's Verdict" in the
+// ally branch, which this position preserves exactly). `ctx.chillStatuses`
+// carries whichever status object is the real target of this hit (the
+// ally's own ally.statuses, or combat.player.playerStatuses) -- the
+// one thing that differs between the two call sites, same reasoning
+// Unquenched Focus's own ctx.targetRole distinction documents.
+registerBehavior("wintersVerdictRatio", (ctx) => {
+  if (ctx.edmg <= 0 || ctx.holder.wintersVerdictUsed) return 1;
+  if (!isChillFamily(ctx.chillStatuses)) return 1;
+  ctx.holder.wintersVerdictUsed = true;
+  return 1.15;
+});
+registerModifier("set:First Sword's Regalia:8", {
+  source: { kind: "set", id: "First Sword's Regalia:8", setName: "First Sword's Regalia", tier: 8 },
+  hook: "calculateDamage.outgoing", order: 225, bucket: "conditional", lateOutgoingPhase: "wintersVerdict",
+  value: null, behavior: "wintersVerdictRatio", params: null,
+  when: (ctx) => ctx.targetKind === "player" || COMBAT_UNIFY.U3c, holders: ["enemy"], state: null,
+  notes: "Winter's Verdict: the first successful physical hit against a Chilled (or Frozen) target each combat deals 1.15x damage. Unconditional for the player-target branch; gated by COMBAT_UNIFY.U3c (off by default) for the ally-target branch, matching today's exact pre-existing asymmetry -- same shape as Toxic Preparation's own COMBAT_UNIFY.U3d gate above.",
+});
 registerBehavior("decisiveImpactRatio", (ctx) => {
   if (ctx.edmg <= 0 || ctx.holder.decisiveImpactUsed) return 1;
   ctx.holder.decisiveImpactUsed = true;
@@ -3116,38 +3144,62 @@ registerModifier("effect:mirror_soul", {
   notes: "Mirror Soul (Artifact, Aegis of the Last Wall). Presence-only -- see this entry's own header comment just above for why it's never actually dispatched through the hook named here.",
 });
 // M1 close-out (30 Nov, Tyler's own item 3, naming these two directly):
-// both already dispatch correctly for any enemy wearer (sourceActiveOn
-// reads `creature`, tickEnemyPassives' own per-round tick, combat.js --
-// 2f's own "done" claim was right about the dispatch; the M1 gap was
-// pure bookkeeping, no MODIFIERS[...] entry ever existed for either
-// id). Presence-only, same shape as set:Vaeloris:6's own entry above --
-// not folded into healthBelowPctSelfBuff (that behavior is dispatched
-// by pid from creature.passives, a bestiary-passive mechanism; these
-// two are gear-sourced Sanguivorum item effects, checked directly, and
-// stay their own bespoke inline block -- see tickEnemyPassives' own
-// comment just above them).
+// M1/M3 close-out (1 Dec, Tyler's own item 3): both used to be
+// presence-only (M1 catalogue closure only, no real behavior -- the
+// mechanic lived entirely in tickEnemyPassives' own bespoke inline
+// block, combat.js). Now dispatched for real through the generic
+// turn.start fan-out that block's own comment describes (runHook,
+// combat.js's tickEnemyPassives) -- the fan-out's own position is
+// exactly where the inline block used to sit (nothing observable runs
+// between them), so this is unobservable: same trigger moment, same
+// lines, same state writes.
+registerBehavior("handlersResilienceGrant", (ctx) => {
+  if (ctx.holder.handlersResilienceUsed || ctx.enemySlot.hp / ctx.enemySlot.maxHp > 0.5) return undefined;
+  ctx.holder.handlersResilienceUsed = true;
+  applyEnemySelfModifier(ctx.state.combat, ctx.holder, { def: 5, turns: 2 });
+  return `${withThe(ctx.holder.name, true)} grits through the pain, armor tightening.`;
+});
+registerBehavior("conquerorsResolveGrant", (ctx) => {
+  if (ctx.holder.conquerorsResolveUsed || ctx.enemySlot.hp / ctx.enemySlot.maxHp > 0.35) return undefined;
+  ctx.holder.conquerorsResolveUsed = true;
+  applyEnemySelfModifier(ctx.state.combat, ctx.holder, { atkPct: 0.10, turns: 2 });
+  return `${withThe(ctx.holder.name, true)} fights on, all the harder for the wound.`;
+});
 registerModifier("effect:sang_cu_ie008_handlers_resilience", {
   source: { kind: "effect", id: "sang_cu_ie008_handlers_resilience" },
-  hook: "turn.start", order: 999, bucket: null, value: null, behavior: null,
+  hook: "turn.start", order: 999, bucket: null, value: null, behavior: "handlersResilienceGrant",
   when: null, holders: ["enemy"], state: null,
-  notes: "Handler's Resilience: once per combat, at/below 50% Health, +5 Defense for 2 rounds. Read by tickEnemyPassives (combat.js) directly, not independently dispatched -- see this block's own header.",
+  notes: "Handler's Resilience: once per combat, at/below 50% Health, +5 Defense for 2 rounds. Dispatched via the generic turn.start fan-out (tickEnemyPassives, combat.js) -- the once-per-combat/HP-threshold gate lives inside handlersResilienceGrant itself, same convention as decisiveImpactRatio's own inline gate.",
 });
 registerModifier("effect:sang_cu_ie013_conquerors_resolve", {
   source: { kind: "effect", id: "sang_cu_ie013_conquerors_resolve" },
-  hook: "turn.start", order: 999, bucket: null, value: null, behavior: null,
+  hook: "turn.start", order: 999, bucket: null, value: null, behavior: "conquerorsResolveGrant",
   when: null, holders: ["enemy"], state: null,
-  notes: "Conqueror's Resolve: once per combat, at/below 35% Health, +10% Attack for 2 rounds. Read by tickEnemyPassives (combat.js) directly, not independently dispatched -- see effect:sang_cu_ie008_handlers_resilience's own note above.",
+  notes: "Conqueror's Resolve: once per combat, at/below 35% Health, +10% Attack for 2 rounds. Dispatched via the generic turn.start fan-out -- see effect:sang_cu_ie008_handlers_resilience's own note above.",
 });
-// Same M1 close-out, third Sanguivorum id named in the catalogue's own
-// Group A finding (not named directly by Tyler, but same shape): also
-// already dispatches correctly for the real enemy holder
-// (sourceActiveOn(creature, ...), pipeline.js's applyAndReact enemy-
-// attacks-ally branch, right after the HP write, once per fight).
+// M1/M3 close-out (1 Dec, Tyler's own item 3): used to be presence-
+// only; now dispatched by key (runHookEntry) from the SAME two real
+// call sites (pipeline.js's applyAndReactAllyActor enemy-attacks-ally
+// branch, applyAndReactPlayerActor enemy-attacks-player branch), right
+// after their own HP write -- the exact same position the inline
+// blocks sat at. One shared behavior, branching on ctx.targetKind,
+// since both branches consume the SAME once-per-combat
+// creature.serratedOpeningUsed flag (not two independent ones).
+registerBehavior("serratedOpeningGrant", (ctx) => {
+  if (ctx.holder.serratedOpeningUsed) return [];
+  ctx.holder.serratedOpeningUsed = true;
+  if (ctx.targetKind === "ally") {
+    if (ctx.ally.statuses && ctx.ally.statuses.bleed) return [];
+    return applyAbilityInflictOnAlly(ctx.ally, { status: "bleed", chance: 1 }, ctx.holder.name);
+  }
+  if (ctx.state.combat.player.playerStatuses && ctx.state.combat.player.playerStatuses.bleed) return [];
+  return applyAbilityInflict(ctx.state, { status: "bleed", chance: 1 }, ctx.holder.name);
+});
 registerModifier("effect:sang_cu_ie003_serrated_opening", {
   source: { kind: "effect", id: "sang_cu_ie003_serrated_opening" },
-  hook: "applyAndReact.onHitDealt", order: 999, bucket: null, value: null, behavior: null,
-  when: null, holders: ["enemy"], state: null,
-  notes: "Serrated Opening: once per combat, the first hit this creature deals that doesn't already inflict Bleed on the target inflicts Bleed. Read by applyAndReact (pipeline.js, the enemy-attacks-ally branch) directly, right after the HP write -- not independently dispatched.",
+  hook: "applyAndReact.onHitDealt", order: 999, bucket: null, value: null, behavior: "serratedOpeningGrant",
+  when: (ctx) => ctx.edmg > 0, holders: ["enemy"], state: null,
+  notes: "Serrated Opening: once per combat, the first hit this creature deals that doesn't already inflict Bleed on the target inflicts Bleed. Dispatched by key (runHookEntry) from pipeline.js's own two real call sites, right where the inline blocks used to sit -- not a fan-out (onHitDealt already has real generic fan-out members with a different ctx shape at other call sites, same collision class onHitTakenPassive's own precedent documents).",
 });
 registerModifier("effect:adaptive_ward", {
   source: { kind: "effect", id: "adaptive_ward" },
@@ -5724,26 +5776,8 @@ registerModifier("set:First Sword's Regalia:6", {
   params: null, when: null, holders: ["enemy"], state: null,
   notes: "Flowing Discipline: Dregnar's only 'no-damage defensive action' in Stage A (casting Barrier) grants a flag read elsewhere (flowingDisciplinePending/flowingDisciplineTurnsLeft) -- kept generic on the wearer (hasSetTier-equivalent via sourceActiveOn, not hardcoded to Dregnar specifically), same as the original inline check's own intent. Dispatched by key from resolveDregnarAttempt's own Barrier branch (combat.js), which stays the real call site/gate.",
 });
-// M1 close-out (30 Nov, Tyler's own item 3, naming Winter's Verdict
-// directly): flagged by M1 as having no registry entry -- but it's NOT
-// unbuilt. data/actions.js already has two real inline checks (the
-// ally-target flat branch, `hasSetTier(creature, "First Sword's
-// Regalia", 8) && isChillFamily(ally.statuses)`, gated behind
-// COMBAT_UNIFY.U3c/off by default; the player-target flat branch, the
-// same check against `combat.player.playerStatuses`, unconditional --
-// a pre-existing asymmetry in today's own code, not introduced by this
-// migration) -- both already generic on `creature` (the real attacker,
-// not hardcoded to Dregnar), same "hasSetTier-equivalent, no rewrite
-// needed" shape as set:First Sword's Regalia:6's own entry just above.
-// Presence-only for the same reason: `creature.wintersVerdictUsed`'s
-// once-per-combat gate and the two branches' own call-site positions
-// (interleaved with enemyWearer1/Decisive Impact/enemyWearer2
-// differently in each branch, per that migration's own header comments
-// just above these two checks) are untouched, not independently
-// dispatched.
-registerModifier("set:First Sword's Regalia:8", {
-  source: { kind: "set", id: "First Sword's Regalia:8", setName: "First Sword's Regalia", tier: 8 },
-  hook: "calculateDamage.outgoing", order: 999, bucket: null, value: null, behavior: null,
-  when: null, holders: ["enemy"], state: null,
-  notes: "Winter's Verdict: the first successful physical hit against a Chilled (or Frozen) target each combat deals 1.15x damage. Presence-only -- see this entry's own header comment just above for the two real inline call sites (data/actions.js).",
-});
+// Winter's Verdict (First Sword's Regalia:8) now has a REAL registry
+// entry with a real behavior, dispatched at both its original call
+// sites -- see that entry's own header comment, above (near Decisive
+// Impact's own group, order 225), for the full M1/M3 close-out note
+// (1 Dec). This use to be a presence-only placeholder here; superseded.

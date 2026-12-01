@@ -135,15 +135,19 @@ record("S4-A2-WINTER-COAT-CANT-FREEZE-01", "A Winter Coat creature (statusImmune
   if (!isStatusImmune(frostWolf, "frozen")) throw new Error("expected frostWolf to also be immune to frozen directly (defense in depth)");
   return { statusImmune: frostWolf.statusImmune };
 });
-record("S4-A2-ACTIONS-SOURCE-USES-HELPER-01", "Both Winter's Verdict call sites (ally + player) read isChillFamily, not a bare .chilled check", () => {
+record("S4-A2-ACTIONS-SOURCE-USES-HELPER-01", "Both Winter's Verdict call sites (ally + player) forward chillStatuses for isChillFamily to read, not a bare .chilled check -- M1/M3 close-out (1 Dec) moved the real isChillFamily(...) call into modifiers.js's own wintersVerdictRatio behavior, dispatched by key from these same two call sites (unchanged in shape: edmg, holder role, which statuses object)", () => {
   const fs2 = require("fs");
-  const src = fs2.readFileSync(path.join(ROOT, "js/data/actions.js"), "utf8");
-  const matches = [...src.matchAll(/isChillFamily\(/g)];
-  if (matches.length < 2) throw new Error(`expected at least 2 isChillFamily( call sites in actions.js, found ${matches.length}`);
-  if (/wintersVerdictUsed[\s\S]{0,200}\.chilled\b/.test(src.replace(/isChillFamily\([^)]*\)/g, "ISCHILLFAMILY"))) {
-    throw new Error("found a Winter's Verdict check still reading .chilled directly instead of isChillFamily(...)");
+  const actionsSrc = fs2.readFileSync(path.join(ROOT, "js/data/actions.js"), "utf8");
+  const modifiersSrc = fs2.readFileSync(path.join(ROOT, "js/data/modifiers.js"), "utf8");
+  const chillStatusesMatches = [...actionsSrc.matchAll(/chillStatuses:/g)];
+  if (chillStatusesMatches.length < 2) throw new Error(`expected at least 2 chillStatuses: call sites in actions.js, found ${chillStatusesMatches.length}`);
+  if (/wintersVerdictUsed[\s\S]{0,200}\.chilled\b/.test(actionsSrc.replace(/chillStatuses:\s*[^,}]*/g, "CHILLSTATUSES"))) {
+    throw new Error("found a Winter's Verdict check in actions.js still reading .chilled directly instead of forwarding chillStatuses");
   }
-  return { callSites: matches.length };
+  if (!/registerBehavior\("wintersVerdictRatio"[\s\S]{0,200}isChillFamily\(/.test(modifiersSrc)) {
+    throw new Error("expected modifiers.js's own wintersVerdictRatio behavior to call isChillFamily(...)");
+  }
+  return { chillStatusesCallSites: chillStatusesMatches.length };
 });
 
 // ---- A4: Spatial display name + elementKeyToDamageType ----

@@ -5049,29 +5049,17 @@ function tickEnemyPassives(state, e) {
     // single countdown, not a separate one.
     creature.bankedAttackDmgMultBonus = 0;
   }
-  // 2g: no registry entry wraps either of these -- called directly from
-  // tickEnemyPassives' own per-round tick. Swapped the raw hasEffect for
-  // sourceActiveOn, same primitive. M1 close-out (30 Nov, Tyler's item
-  // 3): both already read the real holder (`creature`, never the
-  // global `state`) and are gear-sourced (equipped Sanguivorum item
-  // effects), not a creature.passives entry -- they don't fit
-  // healthBelowPctSelfBuff's own bestiary-passive-keyed dispatch
-  // (dispatched by pid from THIS SAME function's `trigger ===
-  // "healthBelowPct"` branch, above), so they stay their own bespoke
-  // inline block exactly as before. set:sang_cu_ie008_handlers_
-  // resilience/set:sang_cu_ie013_conquerors_resolve below are
-  // presence-only bookkeeping entries (M1 catalogue closure only, same
-  // shape as set:Vaeloris:6's own entry) -- not a new dispatch path.
-  if (sourceActiveOn(creature, { kind: "effect", id: "sang_cu_ie008_handlers_resilience" }) && !creature.handlersResilienceUsed && e.hp / e.maxHp <= 0.5) {
-    creature.handlersResilienceUsed = true;
-    applyEnemySelfModifier(state.combat, creature, { def: 5, turns: 2 });
-    lines.push(`${withThe(creature.name, true)} grits through the pain, armor tightening.`);
-  }
-  if (sourceActiveOn(creature, { kind: "effect", id: "sang_cu_ie013_conquerors_resolve" }) && !creature.conquerorsResolveUsed && e.hp / e.maxHp <= 0.35) {
-    creature.conquerorsResolveUsed = true;
-    applyEnemySelfModifier(state.combat, creature, { atkPct: 0.10, turns: 2 });
-    lines.push(`${withThe(creature.name, true)} fights on, all the harder for the wound.`);
-  }
+  // M1/M3 close-out (1 Dec, Tyler's own item 3): Handler's Resilience/
+  // Conqueror's Resolve used to be their own bespoke inline block here
+  // (a presence-only registry entry covered the M1 catalogue gap only,
+  // per the earlier note this replaces) -- now real registry entries
+  // (modifiers.js's own effect:sang_cu_ie008_handlers_resilience/
+  // effect:sang_cu_ie013_conquerors_resolve, hook "turn.start"), picked
+  // up by the SAME generic fan-out just below this comment (nothing
+  // else runs between the old inline position and that fan-out's own
+  // call, so the dispatch position is unobservably the same) -- not
+  // excluded by that fan-out's own passive-source filter, since both
+  // are gear-sourced effects, not creature.passives entries.
   // R2b (30 Nov, Tyler's own "build the remaining enemy-side dispatch
   // sites" item 1): a generic turn.start fan-out for the enemy's OWN
   // WORN-GEAR entries (set bonuses, items, statuses) -- the gear-based

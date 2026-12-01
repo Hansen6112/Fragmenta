@@ -609,15 +609,10 @@ function applyAndReact(actor, target, dmgInfo, ctx, action) {
   if (target.kind === "ally") {
     const ally = target.ref;
     if (!abilityCtx && edmg > 0) runReactionHook("applyAndReact.onHitDealt", creature, "enemy", { state, holder: creature, role: "enemy" });
-    const sangAllyLines = [];
-    // 2g: no registry entry wraps this -- swapped the raw hasEffect for
-    // sourceActiveOn, same primitive.
-    if (edmg > 0 && !creature.serratedOpeningUsed && sourceActiveOn(creature, { kind: "effect", id: "sang_cu_ie003_serrated_opening" })) {
-      creature.serratedOpeningUsed = true;
-      if (!(ally.statuses && ally.statuses.bleed)) {
-        sangAllyLines.push(...applyAbilityInflictOnAlly(ally, { status: "bleed", chance: 1 }, creature.name));
-      }
-    }
+    // M1/M3 close-out (1 Dec): dispatched via the registry now -- see
+    // modifiers.js's own effect:sang_cu_ie003_serrated_opening/
+    // serratedOpeningGrant.
+    const sangAllyLines = runHookEntry("effect:sang_cu_ie003_serrated_opening", creature, "enemy", { state, holder: creature, role: "enemy", edmg, targetKind: "ally", ally });
     // Marked Target: migrated (task 40, 24 Nov) -- see modifiers.js's own
     // effect:sang_cu_ie002_marked_target/markedTargetGrant. U3a (off by
     // default) gates this ally-target site specifically -- see this
@@ -731,14 +726,9 @@ function applyAndReact(actor, target, dmgInfo, ctx, action) {
       : "physical";
   }
   if (!abilityCtx && edmg > 0) runReactionHook("applyAndReact.onHitDealt", creature, "enemy", { state, holder: creature, role: "enemy" });
-  const sangLines = [];
-  // 2g: see the ally-target sibling's own note above (no registry entry).
-  if (edmg > 0 && !creature.serratedOpeningUsed && sourceActiveOn(creature, { kind: "effect", id: "sang_cu_ie003_serrated_opening" })) {
-    creature.serratedOpeningUsed = true;
-    if (!(combat.player.playerStatuses && combat.player.playerStatuses.bleed)) {
-      sangLines.push(...applyAbilityInflict(state, { status: "bleed", chance: 1 }, creature.name));
-    }
-  }
+  // M1/M3 close-out (1 Dec): dispatched via the registry now -- see
+  // the ally-target sibling's own note above.
+  const sangLines = runHookEntry("effect:sang_cu_ie003_serrated_opening", creature, "enemy", { state, holder: creature, role: "enemy", edmg, targetKind: "player" });
   // Marked Target: migrated (task 40, 24 Nov) -- see modifiers.js's own
   // effect:sang_cu_ie002_marked_target/markedTargetGrant. Unconditional
   // here (no U3a gate) -- see this function's own read/consume in

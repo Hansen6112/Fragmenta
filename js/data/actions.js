@@ -605,16 +605,14 @@ const PIPELINE_FORMULAS = {
         creature.flowingDisciplineTurnsLeft = 0;
         edmg = Math.round(edmg * 1.10);
       }
-      // U3c (off by default): Winter's Verdict reads the ALLY's own
-      // Chilled status (ally.statuses.chilled) rather than the player's
-      // combat.player.playerStatuses.chilled.
-      // Damage Types Step 4, A2: isChillFamily also counts Frozen (a
-      // deeper Chilled, not a different condition) -- a no-op today
-      // with the switch off, since Frozen can't exist then.
-      if (COMBAT_UNIFY.U3c && edmg > 0 && !creature.wintersVerdictUsed && hasSetTier(creature, "First Sword's Regalia", 8) && isChillFamily(ally.statuses)) {
-        creature.wintersVerdictUsed = true;
-        edmg = Math.round(edmg * 1.15);
-      }
+      // M1/M3 close-out (1 Dec): Winter's Verdict, dispatched via the
+      // registry now (group "wintersVerdict") -- see modifiers.js's own
+      // set:First Sword's Regalia:8/wintersVerdictRatio. Reads the
+      // ALLY's own Chilled status (ally.statuses) rather than the
+      // player's combat.player.playerStatuses, via ctx.chillStatuses;
+      // targetKind: "ally" carries the COMBAT_UNIFY.U3c gate (off by
+      // default), matching this branch's own pre-existing asymmetry.
+      edmg = calculateLateOutgoingMultiplier(creature, "enemy", { holder: creature, role: "enemy", edmg, chillStatuses: ally.statuses, targetKind: "ally", bucketTotals }, "wintersVerdict").edmg;
       // 2e §3 follow-up (20 Nov): Decisive Impact, dispatched via the
       // registry (group "decisiveImpact") -- AFTER enemyWearer1/
       // enemyWearer2/Flowing Discipline/Winter's Verdict in this branch,
@@ -732,13 +730,11 @@ const PIPELINE_FORMULAS = {
       creature.flowingDisciplineTurnsLeft = 0;
       edmg = Math.round(edmg * 1.10);
     }
-    // Damage Types Step 4, A2: isChillFamily also counts Frozen (a
-    // deeper Chilled, not a different condition) -- a no-op today with
-    // the switch off, since Frozen can't exist then.
-    if (edmg > 0 && !creature.wintersVerdictUsed && hasSetTier(creature, "First Sword's Regalia", 8) && isChillFamily(combat.player.playerStatuses)) {
-      creature.wintersVerdictUsed = true;
-      edmg = Math.round(edmg * 1.15);
-    }
+    // M1/M3 close-out (1 Dec): Winter's Verdict, dispatched via the
+    // registry now (group "wintersVerdict") -- see the ally-target
+    // branch's own note above. targetKind: "player" -- unconditional
+    // here, matching today's own pre-existing asymmetry.
+    edmg = calculateLateOutgoingMultiplier(creature, "enemy", { holder: creature, role: "enemy", edmg, chillStatuses: combat.player.playerStatuses, targetKind: "player", bucketTotals }, "wintersVerdict").edmg;
     // 2d, increment 3c (19 Nov): Stonewarden 6pc only -- Spell Ward/Storm
     // Barrier's own `when: ctx.kind === "magic"` gate means they never
     // fire here (kind: "physical"), matching today's exact scope (this
