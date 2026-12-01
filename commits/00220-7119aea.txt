@@ -1,0 +1,14 @@
+range: 7120635167e73b8102a9e15a56ec85963d18c32c..7119aeac01e8ba3e2a9fe01ebc5146fa9296d295
+=== 7119aeac01e8ba3e2a9fe01ebc5146fa9296d295 2026-12-01 07:47:26 +0000
+Record plus3_run R1+R2+R3-on run (N=1000) -- closing measurement complete
+Last of the 6 result files for Tyler's item 4 (R1+R2+R3 all on
+together: legal loadouts on allies+enemies, plus the standard
+boss_sweep/plus3_run harness). Full combined analysis and the
+post-Phase 2 baseline to follow.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ .../r123_expected_gear_plus3_on_n1000.json         | 134 +++++++++++++++++++++
+ 1 file changed, 134 insertions(+)
