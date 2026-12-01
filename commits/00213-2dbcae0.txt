@@ -1,0 +1,50 @@
+range: c8a8e0d4e26440427fa77820df76c2094acde48c..2dbcae09e2696f27e5ba694e955116c784e8c14d
+=== 2dbcae09e2696f27e5ba694e955116c784e8c14d 2026-12-01 00:11:01 +0000
+M1 close-out: clear the final 7 gaps (mirror_soul, White Watch 4/6, Pre-Kabal:6, Eternal Forge:4, First Sword's Regalia 8/10)
+Tyler's item 3: "Clear the 31 M1 gaps ... Each one is either migrated
+or marked inert / outOfCombat with a reason." These were the last 7
+(24 closed in earlier batches this segment):
+
+- mirror_soul: Tyler's own 24 Nov ruling already settled the M2
+  dispatch question ("stays untouched, inline ... this is the final
+  decision") but never added a MODIFIERS_TABLE row. Presence-only.
+- White Watch 4pc/6pc: both already read generically (riposteMultiplier
+  takes `holder`; the 6pc stacking Defense grant is the player's own
+  uncapped riposte, player-only by design). 4pc is a real Rule 1
+  upgrade of effect:riposte (0.5x -> 0.75x); 6pc is presence-only.
+- Pre-Kabal:6: already generic (genericSynergyMultiplier takes
+  `holder`). No base effect key to attach `upgrades` to (the 25%
+  constant isn't itself a registered effect), so presence-only.
+- Regalia of the Eternal Forge:4 (Perfected Craft): EFFECT_DEFS's own
+  description already says "Currently inert" (same re-architecture
+  limitation as Crafted Perfection/Threads Intertwined) but the SETS
+  bonus description text never got the matching phrase, so M1's
+  separate SETS-side check kept flagging it. Fixed the description
+  text to match -- no registry entry needed, same as every other
+  already-accepted-inert mechanic.
+- First Sword's Regalia 8pc (Winter's Verdict): turned out to be fully
+  implemented already -- two real inline hasSetTier(creature, ...)
+  checks in data/actions.js (ally-target branch, gated behind
+  COMBAT_UNIFY.U3c/off by default; player-target branch,
+  unconditional), both already generic on the real attacker. Just
+  never had a registry row. Presence-only, enemy holder.
+- First Sword's Regalia 10pc: M1 wants the bare key; only the compound
+  ":10:legacy" key existed (first_swords_legacy, enemy holder). Tier 10
+  actually grants two effects with two different real holders
+  (first_swords_legacy enemy, elemental_sovereignty player, the latter
+  a live inline-only read per the existing M2 exemption) -- added a
+  bare-key when:()=>false placeholder, same shape as Regalia of the
+  Woven Thread:6's own.
+
+Verified: node tools/audit.js now shows 0 (M1) warnings (down from 7),
+0 errors, 88 total warnings (was 89 -- net -1 from the Eternal Forge
+text fix, +7 new presence-only/no-bucket M3 trades, -7 M1 closed, a
+known/accepted trade class per Amendment 1). Full suite 768/768.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/modifiers.js | 110 +++++++++++++++++++++++++++++++++++++++++++++++++++
+ js/data/sets.js      |   2 +-
+ 2 files changed, 111 insertions(+), 1 deletion(-)

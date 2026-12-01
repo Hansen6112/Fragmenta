@@ -1,0 +1,82 @@
+[
+ {
+  "reg": "SETS",
+  "id": "Regalia of the Eternal Forge",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "2": {
+      "effects": [
+       "blessing_of_creation"
+      ],
+      "description": "Blessing of Creation — temporary stat bonuses you gain are increased by 25%"
+     },
+     "4": {
+      "effects": [
+       "perfected_craft"
+      ],
+      "description": "Perfected Craft — every equipped passive may activate one additional time per combat"
+     },
+     "6": {
+      "effects": [
+       "avatar_of_creation"
+      ],
+      "description": "Avatar of Creation — once per combat, dropping below 25% Health grants 4 rounds of +40% Attack/+40% Magic, doubled cooldown recovery, and permanent +2 Attack per attack/+2 Magic per spell"
+     }
+    },
+    "new": {
+     "2": {
+      "effects": [
+       "blessing_of_creation"
+      ],
+      "description": "Blessing of Creation — temporary stat bonuses you gain are increased by 25%"
+     },
+     "4": {
+      "effects": [
+       "perfected_craft"
+      ],
+      "description": "Perfected Craft — every equipped passive may activate one additional time per combat. Currently inert — see EFFECT_DEFS.perfected_craft's own description for why (the same re-architecture-scale limitation as Crafted Perfection/Threads Intertwined)."
+     },
+     "6": {
+      "effects": [
+       "avatar_of_creation"
+      ],
+      "description": "Avatar of Creation — once per combat, dropping below 25% Health grants 4 rounds of +40% Attack/+40% Magic, doubled cooldown recovery, and permanent +2 Attack per attack/+2 Magic per spell"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "set:Pre-Kabal:6",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "effect:mirror_soul",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "set:First Sword's Regalia:10",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "set:White Watch:4",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "set:White Watch:6",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "set:First Sword's Regalia:8",
+  "type": "added"
+ }
+]
