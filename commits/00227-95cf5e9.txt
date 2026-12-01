@@ -1,0 +1,29 @@
+range: 2f99d5c562234bba8ed016bcf02cd7dff6209d8a..95cf5e9fd92fabdd1fc63d11e787ed767c8df74d
+=== 95cf5e9fd92fabdd1fc63d11e787ed767c8df74d 2026-12-01 16:28:13 +0000
+Rerun plus3_run R1+R2+R3-on (N=1000) post R3-bug-fix -- 0/10 flagged
+Last of the 8 measurement reruns following the incoming-mitigation
+bucket fix (fec6d82). Dramatic confirmation again: pre-fix, 5/10
+flagged (all Dregnar cells, up to +44.0 points); post-fix, 0/10
+flagged, deltas now -1.7 to +0.8 points -- noise-level at N=1000, not
+a real effect. Arbitarius Commander stays flat 0% regardless (the
+already-established pre-existing floor, no headroom to move).
+
+Notably, plus3_run's own "expected" auto-gear shows essentially ZERO
+R1+R2+R3 effect for Dregnar here, while the hand-curated legal-loadout
+measurement (equipping both the ally AND the enemy with real stacking
+gear) still shows a real, surviving 13/20-flagged effect for Dregnar
+(max delta 30.9 points) -- consistent with boss_sweep's own finding
+that "expected"/median auto-gear simply doesn't equip the specific
+named items R1/R2/R3's widened registry entries key off. The surviving
+finding is about powerful curated gear on both sides, not typical
+gear.
+
+All 8 closing-measurement files now rerun/confirmed post-fix. Full
+report and the post-Phase 2 baseline file to follow.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ .../r123_expected_gear_plus3_on_n1000.json         | 108 ++++++++++-----------
+ 1 file changed, 53 insertions(+), 55 deletions(-)
