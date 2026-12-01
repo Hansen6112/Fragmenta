@@ -1,0 +1,118 @@
+[
+ {
+  "reg": "MODIFIER_BEHAVIORS",
+  "id": "wintersVerdictRatio",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIER_BEHAVIORS",
+  "id": "handlersResilienceGrant",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIER_BEHAVIORS",
+  "id": "conquerorsResolveGrant",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIER_BEHAVIORS",
+  "id": "serratedOpeningGrant",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "effect:sang_cu_ie008_handlers_resilience",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "behavior",
+    "old": null,
+    "new": "handlersResilienceGrant"
+   },
+   {
+    "f": "notes",
+    "old": "Handler's Resilience: once per combat, at/below 50% Health, +5 Defense for 2 rounds. Read by tickEnemyPassives (combat.js) directly, not independently dispatched -- see this block's own header.",
+    "new": "Handler's Resilience: once per combat, at/below 50% Health, +5 Defense for 2 rounds. Dispatched via the generic turn.start fan-out (tickEnemyPassives, combat.js) -- the once-per-combat/HP-threshold gate lives inside handlersResilienceGrant itself, same convention as decisiveImpactRatio's own inline gate."
+   }
+  ]
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "effect:sang_cu_ie013_conquerors_resolve",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "behavior",
+    "old": null,
+    "new": "conquerorsResolveGrant"
+   },
+   {
+    "f": "notes",
+    "old": "Conqueror's Resolve: once per combat, at/below 35% Health, +10% Attack for 2 rounds. Read by tickEnemyPassives (combat.js) directly, not independently dispatched -- see effect:sang_cu_ie008_handlers_resilience's own note above.",
+    "new": "Conqueror's Resolve: once per combat, at/below 35% Health, +10% Attack for 2 rounds. Dispatched via the generic turn.start fan-out -- see effect:sang_cu_ie008_handlers_resilience's own note above."
+   }
+  ]
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "effect:sang_cu_ie003_serrated_opening",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "behavior",
+    "old": null,
+    "new": "serratedOpeningGrant"
+   },
+   {
+    "f": "when",
+    "old": null,
+    "new": "[fn]"
+   },
+   {
+    "f": "notes",
+    "old": "Serrated Opening: once per combat, the first hit this creature deals that doesn't already inflict Bleed on the target inflicts Bleed. Read by applyAndReact (pipeline.js, the enemy-attacks-ally branch) directly, right after the HP write -- not independently dispatched.",
+    "new": "Serrated Opening: once per combat, the first hit this creature deals that doesn't already inflict Bleed on the target inflicts Bleed. Dispatched by key (runHookEntry) from pipeline.js's own two real call sites, right where the inline blocks used to sit -- not a fan-out (onHitDealt already has real generic fan-out members with a different ctx shape at other call sites, same collision class onHitTakenPassive's own precedent documents)."
+   }
+  ]
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "set:First Sword's Regalia:8",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "order",
+    "old": 999,
+    "new": 225
+   },
+   {
+    "f": "bucket",
+    "old": null,
+    "new": "conditional"
+   },
+   {
+    "f": "behavior",
+    "old": null,
+    "new": "wintersVerdictRatio"
+   },
+   {
+    "f": "when",
+    "old": null,
+    "new": "[fn]"
+   },
+   {
+    "f": "notes",
+    "old": "Winter's Verdict: the first successful physical hit against a Chilled (or Frozen) target each combat deals 1.15x damage. Presence-only -- see this entry's own header comment just above for the two real inline call sites (data/actions.js).",
+    "new": "Winter's Verdict: the first successful physical hit against a Chilled (or Frozen) target each combat deals 1.15x damage. Unconditional for the player-target branch; gated by COMBAT_UNIFY.U3c (off by default) for the ally-target branch, matching today's exact pre-existing asymmetry -- same shape as Toxic Preparation's own COMBAT_UNIFY.U3d gate above."
+   },
+   {
+    "f": "lateOutgoingPhase",
+    "new": "wintersVerdict"
+   },
+   {
+    "f": "params",
+    "new": null
+   }
+  ]
+ }
+]

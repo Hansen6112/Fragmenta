@@ -1,0 +1,60 @@
+range: 2d8d9964e4ff4dc4704399f6742ff195174e0a31..b41a203266b56dfc9b4f192a2cac1d4d8fb44e08
+=== b41a203266b56dfc9b4f192a2cac1d4d8fb44e08 2026-12-01 19:40:59 +0000
+Give real registry dispatch to 4 of 5 presence-only enemy entries
+Tyler's item 3 (1 Dec): "give real behaviour to the five enemy-held
+ones." Four done this batch (First Sword's Regalia:10 is the fifth,
+separate commit -- needs consolidating two keys):
+
+- effect:sang_cu_ie008_handlers_resilience / effect:sang_cu_ie013_
+  conquerors_resolve (Handler's Resilience/Conqueror's Resolve):
+  moved out of tickEnemyPassives' own bespoke inline block and into
+  real behaviors (handlersResilienceGrant/conquerorsResolveGrant),
+  dispatched by the SAME generic turn.start fan-out that already sits
+  right after where the inline block used to be -- unobservable
+  position change (nothing runs between them).
+
+- effect:sang_cu_ie003_serrated_opening (Serrated Opening): moved out
+  of two inline blocks in pipeline.js (the enemy-attacks-ally and
+  enemy-attacks-player branches) into one shared behavior
+  (serratedOpeningGrant, branching on ctx.targetKind, since both
+  branches share the same once-per-combat flag), dispatched by key
+  (runHookEntry) from the exact same two call sites.
+
+- set:First Sword's Regalia:8 (Winter's Verdict): moved out of two
+  inline checks in actions.js into a real lateOutgoingPhase bucket
+  entry (wintersVerdictRatio, group "wintersVerdict", order 225 --
+  between enemyWearer2's 224 and Decisive Impact's 226, preserving
+  the exact documented ordering), dispatched via
+  calculateLateOutgoingMultiplier at the same two call sites. Preserves
+  the pre-existing COMBAT_UNIFY.U3c asymmetry (ally branch gated,
+  player branch unconditional) via `ctx.targetKind`, same pattern
+  Toxic Preparation's own U3d gate already uses.
+
+Updated damage_types_step4_parta_ledger.js's S4-A2-ACTIONS-SOURCE-
+USES-HELPER-01: it asserted isChillFamily( appeared literally in
+actions.js, which is no longer true now that the real check lives in
+modifiers.js's own wintersVerdictRatio -- updated to check for the
+new ctx.chillStatuses forwarding in actions.js and the real
+isChillFamily call in modifiers.js.
+
+Also fixed r123_legal_loadout_measure.js's hardcoded buildSandbox(false)
+(Tyler's item 1) -- added a --switch on|off flag, default off to match
+boss_sweep.js/plus3_run.js's own existing convention.
+
+Verified: audit 0 errors/83 warnings (down from 88 at the start of
+this batch -- 5 fewer M3 presence-only/no-bucket warnings for the 4
+entries fixed here, one of which also cleared a "no bucket" warning).
+Full suite 774/774 (confirmed the one transient failure was the known
+flaky phase2_step2d_outgoing_ledger.js, re-ran clean).
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/actions.js                             |  30 +++---
+ js/data/modifiers.js                           | 124 ++++++++++++++++---------
+ js/engine/combat.js                            |  34 +++----
+ js/engine/pipeline.js                          |  24 ++---
+ tools/sim/r123_legal_loadout_measure.js        |  12 ++-
+ tools/tests/damage_types_step4_parta_ledger.js |  18 ++--
+ 6 files changed, 131 insertions(+), 111 deletions(-)
