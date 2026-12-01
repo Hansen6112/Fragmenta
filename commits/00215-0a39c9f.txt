@@ -1,0 +1,23 @@
+range: ca7c55a1e1506337bfc988be58db48b9faf9c806..0a39c9f30b70e1d4597cb27e8565b402ffde4b7f
+=== 0a39c9f30b70e1d4597cb27e8565b402ffde4b7f 2026-12-01 01:29:15 +0000
+Record r123 legal-loadout measurement vs. Dregnar Ashvein (R1+R2+R3)
+Part of Tyler's item 4 closing measurement. Notable: even the
+baseline_no_gear_swap cell (no deliberate loadout change, just R1+R2+R3
+on vs. off) shows large flagged win-rate deltas against Dregnar
+specifically (+38.8 to +45.3 points across all 5 classes) -- far
+beyond what any of the 3 legal-loadout builds add on top. Dregnar is
+one of only two special:true/legacyScaledCreature bestiary entries
+(intrinsic HP/atk doubling), so this looks like an interaction with
+his own scaling rather than a general R1+R2+R3 effect -- the
+bandit_warlord companion run (still in flight) shows much milder
+deltas for the same comparison. Full analysis pending the remaining
+in-flight runs (bandit_warlord legal-loadout, boss_sweep standard
+harness off/on, plus3_run) before this goes to Tyler as a combined
+report.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ .../r123_legal_loadout_dregnar_n1000.json          | 516 +++++++++++++++++++++
+ 1 file changed, 516 insertions(+)
