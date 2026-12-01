@@ -1,0 +1,32 @@
+range: b41a203266b56dfc9b4f192a2cac1d4d8fb44e08..054b6753f9aa333a783a81e4e270eb417a75c008
+=== 054b6753f9aa333a783a81e4e270eb417a75c008 2026-12-01 19:43:08 +0000
+Consolidate First Sword's Regalia:10 onto its bare registry key (5th of 5)
+Tyler's item 3, last of the five enemy-held presence-only entries.
+This tier used to be two MODIFIERS entries: a real compound-keyed one
+("set:First Sword's Regalia:10:legacy", first_swords_legacy only) plus
+a separate bare-key when:()=>false placeholder, needed only because
+M1's own check wants the exact bare key and doesn't recognize a
+compound key as satisfying it. Consolidated into ONE real entry under
+the bare key -- first_swords_legacy is the enemy-held half Tyler asked
+to be given real behaviour; elemental_sovereignty (the player-held
+other half of this same tier) stays its own live inline hasSetTier
+read in data/actions.js, the named exception Tyler's own 24 Nov ruling
+(and his 1 Dec instruction, explicitly) both call out -- it was never
+a second MODIFIERS entry, so there's nothing to consolidate for it.
+
+Verified: audit 0 errors/82 warnings (down from 83 -- the bare-key
+presence-only warning is gone; no new "no bucket" warning since the
+entry already had a real bucket:null/behavior pair). Full suite
+774/774, twice.
+
+All 5 of the enemy-held presence-only entries Tyler named now have
+real registry dispatch. Remaining 9 presence-only M3 entries to be
+documented as known exceptions in the catalogue next.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/modifiers.js | 41 +++++++++++++++++------------------------
+ js/engine/combat.js  |  4 ++--
+ 2 files changed, 19 insertions(+), 26 deletions(-)

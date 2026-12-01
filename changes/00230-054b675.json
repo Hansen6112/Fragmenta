@@ -1,0 +1,43 @@
+[
+ {
+  "reg": "MODIFIERS",
+  "id": "set:First Sword's Regalia:10:legacy",
+  "type": "removed"
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "set:First Sword's Regalia:10",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "order",
+    "old": 999,
+    "new": 10
+   },
+   {
+    "f": "behavior",
+    "old": null,
+    "new": "firstSwordsLegacyGrant"
+   },
+   {
+    "f": "holders",
+    "old": [
+     "player",
+     "enemy"
+    ],
+    "new": [
+     "enemy"
+    ]
+   },
+   {
+    "f": "notes",
+    "old": "M1 bare-key placeholder only -- First Sword's Legacy (enemy) is the real compound entry just above (set:First Sword's Regalia:10:legacy); Elemental Sovereignty (player) stays its own live inline hasSetTier read (data/actions.js:162) -- see this entry's own header comment for why tier 10 needs two holders and can't be one real dispatched entry.",
+    "new": "First Sword's Legacy (First Sword's Regalia 10pc, task 40, 24 Nov): once per combat, the first time HP is observed at or below 40% at the top of a normal action -- a Dregnar-boss-specific mirror of DRA-P03 First Sword's Resolve (dregnarResolveDamagingAttempt, combat.js, left untouched, its own independent once-per-combat gate/fields), holders corrected to 'enemy' only -- `hasSetTier(creatureObj, ...)` there always checked the ENEMY/boss's own equipment, never the player; the catalogue's old blank/unclear holder column is finalized here. First role:'enemy' dispatch on applyAndReact.onLowHealth -- every existing entry on this hook is role:'player' only (Love Endures/Avatar of Bloom/etc., tasks 25/2e-1), so this is purely additive, no collision. `ctx.e` (the enemy slot, for hp/maxHp) is passed alongside `ctx.holder` (creatureObj, for the flat legacyUsed/legacyCharges/legacyTurnsLeft fields) at this one dispatch call site. Key consolidated from 'set:First Sword's Regalia:10:legacy' to the bare 'set:First Sword's Regalia:10' (1 Dec) -- see this block's own header for why."
+   },
+   {
+    "f": "params",
+    "new": null
+   }
+  ]
+ }
+]

@@ -1,0 +1,15 @@
+diff --git a/js/engine/combat.js b/js/engine/combat.js
+index f64ca56..9c561d0 100644
+--- a/js/engine/combat.js
++++ b/js/engine/combat.js
+@@ -3078,8 +3078,8 @@ function resolveDregnarAction(state, creatureObj, atkSpread, extraDef) {
+     lines.push(`${withThe(creatureObj.name, true)} grits its teeth, First Sword's Resolve steadying its grip.`);
+   }
+   // First Sword's Legacy (First Sword's Regalia 10pc): migrated (task 40,
+-  // 24 Nov) -- see modifiers.js's own set:First Sword's Regalia:10:legacy/
+-  // firstSwordsLegacyGrant, dispatched via applyAndReact.onLowHealth for
++  // 24 Nov; consolidated onto the bare key 1 Dec) -- see modifiers.js's
++  // own set:First Sword's Regalia:10/firstSwordsLegacyGrant, dispatched via applyAndReact.onLowHealth for
+   // role:"enemy". The same ≤40% HP breakpoint as DRA-P03 above, but its
+   // own independent once-per-combat gate and charge/turn fields (stored
+   // on the wearer, not the slot) so the two can be simultaneously active
