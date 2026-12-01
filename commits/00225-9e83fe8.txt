@@ -1,0 +1,16 @@
+range: 7a141c21d239926cbaa8dfa621c6281b16c44220..9e83fe8d8b8c4845397eeb0d0033e75c9e1f3096
+=== 9e83fe8d8b8c4845397eeb0d0033e75c9e1f3096 2026-12-01 15:04:21 +0000
+Rerun R1+R2+R3 closing legal-loadout measurement vs. bandit_warlord (post R3-bug-fix)
+Companion to the Dregnar rerun. Mild result, consistent with
+bandit_warlord's own R1+R3-alone measurement: 1/20 flagged (max
+|delta| 11.2 points, A_regalia_plus_4pc_plus_effect/scout). All 4
+legal-loadout measurements (R1+R3 Build C x2, R1+R2+R3 closing x2)
+now rerun and committed with the R3 incoming-mitigation bucket fix in
+place. boss_sweep/plus3_run standard-harness reruns next.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ .../r123_legal_loadout_bandit_warlord_n1000.json   | 352 ++++++++++-----------
+ 1 file changed, 176 insertions(+), 176 deletions(-)
