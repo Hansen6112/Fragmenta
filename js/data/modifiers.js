@@ -926,6 +926,34 @@ function threadIncomingEntries(entries, ctx, holder, holderRole, edmg) {
 // defender, but isn't itself a registry entry (it's a per-fight state
 // value, not gear/passive-driven), so it's folded in as a synthetic
 // bucket record rather than forcing a fake MODIFIERS entry to exist.
+// Bug fix (1 Dec, Tyler relaying Systems' trace): every non-directApply
+// entry reaching this function (spell_ward/storm_barrier/stonewarden
+// among them, but really every entry on this hook+bucket -- calming_
+// presence, the four Avatar-of-X incoming entries, Blessing of Stone,
+// Adaptive Tide's two sides, shared_burden, prepared_response, and the
+// four always:sang_* enemy-defender entries, confirmed by reading every
+// one of their own underlying functions) returns a RATIO the same way
+// the legacy (R3-off) pipeline has always consumed them -- 1 means
+// "inactive, no change," <1 means "take that fraction of damage." This
+// function instead pushed that raw ratio straight into the bucket AS A
+// REDUCTION (where 0 would mean "no change"), so an inactive entry's
+// ratio of 1 was read as "reduce damage by 100%" -- capped to
+// MOD_BUCKET_CAPS.incomingMitigation (60%) by sumBucket, but still a
+// flat, UNCONDITIONAL 60% reduction on every single hit whenever even
+// one qualifying entry merely EXISTS on the holder's hook list,
+// active or not. Traced directly: a solo acid_youngSkrelDrak:bruise
+// cell with R1/R2 off (0% behavior change measured, 18.5% -> 18.5%)
+// jumped to 79% with R3 alone -- the win-rate explosion the whole
+// closing measurement's own "pervasive, always-positive" flagged-cell
+// pattern turned out to be this bug, not a real R1+R2+R3 interaction.
+// `extraMitigation` (creature.dmgReduction, pushed above, R2b) is the
+// ONE exception: it's already a genuine reduction (0 inactive, read
+// as `1 - dmgReduction` everywhere else it's consumed, e.g. combat.js's
+// own sangMitLegacy product) -- converting it again here would be the
+// same bug in the other direction, so it stays untouched; only each
+// ENTRY's own ratio result gets the `1 - ratio` conversion, once, at
+// this single point, rather than touching 15+ individual entry
+// functions and risking missing one.
 function threadIncomingEntriesBucketed(entries, ctx, holder, holderRole, edmg, extraMitigation) {
   const byKey = {};
   const bucketRecords = [];
@@ -943,8 +971,8 @@ function threadIncomingEntriesBucketed(entries, ctx, holder, holderRole, edmg, e
     if (entry.directApply) {
       edmg = typeof result === "number" ? result : edmg;
     } else if (entry.bucket === "incomingMitigation") {
-      const v = typeof result === "number" ? result : 0;
-      bucketRecords.push({ bucket: "incomingMitigation", value: v });
+      const ratio = typeof result === "number" ? result : 1;
+      bucketRecords.push({ bucket: "incomingMitigation", value: 1 - ratio });
     }
     byKey[key] = edmg;
   }
