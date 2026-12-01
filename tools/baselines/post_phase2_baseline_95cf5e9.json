@@ -1,0 +1,33 @@
+{
+  "generatedAt": "2026-12-01T17:10:00.000Z",
+  "commit": "95cf5e9fd92fabdd1fc63d11e787ed767c8df74d",
+  "note": "Phase 2 Combat Rebuild close-out baseline, per tools/combat_rebuild_phase2_spec.md's own 2g row (\"Switches decided by Tyler; post_phase2_baseline_<commit>.json recorded in tools/baselines/\"). Recorded after Tyler's four closing directives: (1) R2b enemy-side dispatch completion, (2) M2 sourceActiveOn(state,...)/hasModifier(state,\"player\",...) count driven to zero (71 -> 0), (3) all 31 M1 registry-entry gaps closed (migrated, presence-only, or marked inert with a documented reason), (4) the R1+R2+R3-all-on closing measurement (legal loadouts on allies and enemies, plus the standard boss_sweep/plus3_run harness). The closing measurement surfaced a real bug in R3's own incoming-mitigation bucket math (fixed at commit fec6d82, with permanent regression tests), which was the entire explanation for an initial 'pervasive, always-positive' flagged-cell pattern; every measurement below is the POST-FIX rerun.",
+  "switchState": { "R1": "on", "R2": "on", "R3": "on", "DAMAGE_TYPES_V2": "off (orthogonal, kept fixed per established convention)" },
+  "r3BugFix": {
+    "commit": "fec6d82",
+    "summary": "threadIncomingEntriesBucketed (js/data/modifiers.js) pushed every non-directApply incomingMitigation entry's raw result into the bucket as a REDUCTION (0 = no change), but every real entry on that hook+bucket returns a RATIO (1 = no change) -- an inactive entry's ratio of 1 was read as a 100% reduction, capped to the bucket's 60% ceiling, giving a flat unconditional 60% damage cut on every hit whenever any such entry merely existed on the holder's hook list. Fixed by converting each entry's own ratio to a reduction (1 - ratio) once, at the single point it's read.",
+    "regressionTests": "tools/tests/phase2_r3_incoming_bucket_ratio_bug_ledger.js (6/6 passing, wired into run_all.js)"
+  },
+  "measurements": {
+    "legalLoadout_r1r3_dregnar": { "file": "r1r3_legal_loadout_dregnar_n1000.json", "n": 1000, "total": 20, "flagged": 5, "maxAbsWrDeltaPoints": 19.6, "preFixFlagged": 20, "preFixMaxAbsWrDeltaPoints": 48.4 },
+    "legalLoadout_r1r3_banditWarlord": { "file": "r1r3_legal_loadout_bandit_warlord_n1000.json", "n": 1000, "total": 20, "flagged": 1, "maxAbsWrDeltaPoints": 11.4, "preFixFlagged": 16, "preFixMaxAbsWrDeltaPoints": null },
+    "legalLoadout_r123_dregnar": { "file": "r123_legal_loadout_dregnar_n1000.json", "n": 1000, "total": 20, "flagged": 13, "maxAbsWrDeltaPoints": 30.9, "preFixFlagged": 20, "preFixMaxAbsWrDeltaPoints": 48.4, "note": "The one real finding surviving the fix -- see 'flaggedForTyler' below." },
+    "legalLoadout_r123_banditWarlord": { "file": "r123_legal_loadout_bandit_warlord_n1000.json", "n": 1000, "total": 20, "flagged": 1, "maxAbsWrDeltaPoints": 11.2, "preFixFlagged": null, "preFixMaxAbsWrDeltaPoints": null },
+    "bossSweep_expectedGear": { "offFile": "r123_expected_gear_bosssweep_off_n300.json", "onFile": "r123_expected_gear_bosssweep_on_n300.json", "n": 300, "total": 280, "flagged": 0, "preFixFlagged": 87, "preFixAllPositive": true, "preFixMaxWrDeltaPoints": 60.0, "note": "Post-fix, off and on are byte-identical in every field across all 285 cells -- expected (median-scoring) auto-gear never equips the specific named items R1/R2/R3's widened registry entries key off." },
+    "plus3Run_expectedGear": { "offFile": "r123_expected_gear_plus3_off_n1000.json", "onFile": "r123_expected_gear_plus3_on_n1000.json", "n": 1000, "total": 10, "flagged": 0, "preFixFlagged": 5, "preFixMaxWrDeltaPoints": 44.0, "note": "Post-fix deltas are -1.7 to +0.8 points (N=1000 noise). Arbitarius Commander stays flat 0% regardless -- a pre-existing floor with no headroom, established in the R1 measurement era." }
+  },
+  "flaggedForTyler": [
+    {
+      "finding": "Dregnar Ashvein, R1+R2+R3 all on, legal curated gear equipped on BOTH the ally and Dregnar himself (the three builds A/B/C from r1_legal_loadout_measure.js/r2_legal_loadout_measure.js, reused unchanged): 13 of 20 cells flagged, max |delta| 30.9 points (C_offensive_mix/apothecary: 59.5% -> 90.4%).",
+      "scope": "Specific to Dregnar (special:true/legacyScaledCreature intrinsic HP/atk doubling) -- the same comparison against bandit_warlord (an ordinary boss) shows only 1/20 flagged, max 11.2 points. Also specific to curated gear on BOTH sides -- the baseline_no_gear_swap cell (default auto-gear, no deliberate equip) is byte-identical (0.0 delta) for every class, and plus3_run's own 'expected' auto-gear shows 0/10 flagged for the same Dregnar/R1+R2+R3 comparison.",
+      "notABug": "Confirmed this is NOT the incoming-mitigation bucket bug (fixed separately, fec6d82) -- it survives with the fix in place and is directionally consistent (always helps the player/ally side), not the bug's symptom of an unconditional flat reduction regardless of gear.",
+      "unresolvedHypothesis": "Likely R3's bucket caps interacting asymmetrically with R1's ally-widening and R2's enemy-widening when both holders stack many qualifying effects at once from the same curated build -- not yet root-caused further, since it's a real (if narrow) effect rather than a correctness bug.",
+      "disposition": "Per Tyler's own 'any cell over 10 points goes to Tyler' rule -- reported, awaiting his ruling on whether this is acceptable as-is, needs retuning, or needs further investigation before Phase 2 fully closes."
+    }
+  ],
+  "m1m2CloseOut": {
+    "m2SourceActiveOnHasModifierCount": { "before": 71, "after": 0 },
+    "m1RegistryGapsClosed": 31,
+    "finalM1Batch": ["mirror_soul", "set:White Watch:4", "set:White Watch:6", "set:Pre-Kabal:6", "Regalia of the Eternal Forge:4 (textual-inert fix only)", "set:First Sword's Regalia:8", "set:First Sword's Regalia:10"]
+  }
+}
