@@ -1,0 +1,16 @@
+range: 00ff5da7e4946ff2ed57907a338166e6dea423df..456ab8742f714216747d066df9fc1fbdc2238e37
+=== 456ab8742f714216747d066df9fc1fbdc2238e37 2026-12-01 20:43:57 +0000
+Rerun R1+R2+R3 legal-loadout measurement vs. bandit_warlord with DAMAGE_TYPES_V2 on
+Companion to the Dregnar switch-on rerun. baseline_no_gear_swap (real
+gear): exactly 0.0 delta across all 5 classes, same as Dregnar's own.
+Player-build rows mild (1/20 flagged, max 11.2 points) -- consistent
+with the switch-off measurement. Both legal-loadout targets now rerun
+with the live configuration. Standard-harness (boss_sweep/plus3_run)
+switch-on reruns next.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ ...witchon_legal_loadout_bandit_warlord_n1000.json | 517 +++++++++++++++++++++
+ 1 file changed, 517 insertions(+)
