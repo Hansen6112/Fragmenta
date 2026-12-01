@@ -2037,6 +2037,22 @@ registerModifier("set:Pre-Kabal:4", {
   when: null, holders: ["player"], state: null,
   notes: "Elemental Focus upgrade: 1.08x -> 1.2x, the strongest of the three.",
 });
+// M1 close-out (30 Nov, Tyler's own item 3): Pre-Kabal 6pc (generic
+// elemental synergy, uncurated pairs, 25%->40%), flagged by M1 as
+// having no registry entry. Already read generically -- data/synergy.js's
+// own genericSynergyMultiplier takes `holder`, not a hardcoded state
+// (same 2g/M2 pass that fixed river_harmony's own sibling check in
+// getSynergy just above it). No `upgrades` target exists for this one
+// the way Elemental Focus/Spell Ward have above: GENERIC_SYNERGY_
+// MULTIPLIER (1.25) is a plain synergy.js constant, not itself a
+// registered effect id, so there's nothing to attach `upgrades` to --
+// presence-only, same shape as set:Vaeloris:6's own entry above.
+registerModifier("set:Pre-Kabal:6", {
+  source: { kind: "set", id: "Pre-Kabal:6", setName: "Pre-Kabal", tier: 6 },
+  hook: "calculateDamage.outgoing", order: 999, bucket: null, value: 1.4, behavior: null,
+  when: null, holders: ["player"], state: null,
+  notes: "Generic (uncurated-pair) elemental synergy bonus: 25% -> 40% (prekabal_generic_synergy_140). Curated named combos (SYNERGY_COMBOS) are untouched, each already has its own hand-picked value. Read by genericSynergyMultiplier (data/synergy.js) directly -- see this block's own header.",
+});
 registerModifier("set:Examiner:4", {
   source: { kind: "set", id: "Examiner:4", setName: "Examiner", tier: 4 },
   upgrades: "effect:spell_ward",
@@ -3047,6 +3063,30 @@ registerModifier("effect:dra_e05_sure_foundation", {
   when: null, holders: ["enemy"], state: null,
   notes: "Sure Foundation (DRA-E05, boots -- Stillwater Sabatons/First Sword's Regalia). Banks +2 effective Defense (2-round expiry) against this same creature's NEXT incoming physical hit, after this creature's own physical hit just landed. Dispatch sites keep today's own exact gates inline (grantSureFoundationCharge, modifiers.js -- the unconditional-clear-then-conditional-regrant pair, called at the SAME 4 real sites Guarded Strike/Brace already clear/grant at: combat.js's rollPlayerDamage physical branch, unconditional; pipeline.js's applyAndReactAllyActor kit-ally branch, U3e-gated; pipeline.js's plain-ally branch, unconditional; pipeline.js's applyAndReactPlayerActor, isPhysical-gated) rather than folding them into `when`. Holders corrected to 'enemy' only -- no code path ever checks this effect against the player's own equipment, despite the item existing in the player's loot table; the catalogue's old 'player' value was stale. The peek (combat.js:2034, pipeline.js:1666 -- `creature.sureFoundationBonusDef || 0`, added to effDef only in the physical branch) and the decay tick (combat.js, once per round) stay untouched inline -- a single-source field never needs peekRetaliationDefBonus-style summing, and the decay is a passive timer, not a reaction.",
 });
+// M1 close-out (30 Nov, Tyler's own item 3, naming mirror_soul directly
+// as still open): task #39 (20 Nov) resolved the DISPATCH question for
+// this onHitTaken family -- Tyler's own 24 Nov ruling that mirror_soul
+// "stays untouched, inline ... this is the final decision" (see
+// tools/audit.js's M2_EXACT_EXCEPTIONS comment, verbatim) -- but never
+// added a MODIFIERS_TABLE row for it, so M1's own bare-key existence
+// check kept flagging it regardless of that ruling. Presence-only, same
+// shape as effect:master_of_arms/the two Sanguivorum entries above:
+// hook/holders are nominal labels, not a live dispatch point. The real
+// trigger check, damage roll, and HP write stay exactly where Tyler's
+// ruling put them -- pipeline.js's calculateDamage (the inline
+// hasEffect(state,"mirror_soul") read, ~line 526, a PERMANENT M2
+// exception) short-circuits the normal damage computation itself
+// (returning { shortCircuit: false, edmg, kind: "mirrorSoul" }) rather
+// than firing as a post-hoc "collects a line" reaction the way every
+// other onHitTaken row does, so it can't be folded into that hook's
+// generic fan-out without rebuilding the control flow Tyler explicitly
+// said not to touch. This entry exists solely to close the M1 warning.
+registerModifier("effect:mirror_soul", {
+  source: { kind: "effect", id: "mirror_soul" },
+  hook: "applyAndReact.onHitTaken", order: 999, bucket: null, value: null, behavior: null,
+  when: null, holders: ["player"], state: null,
+  notes: "Mirror Soul (Artifact, Aegis of the Last Wall). Presence-only -- see this entry's own header comment just above for why it's never actually dispatched through the hook named here.",
+});
 // M1 close-out (30 Nov, Tyler's own item 3, naming these two directly):
 // both already dispatch correctly for any enemy wearer (sourceActiveOn
 // reads `creature`, tickEnemyPassives' own per-round tick, combat.js --
@@ -3628,6 +3668,28 @@ registerModifier("set:First Sword's Regalia:10:legacy", {
   when: (ctx) => !ctx.holder.legacyUsed && ctx.e.maxHp > 0 && ctx.e.hp / ctx.e.maxHp <= 0.4,
   holders: ["enemy"], state: null,
   notes: "First Sword's Legacy (First Sword's Regalia 10pc, task 40, 24 Nov): once per combat, the first time HP is observed at or below 40% at the top of a normal action -- a Dregnar-boss-specific mirror of DRA-P03 First Sword's Resolve (dregnarResolveDamagingAttempt, combat.js, left untouched, its own independent once-per-combat gate/fields), holders corrected to 'enemy' only -- `hasSetTier(creatureObj, ...)` there always checked the ENEMY/boss's own equipment, never the player; the catalogue's old blank/unclear holder column is finalized here. First role:'enemy' dispatch on applyAndReact.onLowHealth -- every existing entry on this hook is role:'player' only (Love Endures/Avatar of Bloom/etc., tasks 25/2e-1), so this is purely additive, no collision. `ctx.e` (the enemy slot, for hp/maxHp) is passed alongside `ctx.holder` (creatureObj, for the flat legacyUsed/legacyCharges/legacyTurnsLeft fields) at this one dispatch call site.",
+});
+// M1 close-out (30 Nov, Tyler's own item 3): M1's own bare-key check
+// wants an EXACT "set:First Sword's Regalia:10" row -- the compound key
+// just above (":10:legacy", first_swords_legacy only) doesn't satisfy
+// it, same "M1 wants the bare key, a suffixed/compound key doesn't
+// count" quirk as effect:adaptive_tide's own bare-key stub (2e-2).
+// Tier 10 grants TWO unrelated effects with TWO different real holders
+// -- first_swords_legacy (just above, enemy: Dregnar's own once-per-
+// combat HP-threshold grant) and elemental_sovereignty (actions.js:162,
+// `hasSetTier(h.state, "First Sword's Regalia", 10)` inside the water-
+// cast heal action -- h.state is the PLAYER there, a live, already-
+// holder-correct inline read, and the exact inline-exemption the
+// catalogue flagged for M2's own advance documentation, see
+// M2_EXACT_EXCEPTIONS's own comment above this file's hook list) --
+// so a single real entry can't represent both. Bare-key presence-only
+// stub, when:()=>false, same shape as set:Regalia of the Woven
+// Thread:6's own placeholder -- exists solely to close the M1 warning.
+registerModifier("set:First Sword's Regalia:10", {
+  source: { kind: "set", id: "First Sword's Regalia:10", setName: "First Sword's Regalia", tier: 10 },
+  hook: "applyAndReact.onLowHealth", order: 999, bucket: null, value: null, behavior: null,
+  when: () => false, holders: ["player", "enemy"], state: null,
+  notes: "M1 bare-key placeholder only -- First Sword's Legacy (enemy) is the real compound entry just above (set:First Sword's Regalia:10:legacy); Elemental Sovereignty (player) stays its own live inline hasSetTier read (data/actions.js:162) -- see this entry's own header comment for why tier 10 needs two holders and can't be one real dispatched entry.",
 });
 registerBehavior("markedTargetGrant", (ctx) => {
   ctx.holder.markedTargetUsed = true;
@@ -4752,6 +4814,31 @@ registerModifier("effect:riposte", {
   when: null, holders: ["player", "enemy", "ally"], state: null,
   notes: "Riposte: a free counter-strike when the wearer's own attacker misses them. Player (maybeRiposte) is uncapped; enemy/ally (riposteCounterOnPlayer/riposteCounterByEnemyOnAlly/riposteCounterByAllyOnEnemy) are capped via nonPlayerRiposteCapAllows (once/round, twice/combat) -- that cap logic is untouched, same as the resolve*/pipeline.js execution. hook name corrected from the catalogue's stale 'rollToHit.defender' guess -- the real signal is the same zero-damage-retaliation moment Every Choice Matters/Open Road already use (though dispatched by key here, not fan-out, since each of the 4 real call sites has its own cap/target wiring the shared hook name doesn't drive).",
 });
+// M1 close-out (30 Nov, Tyler's own item 3): White Watch 4pc/6pc, both
+// already read generically (riposteMultiplier, data/sets.js, takes
+// `holder`; the 6pc stacking Defense grant, data/actions.js's own
+// riposteCounterPlayer, is the PLAYER's uncapped riposte specifically,
+// by design -- the same "player-only mechanism" shape maybeRiposte's
+// own uncapped half already has, not a leftover state/player
+// hardcode M2 would flag), just had no MODIFIERS_TABLE row. 4pc is a
+// real numeric upgrade of effect:riposte's own damage multiplier (base
+// 0.5x -> 0.75x), so it gets `upgrades` + a real value, same shape as
+// set:Vaeloris:4's own 0.05->0.1 entry above; 6pc has no value to
+// upgrade (a stacking side-effect flag, not a multiplier), so it's
+// presence-only, same shape as set:Vaeloris:6's own entry above.
+registerModifier("set:White Watch:4", {
+  source: { kind: "set", id: "White Watch:4", setName: "White Watch", tier: 4 },
+  upgrades: "effect:riposte",
+  hook: "applyAndReact.onZeroDamage", order: 999, bucket: null, value: 0.75, behavior: null,
+  when: null, holders: ["player"], state: null,
+  notes: "Riposte damage becomes 0.75x instead of 0.5x (whitewatch_riposte_75). Read by riposteMultiplier (data/sets.js) directly, not via resolveUpgradedValue -- see this block's own header.",
+});
+registerModifier("set:White Watch:6", {
+  source: { kind: "set", id: "White Watch:6", setName: "White Watch", tier: 6 },
+  hook: "applyAndReact.onZeroDamage", order: 999, bucket: null, value: null, behavior: null,
+  when: null, holders: ["player"], state: null,
+  notes: "Successful Ripostes grant +2 Defense, stacking for the rest of the fight (whitewatch_riposte_def). Presence-only -- read by riposteCounterPlayer's own hasSetTier(state, 'White Watch', 6) check directly (data/actions.js), player-only by design since this is specifically the player's own uncapped riposte counter -- see this block's own header.",
+});
 
 // ================= 2f (25 Nov): enemy passives, batch 1 =================
 // flatDamageReduction (11 ids) and regenPerTurn (5 ids) -- the simplest/
@@ -5608,4 +5695,27 @@ registerModifier("set:First Sword's Regalia:6", {
   hook: "applyAndReact.onActionUsed", order: 10, bucket: null, value: null, behavior: "flowingDisciplineGrant",
   params: null, when: null, holders: ["enemy"], state: null,
   notes: "Flowing Discipline: Dregnar's only 'no-damage defensive action' in Stage A (casting Barrier) grants a flag read elsewhere (flowingDisciplinePending/flowingDisciplineTurnsLeft) -- kept generic on the wearer (hasSetTier-equivalent via sourceActiveOn, not hardcoded to Dregnar specifically), same as the original inline check's own intent. Dispatched by key from resolveDregnarAttempt's own Barrier branch (combat.js), which stays the real call site/gate.",
+});
+// M1 close-out (30 Nov, Tyler's own item 3, naming Winter's Verdict
+// directly): flagged by M1 as having no registry entry -- but it's NOT
+// unbuilt. data/actions.js already has two real inline checks (the
+// ally-target flat branch, `hasSetTier(creature, "First Sword's
+// Regalia", 8) && isChillFamily(ally.statuses)`, gated behind
+// COMBAT_UNIFY.U3c/off by default; the player-target flat branch, the
+// same check against `combat.player.playerStatuses`, unconditional --
+// a pre-existing asymmetry in today's own code, not introduced by this
+// migration) -- both already generic on `creature` (the real attacker,
+// not hardcoded to Dregnar), same "hasSetTier-equivalent, no rewrite
+// needed" shape as set:First Sword's Regalia:6's own entry just above.
+// Presence-only for the same reason: `creature.wintersVerdictUsed`'s
+// once-per-combat gate and the two branches' own call-site positions
+// (interleaved with enemyWearer1/Decisive Impact/enemyWearer2
+// differently in each branch, per that migration's own header comments
+// just above these two checks) are untouched, not independently
+// dispatched.
+registerModifier("set:First Sword's Regalia:8", {
+  source: { kind: "set", id: "First Sword's Regalia:8", setName: "First Sword's Regalia", tier: 8 },
+  hook: "calculateDamage.outgoing", order: 999, bucket: null, value: null, behavior: null,
+  when: null, holders: ["enemy"], state: null,
+  notes: "Winter's Verdict: the first successful physical hit against a Chilled (or Frozen) target each combat deals 1.15x damage. Presence-only -- see this entry's own header comment just above for the two real inline call sites (data/actions.js).",
 });

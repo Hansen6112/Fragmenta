@@ -445,7 +445,7 @@ const SETS = {
     god: "Pyreith",
     bonuses: {
       2: { effects: ["blessing_of_creation"], description: "Blessing of Creation — temporary stat bonuses you gain are increased by 25%" },
-      4: { effects: ["perfected_craft"], description: "Perfected Craft — every equipped passive may activate one additional time per combat" },
+      4: { effects: ["perfected_craft"], description: "Perfected Craft — every equipped passive may activate one additional time per combat. Currently inert — see EFFECT_DEFS.perfected_craft's own description for why (the same re-architecture-scale limitation as Crafted Perfection/Threads Intertwined)." },
       6: { effects: ["avatar_of_creation"], description: "Avatar of Creation — once per combat, dropping below 25% Health grants 4 rounds of +40% Attack/+40% Magic, doubled cooldown recovery, and permanent +2 Attack per attack/+2 Magic per spell" },
     },
   },
