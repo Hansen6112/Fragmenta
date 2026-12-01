@@ -1,0 +1,23 @@
+range: 0a39c9f30b70e1d4597cb27e8565b402ffde4b7f..cad673333d4991d2e892741e7039867b28fff1b9
+=== cad673333d4991d2e892741e7039867b28fff1b9 2026-12-01 03:27:51 +0000
+Record r123 legal-loadout measurement vs. bandit_warlord (R1+R2+R3)
+Companion run to the Dregnar Ashvein measurement already committed.
+Deltas here are far milder across all 4 build settings (A/B/C/baseline)
+-- win-rate moves stay mostly under the 10-point threshold (the
+baseline_no_gear_swap cell: +4.6 to +8.4 points), though the
+allyHpDeltaPts secondary flag (>10) trips on most cells, and a few of
+the gear-swap builds' win-rate deltas do cross 10 (e.g. A build:
+scout/apothecary/mage/bruise all flagged at +11 to +16 points).
+Confirms Dregnar's own much larger swing (+38.8 to +45.3 points even
+with no gear change at all) is specific to his own special:true/
+legacyScaledCreature intrinsic scaling, not a general R1+R2+R3 effect
+-- bandit_warlord is an ordinary (non-special) boss. Standard-harness
+runs (boss_sweep off/on) still in flight; full combined report to
+Tyler once those finish.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ .../r123_legal_loadout_bandit_warlord_n1000.json   | 516 +++++++++++++++++++++
+ 1 file changed, 516 insertions(+)
