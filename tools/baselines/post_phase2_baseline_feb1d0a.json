@@ -1,0 +1,56 @@
+{
+  "generatedAt": "2026-12-01T22:45:00.000Z",
+  "commit": "feb1d0a13dfa184a4968d59ff2982196f57ec448",
+  "supersedes": "post_phase2_baseline_95cf5e9.json",
+  "note": "Supersedes post_phase2_baseline_95cf5e9.json, which measured R1+R2+R3 with DAMAGE_TYPES_V2 OFF -- NOT the live configuration (DAMAGE_TYPES_V2 has been live since 13 Nov). Tyler's own 1 Dec correction: the r123 measurement scripts (r123_legal_loadout_measure.js hardcoded buildSandbox(false); boss_sweep.js/plus3_run.js were already correct but had only ever been invoked with --switch off) never actually exercised the real configuration. This file is the rerun with --switch on throughout. post_phase2_baseline_95cf5e9.json is kept, not deleted, but its own measurement numbers should be read as 'DAMAGE_TYPES_V2 off' data only, not as representing live play.",
+  "switchState": { "R1": "on", "R2": "on", "R3": "on", "DAMAGE_TYPES_V2": "on (the live configuration since 13 Nov)" },
+  "r3BugFix": {
+    "commit": "fec6d82",
+    "summary": "threadIncomingEntriesBucketed (js/data/modifiers.js) pushed every non-directApply incomingMitigation entry's raw result into the bucket as a REDUCTION (0 = no change), but every real entry on that hook+bucket returns a RATIO (1 = no change). An inactive entry's ratio of 1 was read as a 100% reduction, capped to the bucket's 60% ceiling -- a flat unconditional 60% damage cut on every hit whenever any such entry merely existed, active or not. Fixed by converting each entry's own ratio to a reduction (1 - ratio) once, at the single point it's read. Unaffected by the DAMAGE_TYPES_V2 switch -- this fix and its own regression tests stand regardless of which configuration is live.",
+    "regressionTests": "tools/tests/phase2_r3_incoming_bucket_ratio_bug_ledger.js (6/6 passing, wired into run_all.js)"
+  },
+  "presenceOnlyCloseOut": {
+    "givenRealBehavior": [
+      "effect:sang_cu_ie008_handlers_resilience (Handler's Resilience)",
+      "effect:sang_cu_ie013_conquerors_resolve (Conqueror's Resolve)",
+      "effect:sang_cu_ie003_serrated_opening (Serrated Opening)",
+      "set:First Sword's Regalia:8 (Winter's Verdict)",
+      "set:First Sword's Regalia:10 (First Sword's Legacy, consolidated onto the bare key)"
+    ],
+    "documentedAsCatalogueExceptions": [
+      "effect:adaptive_tide", "effect:trailblazer", "effect:world_walker", "effect:mirror_soul",
+      "effect:coldproof", "set:Vaeloris:6", "set:Regalia of the Final Veil:2",
+      "set:Regalia of the Final Veil:4", "set:White Watch:6"
+    ],
+    "catalogueSection": "tools/modifier_catalogue.md §7",
+    "note": "elemental_sovereignty (the other half of First Sword's Regalia:10) stays its own live inline hasSetTier read in data/actions.js, per Tyler's 24 Nov ruling, named again as a permanent exception in his 1 Dec instruction -- it was never a MODIFIERS entry to begin with."
+  },
+  "measurements": {
+    "legalLoadout_r123_dregnar": {
+      "file": "r123_switchon_legal_loadout_dregnar_n1000.json", "n": 1000,
+      "reportedRow": "baseline_no_gear_swap (Dregnar's own REAL gear, no deliberate equip)",
+      "reportedRowDeltaPoints": 0.0,
+      "note": "Tyler's item 2 (accepted 1 Dec): the three player-build rows (A/B/C, player gear equipped onto Dregnar) still flag (13/20, max 30.9 pts), but equipping curated player gear onto an enemy never happens in play -- out of scope, not reported as a live concern. His own difficulty is a Phase 4 item. The no-swap row -- his real gear -- is the one that counts, and it is byte-identical (0.0 delta) across all 5 classes, switch on or off."
+    },
+    "legalLoadout_r123_banditWarlord": {
+      "file": "r123_switchon_legal_loadout_bandit_warlord_n1000.json", "n": 1000,
+      "reportedRow": "baseline_no_gear_swap (bandit_warlord's own REAL gear)",
+      "reportedRowDeltaPoints": 0.0,
+      "note": "Same reasoning as Dregnar applied consistently -- the player-build rows (1/20 flagged, max 11.2 pts) are the same artificial 'player gear on an enemy' scenario, out of scope. No-swap row is 0.0 across all 5 classes."
+    },
+    "bossSweep_expectedGear": {
+      "offFile": "r123_switchon_expected_gear_bosssweep_off_n300.json",
+      "onFile": "r123_switchon_expected_gear_bosssweep_on_n300.json",
+      "n": 300, "total": 285, "flagged": 0,
+      "note": "Every cell's delta is exactly 0.0 in every field -- identical finding to the switch-off measurement. Expected (median-scoring) auto-gear never equips the specific named items R1/R2/R3's widened registry entries key off, regardless of DAMAGE_TYPES_V2."
+    },
+    "plus3Run_expectedGear": {
+      "offFile": "r123_switchon_expected_gear_plus3_off_n1000.json",
+      "onFile": "r123_switchon_expected_gear_plus3_on_n1000.json",
+      "n": 1000, "total": 10, "flagged": 0,
+      "note": "Deltas -1.2 to +1.8 points -- noise-level at N=1000. Arbitarius Commander stays flat 0% regardless (pre-existing floor, no headroom)."
+    }
+  },
+  "summary": "With the live DAMAGE_TYPES_V2-on configuration, R1+R2+R3 together produce no measurable effect anywhere in the standard roster (boss_sweep, plus3_run) and no measurable effect against either Dregnar Ashvein's or bandit_warlord's own real gear (legal-loadout baseline_no_gear_swap rows). The only measured effect anywhere is the artificial 'curated player gear equipped onto an enemy' scenario, which Tyler ruled out of scope (never happens in play; Dregnar's own difficulty is a Phase 4 item). No cell flagged in a realistic configuration. Phase 2's R1/R2/R3 switches, the R3 bucket-math bug fix, and the M1/M2 registry close-out are all complete and verified.",
+  "verification": { "fullSuite": "774/774", "audit": "0 errors, 82 warnings" }
+}
