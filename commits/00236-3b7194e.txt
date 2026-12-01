@@ -1,0 +1,11 @@
+range: 91b429769b4c8e100633909010af849a333d4207..3b7194e506c28ad7e597a13903c26a5fa1ee44b0
+=== 3b7194e506c28ad7e597a13903c26a5fa1ee44b0 2026-12-01 22:00:37 +0000
+Record plus3_run R1+R2+R3-off baseline with DAMAGE_TYPES_V2 on (N=1000)
+Standard-harness half of Tyler's item 1. --on companion still in flight.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ ...123_switchon_expected_gear_plus3_off_n1000.json | 132 +++++++++++++++++++++
+ 1 file changed, 132 insertions(+)
