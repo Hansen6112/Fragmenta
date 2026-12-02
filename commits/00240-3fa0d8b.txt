@@ -1,0 +1,15 @@
+range: ddf83758e853106fe332a71672e9a2e63b832275..3fa0d8b852fdc11af1fd933cca3b2bb2e6bbf659
+=== 3fa0d8b852fdc11af1fd933cca3b2bb2e6bbf659 2026-12-02 02:40:09 +0000
+Add ally-only legal-loadout result: Dregnar (Phase 4 notes input)
+Builds A/B/C on Kessa alone, Dregnar left in his own real gear,
+DAMAGE_TYPES_V2 + R1/R2/R3 all on, N=1000, seed 777. Raw data file for
+the Phase 4 "strongest legal ally build" number Tyler asked to have
+recorded. Companion bandit_warlord file and the writeup follow once
+that run (still in progress) finishes.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ ...tchon_allyonly_legal_loadout_dregnar_n1000.json | 518 +++++++++++++++++++++
+ 1 file changed, 518 insertions(+)
