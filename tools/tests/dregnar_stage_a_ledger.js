@@ -71,16 +71,16 @@ const { seedPageRandom } = require('./seed_rng');
       const s = freshDregnar();
       const c = activeEnemySlot(s.combat).creatureObj;
       withForcedMiss(() => resolveEnemyAction(s, c, 2, 0));
-      return { pass: s.combat.enemies[0].draState === 'water_guard', state: s.combat.enemies[0].draState };
+      return { pass: s.combat.enemies[0].bossState.state === 'water_guard', state: s.combat.enemies[0].bossState.state };
     });
     record('DRA-STATE-02', 'transitions to ashquench_unbound after exactly 2 turns (no Judgment pending), announced at the START of turn 3', () => {
       const s = freshDregnar();
       const c = activeEnemySlot(s.combat).creatureObj;
       const e = s.combat.enemies[0];
       const r1 = withForcedMiss(() => resolveEnemyAction(s, c, 2, 0));
-      const stateAfter1 = e.draState;
+      const stateAfter1 = e.bossState.state;
       const r2 = withForcedMiss(() => resolveEnemyAction(s, c, 2, 0));
-      const stateAfter2 = e.draState; // transition decided at end of turn 2
+      const stateAfter2 = e.bossState.state; // transition decided at end of turn 2
       const r3 = withForcedMiss(() => resolveEnemyAction(s, c, 2, 0));
       const announcedOnTurn3 = r3.lines.some((l) => l.includes('shatters'));
       return {
@@ -95,7 +95,7 @@ const { seedPageRandom } = require('./seed_rng');
       const states = [];
       for (let i = 0; i < 5; i++) {
         withForcedMiss(() => resolveEnemyAction(s, c, 2, 0));
-        states.push(e.draState);
+        states.push(e.bossState.state);
       }
       return { pass: states[0] === 'water_guard' && states[1] === 'ashquench_unbound' && states[2] === 'ashquench_unbound' && states[3] === 'water_guard' && states[4] === 'water_guard', states };
     });
@@ -103,8 +103,9 @@ const { seedPageRandom } = require('./seed_rng');
       const s = freshDregnar();
       const c = activeEnemySlot(s.combat).creatureObj;
       // force into Unbound directly for a clean, isolated read
-      s.combat.enemies[0].draState = 'ashquench_unbound';
-      s.combat.enemies[0].draStateTurns = 0;
+      s.combat.enemies[0].bossState = s.combat.enemies[0].bossState || {};
+      s.combat.enemies[0].bossState.state = 'ashquench_unbound';
+      s.combat.enemies[0].bossState.turnsInState = 0;
       const unboundResult = withForcedMiss(() => resolveEnemyAction(s, c, 2, 0));
       const unboundHasBonusLine = unboundResult.lines.some((l) => l.includes('moves again'));
       const s2 = freshDregnar();
@@ -119,34 +120,34 @@ const { seedPageRandom } = require('./seed_rng');
       const s = freshDregnar();
       const c = activeEnemySlot(s.combat).creatureObj;
       const e = s.combat.enemies[0];
-      e.draState = 'ashquench_unbound'; e.draStateTurns = 0;
+      e.bossState = e.bossState || {}; e.bossState.state = 'ashquench_unbound'; e.bossState.turnsInState = 0;
       e.abilityCooldowns = { dra_cleave: 99, dra_hammerfall: 99, dra_frostbite_brand: 99 }; // force Judgment to the top of priority
       // Unbound always takes a bonus action too, so the windup CALL's overall
       // `damage` return can be non-null (the bonus action's own hit) even
       // though Judgment itself dealt none that turn — checked via the
       // telegraph line / absence of the resolution line instead.
       const windup = withForcedMiss(() => resolveEnemyAction(s, c, 2, 0));
-      const pendingAfterWindup = e.draJudgmentPending;
+      const pendingAfterWindup = e.bossState.pendingWindup === 'dra_judgment';
       const windupTelegraphed = windup.lines.some((l) => l.includes('Ashquench Judgment, incoming'));
       const windupNotYetResolved = !windup.lines.some((l) => l.includes('Ashquench Judgment falls'));
       const resolution = withForcedHit(() => resolveEnemyAction(s, c, 2, 0));
       const resolvedLine = resolution.lines.some((l) => l.includes('Ashquench Judgment falls'));
       return {
-        pass: pendingAfterWindup === true && windupTelegraphed && windupNotYetResolved && resolvedLine && e.draJudgmentPending === false && e.abilityCooldowns.dra_judgment === 5,
-        pendingAfterWindup, windupTelegraphed, windupNotYetResolved, resolvedLine, pendingAfterResolution: e.draJudgmentPending, judgmentCooldown: e.abilityCooldowns.dra_judgment,
+        pass: pendingAfterWindup === true && windupTelegraphed && windupNotYetResolved && resolvedLine && e.bossState.pendingWindup == null && e.abilityCooldowns.dra_judgment === 5,
+        pendingAfterWindup, windupTelegraphed, windupNotYetResolved, resolvedLine, pendingAfterResolution: e.bossState.pendingWindup, judgmentCooldown: e.abilityCooldowns.dra_judgment,
       };
     });
     record('DRA-JUDGMENT-02', 'a pending Judgment extends the state to a 3rd turn instead of transitioning at the normal 2-turn mark', () => {
       const s = freshDregnar();
       const c = activeEnemySlot(s.combat).creatureObj;
       const e = s.combat.enemies[0];
-      e.draState = 'ashquench_unbound'; e.draStateTurns = 1; // about to take the 2nd turn
+      e.bossState = e.bossState || {}; e.bossState.state = 'ashquench_unbound'; e.bossState.turnsInState = 1; // about to take the 2nd turn
       e.abilityCooldowns = { dra_cleave: 99, dra_hammerfall: 99, dra_frostbite_brand: 99 };
       withForcedMiss(() => resolveEnemyAction(s, c, 2, 0)); // turn 2: winds up Judgment
-      const stillUnboundAfterTurn2 = e.draState === 'ashquench_unbound';
+      const stillUnboundAfterTurn2 = e.bossState.state === 'ashquench_unbound';
       withForcedHit(() => resolveEnemyAction(s, c, 2, 0)); // turn 3: resolves Judgment, then transitions
-      const transitionedAfterTurn3 = e.draState === 'water_guard';
-      return { pass: stillUnboundAfterTurn2 && transitionedAfterTurn3, stillUnboundAfterTurn2, transitionedAfterTurn3, turnsAtTransition: e.draStateTurns };
+      const transitionedAfterTurn3 = e.bossState.state === 'water_guard';
+      return { pass: stillUnboundAfterTurn2 && transitionedAfterTurn3, stillUnboundAfterTurn2, transitionedAfterTurn3, turnsAtTransition: e.bossState.turnsInState };
     });
     record('DRA-JUDGMENT-03', 'Judgment never winds up or resolves from the bonus-action slot', () => {
       const ids = ['dra_cleave', 'dra_hammerfall', 'dra_frostbite_brand', 'dra_judgment'];
@@ -155,12 +156,12 @@ const { seedPageRandom } = require('./seed_rng');
       const s = freshDregnar();
       const c = activeEnemySlot(s.combat).creatureObj;
       const e = s.combat.enemies[0];
-      e.draState = 'ashquench_unbound'; e.draStateTurns = 0;
+      e.bossState = e.bossState || {}; e.bossState.state = 'ashquench_unbound'; e.bossState.turnsInState = 0;
       e.abilityCooldowns = {}; // everything eligible, including dra_judgment on the normal list
       const r = withForcedMiss(() => resolveEnemyAction(s, c, 2, 0));
       // normal action should wind up Judgment (top priority); bonus action must pick something else, never "Judgment falls"
       const bonusLine = r.lines.find((l) => l.includes('moves again'));
-      return { pass: priorityHasNoJudgment && !r.lines.join(' ').includes('Judgment falls') && e.draJudgmentPending === true, lines: r.lines };
+      return { pass: priorityHasNoJudgment && !r.lines.join(' ').includes('Judgment falls') && e.bossState.pendingWindup === 'dra_judgment', lines: r.lines };
     });
 
     // ============ Priority order: Water Guard & Unbound ============
@@ -178,7 +179,7 @@ const { seedPageRandom } = require('./seed_rng');
       // force back to Water Guard so this 3rd call still tests THAT
       // state's own priority order, not the state-transition cadence
       // (covered separately by DRA-STATE-02/03).
-      e.draState = 'water_guard'; e.draStateTurns = 0;
+      e.bossState = e.bossState || {}; e.bossState.state = 'water_guard'; e.bossState.turnsInState = 0;
       const r3 = withForcedHit(() => resolveEnemyAction(s, c, 2, 0));
       const pickedFrostbite = r3.lines.some((l) => l.includes('Frostbite Brand'));
       return { pass: pickedBarrier && pickedHammerfall && pickedFrostbite, pickedBarrier, pickedHammerfall, pickedFrostbite };
@@ -195,7 +196,7 @@ const { seedPageRandom } = require('./seed_rng');
       const s = freshDregnar();
       const c = activeEnemySlot(s.combat).creatureObj;
       const e = s.combat.enemies[0];
-      e.draState = 'ashquench_unbound'; e.draStateTurns = 0;
+      e.bossState = e.bossState || {}; e.bossState.state = 'ashquench_unbound'; e.bossState.turnsInState = 0;
       e.abilityCooldowns = { dra_judgment: 99 };
       const r = withForcedHit(() => resolveEnemyAction(s, c, 2, 0));
       return { pass: r.lines.some((l) => l.includes('Black-Ice Cleave')), lines: r.lines };
@@ -204,7 +205,7 @@ const { seedPageRandom } = require('./seed_rng');
       const s = freshDregnar();
       const c = activeEnemySlot(s.combat).creatureObj;
       const e = s.combat.enemies[0];
-      e.draState = 'ashquench_unbound'; e.draStateTurns = 0;
+      e.bossState = e.bossState || {}; e.bossState.state = 'ashquench_unbound'; e.bossState.turnsInState = 0;
       e.abilityCooldowns = { dra_judgment: 99 }; // normal action forced off Judgment so the test isolates the bonus line
       const r = withForcedHit(() => resolveEnemyAction(s, c, 2, 0));
       const bonusLineIdx = r.lines.findIndex((l) => l.includes('moves again'));
@@ -245,7 +246,7 @@ const { seedPageRandom } = require('./seed_rng');
         const s = freshDregnar();
         const c = activeEnemySlot(s.combat).creatureObj;
         const e = s.combat.enemies[0];
-        e.draState = 'ashquench_unbound'; e.draStateTurns = 0;
+        e.bossState = e.bossState || {}; e.bossState.state = 'ashquench_unbound'; e.bossState.turnsInState = 0;
         e.abilityCooldowns = { dra_judgment: 99 };
         const r = withForcedHit(() => resolveEnemyAction(s, c, 2, 0));
         if (r.lines.join(' ').includes('Chilled')) chilledCount++;
@@ -271,7 +272,7 @@ const { seedPageRandom } = require('./seed_rng');
       const s = freshDregnar();
       const c = activeEnemySlot(s.combat).creatureObj;
       const e = s.combat.enemies[0];
-      e.draState = 'ashquench_unbound'; e.draStateTurns = 0;
+      e.bossState = e.bossState || {}; e.bossState.state = 'ashquench_unbound'; e.bossState.turnsInState = 0;
       e.abilityCooldowns = { dra_cleave: 99, dra_hammerfall: 99, dra_frostbite_brand: 99 };
       withForcedMiss(() => resolveEnemyAction(s, c, 2, 0)); // wind-up
       const r = withForcedHit(() => resolveEnemyAction(s, c, 2, 0)); // resolution
@@ -347,7 +348,7 @@ const { seedPageRandom } = require('./seed_rng');
       const s = freshDregnar();
       const c = activeEnemySlot(s.combat).creatureObj;
       const e = s.combat.enemies[0];
-      e.draState = 'water_guard'; e.draStateTurns = 0; // pre-seed lazy-init fields first so the P03 overrides below aren't wiped
+      e.bossState = e.bossState || {}; e.bossState.state = 'water_guard'; e.bossState.turnsInState = 0; // pre-seed lazy-init fields first so the P03 overrides below aren't wiped
       e.draP03Used = true; e.draP03Charges = 2; e.draP03TurnsLeft = 3; // simulate the trigger without re-deriving the 40% HP condition
       withForcedMiss(() => resolveEnemyAction(s, c, 2, 0)); // tick 1 -> turnsLeft 2
       withForcedMiss(() => resolveEnemyAction(s, c, 2, 0)); // tick 2 -> turnsLeft 1
@@ -359,7 +360,7 @@ const { seedPageRandom } = require('./seed_rng');
       const s = freshDregnar();
       const c = activeEnemySlot(s.combat).creatureObj;
       const e = s.combat.enemies[0];
-      e.draState = 'ashquench_unbound'; e.draStateTurns = 0;
+      e.bossState = e.bossState || {}; e.bossState.state = 'ashquench_unbound'; e.bossState.turnsInState = 0;
       e.draP03Used = true; e.draP03Charges = 2; e.draP03TurnsLeft = 3;
       e.abilityCooldowns = { dra_judgment: 99 };
       const turnsLeftBefore = e.draP03TurnsLeft;

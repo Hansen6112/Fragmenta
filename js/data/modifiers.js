@@ -109,6 +109,13 @@ const MOD_HOOKS = [
   "heal.applied",
   "fight.start", "round.start", "turn.start", "fight.end",
   "cheatDeath",
+  // boss.timerTick (Phase 3 3b, 2 Dec): the generic boss engine's own
+  // once-per-turn fan-out, fired after resolveBossTurn's primary slot
+  // resolves (combat.js) -- the eventual home for P01/P02/P03 and
+  // First Sword's Regalia's gear-timer countdowns once they become real
+  // registry entries (Phase 3 3c). Wired now, dispatched now, nothing
+  // registered against it yet -- a byte-identical no-op until 3c.
+  "boss.timerTick",
   // cooldown.set (2e-3, 25 Nov, Tyler): the "resolve this cast's own
   // cooldown" moment -- useFeint/useDecoy/useDisarm/resolver.js's shared
   // Tactics sequence and useElementAbility's own mage-flavored sequence

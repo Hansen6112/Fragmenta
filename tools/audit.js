@@ -53,6 +53,7 @@ const warn = (cat, msg) => warnings.push(`[${cat}] ${msg}`);
 
 const LOCATIONS = G("LOCATIONS"), NATIONS = G("NATIONS"), FACTIONS = G("FACTIONS"), ITEM_DEFS = G("ITEM_DEFS");
 const BESTIARY = G("BESTIARY"), ENEMY_ABILITIES = G("ENEMY_ABILITIES"), STATUS_EFFECTS = G("STATUS_EFFECTS");
+const BOSS_KITS = G("BOSS_KITS");
 const EFFECT_DEFS = G("EFFECT_DEFS"), SETS = G("SETS"), ORIGINS = G("ORIGINS"), RACES = G("RACES"), CLASSES = G("CLASSES");
 const TERRAIN_TAGS = G("TERRAIN_TAGS"), AREA_TYPES = G("AREA_TYPES"), ALLY_DEFS = G("ALLY_DEFS"), EQUIP_SLOTS = G("EQUIP_SLOTS");
 const engineSrc = scripts.filter((s) => !s.startsWith("js/data/")).map((s) => sources[s]).join("\n");
@@ -149,6 +150,101 @@ for (const f of scripts.filter((s) => s.startsWith("js/"))) {
   const codeOnly = sources[f].replace(/\/\*[\s\S]*?\*\//g, "").split("\n").map((l) => l.split("//")[0]);
   for (let i = 0; i < codeOnly.length; i++) {
     if (/\.special\b/.test(codeOnly[i])) { err("boss", `${f}:${i + 1} reads \`.special\` -- "${codeOnly[i].trim()}" (B3)`); b3Hits++; }
+  }
+}
+
+// ---- B1/B2/B4/B5: boss kits (Phase 3 3b) ----
+// B1: every BESTIARY.bossKit names a real BOSS_KITS entry, and every
+// ability a kit references anywhere (a slot's own priority list, or a
+// windups key) exists in ENEMY_ABILITIES.
+for (const [id, c] of Object.entries(BESTIARY)) {
+  if (c.bossKit != null && !BOSS_KITS[c.bossKit]) err("boss", `${id}.bossKit "${c.bossKit}" is not a BOSS_KITS entry (B1)`);
+}
+for (const [kitId, kit] of Object.entries(BOSS_KITS)) {
+  const abilityRefs = new Set();
+  for (const state of Object.values(kit.states || {})) {
+    for (const slot of Object.values(state.slots || {})) for (const a of slot.priority || []) abilityRefs.add(a);
+  }
+  for (const a of Object.keys(kit.windups || {})) abilityRefs.add(a);
+  for (const a of abilityRefs) if (!ENEMY_ABILITIES[a]) err("boss", `BOSS_KITS.${kitId} references unknown ability "${a}" (B1)`);
+
+  // B2: every state is reachable from initialState via some transition's
+  // own `to`, and every state either has at least one transition of its
+  // own or is explicitly marked `terminal: true`.
+  const stateIds = Object.keys(kit.states || {});
+  const reachable = new Set(kit.initialState ? [kit.initialState] : []);
+  let grew = true;
+  while (grew) {
+    grew = false;
+    for (const sid of reachable) {
+      for (const t of (kit.states[sid] || {}).transitions || []) {
+        if (t.to && !reachable.has(t.to)) { reachable.add(t.to); grew = true; }
+      }
+    }
+  }
+  for (const sid of stateIds) {
+    if (!reachable.has(sid)) err("boss", `BOSS_KITS.${kitId}.states.${sid} is unreachable from initialState "${kit.initialState}" (B2)`);
+    const def = kit.states[sid];
+    if (!def.terminal && !(def.transitions || []).length) err("boss", `BOSS_KITS.${kitId}.states.${sid} has no transitions and isn't marked terminal (B2)`);
+  }
+
+  // B5: every kit-data line (lines/selfBuffLines/windups'
+  // line+windupLine+resolveLine/transitions' enterLine/slots' stunLine+
+  // announceLine) uses the generic {name} placeholder, never a baked-in
+  // name, and never First River's own wording (Dregnar's own world is
+  // Veranthari/the Gods' Hand Kabal -- a {name} substitution with no
+  // other guard would happily paste in "First River" prose copied from
+  // the wrong place and nobody would notice at runtime).
+  const allLines = [];
+  for (const v of Object.values(kit.lines || {})) allLines.push(v);
+  for (const v of Object.values(kit.selfBuffLines || {})) allLines.push(v);
+  for (const w of Object.values(kit.windups || {})) {
+    if (w.windupLine) allLines.push(w.windupLine);
+    if (w.resolveLine) allLines.push(w.resolveLine);
+    if (w.cancelledByStun && w.cancelledByStun.line) allLines.push(w.cancelledByStun.line);
+  }
+  for (const state of Object.values(kit.states || {})) {
+    for (const slot of Object.values(state.slots || {})) {
+      if (slot.stunLine) allLines.push(slot.stunLine);
+      if (slot.announceLine) allLines.push(slot.announceLine);
+    }
+    for (const t of state.transitions || []) if (t.enterLine) allLines.push(t.enterLine);
+  }
+  for (const line of allLines) {
+    if (/first river/i.test(line)) err("boss", `BOSS_KITS.${kitId} has a line with "First River" wording -- "${line}" (B5)`);
+  }
+  // Not every line needs {name} (e.g. "Ashquench Judgment falls!" names
+  // no one) -- B5 only requires that a line never bakes in a REAL name
+  // instead of using the placeholder. withThe's own output always starts
+  // lowercase ("the", "a", or an already-capitalized proper name) and
+  // this engagement's own prose convention capitalizes the first word of
+  // a sentence, so a line that OPENS with a capital letter and contains
+  // neither {name} nor a sentence-ending punctuation mark just before it
+  // is the one shape a baked-in name would actually take; cheap enough
+  // to check without false-flagging genuinely nameless lines ("Ashquench
+  // Judgment falls!" starts capitalized but is a complete, nameless
+  // sentence, not a name substitute, so this intentionally does NOT flag
+  // it -- there is no cheap, certain way to distinguish "line names no
+  // one" from "line bakes in a name" by pattern alone, so B5 only
+  // enforces the one thing it CAN prove: no "First River" wording).
+}
+
+// B4 (extends P4): the generic boss engine may not check `bossKit`
+// identity, or a boss's own creature id/name, anywhere in js/ -- a
+// future second kit (Phase 3 3e) has to be indistinguishable from
+// Dregnar to this engine. Comments stripped first, same as P4/B3.
+const B4_BOSSKIT_PATTERN = /\bbossKit\s*(?:===|!==)/g;
+const B4_DREGNAR_ID_PATTERN = /===\s*["'`]dregnar_ashvein["'`]|["'`]dregnar_ashvein["'`]\s*===/g;
+let b4Hits = 0;
+for (const f of scripts.filter((s) => s.startsWith("js/"))) {
+  const codeOnly = sources[f].replace(/\/\*[\s\S]*?\*\//g, "").split("\n").map((l) => l.split("//")[0]);
+  for (let i = 0; i < codeOnly.length; i++) {
+    if (B4_BOSSKIT_PATTERN.test(codeOnly[i]) || B4_DREGNAR_ID_PATTERN.test(codeOnly[i])) {
+      err("boss", `${f}:${i + 1} checks boss identity directly -- "${codeOnly[i].trim()}" (B4)`);
+      b4Hits++;
+    }
+    B4_BOSSKIT_PATTERN.lastIndex = 0;
+    B4_DREGNAR_ID_PATTERN.lastIndex = 0;
   }
 }
 
@@ -1104,5 +1200,6 @@ process.stdout.write(`[actions] P4 action-identity checks found: ${p4Hits} (must
 process.stdout.write(`[combat] P1 HP-writes-outside-applyAndReact found: ${p1Hits} (must be 0)\n`);
 process.stdout.write(`[combat] P3 alias/proxy-regression hits found: ${p3Hits} (must be 0)\n`);
 process.stdout.write(`[boss] B3 \`.special\` reads found in js/: ${b3Hits} (must be 0)\n`);
+process.stdout.write(`[boss] B4 boss-identity checks found in js/: ${b4Hits} (must be 0)\n`);
 process.stdout.write(`\n${errors.length} error(s), ${warnings.length} warning(s) across ${scripts.length} scripts.\n`);
 process.exit(errors.length || (strict && warnings.length) ? 1 : 0);
