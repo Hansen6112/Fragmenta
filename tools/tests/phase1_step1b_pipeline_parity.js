@@ -28,6 +28,17 @@ const frozenIn = FREEZE ? {} : JSON.parse(fs.readFileSync(FIXTURE_PATH, 'utf8'))
   await page.waitForSelector('#input');
 
   const out = await page.evaluate(({ FREEZE, frozenIn }) => {
+    // Phase 2 close-out (2 Dec, Tyler's own instruction): R1/R2/R3 ship
+    // as true in pipeline.js now. This file's entire premise is
+    // "the new pipeline function (resolveEnemyAttackOnPlayer) produces
+    // IDENTICAL output to the frozen legacy oracle (resolveEnemyRetaliation,
+    // captured before R1/R2/R3 existed at all) under forced Math.random" --
+    // a Phase 1 refactor-correctness check, not a statement about what
+    // ships live. Forced off here so this comparison keeps testing
+    // exactly what it was built to test; real R1/R2/R3 behavior is
+    // covered by its own measurement (tools/baselines/
+    // post_phase2_baseline_feb1d0a.json), not this file.
+    COMBAT_UNIFY.R1 = false; COMBAT_UNIFY.R2 = false; COMBAT_UNIFY.R3 = false;
     const ledger = [];
     const frozenOut = {};
     function record(code, description, fn) {

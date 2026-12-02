@@ -148,8 +148,17 @@ const COMBAT_UNIFY = {
   // an ally reads this; Riposte-for-allies, P2-5, will too once it's
   // migrated). Turning this on is Tyler's own call, measured separately
   // from any "move the number" migration, same discipline as every U-flag
-  // above.
-  R1: false,
+  // above. Shipped (2 Dec, Tyler's own instruction, Phase 2 close-out
+  // accepted at commit 2f7a1df): the closing measurement (legal
+  // loadouts on allies+enemies, the standard boss_sweep/plus3_run
+  // harness, DAMAGE_TYPES_V2 on -- the live configuration) showed no
+  // measurable effect in any realistic scenario; the one surviving
+  // flagged effect (Dregnar Ashvein with curated player gear equipped
+  // onto HIM) is an artificial scenario that never happens in play,
+  // ruled out of scope by Tyler directly. See
+  // tools/baselines/post_phase2_baseline_feb1d0a.json for the full
+  // measurement this ships against.
+  R1: true,
   // R2 (Phase 2 spec, "Enemy holders"): worn-gear combat effects work on
   // the creatures wearing them -- the second of the spec's own three
   // widening rules. Not yet built (29 Nov) -- R2a's own safe slice
@@ -158,8 +167,9 @@ const COMBAT_UNIFY = {
   // applies to whatever it hits") is catalogued but holders haven't
   // been widened yet. Reserved here so R3's own switch has a stable
   // neighbor to sit next to; reading this flag anywhere is currently a
-  // no-op (nothing checks it).
-  R2: false,
+  // no-op (nothing checks it). Shipped (2 Dec) -- see R1's own note
+  // just above for the closing measurement this ships against.
+  R2: true,
   // R3 (Phase 2 spec section 5, "Bucketed combination"): replaces the
   // legacy uncapped PRODUCT of every active outgoing/defenseIgnore/
   // incoming multiplier with section 4's add-inside-a-bucket-then-
@@ -216,7 +226,12 @@ const COMBAT_UNIFY = {
   // combined factor stays capped at exactly the spec's own +150%
   // (x2.5), not higher -- proving the late entry correctly got zero
   // remaining room once the early entries had already saturated it.
-  R3: false,
+  // Shipped (2 Dec) -- see R1's own note above for the closing
+  // measurement this ships against (R3's own bucket-math bug, found
+  // during that measurement, is fixed at commit fec6d82 with
+  // permanent regression tests, tools/tests/phase2_r3_incoming_
+  // bucket_ratio_bug_ledger.js).
+  R3: true,
 };
 
 // ---- Step 1: choose action ----
