@@ -1,0 +1,40 @@
+[
+ {
+  "reg": "BESTIARY",
+  "id": "kabal_enforcer",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "special",
+    "old": true
+   },
+   {
+    "f": "statsAreFinal",
+    "new": true
+   },
+   {
+    "f": "scriptedOnly",
+    "new": true
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "dregnar_ashvein",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "special",
+    "old": true
+   },
+   {
+    "f": "statsAreFinal",
+    "new": true
+   },
+   {
+    "f": "scriptedOnly",
+    "new": true
+   }
+  ]
+ }
+]

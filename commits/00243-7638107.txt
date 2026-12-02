@@ -1,0 +1,45 @@
+range: b3b272570999cfb15b8cd9f0cb303144d2048c97..7638107c260a0425b31fb2d2ac0b5a3fb8f79cab
+=== 7638107c260a0425b31fb2d2ac0b5a3fb8f79cab 2026-12-02 19:15:23 +0000
+Phase 3 3a: replace special:true with statsAreFinal/scriptedOnly/bossKit
+Tyler's approved Phase 3 spec v1.0, step 3a (P3-2). `special: true` was
+doing three unrelated jobs at once -- skip stat scaling, exclude from
+random spawn pools, and (together with a separate bossKit check) decide
+"boss" vs "enemy" controller -- collapsed into one boolean that every
+read site had to reinterpret for its own purpose. Split into three
+independent flags:
+
+- statsAreFinal: true -- skip the Danger Class multiplier, apply only
+  equipment + PLAYER_STAT_SCALE (today's legacyScaledCreature path).
+- scriptedOnly: true -- never enters a random pool (hunt, wild spawn,
+  arena, job, squad fill).
+- bossKit: "<id>" -- has phase data; this (not special) now decides
+  controller: "boss" in combatant.js.
+
+Both dregnar_ashvein and kabal_enforcer get both statsAreFinal and
+scriptedOnly (they coincide today but are independent concepts; only
+dregnar_ashvein also carries bossKit, which it already had).
+
+Updated all 9 physical `.special` reads across combat.js (x3, startCombat),
+bestiary.js (creaturesForTags), arena.js, jobs.js, creaturetags.js (x2),
+combatant.js, plus tools/audit.js's own spawn-reachability check and
+stale prose comments throughout bestiary.js/combat.js referencing the
+old field name.
+
+Added audit B3: no BESTIARY entry may carry `special`, and no js/ source
+file may read `.special` anywhere.
+
+Full suite 774/774, audit 0 errors/82 warnings (B3: 0 hits), unchanged
+from before this step.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/bestiary.js     | 74 ++++++++++++++++++++++++++++++-------------------
+ js/data/creaturetags.js | 14 +++++-----
+ js/data/jobs.js         |  2 +-
+ js/engine/arena.js      |  2 +-
+ js/engine/combat.js     | 43 ++++++++++++++--------------
+ js/engine/combatant.js  |  2 +-
+ tools/audit.js          | 21 +++++++++++++-
+ 7 files changed, 97 insertions(+), 61 deletions(-)

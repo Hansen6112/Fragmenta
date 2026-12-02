@@ -87,5 +87,6 @@ WARNINGS (82)
 [actions] P4 action-identity checks found: 0 (must be 0)
 [combat] P1 HP-writes-outside-applyAndReact found: 0 (must be 0)
 [combat] P3 alias/proxy-regression hits found: 0 (must be 0)
+[boss] B3 `.special` reads found in js/: 0 (must be 0)
 
 0 error(s), 82 warning(s) across 53 scripts.
