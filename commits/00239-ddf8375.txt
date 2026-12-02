@@ -1,0 +1,45 @@
+range: 2f7a1df363f9a0b12e276b148b1f0391a55321d9..ddf83758e853106fe332a71672e9a2e63b832275
+=== ddf83758e853106fe332a71672e9a2e63b832275 2026-12-02 01:50:57 +0000
+Add --ally-only flag to r123_legal_loadout_measure.js (Phase 4 notes)
+Tyler's 2 Dec instruction: for the Phase 4 "strongest legal ally build"
+number, Builds A/B/C need to go on Kessa alone with the enemy left in
+its own real gear -- not the both-holders scenario this script's header
+already flags as "never happens in play" (his 1 Dec ruling on the
+Dregnar finding). --ally-only skips the afterCombatStart (enemy-equip)
+hook entirely; the ally-equip half is unchanged. Smoke-tested at N=5
+before the full-scale runs.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ tools/sim/r123_legal_loadout_measure.js | 12 ++++++++++--
+ 1 file changed, 10 insertions(+), 2 deletions(-)
+=== 6e61f4909e73eaabd5c2cac193aff4db493a1a96 2026-12-02 01:50:51 +0000
+Ship R1/R2/R3 as true (Tyler's ship approval, Phase 2 close-out 2f7a1df)
+COMBAT_UNIFY.R1/R2/R3 now default to true in pipeline.js -- party
+holders, enemy holders, and bucketed combination all ship live, per
+Tyler's instruction following Phase 2 close-out acceptance. Measured
+behavior is unchanged from tools/baselines/post_phase2_baseline_feb1d0a.json
+(R1+R2+R3-on, DAMAGE_TYPES_V2-on): no cell flagged in any realistic
+configuration.
+
+phase1_step1b_pipeline_parity.js forces COMBAT_UNIFY.R1/R2/R3 back to
+false during its comparison, matching the existing precedent in its
+sibling phase1_step1c_ally_pipeline_parity.js. That file's premise is
+"new pipeline == frozen legacy oracle captured before R1/R2/R3 existed"
+under forced Math.random -- a refactor-correctness check, not a
+statement about live behavior, so it needs to keep testing exactly what
+it was built to test. Without this, two scenarios legitimately diverge
+now that R3 is on by default, which is expected and not a bug.
+
+Full suite 774/774, audit 0 errors/82 warnings, confirmed across
+multiple runs.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/engine/pipeline.js                        | 25 ++++++++++++++++++++-----
+ tools/tests/phase1_step1b_pipeline_parity.js | 11 +++++++++++
+ 2 files changed, 31 insertions(+), 5 deletions(-)
