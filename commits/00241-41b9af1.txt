@@ -1,0 +1,14 @@
+range: 3fa0d8b852fdc11af1fd933cca3b2bb2e6bbf659..41b9af1f49e5e88ca7c1efc061a796b08c398dfc
+=== 41b9af1f49e5e88ca7c1efc061a796b08c398dfc 2026-12-02 02:43:09 +0000
+Add ally-only legal-loadout result: bandit_warlord (Phase 4 notes input)
+Builds A/B/C on Kessa alone, bandit_warlord left in his own real gear,
+DAMAGE_TYPES_V2 + R1/R2/R3 all on, N=1000, seed 777. Companion to the
+Dregnar file (3fa0d8b). The Phase 4 writeup of the "strongest legal
+ally build" number follows in the next commit.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ ...llyonly_legal_loadout_bandit_warlord_n1000.json | 518 +++++++++++++++++++++
+ 1 file changed, 518 insertions(+)
