@@ -1,0 +1,76 @@
+range: 7638107c260a0425b31fb2d2ac0b5a3fb8f79cab..67f2fff01a778e7be023b0d8af74faba9e80ca73
+=== 67f2fff01a778e7be023b0d8af74faba9e80ca73 2026-12-02 19:56:59 +0000
+Phase 3 3b: generic boss engine (BOSS_KITS) replaces Dregnar's dispatch
+Tyler's approved Phase 3 spec v1.0, step 3b. resolveDregnarAction's own
+bespoke state machine is kept, byte-for-byte, as the old oracle -- it's
+no longer reachable from resolveEnemyAction's live dispatch, only from
+tools/tests/phase3_boss_kit_parity.js. In its place:
+
+- js/data/bosskits.js: BOSS_KITS.dregnar_ashvein, every kit line copied
+  character for character from the old resolver, with {name} standing
+  in for withThe(creatureObj.name, true) (P3-4: kit lines are data,
+  narrative-owned, never baked into engine code).
+- resolveBossTurn (combat.js): the generic engine -- apply a pending
+  transition's enterLine, advance turnsInState, fire the P03 trigger +
+  onLowHealth hook (turn.start itself already covers this creature via
+  tickEnemyPassives's own per-round fan-out, unchanged, so it isn't
+  re-fired here), resolve each slot of the current state in authored
+  order (stun consumption, wind-up cancellation/resolution/pick,
+  priority fallback to a plain basic attack), then evaluate the
+  state's own transitions (turnsInState/hpBelowPct/onEvent all
+  implemented per spec, though Dregnar only ever uses turnsInState).
+- resolveBossNamedAbility: the data-driven counterpart to
+  resolveDregnarAttempt -- a self-buff ability (ENEMY_ABILITIES[id].
+  selfBuff, e.g. dra_barrier) is resolved by that flag, never by id;
+  every other ability still goes through today's
+  dregnarResolveDamagingAttempt unchanged (it brackets P03/Legacy/
+  Black-Ice Reserve; Phase 3 3c replaces it with real registry entries).
+- e.bossState = { state, turnsInState, announcePending, pendingWindup,
+  pendingEnterLine } replaces draState/draStateTurns/draAnnouncePending/
+  draJudgmentPending. The P01/P02/P03 fields (draPendingAcc,
+  draP03Used/Charges/TurnsLeft, ...) keep their existing names, per the
+  spec, until Phase 3 3c makes them real registry entries.
+- "boss.timerTick" (modifiers.js): new, currently-empty hook fired once
+  per primary-slot resolution -- 3c's eventual home for the gear-timer
+  countdowns; a byte-identical no-op today.
+- resolveEnemyAction's dispatch switched to `creatureObj.bossKit &&
+  BOSS_KITS[creatureObj.bossKit]`, by data, not by id string.
+- audit.js: B1 (every bossKit/ability reference resolves), B2 (every
+  state reachable from initialState, has an exit or is terminal), B4
+  (extends P4: no bossKit/creature-id identity check anywhere in js/),
+  B5 (every kit line uses {name}, never "First River" wording). All
+  clean (0 hits).
+- tools/tests/phase3_boss_kit_parity.js: 17 scenarios running the same
+  seed/loadout through resolveDregnarAction (old) and resolveBossTurn
+  (new) on separate sandboxes, comparing every turn's lines/damage/HP/
+  cooldowns/stun/state/P01-P03 fields. Covers the existing Dregnar
+  ledgers' own cases plus the 5 the handoff calls out by name (a
+  wind-up extended to a 3rd turn, a stun cancelling a pending wind-up,
+  a stun on the bonus slot, P03 triggering mid-fight, a downed player
+  during the bonus action). Sanity-checked: a deliberate one-line bug
+  (P01's bank changed from +5 to +6) was confirmed to fail 7/17
+  scenarios before being reverted.
+- dregnar_stage_a_ledger.js/dregnar_stage_b_ledger.js: updated to read/
+  write e.bossState.* instead of the retired draState/draStateTurns/
+  draJudgmentPending fields (same assertions, same pass count -- 30/30
+  and 36/36 -- just against the new field shape the live dispatch now
+  actually produces). phase1_step1g_i_dregnar_targeting_parity.js and
+  d1_stun_fix_ledger.js needed no changes (neither reads those fields).
+
+Full suite 791/791 (includes the new parity test), audit 0 errors/82
+warnings (B1-B5 all 0 hits).
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ index.html                            |   1 +
+ js/data/bosskits.js                   | 140 +++++++++++++++++
+ js/data/modifiers.js                  |   7 +
+ js/engine/combat.js                   | 258 +++++++++++++++++++++++++++++++-
+ tools/audit.js                        |  97 ++++++++++++
+ tools/tests/dregnar_stage_a_ledger.js |  47 +++---
+ tools/tests/dregnar_stage_b_ledger.js |  10 +-
+ tools/tests/phase3_boss_kit_parity.js | 273 ++++++++++++++++++++++++++++++++++
+ tools/tests/run_all.js                |   1 +
+ 9 files changed, 800 insertions(+), 34 deletions(-)

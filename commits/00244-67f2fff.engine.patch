@@ -1,0 +1,288 @@
+diff --git a/index.html b/index.html
+index 1d0305d..0609db4 100644
+--- a/index.html
++++ b/index.html
+@@ -49,6 +49,7 @@
+   <script src="js/data/bestiary.js"></script>
+   <script src="js/data/creaturetags.js"></script>
+   <script src="js/data/enemyabilities.js"></script>
++  <script src="js/data/bosskits.js"></script>
+   <script src="js/data/races.js"></script>
+   <script src="js/data/classes.js"></script>
+   <script src="js/data/origins.js"></script>
+diff --git a/js/engine/combat.js b/js/engine/combat.js
+index 52fe4e2..df92102 100644
+--- a/js/engine/combat.js
++++ b/js/engine/combat.js
+@@ -2752,12 +2752,14 @@ function resolveOneAllyAction(state, ally) {
+ // of it). Otherwise falls straight through to the existing single-target
+ // player-or-ally roll, exactly as before this engine existed.
+ function resolveEnemyAction(state, creatureObj, atkSpread, extraDef) {
+-  // Dregnar Ashvein (World Boss, Step 4 Stage A): a bespoke, stateful
+-  // turn — two states, a conditional bonus action, a telegraphed two-phase
+-  // ability — nothing the shared random-eligible-pick system below
+-  // (resolveEnemyActiveAbility) can express. Dispatched here, first, so
+-  // the other 40+ creatures' shared path is completely untouched.
+-  if (creatureObj.bossKit === "dregnar_ashvein") return resolveDregnarAction(state, creatureObj, atkSpread, extraDef);
++  // Any creature with phase data (BOSS_KITS, js/data/bosskits.js) goes
++  // through the generic boss engine instead of the shared random-
++  // eligible-pick system below (resolveEnemyActiveAbility) -- by DATA,
++  // not by id (Phase 3 3b, B4): no `bossKit === "dregnar_ashvein"` check
++  // anywhere in this file any more. resolveDregnarAction (the bespoke,
++  // pre-3b state machine this replaces) is unchanged and still exists,
++  // reachable only from tools/tests/phase3_boss_kit_parity.js.
++  if (creatureObj.bossKit && BOSS_KITS[creatureObj.bossKit]) return resolveBossTurn(state, creatureObj, BOSS_KITS[creatureObj.bossKit], atkSpread, extraDef);
+   // Stun, listed change D1 (Tyler, 9 Nov): consumed per ACTION SLOT,
+   // before an ability/summon/target is ever chosen — a stunned enemy's
+   // whole action is skipped, whatever it would have attacked. This used
+@@ -3189,6 +3191,250 @@ function resolveDregnarAction(state, creatureObj, atkSpread, extraDef) {
+   return { lines, damage };
+ }
+ 
++// ---- Generic boss engine (Combat Rebuild Phase 3, Step 3b) ----
++// Data-driven replacement for resolveDregnarAction's own bespoke state
++// machine above, driven entirely by BOSS_KITS data (js/data/bosskits.js)
++// instead of Dregnar-specific branches, so a second kit can reuse this
++// same engine (Phase 3 3e's own test-only "enrage boss", proving it
++// really is generic). resolveDregnarAction/resolveDregnarAttempt/
++// dregnarResolveDamagingAttempt above are UNCHANGED and still exist,
++// reachable only from tools/tests/phase3_boss_kit_parity.js -- see
++// resolveEnemyAction's own dispatch, switched to resolveBossTurn below.
++// `{name}` substitution for every kit-data line goes through this one
++// helper, never baked into bosskits.js itself (P3-4: Narrative owns the
++// lines; nothing here hardcodes a creature's own name).
++function kitLine(template, name) {
++  return template.replace(/\{name\}/g, name);
++}
++
++// Eligible = off cooldown, and if the ability is itself a telegraphed
++// wind-up (has a `windups` entry), not forbidden on this slot and not a
++// SECOND wind-up while one is already pending -- the data-driven
++// generalization of resolveDregnarAction's own dregnarAbilityEligible
++// (which hardcoded exactly one id, "dra_judgment").
++function bossAbilityEligible(e, kit, abilityId, slotName) {
++  if (((e.abilityCooldowns || {})[abilityId] || 0) > 0) return false;
++  const windup = kit.windups && kit.windups[abilityId];
++  if (windup) {
++    if ((windup.forbiddenSlots || []).includes(slotName)) return false;
++    if (e.bossState.pendingWindup) return false;
++  }
++  return true;
++}
++
++// Resolves one named ability by id for the generic engine -- the
++// data-driven counterpart to resolveDregnarAttempt. A SELF-BUFF ability
++// (ENEMY_ABILITIES[id].selfBuff present -- e.g. dra_barrier) is resolved
++// by that data flag, never by id (P4/B4: no bossKit/creature-id/name
++// check anywhere in this function). Every other ability still goes
++// through today's dregnarResolveDamagingAttempt completely unchanged
++// (Step 3b.4: it brackets P03/Legacy/Black-Ice Reserve; Phase 3 3c
++// replaces it with real registry entries, not this function).
++function resolveBossNamedAbility(state, e, creatureObj, kit, abilityId, atkSpread, extraDef) {
++  const ability = getEnemyAbility(abilityId);
++  e.abilityCooldowns[abilityId] = ability.cooldown;
++  if (ability.selfBuff) {
++    applyEnemySelfModifier(state.combat, creatureObj, ability.selfBuff);
++    // DRA-P01 Guarded Concentration: stays exactly as today (Step 3b.3 --
++    // the P01/P02/P03 fields stay where they are until Phase 3 3c) --
++    // every self-buff resolution banks +5 Accuracy for the next attempt.
++    e.draPendingAcc = 5;
++    e.draPendingAccTurnsLeft = 2;
++    // Flowing Discipline (First Sword's Regalia 6pc, exclusive): already
++    // generic -- keyed on the wearer's own equipped set tier, not on
++    // identity -- see resolveDregnarAttempt's own identical call above
++    // for the full comment; kept unconditional here for the same reason.
++    runHookEntry("set:First Sword's Regalia:6", creatureObj, "enemy", { creature: creatureObj, holder: creatureObj, role: "enemy" });
++    const line = kit.selfBuffLines && kit.selfBuffLines[abilityId];
++    return { lines: line ? [kitLine(line, withThe(creatureObj.name, true))] : [], damage: null };
++  }
++  const abilityCtx = { id: abilityId, name: ability.name, dmgMult: ability.dmgMult, inflict: ability.inflict };
++  return dregnarResolveDamagingAttempt(state, e, creatureObj, abilityCtx, atkSpread, extraDef);
++}
++
++// `when: { turnsInState }` / `{ hpBelowPct }` / `{ onEvent }` -- all
++// three implemented now per Step 3 spec §3 even though Dregnar's own
++// kit only ever uses turnsInState, so a future kit (3e) can use the
++// other two without engine changes. hpBelowPct fires once, the first
++// time it's observed, same "once per combat" shape as DRA-P03's own
++// 40% trigger. onEvent is wired for a future event producer; nothing in
++// this engagement posts one yet, so it's always false today.
++function bossTransitionWhenMet(when, e) {
++  if (!when) return false;
++  if (when.turnsInState != null) return e.bossState.turnsInState >= when.turnsInState;
++  if (when.hpBelowPct != null) {
++    e.bossState.hpBelowPctFired = e.bossState.hpBelowPctFired || {};
++    if (e.bossState.hpBelowPctFired[when.hpBelowPct]) return false;
++    if (e.maxHp > 0 && e.hp / e.maxHp <= when.hpBelowPct) {
++      e.bossState.hpBelowPctFired[when.hpBelowPct] = true;
++      return true;
++    }
++    return false;
++  }
++  if (when.onEvent) return !!(e.bossState.pendingEvents && e.bossState.pendingEvents[when.onEvent]);
++  return false;
++}
++
++// The generic boss turn: lazily initializes e.bossState (replacing
++// draState/draStateTurns/draAnnouncePending/draJudgmentPending --
++// Step 3b.3; the P01/P02/P03 fields below keep their own existing names
++// until Phase 3 3c), then: applies a pending transition's own enterLine,
++// advances turnsInState, fires the P03 trigger + onLowHealth hook (the
++// generic per-round "turn.start" fan-out already covers this creature
++// unchanged, every round, via tickEnemyPassives above -- not re-fired
++// here a second time), resolves each slot of the current state in
++// authored order, then evaluates this state's own transitions.
++function resolveBossTurn(state, creatureObj, kit, atkSpread, extraDef) {
++  const combat = state.combat;
++  const e = combat.enemies[combat.activeIndex];
++  if (e.bossState == null) {
++    e.bossState = { state: kit.initialState, turnsInState: 0, announcePending: false, pendingWindup: null, pendingEnterLine: null };
++    e.draPendingAcc = 0;
++    e.draPendingAccTurnsLeft = 0;
++    e.draP03Used = false;
++    e.draP03Charges = 0;
++    e.draP03TurnsLeft = 0;
++  }
++  const name = withThe(creatureObj.name, true);
++  const lines = [];
++  // A transition decided at the END of the previous turn takes effect,
++  // and is announced, at the START of this one -- never retroactively
++  // affecting the turn whose own end-of-turn bookkeeping decided it.
++  if (e.bossState.announcePending) {
++    e.bossState.announcePending = false;
++    if (e.bossState.pendingEnterLine) lines.push(kitLine(e.bossState.pendingEnterLine, name));
++    e.bossState.pendingEnterLine = null;
++  }
++  const stateThisTurn = e.bossState.state; // captured before any transition decided THIS turn can affect it
++  e.bossState.turnsInState = (e.bossState.turnsInState || 0) + 1;
++
++  // DRA-P03 First Sword's Resolve: once per combat, the first time HP is
++  // observed at or below 40% at the top of a normal action. Stays exactly
++  // as today (Step 3b.3) -- not yet a registry entry.
++  if (!e.draP03Used && e.maxHp > 0 && e.hp / e.maxHp <= 0.4) {
++    e.draP03Used = true;
++    e.draP03Charges = 2;
++    e.draP03TurnsLeft = 3;
++    if (kit.lines && kit.lines.p03Trigger) lines.push(kitLine(kit.lines.p03Trigger, name));
++  }
++  // First Sword's Legacy (First Sword's Regalia 10pc): already a real
++  // registry entry (modifiers.js's set:First Sword's Regalia:10/
++  // firstSwordsLegacyGrant, dispatched via applyAndReact.onLowHealth for
++  // role:"enemy") -- unchanged from resolveDregnarAction above.
++  lines.push(...runReactionHook("applyAndReact.onLowHealth", creatureObj, "enemy", { state, holder: creatureObj, role: "enemy", e }));
++
++  const stateDef = kit.states[stateThisTurn];
++  const slotNames = Object.keys(stateDef.slots);
++  let damage = null;
++  for (let si = 0; si < slotNames.length; si++) {
++    const slotName = slotNames[si];
++    const slotDef = stateDef.slots[slotName];
++    // A non-primary slot (Dregnar's own genuine bonus action) only fires
++    // while the fight is still actually happening for the player side --
++    // the exact guard resolveDregnarAction's own bonus-action branch
++    // used (not combatOngoing(state), which also requires an alive
++    // enemy -- always true here, since this very enemy is the one
++    // acting this turn).
++    if (slotDef.guardOngoing && !(state.combat && (state.health > 0 || state.playerDowned))) continue;
++    let slotResult;
++    if ((e.enemyStunCharges || 0) > 0) {
++      e.enemyStunCharges -= 1;
++      const pendingWindup = e.bossState.pendingWindup && kit.windups[e.bossState.pendingWindup];
++      // If this slot would have resolved the pending wind-up, that's an
++      // explicit cancellation (the doc's own rule), not left pending.
++      if (pendingWindup && !(pendingWindup.forbiddenSlots || []).includes(slotName)) {
++        lines.push(kitLine(pendingWindup.cancelledByStun.line, name));
++        const windupAbility = getEnemyAbility(e.bossState.pendingWindup);
++        e.abilityCooldowns[e.bossState.pendingWindup] = windupAbility.cooldown;
++        e.bossState.pendingWindup = null;
++      } else {
++        lines.push(kitLine(slotDef.stunLine, name));
++      }
++      slotResult = { lines: [], damage: null };
++    } else {
++      const pendingWindupId = e.bossState.pendingWindup;
++      const pendingHere = pendingWindupId && !(kit.windups[pendingWindupId].forbiddenSlots || []).includes(slotName);
++      if (pendingHere) {
++        // Resolution is checked before any priority-list selection -- the
++        // very next eligible action slot always resolves it.
++        const windup = kit.windups[pendingWindupId];
++        lines.push(kitLine(windup.resolveLine, name));
++        slotResult = resolveBossNamedAbility(state, e, creatureObj, kit, pendingWindupId, atkSpread, extraDef);
++        e.bossState.pendingWindup = null;
++        lines.push(...slotResult.lines);
++      } else {
++        const chosen = (slotDef.priority || []).find((id) => bossAbilityEligible(e, kit, id, slotName));
++        if (chosen && kit.windups && kit.windups[chosen]) {
++          // Wind-up: consumes this slot, deals no damage, and does NOT
++          // set its own cooldown yet -- only resolution/force-
++          // cancellation does.
++          e.bossState.pendingWindup = chosen;
++          lines.push(kitLine(kit.windups[chosen].windupLine, name));
++          slotResult = { lines: [], damage: null };
++        } else {
++          if (slotDef.announceLine) lines.push(kitLine(slotDef.announceLine, name));
++          slotResult = chosen
++            ? resolveBossNamedAbility(state, e, creatureObj, kit, chosen, atkSpread, extraDef)
++            : dregnarResolveDamagingAttempt(state, e, creatureObj, null, atkSpread, extraDef);
++          lines.push(...slotResult.lines);
++        }
++      }
++    }
++    if (si === 0) damage = slotResult.damage;
++    else if (slotResult.damage != null) damage = slotResult.damage;
++    if (slotDef.tickBookkeeping) {
++      // Bookkeeping that ticks once per PRIMARY slot only (never a bonus
++      // one) -- stays exactly as today (Step 3b.3), unconditional
++      // regardless of whether this slot was stunned, matching
++      // resolveDregnarAction's own identical ordering above.
++      if (e.draPendingAccTurnsLeft > 0 && --e.draPendingAccTurnsLeft <= 0) e.draPendingAcc = 0;
++      if (e.draP03Charges > 0 && e.draP03TurnsLeft > 0 && --e.draP03TurnsLeft <= 0) e.draP03Charges = 0;
++      if (creatureObj.legacyCharges > 0 && creatureObj.legacyTurnsLeft > 0 && --creatureObj.legacyTurnsLeft <= 0) creatureObj.legacyCharges = 0;
++      if (creatureObj.flowingDisciplinePending && creatureObj.flowingDisciplineTurnsLeft > 0 && --creatureObj.flowingDisciplineTurnsLeft <= 0) creatureObj.flowingDisciplinePending = false;
++      if (creatureObj.blackIceReservePending && creatureObj.blackIceReserveTurnsLeft > 0 && --creatureObj.blackIceReserveTurnsLeft <= 0) creatureObj.blackIceReservePending = false;
++      // boss.timerTick (modifiers.js): new, currently-empty dispatch
++      // point -- Phase 3 3c wires real entries here; nothing is
++      // registered against it yet, so this is a byte-identical no-op.
++      for (const r of runHook("boss.timerTick", creatureObj, "enemy", { state, holder: creatureObj, role: "enemy", enemySlot: e, creature: creatureObj })) {
++        if (typeof r.result === "string") lines.push(r.result);
++        else if (Array.isArray(r.result)) lines.push(...r.result);
++      }
++    }
++  }
++
++  // --- End-of-turn state transition ---
++  if (state.combat) {
++    for (const t of stateDef.transitions || []) {
++      const hardCapMet = t.hardCapTurns != null && e.bossState.turnsInState >= t.hardCapTurns;
++      // Hard cap: never stay in a state one turn longer than
++      // hardCapTurns allows. A pending wind-up can only still be pending
++      // here if resolution was somehow skipped above, since the
++      // extension below only ever happens while one is pending, and the
++      // very next eligible slot always resolves it first -- kept as a
++      // direct safety net for the doc's own explicit rule, exactly
++      // mirroring resolveDregnarAction's own identical safety net above.
++      if (!hardCapMet && !(bossTransitionWhenMet(t.when, e) && !e.bossState.pendingWindup)) continue;
++      if (hardCapMet && e.bossState.pendingWindup) {
++        const windupAbility = getEnemyAbility(e.bossState.pendingWindup);
++        e.abilityCooldowns[e.bossState.pendingWindup] = windupAbility.cooldown;
++        e.bossState.pendingWindup = null;
++      }
++      e.bossState.state = t.to;
++      e.bossState.turnsInState = 0;
++      e.bossState.announcePending = true;
++      e.bossState.pendingEnterLine = t.enterLine;
++      break; // only one transition fires per turn
++    }
++    // else: a transition whose `when` is met but is still being extended
++    // by a pending wind-up (and whose hardCapTurns hasn't been reached
++    // either) simply doesn't fire this turn -- the state extends by one
++    // turn instead, exactly as resolveDregnarAction's own comment above
++    // describes.
++  }
++
++  return { lines, damage };
++}
++
+ // Resolves this round's turn order for whoever's initiative slot comes
+ // AFTER the player's own chosen action has already resolved — the
+ // counterpart to resolveSpeedInitiative above. Anyone (ally or enemy) who

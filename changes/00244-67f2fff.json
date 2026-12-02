@@ -1,0 +1,11 @@
+[
+ {
+  "reg": "MOD_HOOKS",
+  "id": "boss.timerTick",
+  "type": "member added"
+ },
+ {
+  "reg": "BOSS_KITS",
+  "type": "registry added"
+ }
+]
