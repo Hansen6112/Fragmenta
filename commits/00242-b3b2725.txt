@@ -1,0 +1,22 @@
+range: 41b9af1f49e5e88ca7c1efc061a796b08c398dfc..b3b272570999cfb15b8cd9f0cb303144d2048c97
+=== b3b272570999cfb15b8cd9f0cb303144d2048c97 2026-12-02 02:44:06 +0000
+Phase 4 notes: reconfirm Build C as live strongest-ally-build number
+Tyler's 2 Dec instruction: record the ally-only legal-loadout run
+(Builds A/B/C on Kessa alone, Dregnar/bandit_warlord in their own
+gear) under the live configuration -- DAMAGE_TYPES_V2 on, R1/R2/R3 all
+on post Phase 2 close-out -- as the live "strongest legal ally build"
+number for Phase 4.
+
+Build C_offensive_mix remains the strongest build by a wide margin
+under the live switches (avg +10.9 pts vs Dregnar, +8.3 pts vs
+bandit_warlord, max +17.4 pts apothecary/Dregnar), consistent with the
+pre-close-out finding already recorded above. baseline_no_gear_swap
+sanity row stays ~0.0 for both targets, confirming the measured effect
+is the gear itself.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ tools/combat_rebuild_phase4_notes.md | 34 ++++++++++++++++++++++++++++++++++
+ 1 file changed, 34 insertions(+)
