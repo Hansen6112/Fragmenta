@@ -121,7 +121,7 @@ for (const [id, c] of Object.entries(BESTIARY)) {
   for (const a of c.passives || []) if (ENEMY_ABILITIES[a] && ENEMY_ABILITIES[a].type !== "passive") warn("bestiary", `${id}.passives has non-passive "${a}"`);
   for (const l of c.locations || []) if (!LOCATIONS[l]) err("bestiary", `${id}.locations "${l}" is not a location id`);
   for (const n of c.nations || []) if (!NATIONS[n]) err("bestiary", `${id}.nations "${n}" is not a nation`);
-  if (!c.special && !directSpawns.has(id) && !(c.tags || []).some((t) => emitted.has(t))) {
+  if (!c.scriptedOnly && !directSpawns.has(id) && !(c.tags || []).some((t) => emitted.has(t))) {
     err("bestiary", `${id} can never spawn — none of its tags [${c.tags}] is emitted by any terrain/sublocation`);
   }
 }
@@ -132,6 +132,24 @@ for (const [id, a] of Object.entries(ENEMY_ABILITIES)) {
   }
   const inflict = a.inflict && a.inflict.status;
   if (inflict && !STATUS_EFFECTS[inflict]) err("ability", `${id}.inflict.status "${inflict}" is not a STATUS_EFFECTS key`);
+}
+
+// ---- B3: `special` is fully retired (Phase 3 3a) ----
+// Replaced by three independent flags (statsAreFinal/scriptedOnly/
+// bossKit) -- no BESTIARY entry may still carry the old field, and no
+// js/ source file may still read (or write) `.special` anywhere, not
+// even in a since-orphaned branch. Comments are stripped first (this
+// audit's own prose, and bestiary.js's own header, legitimately mention
+// "special" as history) the same way P4 does it.
+for (const [id, c] of Object.entries(BESTIARY)) {
+  if ("special" in c) err("boss", `${id} still has a \`special\` field -- replaced by statsAreFinal/scriptedOnly/bossKit (B3)`);
+}
+let b3Hits = 0;
+for (const f of scripts.filter((s) => s.startsWith("js/"))) {
+  const codeOnly = sources[f].replace(/\/\*[\s\S]*?\*\//g, "").split("\n").map((l) => l.split("//")[0]);
+  for (let i = 0; i < codeOnly.length; i++) {
+    if (/\.special\b/.test(codeOnly[i])) { err("boss", `${f}:${i + 1} reads \`.special\` -- "${codeOnly[i].trim()}" (B3)`); b3Hits++; }
+  }
 }
 
 // ---- level caps (Phase 0: players cap at 25, enemies cap at 30) ----
@@ -1085,5 +1103,6 @@ process.stdout.write(`\n[items] live-reachable: ${liveReachable}/${Object.keys(I
 process.stdout.write(`[actions] P4 action-identity checks found: ${p4Hits} (must be 0)\n`);
 process.stdout.write(`[combat] P1 HP-writes-outside-applyAndReact found: ${p1Hits} (must be 0)\n`);
 process.stdout.write(`[combat] P3 alias/proxy-regression hits found: ${p3Hits} (must be 0)\n`);
+process.stdout.write(`[boss] B3 \`.special\` reads found in js/: ${b3Hits} (must be 0)\n`);
 process.stdout.write(`\n${errors.length} error(s), ${warnings.length} warning(s) across ${scripts.length} scripts.\n`);
 process.exit(errors.length || (strict && warnings.length) ? 1 : 0);

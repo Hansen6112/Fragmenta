@@ -5653,8 +5653,8 @@ function legacyScaledCreature(creature) {
   const out = Object.assign({}, creature, { statScaled: true });
   // Equipment bonuses (Dregnar Ashvein Stage B): ordinary creatures get
   // this through buildFightCreature's own resolveEnemyEquipment/
-  // enemyEquipmentBonus call below; this path (special:true/dynamic
-  // creatures) never has before, since no existing special:true creature
+  // enemyEquipmentBonus call below; this path (statsAreFinal/dynamic
+  // creatures) never has before, since no existing statsAreFinal creature
   // carries an `equipment` field — gated purely on its presence, so every
   // other creature through this path (Kabal Enforcer, Vaelorn, any
   // dynamic creature) is unaffected. Resolved and folded in BEFORE the
@@ -5675,7 +5675,7 @@ function legacyScaledCreature(creature) {
   for (const key of ["hp", "atk", "def", "magic"]) {
     if (typeof out[key] === "number") out[key] = Math.round(out[key] * PLAYER_STAT_SCALE);
   }
-  // Phase 0 hotfix: a special:true creature's own level/Danger Class were
+  // Phase 0 hotfix: a statsAreFinal creature's own level/Danger Class were
   // previously absent entirely, so flee chance/XP/loot/notable-kill effects
   // all silently fell back to "a Normal at the player's own level" against
   // it. encounterLevel is purely a metadata field read by those consumers —
@@ -5716,25 +5716,26 @@ function startCombat(holder, creatureIdOrObject, preRolledLevel) {
   state.playerDowned = false; // resolvePlayerDefeatOrDowned's own flag — every new fight starts with the player able to act, same as every other per-combat flag here
   const isDynamic = typeof creatureIdOrObject === "object";
   if (isDynamic) creatureIdOrObject = legacyScaledCreature(creatureIdOrObject);
-  const template = isDynamic ? creatureIdOrObject : BESTIARY[creatureIdOrObject].special ? legacyScaledCreature(BESTIARY[creatureIdOrObject]) : BESTIARY[creatureIdOrObject];
-  // Quest/job-tied encounters (BESTIARY's `special` flag — e.g. Kabal
-  // Enforcer patrols) and already-fully-generated dynamic creatures
-  // (enemy mages) are exempt from the level roll and stat scaling below,
-  // per the design's stated exception, AND from pack/squad grouping —
-  // both spawn exactly one creature, same as before multi-enemy fights
-  // existed. The clone means the shared BESTIARY dict entry itself is
-  // never mutated between fights.
-  // Loot Reachability Fixes v2.1: a `special` creature (Dregnar Ashvein,
-  // the Kabal Enforcer patrol, ...) skips buildFightCreature entirely —
-  // the one place that normally stamps `bestiaryKey` — so it never
-  // carried one at all. Stamped here instead, straight onto this fresh
-  // legacyScaledCreature() instance (never the shared BESTIARY entry),
-  // so the "enemy.killed" defeated-flag listener (and checkJobProgressOnKill,
-  // which reads the same field for Hunt/Track bounties) can actually see
-  // which species this was, same as every non-special creature already can.
-  if (!isDynamic && template.special) template.bestiaryKey = creatureIdOrObject;
+  const template = isDynamic ? creatureIdOrObject : BESTIARY[creatureIdOrObject].statsAreFinal ? legacyScaledCreature(BESTIARY[creatureIdOrObject]) : BESTIARY[creatureIdOrObject];
+  // Quest/job-tied encounters (BESTIARY's `statsAreFinal` flag — Phase 3
+  // 3a: replaces `special` — e.g. Kabal Enforcer patrols) and already-
+  // fully-generated dynamic creatures (enemy mages) are exempt from the
+  // level roll and stat scaling below, per the design's stated
+  // exception, AND from pack/squad grouping — both spawn exactly one
+  // creature, same as before multi-enemy fights existed. The clone means
+  // the shared BESTIARY dict entry itself is never mutated between fights.
+  // Loot Reachability Fixes v2.1: a `statsAreFinal` creature (Dregnar
+  // Ashvein, the Kabal Enforcer patrol, ...) skips buildFightCreature
+  // entirely — the one place that normally stamps `bestiaryKey` — so it
+  // never carried one at all. Stamped here instead, straight onto this
+  // fresh legacyScaledCreature() instance (never the shared BESTIARY
+  // entry), so the "enemy.killed" defeated-flag listener (and
+  // checkJobProgressOnKill, which reads the same field for Hunt/Track
+  // bounties) can actually see which species this was, same as every
+  // non-statsAreFinal creature already can.
+  if (!isDynamic && template.statsAreFinal) template.bestiaryKey = creatureIdOrObject;
   let roster;
-  if (isDynamic || template.special) {
+  if (isDynamic || template.statsAreFinal) {
     roster = [{ id: isDynamic ? creatureIdOrObject : creatureIdOrObject, creature: template, dynamicCreature: isDynamic }];
   } else {
     // Every packmate shares the anchor's rolled level (see

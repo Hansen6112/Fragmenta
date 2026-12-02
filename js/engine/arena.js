@@ -121,7 +121,7 @@ function pickArenaBeast(state) {
   const allowedDanger = BEAST_DANGER_BY_TIER[rankInfo.tierIndex] || ["normal"];
   const pool = Object.keys(BESTIARY).filter((id) => {
     const c = BESTIARY[id];
-    return c.faction === "wild" && !c.special && allowedDanger.includes(c.dangerClass);
+    return c.faction === "wild" && !c.scriptedOnly && allowedDanger.includes(c.dangerClass);
   });
   if (!pool.length) return null;
   const id = pool[Math.floor(Math.random() * pool.length)];

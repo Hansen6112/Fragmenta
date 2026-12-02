@@ -132,17 +132,17 @@ function rollGroupSize(dangerClass, cap) {
   return weights.length;
 }
 
-// Every non-special BESTIARY id sharing BOTH faction and group with the
-// given template — the pool a pack/squad (or a Leader's underlings) draws
-// from. Requires both fields to be actually set (an untagged creature
-// never pools with another untagged one just because they're both
-// undefined). Includes the template's own id, since duplicates are
+// Every non-scriptedOnly BESTIARY id sharing BOTH faction and group with
+// the given template — the pool a pack/squad (or a Leader's underlings)
+// draws from. Requires both fields to be actually set (an untagged
+// creature never pools with another untagged one just because they're
+// both undefined). Includes the template's own id, since duplicates are
 // expected ("Wolf 1, Wolf 2, Ancient Wolf").
 function poolmatesFor(template) {
   if (!template || !template.faction || !template.group) return [];
   return Object.keys(BESTIARY).filter((id) => {
     const c = BESTIARY[id];
-    return c && !c.special && c.faction === template.faction && c.group === template.group;
+    return c && !c.scriptedOnly && c.faction === template.faction && c.group === template.group;
   });
 }
 
@@ -190,7 +190,7 @@ function rollEncounterGroup(anchorId, level, playerLevel) {
   const template = BESTIARY[anchorId];
   const anchorDangerClass = (template && template.dangerClass) || DEFAULT_DANGER_CLASS;
   const members = [{ id: anchorId, dangerClass: anchorDangerClass }];
-  if (!template || template.special) return members;
+  if (!template || template.scriptedOnly) return members;
   const fullPool = poolmatesFor(template);
   if (!fullPool.length) return members;
   const encounterLevel = typeof level === "number" ? level : template.levelRange ? template.levelRange[0] : 1;

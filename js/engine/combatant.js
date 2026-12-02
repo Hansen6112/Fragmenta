@@ -87,7 +87,7 @@ function makeEnemyCombatant(state, enemySlot, index) {
     get bestiaryKey() { return enemySlot.creatureObj && enemySlot.creatureObj.bestiaryKey; },
     get alive() { return !!enemySlot.alive; },
     get downed() { return false; },
-    controller: enemySlot.creatureObj && enemySlot.creatureObj.special ? "boss" : "enemy",
+    controller: enemySlot.creatureObj && enemySlot.creatureObj.bossKit ? "boss" : "enemy",
     index,
     store: enemySlot,
     ref: enemySlot,

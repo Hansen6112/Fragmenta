@@ -9,15 +9,23 @@
  * used in a fight are computed per-encounter from these via
  * data/creaturetags.js's computeCreatureStats (level, Spawn Rarity,
  * Archetype, and Danger Class all scale from this base; see
- * engine/combat.js startCombat). `special: true` (e.g. kabal_enforcer)
- * marks a creature as quest/job-tied — exempt from that level roll/scaling
- * entirely, used exactly as authored below.
+ * engine/combat.js startCombat). `statsAreFinal: true` (e.g. kabal_enforcer)
+ * marks a creature's stats as already final — exempt from that level
+ * roll/scaling entirely, used exactly as authored below (only equipment
+ * plus the flat PLAYER_STAT_SCALE is applied, via legacyScaledCreature).
+ * `scriptedOnly: true` (every `statsAreFinal` creature, so far) marks it
+ * quest/job-tied — never in a random pool (hunt, wild spawn, arena, job,
+ * squad fill). The two flags happen to coincide on every creature so far
+ * but are independent: statsAreFinal is about stat computation,
+ * scriptedOnly is about spawn eligibility. `bossKit: "<id>"` (Dregnar
+ * Ashvein) marks a creature as a scripted boss with phase data — see
+ * data/bosskits.js and engine/combat.js resolveBossTurn.
  *
  * `spawnRarity` (common/uncommon/rare/epic/unique, default common) governs
  * both stat growth rate and which levels a creature is even eligible to
  * appear at. Every creature here has an `archetype` and `dangerClass`
- * assigned except `special: true` ones (archetype/dangerClass would be
- * inert on those — see above). `flurry` is a separate, narrower flag —
+ * assigned except `statsAreFinal: true` ones (archetype/dangerClass would
+ * be inert on those — see above). `flurry` is a separate, narrower flag —
  * see engine/combat.js resolveEnemyActionWithFlurry.
  *
  * No Epic-rarity creature exists yet (levels 15-19 sit between Rare's
@@ -459,32 +467,38 @@ const BESTIARY = {
     hp: 20, atk: 6, def: 5, spd: 6, acc: 6, agi: 5,
     description: "Kabal-trained enforcers, sent to bring in an unregistered practitioner — you — dead or restrained, whichever comes first.",
     combatNotes: "Winning doesn't clear your name. It just buys you time before the next patrol.",
-    special: true,
+    statsAreFinal: true,
+    scriptedOnly: true,
   },
-  // Dregnar Ashvein — Step 4 v0.4. `special: true` per the owner's own
-  // clarification: these stats are his FINAL base — already reflecting
-  // Danger Class scaling conceptually — so he must skip
-  // computeCreatureStats' own Danger Class multiplier entirely (which
-  // would double-apply it) and take only the flat PLAYER_STAT_SCALE every
-  // special creature gets via legacyScaledCreature: hp 420->840,
+  // Dregnar Ashvein — Step 4 v0.4. `statsAreFinal: true` (Phase 3 3a:
+  // replaces `special: true`) per the owner's own clarification: these
+  // stats are his FINAL base — already reflecting Danger Class scaling
+  // conceptually — so he must skip computeCreatureStats' own Danger
+  // Class multiplier entirely (which would double-apply it) and take
+  // only the flat PLAYER_STAT_SCALE every statsAreFinal creature gets
+  // via legacyScaledCreature: hp 420->840,
   // atk 38->76, def 38->76 (magic 24->48, unused by any Stage-A ability —
   // all five are physical; kept for Stage B's Elemental Sovereignty).
   // spd/acc/agi are never scaled by PLAYER_STAT_SCALE, authored as given.
-  // Scripted/quest-tied — never enters the random-encounter pool (no
+  // `scriptedOnly: true` — never enters the random-encounter pool (no
   // TERRAIN_TAGS tag), and has no quest/location hookup yet; spawn
   // directly via startCombat(state, "dregnar_ashvein", 30) for testing.
   // His turn is NOT driven by the shared actives/passives dispatch at all
-  // (no `actives`/`passives` array below) — see resolveDregnarAction in
-  // engine/combat.js for his bespoke state machine.
+  // (no `actives`/`passives` array below) — Phase 3 3b: see bosskits.js's
+  // BOSS_KITS.dregnar_ashvein + engine/combat.js's resolveBossTurn for
+  // his generic boss-engine kit, which is what `bossKit: "dregnar_ashvein"`
+  // below actually wires in (NOT `special`/`statsAreFinal` — those are
+  // about stat computation, not which creatures get phase data).
   //
   // Stage B: equipped with his full 10-piece Mythic First Sword's
   // Regalia (data/items.js, set: "First Sword's Regalia" in data/
   // sets.js) — same flat `{slot: itemName}` shape every other equipped
   // BESTIARY creature already uses (see the Sahrimor entries above).
   // Ordinary `buildFightCreature` applies equipment bonuses for every
-  // non-special creature; legacyScaledCreature (his own special:true
-  // path) didn't before this stage — see startCombat's special-creature
-  // branch, generalized to also resolve+apply equipment bonuses (hp,
+  // non-statsAreFinal creature; legacyScaledCreature (his own
+  // statsAreFinal path) didn't before this stage — see startCombat's
+  // statsAreFinal-creature branch, generalized to also resolve+apply
+  // equipment bonuses (hp,
   // atk, def, magic, accuracy, agility — ordinary enemies only ever use
   // the first three, since no existing item carries magic/accuracy/
   // agility bonuses; his own items are the first to). Verified result:
@@ -501,7 +515,8 @@ const BESTIARY = {
     hp: 420, atk: 38, def: 38, magic: 24, spd: 13, acc: 96, agi: 12,
     description: "An Aqua/Cryo warrior-mage in distinctive silver Kar'Mhal plate, Ashquench — an unquenched dwarven maul completed by magically reinforced black ice — resting easy in one hand.",
     combatNotes: "He opens guarded, a shifting water barrier turning aside whatever he can't yet afford to answer. Give him an opening and he closes it; corner him and he stops holding back.",
-    special: true,
+    statsAreFinal: true,
+    scriptedOnly: true,
     bossKit: "dregnar_ashvein",
     // Loot Reachability Fixes v2.1 (Tyler, 5 Nov): a one-time endgame
     // World Boss drops his entire kit on defeat, not a random single
@@ -3586,7 +3601,7 @@ const BESTIARY = {
   // Base stats are the owner's own provided table, run through the
   // STANDARD computeCreatureStats pipeline (species base + level growth x
   // archetype mult x Danger Class stat mult) like every other ordinary
-  // creature in this file — NOT special:true/legacyScaledCreature (that
+  // creature in this file — NOT statsAreFinal:true/legacyScaledCreature (that
   // bypass is Dregnar Ashvein's own one-off World Boss scripting, not
   // used here). spawnRarity is "common" (growth weight 1) for all 11,
   // with levelBandExempt+levelRange overriding the appearance window —
@@ -3832,7 +3847,7 @@ const BESTIARY = {
   // owner-approved in full) — 14 identities, same standard
   // computeCreatureStats pipeline (species base x level growth x
   // archetype mult x Danger Class stat mult) every other ordinary
-  // creature in this file uses — not special:true/legacyScaledCreature.
+  // creature in this file uses — not statsAreFinal:true/legacyScaledCreature.
   // spawnRarity "common" + levelBandExempt + explicit levelRange for all
   // 14, the same house style the Criminal Underworld division above
   // already established. Base stats are the owner's own Step-5
@@ -4221,7 +4236,7 @@ const BESTIARY = {
   // ---- Sanguivorum Security and Enforcement Division (Codex v0.1
   // Step4AB, owner-approved in full) — 9 identities, same standard
   // computeCreatureStats pipeline every other ordinary creature in this
-  // file uses — not special:true/legacyScaledCreature. spawnRarity
+  // file uses — not statsAreFinal:true/legacyScaledCreature. spawnRarity
   // "common" + levelBandExempt + explicit levelRange for all 9, matching
   // this file's established house style; Elite/Boss identities (Frontier
   // Gatekeeper, Imperial Investigator, Watch Captain, Ovum Veteran Guard)
@@ -4445,7 +4460,7 @@ const BESTIARY = {
   // 4.A/4.B owner-approved in full) — 12 identities, the fourth and final
   // Sanguivorum division, same standard computeCreatureStats pipeline
   // every other ordinary creature in this file uses — not
-  // special:true/legacyScaledCreature. spawnRarity "common" +
+  // statsAreFinal:true/legacyScaledCreature. spawnRarity "common" +
   // levelBandExempt + explicit levelRange for all 12, matching this
   // file's established house style; Elite/Boss identities still carry
   // explicit levelRange the same way, their Danger Class doing the
@@ -4771,11 +4786,12 @@ for (const creature of Object.values(BESTIARY)) {
 function creaturesForTags(tagList, nation) {
   return Object.entries(BESTIARY)
     .filter(([id, c]) => {
-      // Defensive guard (Phase 0): a special:true creature (Dregnar
-      // Ashvein, scripted-encounter-only) must never leak into an ordinary
-      // hunt/wild-spawn pool through a shared tag, even one it carries for
-      // flavor/lore grouping rather than spawn eligibility.
-      if (c.special) return false;
+      // Defensive guard (Phase 0; Phase 3 3a: special -> scriptedOnly): a
+      // scriptedOnly creature (Dregnar Ashvein, scripted-encounter-only)
+      // must never leak into an ordinary hunt/wild-spawn pool through a
+      // shared tag, even one it carries for flavor/lore grouping rather
+      // than spawn eligibility.
+      if (c.scriptedOnly) return false;
       if (c.nations && !c.nations.includes(nation)) return false;
       return c.tags.some((t) => tagList.includes(t));
     })

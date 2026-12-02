@@ -182,7 +182,7 @@ function pickHuntTarget(tags, nation, difficulty) {
   );
   let pool = byDifficulty.length ? byDifficulty : base;
   if (!pool.length) pool = creaturesForTags(["continental"], nation);
-  if (!pool.length) pool = Object.keys(BESTIARY).filter((id) => !BESTIARY[id].special);
+  if (!pool.length) pool = Object.keys(BESTIARY).filter((id) => !BESTIARY[id].scriptedOnly);
   return pool[Math.floor(Math.random() * pool.length)];
 }
 
