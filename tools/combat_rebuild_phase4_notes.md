@@ -37,3 +37,37 @@ tiers and so never exercise this).
 Full build definition, exact before/after numbers for every class, and
 seed: `tools/baselines/r1r3_legal_loadout_dregnar_n1000.json`
 (`results.dregnar_ashvein_undergeared.C_offensive_mix`).
+
+## Build C, reconfirmed as the live number (2 Dec, post Phase 2 close-out)
+
+Phase 2 is now fully closed: R1+R2+R3 all ship `true`
+(`js/engine/pipeline.js`), DAMAGE_TYPES_V2 has been live since 13 Nov,
+and the R3 bucket-math bug (`fec6d82`) is fixed. Tyler asked for the
+"strongest legal ally build" number to be re-recorded under the
+*live* configuration, run **ally-only**: Builds A/B/C equipped on
+Kessa alone, with Dregnar Ashvein and bandit_warlord left in their own
+real gear (not the "player gear equipped onto the enemy" scenario --
+that one's out of scope per Tyler's 1 Dec ruling, see
+`post_phase2_baseline_feb1d0a.json`).
+
+`tools/sim/r123_legal_loadout_measure.js --ally-only --switch on`,
+N=1000, seed 777, against both bosses:
+
+| build | avg win-rate delta vs Dregnar | avg vs bandit_warlord | single biggest cell |
+|---|---|---|---|
+| A_regalia_plus_4pc_plus_effect | +1.6 pts | +1.8 pts | +3.8 (bruise, bandit_warlord) |
+| B_queen_carapace_plus_effects | +4.3 pts | +6.7 pts | +9.7 (apothecary, bandit_warlord) |
+| **C_offensive_mix** | **+10.9 pts** | **+8.3 pts** | **+17.4 (apothecary, Dregnar)** |
+
+**Build C is still the strongest legal ally build, now under the live
+switches.** Every class flags on Build C vs Dregnar (max +17.4 pts,
+apothecary); the `baseline_no_gear_swap` sanity row (ally left in its
+own real gear, nothing equipped) stays at ~0.0 delta for both targets,
+confirming the measured effect is the gear itself, not switch noise.
+
+This is the number Phase 4's power budget should use as "best case
+legal ally gear," live-configuration, not the pre-close-out one above.
+
+Raw data: `tools/baselines/r123_switchon_allyonly_legal_loadout_dregnar_n1000.json`,
+`tools/baselines/r123_switchon_allyonly_legal_loadout_bandit_warlord_n1000.json`
+(`results.<target>.C_offensive_mix`, all 5 classes).
