@@ -42,6 +42,14 @@ const TARGET_FILTER = argVal("--target", null);
 // boss_sweep.js/plus3_run.js's own existing CLI convention -- callers
 // measuring the real game pass --switch on explicitly.
 const SWITCH = argVal("--switch", "off");
+// 2 Dec (Tyler's own instruction, Phase 4 notes): the "strongest legal
+// ally build" number needs the SAME 3 builds on Kessa alone, with
+// Dregnar/bandit_warlord left in their own real gear -- not the
+// both-holders scenario this script's own header already flags as
+// "never happens in play" (Tyler's 1 Dec ruling on the Dregnar
+// finding). --ally-only skips the afterCombatStart (enemy-equip) hook
+// below entirely; the ally-equip half is unchanged.
+const ALLY_ONLY = args.includes("--ally-only");
 const SEED = argVal("--seed", null) != null ? Number(argVal("--seed", null)) >>> 0 : pickSeed();
 console.error(`seed: ${SEED}`);
 
@@ -134,7 +142,7 @@ function runCell(sb, cls, target, buildName, switchesOn, seed) {
         const kessa = s.party.find((a) => a.defId === "kessa");
         equipAllyLoadout(sb, kessa, target.L, loadout);
       } : undefined,
-      afterCombatStart: loadout ? (s) => { equipEnemyLoadout(s.combat.enemies[0].creatureObj, loadout); } : undefined,
+      afterCombatStart: loadout && !ALLY_ONLY ? (s) => { equipEnemyLoadout(s.combat.enemies[0].creatureObj, loadout); } : undefined,
     });
     if (!r) continue;
     n++;
@@ -183,7 +191,7 @@ function main() {
     }
   }
 
-  const payload = { generatedAt: new Date().toISOString(), switch: SWITCH, n: N, seed: SEED, targets: TARGETS.map((t) => ({ key: t.key, spawn: t.spawn, L: t.L })), builds: BUILDS, results };
+  const payload = { generatedAt: new Date().toISOString(), switch: SWITCH, allyOnly: ALLY_ONLY, n: N, seed: SEED, targets: TARGETS.map((t) => ({ key: t.key, spawn: t.spawn, L: t.L })), builds: BUILDS, results };
   if (OUT) { fs.writeFileSync(OUT, JSON.stringify(payload, null, 2)); console.log(`\nwrote ${OUT}`); }
 }
 
