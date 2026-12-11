@@ -1,0 +1,192 @@
+{
+  "generatedAt": "2026-12-11T22:30:49.746Z",
+  "switch": "on",
+  "r1": "on",
+  "r2": "on",
+  "r3": "on",
+  "gearMode": "expected",
+  "n": 1000,
+  "seed": 777,
+  "results": {
+    "dregnar_ashvein:expected:warrior": {
+      "n": 1000,
+      "winRate": 0.408,
+      "allyDeathsPerFight": 0.601,
+      "injuryTotals": {
+        "laceration": 336
+      },
+      "companionDeathsPerFight": 0.191,
+      "mercenaryDeathsPerFight": 0.41,
+      "resolveLostPerFight": 2.551,
+      "allyInjuryTotals": {
+        "trauma": 2477
+      },
+      "meanRounds": 15.33,
+      "meanPlayerHpPct": 13.981278801843352,
+      "meanAllyHpPct": 5.6741496746236875,
+      "seed": 1960885688,
+      "L": 30
+    },
+    "dregnar_ashvein:expected:scout": {
+      "n": 1000,
+      "winRate": 0.319,
+      "allyDeathsPerFight": 0.684,
+      "injuryTotals": {
+        "laceration": 260
+      },
+      "companionDeathsPerFight": 0.222,
+      "mercenaryDeathsPerFight": 0.462,
+      "resolveLostPerFight": 2.725,
+      "allyInjuryTotals": {
+        "trauma": 2486
+      },
+      "meanRounds": 15.767,
+      "meanPlayerHpPct": 10.842999999999961,
+      "meanAllyHpPct": 4.374316664078266,
+      "seed": 4179371786,
+      "L": 30
+    },
+    "dregnar_ashvein:expected:apothecary": {
+      "n": 1000,
+      "winRate": 0.301,
+      "allyDeathsPerFight": 0.685,
+      "injuryTotals": {
+        "laceration": 265
+      },
+      "companionDeathsPerFight": 0.226,
+      "mercenaryDeathsPerFight": 0.459,
+      "resolveLostPerFight": 2.794,
+      "allyInjuryTotals": {
+        "trauma": 2538
+      },
+      "meanRounds": 16.091,
+      "meanPlayerHpPct": 9.562934326078672,
+      "meanAllyHpPct": 3.724209207677473,
+      "seed": 251061187,
+      "L": 30
+    },
+    "dregnar_ashvein:expected:mage": {
+      "n": 1000,
+      "winRate": 0.702,
+      "allyDeathsPerFight": 0.31,
+      "injuryTotals": {
+        "laceration": 399
+      },
+      "companionDeathsPerFight": 0.097,
+      "mercenaryDeathsPerFight": 0.213,
+      "resolveLostPerFight": 1.302,
+      "allyInjuryTotals": {
+        "trauma": 1570
+      },
+      "meanRounds": 11.665,
+      "meanPlayerHpPct": 27.732931354359742,
+      "meanAllyHpPct": 21.580335783171787,
+      "seed": 2981978687,
+      "L": 30
+    },
+    "dregnar_ashvein:expected:bruise": {
+      "n": 1000,
+      "winRate": 0.628,
+      "allyDeathsPerFight": 0.391,
+      "injuryTotals": {
+        "laceration": 401
+      },
+      "companionDeathsPerFight": 0.12,
+      "mercenaryDeathsPerFight": 0.271,
+      "resolveLostPerFight": 1.557,
+      "allyInjuryTotals": {
+        "trauma": 1796
+      },
+      "meanRounds": 12.481,
+      "meanPlayerHpPct": 25.019355620155174,
+      "meanAllyHpPct": 17.119264081622717,
+      "seed": 2767720270,
+      "L": 30
+    },
+    "arbitarius_commander:expected:warrior": {
+      "n": 1000,
+      "winRate": 0,
+      "allyDeathsPerFight": 1.012,
+      "injuryTotals": {},
+      "companionDeathsPerFight": 0.321,
+      "mercenaryDeathsPerFight": 0.691,
+      "resolveLostPerFight": 3.763,
+      "allyInjuryTotals": {
+        "trauma": 2852
+      },
+      "meanRounds": 22.396,
+      "meanPlayerHpPct": 0,
+      "meanAllyHpPct": 0,
+      "seed": 3908700795,
+      "L": 29
+    },
+    "arbitarius_commander:expected:scout": {
+      "n": 1000,
+      "winRate": 0,
+      "allyDeathsPerFight": 1.031,
+      "injuryTotals": {},
+      "companionDeathsPerFight": 0.358,
+      "mercenaryDeathsPerFight": 0.673,
+      "resolveLostPerFight": 3.822,
+      "allyInjuryTotals": {
+        "trauma": 2866
+      },
+      "meanRounds": 22.063,
+      "meanPlayerHpPct": 0,
+      "meanAllyHpPct": 0,
+      "seed": 524735779,
+      "L": 29
+    },
+    "arbitarius_commander:expected:apothecary": {
+      "n": 1000,
+      "winRate": 0,
+      "allyDeathsPerFight": 1.02,
+      "injuryTotals": {},
+      "companionDeathsPerFight": 0.345,
+      "mercenaryDeathsPerFight": 0.675,
+      "resolveLostPerFight": 3.797,
+      "allyInjuryTotals": {
+        "trauma": 2874
+      },
+      "meanRounds": 22.22,
+      "meanPlayerHpPct": 0,
+      "meanAllyHpPct": 0,
+      "seed": 3697578502,
+      "L": 29
+    },
+    "arbitarius_commander:expected:mage": {
+      "n": 1000,
+      "winRate": 0.001,
+      "allyDeathsPerFight": 1.021,
+      "injuryTotals": {},
+      "companionDeathsPerFight": 0.307,
+      "mercenaryDeathsPerFight": 0.714,
+      "resolveLostPerFight": 3.737,
+      "allyInjuryTotals": {
+        "trauma": 2832
+      },
+      "meanRounds": 21.721,
+      "meanPlayerHpPct": 0.025,
+      "meanAllyHpPct": 0.04945652173913044,
+      "seed": 2121788006,
+      "L": 29
+    },
+    "arbitarius_commander:expected:bruise": {
+      "n": 1000,
+      "winRate": 0,
+      "allyDeathsPerFight": 1.034,
+      "injuryTotals": {},
+      "companionDeathsPerFight": 0.332,
+      "mercenaryDeathsPerFight": 0.702,
+      "resolveLostPerFight": 3.78,
+      "allyInjuryTotals": {
+        "trauma": 2861
+      },
+      "meanRounds": 21.834,
+      "meanPlayerHpPct": 0,
+      "meanAllyHpPct": 0,
+      "seed": 20536616,
+      "L": 29
+    }
+  }
+}
