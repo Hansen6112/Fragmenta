@@ -1,16 +1,29 @@
-// Combat Rebuild Phase 3, Step 3b: side-by-side parity between
-// resolveDregnarAction (the old, bespoke state machine -- still present
-// in js/engine/combat.js, reachable only from here now) and
-// resolveBossTurn (the new, generic, BOSS_KITS-data-driven engine that
-// resolveEnemyAction actually dispatches to in the live game). Each
-// scenario runs the SAME seed and loadout through both, on two
-// completely separate GameState sandboxes, and compares every turn:
-// the lines array, the damage, HP on both sides, cooldowns, stun
-// charges, the state-machine's own position (translated between the two
-// field shapes -- draState/draStateTurns/draJudgmentPending on the old
-// side, e.bossState.{state,turnsInState,pendingWindup} on the new one --
-// see forceBossState/readBossState below), and the P01/P02/P03 fields
-// (same names on both sides; Step 3b.3 keeps them that way until 3c).
+// Combat Rebuild Phase 3, Step 3b/3d: side-by-side parity between
+// Dregnar's old, bespoke state machine and resolveBossTurn (the new,
+// generic, BOSS_KITS-data-driven engine that resolveEnemyAction
+// actually dispatches to in the live game). Each scenario runs the
+// SAME seed and loadout through both, on two completely separate
+// GameState sandboxes, and compares every turn: the lines array, the
+// damage, HP on both sides, cooldowns, stun charges, the state
+// machine's own position (translated between the two field shapes --
+// draState/draStateTurns/draJudgmentPending on the old side,
+// e.bossState.{state,turnsInState,pendingWindup} on the new one -- see
+// forceBossState/readBossState below), and the P01/P02/P03 fields.
+//
+// Step 3d: resolveDregnarAction/resolveDregnarAttempt/
+// dregnarResolveDamagingAttempt/dregnarAbilityEligible/DRA_*_PRIORITY
+// are DELETED from js/engine/combat.js -- this file no longer calls any
+// of them in normal (non-FREEZE) runs. FREEZE_LEGACY_ORACLES=1 was run
+// ONCE, before the deletion, to capture every runParity scenario's own
+// per-turn old-side output ({lines, damage, snap}) into
+// tools/tests/fixtures/dregnar_golden_turns.json (same idiom
+// phase1_step1b_pipeline_parity.js already established for its own
+// resolveEnemyRetaliation). Normal runs now compare resolveBossTurn
+// against those stored frames instead of a live call -- the "old"
+// GameState sandbox (oldS/oldE/oldC) still gets built and still
+// receives every setup()/forceBossState() write, just never resolves
+// an action through it, so this file's own per-scenario setup
+// vocabulary didn't need to change.
 //
 // Covers everything dregnar_stage_a_ledger.js/dregnar_stage_b_ledger.js/
 // phase1_step1g_i_dregnar_targeting_parity.js cover (state cadence,
@@ -22,6 +35,11 @@
 // P03 triggering mid-fight, and a downed player during the bonus action.
 const { chromium } = require('playwright');
 const { seedPageRandom } = require('./seed_rng');
+const fs = require('fs');
+const path = require('path');
+const FREEZE = process.env.FREEZE_LEGACY_ORACLES === '1';
+const FIXTURE_PATH = path.join(__dirname, 'fixtures', 'dregnar_golden_turns.json');
+const frozenIn = FREEZE ? {} : JSON.parse(fs.readFileSync(FIXTURE_PATH, 'utf8'));
 
 (async () => {
   const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--no-sandbox'] });
@@ -31,7 +49,7 @@ const { seedPageRandom } = require('./seed_rng');
   await page.goto('http://localhost:8949/index.html');
   await page.waitForSelector('#input');
 
-  const out = await page.evaluate(() => {
+  const out = await page.evaluate(({ FREEZE, frozenIn }) => {
     function makeChar(level) {
       const s = new GameState();
       s.playerName = 'T';
@@ -143,6 +161,7 @@ const { seedPageRandom } = require('./seed_rng');
     }
 
     const ledger = [];
+    const frozenOut = {};
     function record(code, description, fn) {
       let passed = false, errors = 0, detail = null;
       try {
@@ -166,12 +185,25 @@ const { seedPageRandom } = require('./seed_rng');
         const { oldS, newS, oldE, newE, oldC, newC } = freshPair(level);
         if (setup) { setup(oldS, oldE, oldC, 'old'); setup(newS, newE, newC, 'new'); }
         const diffs = [];
+        const frames = FREEZE ? [] : frozenIn[code];
         for (let t = 0; t < turns.length; t++) {
           const spec = turns[t];
           if (spec.setup) { spec.setup(oldS, oldE, oldC, 'old'); spec.setup(newS, newE, newC, 'new'); }
           const seq = spec.seq || DEFAULT_SEQ;
           const withHitMode = spec.hit === false ? withForcedMiss : spec.hit === true ? withForcedHit : (fn) => fn();
-          const oldResult = withHitMode(() => withSeq(seq, () => resolveDregnarAction(oldS, oldC, 2, 0)));
+          let oldResult, oldSnap;
+          if (FREEZE) {
+            // resolveDregnarAction only exists while this file still runs
+            // in freeze mode, capturing its own output for the fixture --
+            // deleted from js/engine/combat.js right after this is run once.
+            oldResult = withHitMode(() => withSeq(seq, () => resolveDregnarAction(oldS, oldC, 2, 0)));
+            oldSnap = snapshot(oldS, oldE, oldC, 'old');
+            frames.push({ lines: oldResult.lines, damage: oldResult.damage, snap: oldSnap });
+          } else {
+            const frame = frames[t];
+            oldResult = { lines: frame.lines, damage: frame.damage };
+            oldSnap = frame.snap;
+          }
           const newResult = withHitMode(() => withSeq(seq, () => resolveBossTurn(newS, newC, BOSS_KITS.dregnar_ashvein, 2, 0)));
           if (JSON.stringify(oldResult.lines) !== JSON.stringify(newResult.lines)) {
             diffs.push(`turn ${t + 1} lines: OLD=${JSON.stringify(oldResult.lines)} NEW=${JSON.stringify(newResult.lines)}`);
@@ -179,12 +211,12 @@ const { seedPageRandom } = require('./seed_rng');
           if (oldResult.damage !== newResult.damage) {
             diffs.push(`turn ${t + 1} damage: OLD=${oldResult.damage} NEW=${newResult.damage}`);
           }
-          const oldSnap = snapshot(oldS, oldE, oldC, 'old');
           const newSnap = snapshot(newS, newE, newC, 'new');
           if (JSON.stringify(oldSnap) !== JSON.stringify(newSnap)) {
             diffs.push(`turn ${t + 1} snapshot: OLD=${JSON.stringify(oldSnap)} NEW=${JSON.stringify(newSnap)}`);
           }
         }
+        if (FREEZE) frozenOut[code] = frames;
         return { pass: diffs.length === 0, diffs };
       });
     }
@@ -287,8 +319,16 @@ const { seedPageRandom } = require('./seed_rng');
     });
 
     const summary = { total: ledger.length, passed: ledger.filter((l) => l.pass).length, failed: ledger.filter((l) => !l.pass) };
-    return { ledger, summary };
-  });
+    return { ledger, summary, frozenOut };
+  }, { FREEZE, frozenIn });
+
+  if (FREEZE) {
+    fs.mkdirSync(path.dirname(FIXTURE_PATH), { recursive: true });
+    fs.writeFileSync(FIXTURE_PATH, JSON.stringify(out.frozenOut, null, 2) + '\n');
+    console.log(`Froze ${Object.keys(out.frozenOut).length} scenario(s) to ${FIXTURE_PATH}`);
+    await browser.close();
+    process.exit(0);
+  }
 
   console.log(`Phase 3 Boss Kit Parity: ${out.summary.passed}/${out.summary.total} passed`);
   if (out.summary.failed.length) {

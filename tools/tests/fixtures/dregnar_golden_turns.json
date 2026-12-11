@@ -1,0 +1,1553 @@
+{
+  "P3-PAR-BASELINE-HIT-01": [
+    {
+      "lines": [
+        "The Dregnar Ashvein raises a shifting water barrier, turning aside the next blow aimed at it."
+      ],
+      "damage": null,
+      "snap": {
+        "hp": 860,
+        "maxHp": 860,
+        "stun": 0,
+        "cooldowns": {
+          "dra_barrier": 5
+        },
+        "dmgReduction": 0.25,
+        "atk": 100,
+        "playerHealth": 186000,
+        "pendingAccuracy": {
+          "bonus": 5,
+          "ticks": 1
+        },
+        "p03": {
+          "used": false,
+          "charges": 0,
+          "ticks": 0
+        },
+        "boss": {
+          "state": "water_guard",
+          "turnsInState": 1,
+          "pendingWindup": null
+        }
+      }
+    },
+    {
+      "lines": [
+        "The Dregnar Ashvein uses Vosgard Hammerfall on you for 83 damage."
+      ],
+      "damage": 83,
+      "snap": {
+        "hp": 860,
+        "maxHp": 860,
+        "stun": 0,
+        "cooldowns": {
+          "dra_barrier": 5,
+          "dra_hammerfall": 2
+        },
+        "dmgReduction": 0.25,
+        "atk": 100,
+        "playerHealth": 185917,
+        "pendingAccuracy": {
+          "bonus": 0,
+          "ticks": 0
+        },
+        "p03": {
+          "used": false,
+          "charges": 0,
+          "ticks": 0
+        },
+        "boss": {
+          "state": "ashquench_unbound",
+          "turnsInState": 0,
+          "pendingWindup": null
+        }
+      }
+    },
+    {
+      "lines": [
+        "The Dregnar Ashvein's water barrier shatters — Ashquench flares black-ice cold as it closes the distance!",
+        "The Dregnar Ashvein raises Ashquench overhead, black ice crawling up the haft — Ashquench Judgment, incoming!",
+        "The Dregnar Ashvein moves again, fast as the ice-bound water itself!",
+        "The Dregnar Ashvein uses Black-Ice Cleave on you for 94 damage."
+      ],
+      "damage": 94,
+      "snap": {
+        "hp": 860,
+        "maxHp": 860,
+        "stun": 0,
+        "cooldowns": {
+          "dra_barrier": 5,
+          "dra_hammerfall": 2,
+          "dra_cleave": 3
+        },
+        "dmgReduction": 0.25,
+        "atk": 100,
+        "playerHealth": 185823,
+        "pendingAccuracy": {
+          "bonus": 0,
+          "ticks": 0
+        },
+        "p03": {
+          "used": false,
+          "charges": 0,
+          "ticks": 0
+        },
+        "boss": {
+          "state": "ashquench_unbound",
+          "turnsInState": 1,
+          "pendingWindup": "dra_judgment"
+        }
+      }
+    },
+    {
+      "lines": [
+        "Ashquench Judgment falls!",
+        "The Dregnar Ashvein uses Ashquench Judgment on you for 131 damage.",
+        "The Dregnar Ashvein moves again, fast as the ice-bound water itself!",
+        "The Dregnar Ashvein uses Frostbite Brand on you for 87 damage."
+      ],
+      "damage": 87,
+      "snap": {
+        "hp": 860,
+        "maxHp": 860,
+        "stun": 0,
+        "cooldowns": {
+          "dra_barrier": 5,
+          "dra_hammerfall": 2,
+          "dra_cleave": 3,
+          "dra_judgment": 5,
+          "dra_frostbite_brand": 2
+        },
+        "dmgReduction": 0.25,
+        "atk": 100,
+        "playerHealth": 185605,
+        "pendingAccuracy": {
+          "bonus": 0,
+          "ticks": 0
+        },
+        "p03": {
+          "used": false,
+          "charges": 0,
+          "ticks": 0
+        },
+        "boss": {
+          "state": "water_guard",
+          "turnsInState": 0,
+          "pendingWindup": null
+        }
+      }
+    },
+    {
+      "lines": [
+        "The Dregnar Ashvein falls back into a guarded stance, a shifting water barrier forming around it.",
+        "The Dregnar Ashvein hits back for 68 damage."
+      ],
+      "damage": 68,
+      "snap": {
+        "hp": 860,
+        "maxHp": 860,
+        "stun": 0,
+        "cooldowns": {
+          "dra_barrier": 5,
+          "dra_hammerfall": 2,
+          "dra_cleave": 3,
+          "dra_judgment": 5,
+          "dra_frostbite_brand": 2
+        },
+        "dmgReduction": 0.25,
+        "atk": 100,
+        "playerHealth": 185537,
+        "pendingAccuracy": {
+          "bonus": 5,
+          "ticks": 1
+        },
+        "p03": {
+          "used": false,
+          "charges": 0,
+          "ticks": 0
+        },
+        "boss": {
+          "state": "water_guard",
+          "turnsInState": 1,
+          "pendingWindup": null
+        }
+      }
+    },
+    {
+      "lines": [
+        "The Dregnar Ashvein hits back for 68 damage."
+      ],
+      "damage": 68,
+      "snap": {
+        "hp": 860,
+        "maxHp": 860,
+        "stun": 0,
+        "cooldowns": {
+          "dra_barrier": 5,
+          "dra_hammerfall": 2,
+          "dra_cleave": 3,
+          "dra_judgment": 5,
+          "dra_frostbite_brand": 2
+        },
+        "dmgReduction": 0.25,
+        "atk": 100,
+        "playerHealth": 185469,
+        "pendingAccuracy": {
+          "bonus": 5,
+          "ticks": 1
+        },
+        "p03": {
+          "used": false,
+          "charges": 0,
+          "ticks": 0
+        },
+        "boss": {
+          "state": "ashquench_unbound",
+          "turnsInState": 0,
+          "pendingWindup": null
+        }
+      }
+    },
+    {
+      "lines": [
+        "The Dregnar Ashvein's water barrier shatters — Ashquench flares black-ice cold as it closes the distance!",
+        "The Dregnar Ashvein hits back for 68 damage.",
+        "The Dregnar Ashvein moves again, fast as the ice-bound water itself!",
+        "The Dregnar Ashvein hits back for 72 damage."
+      ],
+      "damage": 72,
+      "snap": {
+        "hp": 860,
+        "maxHp": 860,
+        "stun": 0,
+        "cooldowns": {
+          "dra_barrier": 5,
+          "dra_hammerfall": 2,
+          "dra_cleave": 3,
+          "dra_judgment": 5,
+          "dra_frostbite_brand": 2
+        },
+        "dmgReduction": 0.25,
+        "atk": 100,
+        "playerHealth": 185329,
+        "pendingAccuracy": {
+          "bonus": 5,
+          "ticks": 2
+        },
+        "p03": {
+          "used": false,
+          "charges": 0,
+          "ticks": 0
+        },
+        "boss": {
+          "state": "ashquench_unbound",
+          "turnsInState": 1,
+          "pendingWindup": null
+        }
+      }
+    },
+    {
+      "lines": [
+        "The Dregnar Ashvein hits back for 68 damage.",
+        "The Dregnar Ashvein moves again, fast as the ice-bound water itself!",
+        "The Dregnar Ashvein hits back for 72 damage."
+      ],
+      "damage": 72,
+      "snap": {
+        "hp": 860,
+        "maxHp": 860,
+        "stun": 0,
+        "cooldowns": {
+          "dra_barrier": 5,
+          "dra_hammerfall": 2,
+          "dra_cleave": 3,
+          "dra_judgment": 5,
+          "dra_frostbite_brand": 2
+        },
+        "dmgReduction": 0.25,
+        "atk": 100,
+        "playerHealth": 185189,
+        "pendingAccuracy": {
+          "bonus": 5,
+          "ticks": 2
+        },
+        "p03": {
+          "used": false,
+          "charges": 0,
+          "ticks": 0
+        },
+        "boss": {
+          "state": "water_guard",
+          "turnsInState": 0,
+          "pendingWindup": null
+        }
+      }
+    },
+    {
+      "lines": [
+        "The Dregnar Ashvein falls back into a guarded stance, a shifting water barrier forming around it.",
+        "The Dregnar Ashvein hits back for 68 damage."
+      ],
+      "damage": 68,
+      "snap": {
+        "hp": 860,
+        "maxHp": 860,
+        "stun": 0,
+        "cooldowns": {
+          "dra_barrier": 5,
+          "dra_hammerfall": 2,
+          "dra_cleave": 3,
+          "dra_judgment": 5,
+          "dra_frostbite_brand": 2
+        },
+        "dmgReduction": 0.25,
+        "atk": 100,
+        "playerHealth": 185121,
+        "pendingAccuracy": {
+          "bonus": 5,
+          "ticks": 1
+        },
+        "p03": {
+          "used": false,
+          "charges": 0,
+          "ticks": 0
+        },
+        "boss": {
+          "state": "water_guard",
+          "turnsInState": 1,
+          "pendingWindup": null
+        }
+      }
+    },
+    {
+      "lines": [
+        "The Dregnar Ashvein hits back for 68 damage."
+      ],
+      "damage": 68,
+      "snap": {
+        "hp": 860,
+        "maxHp": 860,
+        "stun": 0,
+        "cooldowns": {
+          "dra_barrier": 5,
+          "dra_hammerfall": 2,
+          "dra_cleave": 3,
+          "dra_judgment": 5,
+          "dra_frostbite_brand": 2
+        },
+        "dmgReduction": 0.25,
+        "atk": 100,
+        "playerHealth": 185053,
+        "pendingAccuracy": {
+          "bonus": 5,
+          "ticks": 1
+        },
+        "p03": {
+          "used": false,
+          "charges": 0,
+          "ticks": 0
+        },
+        "boss": {
+          "state": "ashquench_unbound",
+          "turnsInState": 0,
+          "pendingWindup": null
+        }
+      }
+    }
+  ],
+  "P3-PAR-BASELINE-MISS-01": [
+    {
+      "lines": [
+        "The Dregnar Ashvein raises a shifting water barrier, turning aside the next blow aimed at it."
+      ],
+      "damage": null,
+      "snap": {
+        "hp": 860,
+        "maxHp": 860,
+        "stun": 0,
+        "cooldowns": {
+          "dra_barrier": 5
+        },
+        "dmgReduction": 0.25,
+        "atk": 100,
+        "playerHealth": 186000,
+        "pendingAccuracy": {
+          "bonus": 5,
+          "ticks": 1
+        },
+        "p03": {
+          "used": false,
+          "charges": 0,
+          "ticks": 0
+        },
+        "boss": {
+          "state": "water_guard",
+          "turnsInState": 1,
+          "pendingWindup": null
+        }
+      }
+    },
+    {
+      "lines": [
+        "The Dregnar Ashvein attacks, but you're not where it expected you to be."
+      ],
+      "damage": 0,
+      "snap": {
+        "hp": 860,
+        "maxHp": 860,
+        "stun": 0,
+        "cooldowns": {
+          "dra_barrier": 5,
+          "dra_hammerfall": 2
+        },
+        "dmgReduction": 0.25,
+        "atk": 100,
+        "playerHealth": 186000,
+        "pendingAccuracy": {
+          "bonus": 0,
+          "ticks": 0
+        },
+        "p03": {
+          "used": false,
+          "charges": 0,
+          "ticks": 0
+        },
+        "boss": {
+          "state": "ashquench_unbound",
+          "turnsInState": 0,
+          "pendingWindup": null
+        }
+      }
+    },
+    {
+      "lines": [
+        "The Dregnar Ashvein's water barrier shatters — Ashquench flares black-ice cold as it closes the distance!",
+        "The Dregnar Ashvein raises Ashquench overhead, black ice crawling up the haft — Ashquench Judgment, incoming!",
+        "The Dregnar Ashvein moves again, fast as the ice-bound water itself!",
+        "The Dregnar Ashvein attacks, but you're not where it expected you to be."
+      ],
+      "damage": 0,
+      "snap": {
+        "hp": 860,
+        "maxHp": 860,
+        "stun": 0,
+        "cooldowns": {
+          "dra_barrier": 5,
+          "dra_hammerfall": 2,
+          "dra_cleave": 3
+        },
+        "dmgReduction": 0.25,
+        "atk": 100,
+        "playerHealth": 186000,
+        "pendingAccuracy": {
+          "bonus": 0,
+          "ticks": 0
+        },
+        "p03": {
+          "used": false,
+          "charges": 0,
+          "ticks": 0
+        },
+        "boss": {
+          "state": "ashquench_unbound",
+          "turnsInState": 1,
+          "pendingWindup": "dra_judgment"
+        }
+      }
+    },
+    {
+      "lines": [
+        "Ashquench Judgment falls!",
+        "The Dregnar Ashvein attacks, but you're not where it expected you to be.",
+        "The Dregnar Ashvein moves again, fast as the ice-bound water itself!",
+        "The Dregnar Ashvein attacks, but you're not where it expected you to be."
+      ],
+      "damage": 0,
+      "snap": {
+        "hp": 860,
+        "maxHp": 860,
+        "stun": 0,
+        "cooldowns": {
+          "dra_barrier": 5,
+          "dra_hammerfall": 2,
+          "dra_cleave": 3,
+          "dra_judgment": 5,
+          "dra_frostbite_brand": 2
+        },
+        "dmgReduction": 0.25,
+        "atk": 100,
+        "playerHealth": 186000,
+        "pendingAccuracy": {
+          "bonus": 0,
+          "ticks": 0
+        },
+        "p03": {
+          "used": false,
+          "charges": 0,
+          "ticks": 0
+        },
+        "boss": {
+          "state": "water_guard",
+          "turnsInState": 0,
+          "pendingWindup": null
+        }
+      }
+    },
+    {
+      "lines": [
+        "The Dregnar Ashvein falls back into a guarded stance, a shifting water barrier forming around it.",
+        "The Dregnar Ashvein attacks, but you're not where it expected you to be."
+      ],
+      "damage": 0,
+      "snap": {
+        "hp": 860,
+        "maxHp": 860,
+        "stun": 0,
+        "cooldowns": {
+          "dra_barrier": 5,
+          "dra_hammerfall": 2,
+          "dra_cleave": 3,
+          "dra_judgment": 5,
+          "dra_frostbite_brand": 2
+        },
+        "dmgReduction": 0.25,
+        "atk": 100,
+        "playerHealth": 186000,
+        "pendingAccuracy": {
+          "bonus": 0,
+          "ticks": 0
+        },
+        "p03": {
+          "used": false,
+          "charges": 0,
+          "ticks": 0
+        },
+        "boss": {
+          "state": "water_guard",
+          "turnsInState": 1,
+          "pendingWindup": null
+        }
+      }
+    },
+    {
+      "lines": [
+        "The Dregnar Ashvein attacks, but you're not where it expected you to be."
+      ],
+      "damage": 0,
+      "snap": {
+        "hp": 860,
+        "maxHp": 860,
+        "stun": 0,
+        "cooldowns": {
+          "dra_barrier": 5,
+          "dra_hammerfall": 2,
+          "dra_cleave": 3,
+          "dra_judgment": 5,
+          "dra_frostbite_brand": 2
+        },
+        "dmgReduction": 0.25,
+        "atk": 100,
+        "playerHealth": 186000,
+        "pendingAccuracy": {
+          "bonus": 0,
+          "ticks": 0
+        },
+        "p03": {
+          "used": false,
+          "charges": 0,
+          "ticks": 0
+        },
+        "boss": {
+          "state": "ashquench_unbound",
+          "turnsInState": 0,
+          "pendingWindup": null
+        }
+      }
+    },
+    {
+      "lines": [
+        "The Dregnar Ashvein's water barrier shatters — Ashquench flares black-ice cold as it closes the distance!",
+        "The Dregnar Ashvein attacks, but you're not where it expected you to be.",
+        "The Dregnar Ashvein moves again, fast as the ice-bound water itself!",
+        "The Dregnar Ashvein attacks, but you're not where it expected you to be."
+      ],
+      "damage": 0,
+      "snap": {
+        "hp": 860,
+        "maxHp": 860,
+        "stun": 0,
+        "cooldowns": {
+          "dra_barrier": 5,
+          "dra_hammerfall": 2,
+          "dra_cleave": 3,
+          "dra_judgment": 5,
+          "dra_frostbite_brand": 2
+        },
+        "dmgReduction": 0.25,
+        "atk": 100,
+        "playerHealth": 186000,
+        "pendingAccuracy": {
+          "bonus": 0,
+          "ticks": 0
+        },
+        "p03": {
+          "used": false,
+          "charges": 0,
+          "ticks": 0
+        },
+        "boss": {
+          "state": "ashquench_unbound",
+          "turnsInState": 1,
+          "pendingWindup": null
+        }
+      }
+    },
+    {
+      "lines": [
+        "The Dregnar Ashvein attacks, but you're not where it expected you to be.",
+        "The Dregnar Ashvein moves again, fast as the ice-bound water itself!",
+        "The Dregnar Ashvein attacks, but you're not where it expected you to be."
+      ],
+      "damage": 0,
+      "snap": {
+        "hp": 860,
+        "maxHp": 860,
+        "stun": 0,
+        "cooldowns": {
+          "dra_barrier": 5,
+          "dra_hammerfall": 2,
+          "dra_cleave": 3,
+          "dra_judgment": 5,
+          "dra_frostbite_brand": 2
+        },
+        "dmgReduction": 0.25,
+        "atk": 100,
+        "playerHealth": 186000,
+        "pendingAccuracy": {
+          "bonus": 0,
+          "ticks": 0
+        },
+        "p03": {
+          "used": false,
+          "charges": 0,
+          "ticks": 0
+        },
+        "boss": {
+          "state": "water_guard",
+          "turnsInState": 0,
+          "pendingWindup": null
+        }
+      }
+    },
+    {
+      "lines": [
+        "The Dregnar Ashvein falls back into a guarded stance, a shifting water barrier forming around it.",
+        "The Dregnar Ashvein attacks, but you're not where it expected you to be."
+      ],
+      "damage": 0,
+      "snap": {
+        "hp": 860,
+        "maxHp": 860,
+        "stun": 0,
+        "cooldowns": {
+          "dra_barrier": 5,
+          "dra_hammerfall": 2,
+          "dra_cleave": 3,
+          "dra_judgment": 5,
+          "dra_frostbite_brand": 2
+        },
+        "dmgReduction": 0.25,
+        "atk": 100,
+        "playerHealth": 186000,
+        "pendingAccuracy": {
+          "bonus": 0,
+          "ticks": 0
+        },
+        "p03": {
+          "used": false,
+          "charges": 0,
+          "ticks": 0
+        },
+        "boss": {
+          "state": "water_guard",
+          "turnsInState": 1,
+          "pendingWindup": null
+        }
+      }
+    },
+    {
+      "lines": [
+        "The Dregnar Ashvein attacks, but you're not where it expected you to be."
+      ],
+      "damage": 0,
+      "snap": {
+        "hp": 860,
+        "maxHp": 860,
+        "stun": 0,
+        "cooldowns": {
+          "dra_barrier": 5,
+          "dra_hammerfall": 2,
+          "dra_cleave": 3,
+          "dra_judgment": 5,
+          "dra_frostbite_brand": 2
+        },
+        "dmgReduction": 0.25,
+        "atk": 100,
+        "playerHealth": 186000,
+        "pendingAccuracy": {
+          "bonus": 0,
+          "ticks": 0
+        },
+        "p03": {
+          "used": false,
+          "charges": 0,
+          "ticks": 0
+        },
+        "boss": {
+          "state": "ashquench_unbound",
+          "turnsInState": 0,
+          "pendingWindup": null
+        }
+      }
+    }
+  ],
+  "P3-PAR-PRIORITY-WATERGUARD-01": [
+    {
+      "lines": [
+        "The Dregnar Ashvein raises a shifting water barrier, turning aside the next blow aimed at it."
+      ],
+      "damage": null,
+      "snap": {
+        "hp": 860,
+        "maxHp": 860,
+        "stun": 0,
+        "cooldowns": {
+          "dra_barrier": 5
+        },
+        "dmgReduction": 0.25,
+        "atk": 100,
+        "playerHealth": 186000,
+        "pendingAccuracy": {
+          "bonus": 5,
+          "ticks": 1
+        },
+        "p03": {
+          "used": false,
+          "charges": 0,
+          "ticks": 0
+        },
+        "boss": {
+          "state": "water_guard",
+          "turnsInState": 1,
+          "pendingWindup": null
+        }
+      }
+    },
+    {
+      "lines": [
+        "The Dregnar Ashvein uses Vosgard Hammerfall on you for 83 damage."
+      ],
+      "damage": 83,
+      "snap": {
+        "hp": 860,
+        "maxHp": 860,
+        "stun": 0,
+        "cooldowns": {
+          "dra_barrier": 99,
+          "dra_hammerfall": 2
+        },
+        "dmgReduction": 0.25,
+        "atk": 100,
+        "playerHealth": 185917,
+        "pendingAccuracy": {
+          "bonus": 0,
+          "ticks": 0
+        },
+        "p03": {
+          "used": false,
+          "charges": 0,
+          "ticks": 0
+        },
+        "boss": {
+          "state": "ashquench_unbound",
+          "turnsInState": 0,
+          "pendingWindup": null
+        }
+      }
+    },
+    {
+      "lines": [
+        "The Dregnar Ashvein's water barrier shatters — Ashquench flares black-ice cold as it closes the distance!",
+        "The Dregnar Ashvein raises Ashquench overhead, black ice crawling up the haft — Ashquench Judgment, incoming!",
+        "The Dregnar Ashvein moves again, fast as the ice-bound water itself!",
+        "The Dregnar Ashvein uses Black-Ice Cleave on you for 94 damage."
+      ],
+      "damage": 94,
+      "snap": {
+        "hp": 860,
+        "maxHp": 860,
+        "stun": 0,
+        "cooldowns": {
+          "dra_barrier": 99,
+          "dra_hammerfall": 99,
+          "dra_cleave": 3
+        },
+        "dmgReduction": 0.25,
+        "atk": 100,
+        "playerHealth": 185823,
+        "pendingAccuracy": {
+          "bonus": 0,
+          "ticks": 0
+        },
+        "p03": {
+          "used": false,
+          "charges": 0,
+          "ticks": 0
+        },
+        "boss": {
+          "state": "ashquench_unbound",
+          "turnsInState": 1,
+          "pendingWindup": "dra_judgment"
+        }
+      }
+    }
+  ],
+  "P3-PAR-PRIORITY-WATERGUARD-BASIC-01": [
+    {
+      "lines": [
+        "The Dregnar Ashvein hits back for 74 damage."
+      ],
+      "damage": 74,
+      "snap": {
+        "hp": 860,
+        "maxHp": 860,
+        "stun": 0,
+        "cooldowns": {
+          "dra_barrier": 99,
+          "dra_hammerfall": 99,
+          "dra_frostbite_brand": 99
+        },
+        "dmgReduction": 0,
+        "atk": 100,
+        "playerHealth": 185926,
+        "pendingAccuracy": {
+          "bonus": 5,
+          "ticks": 1
+        },
+        "p03": {
+          "used": false,
+          "charges": 0,
+          "ticks": 0
+        },
+        "boss": {
+          "state": "water_guard",
+          "turnsInState": 1,
+          "pendingWindup": null
+        }
+      }
+    }
+  ],
+  "P3-PAR-PRIORITY-UNBOUND-01": [
+    {
+      "lines": [
+        "The Dregnar Ashvein uses Black-Ice Cleave on you for 102 damage.",
+        "The Dregnar Ashvein moves again, fast as the ice-bound water itself!",
+        "The Dregnar Ashvein uses Vosgard Hammerfall on you for 80 damage."
+      ],
+      "damage": 80,
+      "snap": {
+        "hp": 860,
+        "maxHp": 860,
+        "stun": 0,
+        "cooldowns": {
+          "dra_judgment": 99,
+          "dra_cleave": 3,
+          "dra_hammerfall": 2
+        },
+        "dmgReduction": 0,
+        "atk": 100,
+        "playerHealth": 185818,
+        "pendingAccuracy": {
+          "bonus": 0,
+          "ticks": 0
+        },
+        "p03": {
+          "used": false,
+          "charges": 0,
+          "ticks": 0
+        },
+        "boss": {
+          "state": "ashquench_unbound",
+          "turnsInState": 1,
+          "pendingWindup": null
+        }
+      }
+    }
+  ],
+  "P3-PAR-JUDGMENT-WINDUP-RESOLVE-01": [
+    {
+      "lines": [
+        "The Dregnar Ashvein raises Ashquench overhead, black ice crawling up the haft — Ashquench Judgment, incoming!",
+        "The Dregnar Ashvein moves again, fast as the ice-bound water itself!",
+        "The Dregnar Ashvein attacks, but you're not where it expected you to be."
+      ],
+      "damage": 0,
+      "snap": {
+        "hp": 860,
+        "maxHp": 860,
+        "stun": 0,
+        "cooldowns": {
+          "dra_cleave": 99,
+          "dra_hammerfall": 99,
+          "dra_frostbite_brand": 99
+        },
+        "dmgReduction": 0,
+        "atk": 100,
+        "playerHealth": 186000,
+        "pendingAccuracy": {
+          "bonus": 0,
+          "ticks": 0
+        },
+        "p03": {
+          "used": false,
+          "charges": 0,
+          "ticks": 0
+        },
+        "boss": {
+          "state": "ashquench_unbound",
+          "turnsInState": 1,
+          "pendingWindup": "dra_judgment"
+        }
+      }
+    },
+    {
+      "lines": [
+        "Ashquench Judgment falls!",
+        "The Dregnar Ashvein uses Ashquench Judgment on you for 143 damage.",
+        "The Dregnar Ashvein moves again, fast as the ice-bound water itself!",
+        "The Dregnar Ashvein hits back for 72 damage."
+      ],
+      "damage": 72,
+      "snap": {
+        "hp": 860,
+        "maxHp": 860,
+        "stun": 0,
+        "cooldowns": {
+          "dra_cleave": 99,
+          "dra_hammerfall": 99,
+          "dra_frostbite_brand": 99,
+          "dra_judgment": 5
+        },
+        "dmgReduction": 0,
+        "atk": 100,
+        "playerHealth": 185785,
+        "pendingAccuracy": {
+          "bonus": 5,
+          "ticks": 2
+        },
+        "p03": {
+          "used": false,
+          "charges": 0,
+          "ticks": 0
+        },
+        "boss": {
+          "state": "water_guard",
+          "turnsInState": 0,
+          "pendingWindup": null
+        }
+      }
+    }
+  ],
+  "P3-PAR-JUDGMENT-EXTEND-01": [
+    {
+      "lines": [
+        "The Dregnar Ashvein raises Ashquench overhead, black ice crawling up the haft — Ashquench Judgment, incoming!",
+        "The Dregnar Ashvein moves again, fast as the ice-bound water itself!",
+        "The Dregnar Ashvein attacks, but you're not where it expected you to be."
+      ],
+      "damage": 0,
+      "snap": {
+        "hp": 860,
+        "maxHp": 860,
+        "stun": 0,
+        "cooldowns": {
+          "dra_cleave": 99,
+          "dra_hammerfall": 99,
+          "dra_frostbite_brand": 99
+        },
+        "dmgReduction": 0,
+        "atk": 100,
+        "playerHealth": 186000,
+        "pendingAccuracy": {
+          "bonus": 0,
+          "ticks": 0
+        },
+        "p03": {
+          "used": false,
+          "charges": 0,
+          "ticks": 0
+        },
+        "boss": {
+          "state": "ashquench_unbound",
+          "turnsInState": 2,
+          "pendingWindup": "dra_judgment"
+        }
+      }
+    },
+    {
+      "lines": [
+        "Ashquench Judgment falls!",
+        "The Dregnar Ashvein uses Ashquench Judgment on you for 143 damage.",
+        "The Dregnar Ashvein moves again, fast as the ice-bound water itself!",
+        "The Dregnar Ashvein hits back for 72 damage."
+      ],
+      "damage": 72,
+      "snap": {
+        "hp": 860,
+        "maxHp": 860,
+        "stun": 0,
+        "cooldowns": {
+          "dra_cleave": 99,
+          "dra_hammerfall": 99,
+          "dra_frostbite_brand": 99,
+          "dra_judgment": 5
+        },
+        "dmgReduction": 0,
+        "atk": 100,
+        "playerHealth": 185785,
+        "pendingAccuracy": {
+          "bonus": 5,
+          "ticks": 2
+        },
+        "p03": {
+          "used": false,
+          "charges": 0,
+          "ticks": 0
+        },
+        "boss": {
+          "state": "water_guard",
+          "turnsInState": 0,
+          "pendingWindup": null
+        }
+      }
+    },
+    {
+      "lines": [
+        "The Dregnar Ashvein falls back into a guarded stance, a shifting water barrier forming around it.",
+        "The Dregnar Ashvein raises a shifting water barrier, turning aside the next blow aimed at it."
+      ],
+      "damage": null,
+      "snap": {
+        "hp": 860,
+        "maxHp": 860,
+        "stun": 0,
+        "cooldowns": {
+          "dra_cleave": 99,
+          "dra_hammerfall": 99,
+          "dra_frostbite_brand": 99,
+          "dra_judgment": 5,
+          "dra_barrier": 5
+        },
+        "dmgReduction": 0.25,
+        "atk": 100,
+        "playerHealth": 185785,
+        "pendingAccuracy": {
+          "bonus": 5,
+          "ticks": 1
+        },
+        "p03": {
+          "used": false,
+          "charges": 0,
+          "ticks": 0
+        },
+        "boss": {
+          "state": "water_guard",
+          "turnsInState": 1,
+          "pendingWindup": null
+        }
+      }
+    }
+  ],
+  "P3-PAR-JUDGMENT-HARDCAP-01": [
+    {
+      "lines": [
+        "Ashquench Judgment falls!",
+        "The Dregnar Ashvein uses Ashquench Judgment on you for 143 damage.",
+        "The Dregnar Ashvein moves again, fast as the ice-bound water itself!",
+        "The Dregnar Ashvein hits back for 72 damage."
+      ],
+      "damage": 72,
+      "snap": {
+        "hp": 860,
+        "maxHp": 860,
+        "stun": 0,
+        "cooldowns": {
+          "dra_cleave": 99,
+          "dra_hammerfall": 99,
+          "dra_frostbite_brand": 99,
+          "dra_judgment": 5
+        },
+        "dmgReduction": 0,
+        "atk": 100,
+        "playerHealth": 185785,
+        "pendingAccuracy": {
+          "bonus": 5,
+          "ticks": 2
+        },
+        "p03": {
+          "used": false,
+          "charges": 0,
+          "ticks": 0
+        },
+        "boss": {
+          "state": "water_guard",
+          "turnsInState": 0,
+          "pendingWindup": null
+        }
+      }
+    }
+  ],
+  "P3-PAR-STUN-NORMAL-01": [
+    {
+      "lines": [
+        "The Dregnar Ashvein is still reeling and doesn't act.",
+        "The Dregnar Ashvein moves again, fast as the ice-bound water itself!",
+        "The Dregnar Ashvein uses Black-Ice Cleave on you for 102 damage."
+      ],
+      "damage": 102,
+      "snap": {
+        "hp": 860,
+        "maxHp": 860,
+        "stun": 0,
+        "cooldowns": {
+          "dra_cleave": 3
+        },
+        "dmgReduction": 0,
+        "atk": 100,
+        "playerHealth": 185898,
+        "pendingAccuracy": {
+          "bonus": 0,
+          "ticks": 0
+        },
+        "p03": {
+          "used": false,
+          "charges": 0,
+          "ticks": 0
+        },
+        "boss": {
+          "state": "ashquench_unbound",
+          "turnsInState": 1,
+          "pendingWindup": null
+        }
+      }
+    }
+  ],
+  "P3-PAR-STUN-BONUS-01": [
+    {
+      "lines": [
+        "The Dregnar Ashvein is still reeling and doesn't act.",
+        "The Dregnar Ashvein tries to move again, but the stun holds it fast."
+      ],
+      "damage": null,
+      "snap": {
+        "hp": 860,
+        "maxHp": 860,
+        "stun": 0,
+        "cooldowns": {},
+        "dmgReduction": 0,
+        "atk": 100,
+        "playerHealth": 186000,
+        "pendingAccuracy": {
+          "bonus": 0,
+          "ticks": 0
+        },
+        "p03": {
+          "used": false,
+          "charges": 0,
+          "ticks": 0
+        },
+        "boss": {
+          "state": "ashquench_unbound",
+          "turnsInState": 1,
+          "pendingWindup": null
+        }
+      }
+    }
+  ],
+  "P3-PAR-STUN-CANCELS-JUDGMENT-01": [
+    {
+      "lines": [
+        "The Dregnar Ashvein is still reeling — the overhead strike never comes. Ashquench Judgment is denied.",
+        "The Dregnar Ashvein moves again, fast as the ice-bound water itself!",
+        "The Dregnar Ashvein attacks, but you're not where it expected you to be."
+      ],
+      "damage": 0,
+      "snap": {
+        "hp": 860,
+        "maxHp": 860,
+        "stun": 0,
+        "cooldowns": {
+          "dra_judgment": 5,
+          "dra_cleave": 3
+        },
+        "dmgReduction": 0,
+        "atk": 100,
+        "playerHealth": 186000,
+        "pendingAccuracy": {
+          "bonus": 0,
+          "ticks": 0
+        },
+        "p03": {
+          "used": false,
+          "charges": 0,
+          "ticks": 0
+        },
+        "boss": {
+          "state": "water_guard",
+          "turnsInState": 0,
+          "pendingWindup": null
+        }
+      }
+    }
+  ],
+  "P3-PAR-P01P02-01": [
+    {
+      "lines": [
+        "The Dregnar Ashvein raises a shifting water barrier, turning aside the next blow aimed at it."
+      ],
+      "damage": null,
+      "snap": {
+        "hp": 860,
+        "maxHp": 860,
+        "stun": 0,
+        "cooldowns": {
+          "dra_barrier": 5
+        },
+        "dmgReduction": 0.25,
+        "atk": 100,
+        "playerHealth": 186000,
+        "pendingAccuracy": {
+          "bonus": 5,
+          "ticks": 1
+        },
+        "p03": {
+          "used": false,
+          "charges": 0,
+          "ticks": 0
+        },
+        "boss": {
+          "state": "water_guard",
+          "turnsInState": 1,
+          "pendingWindup": null
+        }
+      }
+    },
+    {
+      "lines": [
+        "The Dregnar Ashvein hits back for 74 damage."
+      ],
+      "damage": 74,
+      "snap": {
+        "hp": 860,
+        "maxHp": 860,
+        "stun": 0,
+        "cooldowns": {
+          "dra_barrier": 99,
+          "dra_hammerfall": 99,
+          "dra_frostbite_brand": 99
+        },
+        "dmgReduction": 0.25,
+        "atk": 100,
+        "playerHealth": 185926,
+        "pendingAccuracy": {
+          "bonus": 5,
+          "ticks": 1
+        },
+        "p03": {
+          "used": false,
+          "charges": 0,
+          "ticks": 0
+        },
+        "boss": {
+          "state": "ashquench_unbound",
+          "turnsInState": 0,
+          "pendingWindup": null
+        }
+      }
+    }
+  ],
+  "P3-PAR-P03-MIDFIGHT-01": [
+    {
+      "lines": [
+        "The Dregnar Ashvein raises a shifting water barrier, turning aside the next blow aimed at it."
+      ],
+      "damage": null,
+      "snap": {
+        "hp": 860,
+        "maxHp": 860,
+        "stun": 0,
+        "cooldowns": {
+          "dra_barrier": 5
+        },
+        "dmgReduction": 0.25,
+        "atk": 100,
+        "playerHealth": 186000,
+        "pendingAccuracy": {
+          "bonus": 5,
+          "ticks": 1
+        },
+        "p03": {
+          "used": false,
+          "charges": 0,
+          "ticks": 0
+        },
+        "boss": {
+          "state": "water_guard",
+          "turnsInState": 1,
+          "pendingWindup": null
+        }
+      }
+    },
+    {
+      "lines": [
+        "The Dregnar Ashvein grits its teeth, First Sword's Resolve steadying its grip.",
+        "First Sword's Legacy answers in kind — the Regalia itself steadies the Dregnar Ashvein's grip.",
+        "The Dregnar Ashvein uses Vosgard Hammerfall on you for 89 damage."
+      ],
+      "damage": 89,
+      "snap": {
+        "hp": 335,
+        "maxHp": 860,
+        "stun": 0,
+        "cooldowns": {
+          "dra_barrier": 5,
+          "dra_hammerfall": 2
+        },
+        "dmgReduction": 0.25,
+        "atk": 100,
+        "playerHealth": 185911,
+        "pendingAccuracy": {
+          "bonus": 0,
+          "ticks": 0
+        },
+        "p03": {
+          "used": true,
+          "charges": 1,
+          "ticks": 2
+        },
+        "boss": {
+          "state": "ashquench_unbound",
+          "turnsInState": 0,
+          "pendingWindup": null
+        }
+      }
+    },
+    {
+      "lines": [
+        "The Dregnar Ashvein's water barrier shatters — Ashquench flares black-ice cold as it closes the distance!",
+        "The Dregnar Ashvein raises Ashquench overhead, black ice crawling up the haft — Ashquench Judgment, incoming!",
+        "The Dregnar Ashvein moves again, fast as the ice-bound water itself!",
+        "The Dregnar Ashvein uses Black-Ice Cleave on you for 101 damage."
+      ],
+      "damage": 101,
+      "snap": {
+        "hp": 335,
+        "maxHp": 860,
+        "stun": 0,
+        "cooldowns": {
+          "dra_barrier": 5,
+          "dra_hammerfall": 2,
+          "dra_cleave": 3
+        },
+        "dmgReduction": 0.25,
+        "atk": 100,
+        "playerHealth": 185810,
+        "pendingAccuracy": {
+          "bonus": 0,
+          "ticks": 0
+        },
+        "p03": {
+          "used": true,
+          "charges": 0,
+          "ticks": 1
+        },
+        "boss": {
+          "state": "ashquench_unbound",
+          "turnsInState": 1,
+          "pendingWindup": "dra_judgment"
+        }
+      }
+    }
+  ],
+  "P3-PAR-P03-EXPIRY-01": [
+    {
+      "lines": [
+        "The Dregnar Ashvein raises a shifting water barrier, turning aside the next blow aimed at it."
+      ],
+      "damage": null,
+      "snap": {
+        "hp": 860,
+        "maxHp": 860,
+        "stun": 0,
+        "cooldowns": {
+          "dra_barrier": 5
+        },
+        "dmgReduction": 0.25,
+        "atk": 100,
+        "playerHealth": 186000,
+        "pendingAccuracy": {
+          "bonus": 5,
+          "ticks": 1
+        },
+        "p03": {
+          "used": true,
+          "charges": 2,
+          "ticks": 2
+        },
+        "boss": {
+          "state": "water_guard",
+          "turnsInState": 1,
+          "pendingWindup": null
+        }
+      }
+    },
+    {
+      "lines": [
+        "The Dregnar Ashvein attacks, but you're not where it expected you to be."
+      ],
+      "damage": 0,
+      "snap": {
+        "hp": 860,
+        "maxHp": 860,
+        "stun": 0,
+        "cooldowns": {
+          "dra_barrier": 5,
+          "dra_hammerfall": 2
+        },
+        "dmgReduction": 0.25,
+        "atk": 100,
+        "playerHealth": 186000,
+        "pendingAccuracy": {
+          "bonus": 0,
+          "ticks": 0
+        },
+        "p03": {
+          "used": true,
+          "charges": 1,
+          "ticks": 1
+        },
+        "boss": {
+          "state": "ashquench_unbound",
+          "turnsInState": 0,
+          "pendingWindup": null
+        }
+      }
+    },
+    {
+      "lines": [
+        "The Dregnar Ashvein's water barrier shatters — Ashquench flares black-ice cold as it closes the distance!",
+        "The Dregnar Ashvein raises Ashquench overhead, black ice crawling up the haft — Ashquench Judgment, incoming!",
+        "The Dregnar Ashvein moves again, fast as the ice-bound water itself!",
+        "The Dregnar Ashvein attacks, but you're not where it expected you to be."
+      ],
+      "damage": 0,
+      "snap": {
+        "hp": 860,
+        "maxHp": 860,
+        "stun": 0,
+        "cooldowns": {
+          "dra_barrier": 5,
+          "dra_hammerfall": 2,
+          "dra_cleave": 3
+        },
+        "dmgReduction": 0.25,
+        "atk": 100,
+        "playerHealth": 186000,
+        "pendingAccuracy": {
+          "bonus": 0,
+          "ticks": 0
+        },
+        "p03": {
+          "used": true,
+          "charges": 0,
+          "ticks": 0
+        },
+        "boss": {
+          "state": "ashquench_unbound",
+          "turnsInState": 1,
+          "pendingWindup": "dra_judgment"
+        }
+      }
+    }
+  ],
+  "P3-PAR-DOWNED-BONUS-01": [
+    {
+      "lines": [
+        "The Dregnar Ashvein raises Ashquench overhead, black ice crawling up the haft — Ashquench Judgment, incoming!",
+        "The Dregnar Ashvein moves again, fast as the ice-bound water itself!",
+        "The Dregnar Ashvein uses Black-Ice Cleave on Kessa Vire for 127 damage."
+      ],
+      "damage": null,
+      "snap": {
+        "hp": 860,
+        "maxHp": 860,
+        "stun": 0,
+        "cooldowns": {
+          "dra_cleave": 3
+        },
+        "dmgReduction": 0,
+        "atk": 100,
+        "playerHealth": 186000,
+        "pendingAccuracy": {
+          "bonus": 0,
+          "ticks": 0
+        },
+        "p03": {
+          "used": false,
+          "charges": 0,
+          "ticks": 0
+        },
+        "boss": {
+          "state": "ashquench_unbound",
+          "turnsInState": 1,
+          "pendingWindup": "dra_judgment"
+        }
+      }
+    }
+  ],
+  "P3-PAR-DOWNED-BONUS-P03-01": [
+    {
+      "lines": [
+        "The Dregnar Ashvein raises Ashquench overhead, black ice crawling up the haft — Ashquench Judgment, incoming!",
+        "The Dregnar Ashvein moves again, fast as the ice-bound water itself!",
+        "The Dregnar Ashvein uses Black-Ice Cleave on Kessa Vire for 132 damage."
+      ],
+      "damage": null,
+      "snap": {
+        "hp": 860,
+        "maxHp": 860,
+        "stun": 0,
+        "cooldowns": {
+          "dra_cleave": 3
+        },
+        "dmgReduction": 0,
+        "atk": 100,
+        "playerHealth": 186000,
+        "pendingAccuracy": {
+          "bonus": 0,
+          "ticks": 0
+        },
+        "p03": {
+          "used": true,
+          "charges": 1,
+          "ticks": 2
+        },
+        "boss": {
+          "state": "ashquench_unbound",
+          "turnsInState": 1,
+          "pendingWindup": "dra_judgment"
+        }
+      }
+    }
+  ]
+}

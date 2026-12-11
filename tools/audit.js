@@ -248,6 +248,28 @@ for (const f of scripts.filter((s) => s.startsWith("js/"))) {
   }
 }
 
+// B4 cont'd (3d): the old bespoke resolver (resolveDregnarAction/
+// resolveDregnarAttempt/dregnarResolveDamagingAttempt/
+// dregnarAbilityEligible/DRA_WATER_GUARD_PRIORITY/
+// DRA_UNBOUND_NORMAL_PRIORITY/DRA_UNBOUND_BONUS_PRIORITY) is deleted --
+// its own per-turn output lives on only as tools/tests/fixtures/
+// dregnar_golden_turns.json. No function or constant by one of these
+// names (or the DRA_ constant-naming pattern generally) may be
+// DECLARED in js/engine/ again. Declarations only, not a comment or
+// string mentioning the old names in passing -- codeOnly strips those.
+const B4_DREGNAR_DECL_PATTERN = /\bfunction\s+(resolveDregnar\w*|dregnarAbilityEligible\w*)\b|\bconst\s+(DRA_[A-Z0-9_]*)\b/g;
+let b4DeclHits = 0;
+for (const f of scripts.filter((s) => s.startsWith("js/engine/"))) {
+  const codeOnly = sources[f].replace(/\/\*[\s\S]*?\*\//g, "").split("\n").map((l) => l.split("//")[0]);
+  for (let i = 0; i < codeOnly.length; i++) {
+    if (B4_DREGNAR_DECL_PATTERN.test(codeOnly[i])) {
+      err("boss", `${f}:${i + 1} still declares a Dregnar-named function or DRA_* constant -- "${codeOnly[i].trim()}" (B4)`);
+      b4DeclHits++;
+    }
+    B4_DREGNAR_DECL_PATTERN.lastIndex = 0;
+  }
+}
+
 // ---- level caps (Phase 0: players cap at 25, enemies cap at 30) ----
 for (const [id, c] of Object.entries(BESTIARY)) {
   if (c.levelRange && c.levelRange[1] > 30) err("level-cap", `${id}.levelRange max is ${c.levelRange[1]}, over the 30 cap`);
@@ -1201,5 +1223,6 @@ process.stdout.write(`[combat] P1 HP-writes-outside-applyAndReact found: ${p1Hit
 process.stdout.write(`[combat] P3 alias/proxy-regression hits found: ${p3Hits} (must be 0)\n`);
 process.stdout.write(`[boss] B3 \`.special\` reads found in js/: ${b3Hits} (must be 0)\n`);
 process.stdout.write(`[boss] B4 boss-identity checks found in js/: ${b4Hits} (must be 0)\n`);
+process.stdout.write(`[boss] B4 Dregnar-named function/DRA_* constant found in js/engine/: ${b4DeclHits} (must be 0)\n`);
 process.stdout.write(`\n${errors.length} error(s), ${warnings.length} warning(s) across ${scripts.length} scripts.\n`);
 process.exit(errors.length || (strict && warnings.length) ? 1 : 0);

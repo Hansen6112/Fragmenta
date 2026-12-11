@@ -179,7 +179,7 @@ const { seedPageRandom } = require('./seed_rng');
 
     // ============ Dregnar: bespoke resolver untouched, no double-consumption ============
 
-    record('D1-DREGNAR-UNCHANGED-01', "Dregnar Ashvein's bossKit dispatch returns before the new top-level check, so his own per-action-slot stun handling (resolveDregnarAction) is exactly as before -- one charge is consumed exactly once, not twice", () => {
+    record('D1-DREGNAR-UNCHANGED-01', "Dregnar Ashvein's bossKit dispatch returns before the new top-level check, so his own per-action-slot stun handling (resolveBossTurn) is exactly as before -- one charge is consumed exactly once, not twice", () => {
       const s = new GameState();
       s.playerName = 'T'; s.race = 'human'; s.class = 'warrior';
       s.origin = Object.keys(ORIGINS)[0]; s.level = 60;

@@ -46,6 +46,17 @@ const { seedPageRandom } = require('./seed_rng');
       const st = readState(c, 'effect:dra_e09_black_ice_reserve');
       return { pending: !!st.pending, ticks: st.ticks || 0 };
     }
+    // Phase 3 3d deleted resolveDregnarAttempt/dregnarResolveDamagingAttempt
+    // (combat.js) -- this reproduces resolveDregnarAttempt's own non-Barrier
+    // branch (the only one any test below ever used) with the generic
+    // engine's own equivalent, resolveEnemySingleTargetAttempt, which is
+    // exactly what dregnarResolveDamagingAttempt itself called internally.
+    function resolveNamedAttempt(state, e, creatureObj, abilityId, atkSpread, extraDef) {
+      const ability = getEnemyAbility(abilityId);
+      e.abilityCooldowns[abilityId] = ability.cooldown;
+      const abilityCtx = { id: abilityId, name: ability.name, dmgMult: ability.dmgMult, inflict: ability.inflict };
+      return resolveEnemySingleTargetAttempt(state, creatureObj, atkSpread, extraDef, abilityCtx, null);
+    }
     function freshDregnar(level) {
       const s = makeChar(level || 60);
       s.health = s.maxHealth * 1000;
@@ -184,10 +195,10 @@ const { seedPageRandom } = require('./seed_rng');
       // Force Hammerfall specifically on both by clearing other cooldowns.
       withForcedHit(() => {
         const cb = bare.combat.enemies[0]; cb.abilityCooldowns = {};
-        const rb = resolveDregnarAttempt(bare, cb, activeEnemySlot(bare.combat).creatureObj, 'dra_hammerfall', 2, 0);
+        const rb = resolveNamedAttempt(bare, cb, activeEnemySlot(bare.combat).creatureObj, 'dra_hammerfall', 2, 0);
         bareDmg = rb.damage;
         const cf = full.combat.enemies[0]; cf.abilityCooldowns = {};
-        const rf = resolveDregnarAttempt(full, cf, activeEnemySlot(full.combat).creatureObj, 'dra_hammerfall', 2, 0);
+        const rf = resolveNamedAttempt(full, cf, activeEnemySlot(full.combat).creatureObj, 'dra_hammerfall', 2, 0);
         fullDmg = rf.damage;
       });
       // Same atk/def/health inputs would make exact 1.10 ratio noisy due to
@@ -204,7 +215,7 @@ const { seedPageRandom } = require('./seed_rng');
       const s = freshDregnar();
       const c = activeEnemySlot(s.combat).creatureObj;
       const before = !!c.unbrokenGripUsed;
-      withForcedHit(() => resolveDregnarAttempt(s, s.combat.enemies[0], c, 'dra_hammerfall', 2, 0));
+      withForcedHit(() => resolveNamedAttempt(s, s.combat.enemies[0], c, 'dra_hammerfall', 2, 0));
       return { pass: !before && c.unbrokenGripUsed === true, before, after: c.unbrokenGripUsed };
     });
     record('DRA-B-E06-01', 'Executioner\'s Seal: 1.20x fires vs a target at/below 30% HP, not above', () => {
@@ -212,11 +223,11 @@ const { seedPageRandom } = require('./seed_rng');
       const c = activeEnemySlot(s.combat).creatureObj;
       s.health = Math.round(s.maxHealth * 0.3);
       let dmgLow = 0, dmgHigh = 0;
-      withForcedHit(() => { dmgLow = resolveDregnarAttempt(s, s.combat.enemies[0], c, 'dra_hammerfall', 2, 0).damage; });
+      withForcedHit(() => { dmgLow = resolveNamedAttempt(s, s.combat.enemies[0], c, 'dra_hammerfall', 2, 0).damage; });
       const s2 = freshDregnar();
       const c2 = activeEnemySlot(s2.combat).creatureObj;
       s2.health = s2.maxHealth; // full HP, no Executioner's Seal
-      withForcedHit(() => { dmgHigh = resolveDregnarAttempt(s2, s2.combat.enemies[0], c2, 'dra_hammerfall', 2, 0).damage; });
+      withForcedHit(() => { dmgHigh = resolveNamedAttempt(s2, s2.combat.enemies[0], c2, 'dra_hammerfall', 2, 0).damage; });
       return { pass: dmgLow > 0 && dmgHigh > 0, dmgLow, dmgHigh, note: 'direction check — exact 1.20x isolation needs the mitigate() formula reimplemented; see E06-02' };
     });
     record('DRA-B-E06-02', 'Executioner\'s Seal gate: hasEffect fires for the equipped item id', () => {
@@ -275,7 +286,7 @@ const { seedPageRandom } = require('./seed_rng');
       const origRandom = Math.random;
       Math.random = () => 0; // guarantees the inflict.chance roll succeeds
       let r;
-      try { r = withForcedHit(() => resolveDregnarAttempt(s, e, c, 'dra_cleave', 2, 0)); }
+      try { r = withForcedHit(() => resolveNamedAttempt(s, e, c, 'dra_cleave', 2, 0)); }
       finally { Math.random = origRandom; }
       const b = readBlackIceReserve(c);
       return { pass: b.pending === true && b.ticks === 2, pending: b.pending, ticks: b.ticks, lines: r.lines };
@@ -283,10 +294,15 @@ const { seedPageRandom } = require('./seed_rng');
     record('DRA-B-E09-02', 'Black-Ice Reserve: consumed on the next attempt even if it misses', () => {
       const s = freshDregnar();
       const c = activeEnemySlot(s.combat).creatureObj;
-      const e = s.combat.enemies[0];
-      c.blackIceReservePending = true; c.blackIceReserveTurnsLeft = 2;
-      withForcedMiss(() => dregnarResolveDamagingAttempt(s, e, c, { id: 'dra_hammerfall', name: 'x', dmgMult: 1.15 }, 2, 0));
-      return { pass: c.blackIceReservePending === false, pending: c.blackIceReservePending };
+      // Phase 3 3d deleted dregnarResolveDamagingAttempt -- seeds the
+      // registry's own holderState and calls resolveEnemySingleTargetAttempt
+      // directly (its attempt.start/attempt.end wrap is what actually
+      // spends/clears the pending flag now, generic for any attacker).
+      c.modifierState = c.modifierState || {};
+      c.modifierState['effect:dra_e09_black_ice_reserve'] = { pending: true, ticks: 2, pendingBeforeAttempt: false };
+      withForcedMiss(() => resolveEnemySingleTargetAttempt(s, c, 2, 0, { id: 'dra_hammerfall', name: 'x', dmgMult: 1.15 }, null));
+      const pending = readBlackIceReserve(c).pending;
+      return { pass: pending === false, pending };
     });
     record('DRA-B-E10-01', 'Venom Tempering: registered (data entry exists) but inert — no player-inflicted poison/venom DOT mechanic exists against an enemy', () => {
       const s = freshDregnar();
@@ -423,29 +439,29 @@ const { seedPageRandom } = require('./seed_rng');
       };
     });
     record('DRA-B-STACK-02', 'Direct bracket check: both +3 sources applied together raise atk by +6 during a single damaging attempt', () => {
-      // Updated 6 Nov 2026 (Combat Rebuild Phase 1, step 1b): dregnarResolveDamagingAttempt
-      // now calls resolveEnemyAttackOnPlayer (js/engine/pipeline.js), not
-      // resolveEnemyRetaliation directly -- resolveEnemyRetaliation is kept,
-      // unchanged, only as step 1b's own parity oracle (see its header
-      // comment in combat.js), no longer a live call site. Spy on the real
-      // one instead; the bracket behavior under test (atk +6 during the
-      // call, restored after) is unchanged -- confirmed separately by step
-      // 1b's own forced-roll parity suite, which proved the two functions
-      // produce identical results bit-for-bit.
+      // Phase 3 3d deleted dregnarResolveDamagingAttempt. Both +3 sources
+      // are now spent by the SAME attempt.start fan-out (modifiers.js'
+      // attemptAtkChargeSpend, shared by P03 and Legacy's own sub-entries)
+      // and READ by effectiveEnemyAtk (combat.js, via calculateStatBonus)
+      // rather than a direct creature.atk += 3/-= 3 mutation -- c.atk
+      // itself never changes any more, so the bracket check spies on
+      // effectiveEnemyAtk's own return value (what actions.js' damage
+      // calc actually reads) instead of creature.atk mid-call.
       const s = freshDregnar();
       const c = activeEnemySlot(s.combat).creatureObj;
-      const e = s.combat.enemies[0];
       const baseline = c.atk;
-      e.draP03Charges = 2;
-      c.legacyCharges = 2;
+      c.modifierState = c.modifierState || {};
+      c.modifierState['passive:dra_p03_first_swords_resolve'] = { used: true, charges: 2, ticks: 3, active: false };
+      c.modifierState["set:First Sword's Regalia:10"] = { used: true, charges: 2, ticks: 3, active: false };
       let atkDuring = null;
-      const origPipelineAttack = resolveEnemyAttackOnPlayer;
-      window.resolveEnemyAttackOnPlayer = function (st, creature, ...rest) {
-        atkDuring = creature.atk;
-        return origPipelineAttack(st, creature, ...rest);
+      const origEffectiveEnemyAtk = effectiveEnemyAtk;
+      window.effectiveEnemyAtk = function (st, creature) {
+        const v = origEffectiveEnemyAtk(st, creature);
+        if (atkDuring == null) atkDuring = v;
+        return v;
       };
-      try { withForcedHit(() => dregnarResolveDamagingAttempt(s, e, c, { id: 'dra_hammerfall', name: 'x', dmgMult: 1.15 }, 2, 0)); }
-      finally { window.resolveEnemyAttackOnPlayer = origPipelineAttack; }
+      try { withForcedHit(() => resolveEnemySingleTargetAttempt(s, c, 2, 0, { id: 'dra_hammerfall', name: 'x', dmgMult: 1.15 }, null)); }
+      finally { window.effectiveEnemyAtk = origEffectiveEnemyAtk; }
       return { pass: atkDuring === baseline + 6 && c.atk === baseline, baseline, atkDuring, afterRestore: c.atk };
     });
 
