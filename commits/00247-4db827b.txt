@@ -1,0 +1,64 @@
+range: 83e5e5b619d67038a27832757ca92f405001b895..4db827bf154cdbd1aad45cb62796e45478b2d96a
+=== 4db827bf154cdbd1aad45cb62796e45478b2d96a 2026-12-11 19:09:11 +0000
+Phase 3 3e: the proof -- a second boss written only as data
+TEST-ONLY BOSS_KITS.test_enrage_boss (js/data/bosskits.js) + five
+TEST-ONLY abilities and one TEST-ONLY passive (js/data/
+enemyabilities.js, js/data/modifiers.js) -- never referenced by any
+BESTIARY entry or shipped creature. tools/tests/
+phase3_3e_test_boss_kit_proof.js attaches it to a runtime CLONE of the
+ordinary stoneback_beetle (startCombat accepts a literal creature
+object, same technique dregnar_stage_b_ledger.js's own
+freshBareDregnar already uses) and is the ONLY place it's ever
+attached. git diff --stat for this commit touches only
+js/data/bosskits.js, js/data/enemyabilities.js, js/data/modifiers.js,
+and tools/tests/ -- zero js/engine/ edits, confirming resolveBossTurn
+really is generic.
+
+The kit: two states (calm/enraged), each with its own priority list,
+a bonus action only in enraged; a transition on hpBelowPct: 0.5 that
+flips state immediately but defers its own announce line to the
+NEXT turn (resolveBossTurn's existing announcePending/pendingEnterLine
+mechanism) and can't re-fire once left calm; a wind-up ability
+(test_enrage_slam) a stun cancels (starting its cooldown) instead of
+leaving pending; and one built-in passive (test_enrage_atk_bonus, +3
+Attack only while enraged) as a real registry entry. That passive
+grants on turn.start (whose ctx carries the enemy slot, where
+e.bossState actually lives) and reads on stat.atk (whose ctx --
+effectiveEnemyAtk's own {holder, role, creature} -- does not) --
+the same grant-on-one-hook/read-on-another split DRA-P03/pendingAccuracy
+already established in Step 3c, for the identical reason.
+
+7 tests, each pinned to a specific proof: enrage fires exactly once
+(matched against the enterLine's own exact text, not a bare /enraged/i
+substring, which would collide with the kit's own ability names);
+announced only on the turn after, never the transition turn itself;
+each state's bonus/normal slot only ever touches its own priority
+list's cooldowns; the wind-up telegraphs then resolves, or a stun
+cancels it with its cooldown started; the passive's own bonus is
+absent while calm AND on the transition turn itself (the toggle only
+refreshes at a turn's own START, before that turn can flip the state)
+and present only once a turn begins already enraged; and adding
+bossKit/passives to an object changes none of its computed stats
+(clone-vs-clone, isolating the kit as the only variable -- startCombat
+routes any literal object through legacyScaledCreature regardless of
+statsAreFinal, a path stoneback_beetle's own real string-id spawn
+never takes, so that spawn is compared only for dispatch purity:
+bossKit undefined, e.bossState never created, same plain-basic-attack
+path as always). A planted +3->+5 bug was caught by the passive test
+and reverted, confirming it actually discriminates.
+
+Verified: suite 798/798 (791 + this file's 7), audit 0 errors (82
+warnings, unchanged -- B1/B2/B5 all pass on the new kit too). Harness
+byte-identical check in progress; no behavior change expected, since
+nothing live-reachable references this kit.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/bosskits.js                          |  81 ++++++++-
+ js/data/enemyabilities.js                    |  19 +++
+ js/data/modifiers.js                         |  33 ++++
+ tools/tests/phase3_3e_test_boss_kit_proof.js | 239 +++++++++++++++++++++++++++
+ tools/tests/run_all.js                       |   1 +
+ 5 files changed, 366 insertions(+), 7 deletions(-)

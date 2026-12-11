@@ -1,0 +1,57 @@
+[
+ {
+  "reg": "ENEMY_ABILITIES",
+  "id": "test_calm_bite",
+  "type": "added"
+ },
+ {
+  "reg": "ENEMY_ABILITIES",
+  "id": "test_calm_claw",
+  "type": "added"
+ },
+ {
+  "reg": "ENEMY_ABILITIES",
+  "id": "test_enrage_slam",
+  "type": "added"
+ },
+ {
+  "reg": "ENEMY_ABILITIES",
+  "id": "test_enrage_normal_claw",
+  "type": "added"
+ },
+ {
+  "reg": "ENEMY_ABILITIES",
+  "id": "test_enrage_bonus_strike",
+  "type": "added"
+ },
+ {
+  "reg": "ENEMY_ABILITIES",
+  "id": "test_enrage_atk_bonus",
+  "type": "added"
+ },
+ {
+  "reg": "BOSS_KITS",
+  "id": "test_enrage_boss",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIER_BEHAVIORS",
+  "id": "testEnrageAtkRefresh",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIER_BEHAVIORS",
+  "id": "testEnrageAtkRead",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "passive:test_enrage_atk_bonus",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "passive:test_enrage_atk_bonus:atk",
+  "type": "added"
+ }
+]
