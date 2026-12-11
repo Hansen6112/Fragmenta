@@ -694,11 +694,19 @@ function applyAndReact(actor, target, dmgInfo, ctx, action) {
       if (heal > 0) actor.store.hp = Math.min(actor.store.maxHp, actor.store.hp + heal);
     }
     lines.push(...maybeCompanionRetaliate(state, ally, creature));
-    if (ally.health <= 0) {
-      lines.push(...killAlly(state, ally));
+    // Phase 4 4a: resolveAllyHitOutcome replaces the bare "ally.health <=
+    // 0 -> killAlly" check -- a STANDING ally dropping to 0 now starts
+    // Fading instead of dying outright; an already-fading ally being hit
+    // again spends Resolve (or dies for real at 0). `died` gates the
+    // onKill-passive loop below so it only fires on a REAL kill, not
+    // every time a hit merely starts or continues Fading.
+    const outcome = resolveAllyHitOutcome(state, ally, dmgInfo.kind);
+    lines.push(...outcome.lines);
+    if (outcome.died) {
       // killAlly's own party-wipe branch (the player already downed, and
-      // this the last living ally) can null state.combat — see combat.js's
-      // own comment on this same guard in the pre-pipeline function.
+      // this the last ally STANDING) can null state.combat — see
+      // combat.js's own comment on this same guard in the pre-pipeline
+      // function.
       if (!state.combat) return { lines, damage: null };
       for (const pid of creature.passives || []) {
         const p = getEnemyAbility(pid);
@@ -1300,7 +1308,10 @@ function applyAndReactReactionOnAlly(actor, target, dmgInfo, ctx, action) {
   const edmg = dmgInfo.edmg;
   ally.health = Math.max(0, ally.health - edmg);
   const lines = [action.flavorLine(creature, ally, edmg)];
-  if (ally.health <= 0) lines.push(...killAlly(state, ally));
+  // Phase 4 4a: a riposte counter is always a flat physical hit (this
+  // function's own header note above), so no isTick-style V2 resolution
+  // is needed here, unlike the DOT-tick tail below.
+  lines.push(...resolveAllyHitOutcome(state, ally, dmgInfo.kind).lines);
   return { lines, damage: null };
 }
 
@@ -1435,7 +1446,12 @@ function applyAndReactTickOnAlly(actor, target, dmgInfo, ctx, action) {
   const arenaFloor = state.combat && state.combat.isArenaFight && !state.combat.arenaLethal ? 1 : 0;
   ally.health = Math.max(arenaFloor, ally.health - edmg);
   const lines = [action.flavorLine(ally.name, edmg)];
-  if (ally.health <= 0) lines.push(...killAlly(state, ally));
+  // Phase 4 4a: same V2-aware damage-type resolution as
+  // applyAndReactTickOnPlayer's own identical line above -- a tick's
+  // real damage type (for the injury roll, DAMAGE_TYPE_TO_INJURY_GROUP)
+  // comes from resolveStatusDamageType under the switch, not dmgInfo.kind.
+  const tickDamageType = DAMAGE_TYPES_V2 ? resolveStatusDamageType(action.key, STATUS_EFFECTS[action.key]) : dmgInfo.kind;
+  lines.push(...resolveAllyHitOutcome(state, ally, tickDamageType).lines);
   return { lines };
 }
 

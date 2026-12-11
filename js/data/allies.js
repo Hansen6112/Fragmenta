@@ -27,6 +27,10 @@ const ALLY_DEFS = {
     tagline: "a wandering blade-for-hire, more loyal than she lets on",
     description:
       "She's been paid to abandon better people than you, and never has. Whatever she's actually looking for, she hasn't found it yet — but she's stopped pretending she isn't looking.",
+    // Phase 4 4a (P4-3): a Companion (unique, named ally) rather than a
+    // Mercenary (the hired roster, not shipped content yet) — derives
+    // her own Fading Resolve (FADING_RESOLVE, engine/state.js) from this.
+    allyType: "companion",
     atkMod: 3,
     defMod: 1,
     healthMod: 6,
@@ -49,6 +53,8 @@ const ALLY_DEFS = {
     name: HADRIAN.name,
     tagline: HADRIAN.tagline,
     description: HADRIAN.description,
+    // Phase 4 4a (P4-3): a Companion, same as Kessa above.
+    allyType: "companion",
     atkMod: HADRIAN.startingStats.atk - 5,
     defMod: HADRIAN.startingStats.def - 2,
     healthMod: HADRIAN.startingStats.health - 20,

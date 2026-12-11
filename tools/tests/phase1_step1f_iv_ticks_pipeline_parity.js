@@ -241,13 +241,18 @@ const { seedPageRandom } = require('./seed_rng');
       tickAllyStatuses(s, ally);
       return { pass: ally.health === 1 && ally.alive === true, health: ally.health, alive: ally.alive };
     });
-    record('P1F4-ALLY-DOT-KILL-01', 'A lethal ally status tick (no arena floor) calls killAlly, same as the original', () => {
+    // Phase 4 4a §1 (11 Dec): a lethal DOT tick on an ally now starts
+    // Fading instead of calling killAlly outright -- 4a's intentional
+    // divergence (see P1C-LETHAL-01's own note in phase1_step1c), so
+    // this scenario no longer expects the original killAlly outcome.
+    record('P1F4-ALLY-DOT-KILL-01', 'A lethal ally status tick (no arena floor) now starts Fading instead of calling killAlly (Phase 4a §1)', () => {
       const s = makeWarrior();
       const ally = s.recruitAlly('kessa');
       ally.health = 1;
       ally.statuses = makeStatus('bleed', 'Bleeding', 0.5, 1);
       const lines = tickAllyStatuses(s, ally);
-      return { pass: ally.alive === false, aliveAfter: ally.alive, lines };
+      const pass = ally.alive === true && ally.fading === true && /falls and begins to fade \(Resolve 3\)\.$/.test(lines[lines.length - 1]);
+      return { pass, aliveAfter: ally.alive, fading: ally.fading, lines };
     });
 
     const summary = { total: ledger.length, passed: ledger.filter((l) => l.pass).length, failed: ledger.filter((l) => !l.pass) };

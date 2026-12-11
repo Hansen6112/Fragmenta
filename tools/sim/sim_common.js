@@ -187,7 +187,7 @@ function buildSandbox(switchOn) {
 
   const BESTIARY = G("BESTIARY"), ITEM_DEFS = G("ITEM_DEFS"), EQUIP_SLOTS = G("EQUIP_SLOTS"), EQUIP_SLOT_CAPACITY = G("EQUIP_SLOT_CAPACITY"), GameState = G("GameState");
   const LOOT_BY_TIER = G("LOOT_BY_TIER");
-  const ORIGINS = G("ORIGINS"), ALLY_DEFS = G("ALLY_DEFS"), INJURY_SLOT_DEFS = G("INJURY_SLOT_DEFS");
+  const ORIGINS = G("ORIGINS"), ALLY_DEFS = G("ALLY_DEFS"), INJURY_SLOT_DEFS = G("INJURY_SLOT_DEFS"), FADING_RESOLVE = G("FADING_RESOLVE");
   const CLASS_IDS = ["warrior", "scout", "apothecary", "mage", "bruise"];
   const ELEMENTS_FOR_SIM = ["fire", "water", "earth", "air", "lightning"]; // same roster tools/combatsim.js uses -- unaffected either side of the switch (Frost has no player-usable signature ability; A3 is pending Tyler and explicitly NOT implemented this step)
 
@@ -276,7 +276,7 @@ function buildSandbox(switchOn) {
   }
 
   if (!ALLY_DEFS.__sim_merc_fill) {
-    ALLY_DEFS.__sim_merc_fill = Object.assign({}, ALLY_DEFS.kessa, { name: "Mercenary", abilityKit: undefined });
+    ALLY_DEFS.__sim_merc_fill = Object.assign({}, ALLY_DEFS.kessa, { name: "Mercenary", abilityKit: undefined, allyType: "mercenary" });
   }
   const MERC_QUALITY = 0.725; // same scaling tools/combatsim.js's own --party mode already uses for a generic merc
   // "legal full party" (task #56's own documented composition): player +
@@ -307,6 +307,21 @@ function buildSandbox(switchOn) {
       const def = INJURY_SLOT_DEFS[inj.id];
       const g = def ? def.group : "unknown";
       out[g] = (out[g] || 0) + 1;
+    }
+    return out;
+  }
+
+  // Phase 4 4a §5: the ally-injury counterpart to injuryGroupsOf above --
+  // every party member's own injuries (not the player's), by group,
+  // summed across the whole party for this one fight.
+  function allyInjuryGroupsOf(s) {
+    const out = {};
+    for (const ally of s.party || []) {
+      for (const inj of ally.injuries || []) {
+        const def = INJURY_SLOT_DEFS[inj.id];
+        const g = def ? def.group : "unknown";
+        out[g] = (out[g] || 0) + 1;
+      }
     }
     return out;
   }
@@ -359,13 +374,30 @@ function buildSandbox(switchOn) {
     const enemiesAlive = s.combat && s.combat.enemies.some((e) => e.alive && e.hp > 0);
     const won = (s.health > 0 || s.playerDowned) && !enemiesAlive;
     const allyDeaths = (s.party || []).filter((a) => !a.alive).length;
+    // Phase 4 4a §5: "Mercenaries killed/fight and Companions killed/fight
+    // separately" -- a dead ally's own allyType (set at recruit, never
+    // cleared by killAlly) tells which bucket it belongs in.
+    const companionDeaths = (s.party || []).filter((a) => !a.alive && a.allyType === "companion").length;
+    const mercenaryDeaths = (s.party || []).filter((a) => !a.alive && a.allyType === "mercenary").length;
+    // Phase 4 4a §5: "Resolve lost/fight" -- FADING_RESOLVE[allyType] minus
+    // whatever Resolve is left on each party member at fight's end (0 for
+    // an ally who died outright, since resolveFadingHit's own death
+    // branch only ever fires once Resolve is already 0; unchanged, so 0
+    // lost, for an ally who was never hit down to Fading at all this
+    // fight). A rescued-alive-while-fading ally (resolveFadingAlliesAtFightEnd)
+    // keeps whatever Resolve it had left, same as a real rally would.
+    const resolveLost = (s.party || []).reduce((sum, a) => sum + (FADING_RESOLVE[a.allyType] || 0) - (a.resolve || 0), 0);
     // Mean ally health remaining (Step 4 2nd follow-up): averaged over
     // every ally THIS fight actually had (a dead one counts as 0%, not
     // excluded) -- null, not 0, for a solo cell with no party at all, so
     // the two don't get averaged together downstream as if "no allies"
     // meant "allies at 0%."
     const allyHpFrac = (s.party && s.party.length) ? s.party.reduce((sum, a) => sum + Math.max(0, a.health) / a.maxHealth, 0) / s.party.length : null;
-    return { rounds, won, timedOut: rounds >= cap, allyDeaths, playerHpFrac: Math.max(0, s.health) / s.maxHealth, allyHpFrac, wasDowned: !!s.playerDowned, injuryGroups: injuryGroupsOf(s) };
+    return {
+      rounds, won, timedOut: rounds >= cap, allyDeaths, companionDeaths, mercenaryDeaths, resolveLost,
+      playerHpFrac: Math.max(0, s.health) / s.maxHealth, allyHpFrac, wasDowned: !!s.playerDowned,
+      injuryGroups: injuryGroupsOf(s), allyInjuryGroups: allyInjuryGroupsOf(s),
+    };
   }
 
   function spawnEnemyMage(nationId, level, element) {
@@ -395,7 +427,12 @@ function runCell(sb, cls, L, cellSpec, key, masterSeed, n) {
   const seed = cellSeed(masterSeed, key);
   sb.seedRandom(seed);
   let wins = 0, allyDeaths = 0, cnt = 0, roundsSum = 0, playerHpSum = 0, allyHpSum = 0, allyHpCells = 0;
+  // Phase 4 4a §5: companion/mercenary deaths split out, Resolve lost,
+  // and ally injuries tallied the same way injuryTotals already tallies
+  // the player's own.
+  let companionDeaths = 0, mercenaryDeaths = 0, resolveLost = 0;
   const injuryTotals = {};
+  const allyInjuryTotals = {};
   for (let i = 0; i < n; i++) {
     let spawnArg = cellSpec.spawn;
     if (cellSpec.enemyMageElement) {
@@ -408,6 +445,10 @@ function runCell(sb, cls, L, cellSpec, key, masterSeed, n) {
     });
     if (!r) continue;
     cnt++;
+    companionDeaths += r.companionDeaths || 0;
+    mercenaryDeaths += r.mercenaryDeaths || 0;
+    resolveLost += r.resolveLost || 0;
+    for (const [g, c] of Object.entries(r.allyInjuryGroups || {})) allyInjuryTotals[g] = (allyInjuryTotals[g] || 0) + c;
     wins += r.won ? 1 : 0;
     allyDeaths += r.allyDeaths;
     roundsSum += r.rounds;
@@ -417,6 +458,11 @@ function runCell(sb, cls, L, cellSpec, key, masterSeed, n) {
   }
   return {
     n: cnt, winRate: cnt ? wins / cnt : null, allyDeathsPerFight: cnt ? allyDeaths / cnt : null, injuryTotals,
+    // Phase 4 4a §5 fields.
+    companionDeathsPerFight: cnt ? companionDeaths / cnt : null,
+    mercenaryDeathsPerFight: cnt ? mercenaryDeaths / cnt : null,
+    resolveLostPerFight: cnt ? resolveLost / cnt : null,
+    allyInjuryTotals,
     meanRounds: cnt ? roundsSum / cnt : null,
     meanPlayerHpPct: cnt ? (playerHpSum / cnt) * 100 : null,
     meanAllyHpPct: allyHpCells ? (allyHpSum / allyHpCells) * 100 : null,

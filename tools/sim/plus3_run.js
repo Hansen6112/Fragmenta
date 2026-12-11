@@ -66,20 +66,32 @@ function runCell(sb, cls, L, spawn, gearFn, key) {
   const seed = cellSeed(SEED, key);
   sb.seedRandom(seed);
   let wins = 0, allyDeaths = 0, n = 0, roundsSum = 0, playerHpSum = 0, allyHpSum = 0, allyHpCells = 0;
+  // Phase 4 4a §5: same companion/mercenary split, Resolve lost, and ally
+  // injury tally sim_common.js's own runCell (boss_sweep.js's) carries.
+  let companionDeaths = 0, mercenaryDeaths = 0, resolveLost = 0;
   const injuryTotals = {};
+  const allyInjuryTotals = {};
   for (let i = 0; i < N; i++) {
     const r = sb.runFight({ cls, L, spawn, party: true, spawnMode: "alone", gearFn });
     if (!r) continue;
     n++;
     wins += r.won ? 1 : 0;
     allyDeaths += r.allyDeaths;
+    companionDeaths += r.companionDeaths || 0;
+    mercenaryDeaths += r.mercenaryDeaths || 0;
+    resolveLost += r.resolveLost || 0;
     roundsSum += r.rounds;
     playerHpSum += r.playerHpFrac;
     if (r.allyHpFrac != null) { allyHpSum += r.allyHpFrac; allyHpCells++; }
     for (const [g, c] of Object.entries(r.injuryGroups)) injuryTotals[g] = (injuryTotals[g] || 0) + c;
+    for (const [g, c] of Object.entries(r.allyInjuryGroups || {})) allyInjuryTotals[g] = (allyInjuryTotals[g] || 0) + c;
   }
   return {
     n, winRate: n ? wins / n : null, allyDeathsPerFight: n ? allyDeaths / n : null, injuryTotals,
+    companionDeathsPerFight: n ? companionDeaths / n : null,
+    mercenaryDeathsPerFight: n ? mercenaryDeaths / n : null,
+    resolveLostPerFight: n ? resolveLost / n : null,
+    allyInjuryTotals,
     meanRounds: n ? roundsSum / n : null,
     meanPlayerHpPct: n ? (playerHpSum / n) * 100 : null,
     meanAllyHpPct: allyHpCells ? (allyHpSum / allyHpCells) * 100 : null,

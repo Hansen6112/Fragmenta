@@ -85,6 +85,23 @@ const INJURY_SEVERE_PENALTY = 0.25; // -25% to the one stat a severe injury targ
 const INJURY_MAX_SLOTS = 3; // D2: at most 3 injuries held at once
 const INJURY_MAX_LOAD = 6; // D3: 3 severe injuries' worth — the 7th fall kills you
 
+// Combat Rebuild Phase 4, Step 4a: Fading, the ally buffer before death
+// (spec v0.2 P4-2/P4-3) — replaces the old instant-death-at-0-HP model
+// (combat.js's killAlly) with a counted, visible countdown. An ally at 0
+// HP falls and begins Fading (ally.fading = true, HP stays 0) instead of
+// dying outright; every hit that lands on it while fading spends one
+// Resolve mark and inflicts an injury, and only a hit with no Resolve
+// left actually kills it. FADING_RESOLVE is keyed by `allyType`
+// ("companion" | "mercenary", ALLY_DEFS' own field) — data, so the
+// starting values are the gate's own tuning input (P4-1), not hardcoded
+// into the mechanic. FADING_TARGET_WEIGHT is pickEnemyAttackTarget's own
+// (combat.js) single named tuning constant for how far below a standing
+// ally's share a fading one is weighted (0.15x) — finishing a fallen ally
+// should mostly happen in a bad situation (everyone down, an area
+// attack), not as routine mop-up.
+const FADING_RESOLVE = { companion: 3, mercenary: 1 };
+const FADING_TARGET_WEIGHT = 0.15;
+
 // Injury groups (spec §6) — damage type -> group, and each group's 2-3
 // mechanical slots. The slot names below ARE the spec's own table
 // ("fractured arm," "cracked ribs," ...) — flavor/writing is explicitly
@@ -408,6 +425,23 @@ class GameState {
       // needs to survive until that fight's own beginTurn starts ticking
       // it down.
       buffs: {},
+      // Phase 4 4a (P4-3/P4-5): "companion" | "mercenary", derived from
+      // the definition — decides this ally's own Fading Resolve
+      // (FADING_RESOLVE above). injuries: the player's own 3-slot
+      // minor/severe injury system (INJURY_SLOT_DEFS), extended to
+      // allies — persists across fights (unlike fading/resolve, reset
+      // fresh every fight by startCombat).
+      allyType: ALLY_DEFS[defId].allyType || "mercenary",
+      injuries: [],
+      // Fading (P4-2): startCombat resets these fresh at the start of
+      // EVERY fight (ally.resolve is a per-fight pool, not persistent),
+      // but they're given a valid default here too, rather than left
+      // undefined until the next fight starts, so a freshly recruited
+      // ally is never caught mid-combat (however that comes about) with
+      // no Resolve pool to read.
+      fading: false,
+      resolve: FADING_RESOLVE[ALLY_DEFS[defId].allyType] || FADING_RESOLVE.mercenary,
+      fadeDamageType: null,
     };
     // Some allies (Hadrian — data/hadrian.js) arrive already wearing
     // their own signature gear rather than starting empty-handed like
@@ -793,6 +827,17 @@ class GameState {
     if (!Number.isFinite(s.health)) s.health = Number.isFinite(s.maxHealth) ? s.maxHealth : BASE_HEALTH;
     s.party.forEach((a) => {
       if (!Number.isFinite(a.health)) a.health = Number.isFinite(a.maxHealth) ? a.maxHealth : BASE_HEALTH;
+      // Phase 4 4a save compatibility: a save from before Fading/ally
+      // injuries existed has neither field at all -- injuries defaults
+      // to empty (same treatment as the player's own pre-Injury-System
+      // saves above), allyType derives from ALLY_DEFS the same way
+      // startCombat's own defensive fallback does. fading/resolve are
+      // per-fight only (never serialized -- state.combat itself isn't
+      // part of the save), so they need no migration here at all.
+      if (!Array.isArray(a.injuries)) a.injuries = [];
+      if (a.allyType !== "companion" && a.allyType !== "mercenary") {
+        a.allyType = (ALLY_DEFS[a.defId] && ALLY_DEFS[a.defId].allyType) || "mercenary";
+      }
     });
     // data/jobs.js's id counter is module state, not saved state — on a
     // fresh page load it restarts at 1 and would mint ids that collide with
@@ -983,6 +1028,30 @@ function recomputeAllyStats(ally, level) {
   // numbers for now, kept accurate for anything that reads them later.
   ally.magic = scaledStat("magic", BASE_MAGIC + (def.magicMod || 0) + Math.round((g.magic || 0) * n) + equipmentBonus(ally, "magic")); // v0.11 PLAYER_STAT_SCALE
   ally.knowledge = BASE_KNOWLEDGE + (def.knowledgeMod || 0) + Math.round((g.knowledge || 0) * n) + equipmentBonus(ally, "knowledge");
+  // Phase 4 4a (P4-5): same injury stat-penalty block as
+  // GameState.recomputeStats's own (minor -10%/severe -25% to the ONE
+  // stat each held injury's slot targets, multiplied together per stat
+  // if more than one applies) -- an ally's own stat names (atk/def/
+  // maxHealth/speed/accuracy/agility/magic) match INJURY_SLOT_DEFS'
+  // `stat` values exactly, so the same slot table applies unchanged.
+  // Computed here, before the healOnGain-style maxHealth adjustment
+  // below, same ordering the player's own version uses.
+  if (ally.injuries && ally.injuries.length) {
+    const injuryMult = {};
+    for (const inj of ally.injuries) {
+      const slot = INJURY_SLOT_DEFS[inj.id];
+      if (!slot) continue; // defensive: an unknown/stale id in an old save
+      const pct = inj.severity === "severe" ? INJURY_SEVERE_PENALTY : INJURY_MINOR_PENALTY;
+      injuryMult[slot.stat] = (injuryMult[slot.stat] || 1) * (1 - pct);
+    }
+    if (injuryMult.atk) ally.atk = Math.round(ally.atk * injuryMult.atk);
+    if (injuryMult.def) ally.def = Math.round(ally.def * injuryMult.def);
+    if (injuryMult.magic) ally.magic = Math.round(ally.magic * injuryMult.magic);
+    if (injuryMult.speed) ally.speed = Math.round(ally.speed * injuryMult.speed);
+    if (injuryMult.accuracy) ally.accuracy = Math.round(ally.accuracy * injuryMult.accuracy);
+    if (injuryMult.agility) ally.agility = Math.round(ally.agility * injuryMult.agility);
+    if (injuryMult.maxHealth) ally.maxHealth = Math.round(ally.maxHealth * injuryMult.maxHealth);
+  }
   if (ally.health == null) {
     ally.health = ally.maxHealth;
   } else {

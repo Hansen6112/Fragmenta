@@ -1315,6 +1315,50 @@ function useItem(state, arg) {
   return checkReflectDeath(state, out);
 }
 
+// Phase 4 4a §1: "The player: a new combat action, `rally <ally>`, uses a
+// rallyFromDowned item from the inventory on a fading ally." Same
+// turn-economy shape as useItem above (beginTurn -> resolveSpeedInitiative
+// -> apply the effect -> resolveRemainingInitiativeActions -> the usual
+// post-processing) since rallying spends the player's whole action just
+// like using an item does -- the only real difference is which function
+// applies the effect, and that findAlly (parser.js) is used to resolve the
+// target instead of an inventory needle.
+function rallyAlly(state, arg) {
+  if (!arg) return ["Rally whom?"];
+  const target = findAlly(state, arg);
+  if (!target) return [`No one in your party matches "${arg}".`];
+  if (!target.fading) return [`${target.name} isn't fading — there's no one to rally.`];
+  const rallyItem = state.inventory.find((i) => {
+    const d = getItemDef(i);
+    return d && d.useEffect && d.useEffect.type === "rallyFromDowned";
+  });
+  if (!rallyItem) return [`You have nothing that could rally ${target.name}.`];
+
+  let creature = getCombatCreature(state);
+  const out = beginTurn(state);
+  if (!state.combat) return out;
+  state.combat.turnTaken = true;
+  if (activeEnemySlot(state.combat).hp <= 0) {
+    out.push(...resolveKill(state, creature));
+    if (!state.combat || state.health <= 0) return out;
+    creature = getCombatCreature(state);
+  }
+  out.push(...resolveSpeedInitiative(state, creature));
+  if (!state.combat || state.health <= 0) return out;
+
+  out.push(...applyRallyItemOnAlly(state, "You", target, rallyItem));
+  if (!state.combat || state.health <= 0) return out;
+
+  const retaliation = resolveRemainingInitiativeActions(state, creature, 2, 0);
+  out.push(...retaliation.lines);
+  if (state.health > 0) out.push(...lowHealthTriggerChecks(state));
+  if (retaliation.damage === 0 && state.combat) out.push(...applyDodgeBlockNegateBonuses(state), ...applyLaughingGaleMissBonuses(state), ...applyEndlessHorizonEvasionBonuses(state));
+  if ((retaliation.damage === 0 || (state.combat && state.combat.player.avatarOfWarTurns > 0)) && state.combat) out.push(...maybeRiposte(state, creature));
+  const tl = tacticsLine(state);
+  if (tl) out.push(tl);
+  return checkReflectDeath(state, out);
+}
+
 // Branches on useEffect.type — currently "heal" (through the shared
 // applyHeal entry point, so Flourishing Soul/Avatar of Devotion/etc. all
 // apply to a potion's heal exactly like any other heal source), "buff",
@@ -1441,6 +1485,20 @@ function applyConsumableEffectToAlly(item, ally, effect) {
     return cleared.length
       ? [`You use ${item} on ${ally.name}, clearing: ${cleared.join(", ")}.`]
       : [`You use ${item} on ${ally.name}, but there's nothing clinging to them to clear.`];
+  }
+  // Phase 4 4a §4: "healed the same way as player: ... Apothecary field
+  // treatment" -- same severe->minor, once-per-injury, never-removes
+  // rule as the player's own applyConsumableEffect branch above.
+  // useItemOnAlly's own guard already keeps this out of combat entirely.
+  if (effect.type === "injuryDowngrade") {
+    const target = (ally.injuries || []).find((inj) => inj.severity === "severe" && !inj.fieldTreated);
+    if (!target) {
+      return [`There's nothing a splint can help with on ${ally.name} right now.`];
+    }
+    target.severity = "minor";
+    target.fieldTreated = true;
+    recomputeAllyStats(ally, ally.level);
+    return [`You use ${item} on ${ally.name}'s ${injurySlotName(target.id).toLowerCase()} — still hurt, but no longer as bad.`];
   }
   return [`You use ${item} on ${ally.name}, but nothing happens.`];
 }
@@ -2611,7 +2669,10 @@ function effectiveAllySpeed(ally) {
 function buildInitiativeOrder(state) {
   const combat = state.combat;
   const entries = [];
-  for (const ally of aliveAllies(state)) {
+  // Phase 4 4a §1: "[a fading ally] doesn't act. It's skipped in
+  // initiative, like a dead ally is today." -- standingAllies, not
+  // aliveAllies.
+  for (const ally of standingAllies(state)) {
     entries.push({ kind: "ally", ref: ally, group: 0, speed: effectiveAllySpeed(ally), actsFirst: !!ally.actsFirst });
   }
   // M2 close-out (30 Nov): `state` genuinely means the whole combat
@@ -2719,6 +2780,30 @@ function applyRallyItemOnPlayer(state, ally, item) {
   return [`${ally.name} breaks off to kneel at your side, breaking ${item} under your nose — the world snaps back into focus and you're back on your feet at ${state.health} Health.`];
 }
 
+// Phase 4 4a §1's own ally-side rally rule, same shape as
+// applyRallyItemOnPlayer just above: spends a shared-pack rallyFromDowned
+// item, gets the fading ally up at ceil(maxHealth * effect.pct), and
+// clears fading -- "keeps its current Resolve for the rest of the
+// fight" (not reset to FADING_RESOLVE's full value), since Resolve is a
+// per-fight pool, not a per-Fading-episode one. `rescuerName` is a
+// string, not an ally object -- the player rallying an ally (rallyAlly,
+// below) has no ally record of their own to read a .name off of.
+function applyRallyItemOnAlly(state, rescuerName, target, item) {
+  const idx = state.inventory.indexOf(item);
+  if (idx >= 0) state.inventory.splice(idx, 1);
+  const def = getItemDef(item);
+  const pct = (def && def.useEffect && def.useEffect.pct) || 0.25;
+  target.fading = false;
+  target.fadeDamageType = null;
+  target.health = Math.max(1, Math.ceil(target.maxHealth * pct));
+  // rescuerName is "You" for the player's own rally command (rallyAlly,
+  // below) and an ally's name for the ally-AI rally path above --
+  // conjugation has to follow which one it is ("You break" vs "<Name>
+  // breaks").
+  const verb = rescuerName === "You" ? "break" : "breaks";
+  return [`${rescuerName} ${verb} off to kneel at ${target.name}'s side, breaking ${item} under their nose — ${target.name} is back on their feet at ${target.health} Health (${target.resolve} Resolve left).`];
+}
+
 function resolveOneAllyAction(state, ally) {
   // Injury System v0.2 §3: once the player is downed, the FIRST ally to
   // act each round checks the PLAYER's own inventory (not the ally's)
@@ -2733,12 +2818,32 @@ function resolveOneAllyAction(state, ally) {
   // — "the first ally to act" falls out for free, no extra bookkeeping.
   // No rally item in the player's pack: allies fight on as normal (D10 —
   // nothing brings a downed player back without one).
+  // Phase 4 4a §1: "The player has priority: if the player is downed,
+  // allies rally the player first, as today" — checked ahead of the
+  // ally-rallies-ally branch below for exactly that reason.
   if (state.playerDowned) {
     const rallyItem = state.inventory.find((i) => {
       const d = getItemDef(i);
       return d && d.useEffect && d.useEffect.type === "rallyFromDowned";
     });
     if (rallyItem) return applyRallyItemOnPlayer(state, ally, rallyItem);
+  } else {
+    // Phase 4 4a §1: "when the player is standing and an ally is fading,
+    // the first ally to act each round with a rally item available
+    // rallies the fading ally" — same "first to act, in initiative
+    // order" shape as the player-rally branch above, just gated on the
+    // player NOT being down instead. Picks the first fading ally found
+    // in party order when more than one is fading (no priority rule
+    // beyond that is specified); standingAllies already excludes this
+    // ally itself from ever being the target of its own rally.
+    const fadingAlly = (state.party || []).find((a) => a.fading);
+    if (fadingAlly) {
+      const rallyItem = state.inventory.find((i) => {
+        const d = getItemDef(i);
+        return d && d.useEffect && d.useEffect.type === "rallyFromDowned";
+      });
+      if (rallyItem) return applyRallyItemOnAlly(state, ally.name, fadingAlly, rallyItem);
+    }
   }
   // Companion Ability Engine (engine/companion.js): an ally whose
   // ALLY_DEFS entry carries an abilityKit (Hadrian) runs its own real
@@ -3300,13 +3405,36 @@ function playerTargetShare(aliveAllyCount) {
   if (aliveAllyCount <= 0) return 1;
   return Math.min(1, Math.max(PLAYER_TARGET_SHARE_FLOOR, PLAYER_TARGET_SHARE_WEIGHT / (aliveAllyCount + 1)));
 }
+// Phase 4 4a §2: picks one ally from `allies` (a mix of standing and
+// fading ones), weighting each fading ally at FADING_TARGET_WEIGHT
+// (0.15x) a standing ally's own share — "weighted at 0.15x a standing
+// ally's share... finishing a fallen ally happens in bad situations
+// (everyone down, area attacks, nothing else to hit), not as routine
+// cleanup." `positionInWeight` is a value already in [0, totalWeight) —
+// the caller derives it from its OWN single Math.random() draw (never a
+// second one here), the same "one roll maps deterministically to a
+// target" shape this function always had, now just bucketed by weight
+// instead of split evenly.
+function weightedAllyAt(allies, positionInWeight) {
+  let acc = 0;
+  for (const a of allies) {
+    acc += a.fading ? FADING_TARGET_WEIGHT : 1;
+    if (positionInWeight < acc) return a;
+  }
+  return allies[allies.length - 1];
+}
 function pickEnemyAttackTarget(state) {
   // Companion Ability Engine (engine/companion.js): a taunt in effect
   // (Shielding Presence/Champion's Challenge/Last Bastion) overrides the
-  // random split below entirely, for as long as it's active.
+  // random split below entirely, for as long as it's active. A fading
+  // ally can never hold one (startAllyFading clears tauntTurnsLeft), so
+  // getForcedAllyTarget can never return one here.
   const forcedAlly = getForcedAllyTarget(state);
   if (forcedAlly) return { kind: "ally", ally: forcedAlly };
   const allies = aliveAllies(state);
+  const standingCount = allies.filter((a) => !a.fading).length;
+  const fadingCount = allies.length - standingCount;
+  const totalWeight = standingCount + fadingCount * FADING_TARGET_WEIGHT;
   // A downed player (state.playerDowned — resolvePlayerDefeatOrDowned) is
   // out of the fight entirely, same as a dead ally: never a valid target.
   // By construction this function is never reached with the player
@@ -3316,16 +3444,22 @@ function pickEnemyAttackTarget(state) {
   // invariant is ever broken.
   if (state.playerDowned) {
     if (!allies.length) return { kind: "player" };
-    const idx = Math.floor(Math.random() * allies.length);
-    return { kind: "ally", ally: allies[idx] };
+    return { kind: "ally", ally: weightedAllyAt(allies, Math.random() * totalWeight) };
   }
   if (!allies.length) return { kind: "player" };
   const roll = Math.random();
-  const playerShare = playerTargetShare(allies.length);
+  // The player's own share still shrinks with however many targets are
+  // actually out there — a fading ally dilutes it too, just by its own
+  // smaller weight rather than counting as a full extra body.
+  const playerShare = playerTargetShare(totalWeight);
   if (roll < playerShare) return { kind: "player" };
-  const perAlly = (1 - playerShare) / allies.length;
-  const idx = Math.min(allies.length - 1, Math.floor((roll - playerShare) / perAlly));
-  return { kind: "ally", ally: allies[idx] };
+  // Bucketed purely from the REMAINING fraction of this same roll — no
+  // second Math.random() call, same invariant every forced-roll parity
+  // test in this engagement already depends on. When nothing is fading
+  // (totalWeight === allies.length, every weight 1), this reproduces the
+  // old perAlly-division arithmetic exactly, index for index.
+  const positionInWeight = ((roll - playerShare) / (1 - playerShare)) * totalWeight;
+  return { kind: "ally", ally: weightedAllyAt(allies, positionInWeight) };
 }
 
 // H08 Prepared Opening ("First damaging attack attempt gains +10 Accuracy
@@ -3950,19 +4084,128 @@ function applyAllyProtectionReaction(state, targetAlly, dmg) {
 // about it requires the wearer to still be alive), leaving only their
 // identity for the player to decide what becomes of, via parser.js's
 // 'send <name> home'/'leave <name>' commands.
+// ---- Phase 4 4a: Fading, the ally buffer before death (spec v0.2
+// P4-2/P4-3) ----
+// An ally at 0 HP falls and begins Fading instead of dying outright —
+// standingAllies (alive AND NOT fading) is the new "can still act, can
+// still carry the fight" set; aliveAllies (unchanged, just alive) keeps
+// its existing meaning everywhere else (AoE attacks hit a fading ally
+// normally -- Phase 4 4a §2 -- single-target enemy attacks weight one at
+// FADING_TARGET_WEIGHT via pickEnemyAttackTarget below).
+function standingAllies(state) {
+  return (state.party || []).filter((a) => a.alive && !a.fading);
+}
+
+// Fading has exactly one rule for death (below) -- "there's no bleeding
+// out" -- so whatever harmful status an ally was carrying is cleared the
+// instant it falls, same as a BESTIARY creature's own statuses never
+// outlive it. tauntTurnsLeft is cleared here too: a fading ally can't
+// hold a taunt, and its taunt ends when it falls (Phase 4 4a §2).
+function clearAllyHarmfulStatuses(ally) {
+  ally.statuses = {};
+  ally.tauntTurnsLeft = 0;
+}
+
+// An ally reaching 0 HP falls and begins Fading. Resolve (FADING_RESOLVE,
+// by allyType) was already set at fight start (startCombat) and is only
+// ever spent once a hit actually lands while fading (resolveFadingHit,
+// below) -- this just starts the state and reports what's left.
+// fadeDamageType records the damage type of the hit that dropped it, for
+// the "one more injury for having fallen" a win/successful flee/dungeon
+// rescue applies (resolveFadingAlliesAtFightEnd).
+function startAllyFading(state, ally, damageType) {
+  ally.fading = true;
+  ally.fadeDamageType = damageType || "physical";
+  clearAllyHarmfulStatuses(ally);
+  return [`${ally.name} falls and begins to fade (Resolve ${ally.resolve}).`];
+}
+
+// A hit that lands on an ALREADY-fading ally (any damaging hit or area
+// hit -- Phase 4 4a §1/§2, "lands" meaning it reached this far, whatever
+// the mitigated damage number came out to): Resolve > 0 spends one mark
+// and inflicts one injury, from THIS hit's own damage type (not the
+// original fall's) via the 36-injury table; Resolve 0 is the one death
+// rule Fading has -- today's killAlly, Sanctuary choice and all,
+// unchanged.
+// Returns { lines, died } -- `died` is true only on a REAL kill (Resolve
+// 0), so callers that gate onKill-passive processing on "this hit
+// actually killed the ally" (pipeline.js's own three call sites) don't
+// misfire it just because a hit started or continued Fading.
+function resolveFadingHit(state, ally, damageType) {
+  if (ally.resolve > 0) {
+    ally.resolve -= 1;
+    const typeToGroup = DAMAGE_TYPES_V2 ? DAMAGE_TYPE_TO_INJURY_GROUP_V2 : DAMAGE_TYPE_TO_INJURY_GROUP;
+    const group = typeToGroup[damageType] || "trauma";
+    const lines = applyOneInjuryToGroup(state, ally, group);
+    lines.push(`${ally.name} is still fading (${ally.resolve} Resolve left).`);
+    return { lines, died: false };
+  }
+  ally.fading = false;
+  return { lines: killAlly(state, ally), died: true };
+}
+
+// Replaces the bare "if (ally.health <= 0) killAlly(...)" check at all
+// three ally-damage call sites (pipeline.js's own applyAndReact ally-
+// target body, applyAndReactReactionOnAlly, applyAndReactTickOnAlly —
+// the DOT-tick case the handoff's own wording calls out separately): an
+// already-fading ally being hit again goes through resolveFadingHit; a
+// STANDING ally just dropped to 0 begins Fading instead of dying. A no-op
+// ({ lines: [], died: false }) for an ordinary hit that didn't drop
+// anyone to 0.
+function resolveAllyHitOutcome(state, ally, damageType) {
+  if (ally.fading) return resolveFadingHit(state, ally, damageType);
+  if (ally.health <= 0) return { lines: startAllyFading(state, ally, damageType), died: false };
+  return { lines: [], died: false };
+}
+
+// Fight-end survival for every ally still fading when the fight ends in
+// the party's favor (win, successful flee, or the Mugamiir dungeon
+// rescue) — Phase 4 4a §1's own "the party carries them out" rule: 1 HP,
+// its own already-taken injuries plus one MORE for having fallen at all
+// (P4-5), using the damage type of the hit that actually dropped it
+// (fadeDamageType, set by startAllyFading). Called from every one of
+// those three exit points, before anything nulls state.combat — same
+// timing applyInjuriesFromDowns' own callers already need, and safe
+// regardless since this only reads/writes state.party, never
+// state.combat. (Out of scope, unchanged, per the handoff: the scripted
+// Thalvora ambush's own "a successful flee costs Hadrian his life" rule,
+// engine/arena.js's markHadrianLostInAmbush — that's a quest-flag loss on
+// an ally who was never actually recruited into state.party for that
+// fight, so it can never interact with Fading at all; recorded here as
+// the one known exception, since there's no Phase 4 catalogue doc yet.)
+function resolveFadingAlliesAtFightEnd(state) {
+  const lines = [];
+  const typeToGroup = DAMAGE_TYPES_V2 ? DAMAGE_TYPE_TO_INJURY_GROUP_V2 : DAMAGE_TYPE_TO_INJURY_GROUP;
+  for (const ally of state.party || []) {
+    if (!ally.fading) continue;
+    const group = typeToGroup[ally.fadeDamageType || "physical"] || "trauma";
+    lines.push(...applyOneInjuryToGroup(state, ally, group));
+    ally.fading = false;
+    ally.fadeDamageType = null;
+    ally.health = 1;
+    lines.push(`${ally.name} is carried out, battered but breathing.`);
+  }
+  return lines;
+}
+
 function killAlly(state, ally) {
   ally.alive = false;
+  ally.fading = false;
   ally.pendingBodyChoice = true;
   Events.emit("ally.died", { ally, state });
-  // The last ally falling while the player is downed (resolvePlayerDefeatOrDowned)
-  // is the true, final end of the fight — the player has no one left to
-  // carry them, and there's no one left standing to decide what becomes
-  // of the dead. Ends combat right here, with its own flavor line, and
-  // clears playerDowned so main.js's own end-of-command check (which now
-  // reads `state.health <= 0 && !state.playerDowned`) correctly fires the
+  // The last ally STANDING falling while the player is downed
+  // (resolvePlayerDefeatOrDowned) is the true, final end of the fight —
+  // the player has no one left to carry them, and there's no one left
+  // standing to decide what becomes of the dead. Phase 4 4a: standingAllies,
+  // not aliveAllies — a fading ally (this one just stopped being one, by
+  // dying for real, but another might still be fading) never counted as
+  // "carrying the fight" to begin with, so it can't block the wipe either.
+  // Ends combat right here, with its own flavor line, and clears
+  // playerDowned so main.js's own end-of-command check (which now reads
+  // `state.health <= 0 && !state.playerDowned`) correctly fires the
   // permanent game-over on this same command, same as it always has for
   // a true solo defeat.
-  if (state.playerDowned && state.combat && aliveAllies(state).length === 0) {
+  if (state.playerDowned && state.combat && standingAllies(state).length === 0) {
     const combat = state.combat;
     state.playerDowned = false;
     // Injury System v0.2 D12/O1: the last ally falling is this engine's
@@ -3971,12 +4214,16 @@ function killAlly(state, ally) {
     // dungeon it's the Mugamiir rescue, with the same injuries a win
     // would have cost for every down already banked this fight, applied
     // before dungeonRescue nulls state.combat (it reads combat.downs
-    // first). dungeonRescue clears state.combat itself — don't also null
-    // it here, or the second clear is a silent no-op at best.
+    // first). Phase 4 4a: the rescue carries any OTHER still-fading ally
+    // out too, with their own injuries (resolveFadingAlliesAtFightEnd) —
+    // this ally itself is already past that (fading cleared above, dead
+    // instead). dungeonRescue clears state.combat itself — don't also
+    // null it here, or the second clear is a silent no-op at best.
     if (state.activeDungeon) {
-      const injuryLines = applyInjuriesFromDowns(state, combat.downs);
+      const injuryLines = applyInjuriesFromDowns(state, state, combat.downs);
+      const fadingLines = resolveFadingAlliesAtFightEnd(state);
       const rescueMsg = dungeonRescue(state);
-      return [`${ally.name} falls.`, ...injuryLines, rescueMsg];
+      return [`${ally.name} falls.`, ...injuryLines, ...fadingLines, rescueMsg];
     }
     state.flags.pendingDeathCause = "combat";
     state.combat = null;
@@ -4425,7 +4672,7 @@ function beginTurn(holder) {
 // a rescue) — NEVER from a true, un-rescued defeat (D11: injuries only
 // apply if you survive). `downs` is state.combat.downs, read by the
 // caller before state.combat is nulled (dungeonRescue nulls it itself).
-function applyInjuriesFromDowns(state, downs) {
+function applyInjuriesFromDowns(state, holder, downs) {
   const lines = [];
   // Damage Types spec v1.0 step 2 follow-ups, A1 (off by default): the
   // new 12-group table/roster once DAMAGE_TYPES_V2 is on, instead of
@@ -4443,12 +4690,24 @@ function applyInjuriesFromDowns(state, downs) {
     // pushed, so this fallback is only a defensive guard against a
     // stale/unmapped value, never expected to fire.
     const group = typeToGroup[damageType] || "trauma";
-    lines.push(...applyOneInjuryToGroup(state, group));
+    lines.push(...applyOneInjuryToGroup(state, holder, group));
   }
   return lines;
 }
 
-function applyOneInjuryToGroup(state, group) {
+// Phase 4 4a (P4-5): generalized to take a `holder` (state itself for the
+// player, or an ally record) instead of always reading/writing
+// state.injuries -- allies get the same 3-slot/minor-severe/upgrade-on-
+// repeat rules the player always has, just against holder.injuries.
+// Phrasing branches on holder === state (the player's own "Your X" /
+// "You come away with...") vs an ally ("<Name>'s X" / "<Name> comes away
+// with..."), everything else byte-identical to the player-only version
+// this replaces. `state.day` is still read for acquiredDay regardless of
+// holder -- it's a world-calendar value, not a per-character one.
+function applyOneInjuryToGroup(state, holder, group) {
+  const isPlayer = holder === state;
+  const subjectPossessive = isPlayer ? "Your" : `${holder.name}'s`;
+  const subjectName = isPlayer ? "You" : holder.name;
   // A1 (off by default): INJURY_GROUPS_V2's own slots are already full
   // ids (no "<group>_" prefix to prepend) -- see that table's own
   // comment for why (it's what lets Frostbite keep its legacy id while
@@ -4456,21 +4715,21 @@ function applyOneInjuryToGroup(state, group) {
   const groupDef = DAMAGE_TYPES_V2 ? INJURY_GROUPS_V2[group] : INJURY_GROUPS[group];
   const groupSlotIds = DAMAGE_TYPES_V2 ? groupDef.slots : groupDef.slots.map((s) => group + "_" + s);
   // Rule 2: already have a minor injury in this group -> upgrade it.
-  const minorInGroup = state.injuries.find((inj) => groupSlotIds.includes(inj.id) && inj.severity === "minor");
+  const minorInGroup = holder.injuries.find((inj) => groupSlotIds.includes(inj.id) && inj.severity === "minor");
   if (minorInGroup) {
     minorInGroup.severity = "severe";
-    return [`Your ${injurySlotName(minorInGroup.id).toLowerCase()} worsens — it's severe now.`];
+    return [`${subjectPossessive} ${injurySlotName(minorInGroup.id).toLowerCase()} worsens — it's severe now.`];
   }
   // Rule 3: fewer than 3 injuries held -> add a new minor from this
   // group, skipping any slot you already hold (a severe one in this
   // same group that rule 2 didn't match, i.e. no minor sibling to
   // upgrade).
-  if (state.injuries.length < INJURY_MAX_SLOTS) {
-    const available = groupSlotIds.filter((id) => !state.injuries.some((inj) => inj.id === id));
+  if (holder.injuries.length < INJURY_MAX_SLOTS) {
+    const available = groupSlotIds.filter((id) => !holder.injuries.some((inj) => inj.id === id));
     if (available.length) {
       const id = available[Math.floor(Math.random() * available.length)];
-      state.injuries.push({ id, group, severity: "minor", acquiredDay: state.day, sourceDamageType: null, fieldTreated: false });
-      return [`You come away with a new injury: ${injurySlotName(id)} (minor).`];
+      holder.injuries.push({ id, group, severity: "minor", acquiredDay: state.day, sourceDamageType: null, fieldTreated: false });
+      return [`${subjectName} come${isPlayer ? "" : "s"} away with a new injury: ${injurySlotName(id)} (minor).`];
     }
     // Edge case the spec's own rule 3 doesn't literally cover: fewer than
     // 3 injuries held overall, but EVERY slot in this specific group is
@@ -4482,18 +4741,21 @@ function applyOneInjuryToGroup(state, group) {
   // Rule 4: upgrade a minor injury to severe — same group if possible,
   // otherwise a random one elsewhere. (Reachable both "normally," with 3
   // injuries already held, and via the rule-3 fallback just above.)
-  const sameGroupMinor = state.injuries.find((inj) => groupSlotIds.includes(inj.id) && inj.severity === "minor");
-  const anyMinor = sameGroupMinor || state.injuries.filter((inj) => inj.severity === "minor");
+  const sameGroupMinor = holder.injuries.find((inj) => groupSlotIds.includes(inj.id) && inj.severity === "minor");
+  const anyMinor = sameGroupMinor || holder.injuries.filter((inj) => inj.severity === "minor");
   const target = sameGroupMinor || (Array.isArray(anyMinor) && anyMinor.length ? anyMinor[Math.floor(Math.random() * anyMinor.length)] : null);
   if (target) {
     target.severity = "severe";
-    return [`Your ${injurySlotName(target.id).toLowerCase()} worsens — it's severe now.`];
+    return [`${subjectPossessive} ${injurySlotName(target.id).toLowerCase()} worsens — it's severe now.`];
   }
   // No minor injury exists anywhere to upgrade (every held injury is
   // already severe). Per the real-time 7th-fall check in
   // resolvePlayerDefeatOrDowned, injuryLoad can never reach 6 without
-  // that check killing the player first, so this should be unreachable —
-  // defensive no-op rather than a crash if it's somehow hit.
+  // that check killing the player first, so this should be unreachable
+  // for the player -- an ally has no equivalent hard cap (Fading's
+  // Resolve is the ally death rule, not injuryLoad), so this is a real,
+  // reachable no-op for a heavily-injured ally rather than purely
+  // defensive.
   return [];
 }
 
@@ -4570,13 +4832,16 @@ function resolvePlayerDefeatOrDowned(state) {
     state.flags.pendingDeathCause = "injuries";
     return `This fall isn't like the others. Everything you've already survived catches up with you at once, and this time your own body is what gives out — not the fight.`;
   }
-  // §2 step 3: down, if at least one ally can carry the fight. The
-  // down's own damage type (playerLastHitType, set at whichever call
-  // site actually landed this hit) is banked now, for applyInjuriesFromDowns
-  // to turn into a real injury IF this fight is ultimately survived (D11)
-  // — never applied here, never applied at all if the run ends in a true
-  // defeat instead.
-  if (aliveAllies(state).length > 0) {
+  // §2 step 3: down, if at least one ally can carry the fight. Phase 4
+  // 4a: standingAllies, not aliveAllies — a fading ally can't act and
+  // doesn't count as able to carry anything (Phase 4 4a §1's own "Fading
+  // allies count as not standing," replacing this check's old "no ally
+  // alive" condition). The down's own damage type (playerLastHitType,
+  // set at whichever call site actually landed this hit) is banked now,
+  // for applyInjuriesFromDowns to turn into a real injury IF this fight
+  // is ultimately survived (D11) — never applied here, never applied at
+  // all if the run ends in a true defeat instead.
+  if (standingAllies(state).length > 0) {
     state.playerDowned = true;
     if (combat) {
       combat.downs = combat.downs || [];
@@ -4584,14 +4849,17 @@ function resolvePlayerDefeatOrDowned(state) {
     }
     return `The hit takes everything out of you — you go down hard, the world swimming, and there's nothing left in you to answer it with. Your allies close ranks and keep fighting; whatever happens next isn't yours to decide.`;
   }
-  // §2 step 4: party wipe — no living ally left to carry the fight,
-  // whether solo from the start or because every ally has since fallen.
-  // D12/O1: inside a dungeon this is the Mugamiir rescue, and the rescue
-  // costs the SAME injuries a win would have for every down already
-  // banked this fight (applied before dungeonRescue nulls state.combat,
-  // since that's what holds the downs list) — on top of the rescue's own
-  // loot/gold cost, never instead of it. Anywhere else, it's the real,
-  // permanent end — no survival, so D11 means no injuries either.
+  // §2 step 4: party wipe — no ally STANDING to carry the fight, whether
+  // solo from the start, every ally has since fallen, or every ally left
+  // is fading (Phase 4 4a). D12/O1: inside a dungeon this is the
+  // Mugamiir rescue, and the rescue costs the SAME injuries a win would
+  // have for every down already banked this fight (applied before
+  // dungeonRescue nulls state.combat, since that's what holds the downs
+  // list) — on top of the rescue's own loot/gold cost, never instead of
+  // it. Phase 4 4a: the rescue carries any still-fading ally out too,
+  // with their own injuries (resolveFadingAlliesAtFightEnd). Anywhere
+  // else, it's the real, permanent end — no survival, so D11 means no
+  // injuries (for the player OR a fading ally) either.
   // D14: the wipe-causing hit itself — the one that just landed with no
   // ally left to catch it — counts as a down too, same as any other;
   // it was never pushed onto combat.downs (step 3 above is the only
@@ -4602,9 +4870,10 @@ function resolvePlayerDefeatOrDowned(state) {
   // past INJURY_MAX_LOAD (6) — the cap D14 asks for falls out for free.
   if (state.activeDungeon) {
     const downsIncludingWipeHit = (combat && combat.downs ? combat.downs : []).concat([combat.player.playerLastHitType || "physical"]);
-    const injuryLines = applyInjuriesFromDowns(state, downsIncludingWipeHit);
+    const injuryLines = applyInjuriesFromDowns(state, state, downsIncludingWipeHit);
+    const fadingLines = resolveFadingAlliesAtFightEnd(state);
     const rescueMsg = dungeonRescue(state);
-    return [...injuryLines, rescueMsg].join(" ");
+    return [...injuryLines, ...fadingLines, rescueMsg].join(" ");
   }
   state.flags.pendingDeathCause = "combat";
   return `Everything goes dark.`;
@@ -5715,7 +5984,23 @@ function startCombat(holder, creatureIdOrObject, preRolledLevel) {
   // non-player trigger cap) are new; tacticalMemoryUsed (companion.js's
   // Hadrian-kit cooldown hook) already existed and had exactly this gap —
   // fixed here too, since it's the identical bug, not a separate one.
-  (state.party || []).forEach((a) => { a.riposteUsedThisRound = false; a.riposteUsesThisCombat = 0; a.tacticalMemoryUsed = false; a.unshakenCommandCharges = null; a.allyProtectionCooldown = 0; a.allyProtectionUsesThisCombat = 0; delete a.modifierState; });
+  // Phase 4 4a: fading/resolve/fadeDamageType are per-FIGHT (Fading §1:
+  // "it lasts for the fight; it isn't carried over") -- reset here the
+  // same as every other once-per-combat ally flag above. A living ally
+  // is never still fading when a NEW fight starts (every exit point that
+  // ends a fight already resolves it one way or another -- rallied,
+  // carried out at fight end, or dead), so this is a defensive reset,
+  // not a normal path, except for setting resolve's own starting value
+  // from FADING_RESOLVE (allyType). allyType itself defaults here too,
+  // for a party member recruited before this field existed.
+  (state.party || []).forEach((a) => {
+    a.riposteUsedThisRound = false; a.riposteUsesThisCombat = 0; a.tacticalMemoryUsed = false; a.unshakenCommandCharges = null; a.allyProtectionCooldown = 0; a.allyProtectionUsesThisCombat = 0; delete a.modifierState;
+    if (a.allyType !== "companion" && a.allyType !== "mercenary") a.allyType = (ALLY_DEFS[a.defId] && ALLY_DEFS[a.defId].allyType) || "mercenary";
+    if (!Array.isArray(a.injuries)) a.injuries = [];
+    a.fading = false;
+    a.resolve = FADING_RESOLVE[a.allyType] || FADING_RESOLVE.mercenary;
+    a.fadeDamageType = null;
+  });
   // R1 (27 Nov): the delete above is the fix modifiers.js's own
   // modifierStateHost comment anticipated ("an ally's modifierState
   // would need an explicit per-fight clear once R1 actually widens
@@ -6831,7 +7116,13 @@ function resolveKill(state, creature) {
     // playerDowned branch just above fired — a player who went down and
     // got RALLIED back up earlier in this same fight still banked that
     // down, even though they're not still down at the moment of victory).
-    out.push(...applyInjuriesFromDowns(state, combatBeforeConclusion.downs));
+    out.push(...applyInjuriesFromDowns(state, state, combatBeforeConclusion.downs));
+    // Phase 4 4a §1: "Win or successful flee: fading allies survive" —
+    // the party carries them out at 1 HP with their own injuries plus
+    // one more for having fallen (P4-5). Same timing as the player's own
+    // applyInjuriesFromDowns call just above (state.combat already null,
+    // but this only ever reads/writes state.party).
+    out.push(...resolveFadingAlliesAtFightEnd(state));
     // The fight is genuinely over (last enemy down) — charge its time
     // cost once here, not per-kill within a pack.
     out.push(...advanceTime(state, randInt(10, 30), "combat"));
@@ -6959,9 +7250,11 @@ function attemptFlee(state) {
     // Injury System v0.2 §4: a successful flee is a survived fight too
     // (D11, spec's own wording: "victory, or a successful flee by the
     // party") — read combat.downs before nulling state.combat below.
-    const injuryLines = applyInjuriesFromDowns(state, state.combat.downs);
+    const injuryLines = applyInjuriesFromDowns(state, state, state.combat.downs);
+    // Phase 4 4a §1: a successful flee survives fading allies too.
+    const fadingLines = resolveFadingAlliesAtFightEnd(state);
     state.combat = null;
-    return [`You break away from ${withThe(creature.name, false)} and put distance between you.`, ...ambushLoss, ...injuryLines, ...applyRegrowth(state), ...advanceTime(state, randInt(10, 30), "combat")];
+    return [`You break away from ${withThe(creature.name, false)} and put distance between you.`, ...ambushLoss, ...injuryLines, ...fadingLines, ...applyRegrowth(state), ...advanceTime(state, randInt(10, 30), "combat")];
   }
 
   const out = beginTurn(state);

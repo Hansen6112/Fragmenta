@@ -109,6 +109,11 @@ const frozenIn = JSON.parse(fs.readFileSync(FIXTURE_PATH, 'utf8'));
     // BEFORE this function runs, so calculatedAimUsed itself is no longer
     // in this list: it's now actually compared, not skipped.
     const CONTENT_ONLY_CREATURE_FIELDS = ['attackType', 'dmgTags', 'statusImmune', 'modifierState'];
+    // Phase 4 4a (11 Dec): same "can't have it, so don't compare it"
+    // treatment as CONTENT_ONLY_CREATURE_FIELDS, for the new ally-object
+    // fields (state.js's recruitAlly/startCombat) this pre-4a fixture has
+    // no way to have produced. defId is the ally-object marker.
+    const CONTENT_ONLY_ALLY_FIELDS = ['fading', 'resolve', 'fadeDamageType', 'allyType', 'injuries'];
     // Phase 2 Amendment 1 (18 Nov): combat.player.modifierState is new
     // infrastructure the frozen pre-Phase-2 oracle has no way to produce,
     // so the container itself stays omitted here. guardianSpiritUsed/
@@ -167,6 +172,19 @@ const frozenIn = JSON.parse(fs.readFileSync(FIXTURE_PATH, 'utf8'));
         const inner = {};
         for (const k of Object.keys(x)) {
           if (!CONTENT_ONLY_CREATURE_FIELDS.includes(k)) inner[k] = x[k];
+        }
+        return inner;
+      }
+      if ('defId' in x) {
+        const inner = {};
+        for (const k of Object.keys(x)) {
+          // An ally object goes through PHASE2_AMENDMENT1_OMIT_KEYS too
+          // (e.g. opening_reach's modifierState) -- the generic branch
+          // below this one already strips those for every OTHER object,
+          // but returning early here would otherwise skip that for an
+          // ally specifically.
+          if (CONTENT_ONLY_ALLY_FIELDS.includes(k) || PHASE2_AMENDMENT1_OMIT_KEYS.includes(k)) continue;
+          inner[k] = stripCreatureObj(x[k]);
         }
         return inner;
       }
@@ -286,10 +304,20 @@ const frozenIn = JSON.parse(fs.readFileSync(FIXTURE_PATH, 'utf8'));
     // resolveRiposteCounterByEnemyOnAlly (pipeline.js) -- this forces the
     // counter to kill Kessa, exercising the dedicated reaction tail's
     // own killAlly call.
-    checkParity('P1F3-RIPOSTE-ENEMY-ONALLY-KILL-01', 'Kessa: a miss provokes a counter-strike from a Riposte-wearing enemy that kills her', allyAggressiveAction, kessaArgs, {
-      effects: ['riposte'],
-      mutate: (s, kessa) => { kessa.health = 1; kessa.maxHealth = 1; },
-      seq: HIGH,
+    // Phase 4 4a §1 (11 Dec): a lethal counter-strike on an ally now
+    // starts Fading instead of calling killAlly outright -- 4a's
+    // intentional divergence (see P1C-LETHAL-01's own note), so this is
+    // no longer a parity check against the pre-4a oracle (which really
+    // did kill Kessa outright here). Converted to a direct assertion on
+    // the new behavior.
+    record('P1F3-RIPOSTE-ENEMY-ONALLY-KILL-01', 'Kessa: a miss provokes a counter-strike from a Riposte-wearing enemy that now starts Fading instead of killing her outright (Phase 4a §1)', () => {
+      const newRun = runOne(allyAggressiveAction, kessaArgs, {
+        effects: ['riposte'],
+        mutate: (s, kessa) => { kessa.health = 1; kessa.maxHealth = 1; },
+        seq: HIGH,
+      });
+      const lines = newRun.result;
+      return lines.length === 3 && /falls and begins to fade \(Resolve 3\)\.$/.test(lines[2]);
     });
     checkParity('P1D-K-BANKEDDEF-01', "Kessa: the enemy's banked Brace/Guarded Strike Defense is read AND consumed exactly once (peeked in calculateDamage, zeroed in applyAndReact)", allyAggressiveAction, kessaArgs, {
       mutate: (s, kessa, hadrian, kit, enemies) => { enemies[0].creatureObj.braceBonusDef = 3; enemies[0].creatureObj.guardedStrikeBonusDef = 2; },

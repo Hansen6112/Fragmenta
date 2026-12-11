@@ -84,12 +84,18 @@ const { seedPageRandom } = require('./seed_rng');
       return { pass: fireCount === 0, fireCount };
     });
 
-    record('R1B-LOWHEALTH-ALLY-KILLED-SKIPS-CHECK', 'A hit that kills the ally outright never reaches the low-health check at all (ally.alive is false)', () => {
+    // Phase 4 4a §1 (11 Dec): a lethal hit on an ally now starts Fading
+    // rather than killing outright (kessa.alive stays true, kessa.fading
+    // becomes true) -- an intentional divergence (see phase1_step1c's
+    // own P1C-LETHAL-01 note). The point of this test is unchanged: the
+    // low-health check is never reached on a hit this severe, whichever
+    // of the two outcomes it produces.
+    record('R1B-LOWHEALTH-ALLY-KILLED-SKIPS-CHECK', 'A hit lethal enough to start Fading never reaches the low-health check at all', () => {
       fireCount = 0;
       const { s, kessa, creature } = freshPartyVsStoneback();
       kessa.health = 1;
       withForcedHit(() => resolveEnemyAttackOnAlly(s, creature, kessa, null, { accBonus: 0, dmgMultBonus: 50 }));
-      return { pass: !kessa.alive && fireCount === 0, alive: kessa.alive, fireCount };
+      return { pass: kessa.alive && kessa.fading && fireCount === 0, alive: kessa.alive, fading: kessa.fading, fireCount };
     });
 
     const summary = { total: ledger.length, passed: ledger.filter((l) => l.pass).length, failed: ledger.filter((l) => !l.pass) };

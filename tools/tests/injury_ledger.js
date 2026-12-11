@@ -46,7 +46,7 @@ const { seedPageRandom } = require('./seed_rng');
       addAlly(s);
       s.injuries = [];
       s.combat = { downs: ['fire'], playerLastHitType: 'fire' };
-      const lines = applyInjuriesFromDowns(s, s.combat.downs);
+      const lines = applyInjuriesFromDowns(s, s, s.combat.downs);
       return { pass: s.injuries.length === 1 && s.injuries[0].group === 'burns' && s.injuries[0].severity === 'minor', injuries: s.injuries, lines };
     });
 
@@ -64,14 +64,14 @@ const { seedPageRandom } = require('./seed_rng');
     record('INJ-03', 'A second down in the SAME group upgrades the existing minor to severe instead of adding a new slot', () => {
       const s = makePlayer(20);
       s.injuries = [{ id: 'trauma_fractured_arm', group: 'trauma', severity: 'minor', acquiredDay: 1, sourceDamageType: null, fieldTreated: false }];
-      applyInjuriesFromDowns(s, ['physical']);
+      applyInjuriesFromDowns(s, s, ['physical']);
       return { pass: s.injuries.length === 1 && s.injuries[0].severity === 'severe', injuries: s.injuries };
     });
 
     record('INJ-04', 'Rule 3: fewer than 3 injuries held -> a down in a NEW group adds a new minor slot (does not touch the existing one)', () => {
       const s = makePlayer(20);
       s.injuries = [{ id: 'trauma_fractured_arm', group: 'trauma', severity: 'minor', acquiredDay: 1, sourceDamageType: null, fieldTreated: false }];
-      applyInjuriesFromDowns(s, ['fire']);
+      applyInjuriesFromDowns(s, s, ['fire']);
       return { pass: s.injuries.length === 2 && s.injuries.some((i) => i.group === 'burns' && i.severity === 'minor') && s.injuries.some((i) => i.id === 'trauma_fractured_arm' && i.severity === 'minor'), injuries: s.injuries };
     });
 
@@ -82,7 +82,7 @@ const { seedPageRandom } = require('./seed_rng');
         { id: 'burns_burned_hands', group: 'burns', severity: 'severe', acquiredDay: 1, sourceDamageType: null, fieldTreated: false },
         { id: 'corrosion_damaged_eyes', group: 'corrosion', severity: 'severe', acquiredDay: 1, sourceDamageType: null, fieldTreated: false },
       ];
-      applyInjuriesFromDowns(s, ['water']); // exposure group, not currently held
+      applyInjuriesFromDowns(s, s, ['water']); // exposure group, not currently held
       return { pass: s.injuries.length === 3 && s.injuries.find((i) => i.id === 'trauma_fractured_arm').severity === 'severe', injuries: s.injuries };
     });
 
@@ -197,7 +197,7 @@ const { seedPageRandom } = require('./seed_rng');
       // switch went permanently on -- 'bleed' has no entry in the new
       // table at all, so it was silently falling back to "trauma" instead.
       s.combat = { downs: [typeof DAMAGE_TYPES_V2 !== 'undefined' && DAMAGE_TYPES_V2 ? 'slashing' : 'bleed'] };
-      const lines = applyInjuriesFromDowns(s, s.combat.downs);
+      const lines = applyInjuriesFromDowns(s, s, s.combat.downs);
       return { pass: s.injuries.length === 1 && s.injuries[0].group === 'laceration', injuries: s.injuries, lines };
     });
 

@@ -64,6 +64,9 @@ const VERB_SYNONYMS = {
   use: ["use", "drink", "eat", "consume"],
   party: ["party", "allies", "roster"],
   stance: ["stance"],
+  // Phase 4 4a §1: "The player: a new combat action, `rally <ally>`,
+  // uses a rallyFromDowned item from the inventory on a fading ally."
+  rally: ["rally"],
   recruit: ["recruit"],
   give: ["give", "hand"],
   dismantle: ["dismantle", "salvage", "scrap"],
@@ -153,6 +156,7 @@ async function handleInput(rawInput, state) {
     if (ELEMENT_VERB_TO_KEY[verb]) return useElementAbility(state, ELEMENT_VERB_TO_KEY[verb]);
     if (verb === "target") return useTarget(state, arg);
     if (verb === "use") return useItem(state, arg);
+    if (verb === "rally") return rallyAlly(state, arg);
     if (verb === "leave" && getCombatCreature(state).friendly) {
       const name = state.combat.name;
       state.combat = null;
@@ -212,7 +216,7 @@ async function handleInput(rawInput, state) {
     case "sleep":
       return cmdSleep(state);
     case "heal":
-      return cmdHeal(state);
+      return cmdHeal(state, arg);
     case "status":
       return cmdStatus(state);
     case "lore":
@@ -876,13 +880,19 @@ function cmdParty(state) {
   }
   const lines = ["== Party =="];
   for (const ally of state.party) {
-    const status = ally.alive ? `${ally.health}/${ally.maxHealth} HP` : "down";
+    // Phase 4 4a §1/§4: Fading takes priority over "down" in the status
+    // word (a fading ally is neither standing nor dead), and injuries are
+    // shown the same way state.js's own cmdStatus shows the player's.
+    const status = ally.fading ? `fading (Resolve ${ally.resolve})` : ally.alive ? `${ally.health}/${ally.maxHealth} HP` : "down";
     lines.push(`${ally.name} — Level ${ally.level} — ${status} — Stance: ${ally.stance}`);
     lines.push(`  Attack: ${ally.atk}   Defense: ${ally.def}   Accuracy: ${ally.accuracy}   Agility: ${ally.agility}   Speed: ${ally.speed}`);
     const gearBits = EQUIP_SLOTS.filter((s) => (s === "trinkets" ? ally.equipment.trinkets.length : ally.equipment[s])).map((s) =>
       s === "trinkets" ? ally.equipment.trinkets.map(formatItemLine).join(", ") : formatItemLine(ally.equipment[s])
     );
     lines.push(`  Gear: ${gearBits.length ? gearBits.join("; ") : "(none)"}`);
+    if (ally.injuries && ally.injuries.length) {
+      lines.push(`  Injuries: ${ally.injuries.map((inj) => `${injurySlotName(inj.id)}${inj.severity === "severe" ? " [severe]" : " [minor]"}`).join(", ")}`);
+    }
   }
   lines.push(`(stance <name> ${ALLY_STANCES.join("|")} — give <item> to <name> — reclaim <item> from <name>)`);
   return lines;
@@ -1514,10 +1524,39 @@ function doPlainHeal(state, loc) {
 // opens a buildChoiceMenu/cmdChoose decision (cure one, cure all, or
 // just the plain HP heal above) instead of healing on the spot; with no
 // injuries at all, this is exactly the old behavior.
-function cmdHeal(state) {
+// Phase 4 4a §4: "healed the same way as player: healer, or Apothecary
+// field treatment" -- 'heal <ally>' is the healer half of that, deliberately
+// simplified relative to the player's own pendingHealChoice menu (no
+// per-injury choice, no plain-HP-only option): a healer cures every injury
+// an ally is carrying in one visit, same cureall cost/time math as the
+// player's own cureall option (buildChoiceMenu/cmdChoose below).
+function cmdHealAlly(state, loc, ally) {
+  if (!ally.injuries || !ally.injuries.length) {
+    return [`${ally.name} has nothing a healer here needs to tend to.`];
+  }
+  const total = ally.injuries.reduce((sum, inj) => sum + injuryCureCost(state, inj.severity), 0);
+  if (state.gold < total) {
+    return [`${loc.name}'s healer names a price of ${total} gold to tend to ${ally.name}. You have ${state.gold}.`];
+  }
+  const anySevere = ally.injuries.some((inj) => inj.severity === "severe");
+  const names = ally.injuries.map((inj) => injurySlotName(inj.id));
+  state.gold -= total;
+  ally.injuries = [];
+  recomputeAllyStats(ally, ally.level);
+  const lines = [`You pay ${total} gold. ${loc.name}'s healer tends to ${ally.name} — cured: ${names.join(", ")}.`];
+  lines.push(...advanceTime(state, anySevere ? injuryCureMinutes("severe") : injuryCureMinutes("minor"), "heal"));
+  return lines;
+}
+
+function cmdHeal(state, arg) {
   const loc = state.currentPlace();
   if (!effectiveServices(loc).includes("healer")) {
     return ["There's no healer here."];
+  }
+  if (arg) {
+    const ally = findAlly(state, arg);
+    if (!ally) return [`No one in your party matches "${arg}".`];
+    return cmdHealAlly(state, loc, ally);
   }
   if (state.injuries && state.injuries.length) {
     state.flags.pendingHealChoice = true;

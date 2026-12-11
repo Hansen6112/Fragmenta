@@ -124,7 +124,7 @@ for (const switchOn of [false, true]) {
 
   record("A1-ROLL-FROST", "Switch on: a Frost down rolls into the new frost group (one of its 3 slots, Frostbite included)", () => {
     const s = makeWarrior(ctx);
-    applyInjuriesFromDowns(s, ["frost"]);
+    applyInjuriesFromDowns(s, s, ["frost"]);
     const id = s.injuries[0] && s.injuries[0].id;
     const valid = ["exposure_frostbite", "frost_numbed_fingers", "frost_brittle_bones"];
     if (!valid.includes(id)) throw new Error(`expected one of ${JSON.stringify(valid)}, got "${id}"`);
@@ -133,7 +133,7 @@ for (const switchOn of [false, true]) {
 
   record("A1-ROLL-SOUL-SPIRIT", "Switch on: a Spirit down rolls into the soul group", () => {
     const s = makeWarrior(ctx);
-    applyInjuriesFromDowns(s, ["spirit"]);
+    applyInjuriesFromDowns(s, s, ["spirit"]);
     const id = s.injuries[0] && s.injuries[0].id;
     const valid = ["soul_hollowed_soul", "soul_spirit_scar", "soul_haunted"];
     if (!valid.includes(id)) throw new Error(`expected one of ${JSON.stringify(valid)}, got "${id}"`);
@@ -142,7 +142,7 @@ for (const switchOn of [false, true]) {
 
   record("A1-ROLL-SOUL-DIVINE", "Switch on: a Divine down also rolls into the soul group (shared with Spirit, per Tyler's table)", () => {
     const s = makeWarrior(ctx);
-    applyInjuriesFromDowns(s, ["divine"]);
+    applyInjuriesFromDowns(s, s, ["divine"]);
     const id = s.injuries[0] && s.injuries[0].id;
     const valid = ["soul_hollowed_soul", "soul_spirit_scar", "soul_haunted"];
     if (!valid.includes(id)) throw new Error(`expected one of ${JSON.stringify(valid)}, got "${id}"`);
@@ -151,7 +151,7 @@ for (const switchOn of [false, true]) {
 
   record("A1-FIRSTRIVER-NO-INJURY", "Switch on: a firstRiver down causes no injury at all (T9)", () => {
     const s = makeWarrior(ctx);
-    applyInjuriesFromDowns(s, ["firstRiver"]);
+    applyInjuriesFromDowns(s, s, ["firstRiver"]);
     if (s.injuries.length !== 0) throw new Error(`expected 0 injuries, got ${s.injuries.length}: ${JSON.stringify(s.injuries)}`);
     return { injuries: s.injuries.length };
   });

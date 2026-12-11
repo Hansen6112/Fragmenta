@@ -102,6 +102,15 @@ const frozenIn = FREEZE ? {} : JSON.parse(fs.readFileSync(FIXTURE_PATH, 'utf8'))
     // BEFORE this function runs, so calculatedAimUsed itself is no longer
     // in this list: it's now actually compared, not skipped.
     const CONTENT_ONLY_CREATURE_FIELDS = ['attackType', 'dmgTags', 'statusImmune', 'modifierState'];
+    // Phase 4 4a (11 Dec): fading/resolve/fadeDamageType/allyType/injuries
+    // are new infrastructure on the ally object (state.js's recruitAlly
+    // and startCombat's per-fight reset) this fixture, frozen long before
+    // Phase 4, can never have produced -- same "can't have it, so don't
+    // compare it" treatment CONTENT_ONLY_CREATURE_FIELDS already gives
+    // bestiaryKey-bearing objects. defId is the ally-object marker (every
+    // ALLY_DEFS-sourced party member has one, nothing else in a snapshot
+    // does).
+    const CONTENT_ONLY_ALLY_FIELDS = ['fading', 'resolve', 'fadeDamageType', 'allyType', 'injuries'];
     // Phase 2 Amendment 1 (18 Nov): combat.player.modifierState is new
     // infrastructure the frozen pre-Phase-2 oracle has no way to produce,
     // so the container itself stays omitted here. guardianSpiritUsed/
@@ -168,6 +177,19 @@ const frozenIn = FREEZE ? {} : JSON.parse(fs.readFileSync(FIXTURE_PATH, 'utf8'))
         const inner = {};
         for (const k of Object.keys(x)) {
           if (!CONTENT_ONLY_CREATURE_FIELDS.includes(k)) inner[k] = x[k];
+        }
+        return inner;
+      }
+      if ('defId' in x) {
+        const inner = {};
+        for (const k of Object.keys(x)) {
+          // An ally object goes through PHASE2_AMENDMENT1_OMIT_KEYS too
+          // (e.g. opening_reach's modifierState) -- the generic branch
+          // below this one already strips those for every OTHER object,
+          // but returning early here would otherwise skip that for an
+          // ally specifically.
+          if (CONTENT_ONLY_ALLY_FIELDS.includes(k) || PHASE2_AMENDMENT1_OMIT_KEYS.includes(k)) continue;
+          inner[k] = stripCreatureObj(x[k]);
         }
         return inner;
       }
@@ -404,9 +426,21 @@ const frozenIn = FREEZE ? {} : JSON.parse(fs.readFileSync(FIXTURE_PATH, 'utf8'))
       args: () => [{ name: 'Shield Bash', dmgMult: 0.8 }, null],
       seq: LOW,
     });
-    checkParity('P1C-LETHAL-01', 'A lethal hit on the ally’s own health triggers killAlly from inside applyAndReact, with the state.combat null-guard honored', {
-      mutate: (s, creature, slot, ally) => { ally.health = 1; },
-      seq: LOW,
+    // Phase 4 4a §1 (11 Dec): a lethal hit on an ally now starts Fading
+    // instead of calling killAlly outright -- this is 4a's whole point
+    // ("4a changes behaviour on purpose... the harness results will
+    // move"), so this scenario is no longer a parity check against the
+    // pre-4a oracle (which really did kill outright here). Converted to
+    // a direct assertion on the new behavior; full Fading coverage
+    // (Resolve depletion, death on the 4th hit, etc.) lives in its own
+    // Phase 4a test file, not here.
+    record('P1C-LETHAL-01', 'A lethal hit on the ally’s own health now starts Fading (Phase 4a §1) rather than killAlly -- an intentional divergence from the pre-4a oracle', () => {
+      const newRun = runOne(resolveEnemyAttackOnAlly, {
+        mutate: (s, creature, slot, ally) => { ally.health = 1; },
+        seq: LOW,
+      });
+      const lines = newRun.result.lines;
+      return lines.length === 2 && /falls and begins to fade \(Resolve 3\)\.$/.test(lines[1]);
     });
     checkParity('P1C-NOATK-01', 'creature.atk === 0 (intentionally harmless): basic attack on an ally deals 0 regardless of mitigate', {
       mutate: (s, creature) => { creature.atk = 0; },

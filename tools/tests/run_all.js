@@ -100,6 +100,7 @@ const LEDGERS = [
   "phase2_r1_vanguard_momentum_fightscope_fix_proof_ledger.js",
   "phase3_boss_kit_parity.js",
   "phase3_3e_test_boss_kit_proof.js",
+  "phase4_4a_fading_ledger.js",
 ];
 
 function waitForServer(url, timeoutMs) {

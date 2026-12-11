@@ -286,6 +286,12 @@ for (const m of engineSrc.matchAll(/(?:hasSetTier|setPieceCount)\([^,]+,\s*"([^"
 for (const [id, a] of Object.entries(ALLY_DEFS)) {
   for (const [slot, v] of Object.entries(a.startingEquipment || {})) for (const it of [].concat(v || [])) if (!ITEM_DEFS[it]) err("ally", `${id}.startingEquipment.${slot} "${it}" is not an item`);
 }
+// Phase 4 4a §3: "Audit checks every ally definition has a valid allyType."
+for (const [id, a] of Object.entries(ALLY_DEFS)) {
+  if (a.allyType !== "companion" && a.allyType !== "mercenary") {
+    err("ally", `${id}.allyType is "${a.allyType}" — must be "companion" or "mercenary"`);
+  }
+}
 // Item source audit (Loot Reachability Fixes v2, §4): classify every
 // equippable item by whether a real delivery path reaches it. The pools
 // below are the REAL ones — built from the same data structures the game
