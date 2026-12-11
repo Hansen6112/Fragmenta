@@ -1,0 +1,24 @@
+[
+ {
+  "reg": "ALLY_DEFS",
+  "id": "kessa",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "allyType",
+    "new": "companion"
+   }
+  ]
+ },
+ {
+  "reg": "ALLY_DEFS",
+  "id": "hadrian",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "allyType",
+    "new": "companion"
+   }
+  ]
+ }
+]

@@ -1,0 +1,67 @@
+range: a9d07364bf660fa4093afdc8ecc11af0fef0458c..b8dba3e4be82e76adf383b0ac3126a0c62184256
+=== b8dba3e4be82e76adf383b0ac3126a0c62184256 2026-12-11 22:04:47 +0000
+Phase 4 Step 4a: Fading, ally types, and ally injuries
+Mechanics-only, no enemy stat changes, per Tyler's 11 Dec approval:
+
+- Fading (P4-2): an ally at 0 HP starts Fading instead of dying (all 3
+  killAlly call sites in pipeline.js, routed through a new
+  resolveAllyHitOutcome). A hit on a fading ally spends Resolve and
+  applies one injury; death only happens at Resolve 0. Harmful statuses
+  clear when an ally falls. standingAllies (fading excluded) replaces
+  aliveAllies at the initiative, wipe-check, and "ally carries the
+  fight" call sites; aliveAllies is kept wherever area attacks target
+  the whole party, so AoEs still hit a fading ally normally.
+- Rallying: a new 'rally <ally>' player command (parser.js ->
+  combat.js's rallyAlly, mirroring useItem's own turn-economy template)
+  and an ally-AI rally branch in resolveOneAllyAction (same priority
+  rule as today's downed-player rally, player first). Both share
+  applyRallyItemOnAlly; the rallied ally keeps its current Resolve.
+- Ally types (P4-3): allyType "companion"|"mercenary" on every
+  ALLY_DEFS entry, derived Resolve via FADING_RESOLVE (companion 3,
+  mercenary 1), audited.
+- Targeting (§2): pickEnemyAttackTarget weights a fading ally at
+  FADING_TARGET_WEIGHT (0.15x) a standing ally's share, preserving the
+  single-Math.random()-call invariant the existing forced-roll parity
+  tests depend on.
+- Ally injuries (P4-5): the player's own 3-slot injury system
+  generalized (applyInjuriesFromDowns/applyOneInjuryToGroup now take an
+  explicit holder) to allies, applied in recomputeAllyStats, healed via
+  a new 'heal <ally>' healer path and Apothecary field treatment
+  (useItemOnAlly's injuryDowngrade branch). cmdParty shows an ally's
+  Fading/Resolve status and injuries. Old saves load with
+  injuries: [] and allyType derived from the definition.
+- Fight end while fading (§1): resolveFadingAlliesAtFightEnd leaves a
+  fading ally alive at 1 HP with one more injury, wired into the win,
+  flee, and both dungeon-rescue exit points.
+- Several pre-4a parity/proof tests asserted the old kill-outright
+  behavior at 0 HP; updated to assert the new Fading behavior instead
+  (documented inline as 4a's own intentional divergence), plus the
+  ally-pipeline parity fixtures' own snapshot comparison now omits the
+  new ally fields a pre-4a fixture can never have.
+- New tools/tests/phase4_4a_fading_ledger.js covers every §6 "done
+  when" case. Suite 807/807, audit 0 errors.
+- Measurement harness (tools/sim/sim_common.js, plus3_run.js) now
+  reports Companion/Mercenary deaths and Resolve lost per fight, and
+  ally injury totals, for the §5 before/after report.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/allies.js                                  |   6 +
+ js/engine/combat.js                                | 401 ++++++++++++++++++---
+ js/engine/parser.js                                |  45 ++-
+ js/engine/pipeline.js                              |  28 +-
+ js/engine/state.js                                 |  69 ++++
+ tools/audit.js                                     |   6 +
+ tools/sim/plus3_run.js                             |  12 +
+ tools/sim/sim_common.js                            |  52 ++-
+ tools/tests/damage_types_a1_injury_v2_ledger.js    |   8 +-
+ tools/tests/injury_ledger.js                       |  10 +-
+ tools/tests/phase1_step1c_ally_pipeline_parity.js  |  40 +-
+ .../phase1_step1d_ally_attack_pipeline_parity.js   |  36 +-
+ .../phase1_step1f_iv_ticks_pipeline_parity.js      |   9 +-
+ .../phase2_r1b_lowhealth_ally_proof_ledger.js      |  10 +-
+ tools/tests/phase4_4a_fading_ledger.js             | 198 ++++++++++
+ tools/tests/run_all.js                             |   1 +
+ 16 files changed, 845 insertions(+), 86 deletions(-)
