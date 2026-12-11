@@ -1,0 +1,12 @@
+range: 3bc85aaabe5d84d21c547349b44299c0c4f05724..1e99a51f90f604408b378de18554cbc061675415
+=== 1e99a51f90f604408b378de18554cbc061675415 2026-12-11 23:24:23 +0000
+Phase 4a §5 measurement: boss_sweep before/after (commit b8dba3e)
+Switch-on standard harness, expected gear, n=300, all rows, seed 777 --
+run alone, per this engagement's own harness-isolation rule.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ .../phase4_4a/post_4a_fading_bosssweep_n300.json   | 5185 ++++++++++++++++++++
+ 1 file changed, 5185 insertions(+)
