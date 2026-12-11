@@ -4039,6 +4039,39 @@ registerModifier("passive:dra_p03_first_swords_resolve:tick", {
   when: null, holders: ["enemy"], state: { used: false, charges: 0, ticks: 0, active: false }, sharedStateKey: "passive:dra_p03_first_swords_resolve",
   notes: "DRA-P03's own tick-down -- was resolveBossTurn's 2nd inline decrement (today's fixed order: pending Accuracy, P03, Legacy, Flowing Discipline, Black-Ice Reserve).",
 });
+
+// ---- test_enrage_boss (Phase 3 3e) ----
+// TEST-ONLY passive for the proof-of-genericity second boss kit
+// (js/data/bosskits.js's own BOSS_KITS.test_enrage_boss) -- +3 Attack
+// while the kit's own boss state is "enraged", a stat.atk read like
+// DRA-P03/Legacy above, but continuously tied to the CURRENT state
+// rather than a spent/ticking charge (a toggle, not a charge -- no
+// attempt.start/attempt.end/boss.timerTick entries needed). combat.js's
+// effectiveEnemyAtk builds its own ctx as bare {holder, role, creature}
+// -- it never exposes the enemy SLOT, where e.bossState actually lives
+// -- so a stat.atk `when` can't read boss state directly, same reason
+// DRA-P03/pendingAccuracy above grant on one hook and read on another
+// via a shared state slot. turn.start's own ctx DOES carry enemySlot
+// (resolveBossTurn's own dispatch, combat.js), so the grant lives
+// there instead, refreshing `active` to the CURRENT state every turn.
+registerBehavior("testEnrageAtkRefresh", (ctx, entry, holderState) => {
+  holderState.active = !!(ctx.enemySlot && ctx.enemySlot.bossState && ctx.enemySlot.bossState.state === "enraged");
+  return undefined;
+});
+registerModifier("passive:test_enrage_atk_bonus", {
+  source: { kind: "passive", id: "test_enrage_atk_bonus" },
+  hook: "turn.start", order: 10, bucket: null, value: null, behavior: "testEnrageAtkRefresh", params: null,
+  when: null, holders: ["enemy"], state: { active: false }, sharedStateKey: "test_enrage_atk_bonus",
+  notes: "TEST-ONLY (Phase 3 3e). Refreshes the enraged-state toggle every turn -- see this block's own header above.",
+});
+registerBehavior("testEnrageAtkRead", (ctx, entry, holderState) => (holderState.active ? entry.params.amount : undefined));
+registerModifier("passive:test_enrage_atk_bonus:atk", {
+  source: { kind: "passive", id: "test_enrage_atk_bonus" },
+  hook: "stat.atk", order: 10, bucket: null, value: null, behavior: "testEnrageAtkRead", params: { amount: 3 },
+  when: null, holders: ["enemy"], statBonus: true, state: { active: false }, sharedStateKey: "test_enrage_atk_bonus",
+  notes: "TEST-ONLY (Phase 3 3e). The hit-roll's own read of the toggle set above.",
+});
+
 registerBehavior("markedTargetGrant", (ctx) => {
   ctx.holder.markedTargetUsed = true;
   ctx.state.combat.player.exposedTarget = { by: ctx.holder };

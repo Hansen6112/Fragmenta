@@ -67,13 +67,18 @@
  *                        e.bossState.pendingEnterLine for exactly that
  *                        one read.
  *
- * Every line below is copied character for character from
- * resolveDregnarAction/resolveDregnarAttempt (combat.js) as they stood
- * immediately before this step, with {name} standing in for the
- * `${withThe(creatureObj.name, true)}` each one used. Those two
- * functions (plus dregnarResolveDamagingAttempt) are UNCHANGED and still
- * exist, reachable only from tools/tests/phase3_boss_kit_parity.js —
- * this file and resolveBossTurn are the new, live path.
+ * dregnar_ashvein's own lines below were originally copied character
+ * for character from resolveDregnarAction/resolveDregnarAttempt
+ * (combat.js) as they stood immediately before Step 3b, with {name}
+ * standing in for the `${withThe(creatureObj.name, true)}` each one
+ * used. Those functions (plus dregnarResolveDamagingAttempt) are
+ * deleted as of Step 3d -- their own per-turn output is preserved in
+ * tools/tests/fixtures/dregnar_golden_turns.json, which
+ * tools/tests/phase3_boss_kit_parity.js now compares resolveBossTurn
+ * against instead of a live call.
+ *
+ * test_enrage_boss below (Step 3e) is TEST-ONLY data proving the engine
+ * really is generic -- see its own header comment.
  */
 const BOSS_KITS = {
   dregnar_ashvein: {
@@ -134,6 +139,68 @@ const BOSS_KITS = {
             enterLine: "{name} falls back into a guarded stance, a shifting water barrier forming around it.",
           },
         ],
+      },
+    },
+  },
+
+  // ---- test_enrage_boss (Phase 3 3e) ----
+  // TEST-ONLY data, never referenced by any BESTIARY entry or shipped
+  // creature -- proof that a second boss kit needs zero engine edits.
+  // tools/tests/phase3_3e_test_boss_kit_proof.js attaches this to a
+  // runtime CLONE of an ordinary existing creature (startCombat accepts
+  // a literal creature object, not just a BESTIARY id -- same technique
+  // dregnar_stage_b_ledger.js's own freshBareDregnar already uses) by
+  // setting `.bossKit = "test_enrage_boss"` and `.passives =
+  // ["test_enrage_atk_bonus"]` on the clone only; the real BESTIARY
+  // entry it was cloned from is never touched and behaves exactly as
+  // before whenever that one flag isn't set.
+  test_enrage_boss: {
+    initialState: "calm",
+    lines: {},
+    selfBuffLines: {},
+    windups: {
+      test_enrage_slam: {
+        windupLine: "{name} rears back, claws raised high -- Enraged Slam, coming down next!",
+        resolveLine: "Enraged Slam crashes down!",
+        forbiddenSlots: ["bonus"],
+        cancelledByStun: {
+          line: "{name} is staggered mid-swing -- Enraged Slam never lands.",
+        },
+      },
+    },
+    states: {
+      calm: {
+        slots: {
+          normal: {
+            priority: ["test_calm_bite", "test_calm_claw"],
+            stunLine: "{name} is staggered and doesn't act.",
+            tickBookkeeping: true,
+          },
+        },
+        transitions: [
+          {
+            to: "enraged",
+            when: { hpBelowPct: 0.5 },
+            enterLine: "{name} shrieks as its wounds flare -- it's enraged!",
+          },
+        ],
+      },
+      enraged: {
+        slots: {
+          normal: {
+            priority: ["test_enrage_slam", "test_enrage_normal_claw"],
+            stunLine: "{name} is staggered and doesn't act.",
+            tickBookkeeping: true,
+          },
+          bonus: {
+            priority: ["test_enrage_bonus_strike"],
+            stunLine: "{name} tries to move again, but the stun holds it fast.",
+            announceLine: "{name} lashes out again in its fury!",
+            guardOngoing: true,
+          },
+        },
+        transitions: [],
+        terminal: true,
       },
     },
   },

@@ -869,6 +869,25 @@ const ENEMY_ABILITIES = {
   dra_p02_martial_precision: { name: "Martial Precision", type: "passive" },
   dra_p03_first_swords_resolve: { name: "First Sword's Resolve", type: "passive" },
 
+  // ---- test_enrage_boss (Phase 3 3e) ----
+  // TEST-ONLY abilities for the proof-of-genericity second boss kit
+  // (js/data/bosskits.js's own BOSS_KITS.test_enrage_boss) -- never
+  // referenced by any real BESTIARY entry, only attached to a runtime
+  // clone of an existing creature by tools/tests/
+  // phase3_3e_test_boss_kit_proof.js. test_enrage_slam is the kit's own
+  // telegraphed wind-up (see BOSS_KITS.test_enrage_boss.windups); the
+  // other four are ordinary single-target actives, same shape as any
+  // other enemy active. test_enrage_atk_bonus has no `trigger` field,
+  // same reason Dregnar's own dra_p0x passives above don't -- dispatch
+  // is entirely by hook (turn.start/stat.atk), not the older
+  // trigger-string convention.
+  test_calm_bite: { damageType: "slashing", name: "Test Bite", type: "active", cooldown: 2, dmgMult: 1.0 },
+  test_calm_claw: { damageType: "slashing", name: "Test Claw", type: "active", cooldown: 2, dmgMult: 1.0 },
+  test_enrage_slam: { damageType: "blunt", name: "Test Enraged Slam", type: "active", cooldown: 4, dmgMult: 1.5 },
+  test_enrage_normal_claw: { damageType: "slashing", name: "Test Enraged Claw", type: "active", cooldown: 2, dmgMult: 1.1 },
+  test_enrage_bonus_strike: { damageType: "slashing", name: "Test Bonus Strike", type: "active", cooldown: 2, dmgMult: 1.1 },
+  test_enrage_atk_bonus: { name: "Test Enrage Fury", type: "passive" },
+
   // ---- Sanguivorum Criminal Underworld Division (Codex v0.3, Step 4.A
   // owner-approved) — 11 identities, IA-01..IA-34 register. Distinct from
   // the unrelated "Criminal Underworld (Gate 5B.8 skills codex)" Sahrimor
