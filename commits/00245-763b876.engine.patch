@@ -1,0 +1,207 @@
+diff --git a/js/engine/combat.js b/js/engine/combat.js
+index df92102..970fa2e 100644
+--- a/js/engine/combat.js
++++ b/js/engine/combat.js
+@@ -291,7 +291,13 @@ function effectiveEnemyAtk(state, creature) {
+   // (a failed flee, any swing at an ally) NaN, which then poisoned
+   // state.health / ally.health permanently. Fall back to their magic.
+   const base = creature.atk != null ? creature.atk : creature.magic != null ? creature.magic : 1;
+-  return Math.max(1, base - (activeEnemySlot(state.combat).enemyAtkPenalty || 0));
++  // Phase 3 3c: stat.atk (calculateStatBonus, modifiers.js) -- DRA-P03/
++  // First Sword's Legacy's own +3 Attack while their attempt.start-set
++  // flag is active, replacing dregnarResolveDamagingAttempt's old
++  // creature.atk += 3 / -= 3 bracket. A no-op for every other creature
++  // (nothing else registers on "stat.atk" today).
++  const bonus = calculateStatBonus(creature, "enemy", "atk", { holder: creature, role: "enemy", creature });
++  return Math.max(1, base - (activeEnemySlot(state.combat).enemyAtkPenalty || 0) + bonus);
+ }
+ 
+ // A3 (Tyler 13 Nov, approved): Chilled/Frozen's own debuff on an enemy --
+@@ -2907,10 +2913,20 @@ function resolveEnemyAction(state, creatureObj, atkSpread, extraDef) {
+ // call chooseTargets internally once ctx.target is set, so routing every
+ // caller through here is routing every caller through that one shared step.
+ function resolveEnemySingleTargetAttempt(state, creatureObj, atkSpread, extraDef, abilityCtx, basicFirstBonus) {
++  // Phase 3 3c: attempt.start/attempt.end (modifiers.js) fire around
++  // EVERY enemy's own single-target attempt here, generic, not boss-
++  // only -- replaces dregnarResolveDamagingAttempt's own bespoke
++  // bracketing of DRA-P03/Legacy's +3 Attack (now a stat.atk read,
++  // spent/cleared by these two hooks) and Black-Ice Reserve's "spent on
++  // the attempt, even a miss" rule. A no-op for every other creature --
++  // nothing else is registered on either hook today.
++  runReactionHook("attempt.start", creatureObj, "enemy", { state, holder: creatureObj, role: "enemy", creature: creatureObj });
+   const target = pickEnemyAttackTarget(state);
+-  return target.kind === "ally"
++  const result = target.kind === "ally"
+     ? resolveEnemyAttackOnAlly(state, creatureObj, target.ally, abilityCtx, basicFirstBonus)
+     : resolveEnemyAttackOnPlayer(state, creatureObj, atkSpread, extraDef, abilityCtx, basicFirstBonus);
++  runReactionHook("attempt.end", creatureObj, "enemy", { state, holder: creatureObj, role: "enemy", creature: creatureObj, result });
++  return result;
+ }
+ 
+ // Wraps resolveEnemyAction with the BESTIARY `flurry` flag (a handful of
+@@ -3226,30 +3242,34 @@ function bossAbilityEligible(e, kit, abilityId, slotName) {
+ // data-driven counterpart to resolveDregnarAttempt. A SELF-BUFF ability
+ // (ENEMY_ABILITIES[id].selfBuff present -- e.g. dra_barrier) is resolved
+ // by that data flag, never by id (P4/B4: no bossKit/creature-id/name
+-// check anywhere in this function). Every other ability still goes
+-// through today's dregnarResolveDamagingAttempt completely unchanged
+-// (Step 3b.4: it brackets P03/Legacy/Black-Ice Reserve; Phase 3 3c
+-// replaces it with real registry entries, not this function).
++// check anywhere in this function). Every other ability now calls
++// resolveEnemySingleTargetAttempt directly (Phase 3 3c) -- the attempt.
++// start/attempt.end hooks it fires internally are what P03/Legacy/
++// Black-Ice Reserve now bracket through, replacing
++// dregnarResolveDamagingAttempt's own bespoke version of the same
++// bracketing (that function is unchanged, still used by the OLD
++// resolver only, reachable from the side-by-side test).
+ function resolveBossNamedAbility(state, e, creatureObj, kit, abilityId, atkSpread, extraDef) {
+   const ability = getEnemyAbility(abilityId);
+   e.abilityCooldowns[abilityId] = ability.cooldown;
+   if (ability.selfBuff) {
+     applyEnemySelfModifier(state.combat, creatureObj, ability.selfBuff);
+-    // DRA-P01 Guarded Concentration: stays exactly as today (Step 3b.3 --
+-    // the P01/P02/P03 fields stay where they are until Phase 3 3c) --
+-    // every self-buff resolution banks +5 Accuracy for the next attempt.
+-    e.draPendingAcc = 5;
+-    e.draPendingAccTurnsLeft = 2;
++    // DRA-P01 Guarded Concentration: a real registry entry now (Phase 3
++    // 3c), dispatched by key -- see passive:dra_p01_guarded_concentration's
++    // own header (modifiers.js) for why by-key, not fan-out, matching
++    // Flowing Discipline's own identical, pre-existing choice right below.
++    runHookEntry("passive:dra_p01_guarded_concentration", creatureObj, "enemy", { creature: creatureObj, holder: creatureObj, role: "enemy", actionTags: ability.tags || [] });
+     // Flowing Discipline (First Sword's Regalia 6pc, exclusive): already
+     // generic -- keyed on the wearer's own equipped set tier, not on
+-    // identity -- see resolveDregnarAttempt's own identical call above
+-    // for the full comment; kept unconditional here for the same reason.
++    // identity -- see that entry's own header comment (modifiers.js) for
++    // the full by-key reasoning; kept unconditional here for the same
++    // reason.
+     runHookEntry("set:First Sword's Regalia:6", creatureObj, "enemy", { creature: creatureObj, holder: creatureObj, role: "enemy" });
+     const line = kit.selfBuffLines && kit.selfBuffLines[abilityId];
+     return { lines: line ? [kitLine(line, withThe(creatureObj.name, true))] : [], damage: null };
+   }
+   const abilityCtx = { id: abilityId, name: ability.name, dmgMult: ability.dmgMult, inflict: ability.inflict };
+-  return dregnarResolveDamagingAttempt(state, e, creatureObj, abilityCtx, atkSpread, extraDef);
++  return resolveEnemySingleTargetAttempt(state, creatureObj, atkSpread, extraDef, abilityCtx, null);
+ }
+ 
+ // `when: { turnsInState }` / `{ hpBelowPct }` / `{ onEvent }` -- all
+@@ -3277,23 +3297,18 @@ function bossTransitionWhenMet(when, e) {
+ 
+ // The generic boss turn: lazily initializes e.bossState (replacing
+ // draState/draStateTurns/draAnnouncePending/draJudgmentPending --
+-// Step 3b.3; the P01/P02/P03 fields below keep their own existing names
+-// until Phase 3 3c), then: applies a pending transition's own enterLine,
+-// advances turnsInState, fires the P03 trigger + onLowHealth hook (the
+-// generic per-round "turn.start" fan-out already covers this creature
+-// unchanged, every round, via tickEnemyPassives above -- not re-fired
+-// here a second time), resolves each slot of the current state in
++// Step 3b.3), then: applies a pending transition's own enterLine,
++// advances turnsInState, fires turn.start for this creature's own
++// passive-sourced entries (DRA-P03's grant -- the generic PER-ROUND
++// turn.start fan-out, tickEnemyPassives above, deliberately excludes
++// passive-source entries, so this is the one place they're reached) +
++// the onLowHealth hook, resolves each slot of the current state in
+ // authored order, then evaluates this state's own transitions.
+ function resolveBossTurn(state, creatureObj, kit, atkSpread, extraDef) {
+   const combat = state.combat;
+   const e = combat.enemies[combat.activeIndex];
+   if (e.bossState == null) {
+     e.bossState = { state: kit.initialState, turnsInState: 0, announcePending: false, pendingWindup: null, pendingEnterLine: null };
+-    e.draPendingAcc = 0;
+-    e.draPendingAccTurnsLeft = 0;
+-    e.draP03Used = false;
+-    e.draP03Charges = 0;
+-    e.draP03TurnsLeft = 0;
+   }
+   const name = withThe(creatureObj.name, true);
+   const lines = [];
+@@ -3308,14 +3323,14 @@ function resolveBossTurn(state, creatureObj, kit, atkSpread, extraDef) {
+   const stateThisTurn = e.bossState.state; // captured before any transition decided THIS turn can affect it
+   e.bossState.turnsInState = (e.bossState.turnsInState || 0) + 1;
+ 
+-  // DRA-P03 First Sword's Resolve: once per combat, the first time HP is
+-  // observed at or below 40% at the top of a normal action. Stays exactly
+-  // as today (Step 3b.3) -- not yet a registry entry.
+-  if (!e.draP03Used && e.maxHp > 0 && e.hp / e.maxHp <= 0.4) {
+-    e.draP03Used = true;
+-    e.draP03Charges = 2;
+-    e.draP03TurnsLeft = 3;
+-    if (kit.lines && kit.lines.p03Trigger) lines.push(kitLine(kit.lines.p03Trigger, name));
++  // DRA-P03 First Sword's Resolve (modifiers.js's own
++  // passive:dra_p03_first_swords_resolve, Phase 3 3c): a real registry
++  // entry now -- dispatched here, filtered to passive-sourced entries
++  // only (the complement of tickEnemyPassives's own per-round turn.start
++  // fan-out, which excludes them), so it never double-fires.
++  for (const r of runHook("turn.start", creatureObj, "enemy", { state, holder: creatureObj, role: "enemy", enemySlot: e, creature: creatureObj }, (entry) => entry.source.kind !== "passive")) {
++    if (typeof r.result === "string") lines.push(r.result);
++    else if (Array.isArray(r.result)) lines.push(...r.result);
+   }
+   // First Sword's Legacy (First Sword's Regalia 10pc): already a real
+   // registry entry (modifiers.js's set:First Sword's Regalia:10/
+@@ -3375,7 +3390,7 @@ function resolveBossTurn(state, creatureObj, kit, atkSpread, extraDef) {
+           if (slotDef.announceLine) lines.push(kitLine(slotDef.announceLine, name));
+           slotResult = chosen
+             ? resolveBossNamedAbility(state, e, creatureObj, kit, chosen, atkSpread, extraDef)
+-            : dregnarResolveDamagingAttempt(state, e, creatureObj, null, atkSpread, extraDef);
++            : resolveEnemySingleTargetAttempt(state, creatureObj, atkSpread, extraDef, null, null);
+           lines.push(...slotResult.lines);
+         }
+       }
+@@ -3384,17 +3399,14 @@ function resolveBossTurn(state, creatureObj, kit, atkSpread, extraDef) {
+     else if (slotResult.damage != null) damage = slotResult.damage;
+     if (slotDef.tickBookkeeping) {
+       // Bookkeeping that ticks once per PRIMARY slot only (never a bonus
+-      // one) -- stays exactly as today (Step 3b.3), unconditional
+-      // regardless of whether this slot was stunned, matching
+-      // resolveDregnarAction's own identical ordering above.
+-      if (e.draPendingAccTurnsLeft > 0 && --e.draPendingAccTurnsLeft <= 0) e.draPendingAcc = 0;
+-      if (e.draP03Charges > 0 && e.draP03TurnsLeft > 0 && --e.draP03TurnsLeft <= 0) e.draP03Charges = 0;
+-      if (creatureObj.legacyCharges > 0 && creatureObj.legacyTurnsLeft > 0 && --creatureObj.legacyTurnsLeft <= 0) creatureObj.legacyCharges = 0;
+-      if (creatureObj.flowingDisciplinePending && creatureObj.flowingDisciplineTurnsLeft > 0 && --creatureObj.flowingDisciplineTurnsLeft <= 0) creatureObj.flowingDisciplinePending = false;
+-      if (creatureObj.blackIceReservePending && creatureObj.blackIceReserveTurnsLeft > 0 && --creatureObj.blackIceReserveTurnsLeft <= 0) creatureObj.blackIceReservePending = false;
+-      // boss.timerTick (modifiers.js): new, currently-empty dispatch
+-      // point -- Phase 3 3c wires real entries here; nothing is
+-      // registered against it yet, so this is a byte-identical no-op.
++      // one), unconditional regardless of whether this slot was
++      // stunned, matching resolveDregnarAction's own identical ordering
++      // above. Phase 3 3c: the five inline decrements that used to live
++      // here (pending Accuracy, P03, Legacy, Flowing Discipline, Black-
++      // Ice Reserve) are now real registry entries on boss.timerTick,
++      // in that exact order (each entry's own `order` field) -- see
++      // modifiers.js's own pendingAccuracyTick/attemptAtkChargeTick
++      // (x2)/flowingDisciplineTick/blackIceReserveTick.
+       for (const r of runHook("boss.timerTick", creatureObj, "enemy", { state, holder: creatureObj, role: "enemy", enemySlot: e, creature: creatureObj })) {
+         if (typeof r.result === "string") lines.push(r.result);
+         else if (Array.isArray(r.result)) lines.push(...r.result);
+diff --git a/js/engine/pipeline.js b/js/engine/pipeline.js
+index c614655..b115c21 100644
+--- a/js/engine/pipeline.js
++++ b/js/engine/pipeline.js
+@@ -683,9 +683,10 @@ function applyAndReact(actor, target, dmgInfo, ctx, action) {
+       // 2g: swapped the raw hasEffect for sourceActiveOn -- this grant
+       // site is distinct from effect:dra_e09_black_ice_reserve's own
+       // registry entry (calculateDamage.outgoing, the consumption side).
++      // Phase 3 3c: writes through blackIceReserveGrant (modifiers.js)
++      // now, onto that entry's own holderState, not the flat fields.
+       if (inflictLinesAlly.length && abilityCtx.inflict.status === "chilled" && sourceActiveOn(creature, { kind: "effect", id: "dra_e09_black_ice_reserve" })) {
+-        creature.blackIceReservePending = true;
+-        creature.blackIceReserveTurnsLeft = 2;
++        blackIceReserveGrant(creature);
+       }
+     }
+     if (abilityCtx && abilityCtx.healOnHitPct && edmg > 0) {
+@@ -759,10 +760,10 @@ function applyAndReact(actor, target, dmgInfo, ctx, action) {
+   if (abilityCtx) {
+     if (abilityCtx.inflict) {
+       const inflictLines = applyAbilityInflict(state, abilityCtx.inflict, creature.name);
+-      // 2g: see the ally-target sibling's own note above (distinct grant site).
++      // 2g: see the ally-target sibling's own note above (distinct grant
++      // site). Phase 3 3c: writes through blackIceReserveGrant now.
+       if (inflictLines.length && abilityCtx.inflict.status === "chilled" && sourceActiveOn(creature, { kind: "effect", id: "dra_e09_black_ice_reserve" })) {
+-        creature.blackIceReservePending = true;
+-        creature.blackIceReserveTurnsLeft = 2;
++        blackIceReserveGrant(creature);
+       }
+       lines.push(...inflictLines);
+     }

@@ -1,0 +1,74 @@
+range: 67f2fff01a778e7be023b0d8af74faba9e80ca73..763b876d20b5843f3ab6a1b671fdcf1e64215568
+=== 763b876d20b5843f3ab6a1b671fdcf1e64215568 2026-12-11 16:40:09 +0000
+Phase 3 3c: Dregnar's built-in passives/timers become registry entries
+Gives Dregnar a real passives array (P01 Guarded Concentration, P02
+Martial Precision, P03 First Sword's Resolve) as ENEMY_ABILITIES/MODIFIERS
+registry entries, dispatched by explicit hook calls (applyAndReact.
+onActionUsed by key, applyAndReact.onHitDealt/rollToHit.attacker/
+turn.start via existing generic fan-outs) rather than the shared
+random-pick passive loop -- none of the three carries a `trigger`
+field, so tickEnemyPassives never touches them.
+
+New generic (not boss-only) hooks attempt.start/attempt.end wrap
+resolveEnemySingleTargetAttempt for ANY enemy attacker, replacing
+dregnarResolveDamagingAttempt's bespoke bracketing of P03/Legacy's +3
+Attack and Black-Ice Reserve's "spent on the attempt, even a miss"
+rule. Legacy, Flowing Discipline, and Black-Ice Reserve's own timers
+move from creatureObj/enemy-slot fields into their registry entries'
+own holderState, ticked by boss.timerTick (today's fixed order
+preserved). resolveBossTurn/resolveBossNamedAbility now call the
+generic resolveEnemySingleTargetAttempt for every damaging action --
+dregnarResolveDamagingAttempt (and the rest of the old resolver) stays
+callable only from the frozen side-by-side parity test until 3d.
+
+Live path (resolveBossTurn/resolveBossNamedAbility/effectiveEnemyAtk)
+writes no dra*-named fields anywhere -- only e.bossState and the
+registry entries' own declared state remain. Confirmed via direct grep
+of combat.js: every dra*/legacyCharges/blackIceReserve*/
+flowingDiscipline* flat-field read or write left in the file is inside
+resolveDregnarAction/resolveDregnarAttempt/dregnarResolveDamagingAttempt
+(the frozen old resolver), never in the new one.
+
+Updated dregnar_stage_a_ledger.js/dregnar_stage_b_ledger.js/
+phase1_step1g_i_dregnar_targeting_parity.js's own field reads to the
+new registry-based locations (same translation the parity test's
+readP03/readPendingAccuracy helpers already used), and
+phase3_boss_kit_parity.js's own snapshot/forceP03 helpers for the new
+storage -- all pass with the same assertions as before, unchanged
+behavior. Also fixed three non-Dregnar-specific regressions exposed by
+the generic attempt.start/attempt.end wrap and the Black-Ice Reserve/
+Flowing Discipline holderState move: phase1_step1b/1c pipeline parity's
+own frozen-snapshot comparisons needed the same "map modifierState back
+onto the old flat field name before stripping" treatment every other
+Phase 2 Amendment 1 field already got, plus a one-time fixture touch-up
+for a field (blackIceReserveTurnsLeft) the original frozen capture
+never set; combat_unify_switches_ledger.js's U3B-ON-01 needed its own
+setup updated to the new storage.
+
+Verified: suite 791/791, audit 0 errors (82 warnings, unchanged), the
+parity test 17/17, all 5 touched Dregnar/pipeline test files passing
+unchanged, plus3_run.js byte-identical to the 3b verification run
+(seed 777, --gear expected, R1/R2/R3 on). boss_sweep.js verification
+(same seed/switches) still running in the background; will follow up
+if it surfaces anything.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/actions.js                                 |  14 +-
+ js/data/bestiary.js                                |  14 +-
+ js/data/enemyabilities.js                          |  17 +-
+ js/data/modifiers.js                               | 335 +++++++++++++++++++--
+ js/engine/combat.js                                | 102 ++++---
+ js/engine/pipeline.js                              |  11 +-
+ tools/tests/combat_unify_switches_ledger.js        |   5 +-
+ tools/tests/dregnar_stage_a_ledger.js              |  58 +++-
+ tools/tests/dregnar_stage_b_ledger.js              |  28 +-
+ .../fixtures/phase1_step1b_pipeline_parity.json    |   2 +-
+ .../phase1_step1c_ally_pipeline_parity.json        |   2 +-
+ tools/tests/phase1_step1b_pipeline_parity.js       |  20 +-
+ tools/tests/phase1_step1c_ally_pipeline_parity.js  |  13 +-
+ .../phase1_step1g_i_dregnar_targeting_parity.js    |  16 +-
+ tools/tests/phase3_boss_kit_parity.js              |  40 ++-
+ 15 files changed, 566 insertions(+), 111 deletions(-)

@@ -1,0 +1,293 @@
+[
+ {
+  "reg": "BESTIARY",
+  "id": "dregnar_ashvein",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "passives",
+    "new": [
+     "dra_p01_guarded_concentration",
+     "dra_p02_martial_precision",
+     "dra_p03_first_swords_resolve"
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "ENEMY_ABILITIES",
+  "id": "dra_barrier",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "tags",
+    "new": [
+     "banksGuardedAccuracy"
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "ENEMY_ABILITIES",
+  "id": "dra_p01_guarded_concentration",
+  "type": "added"
+ },
+ {
+  "reg": "ENEMY_ABILITIES",
+  "id": "dra_p02_martial_precision",
+  "type": "added"
+ },
+ {
+  "reg": "ENEMY_ABILITIES",
+  "id": "dra_p03_first_swords_resolve",
+  "type": "added"
+ },
+ {
+  "reg": "MOD_HOOKS",
+  "id": "attempt.start",
+  "type": "member added"
+ },
+ {
+  "reg": "MOD_HOOKS",
+  "id": "attempt.end",
+  "type": "member added"
+ },
+ {
+  "reg": "MODIFIER_BEHAVIORS",
+  "id": "blackIceReserveReadMultiplier",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIER_BEHAVIORS",
+  "id": "blackIceReserveSnapshot",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIER_BEHAVIORS",
+  "id": "blackIceReserveClear",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIER_BEHAVIORS",
+  "id": "blackIceReserveTick",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIER_BEHAVIORS",
+  "id": "attemptAtkChargeSpend",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIER_BEHAVIORS",
+  "id": "attemptAtkChargeRead",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIER_BEHAVIORS",
+  "id": "attemptAtkChargeClear",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIER_BEHAVIORS",
+  "id": "attemptAtkChargeTick",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIER_BEHAVIORS",
+  "id": "guardedConcentrationGrant",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIER_BEHAVIORS",
+  "id": "martialPrecisionGrant",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIER_BEHAVIORS",
+  "id": "pendingAccuracySpend",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIER_BEHAVIORS",
+  "id": "pendingAccuracyRead",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIER_BEHAVIORS",
+  "id": "pendingAccuracyTick",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIER_BEHAVIORS",
+  "id": "dregnarFirstSwordsResolveGrant",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIER_BEHAVIORS",
+  "id": "flowingDisciplineTick",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "effect:dra_e09_black_ice_reserve",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "value",
+    "old": "[fn]",
+    "new": null
+   },
+   {
+    "f": "behavior",
+    "old": null,
+    "new": "blackIceReserveReadMultiplier"
+   },
+   {
+    "f": "state",
+    "old": null,
+    "new": {
+     "pending": false,
+     "ticks": 0,
+     "pendingBeforeAttempt": false
+    }
+   },
+   {
+    "f": "notes",
+    "old": "Black Ice Reserve (DRA-E09). A pure read of creature.blackIceReservePending -- whatever sets/clears that flag is a different mechanic, out of this migration's scope; this entry only moves the READ, unchanged.",
+    "new": "Black Ice Reserve (DRA-E09). Reads this entry's own holderState.pending (Phase 3 3c -- was ctx.holder.blackIceReservePending). Grant/clear live in blackIceReserveGrant (pipeline.js's two Chilled-application sites) and blackIceReserveSnapshot/blackIceReserveClear (attempt.start/attempt.end, below) respectively."
+   }
+  ]
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "set:First Sword's Regalia:10",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "state",
+    "old": null,
+    "new": {
+     "used": false,
+     "charges": 0,
+     "ticks": 0,
+     "active": false
+    }
+   },
+   {
+    "f": "notes",
+    "old": "First Sword's Legacy (First Sword's Regalia 10pc, task 40, 24 Nov): once per combat, the first time HP is observed at or below 40% at the top of a normal action -- a Dregnar-boss-specific mirror of DRA-P03 First Sword's Resolve (dregnarResolveDamagingAttempt, combat.js, left untouched, its own independent once-per-combat gate/fields), holders corrected to 'enemy' only -- `hasSetTier(creatureObj, ...)` there always checked the ENEMY/boss's own equipment, never the player; the catalogue's old blank/unclear holder column is finalized here. First role:'enemy' dispatch on applyAndReact.onLowHealth -- every existing entry on this hook is role:'player' only (Love Endures/Avatar of Bloom/etc., tasks 25/2e-1), so this is purely additive, no collision. `ctx.e` (the enemy slot, for hp/maxHp) is passed alongside `ctx.holder` (creatureObj, for the flat legacyUsed/legacyCharges/legacyTurnsLeft fields) at this one dispatch call site. Key consolidated from 'set:First Sword's Regalia:10:legacy' to the bare 'set:First Sword's Regalia:10' (1 Dec) -- see this block's own header for why.",
+    "new": "First Sword's Legacy (First Sword's Regalia 10pc, task 40, 24 Nov): once per combat, the first time HP is observed at or below 40% at the top of a normal action -- a Dregnar-boss-specific mirror of DRA-P03 First Sword's Resolve, holders corrected to 'enemy' only -- `hasSetTier(creatureObj, ...)` there always checked the ENEMY/boss's own equipment, never the player; the catalogue's old blank/unclear holder column is finalized here. First role:'enemy' dispatch on applyAndReact.onLowHealth -- every existing entry on this hook is role:'player' only (Love Endures/Avatar of Bloom/etc., tasks 25/2e-1), so this is purely additive, no collision. `ctx.e` (the enemy slot, for hp/maxHp) is passed alongside `ctx.holder` (creatureObj) at this one dispatch call site. Key consolidated from 'set:First Sword's Regalia:10:legacy' to the bare 'set:First Sword's Regalia:10' (1 Dec) -- see this block's own header for why. Phase 3 3c (11 Dec): state moved to holderState -- see this entry's own behavior header."
+   }
+  ]
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "set:First Sword's Regalia:6",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "state",
+    "old": null,
+    "new": {
+     "pending": false,
+     "ticks": 0
+    }
+   },
+   {
+    "f": "notes",
+    "old": "Flowing Discipline: Dregnar's only 'no-damage defensive action' in Stage A (casting Barrier) grants a flag read elsewhere (flowingDisciplinePending/flowingDisciplineTurnsLeft) -- kept generic on the wearer (hasSetTier-equivalent via sourceActiveOn, not hardcoded to Dregnar specifically), same as the original inline check's own intent. Dispatched by key from resolveDregnarAttempt's own Barrier branch (combat.js), which stays the real call site/gate.",
+    "new": "Flowing Discipline: Dregnar's only 'no-damage defensive action' in Stage A (casting Barrier) grants a flag read elsewhere (actions.js's two late-outgoing branches, via flowingDisciplineConsume below) -- kept generic on the wearer (hasSetTier-equivalent via sourceActiveOn, not hardcoded to Dregnar specifically), same as the original inline check's own intent. Dispatched by key from resolveBossNamedAbility's own Barrier/self-buff branch (combat.js), which stays the real call site/gate -- same by-key convention as DRA-P01 right above, and for the identical reason (sidesteps applyAndReact.onActionUsed's own real fan-out call site for Brace)."
+   }
+  ]
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "effect:dra_e09_black_ice_reserve:snapshot",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "effect:dra_e09_black_ice_reserve:end",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "effect:dra_e09_black_ice_reserve:tick",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "set:First Sword's Regalia:10:spend",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "set:First Sword's Regalia:10:atk",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "set:First Sword's Regalia:10:end",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "set:First Sword's Regalia:10:tick",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "passive:dra_p01_guarded_concentration",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "passive:dra_p02_martial_precision",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "passive:dra_p01_guarded_concentration:spend",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "passive:dra_p01_guarded_concentration:acc",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "passive:dra_p01_guarded_concentration:tick",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "passive:dra_p03_first_swords_resolve",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "passive:dra_p03_first_swords_resolve:spend",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "passive:dra_p03_first_swords_resolve:atk",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "passive:dra_p03_first_swords_resolve:end",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "passive:dra_p03_first_swords_resolve:tick",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "set:First Sword's Regalia:6:tick",
+  "type": "added"
+ }
+]
