@@ -132,6 +132,14 @@ const frozenIn = FREEZE ? {} : JSON.parse(fs.readFileSync(FIXTURE_PATH, 'utf8'))
       ['effect:evasive_guard', 'stacks', 'evasiveGuardBonus'],
       ['set:River Warden:6', 'stacks', 'riverWardenMagicBonus'],
       ['set:Siege Corps:6', 'charge', 'siegeCorpsAtkCharge'],
+      // Phase 3 3c (11 Dec): Black-Ice Reserve/Flowing Discipline moved off
+      // creatureObj's own flat fields onto these registry entries' own
+      // holderState -- same "map it back before the whole modifierState
+      // container gets stripped" treatment as the six fields above.
+      ['effect:dra_e09_black_ice_reserve', 'pending', 'blackIceReservePending'],
+      ['effect:dra_e09_black_ice_reserve', 'ticks', 'blackIceReserveTurnsLeft'],
+      ["set:First Sword's Regalia:6", 'pending', 'flowingDisciplinePending'],
+      ["set:First Sword's Regalia:6", 'ticks', 'flowingDisciplineTurnsLeft'],
     ];
     function mapMovedFieldsBack(x) {
       if (Array.isArray(x)) return x.map(mapMovedFieldsBack);
@@ -345,7 +353,10 @@ const frozenIn = FREEZE ? {} : JSON.parse(fs.readFileSync(FIXTURE_PATH, 'utf8'))
     });
     checkParity('P1C-BLACKICE-01', 'Black-Ice Reserve: peeked only, against an ally hit', {
       effects: ['dra_e09_black_ice_reserve'],
-      mutate: (s, creature) => { creature.blackIceReservePending = true; },
+      mutate: (s, creature) => {
+        creature.modifierState = creature.modifierState || {};
+        creature.modifierState['effect:dra_e09_black_ice_reserve'] = { pending: true, ticks: 2, pendingBeforeAttempt: false };
+      },
       seq: LOW,
     });
     checkParity('P1C-TYRANTSEDGE-01', 'Tyrant’s Edge: HP threshold + cooldown + max-twice-per-combat cap, against an ally’s own HP%', {

@@ -599,10 +599,10 @@ const PIPELINE_FORMULAS = {
       edmg = calculateLateOutgoingMultiplier(creature, "enemy", { holder: creature, role: "enemy", kind: "flat", edmg, defenderHp: ally.health, defenderMaxHp: ally.maxHealth, bucketTotals }, "enemyWearer2").edmg;
       // U3b (off by default): Flowing Discipline's banked +10% on an
       // ally target too, same bank/consume shape as the player branch's
-      // own.
-      if (COMBAT_UNIFY.U3b && edmg > 0 && hasSetTier(creature, "First Sword's Regalia", 6) && creature.flowingDisciplinePending) {
-        creature.flowingDisciplinePending = false;
-        creature.flowingDisciplineTurnsLeft = 0;
+      // own. Phase 3 3c: reads/clears via flowingDisciplineConsume
+      // (modifiers.js), which now owns the state (was the flat
+      // creature.flowingDisciplinePending/flowingDisciplineTurnsLeft).
+      if (COMBAT_UNIFY.U3b && edmg > 0 && hasSetTier(creature, "First Sword's Regalia", 6) && flowingDisciplineConsume(creature)) {
         edmg = Math.round(edmg * 1.10);
       }
       // M1/M3 close-out (1 Dec): Winter's Verdict, dispatched via the
@@ -725,9 +725,9 @@ const PIPELINE_FORMULAS = {
     // dra_e06/dra_e09/Tyrant's Edge (group "enemyWearer2"), dispatched
     // via the registry AFTER Decisive Impact, same reasoning.
     edmg = calculateLateOutgoingMultiplier(creature, "enemy", { holder: creature, role: "enemy", kind: "flat", edmg, defenderHp: state.health, defenderMaxHp: state.maxHealth, bucketTotals }, "enemyWearer2").edmg;
-    if (edmg > 0 && hasSetTier(creature, "First Sword's Regalia", 6) && creature.flowingDisciplinePending) {
-      creature.flowingDisciplinePending = false;
-      creature.flowingDisciplineTurnsLeft = 0;
+    // Phase 3 3c: reads/clears via flowingDisciplineConsume (modifiers.js)
+    // -- see the ally-target sibling's own note above.
+    if (edmg > 0 && hasSetTier(creature, "First Sword's Regalia", 6) && flowingDisciplineConsume(creature)) {
       edmg = Math.round(edmg * 1.10);
     }
     // M1/M3 close-out (1 Dec): Winter's Verdict, dispatched via the

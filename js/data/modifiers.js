@@ -111,11 +111,20 @@ const MOD_HOOKS = [
   "cheatDeath",
   // boss.timerTick (Phase 3 3b, 2 Dec): the generic boss engine's own
   // once-per-turn fan-out, fired after resolveBossTurn's primary slot
-  // resolves (combat.js) -- the eventual home for P01/P02/P03 and
-  // First Sword's Regalia's gear-timer countdowns once they become real
-  // registry entries (Phase 3 3c). Wired now, dispatched now, nothing
-  // registered against it yet -- a byte-identical no-op until 3c.
+  // resolves (combat.js) -- home for P03/Legacy/Flowing Discipline/
+  // Black-Ice Reserve's own tick-down entries (Phase 3 3c).
   "boss.timerTick",
+  // attempt.start / attempt.end (Phase 3 3c, 11 Dec): fired around
+  // resolveEnemySingleTargetAttempt (combat.js) for ANY enemy attacker,
+  // generic, not boss-only -- replaces dregnarResolveDamagingAttempt's
+  // own bespoke bracketing of P03/Legacy's +3 Attack and Black-Ice
+  // Reserve's "spent on the attempt, even a miss" rule. attempt.start:
+  // entries spend a charge and set a flag good for this one attempt
+  // (P03/Legacy's own stat.atk-read flag), or snapshot "was this already
+  // pending before the attempt" (Black-Ice Reserve). attempt.end: clears
+  // that flag/snapshot. A no-op for the other 40+ creatures today --
+  // nothing else is registered on either hook.
+  "attempt.start", "attempt.end",
   // cooldown.set (2e-3, 25 Nov, Tyler): the "resolve this cast's own
   // cooldown" moment -- useFeint/useDecoy/useDisarm/resolver.js's shared
   // Tactics sequence and useElementAbility's own mage-flavored sequence
@@ -2479,12 +2488,69 @@ registerModifier("effect:dra_e06_executioners_seal", {
   when: (ctx) => ctx.kind === "flat", holders: ["enemy"], state: null,
   notes: "Executioner's Seal (DRA-E06). Reads the DEFENDER's own HP% (ctx.defenderHp/defenderMaxHp, already populated at every enemyCore dispatch point) -- the ally or the player, whichever this creature is actually attacking, not the enemy's own HP.",
 });
+// Phase 3 3c (11 Dec): state moved off ctx.holder.blackIceReservePending/
+// blackIceReserveTurnsLeft onto this entry's own holderState (pending/
+// ticks) -- a `behavior` now (was a bare `value`) purely because `value`
+// functions never receive holderState (only `behavior` ones do -- see
+// runHook's own dispatch). pipeline.js's two grant sites (the Chilled-
+// application branches) now call blackIceReserveGrant(creature) below
+// instead of writing the flat fields directly. Two new sibling entries:
+// attempt.start snapshots "was this already pending BEFORE the
+// attempt" (so a charge granted DURING this same attempt, by a fresh
+// Chilled application, survives to the NEXT attempt instead of being
+// immediately eaten); attempt.end clears it only if that snapshot was
+// true -- today's exact "spent on the attempt, even a miss" rule.
+registerBehavior("blackIceReserveReadMultiplier", (ctx, entry, holderState) => (
+  ctx.edmg > 0 && hasEffect(ctx.holder, "dra_e09_black_ice_reserve") && holderState.pending ? 1.10 : 1
+));
 registerModifier("effect:dra_e09_black_ice_reserve", {
   source: { kind: "effect", id: "dra_e09_black_ice_reserve" },
   hook: "calculateDamage.outgoing", order: 223, bucket: "conditional", lateOutgoingPhase: "enemyWearer2",
-  value: (ctx) => ctx.edmg > 0 && hasEffect(ctx.holder, "dra_e09_black_ice_reserve") && ctx.holder.blackIceReservePending ? 1.10 : 1, behavior: null,
-  when: (ctx) => ctx.kind === "flat", holders: ["enemy"], state: null,
-  notes: "Black Ice Reserve (DRA-E09). A pure read of creature.blackIceReservePending -- whatever sets/clears that flag is a different mechanic, out of this migration's scope; this entry only moves the READ, unchanged.",
+  value: null, behavior: "blackIceReserveReadMultiplier",
+  when: (ctx) => ctx.kind === "flat", holders: ["enemy"], state: { pending: false, ticks: 0, pendingBeforeAttempt: false },
+  notes: "Black Ice Reserve (DRA-E09). Reads this entry's own holderState.pending (Phase 3 3c -- was ctx.holder.blackIceReservePending). Grant/clear live in blackIceReserveGrant (pipeline.js's two Chilled-application sites) and blackIceReserveSnapshot/blackIceReserveClear (attempt.start/attempt.end, below) respectively.",
+});
+function blackIceReserveGrant(creature) {
+  const state = modifierStateFor(creature, "enemy", "effect:dra_e09_black_ice_reserve", MODIFIERS["effect:dra_e09_black_ice_reserve"]);
+  state.pending = true;
+  state.ticks = 2;
+}
+registerBehavior("blackIceReserveSnapshot", (ctx, entry, holderState) => {
+  holderState.pendingBeforeAttempt = !!holderState.pending;
+  return undefined;
+});
+registerModifier("effect:dra_e09_black_ice_reserve:snapshot", {
+  source: { kind: "effect", id: "dra_e09_black_ice_reserve" },
+  hook: "attempt.start", order: 50, bucket: null, value: null, behavior: "blackIceReserveSnapshot", params: null,
+  when: null, holders: ["enemy"], state: { pending: false, ticks: 0, pendingBeforeAttempt: false }, sharedStateKey: "effect:dra_e09_black_ice_reserve",
+  notes: "Black Ice Reserve (DRA-E09), attempt.start half -- snapshots whether a charge was already pending BEFORE this attempt, so blackIceReserveClear (attempt.end) clears only that, never a charge the SAME attempt itself just granted (today's exact rule).",
+});
+registerBehavior("blackIceReserveClear", (ctx, entry, holderState) => {
+  if (holderState.pendingBeforeAttempt) {
+    holderState.pending = false;
+    holderState.ticks = 0;
+  }
+  holderState.pendingBeforeAttempt = false;
+  return undefined;
+});
+registerModifier("effect:dra_e09_black_ice_reserve:end", {
+  source: { kind: "effect", id: "dra_e09_black_ice_reserve" },
+  hook: "attempt.end", order: 50, bucket: null, value: null, behavior: "blackIceReserveClear", params: null,
+  when: null, holders: ["enemy"], state: { pending: false, ticks: 0, pendingBeforeAttempt: false }, sharedStateKey: "effect:dra_e09_black_ice_reserve",
+  notes: "Black Ice Reserve (DRA-E09), attempt.end half -- see blackIceReserveSnapshot's own note.",
+});
+// Tick-down (boss.timerTick -- today's 5th/last tick in resolveBossTurn's
+// own fixed order: pending Accuracy, P03, Legacy, Flowing Discipline,
+// Black-Ice Reserve).
+registerBehavior("blackIceReserveTick", (ctx, entry, holderState) => {
+  if (holderState.ticks > 0 && --holderState.ticks <= 0) holderState.pending = false;
+  return undefined;
+});
+registerModifier("effect:dra_e09_black_ice_reserve:tick", {
+  source: { kind: "effect", id: "dra_e09_black_ice_reserve" },
+  hook: "boss.timerTick", order: 50, bucket: null, value: null, behavior: "blackIceReserveTick", params: null,
+  when: null, holders: ["enemy"], state: { pending: false, ticks: 0, pendingBeforeAttempt: false }, sharedStateKey: "effect:dra_e09_black_ice_reserve",
+  notes: "Black Ice Reserve (DRA-E09) tick-down -- was resolveBossTurn's 5th inline decrement.",
 });
 registerModifier("effect:sang_cu_ie012_tyrants_edge", {
   source: { kind: "effect", id: "sang_cu_ie012_tyrants_edge" },
@@ -3742,12 +3808,49 @@ registerModifier("set:Regalia of the Eternal Bastion:4", {
   when: (ctx) => (ctx.site === "applyPlayerDamage" || ctx.site === "applyAllyDamage") && (ctx.role === "player" || COMBAT_UNIFY.R1), holders: ["player", "ally"], state: null,
   notes: "Walls Endure (Regalia of the Eternal Bastion 4pc, task 40, 24 Nov): +1 Defense every time damage is actually taken (raw pre-absorption amount, capped +20). Dispatched at applyPlayerDamage's own site (combat.js), NOT Queen Carapace's narrower mitigateAndApplyHitOnPlayer one -- applyPlayerDamage has 4 real callers (reflect/counter/mitigateAndApplyHitOnPlayer/pipeline.js's enemy-attack path), so this fires on ANY damage the player takes, a genuinely broader surface. `when` checks ctx.site === 'applyPlayerDamage' so this never also matches Queen Carapace's own dispatch (same hook, same role, nested call path -- see that entry's own note for the double-fire risk this avoids). Avatar of Endurance (6pc, same function) stays untouched inline, out of scope. R1b (28 Nov): holders widened to ally structurally, gated behind COMBAT_UNIFY.R1 -- see set:Queen Carapace:6's own note above on the new single ally-side 'applyAllyDamage' dispatch site, which this entry now also matches (both effects co-fire on a genuine ally hit, the ally pipeline's single unified path having no raw-vs-mitigated split to separate them the way the player's two sites do).",
 });
-registerBehavior("firstSwordsLegacyGrant", (ctx) => {
-  const creatureObj = ctx.holder;
-  creatureObj.legacyUsed = true;
-  creatureObj.legacyCharges = 2;
-  creatureObj.legacyTurnsLeft = 3;
-  return `First Sword's Legacy answers in kind — the Regalia itself steadies ${withThe(creatureObj.name, false)}'s grip.`;
+// Phase 3 3c (11 Dec): state moved off ctx.holder.legacyUsed/legacyCharges/
+// legacyTurnsLeft onto this entry's own holderState (used/charges/ticks/
+// active) -- the once-per-combat gate (`!holder.legacyUsed`) moves into
+// the behavior itself (holderState isn't visible to `when`, only ctx
+// is), leaving `when` with just the stateless HP check. Four new
+// sibling entries below give the +3 Attack its own generic attempt.
+// start/stat.atk/attempt.end/boss.timerTick life cycle, sharing this
+// entry's own state via the generic attemptAtkChargeSpend/Read/Clear/
+// Tick behaviors (see their own header, right before DRA-P03 below) --
+// the exact same shape DRA-P03's own independent +3 Attack charge uses.
+// A charge that briefly boosts Attack for exactly the ONE attempt it's
+// spent on, read via stat.atk -- DRA-P03's own and First Sword's
+// Legacy's +3 Attack are both this exact shape, so one set of 4
+// parameterized behaviors serves both (each entry supplies its own
+// `params.amount` and `sharedStateKey`, pointing back at its own grant
+// entry's state): attemptAtkChargeSpend (attempt.start) spends 1
+// charge and sets `active`; attemptAtkChargeRead (stat.atk) returns
+// `params.amount` while `active`; attemptAtkChargeClear (attempt.end)
+// clears `active`; attemptAtkChargeTick (boss.timerTick) counts down
+// `ticks`, zeroing unused `charges` once they expire. Defined here,
+// ahead of First Sword's Legacy's own sub-entries below, since DRA-P03's
+// (further down, Phase 3 3c's own section) use them too.
+registerBehavior("attemptAtkChargeSpend", (ctx, entry, holderState) => {
+  if ((holderState.charges || 0) <= 0) return undefined;
+  holderState.charges -= 1;
+  holderState.active = true;
+  return undefined;
+});
+registerBehavior("attemptAtkChargeRead", (ctx, entry, holderState) => (holderState.active ? entry.params.amount : undefined));
+registerBehavior("attemptAtkChargeClear", (ctx, entry, holderState) => {
+  holderState.active = false;
+  return undefined;
+});
+registerBehavior("attemptAtkChargeTick", (ctx, entry, holderState) => {
+  if (holderState.ticks > 0 && --holderState.ticks <= 0) holderState.charges = 0;
+  return undefined;
+});
+registerBehavior("firstSwordsLegacyGrant", (ctx, entry, holderState) => {
+  if (holderState.used) return undefined;
+  holderState.used = true;
+  holderState.charges = 2;
+  holderState.ticks = 3;
+  return `First Sword's Legacy answers in kind — the Regalia itself steadies ${withThe(ctx.holder.name, false)}'s grip.`;
 });
 // M1/M3 close-out (1 Dec, Tyler's own item 3, naming "First Sword's
 // Regalia 10" among the five enemy-held entries to give real
@@ -3767,9 +3870,174 @@ registerBehavior("firstSwordsLegacyGrant", (ctx) => {
 registerModifier("set:First Sword's Regalia:10", {
   source: { kind: "set", id: "First Sword's Regalia:10", setName: "First Sword's Regalia", tier: 10 },
   hook: "applyAndReact.onLowHealth", order: 10, bucket: null, value: null, behavior: "firstSwordsLegacyGrant", params: null,
-  when: (ctx) => !ctx.holder.legacyUsed && ctx.e.maxHp > 0 && ctx.e.hp / ctx.e.maxHp <= 0.4,
-  holders: ["enemy"], state: null,
-  notes: "First Sword's Legacy (First Sword's Regalia 10pc, task 40, 24 Nov): once per combat, the first time HP is observed at or below 40% at the top of a normal action -- a Dregnar-boss-specific mirror of DRA-P03 First Sword's Resolve (dregnarResolveDamagingAttempt, combat.js, left untouched, its own independent once-per-combat gate/fields), holders corrected to 'enemy' only -- `hasSetTier(creatureObj, ...)` there always checked the ENEMY/boss's own equipment, never the player; the catalogue's old blank/unclear holder column is finalized here. First role:'enemy' dispatch on applyAndReact.onLowHealth -- every existing entry on this hook is role:'player' only (Love Endures/Avatar of Bloom/etc., tasks 25/2e-1), so this is purely additive, no collision. `ctx.e` (the enemy slot, for hp/maxHp) is passed alongside `ctx.holder` (creatureObj, for the flat legacyUsed/legacyCharges/legacyTurnsLeft fields) at this one dispatch call site. Key consolidated from 'set:First Sword's Regalia:10:legacy' to the bare 'set:First Sword's Regalia:10' (1 Dec) -- see this block's own header for why.",
+  when: (ctx) => ctx.e.maxHp > 0 && ctx.e.hp / ctx.e.maxHp <= 0.4,
+  holders: ["enemy"], state: { used: false, charges: 0, ticks: 0, active: false },
+  notes: "First Sword's Legacy (First Sword's Regalia 10pc, task 40, 24 Nov): once per combat, the first time HP is observed at or below 40% at the top of a normal action -- a Dregnar-boss-specific mirror of DRA-P03 First Sword's Resolve, holders corrected to 'enemy' only -- `hasSetTier(creatureObj, ...)` there always checked the ENEMY/boss's own equipment, never the player; the catalogue's old blank/unclear holder column is finalized here. First role:'enemy' dispatch on applyAndReact.onLowHealth -- every existing entry on this hook is role:'player' only (Love Endures/Avatar of Bloom/etc., tasks 25/2e-1), so this is purely additive, no collision. `ctx.e` (the enemy slot, for hp/maxHp) is passed alongside `ctx.holder` (creatureObj) at this one dispatch call site. Key consolidated from 'set:First Sword's Regalia:10:legacy' to the bare 'set:First Sword's Regalia:10' (1 Dec) -- see this block's own header for why. Phase 3 3c (11 Dec): state moved to holderState -- see this entry's own behavior header.",
+});
+registerModifier("set:First Sword's Regalia:10:spend", {
+  source: { kind: "set", id: "First Sword's Regalia:10", setName: "First Sword's Regalia", tier: 10 },
+  hook: "attempt.start", order: 30, bucket: null, value: null, behavior: "attemptAtkChargeSpend", params: null,
+  when: null, holders: ["enemy"], state: { used: false, charges: 0, ticks: 0, active: false }, sharedStateKey: "set:First Sword's Regalia:10",
+  notes: "First Sword's Legacy, attempt.start half -- spends 1 charge (if any) and sets the active flag read by set:First Sword's Regalia:10:atk, for exactly this one attempt. See attemptAtkChargeSpend's own header.",
+});
+registerModifier("set:First Sword's Regalia:10:atk", {
+  source: { kind: "set", id: "First Sword's Regalia:10", setName: "First Sword's Regalia", tier: 10 },
+  hook: "stat.atk", order: 20, bucket: null, statBonus: true, value: null, behavior: "attemptAtkChargeRead", params: { amount: 3 },
+  when: null, holders: ["enemy"], state: { used: false, charges: 0, ticks: 0, active: false }, sharedStateKey: "set:First Sword's Regalia:10",
+  notes: "First Sword's Legacy's +3 Attack -- read generically by effectiveEnemyAtk (combat.js) via calculateStatBonus, replacing the old creatureObj.atk += 3/-= 3 bracket dregnarResolveDamagingAttempt used to do inline.",
+});
+registerModifier("set:First Sword's Regalia:10:end", {
+  source: { kind: "set", id: "First Sword's Regalia:10", setName: "First Sword's Regalia", tier: 10 },
+  hook: "attempt.end", order: 30, bucket: null, value: null, behavior: "attemptAtkChargeClear", params: null,
+  when: null, holders: ["enemy"], state: { used: false, charges: 0, ticks: 0, active: false }, sharedStateKey: "set:First Sword's Regalia:10",
+  notes: "First Sword's Legacy, attempt.end half -- clears the active flag set:First Sword's Regalia:10:spend set, so it never leaks past the one attempt it was spent for.",
+});
+registerModifier("set:First Sword's Regalia:10:tick", {
+  source: { kind: "set", id: "First Sword's Regalia:10", setName: "First Sword's Regalia", tier: 10 },
+  hook: "boss.timerTick", order: 30, bucket: null, value: null, behavior: "attemptAtkChargeTick", params: null,
+  when: null, holders: ["enemy"], state: { used: false, charges: 0, ticks: 0, active: false }, sharedStateKey: "set:First Sword's Regalia:10",
+  notes: "First Sword's Legacy's own tick-down -- was resolveBossTurn's 3rd inline decrement (today's fixed order: pending Accuracy, P03, Legacy, Flowing Discipline, Black-Ice Reserve).",
+});
+
+// ---- Phase 3 3c (11 Dec): Dregnar's three built-in passives become real
+// registry entries, and the generic attempt.start/attempt.end hooks
+// (combat.js's resolveEnemySingleTargetAttempt, for ANY enemy attacker)
+// replace dregnarResolveDamagingAttempt's own bespoke bracketing of
+// DRA-P03/Legacy's +3 Attack and Black-Ice Reserve's "spent on the
+// attempt, even a miss" rule. See js/engine/combat.js's resolveBossTurn/
+// resolveBossNamedAbility/effectiveEnemyAtk for the call sites. DRA-P03's
+// own +3 Attack below reuses the same attemptAtkChargeSpend/Read/Clear/
+// Tick behaviors First Sword's Legacy's sub-entries just used above
+// (see their own header comment, just before firstSwordsLegacyGrant).
+// DRA-P01 Guarded Concentration: casting Barrier (any ability tagged
+// "banksGuardedAccuracy" -- enemyabilities.js) always "succeeds" and
+// immediately banks a pending +5 Accuracy for the next attempt. Shares
+// its own state ("dra_pending_accuracy") with DRA-P02 below -- the two
+// never stack, same shared slot today's e.draPendingAcc/
+// draPendingAccTurnsLeft was. Dispatched BY KEY (runOnActionUsed's own
+// fan-out form isn't used here, deliberately -- applyAndReact.
+// onActionUsed already has a real fan-out call site for Brace's own
+// "appliesBraceDefense" tag, and Flowing Discipline's identical entry
+// right below it is the existing precedent for sidestepping that),
+// from resolveBossNamedAbility's self-buff branch (combat.js),
+// alongside the existing by-key Flowing Discipline call -- `when` still
+// checks the "banksGuardedAccuracy" tag so the entry stays genuinely
+// tag-matched, not Dregnar/Barrier-specific, even though it's invoked
+// by key rather than hook fan-out.
+registerBehavior("guardedConcentrationGrant", (ctx, entry, holderState) => {
+  holderState.bonus = entry.params.bonus;
+  holderState.ticks = entry.params.ticks;
+  return undefined;
+});
+registerModifier("passive:dra_p01_guarded_concentration", {
+  source: { kind: "passive", id: "dra_p01_guarded_concentration" },
+  hook: "applyAndReact.onActionUsed", order: 10, bucket: null, value: null, behavior: "guardedConcentrationGrant",
+  params: { bonus: 5, ticks: 2 },
+  when: (ctx) => ctx.actionTags.includes("banksGuardedAccuracy"), holders: ["enemy"],
+  state: { bonus: 0, ticks: 0, active: 0 }, sharedStateKey: "dra_pending_accuracy",
+  notes: "DRA-P01 Guarded Concentration. See this block's own header above for the by-key-not-fan-out reasoning.",
+});
+// DRA-P02 Martial Precision: a landed plain basic attack (not an
+// ability) banks the SAME pending +5 Accuracy Guarded Concentration
+// does -- dispatched at pipeline.js's own existing `!abilityCtx &&
+// edmg > 0` fan-out call site (lines ~626/743), the identical call site
+// effect:guarded_strike's own enemy entry already relies on for the
+// same reason (today's own gate kept inline at the call site, not
+// folded into `when`).
+registerBehavior("martialPrecisionGrant", (ctx, entry, holderState) => {
+  holderState.bonus = entry.params.bonus;
+  holderState.ticks = entry.params.ticks;
+  return undefined;
+});
+registerModifier("passive:dra_p02_martial_precision", {
+  source: { kind: "passive", id: "dra_p02_martial_precision" },
+  hook: "applyAndReact.onHitDealt", order: 20, bucket: null, value: null, behavior: "martialPrecisionGrant",
+  params: { bonus: 5, ticks: 2 },
+  when: null, holders: ["enemy"], state: { bonus: 0, ticks: 0, active: 0 }, sharedStateKey: "dra_pending_accuracy",
+  notes: "DRA-P02 Martial Precision. See this block's own header above.",
+});
+// Spending the Accuracy: rollToHit.attacker reads the bonus (already
+// moved from `bonus` into `active` by the attempt.start spend below,
+// so it reflects exactly this one attempt); attempt.start spends and
+// clears it -- today's own "spent on the attempt, even a miss" rule,
+// since attempt.start fires before the hit roll regardless of outcome.
+// No attempt.end entry is needed: attempt.start unconditionally
+// refreshes `active` (to the current, possibly-zero, `bonus`) on EVERY
+// attempt, so nothing can leak past the one attempt it was read for.
+registerBehavior("pendingAccuracySpend", (ctx, entry, holderState) => {
+  holderState.active = holderState.bonus || 0;
+  holderState.bonus = 0;
+  holderState.ticks = 0;
+  return undefined;
+});
+registerModifier("passive:dra_p01_guarded_concentration:spend", {
+  source: { kind: "passive", id: "dra_p01_guarded_concentration" },
+  hook: "attempt.start", order: 10, bucket: null, value: null, behavior: "pendingAccuracySpend", params: null,
+  when: null, holders: ["enemy"], state: { bonus: 0, ticks: 0, active: 0 }, sharedStateKey: "dra_pending_accuracy",
+  notes: "Pending Accuracy, attempt.start half -- see this block's own header above.",
+});
+registerBehavior("pendingAccuracyRead", (ctx, entry, holderState) => holderState.active || 0);
+registerModifier("passive:dra_p01_guarded_concentration:acc", {
+  source: { kind: "passive", id: "dra_p01_guarded_concentration" },
+  hook: "rollToHit.attacker", order: 10, bucket: null, value: null, behavior: "pendingAccuracyRead", params: null,
+  when: null, holders: ["enemy"], state: { bonus: 0, ticks: 0, active: 0 }, sharedStateKey: "dra_pending_accuracy",
+  notes: "Pending Accuracy, the hit-roll read -- picked up automatically by pipeline.js's existing rollToHit.attacker fan-out (the same call site Duelist's Measure/Calculated Aim/Concealed Edge/Measured Aim already use), replacing the old baseAccBonus threading through abilityCtx.accBonus/basicFirstBonus.accBonus.",
+});
+registerBehavior("pendingAccuracyTick", (ctx, entry, holderState) => {
+  if (holderState.ticks > 0 && --holderState.ticks <= 0) holderState.bonus = 0;
+  return undefined;
+});
+registerModifier("passive:dra_p01_guarded_concentration:tick", {
+  source: { kind: "passive", id: "dra_p01_guarded_concentration" },
+  hook: "boss.timerTick", order: 10, bucket: null, value: null, behavior: "pendingAccuracyTick", params: null,
+  when: null, holders: ["enemy"], state: { bonus: 0, ticks: 0, active: 0 }, sharedStateKey: "dra_pending_accuracy",
+  notes: "Pending Accuracy's own tick-down -- was resolveBossTurn's 1st inline decrement (today's fixed order: pending Accuracy, P03, Legacy, Flowing Discipline, Black-Ice Reserve). Expires the banked bonus if 2 normal actions pass without ever being spent on an attempt.",
+});
+// DRA-P03 First Sword's Resolve: once per combat, the first time HP is
+// observed at or below 40% -- dispatched on turn.start, but NOT by the
+// generic per-round fan-out (tickEnemyPassives, which deliberately
+// excludes source.kind === "passive" entries -- see that fan-out's own
+// comment); resolveBossTurn fires a SEPARATE turn.start dispatch, at
+// the top of its own turn, scoped to passive-sourced entries only, for
+// exactly this purpose.
+registerBehavior("dregnarFirstSwordsResolveGrant", (ctx, entry, holderState) => {
+  if (holderState.used) return undefined;
+  if (!(ctx.enemySlot && ctx.enemySlot.maxHp > 0 && ctx.enemySlot.hp / ctx.enemySlot.maxHp <= entry.params.threshold)) return undefined;
+  holderState.used = true;
+  holderState.charges = entry.params.charges;
+  holderState.ticks = entry.params.ticks;
+  return kitLine(entry.params.line, withThe(ctx.holder.name, true));
+});
+registerModifier("passive:dra_p03_first_swords_resolve", {
+  source: { kind: "passive", id: "dra_p03_first_swords_resolve" },
+  hook: "turn.start", order: 10, bucket: null, value: null, behavior: "dregnarFirstSwordsResolveGrant",
+  params: { threshold: 0.4, charges: 2, ticks: 3, line: "{name} grits its teeth, First Sword's Resolve steadying its grip." },
+  when: null, holders: ["enemy"], state: { used: false, charges: 0, ticks: 0, active: false },
+  notes: "DRA-P03 First Sword's Resolve. The line moved here from BOSS_KITS.dregnar_ashvein.lines.p03Trigger (Phase 3 3b) -- {name} substitution still goes through combat.js's kitLine helper, called from this behavior.",
+});
+registerModifier("passive:dra_p03_first_swords_resolve:spend", {
+  source: { kind: "passive", id: "dra_p03_first_swords_resolve" },
+  hook: "attempt.start", order: 20, bucket: null, value: null, behavior: "attemptAtkChargeSpend", params: null,
+  when: null, holders: ["enemy"], state: { used: false, charges: 0, ticks: 0, active: false }, sharedStateKey: "passive:dra_p03_first_swords_resolve",
+  notes: "DRA-P03, attempt.start half -- see attemptAtkChargeSpend's own header above.",
+});
+registerModifier("passive:dra_p03_first_swords_resolve:atk", {
+  source: { kind: "passive", id: "dra_p03_first_swords_resolve" },
+  hook: "stat.atk", order: 10, bucket: null, statBonus: true, value: null, behavior: "attemptAtkChargeRead", params: { amount: 3 },
+  when: null, holders: ["enemy"], state: { used: false, charges: 0, ticks: 0, active: false }, sharedStateKey: "passive:dra_p03_first_swords_resolve",
+  notes: "DRA-P03's +3 Attack -- read generically by effectiveEnemyAtk (combat.js) via calculateStatBonus.",
+});
+registerModifier("passive:dra_p03_first_swords_resolve:end", {
+  source: { kind: "passive", id: "dra_p03_first_swords_resolve" },
+  hook: "attempt.end", order: 20, bucket: null, value: null, behavior: "attemptAtkChargeClear", params: null,
+  when: null, holders: ["enemy"], state: { used: false, charges: 0, ticks: 0, active: false }, sharedStateKey: "passive:dra_p03_first_swords_resolve",
+  notes: "DRA-P03, attempt.end half -- see attemptAtkChargeClear's own header above.",
+});
+registerModifier("passive:dra_p03_first_swords_resolve:tick", {
+  source: { kind: "passive", id: "dra_p03_first_swords_resolve" },
+  hook: "boss.timerTick", order: 20, bucket: null, value: null, behavior: "attemptAtkChargeTick", params: null,
+  when: null, holders: ["enemy"], state: { used: false, charges: 0, ticks: 0, active: false }, sharedStateKey: "passive:dra_p03_first_swords_resolve",
+  notes: "DRA-P03's own tick-down -- was resolveBossTurn's 2nd inline decrement (today's fixed order: pending Accuracy, P03, Legacy, Flowing Discipline, Black-Ice Reserve).",
 });
 registerBehavior("markedTargetGrant", (ctx) => {
   ctx.holder.markedTargetUsed = true;
@@ -5766,15 +6034,40 @@ registerModifier("passive:sang_iag_militia_authority", {
 // entirely, same precedent as Endless Study/Wanderer's Reward/Perfect
 // Memory/Ever Forward on this same hook name (see effect:endless_study's
 // own note above for the fuller rationale).
-registerBehavior("flowingDisciplineGrant", (ctx) => {
-  ctx.creature.flowingDisciplinePending = true;
-  ctx.creature.flowingDisciplineTurnsLeft = 2;
+// Phase 3 3c (11 Dec): state moved off ctx.creature.flowingDisciplinePending/
+// flowingDisciplineTurnsLeft onto this entry's own holderState (pending/
+// ticks) -- actions.js's two consumption sites (the ally- and player-
+// target late-outgoing branches) now read/clear it via
+// flowingDisciplineConsume(creature) below instead of the flat fields
+// directly. The tick-down moves to a new sibling entry on boss.timerTick
+// (set:First Sword's Regalia:6:tick); the five old inline decrements in
+// combat.js are deleted.
+registerBehavior("flowingDisciplineGrant", (ctx, entry, holderState) => {
+  holderState.pending = true;
+  holderState.ticks = 2;
 });
 registerModifier("set:First Sword's Regalia:6", {
   source: { kind: "set", id: "First Sword's Regalia:6", setName: "First Sword's Regalia", tier: 6 },
   hook: "applyAndReact.onActionUsed", order: 10, bucket: null, value: null, behavior: "flowingDisciplineGrant",
-  params: null, when: null, holders: ["enemy"], state: null,
-  notes: "Flowing Discipline: Dregnar's only 'no-damage defensive action' in Stage A (casting Barrier) grants a flag read elsewhere (flowingDisciplinePending/flowingDisciplineTurnsLeft) -- kept generic on the wearer (hasSetTier-equivalent via sourceActiveOn, not hardcoded to Dregnar specifically), same as the original inline check's own intent. Dispatched by key from resolveDregnarAttempt's own Barrier branch (combat.js), which stays the real call site/gate.",
+  params: null, when: null, holders: ["enemy"], state: { pending: false, ticks: 0 },
+  notes: "Flowing Discipline: Dregnar's only 'no-damage defensive action' in Stage A (casting Barrier) grants a flag read elsewhere (actions.js's two late-outgoing branches, via flowingDisciplineConsume below) -- kept generic on the wearer (hasSetTier-equivalent via sourceActiveOn, not hardcoded to Dregnar specifically), same as the original inline check's own intent. Dispatched by key from resolveBossNamedAbility's own Barrier/self-buff branch (combat.js), which stays the real call site/gate -- same by-key convention as DRA-P01 right above, and for the identical reason (sidesteps applyAndReact.onActionUsed's own real fan-out call site for Brace).",
+});
+function flowingDisciplineConsume(creature) {
+  const holderState = modifierStateFor(creature, "enemy", "set:First Sword's Regalia:6", MODIFIERS["set:First Sword's Regalia:6"]);
+  if (!holderState.pending) return false;
+  holderState.pending = false;
+  holderState.ticks = 0;
+  return true;
+}
+registerBehavior("flowingDisciplineTick", (ctx, entry, holderState) => {
+  if (holderState.ticks > 0 && --holderState.ticks <= 0) holderState.pending = false;
+  return undefined;
+});
+registerModifier("set:First Sword's Regalia:6:tick", {
+  source: { kind: "set", id: "First Sword's Regalia:6", setName: "First Sword's Regalia", tier: 6 },
+  hook: "boss.timerTick", order: 40, bucket: null, value: null, behavior: "flowingDisciplineTick", params: null,
+  when: null, holders: ["enemy"], state: { pending: false, ticks: 0 }, sharedStateKey: "set:First Sword's Regalia:6",
+  notes: "Flowing Discipline's own tick-down -- was resolveBossTurn's 4th inline decrement (today's fixed order: pending Accuracy, P03, Legacy, Flowing Discipline, Black-Ice Reserve).",
 });
 // Winter's Verdict (First Sword's Regalia:8) now has a REAL registry
 // entry with a real behavior, dispatched at both its original call

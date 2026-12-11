@@ -683,9 +683,10 @@ function applyAndReact(actor, target, dmgInfo, ctx, action) {
       // 2g: swapped the raw hasEffect for sourceActiveOn -- this grant
       // site is distinct from effect:dra_e09_black_ice_reserve's own
       // registry entry (calculateDamage.outgoing, the consumption side).
+      // Phase 3 3c: writes through blackIceReserveGrant (modifiers.js)
+      // now, onto that entry's own holderState, not the flat fields.
       if (inflictLinesAlly.length && abilityCtx.inflict.status === "chilled" && sourceActiveOn(creature, { kind: "effect", id: "dra_e09_black_ice_reserve" })) {
-        creature.blackIceReservePending = true;
-        creature.blackIceReserveTurnsLeft = 2;
+        blackIceReserveGrant(creature);
       }
     }
     if (abilityCtx && abilityCtx.healOnHitPct && edmg > 0) {
@@ -759,10 +760,10 @@ function applyAndReact(actor, target, dmgInfo, ctx, action) {
   if (abilityCtx) {
     if (abilityCtx.inflict) {
       const inflictLines = applyAbilityInflict(state, abilityCtx.inflict, creature.name);
-      // 2g: see the ally-target sibling's own note above (distinct grant site).
+      // 2g: see the ally-target sibling's own note above (distinct grant
+      // site). Phase 3 3c: writes through blackIceReserveGrant now.
       if (inflictLines.length && abilityCtx.inflict.status === "chilled" && sourceActiveOn(creature, { kind: "effect", id: "dra_e09_black_ice_reserve" })) {
-        creature.blackIceReservePending = true;
-        creature.blackIceReserveTurnsLeft = 2;
+        blackIceReserveGrant(creature);
       }
       lines.push(...inflictLines);
     }

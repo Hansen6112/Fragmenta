@@ -162,7 +162,10 @@ const { seedPageRandom } = require('./seed_rng');
 
     // ============ U3b: Flowing Discipline vs an ally ============
     switchOnChangesSomething('U3B-ON-01', "U3b on: a banked Flowing Discipline (First Sword's Regalia 6pc + flowingDisciplinePending) adds its 1.10x on an ally-targeted physical hit -- off, the pending flag is simply never read on this path", ['U3b'], (s, creature) => {
-      creature.flowingDisciplinePending = true;
+      // Phase 3 3c (11 Dec): moved off this flat field onto the registry's
+      // own holderState.
+      creature.modifierState = creature.modifierState || {};
+      creature.modifierState["set:First Sword's Regalia:6"] = { pending: true, ticks: 2 };
     }, { hasSetTierExtra: (obj, setName, tier) => (setName === "First Sword's Regalia" && tier === 6 ? true : undefined) });
 
     // ============ U3c: Winter's Verdict vs an ally (ally.statuses.chilled) ============

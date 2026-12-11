@@ -98,14 +98,46 @@ const { seedPageRandom } = require('./seed_rng');
         ? { state: e.draState, turnsInState: e.draStateTurns, pendingWindup: e.draJudgmentPending ? 'dra_judgment' : null }
         : { state: e.bossState.state, turnsInState: e.bossState.turnsInState, pendingWindup: e.bossState.pendingWindup || null };
     }
+    // Phase 3 3c moved DRA-P03/pending-Accuracy off the enemy slot (e.
+    // draP03Used/Charges/TurnsLeft, e.draPendingAcc/draPendingAccTurnsLeft)
+    // onto the NEW side's own registry holderState (creatureObj.
+    // modifierState["passive:dra_p03_first_swords_resolve" |
+    // "dra_pending_accuracy"]) -- the OLD resolver's own fields are
+    // untouched (resolveDregnarAction/resolveDregnarAttempt still write
+    // them directly), so both forcing and reading need the same kind of
+    // per-side translation forceBossState/readBossState already do for
+    // the state machine. readState() is the shared "read whichever side
+    // actually owns this value" helper; forceP03/forcePendingAccuracy
+    // seed each side's own real mechanism from one shared vocabulary.
+    function readState(creatureObj, key) {
+      return (creatureObj.modifierState && creatureObj.modifierState[key]) || {};
+    }
+    function forceP03(e, c, mode, spec) {
+      if (mode === 'old') {
+        e.draP03Used = spec.used; e.draP03Charges = spec.charges; e.draP03TurnsLeft = spec.ticks;
+      } else {
+        c.modifierState = c.modifierState || {};
+        c.modifierState['passive:dra_p03_first_swords_resolve'] = { used: spec.used, charges: spec.charges, ticks: spec.ticks, active: false };
+      }
+    }
+    function readP03(e, c, mode) {
+      return mode === 'old'
+        ? { used: !!e.draP03Used, charges: e.draP03Charges || 0, ticks: e.draP03TurnsLeft || 0 }
+        : (() => { const st = readState(c, 'passive:dra_p03_first_swords_resolve'); return { used: !!st.used, charges: st.charges || 0, ticks: st.ticks || 0 }; })();
+    }
+    function readPendingAccuracy(e, c, mode) {
+      return mode === 'old'
+        ? { bonus: e.draPendingAcc || 0, ticks: e.draPendingAccTurnsLeft || 0 }
+        : (() => { const st = readState(c, 'dra_pending_accuracy'); return { bonus: st.bonus || 0, ticks: st.ticks || 0 }; })();
+    }
     function snapshot(s, e, c, mode) {
       return {
         hp: e.hp, maxHp: e.maxHp, stun: e.enemyStunCharges || 0,
         cooldowns: Object.assign({}, e.abilityCooldowns),
         dmgReduction: c.dmgReduction || 0, atk: c.atk,
         playerHealth: s.health,
-        draPendingAcc: e.draPendingAcc || 0, draPendingAccTurnsLeft: e.draPendingAccTurnsLeft || 0,
-        draP03Used: !!e.draP03Used, draP03Charges: e.draP03Charges || 0, draP03TurnsLeft: e.draP03TurnsLeft || 0,
+        pendingAccuracy: readPendingAccuracy(e, c, mode),
+        p03: readP03(e, c, mode),
         boss: readBossState(e, mode),
       };
     }
@@ -218,7 +250,7 @@ const { seedPageRandom } = require('./seed_rng');
       ],
     });
     runParity('P3-PAR-P03-EXPIRY-01', 'Unused P03 charges expire after exactly 3 normal actions', {
-      setup: (s, e, c, mode) => { forceBossState(e, mode, { state: 'water_guard', turnsInState: 0, pendingWindup: null }); e.draP03Used = true; e.draP03Charges = 2; e.draP03TurnsLeft = 3; },
+      setup: (s, e, c, mode) => { forceBossState(e, mode, { state: 'water_guard', turnsInState: 0, pendingWindup: null }); forceP03(e, c, mode, { used: true, charges: 2, ticks: 3 }); },
       turns: [{ hit: false }, { hit: false }, { hit: false }],
     });
 
@@ -237,7 +269,7 @@ const { seedPageRandom } = require('./seed_rng');
     runParity('P3-PAR-DOWNED-BONUS-P03-01', 'Same downed-player-plus-ally Unbound turn, with a P03 charge already active -- the +3 Attack bracket still applies/un-applies around BOTH the normal and bonus attempt when they land on an ally', {
       setup: (s, e, c, mode) => {
         forceBossState(e, mode, { state: 'ashquench_unbound', turnsInState: 0, pendingWindup: null });
-        e.draP03Used = true; e.draP03Charges = 2; e.draP03TurnsLeft = 3;
+        forceP03(e, c, mode, { used: true, charges: 2, ticks: 3 });
         s.recruitAlly('kessa');
         s.playerDowned = true;
       },

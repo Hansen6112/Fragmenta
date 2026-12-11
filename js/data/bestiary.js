@@ -483,12 +483,19 @@ const BESTIARY = {
   // `scriptedOnly: true` — never enters the random-encounter pool (no
   // TERRAIN_TAGS tag), and has no quest/location hookup yet; spawn
   // directly via startCombat(state, "dregnar_ashvein", 30) for testing.
-  // His turn is NOT driven by the shared actives/passives dispatch at all
-  // (no `actives`/`passives` array below) — Phase 3 3b: see bosskits.js's
+  // His turn is NOT driven by the shared actives/passives RANDOM-PICK
+  // dispatch (no `actives` array below) — Phase 3 3b: see bosskits.js's
   // BOSS_KITS.dregnar_ashvein + engine/combat.js's resolveBossTurn for
   // his generic boss-engine kit, which is what `bossKit: "dregnar_ashvein"`
   // below actually wires in (NOT `special`/`statsAreFinal` — those are
-  // about stat computation, not which creatures get phase data).
+  // about stat computation, not which creatures get phase data). He DOES
+  // now have a `passives` array (Phase 3 3c) -- P01/P02/P03 are real
+  // registry entries (modifiers.js's "passive:dra_p0{1,2,3}_..." keys),
+  // reached by the existing passive source (sourceActiveOn's "passive"
+  // case), dispatched by explicit hook calls inside resolveBossTurn/
+  // resolveEnemySingleTargetAttempt/effectiveEnemyAtk -- never by the
+  // shared random-eligible-pick loop, which resolveBossTurn's own
+  // bossKit dispatch bypasses entirely, same as before.
   //
   // Stage B: equipped with his full 10-piece Mythic First Sword's
   // Regalia (data/items.js, set: "First Sword's Regalia" in data/
@@ -518,6 +525,7 @@ const BESTIARY = {
     statsAreFinal: true,
     scriptedOnly: true,
     bossKit: "dregnar_ashvein",
+    passives: ["dra_p01_guarded_concentration", "dra_p02_martial_precision", "dra_p03_first_swords_resolve"],
     // Loot Reachability Fixes v2.1 (Tyler, 5 Nov): a one-time endgame
     // World Boss drops his entire kit on defeat, not a random single
     // piece — rollCreatureLoot (data/items.js) checks this flag before

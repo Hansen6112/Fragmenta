@@ -30,6 +30,17 @@ const { seedPageRandom } = require('./seed_rng');
       if (level) { s.level = level; s.recomputeStats(false); }
       return s;
     }
+    // Phase 3 3c moved DRA-P03's charge count off the enemy slot (e.draP03Charges)
+    // onto the registry's holderState -- see phase3_boss_kit_parity.js's own
+    // readP03/forceP03 for the same translation.
+    function readP03(c) {
+      const st = (c.modifierState && c.modifierState['passive:dra_p03_first_swords_resolve']) || {};
+      return { used: !!st.used, charges: st.charges || 0, ticks: st.ticks || 0 };
+    }
+    function forceP03(c, spec) {
+      c.modifierState = c.modifierState || {};
+      c.modifierState['passive:dra_p03_first_swords_resolve'] = { used: !!spec.used, charges: spec.charges, ticks: spec.ticks, active: false };
+    }
     function withForcedHit(fn) {
       const oc = window.attackConnects;
       window.attackConnects = () => true;
@@ -95,12 +106,13 @@ const { seedPageRandom } = require('./seed_rng');
       const c = activeEnemySlot(s.combat).creatureObj;
       const e = s.combat.enemies[0];
       e.abilityCooldowns = { dra_barrier: 99, dra_hammerfall: 99, dra_frostbite_brand: 99, dra_cleave: 99, dra_judgment: 99 };
-      e.draP03Charges = 1;
+      forceP03(c, { used: true, charges: 1, ticks: 3 });
       s.recruitAlly('kessa');
       s.playerDowned = true;
       const baseAtk = c.atk;
       withForcedHit(() => resolveEnemyAction(s, c, 2, 0));
-      return { pass: c.atk === baseAtk && e.draP03Charges === 0, atkAfter: c.atk, baseAtk, chargesAfter: e.draP03Charges };
+      const chargesAfter = readP03(c).charges;
+      return { pass: c.atk === baseAtk && chargesAfter === 0, atkAfter: c.atk, baseAtk, chargesAfter };
     });
 
     record('P1G-I-ORDINARY-PLAYER-01', 'An ordinary (non-Dregnar) creature, zero allies: resolveEnemyAction still reaches the player through the same shared function Dregnar now uses', () => {

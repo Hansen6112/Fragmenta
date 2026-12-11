@@ -27,6 +27,27 @@ const { seedPageRandom } = require('./seed_rng');
       window.attackConnects = () => false;
       try { return fn(); } finally { window.attackConnects = oc; }
     }
+    // Phase 3 3c moved DRA-P03/pending-Accuracy off the enemy slot
+    // (e.draP03Used/Charges/TurnsLeft, e.draPendingAcc/draPendingAccTurnsLeft)
+    // onto the registry's own holderState (creatureObj.modifierState[...]) --
+    // same translation helpers as tools/tests/phase3_boss_kit_parity.js's
+    // own readP03/readPendingAccuracy/forceP03, but one-sided (this file
+    // only ever exercises the live/new path, never the old resolver).
+    function readState(creatureObj, key) {
+      return (creatureObj.modifierState && creatureObj.modifierState[key]) || {};
+    }
+    function readPendingAccuracy(c) {
+      const st = readState(c, 'dra_pending_accuracy');
+      return { bonus: st.bonus || 0, ticks: st.ticks || 0 };
+    }
+    function readP03(c) {
+      const st = readState(c, 'passive:dra_p03_first_swords_resolve');
+      return { used: !!st.used, charges: st.charges || 0, ticks: st.ticks || 0 };
+    }
+    function forceP03(c, spec) {
+      c.modifierState = c.modifierState || {};
+      c.modifierState['passive:dra_p03_first_swords_resolve'] = { used: spec.used, charges: spec.charges, ticks: spec.ticks, active: false };
+    }
     function freshDregnar(level) {
       const s = makeChar(level || 60);
       s.health = s.maxHealth * 1000; // effectively unkillable, so multi-turn sequences don't get cut short by the player's own counter-damage
@@ -61,9 +82,11 @@ const { seedPageRandom } = require('./seed_rng');
       const s = freshDregnar();
       return { pass: activeEnemySlot(s.combat).creatureObj.statScaled === true, statScaled: activeEnemySlot(s.combat).creatureObj.statScaled };
     });
-    record('DRA-STATS-03', 'bossKit is wired so resolveEnemyAction dispatches to the bespoke Dregnar resolver instead of the shared actives/passives system', () => {
+    record('DRA-STATS-03', 'bossKit is wired so resolveEnemyAction dispatches to the generic boss engine (resolveBossTurn via BOSS_KITS), not the shared random-pick actives/passives system. Updated Phase 3 3c: Dregnar now DOES carry a passives array (P01/P02/P03, registry entries), but none of them has a `trigger` field, so tickEnemyPassives\' per-round random-pick loop never matches any of them -- they fire only from explicit hook dispatch inside resolveBossTurn/resolveEnemySingleTargetAttempt/pipeline.js call sites. He still has no `actives` array (his actions come entirely from the kit\'s own priority lists, never the generic eligible-active roll).', () => {
       const s = freshDregnar();
-      return { pass: activeEnemySlot(s.combat).creatureObj.bossKit === 'dregnar_ashvein' && !activeEnemySlot(s.combat).creatureObj.actives && !activeEnemySlot(s.combat).creatureObj.passives, bossKit: activeEnemySlot(s.combat).creatureObj.bossKit };
+      const c = activeEnemySlot(s.combat).creatureObj;
+      const passivesUntriggered = Array.isArray(c.passives) && c.passives.length > 0 && c.passives.every((pid) => !getEnemyAbility(pid).trigger);
+      return { pass: c.bossKit === 'dregnar_ashvein' && !!BOSS_KITS[c.bossKit] && !c.actives && passivesUntriggered, bossKit: c.bossKit, passives: c.passives };
     });
 
     // ============ State cadence: Water Guard -> Unbound -> Water Guard ============
@@ -285,13 +308,14 @@ const { seedPageRandom } = require('./seed_rng');
       const c = activeEnemySlot(s.combat).creatureObj;
       const e = s.combat.enemies[0];
       withForcedMiss(() => resolveEnemyAction(s, c, 2, 0)); // Barrier
-      const pendingAfterBarrier = e.draPendingAcc;
+      const pendingAfterBarrier = readPendingAccuracy(c).bonus;
       let seenAcc = null;
       const oc = window.attackConnects;
       window.attackConnects = (acc) => { seenAcc = acc; return true; };
       e.abilityCooldowns.dra_barrier = 99; // force a real attack next
       try { resolveEnemyAction(s, c, 2, 0); } finally { window.attackConnects = oc; }
-      return { pass: pendingAfterBarrier === 5 && seenAcc === c.acc + 5 && e.draPendingAcc === 0, pendingAfterBarrier, seenAcc, baseAcc: c.acc, pendingAfterConsumption: e.draPendingAcc };
+      const pendingAfterConsumption = readPendingAccuracy(c).bonus;
+      return { pass: pendingAfterBarrier === 5 && seenAcc === c.acc + 5 && pendingAfterConsumption === 0, pendingAfterBarrier, seenAcc, baseAcc: c.acc, pendingAfterConsumption };
     });
     record('DRA-P02', 'Martial Precision: a landed plain basic attack banks the same pending +5 Accuracy (shared slot with P01, never stacking to +10)', () => {
       const s = freshDregnar();
@@ -299,7 +323,8 @@ const { seedPageRandom } = require('./seed_rng');
       const e = s.combat.enemies[0];
       e.abilityCooldowns = { dra_barrier: 99, dra_hammerfall: 99, dra_frostbite_brand: 99 }; // force a plain basic attack
       withForcedHit(() => resolveEnemyAction(s, c, 2, 0));
-      return { pass: e.draPendingAcc === 5, pendingAfterBasicHit: e.draPendingAcc };
+      const pendingAfterBasicHit = readPendingAccuracy(c).bonus;
+      return { pass: pendingAfterBasicHit === 5, pendingAfterBasicHit };
     });
     record('DRA-P01P02-noStack', 'the pending bonus never stacks beyond +5 no matter how many times either trigger fires back-to-back', () => {
       const s = freshDregnar();
@@ -310,7 +335,8 @@ const { seedPageRandom } = require('./seed_rng');
       e.abilityCooldowns.dra_hammerfall = 99;
       e.abilityCooldowns.dra_frostbite_brand = 99; // force basic attack next, consuming pending=5 then re-setting it to 5 again if it lands
       withForcedHit(() => resolveEnemyAction(s, c, 2, 0));
-      return { pass: e.draPendingAcc === 5, pendingAcc: e.draPendingAcc };
+      const pendingAcc = readPendingAccuracy(c).bonus;
+      return { pass: pendingAcc === 5, pendingAcc };
     });
 
     // ============ DRA-P03: once-per-combat 40% HP trigger ============
@@ -321,7 +347,8 @@ const { seedPageRandom } = require('./seed_rng');
       e.hp = Math.floor(e.maxHp * 0.39);
       const r = withForcedMiss(() => resolveEnemyAction(s, c, 2, 0));
       const triggeredLine = r.lines.some((l) => l.includes("First Sword's Resolve"));
-      return { pass: triggeredLine && e.draP03Used === true && e.draP03Charges === 2, triggeredLine, draP03Used: e.draP03Used, charges: e.draP03Charges };
+      const p03 = readP03(c);
+      return { pass: triggeredLine && p03.used === true && p03.charges === 2, triggeredLine, draP03Used: p03.used, charges: p03.charges };
     });
     record('DRA-P03-onceOnly', 'does not re-trigger on a later call even while still below 40%', () => {
       const s = freshDregnar();
@@ -329,7 +356,7 @@ const { seedPageRandom } = require('./seed_rng');
       const e = s.combat.enemies[0];
       e.hp = Math.floor(e.maxHp * 0.39);
       withForcedMiss(() => resolveEnemyAction(s, c, 2, 0)); // triggers, consumes 1 charge this same turn too
-      const chargesAfterFirstCall = e.draP03Charges;
+      const chargesAfterFirstCall = readP03(c).charges;
       const r2 = withForcedMiss(() => resolveEnemyAction(s, c, 2, 0));
       const retriggeredLine = r2.lines.some((l) => l.includes("First Sword's Resolve"));
       return { pass: !retriggeredLine, retriggeredLine, chargesAfterFirstCall };
@@ -349,23 +376,26 @@ const { seedPageRandom } = require('./seed_rng');
       const c = activeEnemySlot(s.combat).creatureObj;
       const e = s.combat.enemies[0];
       e.bossState = e.bossState || {}; e.bossState.state = 'water_guard'; e.bossState.turnsInState = 0; // pre-seed lazy-init fields first so the P03 overrides below aren't wiped
-      e.draP03Used = true; e.draP03Charges = 2; e.draP03TurnsLeft = 3; // simulate the trigger without re-deriving the 40% HP condition
+      forceP03(c, { used: true, charges: 2, ticks: 3 }); // simulate the trigger without re-deriving the 40% HP condition
       withForcedMiss(() => resolveEnemyAction(s, c, 2, 0)); // tick 1 -> turnsLeft 2
       withForcedMiss(() => resolveEnemyAction(s, c, 2, 0)); // tick 2 -> turnsLeft 1
-      const beforeExpiry = e.draP03Charges;
+      const beforeExpiry = readP03(c).charges;
       withForcedMiss(() => resolveEnemyAction(s, c, 2, 0)); // tick 3 -> turnsLeft 0, charges zeroed
-      return { pass: beforeExpiry > 0 && e.draP03Charges === 0, beforeExpiry, afterExpiry: e.draP03Charges };
+      const afterExpiry = readP03(c).charges;
+      return { pass: beforeExpiry > 0 && afterExpiry === 0, beforeExpiry, afterExpiry };
     });
     record('DRA-P03-bonusDoesNotTickTimer', 'a bonus action may consume a P03 charge but never decrements draP03TurnsLeft (only normal actions do)', () => {
       const s = freshDregnar();
       const c = activeEnemySlot(s.combat).creatureObj;
       const e = s.combat.enemies[0];
       e.bossState = e.bossState || {}; e.bossState.state = 'ashquench_unbound'; e.bossState.turnsInState = 0;
-      e.draP03Used = true; e.draP03Charges = 2; e.draP03TurnsLeft = 3;
+      forceP03(c, { used: true, charges: 2, ticks: 3 });
       e.abilityCooldowns = { dra_judgment: 99 };
-      const turnsLeftBefore = e.draP03TurnsLeft;
+      const turnsLeftBefore = readP03(c).ticks;
       withForcedHit(() => resolveEnemyAction(s, c, 2, 0)); // consumes up to 2 charges (normal + bonus), ticks timer once (normal only)
-      return { pass: e.draP03TurnsLeft === turnsLeftBefore - 1, turnsLeftBefore, turnsLeftAfter: e.draP03TurnsLeft, chargesAfter: e.draP03Charges };
+      const turnsLeftAfter = readP03(c).ticks;
+      const chargesAfter = readP03(c).charges;
+      return { pass: turnsLeftAfter === turnsLeftBefore - 1, turnsLeftBefore, turnsLeftAfter, chargesAfter };
     });
 
     // ============ Regression: the other 40+ creatures are untouched ============

@@ -843,7 +843,12 @@ const ENEMY_ABILITIES = {
   // single source of truth for cooldown/dmgMult/inflict, exactly like
   // every other creature's entries, rather than hardcoding the numbers a
   // second time in the resolver.
-  dra_barrier: { damageType: "inherit", name: "Shifting Water Barrier", type: "active", cooldown: 5, dmgMult: 0, selfBuff: { dmgReduction: 0.25, turns: 1 } }, // DRA-A01
+  // `tags: ["banksGuardedAccuracy"]` (Phase 3 3c): matched by
+  // modifiers.js's own "passive:dra_p01_guarded_concentration" entry via
+  // applyAndReact.onActionUsed -- casting Barrier banks the pending +5
+  // Accuracy bonus, dispatched generically off this tag (not Barrier's
+  // id), same convention Seedbearer/Siege Corps:6 already established.
+  dra_barrier: { damageType: "inherit", name: "Shifting Water Barrier", type: "active", cooldown: 5, dmgMult: 0, selfBuff: { dmgReduction: 0.25, turns: 1 }, tags: ["banksGuardedAccuracy"] }, // DRA-A01
   dra_hammerfall: { damageType: "blunt", name: "Vosgard Hammerfall", type: "active", cooldown: 2, dmgMult: 1.15 }, // DRA-A02
   dra_cleave: { damageType: "frost", name: "Black-Ice Cleave", type: "active", cooldown: 3, dmgMult: 1.35, inflict: { status: "chilled", chance: 0.25 } }, // DRA-A03
   dra_judgment: { damageType: "frost", name: "Ashquench Judgment", type: "active", cooldown: 5, dmgMult: 1.75 }, // DRA-A04 — telegraphed two-phase ability, bespoke handling
@@ -853,6 +858,16 @@ const ENEMY_ABILITIES = {
   // aliasing frost_bite so a later balance change to one never silently
   // moves the other.
   dra_frostbite_brand: { damageType: "frost", name: "Frostbite Brand", type: "active", cooldown: 2, dmgMult: 1.10, inflict: { status: "chilled", chance: 0.3 } }, // DRA-A05
+  // Phase 3 3c: Dregnar's three built-in passives, now real registry
+  // entries (modifiers.js's own "passive:dra_p0{1,2,3}_..." keys) picked
+  // up via BESTIARY.dregnar_ashvein.passives (the existing passive
+  // source, 2f) -- no `trigger` field, since dispatch is entirely by
+  // hook (turn.start/applyAndReact.onActionUsed/applyAndReact.onHitDealt),
+  // not by the older trigger-string convention every other passive
+  // above still uses.
+  dra_p01_guarded_concentration: { name: "Guarded Concentration", type: "passive" },
+  dra_p02_martial_precision: { name: "Martial Precision", type: "passive" },
+  dra_p03_first_swords_resolve: { name: "First Sword's Resolve", type: "passive" },
 
   // ---- Sanguivorum Criminal Underworld Division (Codex v0.3, Step 4.A
   // owner-approved) — 11 identities, IA-01..IA-34 register. Distinct from

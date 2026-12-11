@@ -170,6 +170,14 @@ const frozenIn = FREEZE ? {} : JSON.parse(fs.readFileSync(FIXTURE_PATH, 'utf8'))
       ['effect:evasive_guard', 'stacks', 'evasiveGuardBonus'],
       ['set:River Warden:6', 'stacks', 'riverWardenMagicBonus'],
       ['set:Siege Corps:6', 'charge', 'siegeCorpsAtkCharge'],
+      // Phase 3 3c (11 Dec): Black-Ice Reserve's pending/ticks moved off
+      // creatureObj's own flat fields onto this registry entry's own
+      // holderState -- same "map it back before the whole modifierState
+      // container gets stripped" treatment as the six fields above.
+      ['effect:dra_e09_black_ice_reserve', 'pending', 'blackIceReservePending'],
+      ['effect:dra_e09_black_ice_reserve', 'ticks', 'blackIceReserveTurnsLeft'],
+      ["set:First Sword's Regalia:6", 'pending', 'flowingDisciplinePending'],
+      ["set:First Sword's Regalia:6", 'ticks', 'flowingDisciplineTurnsLeft'],
     ];
     function mapMovedFieldsBack(x) {
       if (Array.isArray(x)) return x.map(mapMovedFieldsBack);
@@ -476,8 +484,16 @@ const frozenIn = FREEZE ? {} : JSON.parse(fs.readFileSync(FIXTURE_PATH, 'utf8'))
       sets: ["First Sword's Regalia:6", "First Sword's Regalia:8", 'Stonewarden:6'],
       mutate: (s, creature) => {
         s.health = Math.round(s.maxHealth * 0.2); // under both the 0.3 and 0.35 HP thresholds
-        creature.blackIceReservePending = true;
-        creature.flowingDisciplinePending = true;
+        // Phase 3 3c (11 Dec): both moved off these flat fields onto their
+        // own registry holderState -- setting the OLD flat fields here
+        // would just plant a stale, never-updated property the live path
+        // never reads or clears again (mapMovedFieldsBack's own `!(oldName
+        // in x)` guard would then refuse to ever repopulate it from the
+        // real, possibly-since-consumed modifierState value), so only the
+        // real mechanism is seeded here now.
+        creature.modifierState = creature.modifierState || {};
+        creature.modifierState['effect:dra_e09_black_ice_reserve'] = { pending: true, ticks: 2, pendingBeforeAttempt: false };
+        creature.modifierState["set:First Sword's Regalia:6"] = { pending: true, ticks: 2 };
         s.combat.player.playerStatuses = { chilled: { name: 'Chilled', turnsLeft: 2 }, sang_iag_poison: { name: 'Poisoned', turnsLeft: 2 } };
       },
       seq: LOW,

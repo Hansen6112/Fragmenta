@@ -27,6 +27,25 @@ const { seedPageRandom } = require('./seed_rng');
       window.attackConnects = () => false;
       try { return fn(); } finally { window.attackConnects = oc; }
     }
+    // Phase 3 3c moved DRA-P03/First Sword's Legacy/Black-Ice Reserve state
+    // off the enemy slot/creatureObj's own bespoke fields onto the registry's
+    // holderState (creatureObj.modifierState[...]) for the LIVE path -- same
+    // translation as tools/tests/phase3_boss_kit_parity.js's own readP03.
+    function readState(creatureObj, key) {
+      return (creatureObj.modifierState && creatureObj.modifierState[key]) || {};
+    }
+    function readP03(c) {
+      const st = readState(c, 'passive:dra_p03_first_swords_resolve');
+      return { used: !!st.used, charges: st.charges || 0, ticks: st.ticks || 0 };
+    }
+    function readLegacy(c) {
+      const st = readState(c, "set:First Sword's Regalia:10");
+      return { used: !!st.used, charges: st.charges || 0, ticks: st.ticks || 0 };
+    }
+    function readBlackIceReserve(c) {
+      const st = readState(c, 'effect:dra_e09_black_ice_reserve');
+      return { pending: !!st.pending, ticks: st.ticks || 0 };
+    }
     function freshDregnar(level) {
       const s = makeChar(level || 60);
       s.health = s.maxHealth * 1000;
@@ -258,7 +277,8 @@ const { seedPageRandom } = require('./seed_rng');
       let r;
       try { r = withForcedHit(() => resolveDregnarAttempt(s, e, c, 'dra_cleave', 2, 0)); }
       finally { Math.random = origRandom; }
-      return { pass: c.blackIceReservePending === true && c.blackIceReserveTurnsLeft === 2, pending: c.blackIceReservePending, lines: r.lines };
+      const b = readBlackIceReserve(c);
+      return { pass: b.pending === true && b.ticks === 2, pending: b.pending, ticks: b.ticks, lines: r.lines };
     });
     record('DRA-B-E09-02', 'Black-Ice Reserve: consumed on the next attempt even if it misses', () => {
       const s = freshDregnar();
@@ -395,9 +415,11 @@ const { seedPageRandom } = require('./seed_rng');
       e.hp = Math.round(e.maxHp * 0.35); // observed at the top of a normal action
       e.abilityCooldowns = { dra_barrier: 5 }; // force past Barrier (a non-damaging attempt that wouldn't consume either charge) so Hammerfall is the one actually attempted
       withForcedMiss(() => resolveEnemyAction(s, c, 2, 0)); // triggers both P03 and Legacy, consumes 1 charge from each via the actual action dispatch
+      const p03 = readP03(c);
+      const legacy = readLegacy(c);
       return {
-        pass: e.draP03Used === true && c.legacyUsed === true && (e.draP03Charges || 0) === 1 && (c.legacyCharges || 0) === 1,
-        draP03Used: e.draP03Used, legacyUsed: c.legacyUsed, p03Charges: e.draP03Charges, legacyCharges: c.legacyCharges, baselineAtk,
+        pass: p03.used === true && legacy.used === true && p03.charges === 1 && legacy.charges === 1,
+        draP03Used: p03.used, legacyUsed: legacy.used, p03Charges: p03.charges, legacyCharges: legacy.charges, baselineAtk,
       };
     });
     record('DRA-B-STACK-02', 'Direct bracket check: both +3 sources applied together raise atk by +6 during a single damaging attempt', () => {
