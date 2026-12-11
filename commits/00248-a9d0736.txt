@@ -1,0 +1,23 @@
+range: 4db827bf154cdbd1aad45cb62796e45478b2d96a..a9d07364bf660fa4093afdc8ecc11af0fef0458c
+=== a9d07364bf660fa4093afdc8ecc11af0fef0458c 2026-12-11 20:50:01 +0000
+Housekeeping: reword combat.js comments referring to the deleted resolver
+Phase 3 3d deleted resolveDregnarAction/resolveDregnarAttempt/
+dregnarResolveDamagingAttempt/dregnarAbilityEligible/DRA_*_PRIORITY,
+but ~15 surrounding comments across combat.js still referred to them
+in the present tense, as if they were still callable (e.g. "unchanged
+from resolveDregnarAction above", "that function is unchanged, still
+used by the OLD resolver only"). Reworded each to describe the current
+code directly, or to point at tools/tests/fixtures/
+dregnar_golden_turns.json as the preserved record of the deleted
+resolver's own per-turn output, instead of citing comments on a
+function that no longer exists in the file. No behavior change --
+comment-only.
+
+Verified: suite 798/798, audit 0 errors (82 warnings, unchanged).
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/engine/combat.js | 99 +++++++++++++++++++++++++++++------------------------
+ 1 file changed, 55 insertions(+), 44 deletions(-)
