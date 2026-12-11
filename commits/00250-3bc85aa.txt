@@ -1,0 +1,14 @@
+range: b8dba3e4be82e76adf383b0ac3126a0c62184256..3bc85aaabe5d84d21c547349b44299c0c4f05724
+=== 3bc85aaabe5d84d21c547349b44299c0c4f05724 2026-12-11 22:31:25 +0000
+Phase 4a §5 measurement: plus3_run before/after (commit b8dba3e)
+Switch-on standard harness, expected gear, n=1000, seed 777. The
+boss_sweep half of this measurement follows in a separate commit once
+it finishes (it runs alone, never concurrently with plus3_run, per
+this engagement's own established harness-isolation rule).
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ .../post_4a_fading_b8dba3e_plus3_n1000.json        | 192 +++++++++++++++++++++
+ 1 file changed, 192 insertions(+)
