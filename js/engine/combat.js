@@ -293,8 +293,10 @@ function effectiveEnemyAtk(state, creature) {
   const base = creature.atk != null ? creature.atk : creature.magic != null ? creature.magic : 1;
   // Phase 3 3c: stat.atk (calculateStatBonus, modifiers.js) -- DRA-P03/
   // First Sword's Legacy's own +3 Attack while their attempt.start-set
-  // flag is active, replacing dregnarResolveDamagingAttempt's old
-  // creature.atk += 3 / -= 3 bracket. A no-op for every other creature
+  // flag is active, a non-mutating read replacing the old bespoke
+  // resolver's own creature.atk += 3 / -= 3 bracket (deleted Step 3d;
+  // see tools/tests/fixtures/dregnar_golden_turns.json for its
+  // preserved per-turn output). A no-op for every other creature
   // (nothing else registers on "stat.atk" today).
   const bonus = calculateStatBonus(creature, "enemy", "atk", { holder: creature, role: "enemy", creature });
   return Math.max(1, base - (activeEnemySlot(state.combat).enemyAtkPenalty || 0) + bonus);
@@ -2762,9 +2764,12 @@ function resolveEnemyAction(state, creatureObj, atkSpread, extraDef) {
   // through the generic boss engine instead of the shared random-
   // eligible-pick system below (resolveEnemyActiveAbility) -- by DATA,
   // not by id (Phase 3 3b, B4): no `bossKit === "dregnar_ashvein"` check
-  // anywhere in this file any more. resolveDregnarAction (the bespoke,
-  // pre-3b state machine this replaces) is unchanged and still exists,
-  // reachable only from tools/tests/phase3_boss_kit_parity.js.
+  // anywhere in this file any more. The bespoke, pre-3b state machine
+  // this replaced (resolveDregnarAction) is deleted (Step 3d); its own
+  // per-turn output, for every tools/tests/phase3_boss_kit_parity.js
+  // scenario, is preserved in tools/tests/fixtures/
+  // dregnar_golden_turns.json, which that file now compares
+  // resolveBossTurn against instead of a live call.
   if (creatureObj.bossKit && BOSS_KITS[creatureObj.bossKit]) return resolveBossTurn(state, creatureObj, BOSS_KITS[creatureObj.bossKit], atkSpread, extraDef);
   // Stun, listed change D1 (Tyler, 9 Nov): consumed per ACTION SLOT,
   // before an ability/summon/target is ever chosen — a stunned enemy's
@@ -2773,10 +2778,10 @@ function resolveEnemyAction(state, creatureObj, atkSpread, extraDef) {
   // chooseAction (js/engine/pipeline.js), so a stunned enemy that happened
   // to roll an ally as its target, or that used an active ability or a
   // summon, acted anyway and kept the charge until it eventually targeted
-  // the player. Moved up here, mirroring resolveDregnarAction's own
-  // per-action-slot stun check exactly (see that function's comments,
-  // ~line 2572) — Dregnar's bespoke resolver already did this correctly
-  // and is untouched. Looked up by creatureObj rather than
+  // the player. Moved up here, matching the per-action-slot stun check
+  // resolveBossTurn (below) now shares with every other boss kit's own
+  // slots -- Dregnar's own bespoke resolver already did this correctly
+  // before it was deleted (Step 3d). Looked up by creatureObj rather than
   // combat.activeIndex for the same reason findEnemyCombatant is
   // (combatant.js): whoever happens to be "active" isn't guaranteed to be
   // the one acting (matches the existing applyEnemySelfModifier
@@ -2906,21 +2911,24 @@ function resolveEnemyAction(state, creatureObj, atkSpread, extraDef) {
 // Step 1g-i: the single shared "roll a target, then dispatch to whichever
 // per-target-kind pipeline orchestrator applies" step every single-target
 // enemy damaging attempt goes through pipeline chooseTargets — extracted so
-// every boss-kit damaging action (resolveBossNamedAbility/resolveBossTurn,
-// Dregnar's dregnarResolveDamagingAttempt before Step 3d deleted it) and the
-// ordinary case above call the exact same function instead of each keeping
-// its own private copy of the pickEnemyAttackTarget + dispatch logic.
-// resolveEnemyAttackOnPlayer/resolveEnemyAttackOnAlly (pipeline.js) each
-// call chooseTargets internally once ctx.target is set, so routing every
-// caller through here is routing every caller through that one shared step.
+// every boss-kit damaging action (resolveBossNamedAbility/resolveBossTurn)
+// and the ordinary case above call the exact same function instead of each
+// keeping its own private copy of the pickEnemyAttackTarget + dispatch
+// logic -- Dregnar's own bespoke equivalent (dregnarResolveDamagingAttempt)
+// called it too, before Step 3d deleted the whole old resolver; its own
+// per-turn output is preserved in tools/tests/fixtures/
+// dregnar_golden_turns.json. resolveEnemyAttackOnPlayer/
+// resolveEnemyAttackOnAlly (pipeline.js) each call chooseTargets
+// internally once ctx.target is set, so routing every caller through
+// here is routing every caller through that one shared step.
 function resolveEnemySingleTargetAttempt(state, creatureObj, atkSpread, extraDef, abilityCtx, basicFirstBonus) {
   // Phase 3 3c: attempt.start/attempt.end (modifiers.js) fire around
   // EVERY enemy's own single-target attempt here, generic, not boss-
-  // only -- replaces dregnarResolveDamagingAttempt's own bespoke
-  // bracketing of DRA-P03/Legacy's +3 Attack (now a stat.atk read,
-  // spent/cleared by these two hooks) and Black-Ice Reserve's "spent on
-  // the attempt, even a miss" rule. A no-op for every other creature --
-  // nothing else is registered on either hook today.
+  // only -- replaced the old bespoke resolver's own bracketing of
+  // DRA-P03/Legacy's +3 Attack (now a stat.atk read, spent/cleared by
+  // these two hooks) and Black-Ice Reserve's "spent on the attempt,
+  // even a miss" rule. A no-op for every other creature -- nothing else
+  // is registered on either hook today.
   runReactionHook("attempt.start", creatureObj, "enemy", { state, holder: creatureObj, role: "enemy", creature: creatureObj });
   const target = pickEnemyAttackTarget(state);
   const result = target.kind === "ally"
@@ -2971,8 +2979,9 @@ function kitLine(template, name) {
 // Eligible = off cooldown, and if the ability is itself a telegraphed
 // wind-up (has a `windups` entry), not forbidden on this slot and not a
 // SECOND wind-up while one is already pending -- the data-driven
-// generalization of resolveDregnarAction's own dregnarAbilityEligible
-// (which hardcoded exactly one id, "dra_judgment").
+// generalization of the old bespoke resolver's own dregnarAbilityEligible
+// (which hardcoded exactly one id, "dra_judgment", and was deleted
+// along with it in Step 3d).
 function bossAbilityEligible(e, kit, abilityId, slotName) {
   if (((e.abilityCooldowns || {})[abilityId] || 0) > 0) return false;
   const windup = kit.windups && kit.windups[abilityId];
@@ -2984,16 +2993,18 @@ function bossAbilityEligible(e, kit, abilityId, slotName) {
 }
 
 // Resolves one named ability by id for the generic engine -- the
-// data-driven counterpart to resolveDregnarAttempt. A SELF-BUFF ability
+// data-driven counterpart to resolveDregnarAttempt (deleted Step 3d).
+// A SELF-BUFF ability
 // (ENEMY_ABILITIES[id].selfBuff present -- e.g. dra_barrier) is resolved
 // by that data flag, never by id (P4/B4: no bossKit/creature-id/name
 // check anywhere in this function). Every other ability now calls
 // resolveEnemySingleTargetAttempt directly (Phase 3 3c) -- the attempt.
 // start/attempt.end hooks it fires internally are what P03/Legacy/
-// Black-Ice Reserve now bracket through, replacing
-// dregnarResolveDamagingAttempt's own bespoke version of the same
-// bracketing (that function is unchanged, still used by the OLD
-// resolver only, reachable from the side-by-side test).
+// Black-Ice Reserve now bracket through, replacing the old bespoke
+// resolver's own dregnarResolveDamagingAttempt and its own version of
+// the same bracketing (that function is deleted, Step 3d; see
+// tools/tests/fixtures/dregnar_golden_turns.json for its own preserved
+// per-turn output).
 function resolveBossNamedAbility(state, e, creatureObj, kit, abilityId, atkSpread, extraDef) {
   const ability = getEnemyAbility(abilityId);
   e.abilityCooldowns[abilityId] = ability.cooldown;
@@ -3077,10 +3088,11 @@ function resolveBossTurn(state, creatureObj, kit, atkSpread, extraDef) {
     if (typeof r.result === "string") lines.push(r.result);
     else if (Array.isArray(r.result)) lines.push(...r.result);
   }
-  // First Sword's Legacy (First Sword's Regalia 10pc): already a real
-  // registry entry (modifiers.js's set:First Sword's Regalia:10/
+  // First Sword's Legacy (First Sword's Regalia 10pc): a real registry
+  // entry (modifiers.js's set:First Sword's Regalia:10/
   // firstSwordsLegacyGrant, dispatched via applyAndReact.onLowHealth for
-  // role:"enemy") -- unchanged from resolveDregnarAction above.
+  // role:"enemy") -- dispatched at the same point in the turn the old,
+  // deleted resolver (Step 3d) dispatched it inline.
   lines.push(...runReactionHook("applyAndReact.onLowHealth", creatureObj, "enemy", { state, holder: creatureObj, role: "enemy", e }));
 
   const stateDef = kit.states[stateThisTurn];
@@ -3089,11 +3101,11 @@ function resolveBossTurn(state, creatureObj, kit, atkSpread, extraDef) {
   for (let si = 0; si < slotNames.length; si++) {
     const slotName = slotNames[si];
     const slotDef = stateDef.slots[slotName];
-    // A non-primary slot (Dregnar's own genuine bonus action) only fires
-    // while the fight is still actually happening for the player side --
-    // the exact guard resolveDregnarAction's own bonus-action branch
-    // used (not combatOngoing(state), which also requires an alive
-    // enemy -- always true here, since this very enemy is the one
+    // A non-primary slot (e.g. Dregnar's own genuine bonus action) only
+    // fires while the fight is still actually happening for the player
+    // side -- the same guard the old, deleted resolver's own bonus-action
+    // branch used (not combatOngoing(state), which also requires an
+    // alive enemy -- always true here, since this very enemy is the one
     // acting this turn).
     if (slotDef.guardOngoing && !(state.combat && (state.health > 0 || state.playerDowned))) continue;
     let slotResult;
@@ -3145,8 +3157,8 @@ function resolveBossTurn(state, creatureObj, kit, atkSpread, extraDef) {
     if (slotDef.tickBookkeeping) {
       // Bookkeeping that ticks once per PRIMARY slot only (never a bonus
       // one), unconditional regardless of whether this slot was
-      // stunned, matching resolveDregnarAction's own identical ordering
-      // above. Phase 3 3c: the five inline decrements that used to live
+      // stunned -- the same ordering the old, deleted resolver (Step 3d)
+      // used. Phase 3 3c: the five inline decrements that used to live
       // here (pending Accuracy, P03, Legacy, Flowing Discipline, Black-
       // Ice Reserve) are now real registry entries on boss.timerTick,
       // in that exact order (each entry's own `order` field) -- see
@@ -3168,8 +3180,8 @@ function resolveBossTurn(state, creatureObj, kit, atkSpread, extraDef) {
       // here if resolution was somehow skipped above, since the
       // extension below only ever happens while one is pending, and the
       // very next eligible slot always resolves it first -- kept as a
-      // direct safety net for the doc's own explicit rule, exactly
-      // mirroring resolveDregnarAction's own identical safety net above.
+      // direct safety net for the doc's own explicit rule, the same
+      // safety net the old, deleted resolver (Step 3d) also kept.
       if (!hardCapMet && !(bossTransitionWhenMet(t.when, e) && !e.bossState.pendingWindup)) continue;
       if (hardCapMet && e.bossState.pendingWindup) {
         const windupAbility = getEnemyAbility(e.bossState.pendingWindup);
@@ -3185,8 +3197,7 @@ function resolveBossTurn(state, creatureObj, kit, atkSpread, extraDef) {
     // else: a transition whose `when` is met but is still being extended
     // by a pending wind-up (and whose hardCapTurns hasn't been reached
     // either) simply doesn't fire this turn -- the state extends by one
-    // turn instead, exactly as resolveDregnarAction's own comment above
-    // describes.
+    // turn instead.
   }
 
   return { lines, damage };
@@ -4801,7 +4812,7 @@ function scoutStealthOpeningBonus(state, combat) {
 
 // A Stun application against an enemy either lands (incrementing the
 // shared per-enemy charge counter resolveEnemyAttackOnPlayer/
-// resolveDregnarAction consume from, one at a time, per eligible action)
+// resolveBossTurn consume from, one at a time, per eligible action)
 // or is negated by Unshaken Command (Dregnar Ashvein's First Sword's
 // Regalia, DRA-E02) — two charges per combat, reset at combat start (see
 // startCombat), stored on the CREATURE object itself (hasEffect's own
@@ -5774,7 +5785,7 @@ function startCombat(holder, creatureIdOrObject, preRolledLevel) {
     corroded: false, // whether Corrode has already landed on this target
     enemyAtkPenalty: 0, // lasting attack reduction from Disarm
     enemyDefPenalty: 0, // lasting defense reduction from Corrode
-    enemyStunCharges: 0, // set (incremented) by Concuss, consumed one at a time per eligible action — see resolveEnemyAttackOnPlayer and resolveDregnarAction
+    enemyStunCharges: 0, // set (incremented) by Concuss, consumed one at a time per eligible action — see resolveEnemyAttackOnPlayer and resolveBossTurn
     burn: null, // Ignite's damage-over-time: { turnsLeft, dmgPerTurn }
     bleed: null, // Deep Cut's damage-over-time: { turnsLeft, dmgPerTurn }
     chill: null, // Rime's (ELEMENT_ABILITIES.frost) own build-up debuff: { tier: "chilled"|"frozen", turnsLeft } -- A3, Step 4 follow-up (Tyler 13 Nov)
