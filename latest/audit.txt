@@ -89,5 +89,6 @@ WARNINGS (82)
 [combat] P3 alias/proxy-regression hits found: 0 (must be 0)
 [boss] B3 `.special` reads found in js/: 0 (must be 0)
 [boss] B4 boss-identity checks found in js/: 0 (must be 0)
+[boss] B4 Dregnar-named function/DRA_* constant found in js/engine/: 0 (must be 0)
 
 0 error(s), 82 warning(s) across 54 scripts.

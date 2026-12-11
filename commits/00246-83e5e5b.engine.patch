@@ -1,0 +1,299 @@
+diff --git a/js/engine/combat.js b/js/engine/combat.js
+index 970fa2e..c7ba0de 100644
+--- a/js/engine/combat.js
++++ b/js/engine/combat.js
+@@ -2906,7 +2906,8 @@ function resolveEnemyAction(state, creatureObj, atkSpread, extraDef) {
+ // Step 1g-i: the single shared "roll a target, then dispatch to whichever
+ // per-target-kind pipeline orchestrator applies" step every single-target
+ // enemy damaging attempt goes through pipeline chooseTargets — extracted so
+-// Dregnar's own damaging attempts (dregnarResolveDamagingAttempt) and the
++// every boss-kit damaging action (resolveBossNamedAbility/resolveBossTurn,
++// Dregnar's dregnarResolveDamagingAttempt before Step 3d deleted it) and the
+ // ordinary case above call the exact same function instead of each keeping
+ // its own private copy of the pickEnemyAttackTarget + dispatch logic.
+ // resolveEnemyAttackOnPlayer/resolveEnemyAttackOnAlly (pipeline.js) each
+@@ -2947,274 +2948,18 @@ function resolveEnemyActionWithFlurry(state, creatureObj, atkSpread, extraDef) {
+   };
+ }
+ 
+-// ---- Dregnar Ashvein (World Boss, Step 4 Stage A) ----
+-// Bespoke state machine, dispatched from resolveEnemyAction above instead
+-// of going through the shared actives/passives arrays (he carries neither).
+-// All per-fight state lives on the enemy SLOT (e = combat.enemies[...]),
+-// lazily initialized below, same convention as braceBonusDef/
+-// riposteUsedThisRound elsewhere in this file — never added to the giant
+-// enemies-array literal in startCombat since it's unique to one creature.
+-//
+-// Water Guard: 1 normal action/turn, 2-turn cadence. Ashquench Unbound: 1
+-// normal + 1 genuine bonus action/turn, same 2-turn cadence, extended to a
+-// 3rd (hard cap, never a 4th) only to let a pending Ashquench Judgment
+-// resolve before the state flips back.
+-const DRA_WATER_GUARD_PRIORITY = ["dra_barrier", "dra_hammerfall", "dra_frostbite_brand"];
+-const DRA_UNBOUND_NORMAL_PRIORITY = ["dra_judgment", "dra_cleave", "dra_hammerfall", "dra_frostbite_brand"];
+-const DRA_UNBOUND_BONUS_PRIORITY = ["dra_cleave", "dra_hammerfall", "dra_frostbite_brand"]; // Judgment never resolves/winds up from the bonus slot
+-
+-function dregnarAbilityEligible(e, id) {
+-  if (((e.abilityCooldowns || {})[id] || 0) > 0) return false;
+-  if (id === "dra_judgment" && e.draJudgmentPending) return false; // can't stack a second wind-up
+-  return true;
+-}
+-
+-// One damaging attempt (active or basic) against the player — brackets
+-// DRA-P03's temporary +3 Attack (if charges remain) around the real
+-// resolveEnemyAttackOnPlayer call, and applies/consumes the DRA-P01/P02
+-// shared pending-Accuracy bonus. Barrier never reaches here (see
+-// resolveDregnarAction's own branch for it) since it isn't a damaging
+-// attempt at all.
+-function dregnarResolveDamagingAttempt(state, e, creatureObj, abilityCtx, atkSpread, extraDef) {
+-  const accBonus = e.draPendingAcc || 0;
+-  e.draPendingAcc = 0;
+-  e.draPendingAccTurnsLeft = 0;
+-  let p03Active = false;
+-  if ((e.draP03Charges || 0) > 0) {
+-    creatureObj.atk += 3;
+-    p03Active = true;
+-    e.draP03Charges -= 1;
+-  }
+-  // First Sword's Legacy (First Sword's Regalia 10pc, exclusive): a
+-  // SEPARATE +3 Attack source from DRA-P03 above, stored on the wearer
+-  // (creatureObj, matching every other item/set-effect field) rather than
+-  // the slot (e, matching every other intrinsic-passive field) — the two
+-  // are deliberately independent and meant to stack additively (owner
+-  // decision: up to +6 total when both are simultaneously active).
+-  let legacyActive = false;
+-  if ((creatureObj.legacyCharges || 0) > 0) {
+-    creatureObj.atk += 3;
+-    legacyActive = true;
+-    creatureObj.legacyCharges -= 1;
+-  }
+-  // Black-Ice Reserve (DRA-E09): captured BEFORE the call below, not
+-  // after — this attempt's own resolveEnemyAttackOnPlayer call can ITSELF
+-  // freshly grant a pending charge (via a successful Chilled application,
+-  // handled inside that function), and consuming unconditionally after
+-  // the call would immediately wipe out that same fresh grant before any
+-  // LATER attempt ever got to use it. Only a charge that was already
+-  // pending BEFORE this attempt started gets consumed here — "on the
+-  // attempt, even a miss" per its own rule, enforced here since
+-  // resolveEnemyAttackOnPlayer only ever peeks/applies the damage multiplier
+-  // when the attack actually landed.
+-  const hadBlackIceReservePending = !!creatureObj.blackIceReservePending;
+-  const ctx = abilityCtx ? { ...abilityCtx, accBonus: (abilityCtx.accBonus || 0) + accBonus } : null;
+-  const basicFirstBonus = abilityCtx ? null : { accBonus, dmgMultBonus: 1 };
+-  // Phase 0 hotfix: Dregnar used to call resolveEnemyAttackOnPlayer (the
+-  // player-only damage path) unconditionally, so he could never damage an
+-  // ally and kept hitting an already-downed player. Step 1g-i: now calls
+-  // the exact same shared resolveEnemySingleTargetAttempt every other
+-  // creature's single-target damaging attempt goes through, rather than
+-  // keeping its own private copy of the pick-target-and-dispatch logic.
+-  const result = resolveEnemySingleTargetAttempt(state, creatureObj, atkSpread, extraDef, ctx, basicFirstBonus);
+-  if (p03Active) creatureObj.atk -= 3;
+-  if (legacyActive) creatureObj.atk -= 3;
+-  if (hadBlackIceReservePending) {
+-    creatureObj.blackIceReservePending = false;
+-    creatureObj.blackIceReserveTurnsLeft = 0;
+-  }
+-  // DRA-P02 Martial Precision: a landed plain basic attack (not an active)
+-  // banks the same +5 Accuracy Guarded Concentration grants for Barrier —
+-  // the two never stack, so this simply (re)sets the one shared slot.
+-  if (!abilityCtx && result.damage > 0) {
+-    e.draPendingAcc = 5;
+-    e.draPendingAccTurnsLeft = 2;
+-  }
+-  return result;
+-}
+-
+-// Resolves one named active by id — Barrier is a pure self-buff branch
+-// (never calls resolveEnemyAttackOnPlayer at all, so it can't be a "damaging
+-// attempt" for P03's purposes); every other active is a real attack.
+-function resolveDregnarAttempt(state, e, creatureObj, abilityId, atkSpread, extraDef) {
+-  const ability = getEnemyAbility(abilityId);
+-  e.abilityCooldowns[abilityId] = ability.cooldown;
+-  if (abilityId === "dra_barrier") {
+-    applyEnemySelfModifier(state.combat, creatureObj, { dmgReduction: 0.25, turns: 1 });
+-    // DRA-P01 Guarded Concentration: casting Barrier always "succeeds" (no
+-    // roll) and immediately banks +5 Accuracy for Dregnar's next attempt.
+-    e.draPendingAcc = 5;
+-    e.draPendingAccTurnsLeft = 2;
+-    // Flowing Discipline (First Sword's Regalia 6pc, exclusive): Barrier
+-    // is Dregnar's only "no-damage defensive action" in Stage A, so this
+-    // is the one real trigger -- dispatched by key through the registry's
+-    // own set:First Sword's Regalia:6 entry (modifiers.js, 2g), kept
+-    // generic on the wearer (not hardcoded to Dregnar) so a future
+-    // defensive-action source on another wearer would grant it the same way.
+-    runHookEntry("set:First Sword's Regalia:6", creatureObj, "enemy", { creature: creatureObj, holder: creatureObj, role: "enemy" });
+-    return { lines: [`${withThe(creatureObj.name, true)} raises a shifting water barrier, turning aside the next blow aimed at it.`], damage: null };
+-  }
+-  const abilityCtx = { id: abilityId, name: ability.name, dmgMult: ability.dmgMult, inflict: ability.inflict };
+-  return dregnarResolveDamagingAttempt(state, e, creatureObj, abilityCtx, atkSpread, extraDef);
+-}
+-
+-function resolveDregnarAction(state, creatureObj, atkSpread, extraDef) {
+-  const combat = state.combat;
+-  const e = combat.enemies[combat.activeIndex];
+-  if (e.draState == null) {
+-    e.draState = "water_guard";
+-    e.draStateTurns = 0;
+-    e.draAnnouncePending = false;
+-    e.draPendingAcc = 0;
+-    e.draPendingAccTurnsLeft = 0;
+-    e.draP03Used = false;
+-    e.draP03Charges = 0;
+-    e.draP03TurnsLeft = 0;
+-    e.draJudgmentPending = false;
+-  }
+-  const lines = [];
+-  // A transition decided at the END of the previous turn takes effect, and
+-  // is announced, at the START of this one — never retroactively affecting
+-  // the turn whose own end-of-turn bookkeeping decided it.
+-  if (e.draAnnouncePending) {
+-    e.draAnnouncePending = false;
+-    lines.push(
+-      e.draState === "ashquench_unbound"
+-        ? `${withThe(creatureObj.name, true)}'s water barrier shatters — Ashquench flares black-ice cold as it closes the distance!`
+-        : `${withThe(creatureObj.name, true)} falls back into a guarded stance, a shifting water barrier forming around it.`
+-    );
+-  }
+-  const stateThisTurn = e.draState; // captured before any transition decided THIS turn can affect it
+-  e.draStateTurns = (e.draStateTurns || 0) + 1;
+-
+-  // DRA-P03 First Sword's Resolve: once per combat, the first time HP is
+-  // observed at or below 40% at the top of a normal action.
+-  if (!e.draP03Used && e.maxHp > 0 && e.hp / e.maxHp <= 0.4) {
+-    e.draP03Used = true;
+-    e.draP03Charges = 2;
+-    e.draP03TurnsLeft = 3;
+-    lines.push(`${withThe(creatureObj.name, true)} grits its teeth, First Sword's Resolve steadying its grip.`);
+-  }
+-  // First Sword's Legacy (First Sword's Regalia 10pc): migrated (task 40,
+-  // 24 Nov; consolidated onto the bare key 1 Dec) -- see modifiers.js's
+-  // own set:First Sword's Regalia:10/firstSwordsLegacyGrant, dispatched via applyAndReact.onLowHealth for
+-  // role:"enemy". The same ≤40% HP breakpoint as DRA-P03 above, but its
+-  // own independent once-per-combat gate and charge/turn fields (stored
+-  // on the wearer, not the slot) so the two can be simultaneously active
+-  // without interfering with each other.
+-  lines.push(...runReactionHook("applyAndReact.onLowHealth", creatureObj, "enemy", { state, holder: creatureObj, role: "enemy", e }));
+-
+-  // --- Normal action ---
+-  // Stun (Stage B): consumed per ACTION SLOT, not per turn — e is the
+-  // exact enemy slot combat.enemyStunCharges transparently proxies to
+-  // (combat.activeIndex doesn't change mid-turn here), so this is the
+-  // same counter resolveEnemyAttackOnPlayer reads. Checked BEFORE priority-
+-  // list selection so it also covers Barrier's self-buff branch and
+-  // Judgment's wind-up/resolution — neither ever calls
+-  // resolveEnemyAttackOnPlayer, so that shared check alone would miss them.
+-  // If this slot would have resolved a pending Judgment, that's an
+-  // explicit cancellation (the doc's own rule), not left pending.
+-  let normalResult;
+-  let normalStunned = false;
+-  if ((e.enemyStunCharges || 0) > 0) {
+-    e.enemyStunCharges -= 1;
+-    normalStunned = true;
+-    if (stateThisTurn === "ashquench_unbound" && e.draJudgmentPending) {
+-      lines.push(`${withThe(creatureObj.name, true)} is still reeling — the overhead strike never comes. Ashquench Judgment is denied.`);
+-      e.draJudgmentPending = false;
+-      e.abilityCooldowns.dra_judgment = getEnemyAbility("dra_judgment").cooldown;
+-    } else {
+-      lines.push(`${withThe(creatureObj.name, true)} is still reeling and doesn't act.`);
+-    }
+-  }
+-  if (normalStunned) {
+-    normalResult = { lines: [], damage: null };
+-  } else if (stateThisTurn === "ashquench_unbound" && e.draJudgmentPending) {
+-    // Resolution is checked before any priority-list selection — the very
+-    // next normal action after the wind-up always resolves it.
+-    lines.push(`Ashquench Judgment falls!`);
+-    normalResult = resolveDregnarAttempt(state, e, creatureObj, "dra_judgment", atkSpread, extraDef);
+-    e.draJudgmentPending = false;
+-    lines.push(...normalResult.lines);
+-  } else {
+-    const priority = stateThisTurn === "ashquench_unbound" ? DRA_UNBOUND_NORMAL_PRIORITY : DRA_WATER_GUARD_PRIORITY;
+-    const chosen = priority.find((id) => dregnarAbilityEligible(e, id));
+-    if (chosen === "dra_judgment") {
+-      // Wind-up: consumes the normal action, deals no damage, and does NOT
+-      // set its own cooldown yet — only resolution/force-cancellation does.
+-      e.draJudgmentPending = true;
+-      lines.push(`${withThe(creatureObj.name, true)} raises Ashquench overhead, black ice crawling up the haft — Ashquench Judgment, incoming!`);
+-      normalResult = { lines: [], damage: null };
+-    } else if (chosen) {
+-      normalResult = resolveDregnarAttempt(state, e, creatureObj, chosen, atkSpread, extraDef);
+-      lines.push(...normalResult.lines);
+-    } else {
+-      normalResult = dregnarResolveDamagingAttempt(state, e, creatureObj, null, atkSpread, extraDef);
+-      lines.push(...normalResult.lines);
+-    }
+-  }
+-
+-  // Bookkeeping that ticks once per NORMAL action only (never a bonus one).
+-  if (e.draPendingAccTurnsLeft > 0 && --e.draPendingAccTurnsLeft <= 0) e.draPendingAcc = 0;
+-  if (e.draP03Charges > 0 && e.draP03TurnsLeft > 0 && --e.draP03TurnsLeft <= 0) e.draP03Charges = 0;
+-  if (creatureObj.legacyCharges > 0 && creatureObj.legacyTurnsLeft > 0 && --creatureObj.legacyTurnsLeft <= 0) creatureObj.legacyCharges = 0;
+-  if (creatureObj.flowingDisciplinePending && creatureObj.flowingDisciplineTurnsLeft > 0 && --creatureObj.flowingDisciplineTurnsLeft <= 0) creatureObj.flowingDisciplinePending = false;
+-  if (creatureObj.blackIceReservePending && creatureObj.blackIceReserveTurnsLeft > 0 && --creatureObj.blackIceReserveTurnsLeft <= 0) creatureObj.blackIceReservePending = false;
+-
+-  let damage = normalResult.damage;
+-
+-  // --- Bonus action (Ashquench Unbound only) ---
+-  // state.playerDowned: a downed (not dead) player doesn't stop Dregnar's
+-  // own two-action economy any more than it stops anyone else's turn —
+-  // see combatOngoing's comment.
+-  if (stateThisTurn === "ashquench_unbound" && state.combat && (state.health > 0 || state.playerDowned)) {
+-    if ((e.enemyStunCharges || 0) > 0) {
+-      e.enemyStunCharges -= 1;
+-      lines.push(`${withThe(creatureObj.name, true)} tries to move again, but the stun holds it fast.`);
+-    } else {
+-      const bonusChosen = DRA_UNBOUND_BONUS_PRIORITY.find((id) => dregnarAbilityEligible(e, id));
+-      const bonusResult = bonusChosen
+-        ? resolveDregnarAttempt(state, e, creatureObj, bonusChosen, atkSpread, extraDef)
+-        : dregnarResolveDamagingAttempt(state, e, creatureObj, null, atkSpread, extraDef);
+-      lines.push(`${withThe(creatureObj.name, true)} moves again, fast as the ice-bound water itself!`, ...bonusResult.lines);
+-      if (bonusResult.damage != null) damage = bonusResult.damage;
+-    }
+-  }
+-
+-  // --- End-of-turn state transition ---
+-  if (state.combat) {
+-    if (e.draStateTurns >= 3) {
+-      // Hard cap: never a 4th turn in one state. Judgment can only still be
+-      // pending here if resolution was somehow skipped above, since the
+-      // extension to a 3rd turn below only ever happens while it's
+-      // pending, and the very next normal action always resolves it first
+-      // — kept as a direct safety net for the doc's own explicit rule.
+-      if (e.draJudgmentPending) {
+-        e.draJudgmentPending = false;
+-        e.abilityCooldowns.dra_judgment = getEnemyAbility("dra_judgment").cooldown;
+-      }
+-      e.draState = stateThisTurn === "water_guard" ? "ashquench_unbound" : "water_guard";
+-      e.draStateTurns = 0;
+-      e.draAnnouncePending = true;
+-    } else if (e.draStateTurns >= 2 && !e.draJudgmentPending) {
+-      e.draState = stateThisTurn === "water_guard" ? "ashquench_unbound" : "water_guard";
+-      e.draStateTurns = 0;
+-      e.draAnnouncePending = true;
+-    }
+-    // else: at the 2-turn mark with Judgment still pending, extend to a 3rd turn instead of transitioning.
+-  }
+-
+-  return { lines, damage };
+-}
+-
+-// ---- Generic boss engine (Combat Rebuild Phase 3, Step 3b) ----
+-// Data-driven replacement for resolveDregnarAction's own bespoke state
+-// machine above, driven entirely by BOSS_KITS data (js/data/bosskits.js)
++// ---- Generic boss engine (Combat Rebuild Phase 3, Step 3b; Dregnar's
++// own bespoke resolveDregnarAction/resolveDregnarAttempt/
++// dregnarResolveDamagingAttempt/dregnarAbilityEligible/DRA_*_PRIORITY
++// state machine deleted in Step 3d) ----
++// Data-driven, driven entirely by BOSS_KITS data (js/data/bosskits.js)
+ // instead of Dregnar-specific branches, so a second kit can reuse this
+ // same engine (Phase 3 3e's own test-only "enrage boss", proving it
+-// really is generic). resolveDregnarAction/resolveDregnarAttempt/
+-// dregnarResolveDamagingAttempt above are UNCHANGED and still exist,
+-// reachable only from tools/tests/phase3_boss_kit_parity.js -- see
++// really is generic). The deleted old resolver's own per-turn output,
++// for every tools/tests/phase3_boss_kit_parity.js scenario, is
++// preserved in tools/tests/fixtures/dregnar_golden_turns.json -- that
++// file now compares resolveBossTurn against those stored frames
++// instead of a live call to the old resolver. See
+ // resolveEnemyAction's own dispatch, switched to resolveBossTurn below.
+ // `{name}` substitution for every kit-data line goes through this one
+ // helper, never baked into bosskits.js itself (P3-4: Narrative owns the

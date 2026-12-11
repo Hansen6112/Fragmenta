@@ -1,0 +1,49 @@
+range: 763b876d20b5843f3ab6a1b671fdcf1e64215568..83e5e5b619d67038a27832757ca92f405001b895
+=== 83e5e5b619d67038a27832757ca92f405001b895 2026-12-11 17:44:31 +0000
+Phase 3 3d: delete Dregnar's old bespoke resolver, keep the protection
+Captured the old resolver's per-turn output for every
+phase3_boss_kit_parity.js scenario (FREEZE_LEGACY_ORACLES=1, once) into
+tools/tests/fixtures/dregnar_golden_turns.json, then switched that
+file to compare resolveBossTurn against those stored frames instead of
+a live call -- same idiom phase1_step1b_pipeline_parity.js already
+established for its own frozen oracle. 17/17 unchanged.
+
+Deleted resolveDregnarAction, resolveDregnarAttempt,
+dregnarResolveDamagingAttempt, dregnarAbilityEligible,
+DRA_WATER_GUARD_PRIORITY, DRA_UNBOUND_NORMAL_PRIORITY, and
+DRA_UNBOUND_BONUS_PRIORITY from js/engine/combat.js. Extended audit B4
+to forbid any Dregnar-named function or DRA_* constant declaration
+anywhere in js/engine/ (confirmed it actually discriminates: a planted
+stub was caught before being reverted).
+
+dregnar_stage_b_ledger.js called the old resolver directly in three
+places (DRA-B-E09-02, DRA-B-STACK-02, plus the shared helper used by
+the Ice-Forged-Edge/Unbroken-Grip/Executioner's-Seal cases) -- these
+now call resolveEnemySingleTargetAttempt (the generic function the old
+resolver itself delegated to) directly, seeding the registry's own
+holderState instead of the old flat fields. DRA-B-STACK-02 specifically
+needed its own assertion redesigned, not just re-pointed: the old
+dregnarResolveDamagingAttempt mutated creatureObj.atk directly during
+the bracket (creature.atk += 3/-= 3), which is exactly what Step 3c
+replaced with a non-mutating stat.atk read inside effectiveEnemyAtk --
+creature.atk itself never changes now, so the test spies on
+effectiveEnemyAtk's own return value instead of creature.atk mid-call.
+
+Verified: suite 791/791, audit 0 errors (82 warnings, unchanged), the
+stored-results parity test 17/17, dregnar_stage_a/b_ledger.js and the
+other touched test files all still passing. Harness byte-identical
+check (plus3_run.js/boss_sweep.js, seed 777) in progress -- will follow
+up if it surfaces anything; no behavior change is expected or intended
+by this step (pure dead-code deletion plus test-only redirects).
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/engine/combat.js                            |  279 +----
+ tools/audit.js                                 |   23 +
+ tools/tests/d1_stun_fix_ledger.js              |    2 +-
+ tools/tests/dregnar_stage_b_ledger.js          |   72 +-
+ tools/tests/fixtures/dregnar_golden_turns.json | 1553 ++++++++++++++++++++++++
+ tools/tests/phase3_boss_kit_parity.js          |   76 +-
+ 6 files changed, 1691 insertions(+), 314 deletions(-)
