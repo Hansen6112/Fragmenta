@@ -1,0 +1,41 @@
+range: 1e99a51f90f604408b378de18554cbc061675415..52dce53fe7f9732dee94f6662bec3f1cdefd89ba
+=== 52dce53fe7f9732dee94f6662bec3f1cdefd89ba 2026-12-12 00:39:53 +0000
+Phase 4a bugfixes (Tyler, 12 Dec): wipe check, fadeDamageType, measurement split
+1. The party-wipe check (player downed, no ally standing) only ran
+   inside killAlly, so with the player down, enemies kept hitting an
+   already-fading last ally -- spending its Resolve for nothing, since
+   the fight was already over -- until it actually died, before the
+   wipe fired. New shared helper checkPartyWipeOnLastAllyDown, called
+   from both killAlly and startAllyFading now, so the fight ends the
+   instant the last STANDING ally stops standing, whichever way. The
+   dungeon-rescue branch carries fading allies out (resolveFadingAlliesAtFightEnd)
+   exactly as before, just triggered immediately instead of after one
+   more unnecessary hit.
+2. fadeDamageType was recording dmgInfo.kind, a per-branch DISPATCH tag
+   ("ally", "physical", ...) rather than the real V2 leaf damage type --
+   "physical" itself is a family name under the new roster, not a leaf
+   type, so the 36-injury-table lookup always silently fell back to
+   Trauma regardless of what actually hit. New resolveAllyHitDamageType
+   (pipeline.js) re-derives the real type the same way
+   combat.player.playerLastHitType's own Damage-Types-v2 branch already
+   does, used at both the ordinary-hit and riposte-reaction call sites.
+3. Measurement split by outcome: companion/mercenary deaths per fight
+   are now reported separately for won-or-fled fights vs lost ones
+   (sim_common.js's runCell, plus3_run.js's own copy) -- a loss outside
+   a dungeon is game over, so those deaths were never part of the
+   ally-death problem 4a is targeting.
+
+New tests: P4A-FADEDAMAGETYPE-REAL-01/-RIPOSTE-01, P4A-WIPE-ON-FADE-
+NOT-DEATH-01, P4A-WIPE-ON-FADE-DUNGEON-RESCUE-01. Suite 811/811, audit
+0 errors.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/engine/combat.js                    | 99 ++++++++++++++++++++--------------
+ js/engine/pipeline.js                  | 37 ++++++++++---
+ tools/sim/plus3_run.js                 | 19 +++++++
+ tools/sim/sim_common.js                | 26 ++++++++-
+ tools/tests/phase4_4a_fading_ledger.js | 58 ++++++++++++++++++++
+ 5 files changed, 193 insertions(+), 46 deletions(-)
