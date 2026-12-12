@@ -429,8 +429,17 @@ function runCell(sb, cls, L, cellSpec, key, masterSeed, n) {
   let wins = 0, allyDeaths = 0, cnt = 0, roundsSum = 0, playerHpSum = 0, allyHpSum = 0, allyHpCells = 0;
   // Phase 4 4a §5: companion/mercenary deaths split out, Resolve lost,
   // and ally injuries tallied the same way injuryTotals already tallies
-  // the player's own.
+  // the player's own. Bugfix (12 Dec, Tyler): companion/mercenary
+  // deaths are ALSO split by outcome -- a loss outside a dungeon is
+  // game over, so those deaths never count toward the ally-death
+  // problem 4a is targeting (a full party kill isn't "an ally died
+  // mid-fight," it's the run ending). r.won covers a successful flee
+  // too (this harness's own basic-attack loop never calls attemptFlee,
+  // so "wonOrFled" only ever observes wins here -- the field is named
+  // for what it MEANS, not what this specific harness can produce).
   let companionDeaths = 0, mercenaryDeaths = 0, resolveLost = 0;
+  let cntWonOrFled = 0, companionDeathsWonOrFled = 0, mercenaryDeathsWonOrFled = 0;
+  let cntLost = 0, companionDeathsLost = 0, mercenaryDeathsLost = 0;
   const injuryTotals = {};
   const allyInjuryTotals = {};
   for (let i = 0; i < n; i++) {
@@ -448,6 +457,15 @@ function runCell(sb, cls, L, cellSpec, key, masterSeed, n) {
     companionDeaths += r.companionDeaths || 0;
     mercenaryDeaths += r.mercenaryDeaths || 0;
     resolveLost += r.resolveLost || 0;
+    if (r.won) {
+      cntWonOrFled++;
+      companionDeathsWonOrFled += r.companionDeaths || 0;
+      mercenaryDeathsWonOrFled += r.mercenaryDeaths || 0;
+    } else {
+      cntLost++;
+      companionDeathsLost += r.companionDeaths || 0;
+      mercenaryDeathsLost += r.mercenaryDeaths || 0;
+    }
     for (const [g, c] of Object.entries(r.allyInjuryGroups || {})) allyInjuryTotals[g] = (allyInjuryTotals[g] || 0) + c;
     wins += r.won ? 1 : 0;
     allyDeaths += r.allyDeaths;
@@ -463,6 +481,12 @@ function runCell(sb, cls, L, cellSpec, key, masterSeed, n) {
     mercenaryDeathsPerFight: cnt ? mercenaryDeaths / cnt : null,
     resolveLostPerFight: cnt ? resolveLost / cnt : null,
     allyInjuryTotals,
+    // Bugfix (12 Dec): same two per-fight rates, split by outcome.
+    companionDeathsPerFightWonOrFled: cntWonOrFled ? companionDeathsWonOrFled / cntWonOrFled : null,
+    mercenaryDeathsPerFightWonOrFled: cntWonOrFled ? mercenaryDeathsWonOrFled / cntWonOrFled : null,
+    companionDeathsPerFightLost: cntLost ? companionDeathsLost / cntLost : null,
+    mercenaryDeathsPerFightLost: cntLost ? mercenaryDeathsLost / cntLost : null,
+    nWonOrFled: cntWonOrFled, nLost: cntLost,
     meanRounds: cnt ? roundsSum / cnt : null,
     meanPlayerHpPct: cnt ? (playerHpSum / cnt) * 100 : null,
     meanAllyHpPct: allyHpCells ? (allyHpSum / allyHpCells) * 100 : null,

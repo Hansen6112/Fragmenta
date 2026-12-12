@@ -68,7 +68,12 @@ function runCell(sb, cls, L, spawn, gearFn, key) {
   let wins = 0, allyDeaths = 0, n = 0, roundsSum = 0, playerHpSum = 0, allyHpSum = 0, allyHpCells = 0;
   // Phase 4 4a §5: same companion/mercenary split, Resolve lost, and ally
   // injury tally sim_common.js's own runCell (boss_sweep.js's) carries.
+  // Bugfix (12 Dec, Tyler): same split-by-outcome as sim_common.js's own
+  // runCell -- a loss outside a dungeon is game over, so those ally
+  // deaths don't count toward the problem 4a targets.
   let companionDeaths = 0, mercenaryDeaths = 0, resolveLost = 0;
+  let nWonOrFled = 0, companionDeathsWonOrFled = 0, mercenaryDeathsWonOrFled = 0;
+  let nLost = 0, companionDeathsLost = 0, mercenaryDeathsLost = 0;
   const injuryTotals = {};
   const allyInjuryTotals = {};
   for (let i = 0; i < N; i++) {
@@ -80,6 +85,15 @@ function runCell(sb, cls, L, spawn, gearFn, key) {
     companionDeaths += r.companionDeaths || 0;
     mercenaryDeaths += r.mercenaryDeaths || 0;
     resolveLost += r.resolveLost || 0;
+    if (r.won) {
+      nWonOrFled++;
+      companionDeathsWonOrFled += r.companionDeaths || 0;
+      mercenaryDeathsWonOrFled += r.mercenaryDeaths || 0;
+    } else {
+      nLost++;
+      companionDeathsLost += r.companionDeaths || 0;
+      mercenaryDeathsLost += r.mercenaryDeaths || 0;
+    }
     roundsSum += r.rounds;
     playerHpSum += r.playerHpFrac;
     if (r.allyHpFrac != null) { allyHpSum += r.allyHpFrac; allyHpCells++; }
@@ -92,6 +106,11 @@ function runCell(sb, cls, L, spawn, gearFn, key) {
     mercenaryDeathsPerFight: n ? mercenaryDeaths / n : null,
     resolveLostPerFight: n ? resolveLost / n : null,
     allyInjuryTotals,
+    companionDeathsPerFightWonOrFled: nWonOrFled ? companionDeathsWonOrFled / nWonOrFled : null,
+    mercenaryDeathsPerFightWonOrFled: nWonOrFled ? mercenaryDeathsWonOrFled / nWonOrFled : null,
+    companionDeathsPerFightLost: nLost ? companionDeathsLost / nLost : null,
+    mercenaryDeathsPerFightLost: nLost ? mercenaryDeathsLost / nLost : null,
+    nWonOrFled, nLost,
     meanRounds: n ? roundsSum / n : null,
     meanPlayerHpPct: n ? (playerHpSum / n) * 100 : null,
     meanAllyHpPct: allyHpCells ? (allyHpSum / allyHpCells) * 100 : null,

@@ -167,6 +167,64 @@ const { seedPageRandom } = require('./seed_rng');
       };
     });
 
+    // ---- Bugfix (12 Dec, Tyler): fadeDamageType records the REAL hit type ----
+    record('P4A-FADEDAMAGETYPE-REAL-01', 'fadeDamageType records the real leaf damage type (fire), not the "ally"/"physical" dispatch tag dmgInfo.kind carries', () => {
+      const { s, creature, ally } = freshFightWithAlly('companion');
+      ally.health = 1;
+      withForcedHit(() => resolveEnemyAttackOnAlly(s, creature, ally, { name: 'Firebrand', dmgMult: 50, damageType: 'fire' }, null));
+      return { pass: ally.fading === true && ally.fadeDamageType === 'fire', fading: ally.fading, fadeDamageType: ally.fadeDamageType };
+    });
+    record('P4A-FADEDAMAGETYPE-REAL-RIPOSTE-01', 'A riposte-reaction kill-via-Fading also records a real leaf type, not the hardcoded "physical" dmgInfo.kind riposte formulas return', () => {
+      const { s, creature, ally } = freshFightWithAlly('companion');
+      ally.health = 1;
+      // Calls applyAndReactReactionOnAlly directly (the riposte reaction
+      // tail, pipeline.js) -- riposte ELIGIBILITY (hasModifier, the
+      // registry) isn't what this test is about; it's whether the tail
+      // itself records a real damage type once it runs.
+      const actor = findEnemyCombatant(s, creature);
+      const target = makeAllyCombatant(ally);
+      const result = applyAndReactReactionOnAlly(actor, target, { edmg: 999, kind: 'physical' }, { state: s }, { flavorLine: (c, a, e) => `${c.name} ripostes ${a.name} for ${e}.`, damageType: 'inherit' });
+      return {
+        pass: ally.fading === true && !!ally.fadeDamageType && ally.fadeDamageType !== 'ally' && ally.fadeDamageType !== 'physical',
+        fading: ally.fading, fadeDamageType: ally.fadeDamageType, lines: result.lines,
+      };
+    });
+
+    // ---- Bugfix (12 Dec, Tyler): the wipe check has to fire the instant
+    // the last STANDING ally starts Fading, not only once it actually
+    // dies -- same shared helper (checkPartyWipeOnLastAllyDown) as
+    // killAlly now uses. ----
+    record('P4A-WIPE-ON-FADE-NOT-DEATH-01', 'Player downed, last standing ally dropped to 0 by ONE hit: the fight ends immediately on the Fading transition, not only once that ally later dies for real', () => {
+      const { s, creature, ally } = freshFightWithAlly('companion');
+      s.playerDowned = true;
+      ally.health = 1;
+      withForcedHit(() => resolveEnemyAttackOnAlly(s, creature, ally, { name: 'Firebrand', dmgMult: 50 }, null));
+      return {
+        pass: ally.fading === true && ally.alive === true && !s.combat && !s.playerDowned,
+        fading: ally.fading, alive: ally.alive, combatIsNull: !s.combat, playerDowned: s.playerDowned,
+      };
+    });
+    record('P4A-WIPE-ON-FADE-DUNGEON-RESCUE-01', 'Same wipe-on-Fading transition, but inside a dungeon: the Mugamiir rescue fires immediately and carries the newly-fading ally out alive with an injury', () => {
+      const { s, creature, ally } = freshFightWithAlly('companion');
+      s.playerDowned = true;
+      s.activeDungeon = { dungeonId: 'mugamiir_test' };
+      s.combat.downs = [];
+      ally.health = 1;
+      const oldDungeonRescue = dungeonRescue;
+      let rescueCalled = false;
+      dungeonRescue = function (st) { rescueCalled = true; st.activeDungeon = null; st.combat = null; return 'The Mugamiir Safor pull you from the dark.'; };
+      let lines;
+      try {
+        lines = withForcedHit(() => resolveEnemyAttackOnAlly(s, creature, ally, { name: 'Firebrand', dmgMult: 50 }, null).lines);
+      } finally {
+        dungeonRescue = oldDungeonRescue;
+      }
+      return {
+        pass: rescueCalled && !s.combat && ally.alive === true && ally.fading === false && ally.health === 1 && ally.injuries.length === 1,
+        rescueCalled, combatIsNull: !s.combat, alive: ally.alive, fading: ally.fading, health: ally.health, injuries: ally.injuries, lines,
+      };
+    });
+
     // ---- §6: an old save loads ----
     record('P4A-OLDSAVE-LOADS-01', 'A save with no ally.injuries/allyType fields loads safely, deriving allyType from ALLY_DEFS and defaulting injuries to []', () => {
       const s = makeWarrior();

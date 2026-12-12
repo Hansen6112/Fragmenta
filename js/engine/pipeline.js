@@ -569,6 +569,25 @@ function calculateDamage(actor, target, action, ctx, hitInfo) {
   return PIPELINE_FORMULAS[action.formula](actor, target, action, ctx, hitInfo);
 }
 
+// Bugfix (12 Dec, Tyler): dmgInfo.kind is a per-branch DISPATCH tag
+// ("ally", "enemy", "physical", "magic", "mirrorSoul", ...) picked by
+// whichever calculateDamage/PIPELINE_FORMULAS branch produced it -- it
+// is NOT reliably the real V2 leaf damage type (fire/frost/slashing/
+// ...), and "physical" itself is a FAMILY name under the new roster
+// (DAMAGE_TYPE_FAMILIES), not a leaf type, so group-table lookups keyed
+// on either one silently fall back to "trauma" regardless of what
+// actually hit. Same gap combat.player.playerLastHitType's own
+// Damage-Types-v2 branch already works around (see its "record the real
+// resolved damage type ... instead of the raw element key" comment) --
+// this is that same re-derivation, shared by every ally-Fading call
+// site that needs the REAL type for the 36-injury-table roll
+// (resolveFadingHit/resolveFadingAlliesAtFightEnd, combat.js).
+function resolveAllyHitDamageType(action, creature) {
+  return DAMAGE_TYPES_V2
+    ? resolveDamageType(action, equipmentWeaponDamageType(creature), creature.attackType, creature.elementType)
+    : "physical";
+}
+
 // ---- Step 5: apply and react ----
 // dmgInfo: calculateDamage's { edmg, kind, elName? } for the non-short-
 // circuit case. Everything here ran AFTER mitigateAndApplyHitOnPlayer in
@@ -699,8 +718,10 @@ function applyAndReact(actor, target, dmgInfo, ctx, action) {
     // Fading instead of dying outright; an already-fading ally being hit
     // again spends Resolve (or dies for real at 0). `died` gates the
     // onKill-passive loop below so it only fires on a REAL kill, not
-    // every time a hit merely starts or continues Fading.
-    const outcome = resolveAllyHitOutcome(state, ally, dmgInfo.kind);
+    // every time a hit merely starts or continues Fading. Bugfix (12
+    // Dec): resolveAllyHitDamageType, not dmgInfo.kind -- see that
+    // helper's own header for why dmgInfo.kind isn't the real type here.
+    const outcome = resolveAllyHitOutcome(state, ally, resolveAllyHitDamageType(action, creature));
     lines.push(...outcome.lines);
     if (outcome.died) {
       // killAlly's own party-wipe branch (the player already downed, and
@@ -1308,10 +1329,14 @@ function applyAndReactReactionOnAlly(actor, target, dmgInfo, ctx, action) {
   const edmg = dmgInfo.edmg;
   ally.health = Math.max(0, ally.health - edmg);
   const lines = [action.flavorLine(creature, ally, edmg)];
-  // Phase 4 4a: a riposte counter is always a flat physical hit (this
-  // function's own header note above), so no isTick-style V2 resolution
-  // is needed here, unlike the DOT-tick tail below.
-  lines.push(...resolveAllyHitOutcome(state, ally, dmgInfo.kind).lines);
+  // Bugfix (12 Dec): a riposte's own dmgInfo.kind is the literal string
+  // "physical" (actions.js's riposteCounterEnemyOnAlly, hardcoded) --
+  // under DAMAGE_TYPES_V2 that's a FAMILY name, not a leaf type, so it
+  // isn't a key resolveFadingHit's own group table recognizes either;
+  // resolveAllyHitDamageType re-derives the real leaf type (one of
+  // blunt/slashing/piercing, same as any other physical-family hit)
+  // instead.
+  lines.push(...resolveAllyHitOutcome(state, ally, resolveAllyHitDamageType(action, creature)).lines);
   return { lines, damage: null };
 }
 

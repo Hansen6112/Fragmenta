@@ -4106,18 +4106,69 @@ function clearAllyHarmfulStatuses(ally) {
   ally.tauntTurnsLeft = 0;
 }
 
+// Bugfix (12 Dec, Tyler): the party-wipe check (player downed, no ally
+// STANDING left to carry the fight) has to fire the instant the LAST
+// standing ally stops standing -- whether that's by dying for real
+// (killAlly) or by starting to Fade (startAllyFading, right below).
+// Before this fix it only ran inside killAlly, so with the player down,
+// enemies kept hitting an already-fading last ally -- spending its
+// Resolve for nothing, since the fight was already over the moment it
+// started fading -- until it actually died, before the wipe ever fired.
+// One shared helper, called from both places the instant either one
+// just removed the last standing ally, so neither can get out of sync
+// with the other again. Returns the wipe's own lines (NOT including the
+// caller's own "<name> falls[...]" line -- that stays the caller's,
+// since killAlly's and startAllyFading's own opening lines read
+// differently) if the wipe fired, or null if the fight isn't actually
+// over (some ally is still standing, or the player isn't down).
+// resolveFadingAlliesAtFightEnd's own loop picks up THIS ally too, as
+// long as the caller hasn't already cleared its own .fading flag before
+// calling this (startAllyFading never does; killAlly clears it first,
+// since that ally really died, not faded).
+function checkPartyWipeOnLastAllyDown(state) {
+  if (!(state.playerDowned && state.combat && standingAllies(state).length === 0)) return null;
+  const combat = state.combat;
+  state.playerDowned = false;
+  // Injury System v0.2 D12/O1: the last ally standing falling (dying or
+  // fading, either way) is this engine's OTHER party-wipe trigger (the
+  // first being a fresh lethal hit with no ally left, handled in
+  // resolvePlayerDefeatOrDowned) -- inside a dungeon it's the Mugamiir
+  // rescue, with the same injuries a win would have cost for every down
+  // already banked this fight, applied before dungeonRescue nulls
+  // state.combat (it reads combat.downs first), and resolveFadingAlliesAtFightEnd
+  // carries every fading ally (including this one, if it's the one that
+  // just started fading) out with them. dungeonRescue clears
+  // state.combat itself -- don't also null it here, or the second clear
+  // is a silent no-op at best.
+  if (state.activeDungeon) {
+    const injuryLines = applyInjuriesFromDowns(state, state, combat.downs);
+    const fadingLines = resolveFadingAlliesAtFightEnd(state);
+    const rescueMsg = dungeonRescue(state);
+    return [...injuryLines, ...fadingLines, rescueMsg];
+  }
+  state.flags.pendingDeathCause = "combat";
+  state.combat = null;
+  return [`Through the haze, you watch the last of them go down. There's no one left to carry you out of this, and nothing left in you to carry yourself.`];
+}
+
 // An ally reaching 0 HP falls and begins Fading. Resolve (FADING_RESOLVE,
 // by allyType) was already set at fight start (startCombat) and is only
 // ever spent once a hit actually lands while fading (resolveFadingHit,
 // below) -- this just starts the state and reports what's left.
 // fadeDamageType records the damage type of the hit that dropped it, for
 // the "one more injury for having fallen" a win/successful flee/dungeon
-// rescue applies (resolveFadingAlliesAtFightEnd).
+// rescue applies (resolveFadingAlliesAtFightEnd). Bugfix (12 Dec): also
+// runs the shared party-wipe check -- a fading ally never counted as
+// "standing" (standingAllies), so if THIS one was the last ally still
+// standing and the player is already down, the fight is over right now,
+// not whenever this ally eventually dies for real.
 function startAllyFading(state, ally, damageType) {
   ally.fading = true;
-  ally.fadeDamageType = damageType || "physical";
+  ally.fadeDamageType = damageType;
   clearAllyHarmfulStatuses(ally);
-  return [`${ally.name} falls and begins to fade (Resolve ${ally.resolve}).`];
+  const fellLine = `${ally.name} falls and begins to fade (Resolve ${ally.resolve}).`;
+  const wipeLines = checkPartyWipeOnLastAllyDown(state);
+  return wipeLines ? [fellLine, ...wipeLines] : [fellLine];
 }
 
 // A hit that lands on an ALREADY-fading ally (any damaging hit or area
@@ -4196,42 +4247,12 @@ function killAlly(state, ally) {
   // The last ally STANDING falling while the player is downed
   // (resolvePlayerDefeatOrDowned) is the true, final end of the fight —
   // the player has no one left to carry them, and there's no one left
-  // standing to decide what becomes of the dead. Phase 4 4a: standingAllies,
-  // not aliveAllies — a fading ally (this one just stopped being one, by
-  // dying for real, but another might still be fading) never counted as
-  // "carrying the fight" to begin with, so it can't block the wipe either.
-  // Ends combat right here, with its own flavor line, and clears
-  // playerDowned so main.js's own end-of-command check (which now reads
-  // `state.health <= 0 && !state.playerDowned`) correctly fires the
-  // permanent game-over on this same command, same as it always has for
-  // a true solo defeat.
-  if (state.playerDowned && state.combat && standingAllies(state).length === 0) {
-    const combat = state.combat;
-    state.playerDowned = false;
-    // Injury System v0.2 D12/O1: the last ally falling is this engine's
-    // OTHER party-wipe trigger (the first being a fresh lethal hit with
-    // no ally left, handled in resolvePlayerDefeatOrDowned) — inside a
-    // dungeon it's the Mugamiir rescue, with the same injuries a win
-    // would have cost for every down already banked this fight, applied
-    // before dungeonRescue nulls state.combat (it reads combat.downs
-    // first). Phase 4 4a: the rescue carries any OTHER still-fading ally
-    // out too, with their own injuries (resolveFadingAlliesAtFightEnd) —
-    // this ally itself is already past that (fading cleared above, dead
-    // instead). dungeonRescue clears state.combat itself — don't also
-    // null it here, or the second clear is a silent no-op at best.
-    if (state.activeDungeon) {
-      const injuryLines = applyInjuriesFromDowns(state, state, combat.downs);
-      const fadingLines = resolveFadingAlliesAtFightEnd(state);
-      const rescueMsg = dungeonRescue(state);
-      return [`${ally.name} falls.`, ...injuryLines, ...fadingLines, rescueMsg];
-    }
-    state.flags.pendingDeathCause = "combat";
-    state.combat = null;
-    return [
-      `${ally.name} falls.`,
-      `Through the haze, you watch the last of them go down. There's no one left to carry you out of this, and nothing left in you to carry yourself.`,
-    ];
-  }
+  // standing to decide what becomes of the dead. Bugfix (12 Dec): shares
+  // checkPartyWipeOnLastAllyDown with startAllyFading now (see that
+  // helper's own header) instead of checking this inline, so the two
+  // paths can't disagree about when the fight is actually over.
+  const wipeLines = checkPartyWipeOnLastAllyDown(state);
+  if (wipeLines) return [`${ally.name} falls.`, ...wipeLines];
   return [
     `${ally.name} falls.`,
     `You'll need to decide what becomes of them — 'send ${ally.name.split(" ")[0]} home' to carry the body to the Sanctuary, or 'leave ${ally.name.split(" ")[0]}' to let them go. Revival won't be easy, but it isn't impossible ('sanctuary' explains how).`,
