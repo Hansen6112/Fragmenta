@@ -1,0 +1,12 @@
+range: 52dce53fe7f9732dee94f6662bec3f1cdefd89ba..d33b4652b1c803650af5255f77d1678b34e31462
+=== d33b4652b1c803650af5255f77d1678b34e31462 2026-12-12 00:56:55 +0000
+Phase 4a bugfix §5 remeasurement: plus3_run (commit 52dce53)
+Same switch-on standard harness, expected gear, n=1000, seed 777, after
+the 12 Dec wipe-check/fadeDamageType/measurement-split fixes.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ .../post_4a_fading_52dce53_plus3_n1000.json        | 252 +++++++++++++++++++++
+ 1 file changed, 252 insertions(+)
