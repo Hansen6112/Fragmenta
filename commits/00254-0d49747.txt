@@ -1,0 +1,13 @@
+range: d33b4652b1c803650af5255f77d1678b34e31462..0d497475f310adeb4735a78c49a310c23a7c6ec4
+=== 0d497475f310adeb4735a78c49a310c23a7c6ec4 2026-12-12 01:34:36 +0000
+Phase 4a bugfix §5 remeasurement: boss_sweep (commit 52dce53)
+Same switch-on standard harness, expected gear, n=300, all rows, seed
+777 -- run alone -- after the 12 Dec wipe-check/fadeDamageType/
+measurement-split fixes.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ .../post_4a_fading_52dce53_bosssweep_n300.json     | 6958 ++++++++++++++++++++
+ 1 file changed, 6958 insertions(+)
