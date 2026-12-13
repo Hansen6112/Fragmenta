@@ -1,0 +1,55 @@
+[
+ {
+  "reg": "ENEMY_ABILITIES",
+  "id": "somersault_charge",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "inflict",
+    "new": {
+     "status": "stagger",
+     "chance": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ATTUNEMENT_TAG_PAIRS",
+  "id": "earth",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weak",
+    "old": "air",
+    "new": "acid"
+   }
+  ]
+ },
+ {
+  "reg": "ATTUNEMENT_TAG_PAIRS",
+  "id": "acid",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weak",
+    "old": "water",
+    "new": "air"
+   }
+  ]
+ },
+ {
+  "reg": "ATTUNEMENT_TAG_PAIRS",
+  "id": "spirit",
+  "type": "added"
+ },
+ {
+  "reg": "ATTUNEMENT_TAG_PAIRS",
+  "id": "necrotic",
+  "type": "added"
+ },
+ {
+  "reg": "ATTUNEMENT_TAG_PAIRS",
+  "id": "divine",
+  "type": "added"
+ }
+]

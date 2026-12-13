@@ -1,0 +1,28 @@
+diff --git a/js/engine/combat.js b/js/engine/combat.js
+index d9f77f3..ee23f5a 100644
+--- a/js/engine/combat.js
++++ b/js/engine/combat.js
+@@ -807,23 +807,6 @@ function tickAllyStatuses(state, ally) {
+   return lines;
+ }
+ 
+-// Injury System v0.2: maps a DOT status's own key (combat.player.playerStatuses,
+-// data/enemyabilities.js's STATUS_EFFECTS — the only ids ever authored
+-// with a `dot` field are bleed/venom/burning/blight/sang_iag_poison) to
+-// one of the 10 real hit-type keys (physical/bleed/an ELEMENTS key),
+-// for tickPlayerStatuses below to bank as the down's damage type if this
+-// tick is what takes the player to 0. Venom/blight/Poison have no
+-// damage-type flavor defined anywhere in this engine (ELEMENTS has no
+-// "poison" key) — judgment call, flagged in the implementation report:
+-// treated as Corrosion's "acid," the closest conceptual match, rather
+-// than silently lumping every DOT into "physical."
+-function statusDamageType(key) {
+-  if (key === "bleed") return "bleed";
+-  if (key === "burning") return "fire";
+-  if (key === "venom" || key === "blight" || key === "sang_iag_poison") return "acid";
+-  return "physical"; // any future/unknown DOT status
+-}
+-
+ // Content Load follow-up, T8 (off by default): escalation fires on
+ // REAPPLICATION while the status is already active (build-up) -- NOT
+ // at natural expiry (an earlier pass here had it backwards; a lone

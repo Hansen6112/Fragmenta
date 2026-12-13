@@ -1,0 +1,35 @@
+range: 0d497475f310adeb4735a78c49a310c23a7c6ec4..cbf45b2d5b411d145aabada373a2e888a0dafc29
+=== cbf45b2d5b411d145aabada373a2e888a0dafc29 2026-12-13 01:02:24 +0000
+Damage Types Reference review items (Tyler, 12 Dec)
+Reviewed against commit 0d49747 on this branch:
+
+- Attunement pairs: Earth's own Weak moves from Air to Acid, and Acid's
+  own Weak moves from Water to Air -- before, Water was the Weak of
+  both Fire and Acid, and Acid was nobody's; now every one of the 9
+  starting types is a Weak exactly once. Handed to the coder.
+- Added the three ability-path attunement pairs (approved 12 Dec, not
+  starting choices): Spirit weak to Necrotic, Necrotic weak to Divine,
+  Divine weak to Spirit -- inert until a later system grants one of
+  these as state.primaryElement, same table either way.
+- Engine gap #3 cleanup (optional): combat.js's old-roster
+  statusDamageType was already fully unused once the pipeline started
+  re-deriving each status's real damage type independently -- deleted,
+  along with its one remaining call site in actions.js's
+  tickStatusPlayer (now a flat "physical" placeholder, matching
+  tickStatusAlly's own sibling convention).
+- Engine gap #8 fix (optional): Lorvaun-Nauri's Somersault Charge never
+  applied the codex's own "Staggered" effect (merged into the single
+  Stagger status) -- added, same guaranteed-inflict shape Rune Pulse's
+  own entry already uses.
+
+Suite 811/811, audit 0 errors.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/actions.js        | 13 +++++++++----
+ js/data/damagetypes.js    | 40 +++++++++++++++++++++++++++-------------
+ js/data/enemyabilities.js |  5 ++++-
+ js/engine/combat.js       | 17 -----------------
+ 4 files changed, 40 insertions(+), 35 deletions(-)
