@@ -16,9 +16,11 @@
  *   a small discrete category driving lookups, not a formula) layered on
  *   as one more multiplier.
  * - Spawn Rarity: Common/Uncommon/Rare/Epic/Unique. Replaces the old
- *   `rare`/`unique` booleans outright. Drives both the per-level stat
- *   growth rate (`rarity weight`, 1-5) and which level range a creature
- *   is even eligible to be encountered at (see isLevelEligibleForRarity).
+ *   `rare`/`unique` booleans outright. Drives the per-level stat growth
+ *   rate (`rarity weight`, 1-5; step 4c's job to retire), how often it's
+ *   picked among an eligible pool (P4-8's spawnFrequency), and the level
+ *   each rarity UNLOCKS at (never re-locks) -- see
+ *   levelRangeForCreature/isLevelEligibleForCreature.
  *
  * None of the 29 existing BESTIARY creatures have `archetype`/`dangerClass`
  * assigned yet — retrofitting real values onto each is a deliberate,
@@ -298,20 +300,43 @@ function dangerClassStatMultiplier(dangerClassId, statKey) {
 const DANGER_CLASS_RANK = { normal: 0, elite: 1, boss: 2, world_boss: 3 };
 const DEFAULT_DANGER_CLASS = "normal";
 
-// Spawn Rarity -> { weight (per-level stat growth rate), levelMin/levelMax
-// (the level band a creature of this rarity is eligible to appear in —
-// inclusive at both ends; the small overlaps at 5/10/15 are intentional,
-// a smooth handoff rather than a hard cliff between adjacent rarities).
-// Unique has no ceiling (levelMax: Infinity) — nothing above it exists.
+// Spawn Rarity -> { weight (per-level stat growth rate, step 4c's job to
+// retire once the power solver re-derives stats from Danger Class +
+// level instead — untouched here), levelMin/levelMax (today's own FLAT
+// rarity-band FALLBACK, used only for a creature with no `levelRange` of
+// its own yet — see levelRangeForCreature below; inclusive at both ends,
+// the small overlaps at 5/10/15 intentional, a smooth handoff rather
+// than a hard cliff), spawnFrequency (Phase 4 P4-8, 12 Dec: how often a
+// creature of this rarity is picked among an ELIGIBLE pool — commons
+// most often, rarer tiers less; a separate field from `weight` on
+// purpose, since reusing that one field for two very differently-scaled
+// purposes, growth RATE vs. pick FREQUENCY, would silently wreck
+// computeCreatureStats' own growth formula the moment real frequency
+// numbers landed; starting values for the gate, same as Fading's own
+// Resolve numbers). Unique has no ceiling (levelMax: Infinity) — nothing
+// above it exists.
 const SPAWN_RARITIES = {
-  common: { weight: 1, levelMin: 1, levelMax: 5 },
-  uncommon: { weight: 2, levelMin: 5, levelMax: 10 },
-  rare: { weight: 3, levelMin: 10, levelMax: 15 },
-  epic: { weight: 4, levelMin: 15, levelMax: 19 },
-  unique: { weight: 5, levelMin: 20, levelMax: Infinity },
+  common: { weight: 1, levelMin: 1, levelMax: 5, spawnFrequency: 50 },
+  uncommon: { weight: 2, levelMin: 5, levelMax: 10, spawnFrequency: 25 },
+  rare: { weight: 3, levelMin: 10, levelMax: 15, spawnFrequency: 12 },
+  epic: { weight: 4, levelMin: 15, levelMax: 19, spawnFrequency: 6 },
+  unique: { weight: 5, levelMin: 20, levelMax: Infinity, spawnFrequency: 3 },
 };
 const SPAWN_RARITY_RANK = { common: 0, uncommon: 1, rare: 2, epic: 3, unique: 4 };
 const DEFAULT_SPAWN_RARITY = "common";
+// P4-8 (Tyler, 12 Dec, approved): "rarity unlocks a tier at a level and
+// never locks it again" -- replaces SPAWN_RARITIES' own levelMin as a
+// hard per-creature CEILING-and-floor. A creature can spawn from the
+// LATER of its own levelRange's start and its rarity's unlock level
+// here, up to its own levelRange's end (no rarity-driven ceiling at
+// all) -- see levelRangeForCreature. Unique's own levelMax stays
+// Infinity above for the SPAWN_RARITIES-fallback path (a creature with
+// no levelRange of its own yet); this table only ever supplies a FLOOR.
+const SPAWN_RARITY_UNLOCK_LEVEL = { common: 1, uncommon: 6, rare: 11, epic: 16, unique: 21 };
+function spawnFrequencyWeight(spawnRarityId) {
+  const row = SPAWN_RARITIES[spawnRarityId];
+  return row ? row.spawnFrequency : SPAWN_RARITIES[DEFAULT_SPAWN_RARITY].spawnFrequency;
+}
 
 function archetypeMultiplier(statKey, archetypeId) {
   const row = ARCHETYPES[archetypeId];
@@ -335,26 +360,51 @@ function spawnRarityRank(creature) {
   return SPAWN_RARITY_RANK[creature.spawnRarity || DEFAULT_SPAWN_RARITY] ?? 0;
 }
 
-// Whether `level` falls within the level band a creature of this Spawn
-// Rarity is eligible to be encountered at. Not yet consulted by encounter
-// SELECTION (data/bestiary.js creaturesForTags doesn't filter by player
-// level at all today) — that's follow-up work for once the full bestiary
-// retrofit gives every creature a real spawnRarity across the whole 1-25
-// range. clampLevelToRarityBand (below) is what's actually wired into
-// startCombat right now, and covers the important case on its own: a
-// creature can't be scaled to a level its own rarity doesn't support.
-function isLevelEligibleForRarity(level, spawnRarityId) {
+// P4-8 (Tyler, 12 Dec, approved): the [lo, hi] window a creature can
+// actually be encountered/scaled at. With a real per-creature
+// `levelRange` (BESTIARY field — Codex content, still a candidate list
+// pending Tyler/Codex review for most of the bestiary): lo is the LATER
+// of that range's own start and its rarity's unlock level
+// (SPAWN_RARITY_UNLOCK_LEVEL) -- "unlocks and never locks again," so
+// nothing above lo ever re-clamps a creature back down; hi is that
+// range's own end, with NO rarity-driven ceiling at all (a common wolf
+// with levelRange [1, 25] is a real, scaling level-25 wolf). Without one
+// yet, falls back to today's own flat SPAWN_RARITIES band unchanged --
+// this is a stopgap for content not yet reviewed, not a design choice of
+// its own, and every creature that gets a real levelRange immediately
+// stops needing it.
+function levelRangeForCreature(spawnRarityId, levelRange) {
+  const unlockLevel = SPAWN_RARITY_UNLOCK_LEVEL[spawnRarityId] ?? SPAWN_RARITY_UNLOCK_LEVEL[DEFAULT_SPAWN_RARITY];
+  if (levelRange) return [Math.max(levelRange[0], unlockLevel), levelRange[1]];
   const row = SPAWN_RARITIES[spawnRarityId] || SPAWN_RARITIES[DEFAULT_SPAWN_RARITY];
-  return level >= row.levelMin && level <= row.levelMax;
+  return [row.levelMin, row.levelMax];
 }
 
-// Clamps a rolled encounter level into the creature's own Spawn Rarity
-// band. Without this, a high-level player would scale even a Common
-// creature's Attack/Defense up to their own level via computeCreatureStats
-// (since no creature has an Archetype/Danger Class to temper that yet) —
-// a level-1-5-band "trash" creature staying weak forever, regardless of
-// the player's level, is exactly the point of the level band; only Rare/
-// Epic/Unique creatures should ever scale toward a high-level player.
+// Whether `level` falls within the creature's own eligibility window
+// (levelRangeForCreature above). Consulted by encounter SELECTION
+// (data/bestiary.js creaturesEligibleAtLevel) to decide which creatures
+// are even candidates at a given level, and by clampLevelToRarityBand
+// below to decide what level a chosen one actually scales at.
+function isLevelEligibleForCreature(level, spawnRarityId, levelRange) {
+  const [lo, hi] = levelRangeForCreature(spawnRarityId, levelRange);
+  return level >= lo && level <= hi;
+}
+// Old rarity-only signature, kept for anything that only has a
+// spawnRarityId in hand and no creature object (none left in this
+// codebase today, but cheap to keep call-compatible) -- always takes the
+// no-levelRange fallback path.
+function isLevelEligibleForRarity(level, spawnRarityId) {
+  return isLevelEligibleForCreature(level, spawnRarityId, null);
+}
+
+// Clamps a rolled encounter level into the creature's own eligibility
+// window (levelRangeForCreature above). Without this, a high-level
+// player would scale even a trash creature's Attack/Defense up to their
+// own level via computeCreatureStats (since no creature has an
+// Archetype/Danger Class to temper that yet) — staying weak regardless
+// of the player's level is the whole point of a low-end creature's own
+// window; only something whose own range (or rarity unlock) reaches that
+// high should ever scale toward a high-level player.
 //
 // levelBandExempt (BESTIARY field — Independent Armed Groups/Criminal
 // Underworld codex identities, Gate 5B.8): a hand-authored identity whose
@@ -364,11 +414,15 @@ function isLevelEligibleForRarity(level, spawnRarityId) {
 // scaling altogether, wrong for something that's meant to keep leveling
 // across its whole band), this ONLY lifts the eligibility clamp; the
 // creature still scales normally through buildFightCreature at whatever
-// level an encounter/quest explicitly places it at (preRolledLevel).
-function clampLevelToRarityBand(level, spawnRarityId, levelBandExempt) {
+// level an encounter/quest explicitly places it at (preRolledLevel). Most
+// of these 87 identities already carry their own levelRange too, so once
+// every caller passes it through, levelBandExempt stops doing anything
+// DIFFERENT from just having a wide-enough levelRange — kept rather than
+// removed, since nothing forces every hand-placed identity to carry one.
+function clampLevelToRarityBand(level, spawnRarityId, levelBandExempt, levelRange) {
   if (levelBandExempt) return level;
-  const row = SPAWN_RARITIES[spawnRarityId] || SPAWN_RARITIES[DEFAULT_SPAWN_RARITY];
-  return Math.max(row.levelMin, Math.min(row.levelMax, level));
+  const [lo, hi] = levelRangeForCreature(spawnRarityId, levelRange);
+  return Math.max(lo, Math.min(hi, level));
 }
 
 // A "big kill" check shared by Kingslayer/Living Legacy and similar

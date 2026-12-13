@@ -5856,7 +5856,7 @@ function enemyEquipmentBonus(equipment, statKey) {
 // caller (resolveEnemySummon), which falls back to a plain uniform pick
 // -- a mid-fight summon has no location of its own to bias toward.
 function buildFightCreature(template, level, dangerClassOverride, bestiaryId, locationTags) {
-  const clampedLevel = clampLevelToRarityBand(level, template.spawnRarity, template.levelBandExempt);
+  const clampedLevel = clampLevelToRarityBand(level, template.spawnRarity, template.levelBandExempt, template.levelRange);
   const effectiveTemplate = dangerClassOverride ? Object.assign({}, template, { dangerClass: dangerClassOverride }) : template;
   const scaled = computeCreatureStats(effectiveTemplate, clampedLevel);
   const equipment = resolveEnemyEquipment(effectiveTemplate, clampedLevel);

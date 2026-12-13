@@ -146,7 +146,7 @@ function target(t) {
 }
 function measure(id) {
   const t = BESTIARY[id];
-  const L = G("clampLevelToRarityBand")(centerLevel(t), t.spawnRarity, t.levelBandExempt);
+  const L = G("clampLevelToRarityBand")(centerLevel(t), t.spawnRarity, t.levelBandExempt, t.levelRange);
   let D = 0, T = 0, R = 0, hp = 0, php = 0, wins = 0, n = 0;
   for (const cls of CLASS_IDS) for (let i = 0; i < N; i++) {
     const r = fight(cls, L, id);
@@ -183,7 +183,7 @@ if (flag("--party")) {
   for (let i = 1; i <= 3; i++) ALLY_DEFS["sim_merc_" + i] = Object.assign({}, ALLY_DEFS.kessa, { name: "Mercenary " + i, abilityKit: undefined });
   const minLevel = (t) => {
     const lo = t.levelRange ? t.levelRange[0] : SPAWN_RARITIES[t.spawnRarity || "common"].levelMin;
-    return G("clampLevelToRarityBand")(lo, t.spawnRarity, t.levelBandExempt);
+    return G("clampLevelToRarityBand")(lo, t.spawnRarity, t.levelBandExempt, t.levelRange);
   };
   const partyFight = (cls, L, id) => {
     const s = makePlayer(cls, L);

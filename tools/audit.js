@@ -276,6 +276,24 @@ for (const [id, c] of Object.entries(BESTIARY)) {
   if (typeof c.encounterLevel === "number" && c.encounterLevel > 30) err("level-cap", `${id}.encounterLevel is ${c.encounterLevel}, over the 30 cap`);
 }
 
+// ---- P4-8 (12 Dec): a creature's own levelRange, where one exists, must
+// be well-formed and must actually leave room to spawn once intersected
+// with its rarity's own unlock level (SPAWN_RARITY_UNLOCK_LEVEL) -- a
+// range entirely below its own rarity's unlock level is a content bug
+// (the creature could never appear), not a design choice.
+const SPAWN_RARITY_UNLOCK_LEVEL_TABLE = G("SPAWN_RARITY_UNLOCK_LEVEL");
+for (const [id, c] of Object.entries(BESTIARY)) {
+  if (!c.levelRange) continue;
+  const [lo, hi] = c.levelRange;
+  if (typeof lo !== "number" || typeof hi !== "number" || lo > hi) {
+    err("level-range", `${id}.levelRange ${JSON.stringify(c.levelRange)} is malformed (expected [lo, hi] with lo <= hi)`);
+    continue;
+  }
+  if (c.levelBandExempt) continue; // hand-placed only -- never randomly rolled, so the unlock-eligibility window doesn't apply
+  const unlock = SPAWN_RARITY_UNLOCK_LEVEL_TABLE[c.spawnRarity] ?? SPAWN_RARITY_UNLOCK_LEVEL_TABLE.common;
+  if (hi < unlock) err("level-range", `${id}.levelRange ${JSON.stringify(c.levelRange)} ends below its own spawnRarity "${c.spawnRarity || "common"}"'s unlock level (${unlock}) -- it could never spawn`);
+}
+
 // ---- items / effects / sets ----
 for (const [name, d] of Object.entries(ITEM_DEFS)) {
   for (const e of d.effects || []) if (!EFFECT_DEFS[e]) err("item", `"${name}" has unknown effect "${e}"`);

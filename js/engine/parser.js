@@ -616,7 +616,7 @@ function executeTravel(state, path, totalDays) {
         if (pool.length) {
           combatantLevel = rollEncounterLevel(state.level);
           const eligiblePool = creaturesEligibleAtLevel(pool, combatantLevel);
-          combatant = eligiblePool[Math.floor(Math.random() * eligiblePool.length)];
+          combatant = weightedPickCreatureId(eligiblePool);
         }
       }
       if (combatant) {
@@ -2324,7 +2324,7 @@ function exploreOutcome(state) {
     if (pool.length) {
       const level = rollEncounterLevel(state.level);
       const eligiblePool = creaturesEligibleAtLevel(pool, level);
-      const creatureId = eligiblePool[Math.floor(Math.random() * eligiblePool.length)];
+      const creatureId = weightedPickCreatureId(eligiblePool);
       return startCombat(state, creatureId, level);
     }
   }

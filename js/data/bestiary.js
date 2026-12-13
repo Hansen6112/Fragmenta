@@ -4807,16 +4807,42 @@ function creaturesForTags(tagList, nation) {
 }
 
 // Re-filters an already habitat/nation-matched creature id pool (from
-// creaturesForTags) down to the ones whose Spawn Rarity band actually
-// covers `level` (see data/creaturetags.js isLevelEligibleForRarity) —
-// this is what makes the encounter pool skew toward rarer creatures as
-// the player levels up. A PREFERENCE, not a hard requirement: if nothing
-// in the pool is in-band at this level (e.g. no Epic-rarity creature
-// exists yet, so levels 16-19 have a gap), falls back to the full
-// unfiltered pool rather than silently producing zero encounters —
-// whatever gets picked still gets its level clamped to its own band in
-// startCombat, so it stays balanced either way.
+// creaturesForTags) down to the ones whose own eligibility window
+// actually covers `level` (see data/creaturetags.js
+// isLevelEligibleForCreature: each creature's own levelRange where it
+// has one, intersected with its rarity's own unlock level, P4-8; the
+// flat rarity-band fallback otherwise) — this is what makes the
+// encounter pool skew toward rarer creatures as the player levels up. A
+// PREFERENCE, not a hard requirement: if nothing in the pool is eligible
+// at this level (e.g. no Epic-rarity creature exists yet, so levels
+// 16-19 have a gap), falls back to the full unfiltered pool rather than
+// silently producing zero encounters — whatever gets picked still gets
+// its level clamped to its own window in startCombat, so it stays
+// balanced either way.
 function creaturesEligibleAtLevel(pool, level) {
-  const eligible = pool.filter((id) => isLevelEligibleForRarity(level, BESTIARY[id].spawnRarity));
+  const eligible = pool.filter((id) => isLevelEligibleForCreature(level, BESTIARY[id].spawnRarity, BESTIARY[id].levelRange));
   return eligible.length ? eligible : pool;
+}
+
+// P4-8 (Tyler, 12 Dec, approved): "rarity also sets how often it spawns
+// among the eligible creatures" — commons picked far more often than
+// uniques, via SPAWN_RARITIES' own spawnFrequency (data/creaturetags.js).
+// Replaces a uniform `pool[Math.floor(Math.random() * pool.length)]` at
+// both of this function's own call sites (parser.js), which gave every
+// eligible creature an equal shot regardless of rarity. A single
+// Math.random() call, same invariant every other weighted pick in this
+// engine already holds to.
+function weightedPickCreatureId(pool) {
+  let total = 0;
+  const weights = pool.map((id) => {
+    const w = spawnFrequencyWeight(BESTIARY[id].spawnRarity);
+    total += w;
+    return w;
+  });
+  let roll = Math.random() * total;
+  for (let i = 0; i < pool.length; i++) {
+    roll -= weights[i];
+    if (roll < 0) return pool[i];
+  }
+  return pool[pool.length - 1];
 }

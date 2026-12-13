@@ -101,6 +101,7 @@ const LEDGERS = [
   "phase3_boss_kit_parity.js",
   "phase3_3e_test_boss_kit_proof.js",
   "phase4_4a_fading_ledger.js",
+  "phase4_4b0_rarity_level_range_ledger.js",
 ];
 
 function waitForServer(url, timeoutMs) {
