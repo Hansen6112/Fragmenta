@@ -847,9 +847,14 @@ const PIPELINE_FORMULAS = {
   },
   // Heatproof (halves Burning specifically) is the player-side status
   // tick's only final-number adjustment, moved verbatim out of
-  // tickPlayerStatuses -- statusDamageType (combat.js) picks the
-  // Injury System v0.2 hit-type key from the status's own id, same as
-  // the original's own call.
+  // tickPlayerStatuses. `kind` is a flat placeholder, not a damage type
+  // (same convention tickStatusAlly's own sibling below already uses) --
+  // playerLastHitType is re-derived independently, from resolveStatusDamageType,
+  // at the call site (pipeline.js), not read off this return value.
+  // Engine gap #3 cleanup (Tyler, 12 Dec): this used to return the
+  // old-roster statusDamageType(action.key) here instead, which nothing
+  // has read since that re-derivation shipped; that function is deleted
+  // along with its last call site.
   tickStatusPlayer(actor, target, action, ctx, hitInfo) {
     const state = ctx.state;
     let edmg = action.rawDmg;
@@ -858,7 +863,7 @@ const PIPELINE_FORMULAS = {
       const dType = resolveStatusDamageType(action.key, STATUS_EFFECTS[action.key]);
       edmg = Math.round(edmg * dmgTagMultiplier(state, dType));
     }
-    return { shortCircuit: false, edmg, kind: statusDamageType(action.key) };
+    return { shortCircuit: false, edmg, kind: "physical" };
   },
   // The ally-kit vulnerability multiplier (e.g. a kit whose own weakness
   // table marks a status as extra-dangerous) is the ally-side status

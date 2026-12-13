@@ -442,7 +442,10 @@ const ENEMY_ABILITIES = {
   crystal_gore: { damageType: "piercing", name: "Crystal Gore", type: "active", cooldown: 3, dmgMult: 1.55 },
   crystal_hide: { name: "Crystal Hide", type: "passive", trigger: "flatDamageReduction", pct: 0.15 },
   crystal_hide_reflect: { name: "Crystal Hide", type: "passive", trigger: "onHitTaken", reflectPctOfAtk: 0.1 },
-  somersault_charge: { damageType: "blunt", name: "Somersault Charge", type: "active", cooldown: 5, dmgMult: 2.2 },
+  // Reference doc engine gap #8 (Tyler, 12 Dec, optional fix): the codex's
+  // own "Staggered" (now merged into the single Stagger status) was never
+  // wired here -- added, same guaranteed-inflict shape as Rune Pulse's own.
+  somersault_charge: { damageType: "blunt", name: "Somersault Charge", type: "active", cooldown: 5, dmgMult: 2.2, inflict: { status: "stagger", chance: 1 } },
 
   // ---- Rau-Thauln — Thaun/Maur/Ravek/Vaelin/Voreth (Magical Creatures C)
   // ----

@@ -231,13 +231,15 @@ function pickElementVariant(variants, locationTags) {
 }
 
 // Bridge (step 2b) for the 5 statuses js/engine/combat.js's own
-// statusDamageType already mapped under the OLD roster, translated onto
-// the new 16-type one, for use until content (§5) puts a real damageType
-// field directly on each STATUS_EFFECTS entry (which then takes priority
-// below). bleed -> slashing (a cut, not a type of its own in the new
-// roster); venom/blight/sang_iag_poison -> poison (T7: both Venom and
-// Poison are Poison-type damage, whatever their stacking/status
-// differences); burning -> fire (unchanged).
+// statusDamageType used to map under the OLD roster (that function is
+// now deleted, engine gap #3 cleanup, 12 Dec -- its mapping lives on
+// here instead), translated onto the new 16-type one, for use until
+// content (§5) puts a real damageType field directly on each
+// STATUS_EFFECTS entry (which then takes priority below). bleed ->
+// slashing (a cut, not a type of its own in the new roster);
+// venom/blight/sang_iag_poison -> poison (T7: both Venom and Poison are
+// Poison-type damage, whatever their stacking/status differences);
+// burning -> fire (unchanged).
 const LEGACY_STATUS_DAMAGE_TYPE_V2 = {
   bleed: "slashing",
   burning: "fire",
@@ -287,20 +289,32 @@ for (const [groupId, groupDef] of Object.entries(INJURY_GROUPS_V2)) {
 // A1/A2 (Tyler, 12 Nov 2026, approved) -- Character Creation spec v1.0,
 // Amendment 1: each attunement carries one Resist and one Weak (T4),
 // and Frost joins as a 9th starting choice. Spirit/Necrotic/Divine are
-// deliberately absent -- A2: not starting choices, reserved for Player
-// Skills and story paths. The "transportation" key is kept (Character
-// Creation's own ELEMENTS id, and every existing save's stored choice)
-// -- only its damage-type-facing name changes to Spatial (T1).
+// deliberately absent from the 9 STARTING choices -- A2: not starting
+// choices, reserved for Player Skills and story paths -- but carry their
+// own ability-path pairs below (approved 12 Dec), since a later system
+// that grants one of those three as state.primaryElement reads this same
+// table. The "transportation" key is kept (Character Creation's own
+// ELEMENTS id, and every existing save's stored choice) -- only its
+// damage-type-facing name changes to Spatial (T1).
+// Reference doc correction (12 Dec): Earth's own Weak moves from Air to
+// Acid, and Acid's own Weak moves from Water to Air -- before this,
+// Water was the Weak of both Fire and Acid, and Acid was nobody's Weak;
+// now every one of the 9 starting types is a Weak exactly once.
 const ATTUNEMENT_TAG_PAIRS = {
   fire: { resist: "fire", weak: "water" },
   water: { resist: "water", weak: "lightning" },
   lightning: { resist: "lightning", weak: "earth" },
-  earth: { resist: "earth", weak: "air" },
+  earth: { resist: "earth", weak: "acid" },
   air: { resist: "air", weak: "frost" },
   frost: { resist: "frost", weak: "fire" },
-  acid: { resist: "acid", weak: "water" },
+  acid: { resist: "acid", weak: "air" },
   force: { resist: "force", weak: "spatial" },
   transportation: { resist: "spatial", weak: "force" },
+  // Ability-path attunements (approved 12 Dec, not starting choices): a
+  // 3-cycle of their own, same "every type a Weak exactly once" rule.
+  spirit: { resist: "spirit", weak: "necrotic" },
+  necrotic: { resist: "necrotic", weak: "divine" },
+  divine: { resist: "divine", weak: "spirit" },
 };
 // The player's own dmgTags, derived from their primary attunement --
 // called by GameState's own dmgTags getter (js/engine/state.js), never
