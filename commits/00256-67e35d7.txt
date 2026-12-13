@@ -1,0 +1,52 @@
+range: cbf45b2d5b411d145aabada373a2e888a0dafc29..67e35d7b40693902672e121ba31441e1ef7c3b80
+=== 67e35d7b40693902672e121ba31441e1ef7c3b80 2026-12-13 02:04:20 +0000
+Phase 4 Step 4b-0: rarity unlock model + spawn-frequency weighting (P4-8)
+Rarity no longer clamps a creature's level into a fixed band it can
+never leave -- it UNLOCKS a tier at a level and never locks it again,
+per Tyler's 12 Dec decision:
+
+- SPAWN_RARITY_UNLOCK_LEVEL (common 1, uncommon 6, rare 11, epic 16,
+  unique 21) replaces SPAWN_RARITIES.levelMin/levelMax as a hard
+  per-creature ceiling. A creature with its own `levelRange` (BESTIARY
+  field, already on 87 hand-placed Gate 5B.8 identities) is eligible
+  from the LATER of its own range's start and its rarity's unlock
+  level, up to its own range's end -- no rarity-driven ceiling at all.
+  levelRangeForCreature/isLevelEligibleForCreature/clampLevelToRarityBand
+  (creaturetags.js) all take this; every call site (startCombat's
+  buildFightCreature, bestiary.js's creaturesEligibleAtLevel,
+  combatsim.js) threads the creature's own levelRange through.
+- A creature with NO levelRange yet (the ~146 not part of that one
+  content pass) falls back to today's own flat rarity band unchanged --
+  a stopgap for content not yet reviewed, not a design choice; the real
+  per-creature candidate list is Tyler/Codex's own deliverable, still
+  pending, not authored here.
+- Spawn-frequency weighting: SPAWN_RARITIES gets a new `spawnFrequency`
+  field (deliberately separate from the existing per-level stat-growth
+  `weight`, which step 4c's solver still owns -- reusing one field for
+  both would have silently wrecked computeCreatureStats the moment real
+  frequency numbers landed). weightedPickCreatureId (bestiary.js)
+  replaces both of the uniform `pool[Math.random() * pool.length]`
+  picks in parser.js's own wild-encounter rollers.
+- Audit: a creature's own levelRange must be well-formed and must
+  actually leave room to spawn once intersected with its rarity's own
+  unlock level.
+
+New tools/tests/phase4_4b0_rarity_level_range_ledger.js (13 tests).
+Suite 824/824, audit 0 errors. Smoke-tested the real wild-encounter
+roll path (creaturesForTags -> creaturesEligibleAtLevel ->
+weightedPickCreatureId -> startCombat) across every nation and level
+1-30, 0 crashes.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/bestiary.js                                |  46 +++++--
+ js/data/creaturetags.js                            | 122 ++++++++++++-----
+ js/engine/combat.js                                |   2 +-
+ js/engine/parser.js                                |   4 +-
+ tools/audit.js                                     |  18 +++
+ tools/combatsim.js                                 |   4 +-
+ .../tests/phase4_4b0_rarity_level_range_ledger.js  | 149 +++++++++++++++++++++
+ tools/tests/run_all.js                             |   1 +
+ 8 files changed, 297 insertions(+), 49 deletions(-)

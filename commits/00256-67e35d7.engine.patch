@@ -1,0 +1,35 @@
+diff --git a/js/engine/combat.js b/js/engine/combat.js
+index ee23f5a..0e6d070 100644
+--- a/js/engine/combat.js
++++ b/js/engine/combat.js
+@@ -5856,7 +5856,7 @@ function enemyEquipmentBonus(equipment, statKey) {
+ // caller (resolveEnemySummon), which falls back to a plain uniform pick
+ // -- a mid-fight summon has no location of its own to bias toward.
+ function buildFightCreature(template, level, dangerClassOverride, bestiaryId, locationTags) {
+-  const clampedLevel = clampLevelToRarityBand(level, template.spawnRarity, template.levelBandExempt);
++  const clampedLevel = clampLevelToRarityBand(level, template.spawnRarity, template.levelBandExempt, template.levelRange);
+   const effectiveTemplate = dangerClassOverride ? Object.assign({}, template, { dangerClass: dangerClassOverride }) : template;
+   const scaled = computeCreatureStats(effectiveTemplate, clampedLevel);
+   const equipment = resolveEnemyEquipment(effectiveTemplate, clampedLevel);
+diff --git a/js/engine/parser.js b/js/engine/parser.js
+index ae8a003..5d5fb56 100644
+--- a/js/engine/parser.js
++++ b/js/engine/parser.js
+@@ -616,7 +616,7 @@ function executeTravel(state, path, totalDays) {
+         if (pool.length) {
+           combatantLevel = rollEncounterLevel(state.level);
+           const eligiblePool = creaturesEligibleAtLevel(pool, combatantLevel);
+-          combatant = eligiblePool[Math.floor(Math.random() * eligiblePool.length)];
++          combatant = weightedPickCreatureId(eligiblePool);
+         }
+       }
+       if (combatant) {
+@@ -2324,7 +2324,7 @@ function exploreOutcome(state) {
+     if (pool.length) {
+       const level = rollEncounterLevel(state.level);
+       const eligiblePool = creaturesEligibleAtLevel(pool, level);
+-      const creatureId = eligiblePool[Math.floor(Math.random() * eligiblePool.length)];
++      const creatureId = weightedPickCreatureId(eligiblePool);
+       return startCombat(state, creatureId, level);
+     }
+   }

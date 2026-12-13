@@ -1,0 +1,61 @@
+[
+ {
+  "reg": "SPAWN_RARITIES",
+  "id": "common",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "spawnFrequency",
+    "new": 50
+   }
+  ]
+ },
+ {
+  "reg": "SPAWN_RARITIES",
+  "id": "uncommon",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "spawnFrequency",
+    "new": 25
+   }
+  ]
+ },
+ {
+  "reg": "SPAWN_RARITIES",
+  "id": "rare",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "spawnFrequency",
+    "new": 12
+   }
+  ]
+ },
+ {
+  "reg": "SPAWN_RARITIES",
+  "id": "epic",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "spawnFrequency",
+    "new": 6
+   }
+  ]
+ },
+ {
+  "reg": "SPAWN_RARITIES",
+  "id": "unique",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "spawnFrequency",
+    "new": 3
+   }
+  ]
+ },
+ {
+  "reg": "SPAWN_RARITY_UNLOCK_LEVEL",
+  "type": "registry added"
+ }
+]
