@@ -50,6 +50,19 @@
  * any other production file; the output is a proposed-scale diff for
  * Tyler to review, same as the spec's own "Output: proposed stats per
  * creature, as a diff for review."
+ *
+ * 15 Dec fix (Tyler, a gap in his own 14 Dec handoff): every fight
+ * below was running on sim_common.js's default gear (gearFor,
+ * best-in-tier), because nothing here ever passed a gearFn override --
+ * but P4-4's own targets are set against the EXPECTED-gear profile
+ * (gearExpected). "Better gear is meant to beat the target, not define
+ * it." Every scale solved before this fix was solved against the wrong
+ * gear and is void. The search/confirm passes now pass gearFn:
+ * gearExpected explicitly; a separate best-gear pass (still gearFor,
+ * still measured, never driving the search) is reported alongside
+ * purely as a ceiling check -- the spec's own world-boss ceiling rule
+ * ("world bosses below 90% against Build C") is checked against THIS
+ * number, not the expected-gear one.
  */
 const fs = require("fs");
 const { buildSandbox, pickSeed, cellSeed } = require("../sim/sim_common");
@@ -82,6 +95,10 @@ const WIN_BANDS = {
 };
 // §4 (14 Dec): "Spread > 15 points marks a class-balance flag."
 const CLASS_BALANCE_FLAG_SPREAD = 0.15;
+// Spec: world bosses stay below 90% against Build C (the strongest
+// legal ally build) -- checked against the best-gear ceiling pass,
+// median win rate, never against the expected-gear one.
+const WORLD_BOSS_BEST_GEAR_CEILING = 0.90;
 
 // Same median-of-own-levelRange-or-flat-rarity-band convention
 // boss_sweep.js's/balance_gate.js's own levelFor already uses.
@@ -127,8 +144,16 @@ function median(sortedAsc) {
 // whole family, for every class -- the per-class win rates (plus pooled
 // ally-death stats at this scale, for reporting only) that drive the
 // search.
-function measureEncounter(sb, id, familyKey, L, scale, n, tag, classes) {
+// gearMode "expected" (default) is what P4-4's own targets are set
+// against (sim_common.js's gearExpected) -- "better gear is meant to
+// beat the target, not define it." gearMode "best" (gearFor,
+// best-in-tier) is never passed to this function by the search/
+// bisection itself; it's only ever used for the separate ceiling-check
+// pass solveEncounter runs once at the final scale, reported but never
+// driving convergence.
+function measureEncounter(sb, id, familyKey, L, scale, n, tag, classes, gearMode) {
   sb.setPowerScale(familyKey, scale);
+  const gearFn = gearMode === "best" ? (lvl, primary) => sb.gearFor(lvl, primary) : (lvl, primary) => sb.gearExpected(lvl, primary);
   const perClass = {};
   let compWF = 0, mercWF = 0, nWonOrFled = 0, compLost = 0, mercLost = 0, nLost = 0;
   let sawLight = 0, sawTotal = 0;
@@ -136,7 +161,7 @@ function measureEncounter(sb, id, familyKey, L, scale, n, tag, classes) {
     sb.seedRandom(cellSeed(SEED, `${id}:${cls}:${tag}`));
     let wins = 0, total = 0;
     for (let i = 0; i < n; i++) {
-      const r = sb.runFightSensible({ cls, L, spawn: id, party: true, spawnMode: "asSpawned", maxRounds: 100 });
+      const r = sb.runFightSensible({ cls, L, spawn: id, party: true, spawnMode: "asSpawned", maxRounds: 100, gearFn });
       if (!r) continue;
       total++;
       sawTotal++;
@@ -168,11 +193,11 @@ function measureEncounter(sb, id, familyKey, L, scale, n, tag, classes) {
 // bisection -- a plain monotonic root-find on one number now (median
 // win rate vs. scale), since §4's "solve to the median" retires the
 // first cut's classAsymmetric handling entirely.
-function solveEncounter(sb, id, familyKey, cls_all, L, band) {
+function solveEncounter(sb, id, familyKey, cls_all, L, band, dangerClass) {
   const history = [];
   let iter = 0;
   function measure(scale, tag) {
-    const m = measureEncounter(sb, id, familyKey, L, scale, N_SEARCH, tag, cls_all);
+    const m = measureEncounter(sb, id, familyKey, L, scale, N_SEARCH, tag, cls_all, "expected");
     history.push({ iter, scale, ...m });
     return m;
   }
@@ -198,13 +223,19 @@ function solveEncounter(sb, id, familyKey, cls_all, L, band) {
     else { best = m; bestScale = mid; inBand = true; break; }
     best = m; bestScale = mid;
   }
-  const confirm = measureEncounter(sb, id, familyKey, L, bestScale, N_CONFIRM, "confirm", cls_all);
+  const confirm = measureEncounter(sb, id, familyKey, L, bestScale, N_CONFIRM, "confirm", cls_all, "expected");
   const inBandConfirm = confirm.median != null && confirm.median >= band.winMin && confirm.median <= band.winMax;
   const classBalanceFlag = confirm.spread != null && confirm.spread > CLASS_BALANCE_FLAG_SPREAD;
+  // Ceiling check only, at the scale the EXPECTED-gear pass above
+  // settled on -- never fed back into the search. Spec's own rule:
+  // world bosses stay below 90% against Build C (the strongest legal
+  // ally build; gearFor is this solver's own stand-in for it).
+  const bestGearConfirm = measureEncounter(sb, id, familyKey, L, bestScale, N_CONFIRM, "confirm-bestgear", cls_all, "best");
+  const worldBossCeilingFlag = dangerClass === "world_boss" && bestGearConfirm.median != null && bestGearConfirm.median >= WORLD_BOSS_BEST_GEAR_CEILING;
   return {
     id, familyKey, L, band, iterations: iter,
-    scale1: history[0], finalScale: bestScale, finalSearch: best, finalConfirm: confirm,
-    inBandConfirm, classBalanceFlag, history,
+    scale1: history[0], finalScale: bestScale, finalSearch: best, finalConfirm: confirm, bestGearConfirm,
+    inBandConfirm, classBalanceFlag, worldBossCeilingFlag, history,
   };
 }
 
@@ -233,24 +264,27 @@ async function main() {
       console.log(`${id.padEnd(28)} ${(t.dangerClass || "normal").padEnd(11)} L${L}  [NON-COMBAT OUTLIER -- 0 base Attack by design, never scalable into band]`);
       continue;
     }
-    const r = solveEncounter(sb, id, familyKey, classes, L, band);
+    const r = solveEncounter(sb, id, familyKey, classes, L, band, t.dangerClass || "normal");
     results.push({ ...r, dangerClass: t.dangerClass || "normal" });
     const pct = ((r.finalScale - 1) * 100).toFixed(0);
     const tag = r.inBandConfirm ? "IN BAND" : "NOT CONVERGED";
     const flagStr = r.classBalanceFlag ? "  [CLASS-BALANCE FLAG]" : "";
+    const ceilingStr = r.worldBossCeilingFlag ? "  [WORLD-BOSS CEILING FLAG]" : "";
     console.log(
       `${id.padEnd(28)} ${(t.dangerClass || "normal").padEnd(11)} L${L}  family=${familyKey.padEnd(16)} scale1 median=${(r.scale1.median * 100).toFixed(0)}% spread=${(r.scale1.spread * 100).toFixed(0)}pt` +
-      `  -> scale ${r.finalScale.toFixed(2)} (${pct >= 0 ? "+" : ""}${pct}% power)  confirm(n=${N_CONFIRM}) median=${r.finalConfirm.median != null ? (r.finalConfirm.median * 100).toFixed(0) : "?"}%` +
-      ` spread=${r.finalConfirm.spread != null ? (r.finalConfirm.spread * 100).toFixed(0) : "?"}pt  [${tag}]${flagStr}  (${r.iterations} iter)`
+      `  -> scale ${r.finalScale.toFixed(2)} (${pct >= 0 ? "+" : ""}${pct}% power)  confirm(n=${N_CONFIRM}, expected gear) median=${r.finalConfirm.median != null ? (r.finalConfirm.median * 100).toFixed(0) : "?"}%` +
+      ` spread=${r.finalConfirm.spread != null ? (r.finalConfirm.spread * 100).toFixed(0) : "?"}pt  [${tag}]${flagStr}  (${r.iterations} iter)` +
+      `  |  best-gear ceiling median=${r.bestGearConfirm.median != null ? (r.bestGearConfirm.median * 100).toFixed(0) : "?"}%${ceilingStr}`
     );
   }
 
   const inBand = results.filter((r) => r.inBandConfirm).length;
   const nonCombat = results.filter((r) => r.nonCombatOutlier).length;
   const classBalanceFlags = results.filter((r) => r.classBalanceFlag);
+  const worldBossCeilingFlags = results.filter((r) => r.worldBossCeilingFlag);
   const notConverged = results.length - inBand - nonCombat;
   console.log("");
-  console.log(`${results.length} creatures measured: ${inBand} in band (median class), ${nonCombat} non-combat outliers (0 base Attack), ${notConverged} not converged within ${MAX_ITER} iterations.`);
+  console.log(`${results.length} creatures measured: ${inBand} in band (median class, expected gear), ${nonCombat} non-combat outliers (0 base Attack), ${notConverged} not converged within ${MAX_ITER} iterations.`);
   console.log(`(Dry run against today's sensible reference player, per §6 step 4c -- not shipped. n_search=${N_SEARCH}, n_confirm=${N_CONFIRM}; the spec's own real run uses 300/1000.)`);
 
   if (classBalanceFlags.length) {
@@ -262,10 +296,22 @@ async function main() {
     }
   }
 
+  if (worldBossCeilingFlags.length) {
+    console.log(`\n${worldBossCeilingFlags.length} world-boss ceiling flag(s) (best-gear median >= ${(WORLD_BOSS_BEST_GEAR_CEILING * 100).toFixed(0)}% against Build C):`);
+    for (const r of worldBossCeilingFlags) {
+      console.log(`  ${r.id}: best-gear median ${(r.bestGearConfirm.median * 100).toFixed(0)}%`);
+    }
+  }
+
   if (OUT) {
     fs.writeFileSync(OUT, JSON.stringify({ generatedAt: new Date().toISOString(), seed: SEED, nSearch: N_SEARCH, nConfirm: N_CONFIRM, maxIter: MAX_ITER, results }, null, 2));
     console.log(`\nwrote ${OUT} (${results.length} creatures)`);
   }
 }
 
-main();
+if (require.main === module) main();
+
+// Exported for tools/tests/phase4_4c_solver_power_scale_ledger.js's own
+// gear-mode assertion -- nothing else in this file needs these outside
+// main()'s own direct calls above.
+module.exports = { measureEncounter, solveEncounter };

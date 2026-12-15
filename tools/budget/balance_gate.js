@@ -35,6 +35,13 @@
  * (deathWithRetreat) -- Tyler sets its own limit once these first
  * numbers are in; this harness only reports the number, never gates on
  * it.
+ *
+ * Gear (Tyler's 15 Dec correction, a gap in his own 14 Dec handoff):
+ * P4-4 sets its targets against the EXPECTED-gear profile
+ * (sim_common.js's gearExpected), not the best-in-tier one (gearFor) --
+ * "better gear is meant to beat the target, not define it." Both calls
+ * below now pass gearFn: gearExpected explicitly, same as boss_sweep.js
+ * already does for its own "expected" gearMode cells.
  */
 const fs = require("fs");
 const path = require("path");
@@ -176,7 +183,7 @@ async function main() {
       const partyCellByClass = {}, soloCellByClass = {};
       let partyWins = 0, soloWins = 0;
       for (let i = 0; i < N; i++) {
-        const rp = sb.runFightSensible({ cls, L, spawn: id, party: true, spawnMode: "asSpawned", maxRounds: 100 });
+        const rp = sb.runFightSensible({ cls, L, spawn: id, party: true, spawnMode: "asSpawned", maxRounds: 100, gearFn: (lvl, primary) => sb.gearExpected(lvl, primary) });
         if (rp) {
           const ec = rp.encounterClass || "normal";
           (partyBuckets[ec] = partyBuckets[ec] || newBucket());
@@ -185,7 +192,7 @@ async function main() {
           foldFight(partyCellByClass[ec], rp);
           if (rp.won) partyWins++;
         }
-        const rs = sb.runFightSensible({ cls, L, spawn: id, party: false, spawnMode: "asSpawned", maxRounds: 100 });
+        const rs = sb.runFightSensible({ cls, L, spawn: id, party: false, spawnMode: "asSpawned", maxRounds: 100, gearFn: (lvl, primary) => sb.gearExpected(lvl, primary) });
         if (rs) {
           const ec = rs.encounterClass || "normal";
           (soloBuckets[ec] = soloBuckets[ec] || newBucket());

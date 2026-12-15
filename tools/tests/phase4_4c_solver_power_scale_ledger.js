@@ -150,6 +150,51 @@ record("P4C-POWERSCALE-FAMILY-SCALES-WHOLE-GROUP-01", "setPowerScale keyed by a 
   return { pass: allDoubled, familyKey, baseHps, scaledHps };
 });
 
+// 15 Dec (Tyler's correction, a gap in his own 14 Dec handoff): the
+// solver's search/confirm passes must fight against gearExpected (what
+// P4-4's own targets are set against), never the sandbox's default
+// gearFor (best-in-tier) -- "better gear is meant to beat the target,
+// not define it." The one-time ceiling-check pass is the only place
+// gearFor is allowed to run. Spies on both sandbox functions directly
+// rather than inferring gear mode from outcomes, so this fails loudly
+// on the exact silent-default mistake that slipped through before,
+// not just on a win-rate drift that could have a dozen other causes.
+record("P4C-SOLVER-USES-EXPECTED-GEAR-01", "measureEncounter (tools/budget/solve.js) calls sb.gearExpected, never sb.gearFor, for its default (search/confirm) gear mode", () => {
+  const { measureEncounter } = require("../budget/solve.js");
+  let expectedCalls = 0, bestCalls = 0;
+  const origExpected = sb.gearExpected, origFor = sb.gearFor;
+  sb.gearExpected = (...a) => { expectedCalls++; return origExpected(...a); };
+  sb.gearFor = (...a) => { bestCalls++; return origFor(...a); };
+  try {
+    sb.setSpawnMode("asSpawned");
+    measureEncounter(sb, "ashwyrm", "ashwyrm", 12, 1, 3, "p4c-test-default", ["warrior"]);
+  } finally {
+    sb.gearExpected = origExpected;
+    sb.gearFor = origFor;
+    sb.setPowerScale(null, 1);
+    sb.setSpawnMode("alone");
+  }
+  return { pass: expectedCalls > 0 && bestCalls === 0, expectedCalls, bestCalls };
+});
+
+record("P4C-SOLVER-CEILING-PASS-USES-BEST-GEAR-01", "measureEncounter's explicit \"best\" gearMode (the solver's own ceiling-check pass) calls sb.gearFor, never sb.gearExpected", () => {
+  const { measureEncounter } = require("../budget/solve.js");
+  let expectedCalls = 0, bestCalls = 0;
+  const origExpected = sb.gearExpected, origFor = sb.gearFor;
+  sb.gearExpected = (...a) => { expectedCalls++; return origExpected(...a); };
+  sb.gearFor = (...a) => { bestCalls++; return origFor(...a); };
+  try {
+    sb.setSpawnMode("asSpawned");
+    measureEncounter(sb, "ashwyrm", "ashwyrm", 12, 1, 3, "p4c-test-best", ["warrior"], "best");
+  } finally {
+    sb.gearExpected = origExpected;
+    sb.gearFor = origFor;
+    sb.setPowerScale(null, 1);
+    sb.setSpawnMode("alone");
+  }
+  return { pass: bestCalls > 0 && expectedCalls === 0, expectedCalls, bestCalls };
+});
+
 const passed = ledger.filter((l) => l.pass).length;
 console.log(ledger.map((l) => `${l.pass ? "PASS" : "FAIL"} ${l.code}: ${l.description}${l.pass ? "" : ` -- ${JSON.stringify(l.detail)}`}`).join("\n"));
 console.log(`RESULT: ${passed}/${ledger.length}`);
