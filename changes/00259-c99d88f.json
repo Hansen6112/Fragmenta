@@ -1,0 +1,10 @@
+[
+ {
+  "reg": "GROUP_SIZE_WEIGHTS_BY_DANGER_CLASS",
+  "type": "registry removed"
+ },
+ {
+  "reg": "LEVEL_BAND_THREAT_BUDGET",
+  "type": "registry added"
+ }
+]

@@ -1,0 +1,54 @@
+range: 678e9497cc41311a3100cecab06796d6e9fa3207..c99d88fbd0eb30b631b1ec32b948819593b2a57d
+=== c99d88fbd0eb30b631b1ec32b948819593b2a57d 2026-12-15 05:15:03 +0000
+Phase 4 Step 4d: encounter threat budget, replacing the group-size roll
+Per §4 "4b. Encounter threat budget" and §6 step 4d: rollEncounterGroup
+(js/data/creaturetags.js) no longer rolls a weighted group size plus an
+independent "+2 underlings" for Leaders -- both gated only by the
+anchor's own spawnGroup tag, never by how strong it already was. Escorts
+and underlings now come out of ONE shared threat budget
+(threatBudgetForLevel, sized to the player's level band -- smaller at
+low levels) that the anchor's own cost (threatCostForCreature, reusing
+DANGER_CLASS_STAT_MULTS' own Health column -- the one number already
+calibrated to "carry the full ratio between the bands' kill times,"
+since the real power-solver numbers from step 4c haven't shipped yet)
+is spent from first.
+
+This fixes both ends of the parked-list problem at once:
+- A high-cost Boss/World-boss anchor now eats most or all of its own
+  band's budget just by existing, leaving little or no room for extra
+  members ("escorted bosses stop being 0%": the escort comes out of the
+  anchor's own budget instead of being added on top of its full power).
+- Any anchor with an eligible pool can now draw company regardless of
+  its own spawnGroup tag -- the old "pack"/"squad"-only gate is gone,
+  which was the only thing keeping several Boss-tier identities (25 of
+  47 non-special Boss-tier creatures are spawnGroup "solitary")
+  permanently alone no matter how much budget they'd have left ("single
+  unescorted bosses are trivial").
+Still capped by the existing maxGroupSizeForLevel body-count ceiling --
+the budget decides how much total threat an encounter can afford, the
+cap decides how many bodies can physically be in it.
+
+Spot-checked directly: ironTusk (solitary, real pool) stays alone at
+level 5 (its own cost already exceeds the budget) but draws 1-4 escorts
+by level 20; arbitarius_commander's "0% as spawned" turns out to be a
+pre-existing content gap unrelated to this mechanism (its whole escort
+pool's own levelRange ends below its own 28-30 band, so it was already
+spawning alone before 4d); ovum_champion has no `group` field at all
+(pre-existing, unaffected either way).
+
+Verified: new ledger (11/11), full suite 853/854 (the one failure,
+phase2_step2d_outgoing_ledger.js's P2-2D-COMBINATOR-RAW-01, is a
+pre-existing flaky unseeded-randomness test unrelated to this change --
+confirmed by reproducing it fail/pass across repeated reruns with no
+code touched), audit 0 errors. combatsim.js's own default sweep is
+solo-only and untouched by this change (confirmed by inspection and a
+smoke run).
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/creaturetags.js                       | 160 +++++++++++++++-----------
+ tools/tests/phase4_4d_threat_budget_ledger.js | 138 ++++++++++++++++++++++
+ tools/tests/run_all.js                        |   1 +
+ 3 files changed, 230 insertions(+), 69 deletions(-)
