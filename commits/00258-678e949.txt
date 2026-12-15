@@ -1,0 +1,40 @@
+range: 0484b41af73ebb3b3aa50cac67e94f28e14721da..678e9497cc41311a3100cecab06796d6e9fa3207
+=== 678e9497cc41311a3100cecab06796d6e9fa3207 2026-12-15 04:59:45 +0000
+Phase 4 Step 4c: enemy power solver, built and dry-run (not shipped)
+Adds tools/budget/solve.js and sim_common.js's setPowerScale hook, per
+§4 "4a. Enemy power budget" and §6 step 4c. The solver binary-searches a
+single power multiplier (hp/atk/def only -- never Speed/Accuracy/
+Agility, which the engine deliberately excludes from Danger Class
+scaling) per creature, alone against the P4-4 reference party, until the
+worst-performing of all 5 classes lands in the creature's own danger
+class's win-rate band (P4-1), confirmed at a larger N. A creature is
+flagged a class-asymmetric outlier if the classes disagree about which
+direction to move at every scale tried, and a non-combat outlier if its
+own base Attack is 0 (mirrorfish and the like) -- neither is forced
+toward a scale that satisfies nobody.
+
+This is a dry run against today's sensible reference player (the §6
+step 4c row: "solver built and dry-run... a 'where are we' report, not
+shipped") -- nothing in js/data/bestiary.js changes. The final solver
+run still waits for the player side (skill trees, Knowledge removal,
+class-driven stats) per the sequencing table.
+
+Headline finding from the dry run (report sent separately): most
+creatures tried are class-asymmetric today -- a single power number
+can't satisfy every class, because the classes themselves are unevenly
+powerful right now (most visibly, Scout well behind Warrior/Apothecary/
+Mage/Bruise against the same Elite creature). This confirms the spec's
+own reason for waiting on the final run: there's real class imbalance
+to fix on the player side first.
+
+Verified: new ledger (5/5), full suite 843/843, audit 0 errors.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ tools/budget/solve.js                              | 248 +++++++++++++++++++++
+ tools/sim/sim_common.js                            |  33 ++-
+ tools/tests/phase4_4c_solver_power_scale_ledger.js | 133 +++++++++++
+ tools/tests/run_all.js                             |   1 +
+ 4 files changed, 414 insertions(+), 1 deletion(-)
