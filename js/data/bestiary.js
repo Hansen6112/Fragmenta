@@ -110,6 +110,8 @@ const BESTIARY = {
     archetype: "skirmisher",
     dangerClass: "normal",
     spawnRarity: "common",
+    faction: "wild",
+    group: "kethrhovael",
     spawnGroup: "pack",
   },
   mirrorfish: {

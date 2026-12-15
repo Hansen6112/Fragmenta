@@ -39,6 +39,38 @@ const frozenIn = FREEZE ? {} : JSON.parse(fs.readFileSync(FIXTURE_PATH, 'utf8'))
     // covered by its own measurement (tools/baselines/
     // post_phase2_baseline_feb1d0a.json), not this file.
     COMBAT_UNIFY.R1 = false; COMBAT_UNIFY.R2 = false; COMBAT_UNIFY.R3 = false;
+    // This file's whole premise is a byte-exact comparison against a
+    // frozen legacy-oracle snapshot (tools/tests/fixtures/*.json, never
+    // regenerated after step 1h-ii deleted the oracle functions). Any
+    // enemy this file spawns must stay alone, forever, regardless of
+    // what spawnGroup/faction/group content the anchor creature picks
+    // up later -- the fixture can't be rebuilt to account for escorts,
+    // and a stray draw changes the enemy roster the oracle never saw
+    // (confirmed directly: giving stoneback_beetle a real escort group
+    // broke every case in this file on a real roster change, not just
+    // a field-shape diff). Overriding it here, in this test's own page
+    // scope, never touches js/data/creaturetags.js or any committed
+    // file -- same "wrap the real function" convention sim_common.js
+    // already uses for harness-only needs, just applied in the browser
+    // instead of the vm sandbox.
+    // FIRST ATTEMPT (wrong, left here as a note): slicing the real
+    // function's own return value down to one member still calls the
+    // real function first, which still rolls the escort draw's random
+    // numbers (fillFraction, each pickNatural pick) even though their
+    // RESULT gets discarded here -- that shifts every Math.random()
+    // call AFTER this point for the rest of the fight, which broke
+    // this file's own randCallCount check even once snapMatch (state
+    // shape) was fixed. The actual fix has to never call the real
+    // rollEncounterGroup at all: reimplementing just its anchor-only
+    // return (its own lines up to the "if (!fullPool.length) return
+    // members" early-out) consumes zero random calls, exactly matching
+    // what the frozen oracle's own capture consumed back when
+    // stoneback_beetle had no group to draw from in the first place.
+    rollEncounterGroup = function (anchorId) {
+      const template = BESTIARY[anchorId];
+      const anchorDangerClass = (template && template.dangerClass) || DEFAULT_DANGER_CLASS;
+      return [{ id: anchorId, dangerClass: anchorDangerClass }];
+    };
     const ledger = [];
     const frozenOut = {};
     function record(code, description, fn) {

@@ -76,7 +76,15 @@ const { seedPageRandom } = require('./seed_rng');
       s.origin = Object.keys(ORIGINS)[0]; s.level = 25;
       s.recomputeStats(false);
       const ally = s.recruitAlly('test_ally');
-      startCombat(s, 'stoneback_beetle', 25);
+      // gloomhawk, not stoneback_beetle: spawnGroup "solitary" means it
+      // can never draw an escort (Phase 4 §1), so combat.enemies[0] is
+      // guaranteed to be the one enemy this test's own hp/damage math
+      // assumes, regardless of what spawnGroup/faction/group content
+      // any other creature picks up later. stoneback_beetle itself is
+      // deliberately kept ungrouped for a different reason (it's the
+      // suite's generic single-enemy fixture elsewhere) -- see tools/
+      // audit.js's own spawn-group exemption comment.
+      startCombat(s, 'gloomhawk', 25);
       s.combat.enemies[0].hp = 100000;
       s.combat.enemies[0].maxHp = 100000; // non-kill, for the first three checks
       return { s, ally };

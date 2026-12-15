@@ -312,21 +312,19 @@ for (const [id, c] of Object.entries(BESTIARY)) {
 // or be drawn into one (poolmatesFor requires both) -- silently inert,
 // not merely untagged, so it's an error rather than a warning.
 //
-// stoneback_beetle is a deliberate, documented exception: it's the test
-// suite's own default "generic single enemy" fixture (startCombat(s,
-// 'stoneback_beetle', ...), used by 15+ files, including several frozen-
-// oracle pipeline-parity snapshots that can never be regenerated -- see
-// tools/freeze_legacy_oracles.js). Giving it a real pool (it already has
-// pack siblings proposed in spawn-group-family-candidates/creatures.csv)
-// makes those fixtures' fixed single-enemy assumption false and breaks
-// them outright. Stays spawnGroup "pack" with no faction/group -- a
-// lighter-than-budget solo fight, same as any other creature whose pool
-// happens to be empty -- until the test suite's reliance on it as an
-// always-solo fixture is addressed separately.
-const SPAWN_GROUP_FACTION_GROUP_EXEMPT = ["stoneback_beetle"];
+// stoneback_beetle previously needed a carve-out here: it was the test
+// suite's own default "generic single enemy" fixture, used by 15+
+// files including several frozen-oracle pipeline-parity snapshots that
+// can never be regenerated, and giving it a real pool broke them on a
+// real roster change. Fixed instead of carved out: the 6 frozen-oracle
+// files now monkeypatch rollEncounterGroup in their own page scope to
+// stay single-enemy regardless of content (see their own comments,
+// e.g. tools/tests/phase1_step1b_pipeline_parity.js), and the one
+// live-behavior file that broke (test_ally_proof_ledger.js) moved its
+// anchor to gloomhawk (spawnGroup "solitary", permanently immune). No
+// exemption needed any more.
 for (const [id, c] of Object.entries(BESTIARY)) {
   if (c.scriptedOnly || c.friendly) continue;
-  if (SPAWN_GROUP_FACTION_GROUP_EXEMPT.includes(id)) continue;
   if (c.spawnGroup !== "pack" && c.spawnGroup !== "squad") continue;
   if (!c.faction || !c.group) err("spawn-group", `${id} is spawnGroup "${c.spawnGroup}" but has no ${!c.faction ? "faction" : "group"} -- poolmatesFor will never match it`);
 }
