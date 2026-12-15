@@ -400,6 +400,187 @@ function buildSandbox(switchOn) {
     };
   }
 
+  // Phase 4 P4-9: "a level-appropriate stock of healing and rally items
+  // (the expected-gear profile extended to consumables)" -- same
+  // gearTier(L) band gearFor/gearExpected already key off of, mapped to
+  // the one shop-purchasable healing potion and the one shop rally item
+  // ("smelling salts") at that tier (js/data/items.js). The shop tops
+  // out at tier 3 -- a tier-4 reference player still carries the tier-3
+  // potion, the same clamp shape gearForTierOffset above already uses.
+  const HEALING_POTION_BY_TIER = {
+    1: "a traveler's healing draught",
+    2: "a physician's tonic",
+    3: "a sealed vial of restorative draught",
+  };
+  const HEALING_STOCK = 3;
+  const RALLY_ITEM = "smelling salts";
+  const RALLY_STOCK = 2;
+  function expectedConsumables(L) {
+    const tier = Math.min(3, gearTier(L));
+    const healingItem = HEALING_POTION_BY_TIER[tier];
+    const inventory = [];
+    for (let i = 0; i < HEALING_STOCK; i++) inventory.push(healingItem);
+    for (let i = 0; i < RALLY_STOCK; i++) inventory.push(RALLY_ITEM);
+    return { healingItem, healingCount: HEALING_STOCK, rallyItem: RALLY_ITEM, rallyCount: RALLY_STOCK, inventory };
+  }
+
+  // Phase 4 4b: strongest-member encounter class off the REAL
+  // post-startCombat roster -- P4-1's own framing ("the strongest
+  // member's danger class, not per-creature-in-isolation"), not the
+  // anchor's own dangerClass in isolation (a pack can out-rank its own
+  // anchor, e.g. a Normal anchor with a Boss-tagged leader underling).
+  const DANGER_CLASS_RANK = G("DANGER_CLASS_RANK");
+  function determineEncounterClass(s) {
+    if (!s.combat) return null;
+    let best = "normal", bestRank = -1;
+    for (const e of s.combat.enemies) {
+      const dc = (e.creatureObj && e.creatureObj.dangerClass) || "normal";
+      const rank = DANGER_CLASS_RANK[dc] ?? 0;
+      if (rank > bestRank) { bestRank = rank; best = dc; }
+    }
+    return best;
+  }
+
+  // Phase 4 P4-9: the "sensible reference player" policy. A per-class
+  // action, chosen by replicating each real gate's own eligibility check
+  // (knowledge + cooldown + the handful of special conditions below) via
+  // the same tables/helpers the engine itself gates on, rather than
+  // guessing from a rejection string -- every gate below early-returns
+  // BEFORE calling beginTurn (confirmed by direct reading of
+  // js/engine/combat.js's useFeint/useApothecaryAbility and
+  // js/engine/pipeline.js's useDecoy/useAmbush/useDisarm/
+  // useElementAbility), so a correctly pre-checked call always actually
+  // executes -- no wasted, free round for the enemy.
+  const TACTICS_T = G("TACTICS");
+  const APOTHECARY_ABILITIES_T = G("APOTHECARY_ABILITIES");
+  const ELEMENT_ABILITIES_T = G("ELEMENT_ABILITIES");
+  function sensibleClassAction(s, cls) {
+    if (cls === "warrior" || cls === "scout") {
+      const creature = G("getCombatCreature")(s);
+      if (creature.friendly) return null;
+      if (!s.combat.turnTaken && s.knowledge >= TACTICS_T.ambush.knowledgeReq) return { key: "ambush", fn: () => G("useAmbush")(s) };
+      if (!s.combat.player.nextAttackBonus && s.knowledge >= TACTICS_T.feint.knowledgeReq && (s.combat.cooldowns.feint || 0) === 0) return { key: "feint", fn: () => G("useFeint")(s) };
+      if (s.knowledge >= TACTICS_T.disarm.knowledgeReq && !G("activeEnemySlot")(s.combat).disarmed && (s.combat.cooldowns.disarm || 0) === 0) return { key: "disarm", fn: () => G("useDisarm")(s) };
+      if (s.knowledge >= TACTICS_T.decoy.knowledgeReq && (s.combat.cooldowns.decoy || 0) === 0) return { key: "decoy", fn: () => G("useDecoy")(s) };
+      return null;
+    }
+    if (cls === "apothecary") {
+      // useApothecaryAbility's own gate never checks creature.friendly
+      // (the ability is selfOrAlly-targeted, not a hostile-target
+      // attack) -- confirmed by direct reading, see the comment above.
+      const key = "rousing_tonic";
+      const a = APOTHECARY_ABILITIES_T[key];
+      if (s.knowledge >= a.knowledgeReq && (s.combat.cooldowns[key] || 0) === 0) return { key, fn: () => G("useApothecaryAbility")(s, key, "") };
+      return null;
+    }
+    if (cls === "mage" || cls === "bruise") {
+      const creature = G("getCombatCreature")(s);
+      if (creature.friendly) return null;
+      const key = s.primaryElement;
+      const a = key && ELEMENT_ABILITIES_T[key];
+      if (a && s.knowledge >= a.knowledgeReq && (s.combat.cooldowns[key] || 0) === 0) return { key, fn: () => G("useElementAbility")(s, key) };
+      return null;
+    }
+    return null;
+  }
+
+  // Phase 4 4b (P4-9): a NEW function, parallel to runFight above, never
+  // a modification of it -- runFight's own basic-attack-only loop is
+  // relied on, byte-for-byte, by boss_sweep.js/plus3_run.js's own
+  // reproducibility guarantee (this file's own header comment), so a
+  // smarter player belongs in its own function, never grafted onto that
+  // one.
+  //
+  // Per-round decision order (P4-9's own wording): flee when the fight
+  // is clearly lost (player below 25% HP with no healing left, or 2+
+  // allies fading) > heal below 35% HP with a carried item > rally a
+  // fading ally with a carried item > the class's own ability (a simple
+  // per-class priority, sensibleClassAction above) > a basic attack.
+  function runFightSensible(opts) {
+    const { cls, L, spawn, party, forceVariant, spawnMode, maxRounds, afterParty, afterCombatStart } = opts;
+    setSpawnMode(spawnMode || "asSpawned");
+    const s = makePlayer(cls, L);
+    equipPlayer(s, L, opts.gearFn || gearFor);
+    const stock = opts.consumables || expectedConsumables(L);
+    s.inventory = s.inventory.concat(stock.inventory);
+    if (party) {
+      buildLegalParty(s, L, opts.gearFn || gearFor);
+      if (afterParty) afterParty(s);
+    }
+    setForceVariant(forceVariant || null);
+    G("startCombat")(s, spawn, L);
+    setForceVariant(null);
+    if (!s.combat) return null;
+    if (afterCombatStart) afterCombatStart(s);
+    const encounterClass = determineEncounterClass(s);
+    let rounds = 0;
+    const cap = maxRounds || 200;
+    let fledAttempted = false, fledSuccessfully = false, healsUsed = 0, ralliesUsed = 0;
+    const abilityUses = {};
+    while (s.combat && (s.health > 0 || s.playerDowned) && rounds < cap && s.combat.enemies.some((e) => e.alive && e.hp > 0)) {
+      if (s.playerDowned) {
+        G("resolveDownedRound")(s);
+        rounds++;
+        continue;
+      }
+      const hpFrac = Math.max(0, s.health) / s.maxHealth;
+      const fadingCount = (s.party || []).filter((a) => a.fading).length;
+      const hasHealing = s.inventory.includes(stock.healingItem);
+      const hasRally = s.inventory.includes(stock.rallyItem);
+      const fightLooksLost = (hpFrac < 0.25 && !hasHealing) || fadingCount >= 2;
+      if (fightLooksLost) {
+        fledAttempted = true;
+        G("attemptFlee")(s);
+        if (!s.combat) { fledSuccessfully = true; break; }
+        rounds++;
+        continue;
+      }
+      if (hpFrac < 0.35 && hasHealing) {
+        G("useItem")(s, stock.healingItem);
+        healsUsed++;
+        rounds++;
+        continue;
+      }
+      const fadingAlly = (s.party || []).find((a) => a.fading);
+      if (fadingAlly && hasRally) {
+        G("rallyAlly")(s, fadingAlly.name);
+        ralliesUsed++;
+        rounds++;
+        continue;
+      }
+      const picked = sensibleClassAction(s, cls);
+      if (picked) {
+        abilityUses[picked.key] = (abilityUses[picked.key] || 0) + 1;
+        picked.fn();
+      } else {
+        G("playerAttack")(s);
+      }
+      rounds++;
+    }
+    const enemiesAlive = s.combat && s.combat.enemies.some((e) => e.alive && e.hp > 0);
+    const won = !fledSuccessfully && (s.health > 0 || s.playerDowned) && !enemiesAlive;
+    // A permanent, non-dungeon defeat sets pendingDeathCause right before
+    // nulling state.combat (js/engine/combat.js's resolvePlayerDefeatOrDowned/
+    // killAlly) -- a dungeon rescue also nulls state.combat but never sets
+    // it, and this harness never sets state.activeDungeon at all (no sim
+    // fight runs "inside a dungeon"), so every true defeat here takes that
+    // non-dungeon branch and this read is unambiguous.
+    const diedThisFight = !!(s.flags && s.flags.pendingDeathCause === "combat");
+    const allyDeaths = (s.party || []).filter((a) => !a.alive).length;
+    const companionDeaths = (s.party || []).filter((a) => !a.alive && a.allyType === "companion").length;
+    const mercenaryDeaths = (s.party || []).filter((a) => !a.alive && a.allyType === "mercenary").length;
+    const resolveLost = (s.party || []).reduce((sum, a) => sum + (FADING_RESOLVE[a.allyType] || 0) - (a.resolve || 0), 0);
+    const allyHpFrac = (s.party && s.party.length) ? s.party.reduce((sum, a) => sum + Math.max(0, a.health) / a.maxHealth, 0) / s.party.length : null;
+    return {
+      rounds, won, timedOut: rounds >= cap, fledAttempted, fledSuccessfully, diedThisFight,
+      deathWithRetreat: fledAttempted && diedThisFight,
+      encounterClass, allyDeaths, companionDeaths, mercenaryDeaths, resolveLost,
+      playerHpFrac: Math.max(0, s.health) / s.maxHealth, allyHpFrac, wasDowned: !!s.playerDowned,
+      injuryGroups: injuryGroupsOf(s), allyInjuryGroups: allyInjuryGroupsOf(s),
+      healsUsed, ralliesUsed, abilityUses,
+    };
+  }
+
   function spawnEnemyMage(nationId, level, element) {
     const tier = Math.max(1, Math.min(5, Math.ceil(level / 5)));
     const mage = G("generateEnemyMage")(nationId, tier, level);
@@ -409,8 +590,8 @@ function buildSandbox(switchOn) {
 
   return {
     G, BESTIARY, CLASS_IDS, gearFor, gearForTierOffset, gearExpected, gearTier, makePlayer, equipPlayer,
-    buildLegalParty, runFight, injuryGroupsOf, spawnEnemyMage, setForceVariant, setSpawnMode,
-    seedRandom, setForcedPresence,
+    buildLegalParty, runFight, injuryGroupsOf, allyInjuryGroupsOf, spawnEnemyMage, setForceVariant, setSpawnMode,
+    seedRandom, setForcedPresence, expectedConsumables, determineEncounterClass, runFightSensible,
   };
 }
 
