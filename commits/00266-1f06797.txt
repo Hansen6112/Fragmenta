@@ -1,0 +1,41 @@
+range: 10b57a012d5d20d722be711fbb7276e1c7cb8172..1f067977723875fafa4e3539c6ee3a5c604f6eb6
+=== 1f067977723875fafa4e3539c6ee3a5c604f6eb6 2026-12-15 22:18:56 +0000
+Fix solve.js/balance_gate.js's missing gearFn: default was best gear
+Tyler's correction (15 Dec), a gap in his own 14 Dec handoff: neither
+file ever passed gearFn to runFightSensible, so both silently ran on
+sim_common.js's default (gearFor, best-in-tier) -- but P4-4 sets its
+own targets against the EXPECTED-gear profile (gearExpected). "Better
+gear is meant to beat the target, not define it."
+
+- measureEncounter (solve.js) now takes a gearMode param ("expected",
+  the default the search/confirm passes always use; "best" for a
+  separate ceiling-check pass, measured once at the final scale,
+  never fed back into the search).
+- solveEncounter reports that ceiling pass alongside the real result
+  (bestGearConfirm) and flags world_boss creatures whose best-gear
+  median clears the spec's own 90%-against-Build-C ceiling
+  (worldBossCeilingFlag) -- gearFor stands in for Build C here.
+- balance_gate.js's own two runFightSensible calls (party and solo)
+  now pass gearFn: gearExpected explicitly, matching what boss_sweep.js
+  already does for its own "expected" gearMode cells.
+- New tests (phase4_4c_solver_power_scale_ledger.js): spy on
+  sb.gearExpected/sb.gearFor directly to confirm the default pass only
+  ever calls gearExpected and the explicit "best" pass only ever calls
+  gearFor -- fails loudly on exactly this silent-default mistake, not
+  just on a win-rate drift that could have other causes. Required
+  exporting measureEncounter/solveEncounter from solve.js (guarded
+  behind require.main so the CLI entry point is unaffected).
+
+Every scale solve.js solved before this fix was solved against the
+wrong gear and is void; rerunning the affected creatures separately.
+
+Suite 868/868 (2 new), audit 0 errors.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ tools/budget/balance_gate.js                       | 11 +++-
+ tools/budget/solve.js                              | 70 ++++++++++++++++++----
+ tools/tests/phase4_4c_solver_power_scale_ledger.js | 45 ++++++++++++++
+ 3 files changed, 112 insertions(+), 14 deletions(-)
