@@ -1,0 +1,37 @@
+range: 67e35d7b40693902672e121ba31441e1ef7c3b80..0484b41af73ebb3b3aa50cac67e94f28e14721da
+=== 0484b41af73ebb3b3aa50cac67e94f28e14721da 2026-12-15 00:06:19 +0000
+Phase 4 Step 4b: gate harness mechanism (P4-4, P4-7, P4-9)
+Adds the "sensible reference player" policy (sim_common.js's
+runFightSensible, expectedConsumables, determineEncounterClass) as a new
+function parallel to the existing basic-attack-only runFight, so
+boss_sweep.js/plus3_run.js's own byte-identical reproducibility is
+untouched. The sensible player heals below 35% HP, rallies a fading
+ally, flees when the fight looks lost, and otherwise follows a simple
+per-class ability priority (Tactics for Warrior/Scout, Rousing Tonic for
+Apothecary, the primary element ability for Mage/Bruise), falling back
+to a basic attack -- replacing today's harnesses' deliberate "no
+tactic/active-ability AI" limitation per P4-9.
+
+tools/budget/balance_gate.js is the new orchestration script: for every
+eligible BESTIARY anchor, runs the sensible player both in the P4-4
+reference party (gated) and solo (reported, not gated) under the real
+asSpawned encounter roll, bins each fight by its own actually-spawned
+encounter class, and checks win rate / Mercenary deaths / Companion
+deaths per fight against P4-1's table (±5pt tolerance) plus P4-7's
+10%-floor rule. Boss/World-boss buckets also report a death-with-retreat
+rate (reported only -- Tyler sets its limit once these numbers are in).
+
+Verified: new ledger (14/14), full suite 838/838, audit 0 errors, and a
+40-anchor/5-class/n=20 smoke run of balance_gate.js itself (8000+
+fights, no crashes, sensible numbers: the reference party trivializes
+Elite/Boss/World-boss content that solo play still struggles with).
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ tools/budget/balance_gate.js                    | 257 ++++++++++++++++++++++++
+ tools/sim/sim_common.js                         | 185 ++++++++++++++++-
+ tools/tests/phase4_4b_sensible_player_ledger.js | 169 ++++++++++++++++
+ tools/tests/run_all.js                          |   1 +
+ 4 files changed, 610 insertions(+), 2 deletions(-)
