@@ -1,0 +1,17 @@
+[
+ {
+  "reg": "BESTIARY",
+  "id": "stoneback_beetle",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "faction",
+    "new": "wild"
+   },
+   {
+    "f": "group",
+    "new": "kethrhovael"
+   }
+  ]
+ }
+]

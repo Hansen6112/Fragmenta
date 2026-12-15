@@ -1,0 +1,55 @@
+range: b38c9622ae5500454aa10bb5f058c6d8a88e362a..10b57a012d5d20d722be711fbb7276e1c7cb8172
+=== 10b57a012d5d20d722be711fbb7276e1c7cb8172 2026-12-15 22:14:04 +0000
+Migrate the stoneback_beetle test fixtures; load its real group
+Completes the one exception from a82c40b. 42 files used
+stoneback_beetle as startCombat's generic test enemy; exactly 7 were
+actually load-bearing on it spawning alone:
+
+- 6 frozen-oracle pipeline-parity snapshots (phase1_step1b/c/d/e_i/
+  e_ii/e_iii) compare a live run against a byte-frozen legacy-oracle
+  capture that can never be regenerated (the oracle functions are
+  gone). Fixed by monkeypatching rollEncounterGroup inside each file's
+  own page.evaluate scope to always return just the anchor -- same
+  "wrap the real function" convention sim_common.js already uses for
+  harness-only needs, just applied in the browser instead of the vm
+  sandbox. First attempt just sliced the real function's own return
+  value to one member, which still consumed the escort draw's random
+  rolls before discarding them, shifting every Math.random() call
+  after that point and failing a randCallCount check even once the
+  state-shape diff was fixed; the real fix reimplements just the
+  anchor-only early return, consuming zero random calls, matching what
+  the frozen capture itself consumed back when stoneback_beetle had no
+  group to draw from.
+- test_ally_proof_ledger.js assumed combat.enemies[0] was the only
+  enemy; moved its anchor to gloomhawk (spawnGroup "solitary",
+  permanently immune to grouping by design, not just by incidentally
+  having no group today).
+
+The other 35 files pass regardless (confirmed empirically: ran the
+full suite with stoneback_beetle's faction+group loaded twice, nothing
+else broke).
+
+stoneback_beetle now has faction: wild, group: kethrhovael for real
+(joins wildKethRhovael + kethRhovaelGuardian; kethRhovaelQueen stays
+solitary/boss). audit.js's spawn-group-faction-group check no longer
+needs its carve-out.
+
+Suite 866/866 (the one other failure seen along the way,
+phase2_step2d_outgoing_ledger.js's P2-2D-COMBINATOR-RAW-01, is the
+same pre-existing flaky test noted in earlier rounds -- confirmed
+unrelated by rerunning), audit 0 errors.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/bestiary.js                                |  2 ++
+ tools/audit.js                                     | 24 ++++++++--------
+ tools/tests/phase1_step1b_pipeline_parity.js       | 32 ++++++++++++++++++++++
+ tools/tests/phase1_step1c_ally_pipeline_parity.js  | 32 ++++++++++++++++++++++
+ .../phase1_step1d_ally_attack_pipeline_parity.js   | 32 ++++++++++++++++++++++
+ ...hase1_step1e_i_player_attack_pipeline_parity.js | 32 ++++++++++++++++++++++
+ .../phase1_step1e_ii_tactics_pipeline_parity.js    | 32 ++++++++++++++++++++++
+ .../phase1_step1e_iii_elements_pipeline_parity.js  | 32 ++++++++++++++++++++++
+ tools/tests/test_ally_proof_ledger.js              | 10 ++++++-
+ 9 files changed, 214 insertions(+), 14 deletions(-)
