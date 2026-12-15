@@ -95,7 +95,7 @@ const frozenIn = JSON.parse(fs.readFileSync(FIXTURE_PATH, 'utf8'));
     // ['enemy:calculatedAim'].used, onto creature.calculatedAimUsed
     // BEFORE this function runs, so calculatedAimUsed itself is no longer
     // in this list: it's now actually compared, not skipped.
-    const CONTENT_ONLY_CREATURE_FIELDS = ['attackType', 'dmgTags', 'statusImmune', 'modifierState', 'spawnGroup'];
+    const CONTENT_ONLY_CREATURE_FIELDS = ['attackType', 'dmgTags', 'statusImmune', 'modifierState', 'spawnGroup', 'faction', 'group'];
     // Damage Types Step 4, A7: playerLastHitType is a damage-type STRING
     // (physical/an ELEMENTS key pre-switch, a real DAMAGE_TYPES member
     // once DAMAGE_TYPES_V2 is permanently on in the committed source --

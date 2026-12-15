@@ -308,6 +308,29 @@ for (const [id, c] of Object.entries(BESTIARY)) {
   if (!SPAWN_GROUP_KINDS_TABLE.includes(c.spawnGroup)) err("spawn-group", `${id}.spawnGroup "${c.spawnGroup}" is not one of ${JSON.stringify(SPAWN_GROUP_KINDS_TABLE)}`);
 }
 
+// A pack or squad creature with no faction/group can never draw company
+// or be drawn into one (poolmatesFor requires both) -- silently inert,
+// not merely untagged, so it's an error rather than a warning.
+//
+// stoneback_beetle is a deliberate, documented exception: it's the test
+// suite's own default "generic single enemy" fixture (startCombat(s,
+// 'stoneback_beetle', ...), used by 15+ files, including several frozen-
+// oracle pipeline-parity snapshots that can never be regenerated -- see
+// tools/freeze_legacy_oracles.js). Giving it a real pool (it already has
+// pack siblings proposed in spawn-group-family-candidates/creatures.csv)
+// makes those fixtures' fixed single-enemy assumption false and breaks
+// them outright. Stays spawnGroup "pack" with no faction/group -- a
+// lighter-than-budget solo fight, same as any other creature whose pool
+// happens to be empty -- until the test suite's reliance on it as an
+// always-solo fixture is addressed separately.
+const SPAWN_GROUP_FACTION_GROUP_EXEMPT = ["stoneback_beetle"];
+for (const [id, c] of Object.entries(BESTIARY)) {
+  if (c.scriptedOnly || c.friendly) continue;
+  if (SPAWN_GROUP_FACTION_GROUP_EXEMPT.includes(id)) continue;
+  if (c.spawnGroup !== "pack" && c.spawnGroup !== "squad") continue;
+  if (!c.faction || !c.group) err("spawn-group", `${id} is spawnGroup "${c.spawnGroup}" but has no ${!c.faction ? "faction" : "group"} -- poolmatesFor will never match it`);
+}
+
 // ---- items / effects / sets ----
 for (const [name, d] of Object.entries(ITEM_DEFS)) {
   for (const e of d.effects || []) if (!EFFECT_DEFS[e]) err("item", `"${name}" has unknown effect "${e}"`);
