@@ -1,0 +1,14 @@
+[
+ {
+  "reg": "BESTIARY",
+  "id": "blackBear",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "spawnGroup",
+    "old": "pack",
+    "new": "solitary"
+   }
+  ]
+ }
+]

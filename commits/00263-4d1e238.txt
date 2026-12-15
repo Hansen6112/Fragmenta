@@ -1,0 +1,13 @@
+range: a9ad5f9f0c6c742d4f47cd239e87cc32fa932abf..4d1e2388b0836c816e8c517a51761bb3571911f2
+=== 4d1e2388b0836c816e8c517a51761bb3571911f2 2026-12-15 19:52:20 +0000
+blackBear: solitary, matching the rest of the bear family
+Tyler's answer on the open question from the spawn-group-family-
+candidates CSV: blackBear was the one bear entry still tagged pack;
+brownBear/polarBear/caveBear/greatMatriarchBear are all solitary.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/bestiary.js | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
