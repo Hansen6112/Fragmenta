@@ -746,7 +746,7 @@ const BESTIARY = {
     spawnRarity: "common",
     faction: "wild",
     group: "bear",
-    spawnGroup: "pack",
+    spawnGroup: "solitary",
     passives: ["thick_hide"],
     actives: ["bite", "maul"],
   },
