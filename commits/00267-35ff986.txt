@@ -1,0 +1,15 @@
+range: 1f067977723875fafa4e3539c6ee3a5c604f6eb6..35ff9861a5629c24b1f334f522de53dfeb0e5109
+=== 35ff9861a5629c24b1f334f522de53dfeb0e5109 2026-12-15 22:30:02 +0000
+Phase 4 §4: solver rerun against expected gear (1f06797)
+Every earlier scale (a82c40b and before) was solved against gearFor
+(best-in-tier) and is void per Tyler's 15 Dec correction. Rerun on
+the original 5 plus ridgeback_boar and bandit_warlord against
+gearExpected, with a best-gear ceiling pass alongside. Report sent
+separately.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ .../solve_rerun7_expectedgear_1f06797.json         | 1171 ++++++++++++++++++++
+ 1 file changed, 1171 insertions(+)
