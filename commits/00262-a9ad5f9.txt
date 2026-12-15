@@ -1,0 +1,34 @@
+range: 0971a7b3596f7ec39e912350294e27b5ed97c9c5..a9ad5f9f0c6c742d4f47cd239e87cc32fa932abf
+=== a9ad5f9f0c6c742d4f47cd239e87cc32fa932abf 2026-12-15 19:46:51 +0000
+Propose faction+group for the 14 ungrouped pack/squad creatures
+Tyler's follow-up on the §1-2/§4 solver rerun: stoneback_beetle,
+ridgeback_boar, veilwing, zombie, vampire_turned, vampire_lesser (pack)
+and skeleton, legion_hound, independent_scout, ovum_prizefighter,
+ovum_champion, contract_blade, veiled_executor, arena_beastmaster
+(squad) have no faction/group, so poolmatesFor finds nothing for any
+of them and they always spawn alone despite their own spawnGroup tag.
+
+CSV only, nothing loaded onto BESTIARY yet -- for Tyler's review, same
+workflow as the weapon-category CSV. Most proposals trace an existing
+lineage already in the file (in-file comments literally say "base
+Voreth-Mauth skipped (already Veilwing)" and "base Lorvaun-Nauri
+skipped (already Ridgeback Boar)"; zombie/skeleton's own native
+strings match the existing sul_daun/sul_keth undead families; the
+independent_armed_groups squad identities already share a family tag
+with a sibling that has a group, just missing the group itself).
+legion_hound gets its own isolated group rather than the shared
+imperial-military one, per the existing comment explaining why pack
+buffs must not sweep it in.
+
+No audit check added yet -- deferred until the load lands, same
+reasoning as weaponCategory (every pack/squad creature would fail it
+today). stoneback_beetle and ridgeback_boar's solver numbers in the
+§4 rerun are still lone-creature numbers; they need a rerun once this
+loads.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ spawn-group-family-candidates/creatures.csv | 15 +++++++++++++++
+ 1 file changed, 15 insertions(+)
