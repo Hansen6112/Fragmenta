@@ -1,0 +1,26 @@
+range: 9f922cfdd83139db8185dc29d76688ef0551241c..0971a7b3596f7ec39e912350294e27b5ed97c9c5
+=== 0971a7b3596f7ec39e912350294e27b5ed97c9c5 2026-12-15 17:26:14 +0000
+Phase 4 §1-2/§4: measurement data from this round's reports
+boss_sweep before/after (n=300, seed 777, switch/r1/r2/r3 on) measuring
+the real effect of §1 (spawnGroup fully gates grouping) + §2 (easy
+encounters/fill-target roll) together, compared against the last stored
+baseline (post_4a_fading_52dce53). Overall mean win rate and ally
+deaths/fight are flat (61.91%->61.99%, 0.0722->0.0722), but individual
+cells moved substantially in both directions -- bandit_warlord's
+escort got noticeably tougher, amahri_field_commander/merchant_lord_
+guard_captain/bandit_captain's got lighter. Full report sent to Tyler
+separately.
+
+solve.js's §4 rerun (7 creatures: the original 5 plus one pack and one
+squad), confirming the encounter-based/median-class solve converges far
+more often than the first dry run's lone-creature/every-class approach
+(5 of 7 in band this round vs. 0 of 5 comparable ones last time).
+Report sent separately.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ .../post_s1s2_9f922cf_bosssweep_n300.json          | 6971 ++++++++++++++++++++
+ .../phase4_4d_s1s2/solve_rerun7_9f922cf.json       | 1115 ++++
+ 2 files changed, 8086 insertions(+)
