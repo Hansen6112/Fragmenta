@@ -67,31 +67,6 @@ const CREATURE_FACTIONS = [
 // distinction is flavor-text only (see rollEncounterGroup's callers).
 const SPAWN_GROUP_KINDS = ["solitary", "pack", "squad"]; // vocabulary only — checked by tools/audit.js
 
-// Group size (including the anchor spawn itself), weighted by the anchor's
-// own Danger Class — a flat distribution regardless of tier meant a
-// "normal" entry-level trash mob rolled the same odds of a 5-wide squad as
-// a "boss". At level 1 (where a character's own power hasn't scaled at
-// all yet) that turned an intended 1v1 into a coinflip-or-worse purely on
-// this roll: a combat-sim balance pass (880 simulated fights) measured
-// solo-vs-player win rate at 100% for every Danger Class/level, but a
-// "normal" anchor rolling 2+ members at level 1 dropped that to 36%
-// overall (16% without allies) — a cliff that had mostly closed by level
-// 10 (73%) and was gone by level 20+ (99%), since the player's own gear/
-// level had caught up to the same multiplicative threat by then. normal
-// now leans hard toward staying solo; elite keeps the original flat
-// distribution (already reasonably group-prone — a lone "elite" escort
-// was never the common case); boss leans INTO bigger groups, matching
-// several bosses' own flavor text ("reduce its entourage"); world_boss is
-// defined for parity but currently unreachable — every world_boss
-// BESTIARY entry uses spawnGroup "solitary", not "pack"/"squad".
-// Index 0 -> size 1, index 4 -> size 5.
-const GROUP_SIZE_WEIGHTS_BY_DANGER_CLASS = {
-  normal: [70, 18, 7, 3, 2],
-  elite: [45, 25, 15, 10, 5],
-  boss: [25, 25, 20, 20, 10],
-  world_boss: [25, 25, 20, 20, 10],
-};
-
 // v0.11c: the largest group (anchor included) that can spawn against a
 // player of a given level. Under the v0.11 ratio Defense rule a hit never
 // clamps to 0, so every squadmate is a real threat — several entry-tier
@@ -115,23 +90,6 @@ const GROUP_SIZE_CAP_BY_LEVEL = [
 function maxGroupSizeForLevel(level) {
   const row = GROUP_SIZE_CAP_BY_LEVEL.find((r) => (level || 1) <= r.maxLevel);
   return row ? row.cap : 5;
-}
-
-// `cap` (optional) limits the roll to sizes 1..cap, re-weighting among the
-// allowed sizes — the original odds BETWEEN allowed sizes are preserved
-// (a level-1 Normal is 70:18 solo-vs-pair, i.e. ~80% solo / ~20% pair),
-// rather than folding every disallowed 3-5 roll into the largest allowed
-// size (which would have made pairs MORE common at level 1 than before).
-function rollGroupSize(dangerClass, cap) {
-  const allWeights = GROUP_SIZE_WEIGHTS_BY_DANGER_CLASS[dangerClass] || GROUP_SIZE_WEIGHTS_BY_DANGER_CLASS[DEFAULT_DANGER_CLASS];
-  const weights = cap ? allWeights.slice(0, Math.max(1, cap)) : allWeights;
-  const total = weights.reduce((a, b) => a + b, 0);
-  let roll = Math.random() * total;
-  for (let i = 0; i < weights.length; i++) {
-    roll -= weights[i];
-    if (roll < 0) return i + 1;
-  }
-  return weights.length;
 }
 
 // Every non-scriptedOnly BESTIARY id sharing BOTH faction and group with
@@ -169,25 +127,39 @@ function isLevelEligible(creature, level) {
 // actual per-member level clamp/stat-scaling (clampLevelToRarityBand/
 // computeCreatureStats), same as it already does for a single creature.
 //
-// Two independent, additive rules:
-// - Pack/Squad: only if the anchor itself is tagged spawnGroup "pack" or
-//   "squad" AND an eligible pool exists. Rolls a weighted group size (1-5,
-//   via rollGroupSize/GROUP_SIZE_WEIGHTS_BY_DANGER_CLASS, keyed off the
-//   anchor's own Danger Class), filling any additional slots with random
-//   picks from the pool, left at the anchor's level (same level band, per
-//   design). A pick keeps its OWN natural Danger Class — it is never
-//   downgraded to fit the anchor's class (Gate 5B.8 Combat Testing Pass 3,
-//   Section 2: approved Normal/Elite/Boss classification must be
-//   preserved) — eligibility is enforced purely by excluding any pool
-//   member whose own levelRange doesn't cover this encounter's level
-//   (same source, point 5: exclude ineligible candidates rather than
-//   scale/downgrade them in). If the eligible pool is smaller than the
-//   rolled size (or empty), the squad simply comes up short rather than
-//   looping forever or falling back to an ineligible pick.
-// - Leader underlings: ANY archetype "leader" creature (regardless of its
-//   own spawnGroup tag) brings up to 2 underlings from the same eligible
-//   pool, each kept at its own natural Danger Class — added on top of
-//   whatever the pack/squad roll already produced, capped at 5 total.
+// Phase 4 Step 4d (P4-1/§4 "4b. Encounter threat budget", 15 Dec): THE
+// REPLACEMENT for the old group-size roll. Escorts and underlings now
+// come out of ONE shared threat budget (threatBudgetForLevel, sized to
+// the PLAYER's level band) instead of two independent, additive rules
+// (a weighted pack/squad size roll, PLUS a separate "+2 underlings" for
+// any Leader) that never looked at how strong the anchor itself already
+// was:
+// - The anchor's own cost (threatCostForCreature) is spent FIRST, out of
+//   the same budget every escort draws from. A high-cost Boss/World-boss
+//   anchor can eat most or all of its own band's budget just by
+//   existing, leaving little or no room for extra members — fixing
+//   "escorted bosses stop being 0%": the escort now comes out of the
+//   anchor's own budget instead of being added on top of its full power.
+// - Any anchor with an eligible pool can now draw company, regardless of
+//   its own spawnGroup tag — the old "pack"/"squad"-only gate is gone.
+//   That gate used to be the only thing keeping several Boss-tier
+//   identities permanently alone no matter how much budget they'd have
+//   left, which is exactly "single unescorted bosses are trivial" (the
+//   OTHER half of this same fix): a Boss anchor with budget to spare now
+//   gets a sensible escort instead of staying trivially solo forever.
+// - Still capped by maxGroupSizeForLevel (today's hard body-count
+//   ceiling, unchanged) — the budget decides how much total threat an
+//   encounter can afford, the cap decides how many bodies can physically
+//   be in it, same two-knob shape P4-4's own "not through party size"
+//   framing describes.
+// Every pick keeps its OWN natural Danger Class — never downgraded to
+// fit the anchor's class (Gate 5B.8 Combat Testing Pass 3, Section 2) —
+// and eligibility is enforced purely by excluding any pool member whose
+// own levelRange doesn't cover this encounter's level or who outranks
+// the anchor (same as before 4d; untouched below). If the eligible pool
+// is smaller than the budget allows (or empty), the escort simply comes
+// up short rather than looping forever or falling back to an ineligible
+// pick.
 function rollEncounterGroup(anchorId, level, playerLevel) {
   const template = BESTIARY[anchorId];
   const anchorDangerClass = (template && template.dangerClass) || DEFAULT_DANGER_CLASS;
@@ -219,14 +191,23 @@ function rollEncounterGroup(anchorId, level, playerLevel) {
     return { id: pickId, dangerClass };
   };
   const cap = maxGroupSizeForLevel(playerLevel != null ? playerLevel : encounterLevel);
-  if (template.spawnGroup === "pack" || template.spawnGroup === "squad") {
-    const size = rollGroupSize(anchorDangerClass, cap);
-    while (members.length < size) members.push(pickNatural());
-  }
-  if (template.archetype === "leader") {
-    for (let i = 0; i < 2 && members.length < cap; i++) {
-      members.push(pickNatural());
-    }
+  const effectiveLevel = playerLevel != null ? playerLevel : encounterLevel;
+  let remainingBudget = threatBudgetForLevel(effectiveLevel) - threatCostForCreature(template);
+  const cheapestPoolCost = Math.min(...pool.map((id) => threatCostForCreature(BESTIARY[id])));
+  // Bounded attempt count, not an unconditional while(true): a random
+  // pick can land on an unaffordable pool member several times in a row
+  // even when a cheaper one exists, so this guards against spinning
+  // indefinitely on bad luck alone, same spirit as "the squad simply
+  // comes up short" above.
+  let attempts = 0;
+  const maxAttempts = pool.length * 10 + 10;
+  while (members.length < cap && remainingBudget >= cheapestPoolCost && attempts < maxAttempts) {
+    attempts++;
+    const candidate = pickNatural();
+    const cost = threatCostForCreature(BESTIARY[candidate.id]);
+    if (cost > remainingBudget) continue;
+    members.push(candidate);
+    remainingBudget -= cost;
   }
   return members;
 }
@@ -299,6 +280,47 @@ function dangerClassStatMultiplier(dangerClassId, statKey) {
 }
 const DANGER_CLASS_RANK = { normal: 0, elite: 1, boss: 2, world_boss: 3 };
 const DEFAULT_DANGER_CLASS = "normal";
+
+// Phase 4 Step 4d (P4-1/§4 "4b. Encounter threat budget", 15 Dec): "Each
+// creature has a threat cost from its solved power." The power solver
+// (step 4c) is dry-run only so far -- no creature's stats have actually
+// shipped a solved value yet -- so this reuses DANGER_CLASS_STAT_MULTS'
+// own Health column as the threat-cost proxy: that column is the one
+// already calibrated (via tools/combatsim.js, not picked on paper) to
+// "carry the full ratio between the bands' kill times," i.e. it's
+// already the best single number this codebase has for "how much of a
+// bigger deal is this creature," and it's exactly what step 4c's own
+// solver converges every creature's OWN overall power toward once it
+// ships. Re-solving stats later only sharpens this number; it doesn't
+// replace the concept.
+function threatCostForCreature(creature) {
+  return dangerClassStatMultiplier((creature && creature.dangerClass) || DEFAULT_DANGER_CLASS, "health");
+}
+
+// The total threat an encounter can spend (anchor + every escort/
+// underling together), sized to the PLAYER's level band -- "smaller at
+// low levels," same banding shape as GROUP_SIZE_CAP_BY_LEVEL above, but
+// a separate table: that one caps how many BODIES can ever join (a hard
+// ceiling regardless of budget -- "still capped by the band's group
+// size"), this one caps how much combined THREAT they can represent.
+// Starting values for the gate (like Fading's own Resolve numbers) --
+// chosen so a Boss anchor's own cost (7.0) already consumes most of
+// the budget even at the top band, leaving little or no room for extra
+// escorts (fixing "escorted bosses stop being 0%": the escort now comes
+// OUT OF the anchor's own budget instead of being added on top of its
+// full power), while a cheap Normal anchor (1.0) has plenty of room
+// left for company at any band past the forced-solo window.
+const LEVEL_BAND_THREAT_BUDGET = [
+  { maxLevel: 2, budget: 1.0 },
+  { maxLevel: 5, budget: 2.0 },
+  { maxLevel: 10, budget: 4.0 },
+  { maxLevel: 15, budget: 9.0 },
+  { maxLevel: Infinity, budget: 15.0 },
+];
+function threatBudgetForLevel(level) {
+  const row = LEVEL_BAND_THREAT_BUDGET.find((r) => (level || 1) <= r.maxLevel);
+  return row ? row.budget : LEVEL_BAND_THREAT_BUDGET[LEVEL_BAND_THREAT_BUDGET.length - 1].budget;
+}
 
 // Spawn Rarity -> { weight (per-level stat growth rate, step 4c's job to
 // retire once the power solver re-derives stats from Danger Class +
