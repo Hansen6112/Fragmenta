@@ -110,6 +110,7 @@ const BESTIARY = {
     archetype: "skirmisher",
     dangerClass: "normal",
     spawnRarity: "common",
+    spawnGroup: "pack",
   },
   mirrorfish: {
     attackType: "piercing",
@@ -122,6 +123,7 @@ const BESTIARY = {
     archetype: "support",
     dangerClass: "normal",
     spawnRarity: "common",
+    spawnGroup: "solitary",
   },
   gloomhawk: {
     attackType: "slashing",
@@ -134,6 +136,7 @@ const BESTIARY = {
     archetype: "controller",
     dangerClass: "normal",
     spawnRarity: "common",
+    spawnGroup: "solitary",
   },
   cave_scorpion: {
     attackType: "piercing",
@@ -146,6 +149,7 @@ const BESTIARY = {
     archetype: "assassin",
     dangerClass: "normal",
     spawnRarity: "common",
+    spawnGroup: "solitary",
   },
   ridgeback_boar: {
     attackType: "piercing",
@@ -158,6 +162,7 @@ const BESTIARY = {
     archetype: "bruiser",
     dangerClass: "normal",
     spawnRarity: "common",
+    spawnGroup: "pack",
   },
   thornhide: {
     attackType: "piercing",
@@ -170,6 +175,7 @@ const BESTIARY = {
     archetype: "tank",
     dangerClass: "normal",
     spawnRarity: "uncommon",
+    spawnGroup: "solitary",
   },
   veilwing: {
     attackType: "blunt",
@@ -182,6 +188,7 @@ const BESTIARY = {
     archetype: "controller",
     dangerClass: "normal",
     spawnRarity: "common",
+    spawnGroup: "pack",
   },
   ashwyrm: {
     attackType: "piercing",
@@ -194,6 +201,7 @@ const BESTIARY = {
     archetype: "assassin",
     dangerClass: "elite",
     spawnRarity: "rare",
+    spawnGroup: "solitary",
   },
   plainswolf: {
     attackType: "piercing",
@@ -221,6 +229,7 @@ const BESTIARY = {
     archetype: "assassin",
     dangerClass: "normal",
     spawnRarity: "uncommon",
+    spawnGroup: "solitary",
   },
   thunderbird: {
     attackType: "slashing",
@@ -234,6 +243,7 @@ const BESTIARY = {
     dangerClass: "elite",
     spawnRarity: "rare",
     flurry: true, // rare + high Speed: gets a genuine second action every round, back-to-back with its first (see engine/combat.js resolveEnemyActionWithFlurry)
+    spawnGroup: "solitary",
   },
   drake: {
     attackType: "slashing",
@@ -248,6 +258,7 @@ const BESTIARY = {
     spawnRarity: "rare",
     flurry: true, // rare + high Speed: gets a genuine second action every round, back-to-back with its first (see engine/combat.js resolveEnemyActionWithFlurry)
     monsterTag: "draven", // dragon-kin — see data/sets.js Drake Hunter set (Dragonslayer)
+    spawnGroup: "solitary",
   },
   dragon: {
     attackType: "slashing",
@@ -262,6 +273,7 @@ const BESTIARY = {
     spawnRarity: "rare",
     flurry: true, // rare + high Speed: gets a genuine second action every round, back-to-back with its first (see engine/combat.js resolveEnemyActionWithFlurry)
     monsterTag: "draven", // dragon-kin — see data/sets.js Drake Hunter set (Dragonslayer)
+    spawnGroup: "solitary",
   },
   vampire_turned: {
     attackType: "blunt",
@@ -274,6 +286,7 @@ const BESTIARY = {
     archetype: "skirmisher",
     dangerClass: "normal",
     spawnRarity: "common",
+    spawnGroup: "pack",
   },
   vampire_lesser: {
     attackType: "slashing",
@@ -286,6 +299,7 @@ const BESTIARY = {
     archetype: "bruiser",
     dangerClass: "normal",
     spawnRarity: "uncommon",
+    spawnGroup: "pack",
   },
   skeleton: {
     attackType: "slashing",
@@ -299,6 +313,7 @@ const BESTIARY = {
     archetype: "bruiser",
     dangerClass: "normal",
     spawnRarity: "common",
+    spawnGroup: "squad",
   },
   zombie: {
     attackType: "blunt",
@@ -311,6 +326,7 @@ const BESTIARY = {
     archetype: "bruiser",
     dangerClass: "normal",
     spawnRarity: "common",
+    spawnGroup: "pack",
   },
   animated_armor: {
     attackType: "blunt",
@@ -323,6 +339,7 @@ const BESTIARY = {
     archetype: "tank",
     dangerClass: "normal",
     spawnRarity: "uncommon",
+    spawnGroup: "solitary",
   },
   golem_stone: {
     attackType: "blunt",
@@ -337,6 +354,7 @@ const BESTIARY = {
     archetype: "tank",
     dangerClass: "normal",
     spawnRarity: "uncommon",
+    spawnGroup: "solitary",
   },
   elemental_fire: {
     attackType: "fire",
@@ -350,6 +368,7 @@ const BESTIARY = {
     archetype: "bruiser",
     dangerClass: "elite",
     spawnRarity: "rare",
+    spawnGroup: "solitary",
   },
   elemental_ice: {
     attackType: "frost",
@@ -363,6 +382,7 @@ const BESTIARY = {
     archetype: "controller",
     dangerClass: "elite",
     spawnRarity: "rare",
+    spawnGroup: "solitary",
   },
   banshee: {
     attackType: "spirit",
@@ -376,6 +396,7 @@ const BESTIARY = {
     dangerClass: "elite",
     spawnRarity: "rare",
     flurry: true, // rare + high Speed: gets a genuine second action every round, back-to-back with its first (see engine/combat.js resolveEnemyActionWithFlurry)
+    spawnGroup: "solitary",
   },
   wraith: {
     attackType: "spirit",
@@ -388,6 +409,7 @@ const BESTIARY = {
     archetype: "assassin",
     dangerClass: "elite",
     spawnRarity: "rare",
+    spawnGroup: "solitary",
   },
   stitched: {
     attackType: "blunt",
@@ -400,6 +422,7 @@ const BESTIARY = {
     archetype: "juggernaut",
     dangerClass: "boss",
     spawnRarity: "rare",
+    spawnGroup: "solitary",
   },
   diamond_tail: {
     attackType: "blunt",
@@ -412,6 +435,7 @@ const BESTIARY = {
     archetype: "tank",
     dangerClass: "boss",
     spawnRarity: "rare",
+    spawnGroup: "solitary",
   },
   druith: {
     attackType: "piercing",
@@ -429,6 +453,7 @@ const BESTIARY = {
     archetype: "tank",
     dangerClass: "world_boss",
     spawnRarity: "unique",
+    spawnGroup: "solitary",
   },
   maur_rau: {
     attackType: "slashing",
@@ -441,6 +466,7 @@ const BESTIARY = {
     archetype: "juggernaut",
     dangerClass: "boss",
     spawnRarity: "unique",
+    spawnGroup: "solitary",
   },
   vaelorn: {
     attackType: "blunt",

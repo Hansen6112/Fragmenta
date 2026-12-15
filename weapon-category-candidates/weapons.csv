@@ -1,0 +1,525 @@
+item,slot,tier,proposed,confidence,reason
+a basalt war pick,mainhand,2,one_handed,medium,matched a one-handed blunt weapon keyword (no two-handed qualifier)
+a bastion axe,mainhand,3,one_handed,high,matched 'axe'/'hatchet'
+a beastslayer spear,mainhand,3,polearm,high,matched a polearm/reach-weapon keyword
+a black iron longsword,mainhand,3,one_handed,high,matched a one-handed bladed weapon keyword
+a black-ash executioner's axe,mainhand,4,one_handed,high,matched 'axe'/'hatchet'
+a black-iron hatchet,mainhand,2,one_handed,high,matched 'axe'/'hatchet'
+a blood oak longbow,mainhand,3,bow,high,matched a bow variant
+a boar hunter's spear,mainhand,2,polearm,high,matched a polearm/reach-weapon keyword
+a boarding pike,mainhand,3,polearm,high,matched a polearm/reach-weapon keyword
+a bone fang spear,mainhand,3,polearm,high,matched a polearm/reach-weapon keyword
+a bonecaller's scythe,mainhand,4,polearm,high,matched a polearm/reach-weapon keyword
+a border militia sword,mainhand,3,one_handed,high,matched a one-handed bladed weapon keyword
+a border scout spear,mainhand,3,polearm,high,matched a polearm/reach-weapon keyword
+a branchguard spear,mainhand,3,polearm,high,matched a polearm/reach-weapon keyword
+a brass-edged khopesh,mainhand,3,one_handed,high,matched a one-handed bladed weapon keyword
+a briar fang knife,mainhand,2,dagger,high,matched a dagger/knife keyword
+a canopy longbow,mainhand,4,bow,high,matched a bow variant
+a caravan defender blade,mainhand,4,one_handed,high,matched a one-handed bladed weapon keyword
+a caravan guard saber,mainhand,2,one_handed,high,matched a one-handed bladed weapon keyword
+a caravan master's saber,mainhand,3,one_handed,high,matched a one-handed bladed weapon keyword
+a chitin crusher,mainhand,4,two_handed,high,matched a two-handed weapon keyword
+a citadel spear,mainhand,3,polearm,high,matched a polearm/reach-weapon keyword
+a cliff watch axe,mainhand,3,one_handed,high,matched 'axe'/'hatchet'
+a cliffwarden axe,mainhand,4,one_handed,high,matched 'axe'/'hatchet'
+a coastwarden spear,mainhand,3,polearm,high,matched a polearm/reach-weapon keyword
+a cooper's mallet,mainhand,1,one_handed,medium,matched a one-handed blunt weapon keyword (no two-handed qualifier)
+a courier's short sword,mainhand,2,one_handed,high,matched a one-handed bladed weapon keyword
+a crimson border sword,mainhand,2,one_handed,high,matched a one-handed bladed weapon keyword
+a crystal focus rod,mainhand,3,staff,high,matched 'staff'/'rod'
+a curved desert blade,mainhand,1,one_handed,high,matched a one-handed bladed weapon keyword
+a curved dust knife,mainhand,3,dagger,high,matched a dagger/knife keyword
+a desert duelist's shamshir,mainhand,2,one_handed,high,matched a one-handed bladed weapon keyword
+a dispatch dagger,mainhand,3,dagger,high,matched a dagger/knife keyword
+a drakebone greatsword,mainhand,4,two_handed,high,matched a two-handed weapon keyword
+"a drakebone hunting bow, fletched with shed scale",mainhand,4,bow,high,matched a bow variant
+a drakefang spear,mainhand,3,polearm,high,matched a polearm/reach-weapon keyword
+a dune rider lance,mainhand,3,polearm,high,matched a polearm/reach-weapon keyword
+a dune spear,mainhand,3,polearm,high,matched a polearm/reach-weapon keyword
+a dwarven hand-axe,mainhand,1,one_handed,high,matched 'axe'/'hatchet'
+"a dwarven mining pick, honed for war",mainhand,2,one_handed,medium,matched a one-handed blunt weapon keyword (no two-handed qualifier)
+a falcon knight's saber,mainhand,3,one_handed,high,matched a one-handed bladed weapon keyword
+a falconer's hunting spear,mainhand,2,polearm,high,matched a polearm/reach-weapon keyword
+a fisherman's gaff,mainhand,1,one_handed,low,"improvised/flavor-named weapon, no clear shape keyword -- please review"
+a forester's hatchet,mainhand,1,one_handed,high,matched 'axe'/'hatchet'
+a forge clan axe,mainhand,3,one_handed,high,matched 'axe'/'hatchet'
+a forge master's hammer,mainhand,4,one_handed,medium,"bare 'hammer', no 'war'/'great' qualifier -- plausible one-handed default, please review"
+a fragmenta blade,mainhand,4,one_handed,high,matched a one-handed bladed weapon keyword
+a fragmenta lance,mainhand,4,polearm,high,matched a polearm/reach-weapon keyword
+a froststeel longsword,mainhand,3,one_handed,high,matched a one-handed bladed weapon keyword
+a furnace hammer,mainhand,3,one_handed,medium,"bare 'hammer', no 'war'/'great' qualifier -- plausible one-handed default, please review"
+a gem inspector's hammer,mainhand,3,one_handed,medium,"bare 'hammer', no 'war'/'great' qualifier -- plausible one-handed default, please review"
+a glass-edged saber from the Black Sands,mainhand,4,one_handed,high,matched a one-handed bladed weapon keyword
+a golden crescent blade,mainhand,4,one_handed,high,matched a one-handed bladed weapon keyword
+a grand conduit blade,mainhand,4,one_handed,high,matched a one-handed bladed weapon keyword
+a granite cleaver,mainhand,4,one_handed,high,matched a one-handed bladed weapon keyword
+a grovekeeper bow,mainhand,4,bow,high,matched 'bow'
+a grovekeeper's blade,mainhand,4,one_handed,high,matched a one-handed bladed weapon keyword
+a guild caravan spear,mainhand,3,polearm,high,matched a polearm/reach-weapon keyword
+a guild enforcer's arming sword,mainhand,3,one_handed,high,matched a one-handed bladed weapon keyword
+a guild marshal's mace,mainhand,4,one_handed,medium,matched a one-handed blunt weapon keyword (no two-handed qualifier)
+a harbor cutlass,mainhand,3,one_handed,high,matched a one-handed bladed weapon keyword
+a harbor defender mace,mainhand,3,one_handed,medium,matched a one-handed blunt weapon keyword (no two-handed qualifier)
+a hearthfire war axe,mainhand,4,one_handed,high,matched 'axe'/'hatchet'
+a heartwood longbow,mainhand,4,bow,high,matched a bow variant
+a heartwood warstaff,mainhand,4,staff,high,matched 'staff'/'rod'
+a high magistrate's ceremonial blade,mainhand,4,one_handed,high,matched a one-handed bladed weapon keyword
+a highland claymore,mainhand,3,two_handed,high,matched a two-handed weapon keyword
+a highland war axe,mainhand,3,one_handed,high,matched 'axe'/'hatchet'
+a hunter's longsword,mainhand,3,one_handed,high,matched a one-handed bladed weapon keyword
+a hunter's skinning knife,mainhand,1,dagger,high,matched a dagger/knife keyword
+a hunting bow,mainhand,1,bow,high,matched a bow variant
+a Kabal dueling focus shaped as a narrow blade,mainhand,4,wand_focus,high,matched a caster-implement keyword
+a Kabal-forged conduit blade,mainhand,4,one_handed,high,matched a one-handed bladed weapon keyword
+a Kharzun canyon pick,mainhand,2,one_handed,medium,matched a one-handed blunt weapon keyword (no two-handed qualifier)
+a king's longsword,mainhand,4,one_handed,high,matched a one-handed bladed weapon keyword
+"a legion arming spear, weighted for formation fighting",mainhand,2,polearm,high,matched a polearm/reach-weapon keyword
+a legion centurion's spatha,mainhand,4,one_handed,high,matched a one-handed bladed weapon keyword
+a legion commander's spatha,mainhand,4,one_handed,high,matched a one-handed bladed weapon keyword
+a legion formation spear,mainhand,3,polearm,high,matched a polearm/reach-weapon keyword
+a legion recruit's gladius,mainhand,2,one_handed,high,matched a one-handed bladed weapon keyword
+a legion veteran's gladius,mainhand,3,one_handed,high,matched a one-handed bladed weapon keyword
+a leviathan harpoon,mainhand,4,polearm,high,matched a polearm/reach-weapon keyword
+a living branch spear,mainhand,3,polearm,high,matched a polearm/reach-weapon keyword
+a living vine whip,mainhand,3,one_handed,medium,matched a one-handed blunt weapon keyword (no two-handed qualifier)
+a lizardfolk bone-spear,mainhand,3,polearm,high,matched a polearm/reach-weapon keyword
+a lizardfolk marsh-hunting spear,mainhand,2,polearm,high,matched a polearm/reach-weapon keyword
+a long patrol bow,mainhand,4,bow,high,matched 'bow'
+a magistrate's ceremonial sword,mainhand,4,one_handed,high,matched a one-handed bladed weapon keyword
+a magistrate's execution sword,mainhand,4,one_handed,high,matched a one-handed bladed weapon keyword
+a marsh cleaver,mainhand,3,one_handed,high,matched a one-handed bladed weapon keyword
+a marsh reed spear,mainhand,2,polearm,high,matched a polearm/reach-weapon keyword
+a masterwork blade,mainhand,4,one_handed,high,matched a one-handed bladed weapon keyword
+a merchant prince's blade,mainhand,4,one_handed,high,matched a one-handed bladed weapon keyword
+a messenger's hatchet,mainhand,2,one_handed,high,matched 'axe'/'hatchet'
+a militia sergeant's sword,mainhand,2,one_handed,high,matched a one-handed bladed weapon keyword
+a mistwood recurve bow strung with silver sinew,mainhand,4,bow,high,matched a bow variant
+a molten edge greatsword,mainhand,4,two_handed,high,matched a two-handed weapon keyword
+a monster cleaver,mainhand,4,one_handed,high,matched a one-handed bladed weapon keyword
+a moonbark spear,mainhand,4,polearm,high,matched a polearm/reach-weapon keyword
+a navigator's boarding blade,mainhand,4,one_handed,high,matched a one-handed bladed weapon keyword
+a nicked legion gladius,mainhand,1,one_handed,high,matched a one-handed bladed weapon keyword
+a noble duelist's rapier,mainhand,3,one_handed,high,matched a one-handed bladed weapon keyword
+a noble duelist's saber,mainhand,3,one_handed,high,matched a one-handed bladed weapon keyword
+a noble huntsman's longbow,mainhand,3,bow,high,matched a bow variant
+a Norrvael boarding sword,mainhand,1,one_handed,high,matched a one-handed bladed weapon keyword
+a norrvael icewind saber,mainhand,3,one_handed,high,matched a one-handed bladed weapon keyword
+a Norrvael storm-rider lance,mainhand,3,polearm,high,matched a polearm/reach-weapon keyword
+a norrvael stormsteel longsword,mainhand,4,one_handed,high,matched a one-handed bladed weapon keyword
+a Norrvael watchman's poleaxe,mainhand,2,polearm,high,matched a polearm/reach-weapon keyword
+a novitiate conduit rod,mainhand,2,staff,high,matched 'staff'/'rod'
+a plainsman's utility blade,mainhand,1,one_handed,high,matched a one-handed bladed weapon keyword
+a precision chisel,mainhand,2,one_handed,low,"improvised/flavor-named weapon, no clear shape keyword -- please review"
+a primordial focus blade,mainhand,4,wand_focus,high,matched a caster-implement keyword
+a queen spine lance,mainhand,4,polearm,high,matched a polearm/reach-weapon keyword
+a red banner greatsword,mainhand,4,two_handed,high,matched a two-handed weapon keyword
+a river ferryman's polearm,mainhand,1,polearm,high,matched a polearm/reach-weapon keyword
+a river focus staff,mainhand,4,staff,high,matched 'staff'/'rod'
+a river merchant's scimitar,mainhand,2,one_handed,high,matched a one-handed bladed weapon keyword
+a river warden pike,mainhand,3,polearm,high,matched a polearm/reach-weapon keyword
+a river warden staff,mainhand,4,staff,high,matched 'staff'/'rod'
+a riverbranch staff,mainhand,4,staff,high,matched 'staff'/'rod'
+a roadwarden spear,mainhand,3,polearm,high,matched a polearm/reach-weapon keyword
+a rootbound glaive,mainhand,3,polearm,high,matched a polearm/reach-weapon keyword
+a royal war spear,mainhand,4,polearm,high,matched a polearm/reach-weapon keyword
+a runic forge spear,mainhand,3,polearm,high,matched a polearm/reach-weapon keyword
+a safor trade saber,mainhand,4,one_handed,high,matched a one-handed bladed weapon keyword
+a sahrimor caravan scimitar,mainhand,3,one_handed,high,matched a one-handed bladed weapon keyword
+a sahrimor dune falcon spear,mainhand,4,polearm,high,matched a polearm/reach-weapon keyword
+a sahrimor trade dagger,mainhand,1,dagger,high,matched a dagger/knife keyword
+a Sahrimori caravan saber,mainhand,1,one_handed,high,matched a one-handed bladed weapon keyword
+a Sahrimori serpent-blade,mainhand,3,one_handed,high,matched a one-handed bladed weapon keyword
+a sandstrider saber,mainhand,3,one_handed,high,matched a one-handed bladed weapon keyword
+a sanguivorum border pike,mainhand,3,polearm,high,matched a polearm/reach-weapon keyword
+a Sanguivorum infantry spear,mainhand,1,polearm,high,matched a polearm/reach-weapon keyword
+a sanguivorum legionary's side sword,mainhand,2,one_handed,high,matched a one-handed bladed weapon keyword
+a sapphire caravan pike,mainhand,4,polearm,high,matched a polearm/reach-weapon keyword
+a scale cleaver,mainhand,4,one_handed,high,matched a one-handed bladed weapon keyword
+a scout corps recurve,mainhand,3,bow,high,matched a bow variant
+a serrated carapace blade,mainhand,3,one_handed,high,matched a one-handed bladed weapon keyword
+a short sword,mainhand,1,one_handed,high,matched a one-handed bladed weapon keyword
+a siege engineer's war pick,mainhand,3,one_handed,medium,matched a one-handed blunt weapon keyword (no two-handed qualifier)
+a silent hunting knife,mainhand,2,dagger,high,matched a dagger/knife keyword
+a silent pike,mainhand,3,polearm,high,matched a polearm/reach-weapon keyword
+a silver court rapier,mainhand,4,one_handed,high,matched a one-handed bladed weapon keyword
+a silversteel officer's sword,mainhand,4,one_handed,high,matched a one-handed bladed weapon keyword
+a spine club,mainhand,4,one_handed,medium,matched a one-handed blunt weapon keyword (no two-handed qualifier)
+a stone quarry pick,mainhand,2,one_handed,medium,matched a one-handed blunt weapon keyword (no two-handed qualifier)
+a stonebreaker hammer,mainhand,4,one_handed,medium,"bare 'hammer', no 'war'/'great' qualifier -- plausible one-handed default, please review"
+a stonewarden warhammer,mainhand,3,two_handed,high,matched a two-handed weapon keyword
+a storm cutlass,mainhand,3,one_handed,high,matched a one-handed bladed weapon keyword
+a stormglass rapier,mainhand,3,one_handed,high,matched a one-handed bladed weapon keyword
+a stormwatch longsword,mainhand,3,one_handed,high,matched a one-handed bladed weapon keyword
+a sunfire war scimitar,mainhand,4,one_handed,high,matched a one-handed bladed weapon keyword
+a sunsteel falchion,mainhand,3,one_handed,high,matched a one-handed bladed weapon keyword
+a swamp-forged bone billhook,mainhand,3,polearm,high,matched a polearm/reach-weapon keyword
+a tanner's skinning blade,mainhand,1,one_handed,high,matched a one-handed bladed weapon keyword
+a tempest pike,mainhand,4,polearm,high,matched a polearm/reach-weapon keyword
+a tempest spear,mainhand,3,polearm,high,matched a polearm/reach-weapon keyword
+a thornrunner bow,mainhand,3,bow,high,matched 'bow'
+a thornwood spear,mainhand,2,polearm,high,matched a polearm/reach-weapon keyword
+a thornwoven bow,mainhand,3,bow,high,matched 'bow'
+a thraekor black-iron cleaver,mainhand,3,one_handed,high,matched a one-handed bladed weapon keyword
+a thraekor forge pike,mainhand,4,polearm,high,matched a polearm/reach-weapon keyword
+a Thraekor forge-hammer bearing an intact clan mark,mainhand,4,one_handed,medium,"bare 'hammer', no 'war'/'great' qualifier -- plausible one-handed default, please review"
+a Thraekor splitting axe,mainhand,1,one_handed,high,matched 'axe'/'hatchet'
+a tide captain's saber,mainhand,3,one_handed,high,matched a one-handed bladed weapon keyword
+a tidebreaker blade,mainhand,4,one_handed,high,matched a one-handed bladed weapon keyword
+a trophy axe,mainhand,4,one_handed,high,matched 'axe'/'hatchet'
+a vaeloris ashwood hunting bow,mainhand,2,bow,high,matched a bow variant
+a Vaeloris heartwood longbow,mainhand,3,bow,high,matched a bow variant
+a Vaeloris hunting knife,mainhand,1,dagger,high,matched a dagger/knife keyword
+a vaeloris thornblade,mainhand,4,(not a weapon),low,no keyword matched -- please review by hand
+a valuation blade,mainhand,4,one_handed,high,matched a one-handed bladed weapon keyword
+a vanguard breaching axe,mainhand,3,one_handed,high,matched 'axe'/'hatchet'
+a vanguard execution blade,mainhand,4,one_handed,high,matched a one-handed bladed weapon keyword
+a vanguard great hammer,mainhand,4,two_handed,high,matched a two-handed weapon keyword
+a vanguard war maul,mainhand,3,two_handed,high,matched a two-handed weapon keyword
+a veteran huntsman's bow,mainhand,4,bow,high,matched 'bow'
+a veteran pathfinder's spear,mainhand,4,polearm,high,matched a polearm/reach-weapon keyword
+a village blacksmith's sword,mainhand,1,one_handed,high,matched a one-handed bladed weapon keyword
+a vineknife,mainhand,3,(not a weapon),low,no keyword matched -- please review by hand
+a well-balanced arming sword,mainhand,2,one_handed,high,matched a one-handed bladed weapon keyword
+a well-balanced hand-axe,mainhand,3,one_handed,high,matched 'axe'/'hatchet'
+a well-oiled dagger,mainhand,2,dagger,high,matched a dagger/knife keyword
+a whalebone harpoon,mainhand,3,polearm,high,matched a polearm/reach-weapon keyword
+a white ash saber,mainhand,2,one_handed,high,matched a one-handed bladed weapon keyword
+a white watch blade,mainhand,4,one_handed,high,matched a one-handed bladed weapon keyword
+a white watch dagger,mainhand,3,dagger,high,matched a dagger/knife keyword
+a willow spear,mainhand,3,polearm,high,matched a polearm/reach-weapon keyword
+a willowbranch staff,mainhand,3,staff,high,matched 'staff'/'rod'
+a woodsman's hatchet,mainhand,1,one_handed,high,matched 'axe'/'hatchet'
+Akharul Venom-Lance,mainhand,6,polearm,high,matched a polearm/reach-weapon keyword
+Amahri Marshal Saber,mainhand,6,one_handed,high,matched a one-handed bladed weapon keyword
+an appraiser's walking staff,mainhand,2,staff,high,matched 'staff'/'rod'
+an ash-tempered war-axe,mainhand,3,one_handed,high,matched 'axe'/'hatchet'
+an ash-weighted dwarven maul,mainhand,3,two_handed,high,matched a two-handed weapon keyword
+an ashen king's hammer,mainhand,4,one_handed,medium,"bare 'hammer', no 'war'/'great' qualifier -- plausible one-handed default, please review"
+an ashforged war axe,mainhand,3,one_handed,high,matched 'axe'/'hatchet'
+an ashwood hunting bow,mainhand,2,bow,high,matched a bow variant
+an eightfold wand,mainhand,3,wand_focus,high,matched a caster-implement keyword
+an elder bark staff,mainhand,4,staff,high,matched 'staff'/'rod'
+an elder branch staff,mainhand,4,staff,high,matched 'staff'/'rod'
+an elderwood longbow,mainhand,3,bow,high,matched a bow variant
+an elven thornwood bow,mainhand,2,bow,high,matched 'bow'
+an ember pike,mainhand,3,polearm,high,matched a polearm/reach-weapon keyword
+an embersteel longsword,mainhand,3,one_handed,high,matched a one-handed bladed weapon keyword
+an examiner's focus blade,mainhand,4,wand_focus,high,matched a caster-implement keyword
+an icebreaker axe,mainhand,2,one_handed,high,matched 'axe'/'hatchet'
+an iron drill pike,mainhand,2,polearm,high,matched a polearm/reach-weapon keyword
+an iron-banded mace,mainhand,2,one_handed,medium,matched a one-handed blunt weapon keyword (no two-handed qualifier)
+an ironwood war club,mainhand,4,one_handed,medium,matched a one-handed blunt weapon keyword (no two-handed qualifier)
+an ivory-hilt rapier,mainhand,4,one_handed,high,matched a one-handed bladed weapon keyword
+an oasis guard spear,mainhand,2,polearm,high,matched a polearm/reach-weapon keyword
+an obsidian cleaver,mainhand,3,one_handed,high,matched a one-handed bladed weapon keyword
+an orchard billhook,mainhand,1,polearm,high,matched a polearm/reach-weapon keyword
+an ossuary spear,mainhand,4,polearm,high,matched a polearm/reach-weapon keyword
+Arbitarius Command Blade,mainhand,6,one_handed,high,matched a one-handed bladed weapon keyword
+Arena Handler's Spear,mainhand,3,polearm,high,matched a polearm/reach-weapon keyword
+Ascended Bloodbound Champion's Maul,mainhand,5,two_handed,high,matched a two-handed weapon keyword
+Ashmaker,mainhand,6,(not a weapon),low,no keyword matched -- please review by hand
+Ashquench,mainhand,6,(not a weapon),low,no keyword matched -- please review by hand
+Bahrun Boarding Hook,mainhand,2,one_handed,low,"improvised/flavor-named weapon, no clear shape keyword -- please review"
+Ballistarius Crankbow,mainhand,4,crossbow,high,matched a crossbow keyword
+Black Horizon,mainhand,5,(not a weapon),low,no keyword matched -- please review by hand
+Bloodbound Champion's Maul,mainhand,3,two_handed,high,matched a two-handed weapon keyword
+Boarding Cutlass,mainhand,3,one_handed,high,matched a one-handed bladed weapon keyword
+Border Smuggler's Sword,mainhand,3,one_handed,high,matched a one-handed bladed weapon keyword
+Calculated Crossbow,mainhand,3,crossbow,high,matched a crossbow keyword
+Captain's Edict Saber,mainhand,6,one_handed,high,matched a one-handed bladed weapon keyword
+Caravan Breaker Maul,mainhand,3,two_handed,high,matched a two-handed weapon keyword
+Civic Watch Sword,mainhand,1,one_handed,high,matched a one-handed bladed weapon keyword
+Codex of Infinite Horizons,mainhand,8,(not a weapon),low,no keyword matched -- please review by hand
+Contract Heavy Crossbow,mainhand,3,crossbow,high,matched a crossbow keyword
+Contract Killer's Short Sword,mainhand,2,one_handed,high,matched a one-handed bladed weapon keyword
+Contract Marshal's Warblade,mainhand,6,(not a weapon),low,no keyword matched -- please review by hand
+Contract Sellsword Blade,mainhand,2,one_handed,high,matched a one-handed bladed weapon keyword
+Crownsplitter,mainhand,5,(not a weapon),low,no keyword matched -- please review by hand
+Cutpurse's Dagger,mainhand,2,dagger,high,matched a dagger/knife keyword
+Dawnbloom Branch,mainhand,8,(not a weapon),low,no keyword matched -- please review by hand
+Dawnpiercer,mainhand,5,(not a weapon),low,no keyword matched -- please review by hand
+Ductus Command Sword V1,mainhand,4,one_handed,high,matched a one-handed bladed weapon keyword
+Ductus Command Sword V2,mainhand,5,one_handed,high,matched a one-handed bladed weapon keyword
+Duskfang Veilknife,mainhand,5,(not a weapon),low,no keyword matched -- please review by hand
+Eclipse,mainhand,6,(not a weapon),low,no keyword matched -- please review by hand
+Emberfall,mainhand,5,(not a weapon),low,no keyword matched -- please review by hand
+Epochkeeper,mainhand,8,(not a weapon),low,no keyword matched -- please review by hand
+Farahl Scout Lance,mainhand,2,polearm,high,matched a polearm/reach-weapon keyword
+Filhari Elephant Goad,mainhand,5,one_handed,low,"improvised/flavor-named weapon, no clear shape keyword -- please review"
+Forgefather's Hammer,mainhand,8,one_handed,medium,"bare 'hammer', no 'war'/'great' qualifier -- plausible one-handed default, please review"
+Formation Spear,mainhand,3,polearm,high,matched a polearm/reach-weapon keyword
+Foundation's Hammer,mainhand,8,one_handed,medium,"bare 'hammer', no 'war'/'great' qualifier -- plausible one-handed default, please review"
+Free Company Command Sword,mainhand,5,one_handed,high,matched a one-handed bladed weapon keyword
+Frontier Gate Spear,mainhand,3,polearm,high,matched a polearm/reach-weapon keyword
+Galecaller,mainhand,8,(not a weapon),low,no keyword matched -- please review by hand
+Harbor Boarding Blade,mainhand,3,one_handed,high,matched a one-handed bladed weapon keyword
+Heavy War Lance,mainhand,4,polearm,high,matched a polearm/reach-weapon keyword
+Highway Captain's Sword,mainhand,5,one_handed,high,matched a one-handed bladed weapon keyword
+Highway Cutthroat's Blade V1,mainhand,2,one_handed,high,matched a one-handed bladed weapon keyword
+Highway Cutthroat's Blade V2,mainhand,4,one_handed,high,matched a one-handed bladed weapon keyword
+Highway Cutthroat's Blade V3,mainhand,5,one_handed,high,matched a one-handed bladed weapon keyword
+Independent Hunting Bow,mainhand,2,bow,high,matched a bow variant
+Investigator's Precision Sword,mainhand,3,one_handed,high,matched a one-handed bladed weapon keyword
+Lantern of Quiet Passage,mainhand,8,(not a weapon),low,no keyword matched -- please review by hand
+Legion Handler Spear,mainhand,3,polearm,high,matched a polearm/reach-weapon keyword
+Leviathan's Folly,mainhand,5,(not a weapon),low,no keyword matched -- please review by hand
+Loom of Destinies,mainhand,8,(not a weapon),low,no keyword matched -- please review by hand
+Marine Boarding Sword V1,mainhand,3,one_handed,high,matched a one-handed bladed weapon keyword
+Marine Boarding Sword V2,mainhand,4,one_handed,high,matched a one-handed bladed weapon keyword
+Market Enforcement Baton,mainhand,2,one_handed,medium,matched a one-handed blunt weapon keyword (no two-handed qualifier)
+Master City Guard Sword,mainhand,5,one_handed,high,matched a one-handed bladed weapon keyword
+Master Contract Blade,mainhand,5,one_handed,high,matched a one-handed bladed weapon keyword
+Merchant Lord Bastion Spear,mainhand,6,polearm,high,matched a polearm/reach-weapon keyword
+Militia Warleader's Sword,mainhand,5,one_handed,high,matched a one-handed bladed weapon keyword
+Militia Woodcutter Axe,mainhand,2,one_handed,high,matched 'axe'/'hatchet'
+Night Requiem,mainhand,6,(not a weapon),low,no keyword matched -- please review by hand
+Nightglass Fang,mainhand,6,one_handed,low,"improvised/flavor-named weapon, no clear shape keyword -- please review"
+Oathbound Shieldhammer,mainhand,6,one_handed,medium,matched a one-handed blunt weapon keyword (no two-handed qualifier)
+Oathbreaker,mainhand,5,(not a weapon),low,no keyword matched -- please review by hand
+Oathsteel Contract Blade,mainhand,6,one_handed,high,matched a one-handed bladed weapon keyword
+Outlaw Command Saber,mainhand,6,one_handed,high,matched a one-handed bladed weapon keyword
+Outlaw Handler's Spear,mainhand,3,polearm,high,matched a polearm/reach-weapon keyword
+Ovum Champion Sword,mainhand,5,one_handed,high,matched a one-handed bladed weapon keyword
+Ovum Outcast Primary Blade,mainhand,3,one_handed,high,matched a one-handed bladed weapon keyword
+Ovum Prizefighter Trident,mainhand,3,polearm,high,matched a polearm/reach-weapon keyword
+Ovum Veteran Guard Sword,mainhand,3,one_handed,high,matched a one-handed bladed weapon keyword
+Qahir Field Saber,mainhand,6,one_handed,high,matched a one-handed bladed weapon keyword
+Ramahsi Patrol Bow,mainhand,2,bow,high,matched 'bow'
+Ramahsi Sharpshooter Bow,mainhand,4,bow,high,matched 'bow'
+River's End,mainhand,6,(not a weapon),low,no keyword matched -- please review by hand
+Roadlord's Veteran Blade,mainhand,6,one_handed,high,matched a one-handed bladed weapon keyword
+Roadside Spotter's Crossbow,mainhand,3,crossbow,high,matched a crossbow keyword
+Roseheart Scepter,mainhand,8,wand_focus,high,matched a caster-implement keyword
+Sahrimori Saltwind Bow,mainhand,3,bow,high,matched 'bow'
+Sahrimori Veilknife,mainhand,3,(not a weapon),low,no keyword matched -- please review by hand
+Sahrimori Vigil Blade,mainhand,6,one_handed,high,matched a one-handed bladed weapon keyword
+Sardarr War Scimitar,mainhand,6,one_handed,high,matched a one-handed bladed weapon keyword
+Scourge of the Sandroads,mainhand,6,(not a weapon),low,no keyword matched -- please review by hand
+Scout's Javelin,mainhand,3,thrown,high,matched a thrown-weapon keyword
+Seven Sorrows,mainhand,5,(not a weapon),low,no keyword matched -- please review by hand
+Sovereign,mainhand,6,(not a weapon),low,no keyword matched -- please review by hand
+Streetbreaker Club,mainhand,1,one_handed,medium,matched a one-handed blunt weapon keyword (no two-handed qualifier)
+Sunclan Warleader's Khopesh,mainhand,6,one_handed,high,matched a one-handed bladed weapon keyword
+The Hollow Blade,mainhand,7,one_handed,high,matched a one-handed bladed weapon keyword
+The Nameless Staff,mainhand,7,staff,high,matched 'staff'/'rod'
+Tidecaller,mainhand,8,(not a weapon),low,no keyword matched -- please review by hand
+Training Gladius,mainhand,1,one_handed,high,matched a one-handed bladed weapon keyword
+Trickster's Cane,mainhand,8,wand_focus,high,matched a caster-implement keyword
+Veiled Precision Blade,mainhand,3,one_handed,high,matched a one-handed bladed weapon keyword
+Veteran City Sword,mainhand,3,one_handed,high,matched a one-handed bladed weapon keyword
+Veteran Contract Sword,mainhand,3,one_handed,high,matched a one-handed bladed weapon keyword
+Veteran Gladius V1,mainhand,3,one_handed,high,matched a one-handed bladed weapon keyword
+Veteran Gladius V2,mainhand,4,one_handed,high,matched a one-handed bladed weapon keyword
+Veteran Gladius V3,mainhand,5,one_handed,high,matched a one-handed bladed weapon keyword
+Veteran Legion Blade V1,mainhand,3,one_handed,high,matched a one-handed bladed weapon keyword
+Veteran Legion Blade V2,mainhand,4,one_handed,high,matched a one-handed bladed weapon keyword
+Veteran Legion Blade V3,mainhand,5,one_handed,high,matched a one-handed bladed weapon keyword
+Veteran Militia War Axe,mainhand,3,one_handed,high,matched 'axe'/'hatchet'
+Veteran Watch Sword,mainhand,2,one_handed,high,matched a one-handed bladed weapon keyword
+Vigilis Command Sword,mainhand,5,one_handed,high,matched a one-handed bladed weapon keyword
+Village Militia Spear,mainhand,1,polearm,high,matched a polearm/reach-weapon keyword
+Warden's Patrol Spear,mainhand,3,polearm,high,matched a polearm/reach-weapon keyword
+Warfather's Edge,mainhand,8,one_handed,high,matched a one-handed bladed weapon keyword
+Watch Captain's Sword,mainhand,4,one_handed,high,matched a one-handed bladed weapon keyword
+Whisper of Ash,mainhand,5,(not a weapon),low,no keyword matched -- please review by hand
+Widow's Lament,mainhand,5,(not a weapon),low,no keyword matched -- please review by hand
+Winter's Bite,mainhand,5,(not a weapon),low,no keyword matched -- please review by hand
+Worldrender,mainhand,7,(not a weapon),low,no keyword matched -- please review by hand
+a barkwoven buckler,offhand,2,shield,high,matched a shield keyword
+a basalt shield,offhand,3,shield,high,matched a shield keyword
+a battered wooden buckler,offhand,1,shield,high,matched a shield keyword
+a beast ward shield,offhand,3,shield,high,matched a shield keyword
+a black iron tower shield,offhand,4,shield,high,matched a shield keyword
+a blackwood quiver of broadhead arrows,offhand,3,(not a weapon),high,"ammunition, not a weapon -- no weaponCategory applies"
+a blood oak shield,offhand,2,shield,high,matched a shield keyword
+a bone guard shield,offhand,4,shield,high,matched a shield keyword
+a brass round shield,offhand,2,shield,high,matched a shield keyword
+a bundle of roughly fletched hunting arrows,offhand,1,(not a weapon),high,"ammunition, not a weapon -- no weaponCategory applies"
+a canopy guard shield,offhand,3,shield,high,matched a shield keyword
+a captain's buckler,offhand,3,shield,high,matched a shield keyword
+a caravan escort shield,offhand,2,shield,high,matched a shield keyword
+a caravan escort's shield,offhand,2,shield,high,matched a shield keyword
+a coastguard buckler,offhand,3,shield,high,matched a shield keyword
+a courier's kite shield,offhand,3,shield,high,matched a shield keyword
+a cracked leather targe,offhand,1,shield,high,matched a shield keyword
+a crimson guard bulwark,offhand,4,shield,high,matched a shield keyword
+a dispatch buckler,offhand,2,shield,high,matched a shield keyword
+a dockworker's buckler,offhand,1,shield,high,matched a shield keyword
+a drake scale shield,offhand,4,shield,high,matched a shield keyword
+a drake-scale kite shield,offhand,4,shield,high,matched a shield keyword
+a drakehide buckler,offhand,3,shield,high,matched a shield keyword
+a dwarven furnace shield,offhand,3,shield,high,matched a shield keyword
+a dwarven ironclad buckler,offhand,2,shield,high,matched a shield keyword
+a forge buckler,offhand,2,shield,high,matched a shield keyword
+a fragmenta ward,offhand,4,shield,medium,"matched a plausible shield synonym, please review"
+a furnace bulwark,offhand,3,shield,high,matched a shield keyword
+a gilded caravan shield,offhand,4,shield,high,matched a shield keyword
+a guild escort shield,offhand,3,shield,high,matched a shield keyword
+a harbor buckler,offhand,2,shield,high,matched a shield keyword
+a harbor shield,offhand,3,shield,high,matched a shield keyword
+a hardened kite shield,offhand,3,shield,high,matched a shield keyword
+a hide-covered round shield,offhand,1,shield,high,matched a shield keyword
+a hive guard buckler,offhand,3,shield,high,matched a shield keyword
+a hunter's buckler,offhand,2,shield,high,matched a shield keyword
+a Kabal ward-disc inscribed on both faces,offhand,4,shield,medium,"matched a plausible shield synonym, please review"
+a king's guard shield,offhand,4,shield,high,matched a shield keyword
+a layered carapace shield,offhand,4,shield,high,matched a shield keyword
+a leather round shield,offhand,1,shield,high,matched a shield keyword
+a ledger shield,offhand,2,shield,high,matched a shield keyword
+a legion command scutum,offhand,4,shield,high,matched a shield keyword
+a legion command scutum with a preserved standard-hook,offhand,4,shield,high,matched a shield keyword
+a legion recruit shield,offhand,2,shield,high,matched a shield keyword
+a legion recruit's rectangular shield,offhand,1,shield,high,matched a shield keyword
+a legion tower shield scarred by siege stones,offhand,3,shield,high,matched a shield keyword
+a legion-issue shield,offhand,1,shield,high,matched a shield keyword
+a leviathan scale shield,offhand,4,shield,high,matched a shield keyword
+a living bark buckler,offhand,3,shield,high,matched a shield keyword
+a living bark shield,offhand,4,shield,high,matched a shield keyword
+a living root buckler,offhand,3,shield,high,matched a shield keyword
+a living root shield,offhand,4,shield,high,matched a shield keyword
+a merchant guard tower shield,offhand,3,shield,high,matched a shield keyword
+a mist-lacquered Norrvael targe,offhand,3,shield,high,matched a shield keyword
+a norrvael coastguard shield,offhand,3,shield,high,matched a shield keyword
+a Norrvael steel-rimmed shield,offhand,2,shield,high,matched a shield keyword
+a quarry shield,offhand,3,shield,high,matched a shield keyword
+a quiver of arrows,offhand,1,(not a weapon),high,"ammunition, not a weapon -- no weaponCategory applies"
+a quiver of drakebone armor-piercing arrows,offhand,4,(not a weapon),high,"ammunition, not a weapon -- no weaponCategory applies"
+a reed-woven shield,offhand,1,shield,high,matched a shield keyword
+a reinforced assault shield,offhand,4,shield,high,matched a shield keyword
+a reinforced hide shield,offhand,2,shield,high,matched a shield keyword
+a reinforced legion scutum,offhand,2,shield,high,matched a shield keyword
+a reinforced mantlet shield,offhand,3,shield,high,matched a shield keyword
+a ribcage bulwark,offhand,4,shield,high,matched a shield keyword
+a river focus disc,offhand,4,shield,medium,"matched a plausible shield synonym, please review"
+a river patrol shield,offhand,3,shield,high,matched a shield keyword
+a rootwoven guard,offhand,3,shield,medium,"matched a plausible shield synonym, please review"
+a runebound bulwark,offhand,4,shield,high,matched a shield keyword
+a safor caravan buckler,offhand,2,shield,high,matched a shield keyword
+a sahrimor sun shield,offhand,3,shield,high,matched a shield keyword
+a Sahrimori parrying dagger,offhand,2,dagger,high,offhand blade (dual-wield/parrying) keyword
+a sahrimori sun-round shield,offhand,3,shield,high,matched a shield keyword
+a sanguivorum infantry shield,offhand,2,shield,high,matched a shield keyword
+a scale buckler,offhand,3,shield,high,matched a shield keyword
+a scout buckler,offhand,2,shield,high,matched a shield keyword
+a silk-wrapped buckler,offhand,3,shield,high,matched a shield keyword
+a silver parade shield,offhand,4,shield,high,matched a shield keyword
+a silver ward shield,offhand,4,shield,high,matched a shield keyword
+a silversteel bulwark,offhand,4,shield,high,matched a shield keyword
+a stonewarden bulwark,offhand,4,shield,high,matched a shield keyword
+a stormglass shield,offhand,3,shield,high,matched a shield keyword
+a stormwall shield,offhand,4,shield,high,matched a shield keyword
+a sunshield buckler,offhand,3,shield,high,matched a shield keyword
+a thraekor forge shield,offhand,3,shield,high,matched a shield keyword
+a trail warden's targe,offhand,3,shield,high,matched a shield keyword
+a vaeloris bark buckler,offhand,2,shield,high,matched a shield keyword
+"a Vaeloris bark-shield, still faintly alive",offhand,3,shield,high,matched a shield keyword
+a Vaeloris living-root greatshield,offhand,4,shield,high,matched a shield keyword
+a Vaeloris woven-root buckler,offhand,2,shield,high,matched a shield keyword
+a vanguard tower shield,offhand,3,shield,high,matched a shield keyword
+a veteran's tower shield,offhand,4,shield,high,matched a shield keyword
+a vinebound guard,offhand,3,shield,medium,"matched a plausible shield synonym, please review"
+a watchtower shield,offhand,3,shield,high,matched a shield keyword
+a white watch buckler,offhand,3,shield,high,matched a shield keyword
+a willow round shield,offhand,1,shield,high,matched a shield keyword
+a woven bark shield,offhand,3,shield,high,matched a shield keyword
+Aegis Eternal,offhand,6,shield,high,matched a shield keyword
+Aegis of the Last Wall,offhand,7,shield,high,matched a shield keyword
+Ageless Bulwark,offhand,8,shield,high,matched a shield keyword
+Akharu Riding Harness,offhand,5,(not a weapon),low,no keyword matched -- please review by hand
+Amahri Guard Buckler,offhand,6,shield,high,matched a shield keyword
+an apprentice ward disk,offhand,2,shield,medium,"matched a plausible shield synonym, please review"
+an eightfold ward,offhand,4,shield,medium,"matched a plausible shield synonym, please review"
+an eightfold ward shield,offhand,4,shield,high,matched a shield keyword
+an eightfold warding disc,offhand,4,shield,medium,"matched a plausible shield synonym, please review"
+an elder bark bulwark,offhand,4,shield,high,matched a shield keyword
+an icebound kite shield,offhand,3,shield,high,matched a shield keyword
+an inspection ward,offhand,4,shield,medium,"matched a plausible shield synonym, please review"
+an inspector's buckler,offhand,3,shield,high,matched a shield keyword
+an iron hearth shield,offhand,3,shield,high,matched a shield keyword
+an iron-rim buckler,offhand,2,shield,high,matched a shield keyword
+an iron-rim kite shield,offhand,3,shield,high,matched a shield keyword
+an ironbound fortress shield,offhand,4,shield,high,matched a shield keyword
+an ironbound targe,offhand,2,shield,high,matched a shield keyword
+an oak buckler,offhand,1,shield,high,matched a shield keyword
+an oak fortress shield,offhand,4,shield,high,matched a shield keyword
+an oasis defender shield,offhand,3,shield,high,matched a shield keyword
+Bastion Prime,offhand,6,shield,medium,"matched a plausible shield synonym, please review"
+Bulwark of Ages,offhand,5,shield,high,matched a shield keyword
+Bulwark of Champions,offhand,8,shield,high,matched a shield keyword
+Captain's Command Shield,offhand,4,shield,high,matched a shield keyword
+Champion's Arena Shield,offhand,4,shield,high,matched a shield keyword
+Chronal Dial,offhand,8,(not a weapon),low,no keyword matched -- please review by hand
+Coincatcher's Buckler,offhand,8,shield,high,matched a shield keyword
+Concealed Contract Dagger,offhand,2,dagger,high,offhand blade (dual-wield/parrying) keyword
+Concealed Investigator Shiv,offhand,2,dagger,high,offhand blade (dual-wield/parrying) keyword
+Contract Guard Shield,offhand,2,shield,high,matched a shield keyword
+Desert Fang Parrying Knife,offhand,3,dagger,high,offhand blade (dual-wield/parrying) keyword
+Eclipse Guard,offhand,5,shield,medium,"matched a plausible shield synonym, please review"
+Engineer Sidearm,offhand,1,dagger,high,offhand blade (dual-wield/parrying) keyword
+Executor's Poisoned Dagger,offhand,3,dagger,high,offhand blade (dual-wield/parrying) keyword
+Falcon-Fletched Quiver,offhand,3,(not a weapon),high,"ammunition, not a weapon -- no weaponCategory applies"
+Fedahl Battle Guard,offhand,6,shield,medium,"matched a plausible shield synonym, please review"
+Filhari Harness Guard,offhand,5,shield,medium,"matched a plausible shield synonym, please review"
+Forgeguard Buckler,offhand,8,shield,high,matched a shield keyword
+Frontier Tower Shield,offhand,4,shield,high,matched a shield keyword
+Harbor Watch Buckler,offhand,2,shield,high,matched a shield keyword
+Heartward Embrace,offhand,8,(not a weapon),low,no keyword matched -- please review by hand
+Highway Captain's Command Shield,offhand,4,shield,high,matched a shield keyword
+Highway Cutthroat's Shiv V1,offhand,1,dagger,high,offhand blade (dual-wield/parrying) keyword
+Highway Cutthroat's Shiv V2,offhand,3,dagger,high,offhand blade (dual-wield/parrying) keyword
+Highway Cutthroat's Shiv V3,offhand,4,dagger,high,offhand blade (dual-wield/parrying) keyword
+Imperial Command Shield,offhand,5,shield,high,matched a shield keyword
+Ingenum Sidearm,offhand,2,dagger,high,offhand blade (dual-wield/parrying) keyword
+Iron Promise,offhand,5,(not a weapon),low,no keyword matched -- please review by hand
+Iron-Banded Militia Shield,offhand,2,shield,high,matched a shield keyword
+King's Wall,offhand,5,shield,medium,"matched a plausible shield synonym, please review"
+Last Bastion,offhand,5,shield,medium,"matched a plausible shield synonym, please review"
+Librarian's Ward,offhand,8,shield,medium,"matched a plausible shield synonym, please review"
+Light Scout Buckler,offhand,1,shield,high,matched a shield keyword
+Marine Shield V1,offhand,3,shield,high,matched a shield keyword
+Marine Shield V2,offhand,4,shield,high,matched a shield keyword
+Master Contract Shield,offhand,4,shield,high,matched a shield keyword
+Master Watch Shield,offhand,4,shield,high,matched a shield keyword
+Mercenary Captain's Shield,offhand,4,shield,high,matched a shield keyword
+Merchant Lord's Grand Shield,offhand,6,shield,high,matched a shield keyword
+Military Handler Sidearm,offhand,2,dagger,high,offhand blade (dual-wield/parrying) keyword
+Militia Wooden Shield,offhand,1,shield,high,matched a shield keyword
+Mirror of Rivers,offhand,6,(not a weapon),low,no keyword matched -- please review by hand
+Ovum Outcast Secondary Blade,offhand,2,dagger,high,offhand blade (dual-wield/parrying) keyword
+Ovum Veteran Tower Shield,offhand,3,shield,high,matched a shield keyword
+Plundered Sunward Buckler,offhand,6,shield,high,matched a shield keyword
+Ramahsi War Quiver,offhand,4,(not a weapon),high,"ammunition, not a weapon -- no weaponCategory applies"
+Reinforced Cavalry Shield,offhand,3,shield,high,matched a shield keyword
+Reinforced Command Shield,offhand,4,shield,high,matched a shield keyword
+Reinforced Contract Shield,offhand,3,shield,high,matched a shield keyword
+Reinforced Lord's Aegis,offhand,6,shield,high,matched a shield keyword
+Reinforced Militia Shield,offhand,3,shield,high,matched a shield keyword
+Reinforced Watch Shield,offhand,3,shield,high,matched a shield keyword
+Road Warden's Shield,offhand,2,shield,high,matched a shield keyword
+Sahrimori Alley Shiv,offhand,1,dagger,high,offhand blade (dual-wield/parrying) keyword
+Sahrimori Reaver's Shiv,offhand,4,dagger,high,offhand blade (dual-wield/parrying) keyword
+Sailor's Hook,offhand,2,(not a weapon),low,no keyword matched -- please review by hand
+Sardarr Command Shield,offhand,6,shield,high,matched a shield keyword
+Scorpion-Tail Shiv,offhand,5,dagger,high,offhand blade (dual-wield/parrying) keyword
+Section Command Shield V1,offhand,3,shield,high,matched a shield keyword
+Section Command Shield V2,offhand,4,shield,high,matched a shield keyword
+Shell of the Deep,offhand,8,(not a weapon),low,no keyword matched -- please review by hand
+Smuggler's Guard Buckler,offhand,3,shield,high,matched a shield keyword
+Street Shiv,offhand,1,dagger,high,offhand blade (dual-wield/parrying) keyword
+Threadkeeper's Spindle,offhand,8,(not a weapon),low,no keyword matched -- please review by hand
+Training Shield,offhand,1,shield,high,matched a shield keyword
+Veil of the Ferryman,offhand,8,(not a weapon),low,no keyword matched -- please review by hand
+Verdant Aegis,offhand,8,shield,high,matched a shield keyword
+Veteran Shield V1,offhand,3,shield,high,matched a shield keyword
+Veteran Shield V2,offhand,4,shield,high,matched a shield keyword
+Veteran Shield V3,offhand,5,shield,high,matched a shield keyword
+Veteran Tower Shield V1,offhand,3,shield,high,matched a shield keyword
+Veteran Tower Shield V2,offhand,4,shield,high,matched a shield keyword
+Veteran Tower Shield V3,offhand,5,shield,high,matched a shield keyword
+Veteran Watch Shield,offhand,2,shield,high,matched a shield keyword
+Veteran's Silverguard,offhand,6,(not a weapon),low,no keyword matched -- please review by hand
+Warleader's Heavy Shield,offhand,4,shield,high,matched a shield keyword
+Watchman's Guard Buckler,offhand,2,shield,high,matched a shield keyword
+Wayfinder's Compass,offhand,8,(not a weapon),low,no keyword matched -- please review by hand
+Weighted Arena Net,offhand,2,(not a weapon),low,no keyword matched -- please review by hand

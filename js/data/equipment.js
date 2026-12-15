@@ -60,3 +60,34 @@ function emptyEquipment() {
   for (const slot of EQUIP_SLOTS) eq[slot] = slot === "trinkets" ? [] : null;
   return eq;
 }
+
+// Phase 4 spec v0.4 §5 (Player Abilities, 15 Dec): weapon-conditional
+// ability trees need to know what a weapon IS, not just its slot --
+// `weaponCategory` on a mainhand/offhand ITEM_DEFS entry (the Codex's
+// own reviewed list, weapon-category-candidates/weapons.csv, NOT loaded
+// onto any item yet -- "nothing is loaded until it's reviewed"). This
+// vocabulary and the two-handed rule below are the mechanism, laid down
+// ahead of that content: dormant today (no item carries the field yet),
+// live the moment the reviewed CSV is loaded. No ability reads this
+// yet either -- that's Player Abilities' own later work.
+const WEAPON_CATEGORIES = [
+  "one_handed", "two_handed", "polearm", "bow", "crossbow",
+  "dagger", "staff", "wand_focus", "shield", "thrown",
+];
+// A weapon in one of these categories needs both hands -- equipping one
+// clears the offhand slot (data from it returned to inventory), and the
+// offhand slot can't be filled while one is in the mainhand. "shield" is
+// offhand-only (nothing enforces that here; it simply never appears as
+// a mainhand weaponCategory in reviewed data) and isn't itself two-
+// handed, so it's deliberately not in this list.
+const TWO_HANDED_WEAPON_CATEGORIES = ["two_handed", "polearm", "bow", "crossbow"];
+// True if `itemDef` (an ITEM_DEFS entry, or anything with the same
+// shape) is a two-handed-category weapon. Used from both sides of the
+// equip rule: `itemDef` is the one ABOUT to go into the mainhand (does
+// it block the offhand?) or the one ALREADY there (does it block this
+// offhand item?). Always false for an item with no weaponCategory yet
+// (today, every item) -- the rule is a no-op until the Codex's reviewed
+// categories are actually loaded.
+function isTwoHandedWeapon(itemDef) {
+  return !!(itemDef && TWO_HANDED_WEAPON_CATEGORIES.includes(itemDef.weaponCategory));
+}

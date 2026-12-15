@@ -294,6 +294,20 @@ for (const [id, c] of Object.entries(BESTIARY)) {
   if (hi < unlock) err("level-range", `${id}.levelRange ${JSON.stringify(c.levelRange)} ends below its own spawnRarity "${c.spawnRarity || "common"}"'s unlock level (${unlock}) -- it could never spawn`);
 }
 
+// ---- Phase 4 Step 4d §1 (Tyler, 14 Dec): spawnGroup now fully gates
+// whether an anchor can ever draw company (rollEncounterGroup,
+// js/data/creaturetags.js) -- every non-scripted, non-friendly creature
+// needs a real, valid tag so that's a deliberate choice, not whatever
+// the undefined-default (solitary) happens to imply. scriptedOnly/
+// friendly creatures are exempt: neither is a randomly-rolled wild
+// encounter, so grouping behavior doesn't apply to them either way.
+const SPAWN_GROUP_KINDS_TABLE = G("SPAWN_GROUP_KINDS");
+for (const [id, c] of Object.entries(BESTIARY)) {
+  if (c.scriptedOnly || c.friendly) continue;
+  if (c.spawnGroup == null) { err("spawn-group", `${id} has no spawnGroup (defaults to "solitary" -- set one explicitly)`); continue; }
+  if (!SPAWN_GROUP_KINDS_TABLE.includes(c.spawnGroup)) err("spawn-group", `${id}.spawnGroup "${c.spawnGroup}" is not one of ${JSON.stringify(SPAWN_GROUP_KINDS_TABLE)}`);
+}
+
 // ---- items / effects / sets ----
 for (const [name, d] of Object.entries(ITEM_DEFS)) {
   for (const e of d.effects || []) if (!EFFECT_DEFS[e]) err("item", `"${name}" has unknown effect "${e}"`);

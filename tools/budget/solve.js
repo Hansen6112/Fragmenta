@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /*
  * FRAGMENTA -- solve.js (Phase 4 Step 4c: the enemy power solver, per
- * fragmenta-combat-phase4-spec_1.md v0.4 §4 "4a. Enemy power budget" and
- * §6 step 4c).
+ * fragmenta-combat-phase4-spec_1.md v0.4 §4 "4a. Enemy power budget",
+ * §6 step 4c, and Tyler's 14 Dec follow-up ruling §4).
  *
  *   node tools/budget/solve.js --anchors id1,id2,... [--nSearch 300] [--nConfirm 1000] [--maxIter 10] [--seed 4242] [--out <file.json>]
  *
@@ -16,30 +16,40 @@
  * scaling them too would change the creature's shape, not just its
  * power. The solver's own lever (sim_common.js's setPowerScale) is a
  * harness-only hook that multiplies ONLY hp/atk/def post-computation,
- * for exactly the one creature under test, never touching js/.
+ * for exactly the one FAMILY under test, never touching js/.
  *
- * "Run the cell at n=300, scale the power, repeat until it's in band,
- * then confirm at n=1000." This creature is measured ALONE (no escort)
- * against P4-4's full reference party -- the encounter-threat-budget
- * side of mixed packs is step 4d's own separate mechanism, not this
- * one. "All five classes. A cell passes only if every class is in its
- * band" (P4-4) -- so the search below drives off the WORST class at
- * each candidate scale (the slowest class to fall in band is the real
- * constraint a single creature stat has to satisfy), and if the classes
- * disagree at every scale tried (one class still too easy while another
- * is already too hard), the creature is flagged a classAsymmetric
- * outlier rather than forced toward a number that satisfies no one --
- * matching the plan's own "90% of creatures pass; the rest are declared
- * outliers" escape valve.
+ * 14 Dec follow-up ruling (§4), three changes from the first 4c dry run:
+ * - "The unit measured is an encounter, rolled through the real
+ *   rollEncounterGroup... Solitary creatures are measured alone because
+ *   that's how they spawn. Pack and squad creatures are measured in
+ *   their groups." Every fight below runs spawnMode "asSpawned" (the
+ *   real, unmodified roll) rather than forcing "alone" -- for a
+ *   solitary anchor this is already equivalent to alone (step 4d §1's
+ *   own gate), so nothing special-cases that case here.
+ * - "The scale applies to the anchor creature, and to pack/squad
+ *   members of the same `group` together, so a family moves as one."
+ *   setPowerScale is now called with the anchor's own `group` field (or
+ *   its bare id, for a family of one), not the bare anchor id alone.
+ * - "The middle class: solve so the median of the five classes' win
+ *   rates lands in band, replacing 'every class in band'. Report the
+ *   class spread (best minus worst) for every creature. Spread > 15
+ *   points marks a class-balance flag... not a reason to stop solving."
+ *   The search below is a plain monotonic bisection on the MEDIAN class
+ *   win rate -- much simpler than the first cut's classAsymmetric
+ *   detection, which this ruling explicitly retires.
  *
- * THIS IS A DRY RUN, NOT A SHIP: per §6's own step-4c row, "solver built
- * and dry-run against today's player (a 'where are we' report, not
- * shipped)" -- the final solver run waits for the player side (skill
- * trees, the Knowledge removal, class-driven stats), per the sequencing
- * table. Nothing here writes to js/data/bestiary.js or any other
- * production file; the output is a proposed-scale diff for Tyler to
- * review, same as the spec's own "Output: proposed stats per creature,
- * as a diff for review."
+ * "The target comes from the encounter class (its strongest member, per
+ * P4-1)" -- an escort can never outrank its own anchor (the existing
+ * rank-cap in rollEncounterGroup, untouched by any of this), so the
+ * anchor's own dangerClass IS always the encounter's strongest member;
+ * using it directly for the band is equivalent to recomputing
+ * determineEncounterClass per fight, and far cheaper.
+ *
+ * THIS IS STILL A DRY RUN, NOT A SHIP: "Nothing ships until the player
+ * side lands (spec §6)." Nothing here writes to js/data/bestiary.js or
+ * any other production file; the output is a proposed-scale diff for
+ * Tyler to review, same as the spec's own "Output: proposed stats per
+ * creature, as a diff for review."
  */
 const fs = require("fs");
 const { buildSandbox, pickSeed, cellSeed } = require("../sim/sim_common");
@@ -70,6 +80,8 @@ const WIN_BANDS = {
   boss: { winMin: 0.50, winMax: 0.75 },
   world_boss: { winMin: 0.25, winMax: 0.50 },
 };
+// §4 (14 Dec): "Spread > 15 points marks a class-balance flag."
+const CLASS_BALANCE_FLAG_SPREAD = 0.15;
 
 // Same median-of-own-levelRange-or-flat-rarity-band convention
 // boss_sweep.js's/balance_gate.js's own levelFor already uses.
@@ -79,6 +91,17 @@ function levelFor(sb, id) {
   const SPAWN_RARITIES = sb.G("SPAWN_RARITIES");
   const r = SPAWN_RARITIES[t.spawnRarity || "common"];
   return Math.round((r.levelMin + Math.min(r.levelMax, 25)) / 2);
+}
+
+// §4: "The scale applies to the anchor creature, and to pack/squad
+// members of the same `group` together" -- same familyKey shape
+// sim_common.js's own setPowerScale now expects (template.group ||
+// bestiaryId), computed here from the ANCHOR's own template specifically
+// (every eligible packmate shares that exact group string, by
+// poolmatesFor's own faction+group matching rule).
+function familyKeyFor(sb, id) {
+  const t = sb.BESTIARY[id];
+  return t.group || id;
 }
 
 function eligibleAnchors(sb) {
@@ -92,21 +115,32 @@ function eligibleAnchors(sb) {
   return ids;
 }
 
-// Measures one creature, alone, against the P4-4 reference party, at one
-// power scale, for every class -- the per-class win rates (plus pooled
+function median(sortedAsc) {
+  if (!sortedAsc.length) return null;
+  const mid = Math.floor((sortedAsc.length - 1) / 2);
+  return sortedAsc[mid];
+}
+
+// Measures one ENCOUNTER (the anchor as it actually spawns -- escorted,
+// if its own spawnGroup/budget says so; alone, if "solitary") against
+// the P4-4 reference party, at one power scale applied to the anchor's
+// whole family, for every class -- the per-class win rates (plus pooled
 // ally-death stats at this scale, for reporting only) that drive the
 // search.
-function measureAllClasses(sb, id, L, scale, n, tag, classes) {
-  sb.setPowerScale(id, scale);
+function measureEncounter(sb, id, familyKey, L, scale, n, tag, classes) {
+  sb.setPowerScale(familyKey, scale);
   const perClass = {};
   let compWF = 0, mercWF = 0, nWonOrFled = 0, compLost = 0, mercLost = 0, nLost = 0;
+  let sawLight = 0, sawTotal = 0;
   for (const cls of classes) {
     sb.seedRandom(cellSeed(SEED, `${id}:${cls}:${tag}`));
     let wins = 0, total = 0;
     for (let i = 0; i < n; i++) {
-      const r = sb.runFightSensible({ cls, L, spawn: id, party: true, spawnMode: "alone", maxRounds: 100 });
+      const r = sb.runFightSensible({ cls, L, spawn: id, party: true, spawnMode: "asSpawned", maxRounds: 100 });
       if (!r) continue;
       total++;
+      sawTotal++;
+      if (r.encounterWasLight) sawLight++;
       if (r.won) wins++;
       if (!r.diedThisFight) { nWonOrFled++; compWF += r.companionDeaths; mercWF += r.mercenaryDeaths; }
       else { nLost++; compLost += r.companionDeaths; mercLost += r.mercenaryDeaths; }
@@ -114,11 +148,14 @@ function measureAllClasses(sb, id, L, scale, n, tag, classes) {
     perClass[cls] = total ? wins / total : null;
   }
   sb.setPowerScale(null, 1);
-  const rates = Object.values(perClass).filter((v) => v != null);
+  const rates = Object.values(perClass).filter((v) => v != null).sort((a, b) => a - b);
   return {
     perClass,
-    minWinRate: rates.length ? Math.min(...rates) : null,
-    maxWinRate: rates.length ? Math.max(...rates) : null,
+    median: median(rates),
+    min: rates.length ? rates[0] : null,
+    max: rates.length ? rates[rates.length - 1] : null,
+    spread: rates.length ? rates[rates.length - 1] - rates[0] : null,
+    lightFraction: sawTotal ? sawLight / sawTotal : null,
     companionDeathsPerFightWonOrFled: nWonOrFled ? compWF / nWonOrFled : null,
     mercenaryDeathsPerFightWonOrFled: nWonOrFled ? mercWF / nWonOrFled : null,
     companionDeathsPerFightLost: nLost ? compLost / nLost : null,
@@ -127,69 +164,47 @@ function measureAllClasses(sb, id, L, scale, n, tag, classes) {
 }
 
 // The search itself: an expanding bracket (double/halve scale until the
-// band is straddled) followed by geometric-mean bisection, same shape as
-// any monotonic root-find -- power scale moves win rate in one direction
-// (more power, lower win rate), so this converges quickly in practice.
-// Stops early, flagged classAsymmetric, if the classes themselves
-// disagree about which direction to move at the same scale (see header).
-function solveCreature(sb, id, cls_all, L, band) {
+// band is straddled by the MEDIAN class) followed by geometric-mean
+// bisection -- a plain monotonic root-find on one number now (median
+// win rate vs. scale), since §4's "solve to the median" retires the
+// first cut's classAsymmetric handling entirely.
+function solveEncounter(sb, id, familyKey, cls_all, L, band) {
   const history = [];
   let iter = 0;
   function measure(scale, tag) {
-    const m = measureAllClasses(sb, id, L, scale, N_SEARCH, tag, cls_all);
+    const m = measureEncounter(sb, id, familyKey, L, scale, N_SEARCH, tag, cls_all);
     history.push({ iter, scale, ...m });
     return m;
   }
   let scale = 1;
   let m = measure(scale, `iter${iter}`);
-  if (m.minWinRate < band.winMin && m.maxWinRate > band.winMax) {
-    return finish(sb, id, cls_all, L, band, history, scale, m, true, iter);
-  }
   let lo = scale, hi = scale;
-  if (m.maxWinRate > band.winMax) {
-    // At least the easiest class is still above band -- scale up until
-    // even the easiest class drops into or below band, or classes split.
-    while (m.maxWinRate > band.winMax && iter < MAX_ITER) {
-      iter++;
-      hi *= 2;
-      m = measure(hi, `iter${iter}`);
-      if (m.minWinRate < band.winMin) break; // classes now split in opposite directions
-    }
+  if (m.median > band.winMax) {
+    while (m.median > band.winMax && iter < MAX_ITER) { iter++; hi *= 2; m = measure(hi, `iter${iter}`); }
     lo = hi / 2;
-  } else if (m.minWinRate < band.winMin) {
-    while (m.minWinRate < band.winMin && iter < MAX_ITER) {
-      iter++;
-      lo /= 2;
-      m = measure(lo, `iter${iter}`);
-      if (m.maxWinRate > band.winMax) break;
-    }
+  } else if (m.median < band.winMin) {
+    while (m.median < band.winMin && iter < MAX_ITER) { iter++; lo /= 2; m = measure(lo, `iter${iter}`); }
     hi = lo * 2;
   }
   let bestScale = history[history.length - 1].scale;
   let best = history[history.length - 1];
-  let inBand = best.minWinRate >= band.winMin && best.maxWinRate <= band.winMax;
-  let asymmetric = best.minWinRate < band.winMin && best.maxWinRate > band.winMax;
-  while (!inBand && !asymmetric && iter < MAX_ITER && Math.abs(hi - lo) > 1e-6) {
+  let inBand = best.median != null && best.median >= band.winMin && best.median <= band.winMax;
+  while (!inBand && iter < MAX_ITER && Math.abs(hi - lo) > 1e-6) {
     iter++;
     const mid = Math.sqrt(lo * hi);
     m = measure(mid, `iter${iter}`);
-    if (m.minWinRate < band.winMin && m.maxWinRate > band.winMax) { asymmetric = true; best = m; bestScale = mid; break; }
-    if (m.maxWinRate > band.winMax) lo = mid;
-    else if (m.minWinRate < band.winMin) hi = mid;
+    if (m.median > band.winMax) lo = mid;
+    else if (m.median < band.winMin) hi = mid;
     else { best = m; bestScale = mid; inBand = true; break; }
     best = m; bestScale = mid;
   }
-  return finish(sb, id, cls_all, L, band, history, bestScale, best, asymmetric, iter);
-}
-
-function finish(sb, id, cls_all, L, band, history, bestScale, best, asymmetric, iter) {
-  const confirm = asymmetric ? best : measureAllClasses(sb, id, L, bestScale, N_CONFIRM, "confirm", cls_all);
-  const inBandConfirm = confirm.minWinRate != null && confirm.minWinRate >= band.winMin && confirm.maxWinRate <= band.winMax;
+  const confirm = measureEncounter(sb, id, familyKey, L, bestScale, N_CONFIRM, "confirm", cls_all);
+  const inBandConfirm = confirm.median != null && confirm.median >= band.winMin && confirm.median <= band.winMax;
+  const classBalanceFlag = confirm.spread != null && confirm.spread > CLASS_BALANCE_FLAG_SPREAD;
   return {
-    id, L, band, iterations: iter, classAsymmetric: asymmetric,
-    scale1: history[0], finalScale: bestScale, finalSearch: best, finalConfirm: asymmetric ? null : confirm,
-    inBandConfirm: asymmetric ? false : inBandConfirm,
-    history,
+    id, familyKey, L, band, iterations: iter,
+    scale1: history[0], finalScale: bestScale, finalSearch: best, finalConfirm: confirm,
+    inBandConfirm, classBalanceFlag, history,
   };
 }
 
@@ -204,6 +219,7 @@ async function main() {
     const t = sb.BESTIARY[id];
     const band = WIN_BANDS[t.dangerClass || "normal"];
     const L = levelFor(sb, id);
+    const familyKey = familyKeyFor(sb, id);
     // A creature with 0 base Attack (mirrorfish, Vaelorn, and others
     // marked "not a combat creature" in their own Codex entry) can never
     // be scaled into band by power alone: "scale its overall power,
@@ -213,31 +229,38 @@ async function main() {
     // directly rather than burning the full iteration budget to
     // discover the same thing the Codex already states.
     if ((t.atk || 0) === 0) {
-      results.push({ id, L, band, dangerClass: t.dangerClass || "normal", nonCombatOutlier: true, classAsymmetric: false, inBandConfirm: false, iterations: 0 });
+      results.push({ id, familyKey, L, band, dangerClass: t.dangerClass || "normal", nonCombatOutlier: true, classBalanceFlag: false, inBandConfirm: false, iterations: 0 });
       console.log(`${id.padEnd(28)} ${(t.dangerClass || "normal").padEnd(11)} L${L}  [NON-COMBAT OUTLIER -- 0 base Attack by design, never scalable into band]`);
       continue;
     }
-    const r = solveCreature(sb, id, classes, L, band);
+    const r = solveEncounter(sb, id, familyKey, classes, L, band);
     results.push({ ...r, dangerClass: t.dangerClass || "normal" });
     const pct = ((r.finalScale - 1) * 100).toFixed(0);
-    const tag = r.classAsymmetric ? "ASYMMETRIC" : r.inBandConfirm ? "IN BAND" : "NOT CONVERGED";
-    const confirmStr = r.finalConfirm
-      ? `  confirm(n=${N_CONFIRM}) win=${(r.finalConfirm.minWinRate * 100).toFixed(0)}-${(r.finalConfirm.maxWinRate * 100).toFixed(0)}%`
-      : "";
+    const tag = r.inBandConfirm ? "IN BAND" : "NOT CONVERGED";
+    const flagStr = r.classBalanceFlag ? "  [CLASS-BALANCE FLAG]" : "";
     console.log(
-      `${id.padEnd(28)} ${(t.dangerClass || "normal").padEnd(11)} L${L}  scale1 win=${(r.scale1.minWinRate * 100).toFixed(0)}-${(r.scale1.maxWinRate * 100).toFixed(0)}%` +
-      `  -> scale ${r.finalScale.toFixed(2)} (${pct >= 0 ? "+" : ""}${pct}% power)  search(n=${N_SEARCH}) win=${r.finalSearch.minWinRate != null ? (r.finalSearch.minWinRate * 100).toFixed(0) : "?"}-${r.finalSearch.maxWinRate != null ? (r.finalSearch.maxWinRate * 100).toFixed(0) : "?"}%` +
-      `${confirmStr}  [${tag}]  (${r.iterations} iter)`
+      `${id.padEnd(28)} ${(t.dangerClass || "normal").padEnd(11)} L${L}  family=${familyKey.padEnd(16)} scale1 median=${(r.scale1.median * 100).toFixed(0)}% spread=${(r.scale1.spread * 100).toFixed(0)}pt` +
+      `  -> scale ${r.finalScale.toFixed(2)} (${pct >= 0 ? "+" : ""}${pct}% power)  confirm(n=${N_CONFIRM}) median=${r.finalConfirm.median != null ? (r.finalConfirm.median * 100).toFixed(0) : "?"}%` +
+      ` spread=${r.finalConfirm.spread != null ? (r.finalConfirm.spread * 100).toFixed(0) : "?"}pt  [${tag}]${flagStr}  (${r.iterations} iter)`
     );
   }
 
   const inBand = results.filter((r) => r.inBandConfirm).length;
   const nonCombat = results.filter((r) => r.nonCombatOutlier).length;
-  const asymmetric = results.filter((r) => r.classAsymmetric).length;
-  const notConverged = results.length - inBand - asymmetric - nonCombat;
+  const classBalanceFlags = results.filter((r) => r.classBalanceFlag);
+  const notConverged = results.length - inBand - nonCombat;
   console.log("");
-  console.log(`${results.length} creatures measured: ${inBand} in band, ${asymmetric} class-asymmetric outliers, ${nonCombat} non-combat outliers (0 base Attack), ${notConverged} not converged within ${MAX_ITER} iterations.`);
+  console.log(`${results.length} creatures measured: ${inBand} in band (median class), ${nonCombat} non-combat outliers (0 base Attack), ${notConverged} not converged within ${MAX_ITER} iterations.`);
   console.log(`(Dry run against today's sensible reference player, per §6 step 4c -- not shipped. n_search=${N_SEARCH}, n_confirm=${N_CONFIRM}; the spec's own real run uses 300/1000.)`);
+
+  if (classBalanceFlags.length) {
+    console.log(`\n${classBalanceFlags.length} class-balance flag(s) (class spread > ${(CLASS_BALANCE_FLAG_SPREAD * 100).toFixed(0)} points) -- for the Player Abilities chat, not a reason to stop solving:`);
+    for (const r of classBalanceFlags) {
+      const entries = Object.entries(r.finalConfirm.perClass).sort((a, b) => a[1] - b[1]);
+      const worst = entries[0], bestCls = entries[entries.length - 1];
+      console.log(`  ${r.id}: ${(r.finalConfirm.spread * 100).toFixed(0)}pt spread -- ${worst[0]} ${(worst[1] * 100).toFixed(0)}% vs. ${bestCls[0]} ${(bestCls[1] * 100).toFixed(0)}%`);
+    }
+  }
 
   if (OUT) {
     fs.writeFileSync(OUT, JSON.stringify({ generatedAt: new Date().toISOString(), seed: SEED, nSearch: N_SEARCH, nConfirm: N_CONFIRM, maxIter: MAX_ITER, results }, null, 2));

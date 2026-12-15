@@ -815,12 +815,34 @@ function cmdEquip(arg, state) {
     return lines;
   }
 
+  // Phase 4 spec v0.4 §5 (Player Abilities, 15 Dec): a two-handed-
+  // category weapon (two_handed/polearm/bow/crossbow) in the mainhand
+  // blocks the offhand slot outright -- refused here, before anything
+  // is touched, same shape every other early-return guard in this
+  // function already uses. Checked against whatever is ALREADY in the
+  // mainhand, which doesn't change just because this equip is about the
+  // offhand. A no-op today: isTwoHandedWeapon is false for every item
+  // until the Codex's reviewed weaponCategory data is actually loaded.
+  if (slot === "offhand" && isTwoHandedWeapon(getItemDef(state.equipment.mainhand))) {
+    return [`You can't equip ${item} one-handed — both hands are full with ${state.equipment.mainhand}.`];
+  }
+
   const lines = [];
   const current = state.equipment[slot];
   if (current) {
     state.equipment[slot] = null;
     state.inventory.push(current);
     lines.push(`You unequip ${current} to make room.`);
+  }
+  // The other direction: equipping a two-handed-category weapon into
+  // the mainhand clears whatever's in the offhand, back to inventory,
+  // with its own line -- same "returned to inventory, told about it"
+  // shape as the ordinary same-slot swap just above.
+  if (slot === "mainhand" && isTwoHandedWeapon(itemDef) && state.equipment.offhand) {
+    const freedOffhand = state.equipment.offhand;
+    state.equipment.offhand = null;
+    state.inventory.push(freedOffhand);
+    lines.push(`${item} needs both hands — you stow ${freedOffhand}.`);
   }
   const wasPending = state.flags.pendingConduitAscendantChoice;
   state.inventory.splice(idx, 1);
@@ -945,6 +967,13 @@ function cmdGive(arg, state) {
   if (slot === "consumable") return [`${item} isn't gear — it stays in the shared pack for anyone to 'use'.`];
   if (!EQUIP_SLOTS.includes(slot)) return [`${item} isn't gear — it's not something ${ally.name} can wear or wield.`];
 
+  // Phase 4 spec v0.4 §5: same two-handed rule as cmdEquip, for an
+  // ally's own equipment instead of the player's -- "it works the same
+  // for allies."
+  if (slot === "offhand" && isTwoHandedWeapon(getItemDef(ally.equipment.mainhand))) {
+    return [`${ally.name} can't wield ${item} one-handed — both hands are full with ${ally.equipment.mainhand}.`];
+  }
+
   const lines = [];
   if (slot === "trinkets") {
     if (ally.equipment.trinkets.length >= EQUIP_SLOT_CAPACITY.trinkets) {
@@ -959,6 +988,12 @@ function cmdGive(arg, state) {
       ally.equipment[slot] = null;
       state.inventory.push(current);
       lines.push(`${ally.name} hands back ${current} to make room.`);
+    }
+    if (slot === "mainhand" && isTwoHandedWeapon(itemDef) && ally.equipment.offhand) {
+      const freedOffhand = ally.equipment.offhand;
+      ally.equipment.offhand = null;
+      state.inventory.push(freedOffhand);
+      lines.push(`${item} needs both hands — ${ally.name} stows ${freedOffhand}.`);
     }
     state.inventory.splice(idx, 1);
     ally.equipment[slot] = item;

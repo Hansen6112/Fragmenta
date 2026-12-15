@@ -170,24 +170,36 @@ function buildSandbox(switchOn) {
     ctx.__forcedSetTierKeys = setTierKeys || null;
   }
 
-  // ---- harness-only power-scale hook (Phase 4 Step 4c, 15 Dec): same
-  // "lives only in this file, never touches js/" discipline as the two
-  // hooks above. The spec's own §4 4a: "keep the creature's shape...
-  // scale its overall power" -- "power" is hp/atk/def specifically
+  // ---- harness-only power-scale hook (Phase 4 Step 4c, 15 Dec; widened
+  // to a whole family 14 Dec per §4's own follow-up ruling): same "lives
+  // only in this file, never touches js/" discipline as the two hooks
+  // above. The spec's own §4 4a: "keep the creature's shape... scale its
+  // overall power" -- "power" is hp/atk/def specifically
   // (computeCreatureStats's own header: Speed/Accuracy/Agility
   // deliberately never scale off Danger Class at all, so scaling them
-  // too would change a creature's shape, not just its power). Patches
-  // buildFightCreature post-computation, by bestiaryId, for exactly the
-  // one creature solve.js is iterating on at a time -- never js/'s own
+  // too would change a creature's shape, not just its power).
+  //
+  // §4 (14 Dec): "The scale applies to the anchor creature, and to
+  // pack/squad members of the same `group` together, so a family moves
+  // as one." The first 4c cut scaled by bare bestiaryId (one creature
+  // at a time, correct only for something that always spawns alone);
+  // now the hook matches by FAMILY KEY -- a creature's own BESTIARY
+  // `group` field if it has one (every poolmatesFor-eligible packmate
+  // shares that same string), falling back to its own bestiaryId
+  // otherwise (a creature with no group is its own family of one,
+  // e.g. anything spawnGroup "solitary" or simply untagged for pooling).
+  // Patches buildFightCreature post-computation, for exactly the one
+  // family solve.js is iterating on at a time -- never js/'s own
   // formula, so nothing here can leak into any other harness or into
   // real play.
   vm.runInContext(
     `var __origBuildFightCreature = buildFightCreature;
-     var __powerScaleId = null;
+     var __powerScaleFamily = null;
      var __powerScaleMult = 1;
+     function __familyKeyFor(bestiaryId, template) { return (template && template.group) ? template.group : bestiaryId; }
      buildFightCreature = function (template, level, dangerClassOverride, bestiaryId, locationTags) {
        var creature = __origBuildFightCreature(template, level, dangerClassOverride, bestiaryId, locationTags);
-       if (__powerScaleId && bestiaryId === __powerScaleId && __powerScaleMult !== 1) {
+       if (__powerScaleFamily && __familyKeyFor(bestiaryId, template) === __powerScaleFamily && __powerScaleMult !== 1) {
          creature.hp = Math.max(1, Math.round(creature.hp * __powerScaleMult));
          creature.atk = Math.max(0, Math.round(creature.atk * __powerScaleMult));
          creature.def = Math.max(0, Math.round(creature.def * __powerScaleMult));
@@ -196,23 +208,49 @@ function buildSandbox(switchOn) {
      };`,
     ctx
   );
-  function setPowerScale(bestiaryId, mult) {
-    ctx.__powerScaleId = bestiaryId || null;
+  // `familyKey` is a creature's own BESTIARY `group` field (shared by
+  // every packmate), or that one creature's own bestiaryId when it has
+  // no `group` -- callers compute this the same way (template.group ||
+  // anchorId) rather than this function guessing it from an id alone.
+  function setPowerScale(familyKey, mult) {
+    ctx.__powerScaleFamily = familyKey || null;
     ctx.__powerScaleMult = mult == null ? 1 : mult;
   }
 
   const origRollEncounterGroup = G("rollEncounterGroup");
+  // Phase 4 Step 4d §2 (14 Dec): rollEncounterGroup's own return value
+  // carries an `isLightEncounter` property (whether this roll used
+  // ENCOUNTER_FILL's light fill band instead of the normal one) -- read
+  // here, harness-side only, by wrapping the real function exactly like
+  // every other sandbox-only hook in this file (setForceVariant,
+  // setForcedPresence, setPowerScale). Deliberately NOT stashed
+  // anywhere on real game state (state.combat, etc.): several ledger
+  // tests elsewhere in this suite do a full state.combat snapshot
+  // comparison against a pre-frozen string, so adding ANY new flat
+  // field there breaks every one of them on shape alone, independent
+  // of real behavior -- confirmed the hard way before landing on this
+  // harness-only approach instead.
+  let lastEncounterWasLight = null;
+  function rollEncounterGroupTrackingFill(anchorId, level, playerLevel) {
+    const result = origRollEncounterGroup(anchorId, level, playerLevel);
+    lastEncounterWasLight = result.isLightEncounter === true;
+    return result;
+  }
+  function getLastEncounterWasLight() { return lastEncounterWasLight; }
   function setSpawnMode(mode) {
     // "alone": force a group of exactly the anchor creature, no escort --
     // same override shape tools/combatsim.js already uses for its own
-    // solo sim. "asSpawned": the real, unmodified roll (natural pack).
+    // solo sim. "asSpawned": the real, unmodified roll (natural pack),
+    // wrapped only to observe isLightEncounter (see above) -- never
+    // changes what it returns.
     if (mode === "alone") {
+      lastEncounterWasLight = null;
       vm.runInContext(
         `rollEncounterGroup = function (id) { var t = BESTIARY[id]; return [{ id: id, dangerClass: (t && t.dangerClass) || "normal" }]; };`,
         ctx
       );
     } else {
-      ctx.rollEncounterGroup = origRollEncounterGroup;
+      ctx.rollEncounterGroup = rollEncounterGroupTrackingFill;
     }
   }
 
@@ -544,6 +582,7 @@ function buildSandbox(switchOn) {
     if (!s.combat) return null;
     if (afterCombatStart) afterCombatStart(s);
     const encounterClass = determineEncounterClass(s);
+    const encounterWasLight = getLastEncounterWasLight(); // Phase 4 Step 4d §2 -- see the wrap above setSpawnMode, near origRollEncounterGroup
     let rounds = 0;
     const cap = maxRounds || 200;
     let fledAttempted = false, fledSuccessfully = false, healsUsed = 0, ralliesUsed = 0;
@@ -605,7 +644,7 @@ function buildSandbox(switchOn) {
     return {
       rounds, won, timedOut: rounds >= cap, fledAttempted, fledSuccessfully, diedThisFight,
       deathWithRetreat: fledAttempted && diedThisFight,
-      encounterClass, allyDeaths, companionDeaths, mercenaryDeaths, resolveLost,
+      encounterClass, encounterWasLight, allyDeaths, companionDeaths, mercenaryDeaths, resolveLost,
       playerHpFrac: Math.max(0, s.health) / s.maxHealth, allyHpFrac, wasDowned: !!s.playerDowned,
       injuryGroups: injuryGroupsOf(s), allyInjuryGroups: allyInjuryGroupsOf(s),
       healsUsed, ralliesUsed, abilityUses,
@@ -623,6 +662,7 @@ function buildSandbox(switchOn) {
     G, BESTIARY, CLASS_IDS, gearFor, gearForTierOffset, gearExpected, gearTier, makePlayer, equipPlayer,
     buildLegalParty, runFight, injuryGroupsOf, allyInjuryGroupsOf, spawnEnemyMage, setForceVariant, setSpawnMode,
     seedRandom, setForcedPresence, expectedConsumables, determineEncounterClass, runFightSensible, setPowerScale,
+    getLastEncounterWasLight,
   };
 }
 

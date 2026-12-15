@@ -1,12 +1,16 @@
-// Phase 4 Step 4d (P4-1/§4 "4b. Encounter threat budget", 15 Dec):
-// replaces rollEncounterGroup's old group-size roll (a weighted dice +
-// an independent "+2 underlings" for Leaders, neither looking at how
-// strong the anchor already was) with one shared threat budget, sized
-// to the player's level band, that the anchor's own cost is spent from
-// first, with escorts/underlings drawn from the same budget afterward
-// -- still capped by the existing maxGroupSizeForLevel body count.
-// Same Playwright-against-the-real-engine pattern as every other ledger
-// in this suite.
+// Phase 4 Step 4d (P4-1/§4 "4b. Encounter threat budget", 15 Dec; tag
+// rules tightened and "easy encounters" added 14 Dec per Tyler's own
+// follow-up ruling): rollEncounterGroup (js/data/creaturetags.js)
+// spends ONE shared threat budget (threatBudgetForLevel, sized to the
+// player's level band) on the anchor's own cost first, then on
+// escorts/underlings -- but only when the anchor's own `spawnGroup` tag
+// says it may draw company at all ("solitary" always spawns alone,
+// "pack"/"squad" draw from the same faction+group pool as before,
+// excluding any solitary-tagged member of that pool). An encounter also
+// rolls a fill target (usually 70-100% of budget, ~1 in 8 a deliberately
+// light 25-50%) before spending, so an easy encounter can happen on its
+// own merits. Same Playwright-against-the-real-engine pattern as every
+// other ledger in this suite.
 const { chromium } = require('playwright');
 const { seedPageRandom } = require('./seed_rng');
 
@@ -53,48 +57,80 @@ const { seedPageRandom } = require('./seed_rng');
       return { pass: monotonic && atLevels[0] < atLevels[atLevels.length - 1], atLevels };
     });
 
-    // ---- rollEncounterGroup: budget invariant ----
-    record('P4D-BUDGET-NEVER-EXCEEDED-01', "Across 200 rolls at several levels for a real multi-member-pool boss (ironTusk), the total cost never exceeds the level's own budget UNLESS the anchor's own cost alone already does (the anchor always spawns regardless -- only escorts are ever turned away for cost)", () => {
-      let violations = [];
-      for (const L of [5, 12, 20, 25]) {
-        const budget = threatBudgetForLevel(L);
-        const anchorCost = threatCostForCreature(BESTIARY.ironTusk);
-        const allowance = Math.max(budget, anchorCost);
-        for (let i = 0; i < 50; i++) {
+    // ---- §1: solitary always alone, never joins anyone else's group ----
+    record('P4D-SOLITARY-ALWAYS-ALONE-ALL-BANDS-01', 'ironTusk (spawnGroup "solitary", a real faction+group pool -- wild/boar, shared with wildBoar/razorback/direBoar) spawns alone at every level band, never drawing an escort regardless of budget', () => {
+      let allSolo = true;
+      const bands = [2, 5, 10, 15, 25, 30];
+      for (const L of bands) {
+        for (let i = 0; i < 20; i++) {
           const group = rollEncounterGroup('ironTusk', L, L);
-          const total = group.reduce((sum, m) => sum + threatCostForCreature(BESTIARY[m.id]), 0);
-          if (total > allowance + 1e-9) violations.push({ L, total, budget, allowance, group: group.map((m) => m.id) });
+          if (group.length !== 1) allSolo = false;
         }
       }
-      return { pass: violations.length === 0, violations: violations.slice(0, 5), violationCount: violations.length };
+      return { pass: allSolo, allSolo, bands, spawnGroup: BESTIARY.ironTusk.spawnGroup };
     });
-    record('P4D-GROUPSIZE-CAP-STILL-RESPECTED-01', 'Across 50 rolls at level 25 (cap 5), ironTusk\'s own group never exceeds maxGroupSizeForLevel', () => {
+    record('P4D-SOLITARY-NEVER-JOINS-ANOTHERS-GROUP-01', "ironTusk never appears as an escort in wildBoar's own group (same faction+group, wild/boar), even though wildBoar IS pack-tagged and does draw escorts -- poolmatesFor filters solitary members out", () => {
+      let sawIronTusk = false, anyEscort = false;
+      for (let i = 0; i < 100; i++) {
+        const group = rollEncounterGroup('wildBoar', 20, 20);
+        if (group.length > 1) anyEscort = true;
+        if (group.some((m) => m.id === 'ironTusk')) sawIronTusk = true;
+      }
+      return { pass: !sawIronTusk && anyEscort, sawIronTusk, anyEscort };
+    });
+
+    // ---- §1: pack draws only its own group ----
+    record('P4D-PACK-DRAWS-ONLY-OWN-GROUP-01', "Across 150 rolls, wildBoar's (pack, faction wild/group boar) own escorts are always wildBoar/razorback/direBoar -- its own named poolmatesFor family -- and never anything outside it", () => {
+      const allowed = new Set(['wildBoar', 'razorback', 'direBoar']);
+      let offFamily = [];
+      for (let i = 0; i < 150; i++) {
+        const group = rollEncounterGroup('wildBoar', 20, 20);
+        for (const m of group) if (!allowed.has(m.id)) offFamily.push(m.id);
+      }
+      return { pass: offFamily.length === 0, offFamily: [...new Set(offFamily)] };
+    });
+
+    // ---- §1: squad boss still escorted out of the budget ----
+    record('P4D-SQUAD-BOSS-ESCORTED-FROM-BUDGET-01', 'roadlord (squad, Boss cost 7.0) draws escorts at a level with budget room, and the group\'s total cost never exceeds the level\'s own fill-adjusted budget', () => {
+      let anyEscort = false, violations = [];
+      for (let i = 0; i < 100; i++) {
+        const group = rollEncounterGroup('roadlord', 28, 28);
+        if (group.length > 1) anyEscort = true;
+        const total = group.reduce((sum, m) => sum + threatCostForCreature(BESTIARY[m.id]), 0);
+        const anchorCost = threatCostForCreature(BESTIARY.roadlord);
+        const fullBudget = threatBudgetForLevel(28);
+        if (total > Math.max(fullBudget, anchorCost) + 1e-9) violations.push({ total, fullBudget, group: group.map((m) => m.id) });
+      }
+      return { pass: anyEscort && violations.length === 0, anyEscort, violations: violations.slice(0, 3) };
+    });
+    record('P4D-GROUPSIZE-CAP-STILL-RESPECTED-01', "Across 50 rolls at level 25 (cap 5), roadlord's own group never exceeds maxGroupSizeForLevel", () => {
       const cap = maxGroupSizeForLevel(25);
       let maxSeen = 0;
       for (let i = 0; i < 50; i++) {
-        const group = rollEncounterGroup('ironTusk', 25, 25);
+        const group = rollEncounterGroup('roadlord', 25, 25);
         maxSeen = Math.max(maxSeen, group.length);
       }
       return { pass: maxSeen <= cap, maxSeen, cap };
     });
 
-    // ---- the fix itself: a previously-solitary-gated boss now draws company ----
-    record('P4D-SOLITARY-BOSS-NOW-GETS-ESCORT-01', 'ironTusk (spawnGroup "solitary", a real multi-member pool, no own levelRange) draws at least one escort in the clear majority of rolls at level 20, where the old spawnGroup-only gate would have kept it alone 100% of the time', () => {
-      let withEscort = 0;
-      const N = 60;
+    // ---- §2: easy encounters -- light fill roughly 1 in 8 ----
+    record('P4D-LIGHT-ENCOUNTER-RATE-OVER-10000-01', 'Over 10,000 rolls of a real squad boss (roadlord), roughly 1 in 8 (ENCOUNTER_FILL.lightChance = 0.125) are flagged isLightEncounter -- a wide tolerance band, just proving the roll is wired, not testing an exact rate', () => {
+      let light = 0;
+      const N = 10000;
       for (let i = 0; i < N; i++) {
-        const group = rollEncounterGroup('ironTusk', 20, 20);
-        if (group.length > 1) withEscort++;
+        const group = rollEncounterGroup('roadlord', 28, 28);
+        if (group.isLightEncounter) light++;
       }
-      return { pass: withEscort / N > 0.5, withEscort, N, spawnGroup: BESTIARY.ironTusk.spawnGroup };
+      const frac = light / N;
+      return { pass: frac > 0.08 && frac < 0.17, light, N, frac };
     });
-    record('P4D-SOLITARY-BOSS-STAYS-SOLO-AT-LOW-LEVEL-01', "At level 5 (budget 2.0), ironTusk's own cost (7.0, boss) already exceeds the whole budget -- it stays alone every roll, same as before 4d", () => {
-      let allSolo = true;
+    record('P4D-LIGHT-ENCOUNTER-NEVER-ON-SOLITARY-01', "A solitary anchor's returned group never carries isLightEncounter at all (the fill roll never happens for it -- there's nothing to fill)", () => {
+      let anyFlag = false;
       for (let i = 0; i < 30; i++) {
-        const group = rollEncounterGroup('ironTusk', 5, 5);
-        if (group.length !== 1) allSolo = false;
+        const group = rollEncounterGroup('ironTusk', 20, 20);
+        if (group.isLightEncounter) anyFlag = true;
       }
-      return { pass: allSolo, allSolo };
+      return { pass: !anyFlag, anyFlag };
     });
 
     // ---- world-boss anchor leaves little room, even at the top band ----
@@ -106,10 +142,10 @@ const { seedPageRandom } = require('./seed_rng');
     });
 
     // ---- backward-compatible shape ----
-    record('P4D-RETURN-SHAPE-UNCHANGED-01', 'rollEncounterGroup still returns an array of {id, dangerClass}, anchor always first, for a real escorted boss', () => {
-      const group = rollEncounterGroup('ironTusk', 20, 20);
+    record('P4D-RETURN-SHAPE-UNCHANGED-01', 'rollEncounterGroup still returns an array of {id, dangerClass}, anchor always first, for a real escorted squad boss', () => {
+      const group = rollEncounterGroup('roadlord', 28, 28);
       const shapeOk = group.every((m) => typeof m.id === 'string' && typeof m.dangerClass === 'string');
-      return { pass: shapeOk && group[0].id === 'ironTusk' && group[0].dangerClass === 'boss', group };
+      return { pass: shapeOk && group[0].id === 'roadlord' && group[0].dangerClass === 'boss', group };
     });
     record('P4D-NO-POOL-STAYS-SOLO-01', 'An anchor with no faction/group at all (ovum_champion -- a real, pre-existing content gap, not caused by 4d) still returns just itself', () => {
       const group = rollEncounterGroup('ovum_champion', 28, 28);

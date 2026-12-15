@@ -92,17 +92,41 @@ function maxGroupSizeForLevel(level) {
   return row ? row.cap : 5;
 }
 
+// Phase 4 Step 4d addition (§2, 14 Dec): not every encounter spends its
+// whole threat budget. Usually a HEAVY fill (70-100% of budget); about 1
+// in 8 is deliberately LIGHT (25-50%), so an easy encounter can happen
+// on its own merits (a real roll, not just "a low-cost anchor happened
+// to spawn alone"). Named data, a tuning value for the gate -- same
+// "starting values" spirit as LEVEL_BAND_THREAT_BUDGET and Fading's own
+// Resolve numbers above.
+const ENCOUNTER_FILL = { normal: [0.70, 1.00], light: [0.25, 0.50], lightChance: 0.125 };
+function rollEncounterFillFraction() {
+  const isLight = Math.random() < ENCOUNTER_FILL.lightChance;
+  const [lo, hi] = isLight ? ENCOUNTER_FILL.light : ENCOUNTER_FILL.normal;
+  return { fraction: lo + Math.random() * (hi - lo), isLight };
+}
+
 // Every non-scriptedOnly BESTIARY id sharing BOTH faction and group with
 // the given template — the pool a pack/squad (or a Leader's underlings)
 // draws from. Requires both fields to be actually set (an untagged
 // creature never pools with another untagged one just because they're
 // both undefined). Includes the template's own id, since duplicates are
 // expected ("Wolf 1, Wolf 2, Ancient Wolf").
+//
+// 4d fix (Tyler, 14 Dec): a "solitary" member (the spawnGroup default
+// for an untagged creature) never joins another creature's group, even
+// one it shares the exact same faction+group with — "solitary" means
+// its own power is the WHOLE encounter, every time, not just "it rolls
+// no escort of its own." Checked on the CANDIDATE here, not the anchor
+// — the anchor's own spawnGroup is what rollEncounterGroup itself gates
+// on, below, before this function is even called.
 function poolmatesFor(template) {
   if (!template || !template.faction || !template.group) return [];
   return Object.keys(BESTIARY).filter((id) => {
     const c = BESTIARY[id];
-    return c && !c.scriptedOnly && c.faction === template.faction && c.group === template.group;
+    if (!c || c.scriptedOnly) return false;
+    if (c.faction !== template.faction || c.group !== template.group) return false;
+    return (c.spawnGroup || "solitary") !== "solitary";
   });
 }
 
@@ -126,27 +150,44 @@ function isLevelEligible(creature, level) {
 // array of { id, dangerClass } — combat.js's startCombat still does the
 // actual per-member level clamp/stat-scaling (clampLevelToRarityBand/
 // computeCreatureStats), same as it already does for a single creature.
+// Also carries a plain `isLightEncounter` property on the returned
+// array itself (see rollEncounterFillFraction above) -- read by the sim
+// harness only (tools/sim/sim_common.js wraps this function to observe
+// it), never by combat.js or any other real game code, and deliberately
+// NOT folded into state.combat: several frozen-fixture parity ledgers
+// (tools/tests/phase1_step1*) do a full state.combat snapshot
+// comparison against a pre-frozen string, so any new flat field there
+// breaks every one of them on shape alone, independent of behavior.
 //
-// Phase 4 Step 4d (P4-1/§4 "4b. Encounter threat budget", 15 Dec): THE
-// REPLACEMENT for the old group-size roll. Escorts and underlings now
-// come out of ONE shared threat budget (threatBudgetForLevel, sized to
-// the PLAYER's level band) instead of two independent, additive rules
-// (a weighted pack/squad size roll, PLUS a separate "+2 underlings" for
-// any Leader) that never looked at how strong the anchor itself already
-// was:
+// Phase 4 Step 4d (P4-1/§4 "4b. Encounter threat budget", 15 Dec; tag
+// rules tightened 14 Dec per Tyler's own follow-up ruling, §1-2 below):
+// THE REPLACEMENT for the old group-size roll. Escorts and underlings
+// now come out of ONE shared threat budget (threatBudgetForLevel, sized
+// to the PLAYER's level band) instead of two independent, additive
+// rules (a weighted pack/squad size roll, PLUS a separate "+2
+// underlings" for any Leader) that never looked at how strong the
+// anchor itself already was:
 // - The anchor's own cost (threatCostForCreature) is spent FIRST, out of
 //   the same budget every escort draws from. A high-cost Boss/World-boss
 //   anchor can eat most or all of its own band's budget just by
 //   existing, leaving little or no room for extra members — fixing
 //   "escorted bosses stop being 0%": the escort now comes out of the
 //   anchor's own budget instead of being added on top of its full power.
-// - Any anchor with an eligible pool can now draw company, regardless of
-//   its own spawnGroup tag — the old "pack"/"squad"-only gate is gone.
-//   That gate used to be the only thing keeping several Boss-tier
-//   identities permanently alone no matter how much budget they'd have
-//   left, which is exactly "single unescorted bosses are trivial" (the
-//   OTHER half of this same fix): a Boss anchor with budget to spare now
-//   gets a sensible escort instead of staying trivially solo forever.
+// - `spawnGroup` fully GATES whether an anchor can draw company at all
+//   (Tyler, 14 Dec — tightened from the first 4d cut, which let ANY
+//   anchor with an eligible pool draw escorts regardless of its own
+//   tag): "solitary" (the default for an untagged creature) always
+//   spawns alone, period — its own power is the whole encounter, and it
+//   never appears in anyone ELSE's group either (poolmatesFor, above).
+//   "pack"/"squad" draw from the same faction+group pool as before,
+//   including Leader/underling archetypes, now budget-gated instead of
+//   an independent additive rule. A trivial lone Boss gets fixed by
+//   RETAGGING it spawnGroup "squad" (content work, not this function),
+//   not by forcing company onto something the Codex calls solitary.
+// - An encounter doesn't always spend its WHOLE budget —
+//   rollEncounterFillFraction rolls a fill target (usually 70-100%,
+//   occasionally a deliberately light 25-50%) first, so an easy
+//   encounter can happen on its own merits (§2).
 // - Still capped by maxGroupSizeForLevel (today's hard body-count
 //   ceiling, unchanged) — the budget decides how much total threat an
 //   encounter can afford, the cap decides how many bodies can physically
@@ -165,6 +206,12 @@ function rollEncounterGroup(anchorId, level, playerLevel) {
   const anchorDangerClass = (template && template.dangerClass) || DEFAULT_DANGER_CLASS;
   const members = [{ id: anchorId, dangerClass: anchorDangerClass }];
   if (!template || template.scriptedOnly) return members;
+  // Tyler, 14 Dec: "solitary... Always spawns alone. Never draws
+  // company... Its own power is the whole encounter." Checked BEFORE
+  // ever looking at a pool — no budget, no fill roll, nothing: a
+  // solitary anchor is simply never a multi-member encounter.
+  const anchorSpawnGroup = template.spawnGroup || "solitary";
+  if (anchorSpawnGroup === "solitary") return members;
   const fullPool = poolmatesFor(template);
   if (!fullPool.length) return members;
   const encounterLevel = typeof level === "number" ? level : template.levelRange ? template.levelRange[0] : 1;
@@ -192,7 +239,10 @@ function rollEncounterGroup(anchorId, level, playerLevel) {
   };
   const cap = maxGroupSizeForLevel(playerLevel != null ? playerLevel : encounterLevel);
   const effectiveLevel = playerLevel != null ? playerLevel : encounterLevel;
-  let remainingBudget = threatBudgetForLevel(effectiveLevel) - threatCostForCreature(template);
+  const totalBudget = threatBudgetForLevel(effectiveLevel);
+  const { fraction: fillFraction, isLight } = rollEncounterFillFraction();
+  members.isLightEncounter = isLight;
+  let remainingBudget = totalBudget * fillFraction - threatCostForCreature(template);
   const cheapestPoolCost = Math.min(...pool.map((id) => threatCostForCreature(BESTIARY[id])));
   // Bounded attempt count, not an unconditional while(true): a random
   // pick can land on an unaffordable pool member several times in a row
@@ -282,17 +332,22 @@ const DANGER_CLASS_RANK = { normal: 0, elite: 1, boss: 2, world_boss: 3 };
 const DEFAULT_DANGER_CLASS = "normal";
 
 // Phase 4 Step 4d (P4-1/§4 "4b. Encounter threat budget", 15 Dec): "Each
-// creature has a threat cost from its solved power." The power solver
-// (step 4c) is dry-run only so far -- no creature's stats have actually
-// shipped a solved value yet -- so this reuses DANGER_CLASS_STAT_MULTS'
-// own Health column as the threat-cost proxy: that column is the one
-// already calibrated (via tools/combatsim.js, not picked on paper) to
-// "carry the full ratio between the bands' kill times," i.e. it's
-// already the best single number this codebase has for "how much of a
-// bigger deal is this creature," and it's exactly what step 4c's own
-// solver converges every creature's OWN overall power toward once it
-// ships. Re-solving stats later only sharpens this number; it doesn't
-// replace the concept.
+// creature has a threat cost from its solved power." Tyler, 14 Dec:
+// "Threat cost stays a placeholder until the first real solver run" --
+// this reuses DANGER_CLASS_STAT_MULTS' own Health column (the same
+// cost for every creature in a given Danger Class, not yet anything
+// per-creature) as that placeholder: the column already calibrated (via
+// tools/combatsim.js, not picked on paper) to "carry the full ratio
+// between the bands' kill times," the best single number this codebase
+// has today for "how much of a bigger deal is this creature."
+//
+// PLANNED CHANGE (not yet made): once the solver's first real run
+// ships, this reads each creature's own SOLVED power instead -- worked
+// out automatically, not hand-maintained here -- so two creatures in
+// the same Danger Class can cost differently once their own solved
+// stats actually differ. A creature added later gets its own real cost
+// the first time it goes through the solver (Phase 5); until then, it
+// falls back to this same placeholder.
 function threatCostForCreature(creature) {
   return dangerClassStatMultiplier((creature && creature.dangerClass) || DEFAULT_DANGER_CLASS, "health");
 }

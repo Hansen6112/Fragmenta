@@ -127,6 +127,29 @@ record("P4C-POWERSCALE-MOVES-WIN-RATE-01", "A high power scale measurably drops 
   return { pass: winsLow > winsHigh, winsLow, winsHigh, n };
 });
 
+// ---- §4 (14 Dec): the scale applies to a whole family (same `group`), not one id ----
+record("P4C-POWERSCALE-FAMILY-SCALES-WHOLE-GROUP-01", "setPowerScale keyed by a shared `group` (\"boar\": wildBoar/razorback/direBoar) scales EVERY member of that family, not just the one passed to startCombat", () => {
+  const familyKey = sb.BESTIARY.wildBoar.group; // "boar" -- shared by razorback, direBoar too
+  const baseHps = {};
+  for (const id of ["wildBoar", "razorback", "direBoar"]) {
+    const s = new (sb.G("GameState"))();
+    s.race = "human"; s.class = "warrior"; s.origin = Object.keys(sb.G("ORIGINS"))[0]; s.level = 12;
+    sb.G("startCombat")(s, id, 12);
+    baseHps[id] = s.combat.enemies[0].creatureObj.hp;
+  }
+  sb.setPowerScale(familyKey, 2);
+  const scaledHps = {};
+  for (const id of ["wildBoar", "razorback", "direBoar"]) {
+    const s = new (sb.G("GameState"))();
+    s.race = "human"; s.class = "warrior"; s.origin = Object.keys(sb.G("ORIGINS"))[0]; s.level = 12;
+    sb.G("startCombat")(s, id, 12);
+    scaledHps[id] = s.combat.enemies[0].creatureObj.hp;
+  }
+  sb.setPowerScale(null, 1);
+  const allDoubled = ["wildBoar", "razorback", "direBoar"].every((id) => scaledHps[id] === Math.max(1, Math.round(baseHps[id] * 2)));
+  return { pass: allDoubled, familyKey, baseHps, scaledHps };
+});
+
 const passed = ledger.filter((l) => l.pass).length;
 console.log(ledger.map((l) => `${l.pass ? "PASS" : "FAIL"} ${l.code}: ${l.description}${l.pass ? "" : ` -- ${JSON.stringify(l.detail)}`}`).join("\n"));
 console.log(`RESULT: ${passed}/${ledger.length}`);
