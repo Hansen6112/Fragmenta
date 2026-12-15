@@ -1,0 +1,82 @@
+range: c99d88fbd0eb30b631b1ec32b948819593b2a57d..9f922cfdd83139db8185dc29d76688ef0551241c
+=== 9f922cfdd83139db8185dc29d76688ef0551241c 2026-12-15 06:28:47 +0000
+Phase 4: 4d fixes, encounter-based solver, weapon categories (Tyler, 14 Dec)
+§1 -- spawnGroup now fully gates grouping, not just a flavor label on
+top of the threat budget. "solitary" always spawns alone and never
+joins another creature's group (poolmatesFor filters solitary members
+out of every pool); "pack"/"squad" draw from the same faction+group
+pool as before, budget-gated. Fixes a real bug the first 4d cut
+introduced: letting ANY anchor with an eligible pool draw escorts
+regardless of its own tag. Adds the 26 missing spawnGroup tags Tyler's
+own candidate list named (19 solitary, 6 pack, 1 squad) and an audit
+check that every non-scripted, non-friendly creature has a valid one.
+
+§2 -- easy encounters: ENCOUNTER_FILL rolls a fill target per encounter
+(~1-in-8 light, 25-50% of budget; otherwise 70-100%), so an encounter
+doesn't always spend its whole budget. Tracked harness-side only
+(sim_common.js wraps rollEncounterGroup to observe isLightEncounter,
+exposed as runFightSensible's own encounterWasLight) -- NOT stashed on
+state.combat, which would break every frozen-fixture pipeline-parity
+ledger that snapshots the whole creature object (confirmed the hard
+way: adding spawnGroup to stoneback_beetle's own template broke six of
+them on shape alone, fixed by adding it to their existing
+CONTENT_ONLY_CREATURE_FIELDS allowlist, the same mechanism already
+used for Damage Types' own attackType/dmgTags/statusImmune).
+
+§3 -- threatCostForCreature's own comment now states the planned change
+(real solved-power cost once the first solver run ships) without
+changing behavior -- still the Danger Class placeholder, per Tyler's
+own "stays a placeholder until the first real solver run."
+
+§4 -- the solver (tools/budget/solve.js) now measures the real
+ENCOUNTER (asSpawned, respecting §1/§2) instead of the anchor alone,
+scales a whole family (anchor + same-`group` packmates) together via
+setPowerScale's new family-key semantics, and solves for the MEDIAN of
+the five classes' win rates landing in band -- replacing "every class
+in band." Reports the class spread (best minus worst) for every
+creature and flags >15-point spreads for the Player Abilities chat,
+never as a reason to stop solving. Still a dry run; nothing ships.
+
+§5 -- weapon categories (Player Abilities' own ability-tree groundwork,
+no dependencies): a generator script
+(tools/generate_weapon_category_candidates.js) proposes weaponCategory
+guesses from each mainhand/offhand item's own name (+ damageType) into
+weapon-category-candidates/weapons.csv for review -- nothing loaded
+onto ITEM_DEFS yet. The two-handed-blocks-offhand equip rule
+(isTwoHandedWeapon, js/data/equipment.js; wired into cmdEquip/cmdGive)
+is real code today, dormant until the reviewed CSV lands: equipping a
+two_handed/polearm/bow/crossbow weapon clears the offhand (returned to
+inventory, with its own line); equipping an offhand item while one of
+those is in the mainhand is refused. Same behavior for allies (cmdGive).
+
+Verified: three new/updated ledgers (15/14/8 -- threat budget rewritten
+for the tightened spawnGroup rules, power-scale ledger gets a
+family-scaling test, a new weapon-category ledger), full suite 866/866,
+audit 0 errors. A boss_sweep before/after (grouping changed) and the §4
+solver rerun report (class spreads + balance flags) are running now and
+will follow separately.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/bestiary.js                                |  26 +
+ js/data/creaturetags.js                            | 109 +++--
+ js/data/equipment.js                               |  31 ++
+ js/engine/parser.js                                |  35 ++
+ tools/audit.js                                     |  14 +
+ tools/budget/solve.js                              | 195 ++++----
+ tools/generate_weapon_category_candidates.js       | 102 ++++
+ tools/sim/sim_common.js                            |  68 ++-
+ tools/tests/phase1_step1b_pipeline_parity.js       |   2 +-
+ tools/tests/phase1_step1c_ally_pipeline_parity.js  |   2 +-
+ .../phase1_step1d_ally_attack_pipeline_parity.js   |   2 +-
+ ...hase1_step1e_i_player_attack_pipeline_parity.js |   2 +-
+ .../phase1_step1e_ii_tactics_pipeline_parity.js    |   2 +-
+ .../phase1_step1e_iii_elements_pipeline_parity.js  |   2 +-
+ tools/tests/phase4_4c_solver_power_scale_ledger.js |  23 +
+ tools/tests/phase4_4d_threat_budget_ledger.js      | 110 +++--
+ .../phase4_weapon_category_two_handed_ledger.js    | 157 ++++++
+ tools/tests/run_all.js                             |   1 +
+ weapon-category-candidates/weapons.csv             | 525 +++++++++++++++++++++
+ 19 files changed, 1238 insertions(+), 170 deletions(-)

@@ -1,0 +1,300 @@
+[
+ {
+  "reg": "BESTIARY",
+  "id": "stoneback_beetle",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "spawnGroup",
+    "new": "pack"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "mirrorfish",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "spawnGroup",
+    "new": "solitary"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "gloomhawk",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "spawnGroup",
+    "new": "solitary"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "cave_scorpion",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "spawnGroup",
+    "new": "solitary"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "ridgeback_boar",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "spawnGroup",
+    "new": "pack"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "thornhide",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "spawnGroup",
+    "new": "solitary"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "veilwing",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "spawnGroup",
+    "new": "pack"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "ashwyrm",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "spawnGroup",
+    "new": "solitary"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "river_serpent",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "spawnGroup",
+    "new": "solitary"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "thunderbird",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "spawnGroup",
+    "new": "solitary"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "drake",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "spawnGroup",
+    "new": "solitary"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "dragon",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "spawnGroup",
+    "new": "solitary"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "vampire_turned",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "spawnGroup",
+    "new": "pack"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "vampire_lesser",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "spawnGroup",
+    "new": "pack"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "skeleton",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "spawnGroup",
+    "new": "squad"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "zombie",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "spawnGroup",
+    "new": "pack"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "animated_armor",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "spawnGroup",
+    "new": "solitary"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "golem_stone",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "spawnGroup",
+    "new": "solitary"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "elemental_fire",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "spawnGroup",
+    "new": "solitary"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "elemental_ice",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "spawnGroup",
+    "new": "solitary"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "banshee",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "spawnGroup",
+    "new": "solitary"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "wraith",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "spawnGroup",
+    "new": "solitary"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "stitched",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "spawnGroup",
+    "new": "solitary"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "diamond_tail",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "spawnGroup",
+    "new": "solitary"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "druith",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "spawnGroup",
+    "new": "solitary"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "maur_rau",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "spawnGroup",
+    "new": "solitary"
+   }
+  ]
+ },
+ {
+  "reg": "ENCOUNTER_FILL",
+  "type": "registry added"
+ },
+ {
+  "reg": "WEAPON_CATEGORIES",
+  "type": "registry added"
+ },
+ {
+  "reg": "TWO_HANDED_WEAPON_CATEGORIES",
+  "type": "registry added"
+ }
+]
