@@ -1,0 +1,173 @@
+[
+ {
+  "reg": "BESTIARY",
+  "id": "ridgeback_boar",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "faction",
+    "new": "wild"
+   },
+   {
+    "f": "group",
+    "new": "lorvaun_nauri"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "veilwing",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "faction",
+    "new": "wild"
+   },
+   {
+    "f": "group",
+    "new": "voreth_mauth"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "vampire_turned",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "faction",
+    "new": "undead"
+   },
+   {
+    "f": "group",
+    "new": "sul_voran"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "vampire_lesser",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "faction",
+    "new": "undead"
+   },
+   {
+    "f": "group",
+    "new": "sul_voran"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "skeleton",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "faction",
+    "new": "undead"
+   },
+   {
+    "f": "group",
+    "new": "sul_keth"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "zombie",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "faction",
+    "new": "undead"
+   },
+   {
+    "f": "group",
+    "new": "sul_daun"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "legion_hound",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "group",
+    "new": "sang_mil_legion_hound"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "independent_scout",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "family",
+    "new": "scout"
+   },
+   {
+    "f": "group",
+    "new": "sang_iag_scout"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "ovum_prizefighter",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "group",
+    "new": "sang_iag_arena"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "ovum_champion",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "group",
+    "new": "sang_iag_arena"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "contract_blade",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "group",
+    "new": "sang_iag_assassin"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "veiled_executor",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "group",
+    "new": "sang_iag_assassin"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "arena_beastmaster",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "group",
+    "new": "sang_iag_beastmaster"
+   }
+  ]
+ }
+]

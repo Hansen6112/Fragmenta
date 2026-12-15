@@ -1,0 +1,65 @@
+range: 4d1e2388b0836c816e8c517a51761bb3571911f2..b38c9622ae5500454aa10bb5f058c6d8a88e362a
+=== b38c9622ae5500454aa10bb5f058c6d8a88e362a 2026-12-15 21:29:04 +0000
+Phase 4 §4: solver rerun on bandit_warlord + beetle/boar (a82c40b)
+bandit_warlord added per Tyler's request (the clearest top-band test
+case for the §1-2 escort-budget change); stoneback_beetle/ridgeback_
+boar rerun now that ridgeback_boar has a real group (stoneback_beetle
+still doesn't -- see a82c40b's own commit message).
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ .../solve_banditwarlord_beetle_boar_a82c40b.json   | 487 +++++++++++++++++++++
+ 1 file changed, 487 insertions(+)
+=== a82c40b5b58749bce1fc6399abf18652eeea9ac7 2026-12-15 21:28:57 +0000
+Load 13 of the 14 proposed faction+group rows; audit check for the rest
+Per the spawn-group-family-candidates CSV: stoneback_beetle, veilwing,
+ridgeback_boar, zombie, vampire_turned, vampire_lesser, skeleton (plus
+the 6 sanguivorum independent_armed_groups squad identities and
+legion_hound) now have real faction+group, so poolmatesFor actually
+finds their proposed packmates. Two turned out to already have
+siblings in the file that my own survey missed (an in-file comment on
+the Lorvaun-Nauri entry literally says "base Lorvaun-Nauri skipped
+(already Ridgeback Boar)", same for Voreth-Mauth/Veilwing) -- loading
+the proposed group name matched them correctly regardless.
+
+stoneback_beetle is the one exception, NOT loaded: it's the test
+suite's own default "generic single enemy" fixture (startCombat(s,
+'stoneback_beetle', ...), used by 15+ files including 6 frozen-oracle
+pipeline-parity snapshots that can never be regenerated). Giving it a
+real pool makes those fixtures' fixed single-enemy assumption false --
+confirmed by trying it: six files broke on real enemy-roster changes,
+not just field-shape drift, including test_ally_proof_ledger.js
+targeting the wrong creature once escorts joined. Reverted just this
+one row; documented the exception directly in the new audit check
+(tools/audit.js) so it's not a silent gap. This needs a separate pass
+at some point to get stoneback_beetle off test-fixture duty before it
+can get a real group.
+
+Audit: new check that every pack/squad creature has both faction and
+group (poolmatesFor requires both; a pack/squad tag with neither is
+silently inert) -- 0 errors now that the proposed rows are in and the
+one exception is documented.
+
+The 6 frozen pipeline-parity fixtures also needed 'faction'/'group'
+added to their own CONTENT_ONLY_CREATURE_FIELDS allowlist (same
+mechanism already used for 'spawnGroup' last round) for the loaded
+creatures that aren't stoneback_beetle, since buildFightCreature
+copies the whole template onto creatureObj.
+
+Suite 866/866, audit 0 errors.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/bestiary.js                                | 20 +++++++++++++++++++
+ tools/audit.js                                     | 23 ++++++++++++++++++++++
+ tools/tests/phase1_step1b_pipeline_parity.js       |  2 +-
+ tools/tests/phase1_step1c_ally_pipeline_parity.js  |  2 +-
+ .../phase1_step1d_ally_attack_pipeline_parity.js   |  2 +-
+ ...hase1_step1e_i_player_attack_pipeline_parity.js |  2 +-
+ .../phase1_step1e_ii_tactics_pipeline_parity.js    |  2 +-
+ .../phase1_step1e_iii_elements_pipeline_parity.js  |  2 +-
+ 8 files changed, 49 insertions(+), 6 deletions(-)
