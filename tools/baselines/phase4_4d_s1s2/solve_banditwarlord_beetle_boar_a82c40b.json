@@ -1,0 +1,487 @@
+{
+  "generatedAt": "2026-12-15T21:26:36.278Z",
+  "seed": 99,
+  "nSearch": 25,
+  "nConfirm": 50,
+  "maxIter": 6,
+  "results": [
+    {
+      "id": "stoneback_beetle",
+      "familyKey": "stoneback_beetle",
+      "L": 3,
+      "band": {
+        "winMin": 0.92,
+        "winMax": 0.98
+      },
+      "iterations": 5,
+      "scale1": {
+        "iter": 0,
+        "scale": 1,
+        "perClass": {
+          "warrior": 1,
+          "scout": 1,
+          "apothecary": 1,
+          "mage": 1,
+          "bruise": 1
+        },
+        "median": 1,
+        "min": 1,
+        "max": 1,
+        "spread": 0,
+        "lightFraction": 0,
+        "companionDeathsPerFightWonOrFled": 0,
+        "mercenaryDeathsPerFightWonOrFled": 0,
+        "companionDeathsPerFightLost": null,
+        "mercenaryDeathsPerFightLost": null
+      },
+      "finalScale": 6.727171322029717,
+      "finalSearch": {
+        "perClass": {
+          "warrior": 0.92,
+          "scout": 0.88,
+          "apothecary": 0.92,
+          "mage": 0.92,
+          "bruise": 0.88
+        },
+        "median": 0.92,
+        "min": 0.88,
+        "max": 0.92,
+        "spread": 0.040000000000000036,
+        "lightFraction": 0,
+        "companionDeathsPerFightWonOrFled": 0,
+        "mercenaryDeathsPerFightWonOrFled": 0,
+        "companionDeathsPerFightLost": 0,
+        "mercenaryDeathsPerFightLost": 0
+      },
+      "finalConfirm": {
+        "perClass": {
+          "warrior": 0.94,
+          "scout": 0.88,
+          "apothecary": 0.98,
+          "mage": 0.92,
+          "bruise": 0.94
+        },
+        "median": 0.94,
+        "min": 0.88,
+        "max": 0.98,
+        "spread": 0.09999999999999998,
+        "lightFraction": 0,
+        "companionDeathsPerFightWonOrFled": 0,
+        "mercenaryDeathsPerFightWonOrFled": 0,
+        "companionDeathsPerFightLost": 0,
+        "mercenaryDeathsPerFightLost": 0
+      },
+      "inBandConfirm": true,
+      "classBalanceFlag": false,
+      "history": [
+        {
+          "iter": 0,
+          "scale": 1,
+          "perClass": {
+            "warrior": 1,
+            "scout": 1,
+            "apothecary": 1,
+            "mage": 1,
+            "bruise": 1
+          },
+          "median": 1,
+          "min": 1,
+          "max": 1,
+          "spread": 0,
+          "lightFraction": 0,
+          "companionDeathsPerFightWonOrFled": 0,
+          "mercenaryDeathsPerFightWonOrFled": 0,
+          "companionDeathsPerFightLost": null,
+          "mercenaryDeathsPerFightLost": null
+        },
+        {
+          "iter": 1,
+          "scale": 2,
+          "perClass": {
+            "warrior": 1,
+            "scout": 1,
+            "apothecary": 1,
+            "mage": 1,
+            "bruise": 1
+          },
+          "median": 1,
+          "min": 1,
+          "max": 1,
+          "spread": 0,
+          "lightFraction": 0,
+          "companionDeathsPerFightWonOrFled": 0,
+          "mercenaryDeathsPerFightWonOrFled": 0,
+          "companionDeathsPerFightLost": null,
+          "mercenaryDeathsPerFightLost": null
+        },
+        {
+          "iter": 2,
+          "scale": 4,
+          "perClass": {
+            "warrior": 1,
+            "scout": 1,
+            "apothecary": 1,
+            "mage": 1,
+            "bruise": 1
+          },
+          "median": 1,
+          "min": 1,
+          "max": 1,
+          "spread": 0,
+          "lightFraction": 0,
+          "companionDeathsPerFightWonOrFled": 0,
+          "mercenaryDeathsPerFightWonOrFled": 0,
+          "companionDeathsPerFightLost": null,
+          "mercenaryDeathsPerFightLost": null
+        },
+        {
+          "iter": 3,
+          "scale": 8,
+          "perClass": {
+            "warrior": 0.88,
+            "scout": 0.88,
+            "apothecary": 0.96,
+            "mage": 0.88,
+            "bruise": 0.76
+          },
+          "median": 0.88,
+          "min": 0.76,
+          "max": 0.96,
+          "spread": 0.19999999999999996,
+          "lightFraction": 0,
+          "companionDeathsPerFightWonOrFled": 0,
+          "mercenaryDeathsPerFightWonOrFled": 0,
+          "companionDeathsPerFightLost": 0,
+          "mercenaryDeathsPerFightLost": 0
+        },
+        {
+          "iter": 4,
+          "scale": 5.656854249492381,
+          "perClass": {
+            "warrior": 0.96,
+            "scout": 0.96,
+            "apothecary": 1,
+            "mage": 1,
+            "bruise": 1
+          },
+          "median": 1,
+          "min": 0.96,
+          "max": 1,
+          "spread": 0.040000000000000036,
+          "lightFraction": 0,
+          "companionDeathsPerFightWonOrFled": 0,
+          "mercenaryDeathsPerFightWonOrFled": 0,
+          "companionDeathsPerFightLost": null,
+          "mercenaryDeathsPerFightLost": null
+        },
+        {
+          "iter": 5,
+          "scale": 6.727171322029717,
+          "perClass": {
+            "warrior": 0.92,
+            "scout": 0.88,
+            "apothecary": 0.92,
+            "mage": 0.92,
+            "bruise": 0.88
+          },
+          "median": 0.92,
+          "min": 0.88,
+          "max": 0.92,
+          "spread": 0.040000000000000036,
+          "lightFraction": 0,
+          "companionDeathsPerFightWonOrFled": 0,
+          "mercenaryDeathsPerFightWonOrFled": 0,
+          "companionDeathsPerFightLost": 0,
+          "mercenaryDeathsPerFightLost": 0
+        }
+      ],
+      "dangerClass": "normal"
+    },
+    {
+      "id": "ridgeback_boar",
+      "familyKey": "lorvaun_nauri",
+      "L": 3,
+      "band": {
+        "winMin": 0.92,
+        "winMax": 0.98
+      },
+      "iterations": 5,
+      "scale1": {
+        "iter": 0,
+        "scale": 1,
+        "perClass": {
+          "warrior": 1,
+          "scout": 1,
+          "apothecary": 1,
+          "mage": 1,
+          "bruise": 1
+        },
+        "median": 1,
+        "min": 1,
+        "max": 1,
+        "spread": 0,
+        "lightFraction": 0.12,
+        "companionDeathsPerFightWonOrFled": 0,
+        "mercenaryDeathsPerFightWonOrFled": 0,
+        "companionDeathsPerFightLost": null,
+        "mercenaryDeathsPerFightLost": null
+      },
+      "finalScale": 4.756828460010884,
+      "finalSearch": {
+        "perClass": {
+          "warrior": 0.96,
+          "scout": 0.92,
+          "apothecary": 0.84,
+          "mage": 1,
+          "bruise": 1
+        },
+        "median": 0.96,
+        "min": 0.84,
+        "max": 1,
+        "spread": 0.16000000000000003,
+        "lightFraction": 0.104,
+        "companionDeathsPerFightWonOrFled": 0,
+        "mercenaryDeathsPerFightWonOrFled": 0,
+        "companionDeathsPerFightLost": 0,
+        "mercenaryDeathsPerFightLost": 0
+      },
+      "finalConfirm": {
+        "perClass": {
+          "warrior": 0.92,
+          "scout": 0.9,
+          "apothecary": 0.96,
+          "mage": 0.92,
+          "bruise": 0.96
+        },
+        "median": 0.92,
+        "min": 0.9,
+        "max": 0.96,
+        "spread": 0.05999999999999994,
+        "lightFraction": 0.128,
+        "companionDeathsPerFightWonOrFled": 0,
+        "mercenaryDeathsPerFightWonOrFled": 0,
+        "companionDeathsPerFightLost": 0,
+        "mercenaryDeathsPerFightLost": 0
+      },
+      "inBandConfirm": true,
+      "classBalanceFlag": false,
+      "history": [
+        {
+          "iter": 0,
+          "scale": 1,
+          "perClass": {
+            "warrior": 1,
+            "scout": 1,
+            "apothecary": 1,
+            "mage": 1,
+            "bruise": 1
+          },
+          "median": 1,
+          "min": 1,
+          "max": 1,
+          "spread": 0,
+          "lightFraction": 0.12,
+          "companionDeathsPerFightWonOrFled": 0,
+          "mercenaryDeathsPerFightWonOrFled": 0,
+          "companionDeathsPerFightLost": null,
+          "mercenaryDeathsPerFightLost": null
+        },
+        {
+          "iter": 1,
+          "scale": 2,
+          "perClass": {
+            "warrior": 1,
+            "scout": 1,
+            "apothecary": 1,
+            "mage": 1,
+            "bruise": 1
+          },
+          "median": 1,
+          "min": 1,
+          "max": 1,
+          "spread": 0,
+          "lightFraction": 0.128,
+          "companionDeathsPerFightWonOrFled": 0,
+          "mercenaryDeathsPerFightWonOrFled": 0,
+          "companionDeathsPerFightLost": null,
+          "mercenaryDeathsPerFightLost": null
+        },
+        {
+          "iter": 2,
+          "scale": 4,
+          "perClass": {
+            "warrior": 1,
+            "scout": 1,
+            "apothecary": 1,
+            "mage": 1,
+            "bruise": 1
+          },
+          "median": 1,
+          "min": 1,
+          "max": 1,
+          "spread": 0,
+          "lightFraction": 0.12,
+          "companionDeathsPerFightWonOrFled": 0,
+          "mercenaryDeathsPerFightWonOrFled": 0,
+          "companionDeathsPerFightLost": null,
+          "mercenaryDeathsPerFightLost": null
+        },
+        {
+          "iter": 3,
+          "scale": 8,
+          "perClass": {
+            "warrior": 0.08,
+            "scout": 0.28,
+            "apothecary": 0.16,
+            "mage": 0.12,
+            "bruise": 0.28
+          },
+          "median": 0.16,
+          "min": 0.08,
+          "max": 0.28,
+          "spread": 0.2,
+          "lightFraction": 0.12,
+          "companionDeathsPerFightWonOrFled": 0,
+          "mercenaryDeathsPerFightWonOrFled": 0,
+          "companionDeathsPerFightLost": 0,
+          "mercenaryDeathsPerFightLost": 0
+        },
+        {
+          "iter": 4,
+          "scale": 5.656854249492381,
+          "perClass": {
+            "warrior": 0.88,
+            "scout": 0.88,
+            "apothecary": 0.8,
+            "mage": 0.84,
+            "bruise": 0.76
+          },
+          "median": 0.84,
+          "min": 0.76,
+          "max": 0.88,
+          "spread": 0.12,
+          "lightFraction": 0.104,
+          "companionDeathsPerFightWonOrFled": 0,
+          "mercenaryDeathsPerFightWonOrFled": 0,
+          "companionDeathsPerFightLost": 0,
+          "mercenaryDeathsPerFightLost": 0
+        },
+        {
+          "iter": 5,
+          "scale": 4.756828460010884,
+          "perClass": {
+            "warrior": 0.96,
+            "scout": 0.92,
+            "apothecary": 0.84,
+            "mage": 1,
+            "bruise": 1
+          },
+          "median": 0.96,
+          "min": 0.84,
+          "max": 1,
+          "spread": 0.16000000000000003,
+          "lightFraction": 0.104,
+          "companionDeathsPerFightWonOrFled": 0,
+          "mercenaryDeathsPerFightWonOrFled": 0,
+          "companionDeathsPerFightLost": 0,
+          "mercenaryDeathsPerFightLost": 0
+        }
+      ],
+      "dangerClass": "normal"
+    },
+    {
+      "id": "bandit_warlord",
+      "familyKey": "desert_bandits",
+      "L": 28,
+      "band": {
+        "winMin": 0.5,
+        "winMax": 0.75
+      },
+      "iterations": 0,
+      "scale1": {
+        "iter": 0,
+        "scale": 1,
+        "perClass": {
+          "warrior": 0.72,
+          "scout": 0.76,
+          "apothecary": 0.64,
+          "mage": 0.64,
+          "bruise": 0.76
+        },
+        "median": 0.72,
+        "min": 0.64,
+        "max": 0.76,
+        "spread": 0.12,
+        "lightFraction": 0.104,
+        "companionDeathsPerFightWonOrFled": 0,
+        "mercenaryDeathsPerFightWonOrFled": 0.009615384615384616,
+        "companionDeathsPerFightLost": 0.047619047619047616,
+        "mercenaryDeathsPerFightLost": 0.19047619047619047
+      },
+      "finalScale": 1,
+      "finalSearch": {
+        "iter": 0,
+        "scale": 1,
+        "perClass": {
+          "warrior": 0.72,
+          "scout": 0.76,
+          "apothecary": 0.64,
+          "mage": 0.64,
+          "bruise": 0.76
+        },
+        "median": 0.72,
+        "min": 0.64,
+        "max": 0.76,
+        "spread": 0.12,
+        "lightFraction": 0.104,
+        "companionDeathsPerFightWonOrFled": 0,
+        "mercenaryDeathsPerFightWonOrFled": 0.009615384615384616,
+        "companionDeathsPerFightLost": 0.047619047619047616,
+        "mercenaryDeathsPerFightLost": 0.19047619047619047
+      },
+      "finalConfirm": {
+        "perClass": {
+          "warrior": 0.58,
+          "scout": 0.78,
+          "apothecary": 0.64,
+          "mage": 0.74,
+          "bruise": 0.68
+        },
+        "median": 0.68,
+        "min": 0.58,
+        "max": 0.78,
+        "spread": 0.20000000000000007,
+        "lightFraction": 0.12,
+        "companionDeathsPerFightWonOrFled": 0,
+        "mercenaryDeathsPerFightWonOrFled": 0.009433962264150943,
+        "companionDeathsPerFightLost": 0,
+        "mercenaryDeathsPerFightLost": 0.05263157894736842
+      },
+      "inBandConfirm": true,
+      "classBalanceFlag": true,
+      "history": [
+        {
+          "iter": 0,
+          "scale": 1,
+          "perClass": {
+            "warrior": 0.72,
+            "scout": 0.76,
+            "apothecary": 0.64,
+            "mage": 0.64,
+            "bruise": 0.76
+          },
+          "median": 0.72,
+          "min": 0.64,
+          "max": 0.76,
+          "spread": 0.12,
+          "lightFraction": 0.104,
+          "companionDeathsPerFightWonOrFled": 0,
+          "mercenaryDeathsPerFightWonOrFled": 0.009615384615384616,
+          "companionDeathsPerFightLost": 0.047619047619047616,
+          "mercenaryDeathsPerFightLost": 0.19047619047619047
+        }
+      ],
+      "dangerClass": "boss"
+    }
+  ]
+}
