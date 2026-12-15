@@ -170,6 +170,37 @@ function buildSandbox(switchOn) {
     ctx.__forcedSetTierKeys = setTierKeys || null;
   }
 
+  // ---- harness-only power-scale hook (Phase 4 Step 4c, 15 Dec): same
+  // "lives only in this file, never touches js/" discipline as the two
+  // hooks above. The spec's own §4 4a: "keep the creature's shape...
+  // scale its overall power" -- "power" is hp/atk/def specifically
+  // (computeCreatureStats's own header: Speed/Accuracy/Agility
+  // deliberately never scale off Danger Class at all, so scaling them
+  // too would change a creature's shape, not just its power). Patches
+  // buildFightCreature post-computation, by bestiaryId, for exactly the
+  // one creature solve.js is iterating on at a time -- never js/'s own
+  // formula, so nothing here can leak into any other harness or into
+  // real play.
+  vm.runInContext(
+    `var __origBuildFightCreature = buildFightCreature;
+     var __powerScaleId = null;
+     var __powerScaleMult = 1;
+     buildFightCreature = function (template, level, dangerClassOverride, bestiaryId, locationTags) {
+       var creature = __origBuildFightCreature(template, level, dangerClassOverride, bestiaryId, locationTags);
+       if (__powerScaleId && bestiaryId === __powerScaleId && __powerScaleMult !== 1) {
+         creature.hp = Math.max(1, Math.round(creature.hp * __powerScaleMult));
+         creature.atk = Math.max(0, Math.round(creature.atk * __powerScaleMult));
+         creature.def = Math.max(0, Math.round(creature.def * __powerScaleMult));
+       }
+       return creature;
+     };`,
+    ctx
+  );
+  function setPowerScale(bestiaryId, mult) {
+    ctx.__powerScaleId = bestiaryId || null;
+    ctx.__powerScaleMult = mult == null ? 1 : mult;
+  }
+
   const origRollEncounterGroup = G("rollEncounterGroup");
   function setSpawnMode(mode) {
     // "alone": force a group of exactly the anchor creature, no escort --
@@ -591,7 +622,7 @@ function buildSandbox(switchOn) {
   return {
     G, BESTIARY, CLASS_IDS, gearFor, gearForTierOffset, gearExpected, gearTier, makePlayer, equipPlayer,
     buildLegalParty, runFight, injuryGroupsOf, allyInjuryGroupsOf, spawnEnemyMage, setForceVariant, setSpawnMode,
-    seedRandom, setForcedPresence, expectedConsumables, determineEncounterClass, runFightSensible,
+    seedRandom, setForcedPresence, expectedConsumables, determineEncounterClass, runFightSensible, setPowerScale,
   };
 }
 

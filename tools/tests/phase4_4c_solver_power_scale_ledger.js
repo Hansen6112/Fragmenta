@@ -1,0 +1,133 @@
+// Phase 4 Step 4c (15 Dec): the enemy power solver's own lever --
+// sim_common.js's setPowerScale, a harness-only hook that multiplies a
+// named creature's computed hp/atk/def by a given factor at
+// buildFightCreature time, never touching js/. Confirms the lever
+// itself does what the solver (tools/budget/solve.js) depends on: it
+// changes outcomes for the named creature only, leaves Speed/Accuracy/
+// Agility alone (those deliberately never scale with Danger Class, so
+// scaling them too would change the creature's shape, not just its
+// power, per computeCreatureStats's own header), and clears cleanly.
+// Plain Node ledger (no Playwright), same as phase4_4b_sensible_player_
+// ledger.js -- the code under test lives in tools/sim/sim_common.js's
+// own VM sandbox, not a browser page.
+const { buildSandbox } = require("../sim/sim_common.js");
+const { pickSeed } = require("./seed_rng");
+
+const seed = pickSeed();
+console.log(`seed: ${seed}`);
+
+const ledger = [];
+function record(code, description, fn) {
+  let passed = false, errors = 0, detail = null;
+  try {
+    const ok = fn();
+    passed = ok && typeof ok === "object" && "pass" in ok ? !!ok.pass : !!ok;
+    detail = ok;
+  } catch (e) {
+    errors++;
+    detail = { error: e.message, stack: (e.stack || "").split("\n").slice(0, 5).join(" / ") };
+  }
+  ledger.push({ code, description, pass: passed && errors === 0, errors, detail });
+}
+
+const sb = buildSandbox(true);
+sb.setSpawnMode("alone");
+
+record("P4C-POWERSCALE-RAISES-STATS-01", "setPowerScale(id, 2) doubles the named creature's own hp/atk/def at build time (read directly off the live enemy slot), rounded", () => {
+  sb.setPowerScale(null, 1);
+  const s1 = new (sb.G("GameState"))();
+  s1.race = "human"; s1.class = "warrior"; s1.origin = Object.keys(sb.G("ORIGINS"))[0]; s1.level = 12;
+  sb.G("startCombat")(s1, "ashwyrm", 12);
+  const baseHp = s1.combat.enemies[0].creatureObj.hp, baseAtk = s1.combat.enemies[0].creatureObj.atk, baseDef = s1.combat.enemies[0].creatureObj.def;
+
+  sb.setPowerScale("ashwyrm", 2);
+  const s2 = new (sb.G("GameState"))();
+  s2.race = "human"; s2.class = "warrior"; s2.origin = Object.keys(sb.G("ORIGINS"))[0]; s2.level = 12;
+  sb.G("startCombat")(s2, "ashwyrm", 12);
+  const scaledHp = s2.combat.enemies[0].creatureObj.hp, scaledAtk = s2.combat.enemies[0].creatureObj.atk, scaledDef = s2.combat.enemies[0].creatureObj.def;
+  sb.setPowerScale(null, 1);
+
+  return {
+    pass: scaledHp === Math.max(1, Math.round(baseHp * 2)) && scaledAtk === Math.max(0, Math.round(baseAtk * 2)) && scaledDef === Math.max(0, Math.round(baseDef * 2)),
+    baseHp, baseAtk, baseDef, scaledHp, scaledAtk, scaledDef,
+  };
+});
+
+record("P4C-POWERSCALE-LEAVES-SECONDARY-STATS-ALONE-01", "setPowerScale never touches spd/acc/agi -- only hp/atk/def (the solver's own 'power', never the creature's 'shape')", () => {
+  sb.setPowerScale(null, 1);
+  const s1 = new (sb.G("GameState"))();
+  s1.race = "human"; s1.class = "warrior"; s1.origin = Object.keys(sb.G("ORIGINS"))[0]; s1.level = 12;
+  sb.G("startCombat")(s1, "ashwyrm", 12);
+  const base = s1.combat.enemies[0].creatureObj;
+  const baseSpd = base.spd, baseAcc = base.acc, baseAgi = base.agi;
+
+  sb.setPowerScale("ashwyrm", 4);
+  const s2 = new (sb.G("GameState"))();
+  s2.race = "human"; s2.class = "warrior"; s2.origin = Object.keys(sb.G("ORIGINS"))[0]; s2.level = 12;
+  sb.G("startCombat")(s2, "ashwyrm", 12);
+  const scaled = s2.combat.enemies[0].creatureObj;
+  sb.setPowerScale(null, 1);
+
+  return { pass: scaled.spd === baseSpd && scaled.acc === baseAcc && scaled.agi === baseAgi, baseSpd, baseAcc, baseAgi, scaledSpd: scaled.spd, scaledAcc: scaled.acc, scaledAgi: scaled.agi };
+});
+
+record("P4C-POWERSCALE-TARGETED-BY-ID-ONLY-01", "setPowerScale('ashwyrm', mult) leaves a DIFFERENT creature's (stoneback_beetle) own stats completely unaffected", () => {
+  const s0 = new (sb.G("GameState"))();
+  s0.race = "human"; s0.class = "warrior"; s0.origin = Object.keys(sb.G("ORIGINS"))[0]; s0.level = 12;
+  sb.G("startCombat")(s0, "stoneback_beetle", 12);
+  const baseHp = s0.combat.enemies[0].creatureObj.hp;
+
+  sb.setPowerScale("ashwyrm", 5); // targets a DIFFERENT id than the one we're about to fight
+  const s1 = new (sb.G("GameState"))();
+  s1.race = "human"; s1.class = "warrior"; s1.origin = Object.keys(sb.G("ORIGINS"))[0]; s1.level = 12;
+  sb.G("startCombat")(s1, "stoneback_beetle", 12);
+  const stillHp = s1.combat.enemies[0].creatureObj.hp;
+  sb.setPowerScale(null, 1);
+
+  return { pass: stillHp === baseHp, baseHp, stillHp };
+});
+
+record("P4C-POWERSCALE-RESET-CLEARS-01", "setPowerScale(null, 1) fully clears the override -- a later fight against the same creature is back to baseline", () => {
+  const s0 = new (sb.G("GameState"))();
+  s0.race = "human"; s0.class = "warrior"; s0.origin = Object.keys(sb.G("ORIGINS"))[0]; s0.level = 12;
+  sb.G("startCombat")(s0, "ashwyrm", 12);
+  const baseHp = s0.combat.enemies[0].creatureObj.hp;
+
+  sb.setPowerScale("ashwyrm", 3);
+  const s1 = new (sb.G("GameState"))();
+  s1.race = "human"; s1.class = "warrior"; s1.origin = Object.keys(sb.G("ORIGINS"))[0]; s1.level = 12;
+  sb.G("startCombat")(s1, "ashwyrm", 12);
+  const scaledHp = s1.combat.enemies[0].creatureObj.hp;
+
+  sb.setPowerScale(null, 1);
+  const s2 = new (sb.G("GameState"))();
+  s2.race = "human"; s2.class = "warrior"; s2.origin = Object.keys(sb.G("ORIGINS"))[0]; s2.level = 12;
+  sb.G("startCombat")(s2, "ashwyrm", 12);
+  const clearedHp = s2.combat.enemies[0].creatureObj.hp;
+
+  return { pass: scaledHp > baseHp && clearedHp === baseHp, baseHp, scaledHp, clearedHp };
+});
+
+record("P4C-POWERSCALE-MOVES-WIN-RATE-01", "A high power scale measurably drops the win rate for the same creature at the same seed (the solver's whole premise)", () => {
+  sb.setSpawnMode("alone");
+  sb.seedRandom(seed);
+  let winsLow = 0, winsHigh = 0;
+  const n = 25;
+  for (let i = 0; i < n; i++) {
+    sb.setPowerScale("ashwyrm", 0.5);
+    const rLow = sb.runFightSensible({ cls: "warrior", L: 12, spawn: "ashwyrm", party: true, spawnMode: "alone", maxRounds: 100 });
+    if (rLow && rLow.won) winsLow++;
+  }
+  for (let i = 0; i < n; i++) {
+    sb.setPowerScale("ashwyrm", 4);
+    const rHigh = sb.runFightSensible({ cls: "warrior", L: 12, spawn: "ashwyrm", party: true, spawnMode: "alone", maxRounds: 100 });
+    if (rHigh && rHigh.won) winsHigh++;
+  }
+  sb.setPowerScale(null, 1);
+  return { pass: winsLow > winsHigh, winsLow, winsHigh, n };
+});
+
+const passed = ledger.filter((l) => l.pass).length;
+console.log(ledger.map((l) => `${l.pass ? "PASS" : "FAIL"} ${l.code}: ${l.description}${l.pass ? "" : ` -- ${JSON.stringify(l.detail)}`}`).join("\n"));
+console.log(`RESULT: ${passed}/${ledger.length}`);
+process.exitCode = passed === ledger.length ? 0 : 1;

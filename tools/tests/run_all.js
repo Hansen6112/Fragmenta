@@ -103,6 +103,7 @@ const LEDGERS = [
   "phase4_4a_fading_ledger.js",
   "phase4_4b0_rarity_level_range_ledger.js",
   "phase4_4b_sensible_player_ledger.js",
+  "phase4_4c_solver_power_scale_ledger.js",
 ];
 
 function waitForServer(url, timeoutMs) {
