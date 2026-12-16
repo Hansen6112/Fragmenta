@@ -1,0 +1,8614 @@
+[
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a contract chit from the Mugamiir Safor",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 1
+    },
+    "new": {
+     "health": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a Kabal registration token",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 1
+    },
+    "new": {
+     "magic": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a clan token",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 1
+    },
+    "new": {
+     "health": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "an engraved signet of no house you recognize",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 4
+    },
+    "new": {
+     "health": 4
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a guild courier's seal — recognized at any Mugamiir Safor waypoint",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 4
+    },
+    "new": {
+     "speed": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "canopy-runner boots, silent on any leaf",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 3
+    },
+    "new": {
+     "speed": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a plain copper band",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 1
+    },
+    "new": {
+     "health": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a chipped clay signet",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 1
+    },
+    "new": {
+     "health": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a merchant's brass seal-ring",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 2
+    },
+    "new": {
+     "health": 2
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a strung-shell choker",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 1
+    },
+    "new": {
+     "magic": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a merchant's coin necklace",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 2
+    },
+    "new": {
+     "health": 2
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a Vaeloris leaf-cloak, near invisible in the canopy",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 3
+    },
+    "new": {
+     "agility": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a lucky river stone",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 1
+    },
+    "new": {
+     "magic": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a merchant's lucky coin",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 2
+    },
+    "new": {
+     "health": 2
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "an elven thornwood bow",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "atk": 1,
+     "knowledge": 1
+    },
+    "new": {
+     "atk": 1,
+     "accuracy": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a lizardfolk marsh-hunting spear",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "atk": 1,
+     "knowledge": 1
+    },
+    "new": {
+     "atk": 2
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a Vaeloris heartwood longbow",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "atk": 2,
+     "knowledge": 1
+    },
+    "new": {
+     "atk": 2,
+     "accuracy": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a swamp-forged bone billhook",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "atk": 2,
+     "knowledge": 1
+    },
+    "new": {
+     "atk": 3
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a legion commander's spatha",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "atk": 3,
+     "knowledge": 1
+    },
+    "new": {
+     "atk": 4
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a broad desert headwrap",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 1
+    },
+    "new": {
+     "def": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a Vaeloris pathfinder's hood",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 2
+    },
+    "new": {
+     "accuracy": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a Norrvael mist-watch visor",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 2,
+     "knowledge": 1
+    },
+    "new": {
+     "def": 2,
+     "accuracy": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a Sahrimori caravan master's veil",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 3
+    },
+    "new": {
+     "magic": 3
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a Kabal examiner's silver circlet",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "magic": 2,
+     "knowledge": 2
+    },
+    "new": {
+     "magic": 4
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a legion strategist's crested helm",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 2,
+     "knowledge": 2
+    },
+    "new": {
+     "def": 4
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a Sahrimori caravan coat",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 1
+    },
+    "new": {
+     "speed": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a Vaeloris ranger's leafweave coat",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 2,
+     "knowledge": 1
+    },
+    "new": {
+     "def": 2,
+     "accuracy": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a Sahrimori night-traveler's layered robe",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 2,
+     "def": 1
+    },
+    "new": {
+     "magic": 2,
+     "def": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a Kabal field-investigator's coat",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "magic": 2,
+     "knowledge": 1
+    },
+    "new": {
+     "magic": 3
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a Sahrimori negotiator's silk gloves",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 2
+    },
+    "new": {
+     "agility": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Vaeloris climbing wraps",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 1,
+     "knowledge": 1
+    },
+    "new": {
+     "def": 1,
+     "agility": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Kabal gesture-thread gloves",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "magic": 3,
+     "knowledge": 1
+    },
+    "new": {
+     "magic": 4
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "swamp-wrapped footguards",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 1
+    },
+    "new": {
+     "speed": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Sanguivorum courier boots",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 2
+    },
+    "new": {
+     "speed": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Vaeloris root-grip boots",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 1,
+     "knowledge": 1
+    },
+    "new": {
+     "def": 1,
+     "speed": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Sahrimori night-walking sandals",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 2
+    },
+    "new": {
+     "speed": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "marsh-stalker's silent boots",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 2,
+     "atk": 1
+    },
+    "new": {
+     "speed": 1,
+     "atk": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "legion relay boots bearing official seals",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 4
+    },
+    "new": {
+     "speed": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Vaeloris shadowleaf boots",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 3,
+     "def": 1
+    },
+    "new": {
+     "speed": 1,
+     "def": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a tiny bone ring carved with route marks",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 1
+    },
+    "new": {
+     "speed": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a guild appraiser's brass loop",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 2
+    },
+    "new": {
+     "accuracy": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a Kabal tactical signet",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "magic": 2,
+     "knowledge": 1
+    },
+    "new": {
+     "magic": 3
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a rotating Sahrimori contract-ring",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 4
+    },
+    "new": {
+     "health": 4
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a scholar's band",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 4
+    },
+    "new": {
+     "magic": 4
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a string of polished route stones",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 1
+    },
+    "new": {
+     "speed": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a Vaeloris herbalist's seed cord",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "health": 1,
+     "knowledge": 1
+    },
+    "new": {
+     "health": 1,
+     "magic": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a Sahrimori water-counter's pendant",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 2
+    },
+    "new": {
+     "health": 2
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a reversible hunter's mantle",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 1
+    },
+    "new": {
+     "accuracy": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a legion scout's grey cloak",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 1,
+     "knowledge": 1
+    },
+    "new": {
+     "def": 1,
+     "accuracy": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a Sahrimori sand-shedding mantle",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 2
+    },
+    "new": {
+     "agility": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a Norrvael cliff-watch cloak",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 2,
+     "knowledge": 1
+    },
+    "new": {
+     "def": 2,
+     "accuracy": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a swamp guide's insect-oiled cloak",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 2,
+     "def": 1
+    },
+    "new": {
+     "agility": 1,
+     "def": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a legion infiltrator's dark field cloak",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "atk": 2,
+     "knowledge": 2
+    },
+    "new": {
+     "atk": 2,
+     "agility": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a Vaeloris shifting-canopy mantle",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 3,
+     "magic": 1
+    },
+    "new": {
+     "agility": 1,
+     "magic": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a Kabal veil-agent's warded cloak",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "magic": 2,
+     "knowledge": 2
+    },
+    "new": {
+     "magic": 4
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a small pouch of marked trail pebbles",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 1
+    },
+    "new": {
+     "speed": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a Sahrimori water-route tablet",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 2
+    },
+    "new": {
+     "speed": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a legion officer's broken command whistle",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "atk": 1,
+     "knowledge": 1
+    },
+    "new": {
+     "atk": 1,
+     "def": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a lizardfolk venom-testing needle",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 2,
+     "def": 1
+    },
+    "new": {
+     "health": 2,
+     "def": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a Mugamiir Safor master appraiser's lens",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 4
+    },
+    "new": {
+     "accuracy": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "an intact construct-control seal with no registered owner",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "magic": 2,
+     "knowledge": 2
+    },
+    "new": {
+     "magic": 2,
+     "health": 2
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a drake's shed eye-scale, polished into a lens",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "atk": 2,
+     "knowledge": 2
+    },
+    "new": {
+     "atk": 2,
+     "accuracy": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a surveyor's transit",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 3
+    },
+    "new": {
+     "accuracy": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "an iron measuring rod",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 2
+    },
+    "new": {
+     "health": 2
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a demolition charge satchel",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "atk": 2,
+     "knowledge": 2
+    },
+    "new": {
+     "atk": 2,
+     "health": 2
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "study hall sandals",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 2
+    },
+    "new": {
+     "speed": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a lesson pendant",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 3
+    },
+    "new": {
+     "health": 3
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a lecture cloak",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 2
+    },
+    "new": {
+     "agility": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "river theory notes",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 3
+    },
+    "new": {
+     "magic": 3
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a student's hood",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 2
+    },
+    "new": {
+     "agility": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "an examiner hood",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "magic": 2,
+     "knowledge": 2
+    },
+    "new": {
+     "magic": 2,
+     "agility": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "an investigator's coat",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "magic": 2,
+     "knowledge": 1
+    },
+    "new": {
+     "magic": 3
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "silent investigation boots",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 3
+    },
+    "new": {
+     "speed": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a chain of office",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "magic": 2,
+     "knowledge": 1
+    },
+    "new": {
+     "magic": 2,
+     "def": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a grey examination cloak",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "magic": 2,
+     "knowledge": 2
+    },
+    "new": {
+     "magic": 2,
+     "agility": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a sealed investigation file",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 4
+    },
+    "new": {
+     "health": 4
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a river authorization ring",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 3
+    },
+    "new": {
+     "magic": 3
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a legion strategist's helm",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 2,
+     "knowledge": 2
+    },
+    "new": {
+     "def": 4
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a legion command signet",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "atk": 2,
+     "knowledge": 1
+    },
+    "new": {
+     "atk": 2,
+     "def": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a legion field command cloak",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "atk": 2,
+     "knowledge": 1
+    },
+    "new": {
+     "atk": 2,
+     "agility": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a legion campaign medal",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 3
+    },
+    "new": {
+     "def": 3
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a scout corps recurve",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "atk": 2,
+     "knowledge": 1
+    },
+    "new": {
+     "atk": 2,
+     "accuracy": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a long patrol bow",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "atk": 3,
+     "knowledge": 1
+    },
+    "new": {
+     "atk": 3,
+     "accuracy": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a trail warden's targe",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 2,
+     "knowledge": 1
+    },
+    "new": {
+     "def": 2,
+     "speed": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a scout hood",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 3
+    },
+    "new": {
+     "accuracy": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a long watch hood",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 2
+    },
+    "new": {
+     "accuracy": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "scout leather",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 2,
+     "knowledge": 1
+    },
+    "new": {
+     "def": 2,
+     "accuracy": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "pathfinder wraps",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 2,
+     "atk": 1
+    },
+    "new": {
+     "accuracy": 1,
+     "atk": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "silent trail boots",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 4
+    },
+    "new": {
+     "speed": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "ranger boots",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 3
+    },
+    "new": {
+     "accuracy": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a pathfinder ring",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 3
+    },
+    "new": {
+     "accuracy": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a long watch band",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 2,
+     "atk": 1
+    },
+    "new": {
+     "accuracy": 1,
+     "atk": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a raven whistle",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 2
+    },
+    "new": {
+     "magic": 2
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a shadow scout cloak",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 3,
+     "def": 1
+    },
+    "new": {
+     "accuracy": 1,
+     "def": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a route map cylinder",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 3
+    },
+    "new": {
+     "speed": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a scout signal mirror",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 3
+    },
+    "new": {
+     "accuracy": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a heartwood longbow",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "atk": 3,
+     "knowledge": 1
+    },
+    "new": {
+     "atk": 3,
+     "accuracy": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a thornwoven bow",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "atk": 2,
+     "knowledge": 1
+    },
+    "new": {
+     "atk": 2,
+     "accuracy": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "an elderleaf hood",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 3
+    },
+    "new": {
+     "agility": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a canopy circlet",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "magic": 2,
+     "knowledge": 1
+    },
+    "new": {
+     "magic": 3
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "grovekeeper wraps",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 2,
+     "def": 1
+    },
+    "new": {
+     "agility": 1,
+     "def": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "rootwalker boots",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 3,
+     "def": 1
+    },
+    "new": {
+     "speed": 1,
+     "def": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "mossrunner boots",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 3
+    },
+    "new": {
+     "speed": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a grovekeeper band",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 2
+    },
+    "new": {
+     "health": 2
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a canopy mantle",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 3,
+     "magic": 1
+    },
+    "new": {
+     "agility": 1,
+     "magic": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a veil of the eight rivers",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "magic": 2,
+     "knowledge": 2
+    },
+    "new": {
+     "magic": 4
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a guild officer's hat",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 2
+    },
+    "new": {
+     "def": 2
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a waymaster's helm",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 2,
+     "knowledge": 1
+    },
+    "new": {
+     "def": 3
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a guild courier's coat",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 2,
+     "knowledge": 1
+    },
+    "new": {
+     "def": 2,
+     "speed": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a safor marshal's coat",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 2,
+     "knowledge": 2
+    },
+    "new": {
+     "def": 4
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "merchant's gloves",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 2
+    },
+    "new": {
+     "health": 2
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "contract keeper's gloves",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "atk": 2,
+     "knowledge": 1
+    },
+    "new": {
+     "atk": 2,
+     "health": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "guild road boots",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 3
+    },
+    "new": {
+     "speed": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "caravan marshal's boots",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 2,
+     "knowledge": 2
+    },
+    "new": {
+     "def": 2,
+     "speed": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a safor guild seal",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 3
+    },
+    "new": {
+     "health": 3
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a route master's ring",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 2,
+     "def": 2
+    },
+    "new": {
+     "speed": 1,
+     "def": 2
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a guildmaster's chain",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 2,
+     "def": 1
+    },
+    "new": {
+     "def": 3
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a guild dispatch cloak",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 3
+    },
+    "new": {
+     "speed": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a guild charter seal",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 4
+    },
+    "new": {
+     "health": 4
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a safor route ledger",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 3
+    },
+    "new": {
+     "speed": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a dispatch hood",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 2
+    },
+    "new": {
+     "speed": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a roadwarden helm",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 2,
+     "knowledge": 1
+    },
+    "new": {
+     "def": 3
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a courier's jacket",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 2,
+     "knowledge": 1
+    },
+    "new": {
+     "def": 2,
+     "speed": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a long road coat",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 2,
+     "knowledge": 2
+    },
+    "new": {
+     "def": 2,
+     "speed": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "rider's gloves",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 2
+    },
+    "new": {
+     "accuracy": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "dispatch wraps",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "atk": 2,
+     "knowledge": 1
+    },
+    "new": {
+     "atk": 2,
+     "speed": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "swiftstride boots",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 4
+    },
+    "new": {
+     "speed": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "messenger's riding boots",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 3
+    },
+    "new": {
+     "speed": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a courier's band",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 3
+    },
+    "new": {
+     "speed": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a dispatch signet",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 2,
+     "knowledge": 2
+    },
+    "new": {
+     "def": 2,
+     "speed": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a waystone pendant",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 3
+    },
+    "new": {
+     "health": 3
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a windrunner cloak",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 3,
+     "def": 1
+    },
+    "new": {
+     "speed": 1,
+     "def": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a dispatch satchel",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 3
+    },
+    "new": {
+     "speed": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a route marker kit",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 3
+    },
+    "new": {
+     "speed": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a hunter's hood",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 3
+    },
+    "new": {
+     "accuracy": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a tracker's helm",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 2,
+     "knowledge": 1
+    },
+    "new": {
+     "def": 3
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "tracker's boots",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 3
+    },
+    "new": {
+     "speed": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "beast pursuer's boots",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "atk": 2,
+     "knowledge": 2
+    },
+    "new": {
+     "atk": 2,
+     "speed": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a quarry ring",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "atk": 2,
+     "knowledge": 2
+    },
+    "new": {
+     "atk": 2,
+     "health": 2
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a monster trophy kit",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 3
+    },
+    "new": {
+     "health": 3
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a blood tracking compass",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "atk": 2,
+     "knowledge": 2
+    },
+    "new": {
+     "atk": 2,
+     "accuracy": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "an appraiser's walking staff",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 2
+    },
+    "new": {
+     "accuracy": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a gem inspector's hammer",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "atk": 2,
+     "knowledge": 1
+    },
+    "new": {
+     "atk": 2,
+     "accuracy": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a valuation blade",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "atk": 2,
+     "knowledge": 2
+    },
+    "new": {
+     "atk": 4
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "an inspector's buckler",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 2,
+     "knowledge": 1
+    },
+    "new": {
+     "def": 2,
+     "accuracy": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a surveyor's hat",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 2
+    },
+    "new": {
+     "accuracy": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a master inspector's hood",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 3
+    },
+    "new": {
+     "accuracy": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "an appraiser's coat",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 2,
+     "knowledge": 1
+    },
+    "new": {
+     "def": 2,
+     "accuracy": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a senior assessor's robe",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 2,
+     "def": 2
+    },
+    "new": {
+     "magic": 2,
+     "def": 2
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "delicate handling gloves",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 2
+    },
+    "new": {
+     "accuracy": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "precision grips",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "atk": 2,
+     "knowledge": 1
+    },
+    "new": {
+     "atk": 2,
+     "accuracy": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "inspector's boots",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 3
+    },
+    "new": {
+     "accuracy": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "surveyor's road boots",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 2,
+     "knowledge": 2
+    },
+    "new": {
+     "def": 2,
+     "accuracy": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "an assessor's seal",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 3
+    },
+    "new": {
+     "health": 3
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a guild auditor's ring",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 2,
+     "knowledge": 2
+    },
+    "new": {
+     "def": 2,
+     "health": 2
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a gemmaster's pendant",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 3
+    },
+    "new": {
+     "health": 3
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a surveyor's cloak",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 2,
+     "knowledge": 1
+    },
+    "new": {
+     "def": 2,
+     "accuracy": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a precision lens",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 4
+    },
+    "new": {
+     "accuracy": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a certified valuation ledger",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 3
+    },
+    "new": {
+     "health": 3
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a dustcloak of the deep roads",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 2,
+     "knowledge": 1
+    },
+    "new": {
+     "def": 2,
+     "agility": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a fortress builder's chisel",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "atk": 2,
+     "knowledge": 1
+    },
+    "new": {
+     "atk": 2,
+     "health": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a canopy longbow",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "atk": 3,
+     "knowledge": 1
+    },
+    "new": {
+     "atk": 3,
+     "accuracy": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a thornrunner bow",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "atk": 2,
+     "knowledge": 1
+    },
+    "new": {
+     "atk": 2,
+     "accuracy": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a canopy guard shield",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 2,
+     "knowledge": 1
+    },
+    "new": {
+     "def": 2,
+     "agility": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a leafwatch hood",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 3
+    },
+    "new": {
+     "agility": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a ranger circlet",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "magic": 2,
+     "knowledge": 1
+    },
+    "new": {
+     "magic": 3
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a canopy vest",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 2,
+     "knowledge": 1
+    },
+    "new": {
+     "def": 2,
+     "agility": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "vine archer gloves",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "atk": 2,
+     "knowledge": 1
+    },
+    "new": {
+     "atk": 2,
+     "accuracy": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "branchrunner boots",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 4
+    },
+    "new": {
+     "speed": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "mossstep boots",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 3
+    },
+    "new": {
+     "speed": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a ranger's leaf ring",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 3
+    },
+    "new": {
+     "accuracy": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a forest warden pendant",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 3
+    },
+    "new": {
+     "health": 3
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a living leaf cloak",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 3,
+     "magic": 1
+    },
+    "new": {
+     "agility": 1,
+     "magic": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a songbird whistle",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 3
+    },
+    "new": {
+     "health": 3
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a desert veil",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 3
+    },
+    "new": {
+     "magic": 3
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a sandwarden helm",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 2,
+     "knowledge": 1
+    },
+    "new": {
+     "def": 3
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "desert traveler's robes",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 2,
+     "knowledge": 1
+    },
+    "new": {
+     "def": 2,
+     "magic": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a caravan captain's coat",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 2,
+     "knowledge": 2
+    },
+    "new": {
+     "def": 2,
+     "speed": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "sandwalker wraps",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 2
+    },
+    "new": {
+     "agility": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "dunewalker boots",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 4
+    },
+    "new": {
+     "speed": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "oasis boots",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 3
+    },
+    "new": {
+     "speed": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a caravan master's ring",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 3
+    },
+    "new": {
+     "speed": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a desert route band",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 2,
+     "knowledge": 1
+    },
+    "new": {
+     "def": 2,
+     "speed": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a sun compass pendant",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 3
+    },
+    "new": {
+     "accuracy": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a desert wind cloak",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 3,
+     "def": 1
+    },
+    "new": {
+     "speed": 1,
+     "def": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a water counter",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 3
+    },
+    "new": {
+     "health": 3
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a caravan route tablet",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 4
+    },
+    "new": {
+     "speed": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a captain's buckler",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 2,
+     "knowledge": 1
+    },
+    "new": {
+     "def": 3
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a navigator's hat",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 2
+    },
+    "new": {
+     "accuracy": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a tide captain's helm",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 2,
+     "knowledge": 1
+    },
+    "new": {
+     "def": 3
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a merchant captain's coat",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 2,
+     "knowledge": 2
+    },
+    "new": {
+     "def": 4
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a harbor officer's jacket",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 2,
+     "knowledge": 1
+    },
+    "new": {
+     "def": 3
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "navigator's gloves",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 2
+    },
+    "new": {
+     "accuracy": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "helmsman's gloves",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "atk": 2,
+     "knowledge": 1
+    },
+    "new": {
+     "atk": 2,
+     "def": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "deckrunner boots",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 3
+    },
+    "new": {
+     "speed": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "tide boots",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 2,
+     "knowledge": 2
+    },
+    "new": {
+     "def": 2,
+     "speed": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a merchant prince's ring",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 2,
+     "knowledge": 2
+    },
+    "new": {
+     "def": 2,
+     "health": 2
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a navigator's band",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 3
+    },
+    "new": {
+     "accuracy": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a captain's compass",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 3
+    },
+    "new": {
+     "accuracy": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a sea wind cloak",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 2,
+     "knowledge": 1
+    },
+    "new": {
+     "def": 2,
+     "speed": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "tide charts",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 3
+    },
+    "new": {
+     "health": 3
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a harbor ledger",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 4
+    },
+    "new": {
+     "health": 4
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a watch captain's helm",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 2,
+     "knowledge": 2
+    },
+    "new": {
+     "def": 2,
+     "accuracy": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a lighthouse beacon charm",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 3
+    },
+    "new": {
+     "health": 3
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a stormglass compass",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "magic": 2,
+     "knowledge": 2
+    },
+    "new": {
+     "magic": 4
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a royal guard helm",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 2,
+     "knowledge": 2
+    },
+    "new": {
+     "def": 4
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "silent patrol boots",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 2,
+     "knowledge": 2
+    },
+    "new": {
+     "def": 2,
+     "speed": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a royal seal ring",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "atk": 2,
+     "knowledge": 2
+    },
+    "new": {
+     "atk": 2,
+     "health": 2
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a white mantle",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 2,
+     "knowledge": 2
+    },
+    "new": {
+     "def": 2,
+     "agility": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a watch captain's badge",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 3
+    },
+    "new": {
+     "accuracy": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a silver whistle",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "atk": 2,
+     "knowledge": 1
+    },
+    "new": {
+     "atk": 2,
+     "health": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "marsh stalker boots",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 3
+    },
+    "new": {
+     "speed": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a marshhide cloak",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 2,
+     "knowledge": 1
+    },
+    "new": {
+     "def": 2,
+     "agility": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a drake eye lens",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "atk": 2,
+     "knowledge": 2
+    },
+    "new": {
+     "atk": 2,
+     "accuracy": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a grovekeeper bow",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "atk": 3,
+     "knowledge": 1
+    },
+    "new": {
+     "atk": 3,
+     "accuracy": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "ancient root boots",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 3
+    },
+    "new": {
+     "speed": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "an elderwood band",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 3
+    },
+    "new": {
+     "health": 3
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "an elder canopy cloak",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 3,
+     "magic": 1
+    },
+    "new": {
+     "agility": 1,
+     "magic": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a crown guard helm",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 2,
+     "knowledge": 2
+    },
+    "new": {
+     "def": 4
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a signet of the first crown",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 4
+    },
+    "new": {
+     "health": 4
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a chain of sovereignty",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 2,
+     "knowledge": 2
+    },
+    "new": {
+     "def": 4
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "an imperial mantle",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 2,
+     "knowledge": 2
+    },
+    "new": {
+     "def": 2,
+     "agility": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a royal standard fragment",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 4
+    },
+    "new": {
+     "magic": 4
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "an ancient imperial seal",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "atk": 2,
+     "knowledge": 2
+    },
+    "new": {
+     "atk": 2,
+     "health": 2
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a river sage mantle",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "magic": 2,
+     "knowledge": 2
+    },
+    "new": {
+     "magic": 4
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a fragmenta minoris fragment",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "magic": 2,
+     "knowledge": 2
+    },
+    "new": {
+     "magic": 4
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a high magistrate's ceremonial blade",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "atk": 2,
+     "knowledge": 2
+    },
+    "new": {
+     "atk": 4
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a plain hunter's hood",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 1
+    },
+    "new": {
+     "accuracy": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a noble riding helm",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 2,
+     "knowledge": 1
+    },
+    "new": {
+     "def": 2,
+     "speed": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a caravan captain's vest",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 2,
+     "knowledge": 1
+    },
+    "new": {
+     "def": 2,
+     "speed": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "traveler's sandals",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 1
+    },
+    "new": {
+     "speed": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "riding boots",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 2
+    },
+    "new": {
+     "speed": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "ranger's trail boots",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 3
+    },
+    "new": {
+     "accuracy": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "cliff climber's boots",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 2,
+     "knowledge": 1
+    },
+    "new": {
+     "def": 2,
+     "speed": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "expedition boots",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 2,
+     "knowledge": 2
+    },
+    "new": {
+     "def": 2,
+     "speed": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a brass family ring",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 1
+    },
+    "new": {
+     "health": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a merchant's ledger ring",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 2
+    },
+    "new": {
+     "health": 2
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a noble signet ring",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 2,
+     "knowledge": 1
+    },
+    "new": {
+     "def": 2,
+     "health": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a magistrate's seal ring",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 2,
+     "knowledge": 2
+    },
+    "new": {
+     "def": 2,
+     "health": 2
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a traveler's compass pendant",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 2
+    },
+    "new": {
+     "accuracy": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a noble house chain",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 2,
+     "knowledge": 1
+    },
+    "new": {
+     "def": 3
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a royal audience medallion",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 2,
+     "knowledge": 2
+    },
+    "new": {
+     "def": 2,
+     "health": 2
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a scout's weather cloak",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 2
+    },
+    "new": {
+     "accuracy": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a long road mantle",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 2,
+     "knowledge": 1
+    },
+    "new": {
+     "def": 2,
+     "speed": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "an embroidered noble cloak",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 2,
+     "knowledge": 2
+    },
+    "new": {
+     "def": 2,
+     "agility": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a lucky copper coin",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 1
+    },
+    "new": {
+     "health": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a merchant's wax seal",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 2
+    },
+    "new": {
+     "health": 2
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a roadwarden's map scroll",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 3
+    },
+    "new": {
+     "magic": 3
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a silver compass",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 2,
+     "knowledge": 1
+    },
+    "new": {
+     "def": 2,
+     "accuracy": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a noble huntsman's longbow",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "atk": 2,
+     "knowledge": 1
+    },
+    "new": {
+     "atk": 2,
+     "accuracy": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a veteran pathfinder's spear",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "atk": 2,
+     "knowledge": 2
+    },
+    "new": {
+     "atk": 2,
+     "accuracy": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a silver court rapier",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "atk": 2,
+     "knowledge": 2
+    },
+    "new": {
+     "atk": 4
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a silver parade shield",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 2,
+     "knowledge": 2
+    },
+    "new": {
+     "def": 4
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a felt travel hat",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 1
+    },
+    "new": {
+     "def": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a woodsman's hood",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 2
+    },
+    "new": {
+     "agility": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a noble officer's helm",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 2,
+     "knowledge": 2
+    },
+    "new": {
+     "def": 4
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a heavy scout harness",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 2,
+     "knowledge": 1
+    },
+    "new": {
+     "def": 2,
+     "accuracy": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "marsh sandals",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 1
+    },
+    "new": {
+     "speed": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "courier's riding boots",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 2
+    },
+    "new": {
+     "speed": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "cliff walker boots",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 3
+    },
+    "new": {
+     "speed": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "expedition greaves",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 2,
+     "knowledge": 2
+    },
+    "new": {
+     "def": 2,
+     "speed": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a guild craftsman's ring",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 2
+    },
+    "new": {
+     "health": 2
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a watch captain's ring",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 2,
+     "knowledge": 1
+    },
+    "new": {
+     "def": 2,
+     "accuracy": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a chancellor's signet",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 2,
+     "knowledge": 2
+    },
+    "new": {
+     "def": 2,
+     "health": 2
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a bronze compass pendant",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 2
+    },
+    "new": {
+     "accuracy": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a family crest chain",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 2,
+     "knowledge": 1
+    },
+    "new": {
+     "def": 3
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a king's audience seal",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 2,
+     "knowledge": 2
+    },
+    "new": {
+     "def": 2,
+     "health": 2
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a ranger's cloak",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 2
+    },
+    "new": {
+     "accuracy": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a frontier command cloak",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 2,
+     "knowledge": 1
+    },
+    "new": {
+     "def": 2,
+     "agility": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "an embroidered magistrate's mantle",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 2,
+     "knowledge": 2
+    },
+    "new": {
+     "def": 2,
+     "agility": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a brass pocket compass",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 1
+    },
+    "new": {
+     "accuracy": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "craftsman's calipers",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 2
+    },
+    "new": {
+     "health": 2
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "an explorer's journal",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 3
+    },
+    "new": {
+     "health": 3
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a surveyor's compass",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 2,
+     "knowledge": 1
+    },
+    "new": {
+     "def": 2,
+     "accuracy": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a master fletcher's marking knife",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "atk": 2,
+     "knowledge": 2
+    },
+    "new": {
+     "atk": 2,
+     "health": 2
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a sahrimor dune falcon spear",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "atk": 2,
+     "knowledge": 2
+    },
+    "new": {
+     "atk": 2,
+     "accuracy": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a sahrimor sun shield",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 2,
+     "knowledge": 1
+    },
+    "new": {
+     "def": 3
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a vaeloris canopy hood",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 2
+    },
+    "new": {
+     "agility": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a sahrimor veiled helm",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 2,
+     "knowledge": 1
+    },
+    "new": {
+     "def": 3
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a silver laurel helm",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 2,
+     "knowledge": 2
+    },
+    "new": {
+     "def": 4
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a norrvael stormcoat",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 2,
+     "knowledge": 1
+    },
+    "new": {
+     "def": 3
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a sahrimor caravan coat",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 2,
+     "knowledge": 1
+    },
+    "new": {
+     "def": 2,
+     "speed": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "storm sail gloves",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 2,
+     "knowledge": 1
+    },
+    "new": {
+     "def": 2,
+     "speed": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "desert rider gloves",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "atk": 2,
+     "knowledge": 1
+    },
+    "new": {
+     "atk": 2,
+     "accuracy": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "canopy walker boots",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 2
+    },
+    "new": {
+     "speed": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "cliff patrol boots",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 3
+    },
+    "new": {
+     "speed": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "caravan rider boots",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 2,
+     "knowledge": 1
+    },
+    "new": {
+     "def": 2,
+     "speed": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "king's expedition boots",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 2,
+     "knowledge": 2
+    },
+    "new": {
+     "def": 2,
+     "speed": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a merchant prince's band",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 3
+    },
+    "new": {
+     "health": 3
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a royal chancellor's signet",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 2,
+     "knowledge": 2
+    },
+    "new": {
+     "def": 2,
+     "health": 2
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a navigator's compass chain",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 3
+    },
+    "new": {
+     "accuracy": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a sun merchant pendant",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 2,
+     "knowledge": 1
+    },
+    "new": {
+     "def": 2,
+     "health": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a silver court medallion",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 2,
+     "knowledge": 2
+    },
+    "new": {
+     "def": 2,
+     "health": 2
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a mossweave cloak",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 2
+    },
+    "new": {
+     "agility": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a desert silk cloak",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 3
+    },
+    "new": {
+     "agility": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a noble court mantle",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 2,
+     "knowledge": 2
+    },
+    "new": {
+     "def": 2,
+     "agility": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a legion campaign token",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 2
+    },
+    "new": {
+     "def": 2
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a stormglass hand compass",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 3
+    },
+    "new": {
+     "magic": 3
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a merchant contract scroll",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 3
+    },
+    "new": {
+     "magic": 3
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a desert sun coin",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "atk": 2,
+     "knowledge": 1
+    },
+    "new": {
+     "atk": 2,
+     "health": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a noble family seal",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 2,
+     "knowledge": 2
+    },
+    "new": {
+     "def": 2,
+     "health": 2
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "an ancient trade ledger",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 4
+    },
+    "new": {
+     "health": 4
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a magistrate's ceremonial sword",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "atk": 2,
+     "knowledge": 2
+    },
+    "new": {
+     "atk": 4
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a border captain's helm",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 2,
+     "knowledge": 1
+    },
+    "new": {
+     "def": 3
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a magistrate's signet",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 2
+    },
+    "new": {
+     "health": 2
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a crimson noble ring",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 2,
+     "knowledge": 1
+    },
+    "new": {
+     "def": 2,
+     "health": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a royal chancellor's seal",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 2,
+     "knowledge": 2
+    },
+    "new": {
+     "def": 2,
+     "health": 2
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a medal of civic honor",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 2
+    },
+    "new": {
+     "magic": 2
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a royal court medallion",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 2,
+     "knowledge": 2
+    },
+    "new": {
+     "def": 2,
+     "health": 2
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a highland hunter's mantle",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 2,
+     "knowledge": 1
+    },
+    "new": {
+     "def": 2,
+     "accuracy": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a border survey map",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 3
+    },
+    "new": {
+     "health": 3
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a crimson trade writ",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 3
+    },
+    "new": {
+     "health": 3
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a canopy hood",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 2
+    },
+    "new": {
+     "agility": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a mosswoven cowl",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 3
+    },
+    "new": {
+     "def": 3
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a branch circlet",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "magic": 2,
+     "knowledge": 1
+    },
+    "new": {
+     "magic": 3
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "branchrunner's trail boots",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 2,
+     "knowledge": 1
+    },
+    "new": {
+     "def": 2,
+     "speed": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "ancient root sandals",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 2,
+     "knowledge": 2
+    },
+    "new": {
+     "def": 2,
+     "speed": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "an emerald grove ring",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 3
+    },
+    "new": {
+     "health": 3
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "an elderwood signet",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "magic": 2,
+     "knowledge": 2
+    },
+    "new": {
+     "magic": 2,
+     "health": 2
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a canopy warden charm",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 3
+    },
+    "new": {
+     "agility": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a leaffall mantle",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 2,
+     "knowledge": 1
+    },
+    "new": {
+     "def": 2,
+     "agility": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a whisperleaf cloak",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "magic": 2,
+     "knowledge": 1
+    },
+    "new": {
+     "magic": 2,
+     "agility": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "an emerald canopy mantle",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "magic": 2,
+     "knowledge": 2
+    },
+    "new": {
+     "magic": 2,
+     "agility": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a grovekeeper's whistle",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 3
+    },
+    "new": {
+     "health": 3
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "an elder bloom",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "magic": 2,
+     "knowledge": 1
+    },
+    "new": {
+     "magic": 3
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a worldroot sprout",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "magic": 2,
+     "knowledge": 2
+    },
+    "new": {
+     "magic": 4
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a runesmith's crown",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 2,
+     "knowledge": 2
+    },
+    "new": {
+     "def": 2,
+     "magic": 2
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "magma trail greaves",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 2,
+     "knowledge": 2
+    },
+    "new": {
+     "def": 2,
+     "speed": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a runesmith's ring",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "magic": 2,
+     "knowledge": 1
+    },
+    "new": {
+     "magic": 3
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a clan ancestor torque",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 2,
+     "knowledge": 1
+    },
+    "new": {
+     "def": 2,
+     "health": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a sootcloak",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 2,
+     "knowledge": 1
+    },
+    "new": {
+     "def": 2,
+     "agility": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a runesmith's mantle",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 2,
+     "knowledge": 2
+    },
+    "new": {
+     "def": 2,
+     "magic": 2
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a runesmith's chisel",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 3
+    },
+    "new": {
+     "magic": 3
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "an ancient forge rune",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 2,
+     "knowledge": 2
+    },
+    "new": {
+     "def": 2,
+     "magic": 2
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a silversteel officer's sword",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "atk": 2,
+     "knowledge": 2
+    },
+    "new": {
+     "atk": 4
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a navigator's hood",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 2,
+     "knowledge": 1
+    },
+    "new": {
+     "def": 2,
+     "accuracy": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a storm captain's helm",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 2,
+     "knowledge": 2
+    },
+    "new": {
+     "def": 4
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "storm sail brigandine",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 2,
+     "knowledge": 1
+    },
+    "new": {
+     "def": 2,
+     "speed": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "sailmaster's gloves",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 2
+    },
+    "new": {
+     "speed": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "harbor walker boots",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 3
+    },
+    "new": {
+     "speed": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "deepwater boots",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 2,
+     "knowledge": 2
+    },
+    "new": {
+     "def": 2,
+     "speed": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a navigator's ring",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 2
+    },
+    "new": {
+     "accuracy": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a harbor master's band",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 3
+    },
+    "new": {
+     "health": 3
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "an admiralty signet",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 2,
+     "knowledge": 2
+    },
+    "new": {
+     "def": 2,
+     "health": 2
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a compass pendant",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 2
+    },
+    "new": {
+     "accuracy": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a captain's chain",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 2,
+     "knowledge": 1
+    },
+    "new": {
+     "def": 3
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a stormglass medallion",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "magic": 2,
+     "knowledge": 2
+    },
+    "new": {
+     "magic": 4
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a harbor cloak",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 2,
+     "knowledge": 1
+    },
+    "new": {
+     "def": 2,
+     "agility": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a storm sail cloak",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "magic": 2,
+     "knowledge": 1
+    },
+    "new": {
+     "magic": 2,
+     "speed": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "an admiral's mantle",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 2,
+     "knowledge": 2
+    },
+    "new": {
+     "def": 2,
+     "agility": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a sailor's knot charm",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 2
+    },
+    "new": {
+     "speed": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "harbor navigation charts",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 3
+    },
+    "new": {
+     "health": 3
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "an officer's logbook",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 2,
+     "knowledge": 2
+    },
+    "new": {
+     "def": 4
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a frozen tide pearl",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "magic": 2,
+     "knowledge": 2
+    },
+    "new": {
+     "magic": 4
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a northern star compass",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 4
+    },
+    "new": {
+     "accuracy": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "an ivory-hilt rapier",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "atk": 2,
+     "knowledge": 2
+    },
+    "new": {
+     "atk": 4
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a sapphire caravan pike",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "atk": 2,
+     "knowledge": 2
+    },
+    "new": {
+     "atk": 4
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a silk-wrapped buckler",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 2,
+     "knowledge": 1
+    },
+    "new": {
+     "def": 2,
+     "agility": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a desert veil hood",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 2
+    },
+    "new": {
+     "magic": 2
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a caravan captain's turban",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 2,
+     "knowledge": 1
+    },
+    "new": {
+     "def": 2,
+     "speed": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a sunlord's circlet",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "magic": 2,
+     "knowledge": 2
+    },
+    "new": {
+     "magic": 4
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a merchant guard coat",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 2,
+     "knowledge": 1
+    },
+    "new": {
+     "def": 3
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "silk riding gloves",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 2
+    },
+    "new": {
+     "speed": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "jewelcrafter's gloves",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "magic": 2,
+     "knowledge": 1
+    },
+    "new": {
+     "magic": 3
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "sandwalker sandals",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 2
+    },
+    "new": {
+     "speed": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "oasis traveler boots",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 3
+    },
+    "new": {
+     "speed": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "dunestrider greaves",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 2,
+     "knowledge": 2
+    },
+    "new": {
+     "def": 4
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a brass merchant's ring",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 2
+    },
+    "new": {
+     "health": 2
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a sapphire trade band",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 3
+    },
+    "new": {
+     "magic": 3
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a sultan's signet",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 2,
+     "knowledge": 2
+    },
+    "new": {
+     "def": 2,
+     "health": 2
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a caravan compass",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 3
+    },
+    "new": {
+     "accuracy": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a merchant prince's chain",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 2,
+     "knowledge": 1
+    },
+    "new": {
+     "def": 3
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a sapphire sun medallion",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "magic": 2,
+     "knowledge": 2
+    },
+    "new": {
+     "magic": 4
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a desert silk shawl",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 2
+    },
+    "new": {
+     "agility": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a caravan mantle",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 2,
+     "knowledge": 1
+    },
+    "new": {
+     "def": 2,
+     "speed": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a golden oasis cloak",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "magic": 2,
+     "knowledge": 1
+    },
+    "new": {
+     "magic": 2,
+     "agility": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a sunwoven royal mantle",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 2,
+     "knowledge": 2
+    },
+    "new": {
+     "def": 2,
+     "agility": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a caravan coin",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 2
+    },
+    "new": {
+     "speed": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a brass astrolabe",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 3
+    },
+    "new": {
+     "health": 3
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a merchant's ledger seal",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 2,
+     "knowledge": 1
+    },
+    "new": {
+     "def": 2,
+     "health": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "jeweled trade weights",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 2,
+     "magic": 2
+    },
+    "new": {
+     "health": 2,
+     "magic": 2
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a royal trade charter",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 4
+    },
+    "new": {
+     "health": 4
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Seven Sorrows",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "atk": 6,
+     "knowledge": 2
+    },
+    "new": {
+     "atk": 8
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Warden's Vigil",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 6,
+     "knowledge": 2
+    },
+    "new": {
+     "def": 8
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Mantle of the Last King",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 6,
+     "knowledge": 2
+    },
+    "new": {
+     "def": 7,
+     "agility": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Hands of the Seventh Duel",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "atk": 6,
+     "knowledge": 2
+    },
+    "new": {
+     "atk": 7,
+     "accuracy": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "King's Last March",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 6,
+     "knowledge": 2
+    },
+    "new": {
+     "def": 6,
+     "health": 2
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Silent Crossing",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 8
+    },
+    "new": {
+     "agility": 3,
+     "def": 5
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Sovereign's Accord",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 6,
+     "def": 2
+    },
+    "new": {
+     "health": 6,
+     "def": 2
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "The Ninth Seal",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "magic": 6,
+     "knowledge": 2
+    },
+    "new": {
+     "magic": 6,
+     "health": 2
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Chain of Forgotten Kings",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 6,
+     "knowledge": 2
+    },
+    "new": {
+     "def": 8
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "The Broken Compass",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 8
+    },
+    "new": {
+     "accuracy": 3,
+     "atk": 5
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Cloak of the First Hunt",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 8
+    },
+    "new": {
+     "agility": 3,
+     "def": 5
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "The Wanderer's Horizon",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 6,
+     "knowledge": 2
+    },
+    "new": {
+     "def": 6,
+     "speed": 1,
+     "health": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Coin of the Last Emperor",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 8
+    },
+    "new": {
+     "health": 8
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "The Black Feather",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "atk": 6,
+     "knowledge": 2
+    },
+    "new": {
+     "atk": 6,
+     "health": 2
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Glass Eye of the Watcher",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "magic": 6,
+     "knowledge": 2
+    },
+    "new": {
+     "magic": 6,
+     "accuracy": 1,
+     "atk": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "River's End",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "magic": 8,
+     "knowledge": 2
+    },
+    "new": {
+     "magic": 10
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Crown of Horizons",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 10
+    },
+    "new": {
+     "speed": 3,
+     "health": 7
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Horizon Tread",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 10
+    },
+    "new": {
+     "speed": 3,
+     "health": 7
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Infinite Sigil",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 8,
+     "def": 2
+    },
+    "new": {
+     "health": 8,
+     "def": 2
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Chain of Endless Dawn",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "magic": 8,
+     "knowledge": 2
+    },
+    "new": {
+     "magic": 8,
+     "def": 2
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Mantle of the Last Horizon",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 10
+    },
+    "new": {
+     "speed": 3,
+     "health": 7
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Hourglass of the Wanderer",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 10
+    },
+    "new": {
+     "health": 10
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "The Nameless Staff",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "magic": 10,
+     "knowledge": 2
+    },
+    "new": {
+     "magic": 12
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "The Crown Without a King",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 12
+    },
+    "new": {
+     "health": 12
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Steps Between Worlds",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 10,
+     "knowledge": 2
+    },
+    "new": {
+     "def": 10,
+     "speed": 1,
+     "health": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "The Ouroboros Loop",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "magic": 10,
+     "knowledge": 2
+    },
+    "new": {
+     "magic": 12
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Pocket of Holding",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 12
+    },
+    "new": {
+     "health": 12
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Lantern of Quiet Passage",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "magic": 10,
+     "knowledge": 6
+    },
+    "new": {
+     "magic": 16
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Ring of Last Breath",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "magic": 8,
+     "knowledge": 8
+    },
+    "new": {
+     "magic": 8,
+     "health": 8
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Gravewalker's Sandals",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 8,
+     "knowledge": 8
+    },
+    "new": {
+     "def": 8,
+     "speed": 3,
+     "health": 5
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Coin of the Ferryman",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 10,
+     "magic": 6
+    },
+    "new": {
+     "health": 10,
+     "magic": 6
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Loom of Destinies",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "magic": 10,
+     "knowledge": 6
+    },
+    "new": {
+     "magic": 16
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Robes of the Infinite Tapestry",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 10,
+     "def": 6
+    },
+    "new": {
+     "magic": 10,
+     "def": 6
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Ring of Unbroken Consequence",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 8,
+     "magic": 8
+    },
+    "new": {
+     "health": 8,
+     "magic": 8
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Boots of the Hidden Path",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 8,
+     "knowledge": 8
+    },
+    "new": {
+     "def": 8,
+     "speed": 3,
+     "health": 5
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Silver Thread of Veylana",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 10,
+     "magic": 6
+    },
+    "new": {
+     "magic": 16
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Ring of Conquest",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "atk": 10,
+     "knowledge": 6
+    },
+    "new": {
+     "atk": 10,
+     "health": 6
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Codex of Infinite Horizons",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "magic": 12,
+     "knowledge": 4
+    },
+    "new": {
+     "magic": 12,
+     "speed": 1,
+     "health": 3
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Librarian's Ward",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 10,
+     "knowledge": 6
+    },
+    "new": {
+     "def": 10,
+     "magic": 6
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Vestments of the First Scholar",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "magic": 10,
+     "knowledge": 6
+    },
+    "new": {
+     "magic": 16
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Ring of Boundless Inquiry",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 8,
+     "magic": 8
+    },
+    "new": {
+     "health": 8,
+     "magic": 8
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Gloves of Careful Script",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 8,
+     "def": 8
+    },
+    "new": {
+     "accuracy": 3,
+     "def": 8,
+     "atk": 5
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Scholar's Seal",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 10,
+     "magic": 6
+    },
+    "new": {
+     "magic": 16
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Cloak of Gentle Light",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 8,
+     "knowledge": 8
+    },
+    "new": {
+     "def": 13,
+     "agility": 3
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Bloom of Devotion",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "health": 10,
+     "knowledge": 6
+    },
+    "new": {
+     "health": 16
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Trickster's Cane",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "magic": 10,
+     "knowledge": 6
+    },
+    "new": {
+     "magic": 16
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Garments of the Wandering Breeze",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 10,
+     "knowledge": 6
+    },
+    "new": {
+     "def": 16
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Ring of Lucky Misfortune",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "magic": 8,
+     "knowledge": 8
+    },
+    "new": {
+     "magic": 8,
+     "health": 8
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Boots of the Wandering Wind",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 8,
+     "knowledge": 8
+    },
+    "new": {
+     "def": 8,
+     "speed": 3,
+     "health": 5
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Gambler's Coin",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 10,
+     "magic": 6
+    },
+    "new": {
+     "health": 10,
+     "magic": 6
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Ring of Immutable Law",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 10,
+     "knowledge": 6
+    },
+    "new": {
+     "def": 10,
+     "health": 6
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Wayfinder's Compass",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 10,
+     "knowledge": 6
+    },
+    "new": {
+     "def": 10,
+     "accuracy": 2,
+     "atk": 4
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Ring of Far Horizons",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 8,
+     "magic": 8
+    },
+    "new": {
+     "speed": 3,
+     "magic": 8,
+     "health": 5
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Windstep Boots",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 10,
+     "knowledge": 6
+    },
+    "new": {
+     "def": 10,
+     "speed": 2,
+     "health": 4
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Feather of the First Wind",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 10,
+     "magic": 6
+    },
+    "new": {
+     "speed": 3,
+     "magic": 6,
+     "health": 7
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Ring of Endless Labor",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "atk": 8,
+     "knowledge": 8
+    },
+    "new": {
+     "atk": 8,
+     "health": 8
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Embercore",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "magic": 10,
+     "knowledge": 6
+    },
+    "new": {
+     "magic": 16
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Sandals of the River",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 8,
+     "knowledge": 8
+    },
+    "new": {
+     "def": 8,
+     "magic": 8
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Epochkeeper",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "magic": 10,
+     "knowledge": 6
+    },
+    "new": {
+     "magic": 16
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Chronal Dial",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 10,
+     "knowledge": 6
+    },
+    "new": {
+     "def": 16
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Robes of Endless Record",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 10,
+     "magic": 6
+    },
+    "new": {
+     "magic": 16
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Ring of Measured Fate",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "magic": 8,
+     "knowledge": 8
+    },
+    "new": {
+     "magic": 8,
+     "health": 8
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Sandals of the Unbroken Path",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 8,
+     "knowledge": 8
+    },
+    "new": {
+     "def": 8,
+     "speed": 3,
+     "health": 5
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Sands of the Last Hour",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 10,
+     "magic": 6
+    },
+    "new": {
+     "magic": 16
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Crimson Champion's Sash",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "atk": 2,
+     "knowledge": 1
+    },
+    "new": {
+     "atk": 2,
+     "agility": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Ascended Crimson Champion's Sash",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "atk": 5,
+     "knowledge": 3
+    },
+    "new": {
+     "atk": 5,
+     "agility": 1,
+     "def": 2
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "The Roll of the Ferratum",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 3,
+     "knowledge": 3
+    },
+    "new": {
+     "def": 3,
+     "health": 3
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Smuggler's Dustcloak",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "atk": 2,
+     "knowledge": 1
+    },
+    "new": {
+     "atk": 2,
+     "agility": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Veilrunner Mantle",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "atk": 3,
+     "knowledge": 2
+    },
+    "new": {
+     "atk": 3,
+     "agility": 1,
+     "def": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Underworld Blood-Signet",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "atk": 3,
+     "knowledge": 2
+    },
+    "new": {
+     "atk": 3,
+     "health": 2
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Mantle of the Last Witness",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "atk": 4,
+     "knowledge": 2
+    },
+    "new": {
+     "atk": 4,
+     "agility": 1,
+     "def": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Smuggler's Night Mantle",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "atk": 2,
+     "knowledge": 2
+    },
+    "new": {
+     "atk": 2,
+     "agility": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Plundered Sunward Buckler",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 6,
+     "knowledge": 2
+    },
+    "new": {
+     "def": 8
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Bandit Chieftain Signet",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "atk": 4,
+     "knowledge": 4
+    },
+    "new": {
+     "atk": 4,
+     "health": 4
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Sellsword's Contract Band",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "atk": 4,
+     "knowledge": 2
+    },
+    "new": {
+     "atk": 4,
+     "health": 2
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Falcon-Fletched Quiver",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "atk": 2,
+     "knowledge": 1
+    },
+    "new": {
+     "atk": 2,
+     "accuracy": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Oathwoven Tribal Warcoat",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 7,
+     "knowledge": 2
+    },
+    "new": {
+     "def": 9
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Desert Kinship Torque",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 3,
+     "knowledge": 3
+    },
+    "new": {
+     "def": 3,
+     "magic": 3
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Commander's Bond Signet",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "atk": 4,
+     "knowledge": 4
+    },
+    "new": {
+     "atk": 4,
+     "def": 4
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Veteran Contract Seal",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "atk": 3,
+     "knowledge": 3
+    },
+    "new": {
+     "atk": 3,
+     "health": 3
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Merchant Lord Command Plate",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 7,
+     "knowledge": 2
+    },
+    "new": {
+     "def": 9
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Captain's Authority Signet",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 4,
+     "knowledge": 3
+    },
+    "new": {
+     "def": 7
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Qahir Command Harness",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 7,
+     "knowledge": 2
+    },
+    "new": {
+     "def": 9
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Qahir Signet",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "atk": 3,
+     "knowledge": 3
+    },
+    "new": {
+     "atk": 3,
+     "health": 3
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Amahri Field Plate",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 8,
+     "knowledge": 2
+    },
+    "new": {
+     "def": 10
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Amahri Command Ring",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "atk": 4,
+     "knowledge": 4
+    },
+    "new": {
+     "atk": 4,
+     "def": 4
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Sardarr Command Plate",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 9,
+     "knowledge": 2
+    },
+    "new": {
+     "def": 11
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Sardarr Signet",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "atk": 5,
+     "knowledge": 4
+    },
+    "new": {
+     "atk": 5,
+     "health": 4
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "High Command Torc",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "def": 4,
+     "knowledge": 3
+    },
+    "new": {
+     "def": 7
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Command Banner Fragment",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "atk": 4,
+     "knowledge": 4
+    },
+    "new": {
+     "atk": 4,
+     "magic": 4
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Ballistarius Tool Case",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 2
+    },
+    "new": {
+     "health": 2
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Merchant Inspection Seal",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 1
+    },
+    "new": {
+     "health": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Route Inspection Ledger",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 1
+    },
+    "new": {
+     "speed": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Customs Officer's Token",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 1
+    },
+    "new": {
+     "def": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Analytical Evidence Lens",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 2
+    },
+    "new": {
+     "accuracy": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Arena Service Token",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 2
+    },
+    "new": {
+     "health": 2
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Pathfinder's Compass",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 1
+    },
+    "new": {
+     "accuracy": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Prizefighter's Token",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "knowledge": 2
+    },
+    "new": {
+     "health": 2
+    }
+   }
+  ]
+ },
+ {
+  "reg": "SETS",
+  "id": "Vaeloris",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "2": {
+      "bonuses": {
+       "knowledge": 2
+      },
+      "description": "+2 Knowledge"
+     },
+     "4": {
+      "special": "vaeloris_natures_grace",
+      "description": "Nature's Grace — Regrowth heals 10% instead of 5%"
+     },
+     "6": {
+      "special": "vaeloris_forest_guardian",
+      "description": "Forest Guardian — +2 Defense for your next fight whenever Regrowth activates"
+     }
+    },
+    "new": {
+     "2": {
+      "bonuses": {
+       "speed": 1
+      },
+      "description": "+1 Speed"
+     },
+     "4": {
+      "special": "vaeloris_natures_grace",
+      "description": "Nature's Grace — Regrowth heals 10% instead of 5%"
+     },
+     "6": {
+      "special": "vaeloris_forest_guardian",
+      "description": "Forest Guardian — +2 Defense for your next fight whenever Regrowth activates"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "reg": "SETS",
+  "id": "Scout Corps",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "2": {
+      "bonuses": {
+       "knowledge": 2
+      },
+      "description": "+2 Knowledge"
+     },
+     "4": {
+      "special": "scoutcorps_trailwise_20",
+      "description": "Trailwise becomes 20%"
+     },
+     "6": {
+      "special": "scoutcorps_ambush_170",
+      "description": "Ambush damage increases to 1.70x"
+     }
+    },
+    "new": {
+     "2": {
+      "bonuses": {
+       "accuracy": 1
+      },
+      "description": "+1 Accuracy"
+     },
+     "4": {
+      "special": "scoutcorps_trailwise_20",
+      "description": "Trailwise becomes 20%"
+     },
+     "6": {
+      "special": "scoutcorps_ambush_170",
+      "description": "Ambush damage increases to 1.70x"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "reg": "SETS",
+  "id": "Examiner",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "2": {
+      "bonuses": {
+       "knowledge": 2
+      },
+      "description": "+2 Knowledge"
+     },
+     "4": {
+      "special": "examiner_spellward_20",
+      "description": "Spell Ward becomes 20%"
+     },
+     "6": {
+      "special": "examiner_tacticalmemory_50",
+      "description": "Tactical Memory triggers at 50% instead of 20%"
+     }
+    },
+    "new": {
+     "2": {
+      "bonuses": {
+       "magic": 2
+      },
+      "description": "+2 Magic"
+     },
+     "4": {
+      "special": "examiner_spellward_20",
+      "description": "Spell Ward becomes 20%"
+     },
+     "6": {
+      "special": "examiner_tacticalmemory_50",
+      "description": "Tactical Memory triggers at 50% instead of 20%"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "reg": "SETS",
+  "id": "Mugamiir Safor",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "2": {
+      "bonuses": {
+       "knowledge": 2
+      },
+      "description": "+2 Knowledge"
+     },
+     "4": {
+      "special": "mugamiirsafor_merchantseye_10",
+      "description": "Merchant's Eye becomes 10% (currently inert — no shop system yet)"
+     },
+     "6": {
+      "special": "mugamiirsafor_contract_10",
+      "description": "Guild contract gold rewards +10%"
+     }
+    },
+    "new": {
+     "2": {
+      "bonuses": {
+       "health": 2
+      },
+      "description": "+2 Health"
+     },
+     "4": {
+      "special": "mugamiirsafor_merchantseye_10",
+      "description": "Merchant's Eye becomes 10% (currently inert — no shop system yet)"
+     },
+     "6": {
+      "special": "mugamiirsafor_contract_10",
+      "description": "Guild contract gold rewards +10%"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "reg": "SETS",
+  "id": "Courier",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "2": {
+      "bonuses": {
+       "knowledge": 2
+      },
+      "description": "+2 Knowledge"
+     },
+     "4": {
+      "special": "courier_trailwise_20",
+      "description": "Trailwise becomes 20%"
+     },
+     "6": {
+      "special": "courier_travel_75",
+      "description": "Random travel encounters reduced by 25% (relative)"
+     }
+    },
+    "new": {
+     "2": {
+      "bonuses": {
+       "speed": 1
+      },
+      "description": "+1 Speed"
+     },
+     "4": {
+      "special": "courier_trailwise_20",
+      "description": "Trailwise becomes 20%"
+     },
+     "6": {
+      "special": "courier_travel_75",
+      "description": "Random travel encounters reduced by 25% (relative)"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "reg": "SETS",
+  "id": "Master Appraiser",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "2": {
+      "bonuses": {
+       "knowledge": 2
+      },
+      "description": "+2 Knowledge"
+     },
+     "4": {
+      "special": "masterappraiser_merchantseye_15",
+      "description": "Merchant's Eye becomes 15% (currently inert — no shop system yet)"
+     },
+     "6": {
+      "special": "masterappraiser_loot_120",
+      "description": "Monster loot drop chance +20% (relative)"
+     }
+    },
+    "new": {
+     "2": {
+      "bonuses": {
+       "accuracy": 1
+      },
+      "description": "+1 Accuracy"
+     },
+     "4": {
+      "special": "masterappraiser_merchantseye_15",
+      "description": "Merchant's Eye becomes 15% (currently inert — no shop system yet)"
+     },
+     "6": {
+      "special": "masterappraiser_loot_120",
+      "description": "Monster loot drop chance +20% (relative)"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "reg": "SETS",
+  "id": "Canopy Ranger",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "2": {
+      "bonuses": {
+       "knowledge": 2
+      },
+      "description": "+2 Knowledge"
+     },
+     "4": {
+      "special": "canopyranger_ambushsense_50",
+      "description": "Ambush Sense becomes 50% (currently inert — no enemy-ambush mechanic yet)"
+     },
+     "6": {
+      "special": "canopyranger_ranged_130",
+      "description": "First ranged attack deals +30% (currently inert — no ranged/melee distinction exists)"
+     }
+    },
+    "new": {
+     "2": {
+      "bonuses": {
+       "agility": 1
+      },
+      "description": "+1 Agility"
+     },
+     "4": {
+      "special": "canopyranger_ambushsense_50",
+      "description": "Ambush Sense becomes 50% (currently inert — no enemy-ambush mechanic yet)"
+     },
+     "6": {
+      "special": "canopyranger_ranged_130",
+      "description": "First ranged attack deals +30% (currently inert — no ranged/melee distinction exists)"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "reg": "SETS",
+  "id": "Sandstrider",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "2": {
+      "bonuses": {
+       "knowledge": 2
+      },
+      "description": "+2 Knowledge"
+     },
+     "4": {
+      "special": "sandstrider_heatproof_trailwise",
+      "description": "Grants Heatproof (currently inert) and Trailwise outright"
+     },
+     "6": {
+      "special": "sandstrider_contract_10",
+      "description": "Merchant's Eye also boosts guild contract gold +10%"
+     }
+    },
+    "new": {
+     "2": {
+      "bonuses": {
+       "health": 2
+      },
+      "description": "+2 Health"
+     },
+     "4": {
+      "special": "sandstrider_heatproof_trailwise",
+      "description": "Grants Heatproof (currently inert) and Trailwise outright"
+     },
+     "6": {
+      "special": "sandstrider_contract_10",
+      "description": "Merchant's Eye also boosts guild contract gold +10%"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "reg": "SETS",
+  "id": "Tide Merchant",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "2": {
+      "bonuses": {
+       "knowledge": 2
+      },
+      "description": "+2 Knowledge"
+     },
+     "4": {
+      "special": "tidemerchant_merchantseye_10",
+      "description": "Merchant's Eye becomes 10% (currently inert — no shop system yet)"
+     },
+     "6": {
+      "special": "tidemerchant_jobgold_5",
+      "description": "All job/contract gold rewards +5%"
+     }
+    },
+    "new": {
+     "2": {
+      "bonuses": {
+       "health": 2
+      },
+      "description": "+2 Health"
+     },
+     "4": {
+      "special": "tidemerchant_merchantseye_10",
+      "description": "Merchant's Eye becomes 10% (currently inert — no shop system yet)"
+     },
+     "6": {
+      "special": "tidemerchant_jobgold_5",
+      "description": "All job/contract gold rewards +5%"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "reg": "SETS",
+  "id": "First Kingdom",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "2": {
+      "bonuses": {
+       "knowledge": 2
+      },
+      "description": "+2 Knowledge"
+     },
+     "4": {
+      "special": "firstkingdom_tacticalmemory_50",
+      "description": "Tactical Memory triggers at 50% instead of 20%"
+     },
+     "6": {
+      "special": "firstkingdom_cooldowns",
+      "description": "Every tactic's cooldown is reduced by 1 turn"
+     }
+    },
+    "new": {
+     "2": {
+      "bonuses": {
+       "magic": 2
+      },
+      "description": "+2 Magic"
+     },
+     "4": {
+      "special": "firstkingdom_tacticalmemory_50",
+      "description": "Tactical Memory triggers at 50% instead of 20%"
+     },
+     "6": {
+      "special": "firstkingdom_cooldowns",
+      "description": "Every tactic's cooldown is reduced by 1 turn"
+     }
+    }
+   }
+  ]
+ }
+]

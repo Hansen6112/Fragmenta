@@ -1,0 +1,33 @@
+range: 35ff9861a5629c24b1f334f522de53dfeb0e5109..4c39eecac82cfb26918213f5225e8536b4df24a4
+=== 4c39eecac82cfb26918213f5225e8536b4df24a4 2026-12-16 16:06:53 +0000
+Knowledge migration: remove Knowledge as an item/set bonus
+Applies the knowledge-migration patch: every item and set bonus that
+granted Knowledge now grants a different stat instead (health, magic,
+speed, accuracy or agility, picked per item), redistributing roughly
+480 item entries and 10 set-tier bonuses. Knowledge itself stays a
+real, live stat elsewhere (races, classes, crafting, jobs, combat
+calculations) -- this only removes it as something gear can grant.
+
+Fixed one real test breakage it exposed: Hadrian's starting gear
+(Crimson Champion's Sash) lost its Knowledge point and gained an
+Agility point, which ripples into his own computed ally stats --
+phase1_step1d_ally_attack_pipeline_parity.js's frozen-oracle snapshot
+captures the whole party, Hadrian included, even on a Kessa-only
+scenario. Confirmed empirically (resultMatch was already true in
+every one of the 35 affected cases) that neither stat is read by
+anything this file tests -- ally Knowledge is already documented
+inert in combat.js's own header, and ally Agility only matters when
+an enemy attacks the ally, never the reverse. Added both to the
+file's own existing content-only-field allowlist, same mechanism
+already used for this exact class of problem.
+
+Suite 868/868, audit 0 errors (confirmed stable across two runs).
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/items.js                                   | 960 ++++++++++-----------
+ js/data/sets.js                                    |  20 +-
+ .../phase1_step1d_ally_attack_pipeline_parity.js   |  17 +-
+ 3 files changed, 506 insertions(+), 491 deletions(-)
