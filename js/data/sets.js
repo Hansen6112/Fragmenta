@@ -75,7 +75,7 @@ const SETS = {
   Vaeloris: {
     theme: "Nature, movement, knowledge.",
     bonuses: {
-      2: { bonuses: { knowledge: 2 }, description: "+2 Knowledge" },
+      2: { bonuses: { speed: 1 }, description: "+1 Speed" },
       4: { special: "vaeloris_natures_grace", description: "Nature's Grace — Regrowth heals 10% instead of 5%" },
       6: { special: "vaeloris_forest_guardian", description: "Forest Guardian — +2 Defense for your next fight whenever Regrowth activates" },
     },
@@ -134,7 +134,7 @@ const SETS = {
   "Scout Corps": {
     theme: "Reconnaissance.",
     bonuses: {
-      2: { bonuses: { knowledge: 2 }, description: "+2 Knowledge" },
+      2: { bonuses: { accuracy: 1 }, description: "+1 Accuracy" },
       4: { special: "scoutcorps_trailwise_20", description: "Trailwise becomes 20%" },
       6: { special: "scoutcorps_ambush_170", description: "Ambush damage increases to 1.70x" },
     },
@@ -160,7 +160,7 @@ const SETS = {
   Examiner: {
     theme: "Kabal Tower bureaucracy and oversight.",
     bonuses: {
-      2: { bonuses: { knowledge: 2 }, description: "+2 Knowledge" },
+      2: { bonuses: { magic: 2 }, description: "+2 Magic" },
       4: { special: "examiner_spellward_20", description: "Spell Ward becomes 20%" },
       6: { special: "examiner_tacticalmemory_50", description: "Tactical Memory triggers at 50% instead of 20%" },
     },
@@ -186,7 +186,7 @@ const SETS = {
   "Mugamiir Safor": {
     theme: "Sahrimor's mercenary/adventuring guild.",
     bonuses: {
-      2: { bonuses: { knowledge: 2 }, description: "+2 Knowledge" },
+      2: { bonuses: { health: 2 }, description: "+2 Health" },
       4: { special: "mugamiirsafor_merchantseye_10", description: "Merchant's Eye becomes 10% (currently inert — no shop system yet)" },
       6: { special: "mugamiirsafor_contract_10", description: "Guild contract gold rewards +10%" },
     },
@@ -194,7 +194,7 @@ const SETS = {
   Courier: {
     theme: "Professional message- and cargo-runners.",
     bonuses: {
-      2: { bonuses: { knowledge: 2 }, description: "+2 Knowledge" },
+      2: { bonuses: { speed: 1 }, description: "+1 Speed" },
       4: { special: "courier_trailwise_20", description: "Trailwise becomes 20%" },
       6: { special: "courier_travel_75", description: "Random travel encounters reduced by 25% (relative)" },
     },
@@ -210,7 +210,7 @@ const SETS = {
   "Master Appraiser": {
     theme: "Elite valuers of Sahrimori goods.",
     bonuses: {
-      2: { bonuses: { knowledge: 2 }, description: "+2 Knowledge" },
+      2: { bonuses: { accuracy: 1 }, description: "+1 Accuracy" },
       4: { special: "masterappraiser_merchantseye_15", description: "Merchant's Eye becomes 15% (currently inert — no shop system yet)" },
       6: { special: "masterappraiser_loot_120", description: "Monster loot drop chance +20% (relative)" },
     },
@@ -244,7 +244,7 @@ const SETS = {
   "Canopy Ranger": {
     theme: "Vaeloris's canopy scouts.",
     bonuses: {
-      2: { bonuses: { knowledge: 2 }, description: "+2 Knowledge" },
+      2: { bonuses: { agility: 1 }, description: "+1 Agility" },
       4: { special: "canopyranger_ambushsense_50", description: "Ambush Sense becomes 50% (currently inert — no enemy-ambush mechanic yet)" },
       6: { special: "canopyranger_ranged_130", description: "First ranged attack deals +30% (currently inert — no ranged/melee distinction exists)" },
     },
@@ -252,7 +252,7 @@ const SETS = {
   Sandstrider: {
     theme: "Sahrimor's desert wayfinders.",
     bonuses: {
-      2: { bonuses: { knowledge: 2 }, description: "+2 Knowledge" },
+      2: { bonuses: { health: 2 }, description: "+2 Health" },
       4: { special: "sandstrider_heatproof_trailwise", description: "Grants Heatproof (currently inert) and Trailwise outright" },
       6: { special: "sandstrider_contract_10", description: "Merchant's Eye also boosts guild contract gold +10%" },
     },
@@ -260,7 +260,7 @@ const SETS = {
   "Tide Merchant": {
     theme: "Coastal trading houses.",
     bonuses: {
-      2: { bonuses: { knowledge: 2 }, description: "+2 Knowledge" },
+      2: { bonuses: { health: 2 }, description: "+2 Health" },
       4: { special: "tidemerchant_merchantseye_10", description: "Merchant's Eye becomes 10% (currently inert — no shop system yet)" },
       6: { special: "tidemerchant_jobgold_5", description: "All job/contract gold rewards +5%" },
     },
@@ -336,7 +336,7 @@ const SETS = {
   "First Kingdom": {
     theme: "The continent's first recorded civilization.",
     bonuses: {
-      2: { bonuses: { knowledge: 2 }, description: "+2 Knowledge" },
+      2: { bonuses: { magic: 2 }, description: "+2 Magic" },
       4: { special: "firstkingdom_tacticalmemory_50", description: "Tactical Memory triggers at 50% instead of 20%" },
       6: { special: "firstkingdom_cooldowns", description: "Every tactic's cooldown is reduced by 1 turn" },
     },

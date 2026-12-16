@@ -145,7 +145,22 @@ const frozenIn = JSON.parse(fs.readFileSync(FIXTURE_PATH, 'utf8'));
     // treatment as CONTENT_ONLY_CREATURE_FIELDS, for the new ally-object
     // fields (state.js's recruitAlly/startCombat) this pre-4a fixture has
     // no way to have produced. defId is the ally-object marker.
-    const CONTENT_ONLY_ALLY_FIELDS = ['fading', 'resolve', 'fadeDamageType', 'allyType', 'injuries'];
+    //
+    // 'agility'/'knowledge' added (16 Dec, the knowledge-migration
+    // patch): Hadrian's own starting gear (Crimson Champion's Sash)
+    // moved 1 point from knowledge to agility, which recomputeAllyStats
+    // bakes straight into his own ally object -- same "purely-static
+    // content field the functions under test only ever read, never
+    // mutate" situation CONTENT_ONLY_CREATURE_FIELDS exists for, just
+    // discovered on a stat value instead of a new field. Confirmed
+    // empirically, not assumed: resultMatch was already true for every
+    // one of this file's 36 cases (including Hadrian's own attacks) --
+    // nothing either function under test actually computes depends on
+    // either stat (combat.js's own header already says Magic/Knowledge
+    // are "inert numbers for now" for allies; Agility only feeds
+    // effectiveAllyAgility, used when an ENEMY attacks the ally, not
+    // when the ally attacks, which is this file's whole subject).
+    const CONTENT_ONLY_ALLY_FIELDS = ['fading', 'resolve', 'fadeDamageType', 'allyType', 'injuries', 'agility', 'knowledge'];
     // Phase 2 Amendment 1 (18 Nov): combat.player.modifierState is new
     // infrastructure the frozen pre-Phase-2 oracle has no way to produce,
     // so the container itself stays omitted here. guardianSpiritUsed/
