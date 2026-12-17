@@ -1,0 +1,34 @@
+range: 36b42d3bad7f8714f1224e82310081484d13a9be..473784895189564c9f6049dc249c7f0117b0dca7
+=== 473784895189564c9f6049dc249c7f0117b0dca7 2026-12-17 23:35:45 +0000
+Phase 4, 17 Dec handoff item 6: run-cost check
+Flagged for Tyler, not decided here. Measured directly, not assumed:
+
+- balance_gate.js's own n=10 dry run (1/30th of the spec's own low
+  end) didn't finish in 30 minutes across all 230 eligible anchors.
+  Direct per-fight timing (~24-46ms/fight, solo slower than party)
+  projects a real n=300 pass at roughly 5-9 hours, n=1000 at roughly
+  16-29 hours.
+- solve.js's 7-creature run at the spec's own --nSearch 300 --nConfirm
+  1000: 3 of 6 real anchors (mirrorfish is an instant 0-Attack skip)
+  took 57 minutes wall-clock before this session's own container
+  restarted mid-run -- already conclusive on its own, and projecting
+  to roughly 2 hours for the full 6-anchor run at the same per-anchor
+  rate.
+
+Proposed fixes, report only: parallelize via worker_threads (the same
+pattern tools/sim/boss_sweep.js's own sweep_worker.js already uses --
+every cell is already independent and seeded by a pure hash of its own
+key, so nothing about determinism changes); cache
+buildLegalParty/buildC's own party setup per (L, gearFn) instead of
+rebuilding it from scratch every single fight; shrink the report-only
+passes (item 3's Build C ceiling confirm, item 3/4's balance_gate.js
+additions) to a smaller sample than the spec's own full N_CONFIRM,
+since none of them drive a pass/fail decision.
+
+No code changes -- a measurement and a proposal, same as every other
+"report only" item this handoff asked for. Suite 908/908, audit 0
+errors (unaffected; this is a notes-file-only commit).
+
+
+ tools/combat_rebuild_phase4_notes.md | 77 ++++++++++++++++++++++++++++++++++++
+ 1 file changed, 77 insertions(+)
