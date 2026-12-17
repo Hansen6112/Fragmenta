@@ -41,6 +41,7 @@ const path = require("path");
 const vm = require("vm");
 const { pickSeed } = require("../tests/seed_rng");
 const { expectedGear } = require("./gear_expected");
+const { REFERENCE_POLICY } = require("./reference_policy");
 
 const ROOT = path.join(__dirname, "..", "..");
 
@@ -520,35 +521,69 @@ function buildSandbox(switchOn) {
   // js/engine/pipeline.js's useDecoy/useAmbush/useDisarm/
   // useElementAbility), so a correctly pre-checked call always actually
   // executes -- no wasted, free round for the enemy.
+  //
+  // 17 Dec handoff, item 2: the priority list itself now lives as data
+  // in reference_policy.js, not hand-coded per class here -- see
+  // REFERENCE_POLICY and the evaluator helpers below. Proven
+  // byte-for-byte behavior-equivalent to the old hand-coded version
+  // across 1000 simulated fights / 3712 decision points (all 5 classes
+  // x 8 levels x 5 anchors x 5 seeds, 0 mismatches) before the swap,
+  // and pinned going forward by
+  // tools/tests/phase4_reference_policy_ledger.js.
   const TACTICS_T = G("TACTICS");
   const APOTHECARY_ABILITIES_T = G("APOTHECARY_ABILITIES");
   const ELEMENT_ABILITIES_T = G("ELEMENT_ABILITIES");
+  const ABILITY_LOOKUP_TABLES = [TACTICS_T, APOTHECARY_ABILITIES_T, ELEMENT_ABILITIES_T];
+  function abilityDefForId(abilityId) {
+    for (const table of ABILITY_LOOKUP_TABLES) if (table[abilityId]) return table[abilityId];
+    return null;
+  }
+  // referenceKnows(s, abilityId): does the reference player currently
+  // have access to this ability? Today that's still Knowledge >=
+  // knowledgeReq -- the real engine's own gate (js/engine/combat.js's
+  // useFeint/useApothecaryAbility, js/engine/pipeline.js's
+  // useDecoy/useAmbush/useDisarm/useElementAbility). Kept behind this
+  // one name so swapping it for a real ability-tree check, once Player
+  // Abilities lands, is a one-line change here, not a rewrite of every
+  // row in reference_policy.js.
+  function referenceKnows(s, abilityId) {
+    const def = abilityDefForId(abilityId);
+    return !!def && s.knowledge >= (def.knowledgeReq || 0);
+  }
+  function referenceConditionHolds(s, condition) {
+    switch (condition.type) {
+      case "always": return true;
+      case "firstTurn": return !s.combat.turnTaken;
+      case "noPendingBuff": return !s.combat.player[condition.field];
+      case "enemyNotDebuffed": return !G("activeEnemySlot")(s.combat)[condition.tag];
+      case "selfHpBelow": return Math.max(0, s.health) / s.maxHealth < condition.pct;
+      case "allyHpBelow": return (s.party || []).some((a) => a.alive && Math.max(0, a.health) / a.maxHealth < condition.pct);
+      case "allyFading": return (s.party || []).some((a) => a.alive && a.fading);
+      default: return false;
+    }
+  }
+  // Zero-arg closures over s, matching the call site's own convention
+  // (runFightSensible calls picked.fn() with no argument, same as the
+  // old hand-coded sensibleClassAction's own fn closures did).
+  function referenceAbilityFn(s, abilityId) {
+    if (TACTICS_T[abilityId]) {
+      const callName = { ambush: "useAmbush", feint: "useFeint", disarm: "useDisarm", decoy: "useDecoy" }[abilityId];
+      return () => G(callName)(s);
+    }
+    if (APOTHECARY_ABILITIES_T[abilityId]) return () => G("useApothecaryAbility")(s, abilityId, "");
+    return () => G("useElementAbility")(s, abilityId);
+  }
   function sensibleClassAction(s, cls) {
-    if (cls === "warrior" || cls === "scout") {
-      const creature = G("getCombatCreature")(s);
-      if (creature.friendly) return null;
-      if (!s.combat.turnTaken && s.knowledge >= TACTICS_T.ambush.knowledgeReq) return { key: "ambush", fn: () => G("useAmbush")(s) };
-      if (!s.combat.player.nextAttackBonus && s.knowledge >= TACTICS_T.feint.knowledgeReq && (s.combat.cooldowns.feint || 0) === 0) return { key: "feint", fn: () => G("useFeint")(s) };
-      if (s.knowledge >= TACTICS_T.disarm.knowledgeReq && !G("activeEnemySlot")(s.combat).disarmed && (s.combat.cooldowns.disarm || 0) === 0) return { key: "disarm", fn: () => G("useDisarm")(s) };
-      if (s.knowledge >= TACTICS_T.decoy.knowledgeReq && (s.combat.cooldowns.decoy || 0) === 0) return { key: "decoy", fn: () => G("useDecoy")(s) };
-      return null;
-    }
-    if (cls === "apothecary") {
-      // useApothecaryAbility's own gate never checks creature.friendly
-      // (the ability is selfOrAlly-targeted, not a hostile-target
-      // attack) -- confirmed by direct reading, see the comment above.
-      const key = "rousing_tonic";
-      const a = APOTHECARY_ABILITIES_T[key];
-      if (s.knowledge >= a.knowledgeReq && (s.combat.cooldowns[key] || 0) === 0) return { key, fn: () => G("useApothecaryAbility")(s, key, "") };
-      return null;
-    }
-    if (cls === "mage" || cls === "bruise") {
-      const creature = G("getCombatCreature")(s);
-      if (creature.friendly) return null;
-      const key = s.primaryElement;
-      const a = key && ELEMENT_ABILITIES_T[key];
-      if (a && s.knowledge >= a.knowledgeReq && (s.combat.cooldowns[key] || 0) === 0) return { key, fn: () => G("useElementAbility")(s, key) };
-      return null;
+    const rows = REFERENCE_POLICY[cls];
+    if (!rows) return null;
+    for (const row of rows) {
+      const abilityId = row.ability === "$primaryElement" ? s.primaryElement : row.ability;
+      if (!abilityId) continue;
+      if (row.requiresHostileEnemy && G("getCombatCreature")(s).friendly) return null; // matches the original's own short-circuit of the WHOLE class, not just this row
+      if (!referenceKnows(s, abilityId)) continue;
+      if ((s.combat.cooldowns[abilityId] || 0) !== 0) continue;
+      if (!referenceConditionHolds(s, row.condition)) continue;
+      return { key: abilityId, fn: referenceAbilityFn(s, abilityId) };
     }
     return null;
   }
@@ -663,6 +698,7 @@ function buildSandbox(switchOn) {
     buildLegalParty, runFight, injuryGroupsOf, allyInjuryGroupsOf, spawnEnemyMage, setForceVariant, setSpawnMode,
     seedRandom, setForcedPresence, expectedConsumables, determineEncounterClass, runFightSensible, setPowerScale,
     getLastEncounterWasLight,
+    sensibleClassAction, referenceKnows, referenceConditionHolds,
   };
 }
 

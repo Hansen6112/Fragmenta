@@ -107,6 +107,7 @@ const LEDGERS = [
   "phase4_4d_threat_budget_ledger.js",
   "phase4_weapon_category_two_handed_ledger.js",
   "phase4_solver_writeup_ledger.js",
+  "phase4_reference_policy_ledger.js",
 ];
 
 function waitForServer(url, timeoutMs) {
