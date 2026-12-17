@@ -116,6 +116,10 @@ function newBucket() {
     nLost: 0, companionDeathsLost: 0, mercenaryDeathsLost: 0,
     resolveLostSum: 0, roundsSum: 0, playerHpSum: 0, allyHpSum: 0, allyHpN: 0,
     injuryGroups: {}, fledAttempted: 0, deathWithRetreat: 0,
+    // 17 Dec handoff, item 4: status-attribution counters (prep for 4e,
+    // report only -- see sim_common.js's own header comment for exactly
+    // what each field means and how it's read).
+    shockedApplications: 0, shockedRoundsLost: 0, healingSum: 0, healingMax: 0,
   };
 }
 
@@ -147,6 +151,13 @@ function foldFight(bucket, r) {
   if (r.allyHpFrac != null) { bucket.allyHpSum += r.allyHpFrac; bucket.allyHpN++; }
   for (const [g, c] of Object.entries(r.injuryGroups || {})) bucket.injuryGroups[g] = (bucket.injuryGroups[g] || 0) + c;
   for (const [g, c] of Object.entries(r.allyInjuryGroups || {})) bucket.injuryGroups[g] = (bucket.injuryGroups[g] || 0) + c;
+  const sc = r.statusCounters;
+  if (sc) {
+    bucket.shockedApplications += sc.shockedApplications;
+    bucket.shockedRoundsLost += sc.shockedRoundsLost;
+    bucket.healingSum += sc.healingTotal;
+    bucket.healingMax = Math.max(bucket.healingMax, sc.healingMax);
+  }
 }
 
 function summarizeBucket(b) {
@@ -166,6 +177,11 @@ function summarizeBucket(b) {
     injuryGroups: b.injuryGroups,
     fledAttemptedRate: b.fledAttempted / b.n,
     deathWithRetreatRate: b.deathWithRetreat / b.n,
+    // 17 Dec handoff, item 4 -- see sim_common.js's own header comment.
+    shockedApplicationsPerFight: b.shockedApplications / b.n,
+    shockedRoundsLostPerFight: b.shockedRoundsLost / b.n,
+    healingPerFight: b.healingSum / b.n,
+    largestSingleHeal: b.healingMax,
   };
 }
 
@@ -252,6 +268,36 @@ async function main() {
     return { anchor: id, L, perClass, median: med, ceilingFlag: med != null && med >= WORLD_BOSS_CEILING };
   });
 
+  // 17 Dec handoff, item 4: Heated Mist's own damage share + killing-
+  // blow/fade rate. Burning is generic (many sources), and nothing in
+  // js/ records which creature inflicted a given status -- so this is
+  // the ONLY way to be sure every burning tick in a fight came from
+  // Heated Mist and nothing else: pin the variant (forceVariant, same
+  // technique boss_sweep.js's own "variant_ancientSkrelDrak_heatedmist"
+  // cell already uses) and fight it alone, one anchor, every class.
+  // Report only -- see sim_common.js's own header comment.
+  const HEATED_MIST_ANCHOR = "ancientSkrelDrak";
+  const heatedMistL = levelFor(sb, HEATED_MIST_ANCHOR);
+  let heatedMistBurningSum = 0, heatedMistTotalSum = 0, heatedMistFights = 0, heatedMistKillingBlows = 0, heatedMistFades = 0;
+  for (const cls of classes) {
+    sb.seedRandom(cellSeed(SEED, `${HEATED_MIST_ANCHOR}:${cls}:heated-mist`));
+    for (let i = 0; i < N; i++) {
+      const r = sb.runFightSensible({ cls, L: heatedMistL, spawn: HEATED_MIST_ANCHOR, forceVariant: "heated_mist", spawnMode: "alone", maxRounds: 100, gearFn: (lvl, primary) => sb.gearExpected(lvl, primary) });
+      if (!r) continue;
+      heatedMistFights++;
+      heatedMistBurningSum += r.statusCounters.burningDamage;
+      heatedMistTotalSum += r.statusCounters.totalIncomingDamage;
+      if (r.statusCounters.burningKillingBlow) heatedMistKillingBlows++;
+      if (r.statusCounters.burningFade) heatedMistFades++;
+    }
+  }
+  const heatedMistReport = {
+    anchor: HEATED_MIST_ANCHOR, L: heatedMistL, fights: heatedMistFights,
+    damageShare: heatedMistTotalSum > 0 ? heatedMistBurningSum / heatedMistTotalSum : null,
+    killingBlowRate: heatedMistFights ? heatedMistKillingBlows / heatedMistFights : null,
+    fadeRate: heatedMistFights ? heatedMistFades / heatedMistFights : null,
+  };
+
   const summary = {};
   for (const ec of Object.keys(GATE_TABLE)) {
     const partySummary = summarizeBucket(partyBuckets[ec]);
@@ -265,7 +311,7 @@ async function main() {
   const payload = {
     generatedAt: new Date().toISOString(), n: N, seed: SEED,
     anchorsConsidered: anchors.length, classes,
-    summary, floorViolations, cells, worldBossCeiling: worldBossCeilingReport,
+    summary, floorViolations, cells, worldBossCeiling: worldBossCeilingReport, heatedMist: heatedMistReport,
   };
 
   console.log(`anchors considered: ${anchors.length}, classes: ${classes.join(", ")}, n per cell: ${N}`);
@@ -285,6 +331,10 @@ async function main() {
     if (ec === "boss" || ec === "world_boss") {
       console.log(`             death-with-retreat rate: ${(row.party.deathWithRetreatRate * 100).toFixed(1)}% (fled attempted: ${(row.party.fledAttemptedRate * 100).toFixed(1)}%) -- reported only, no gate yet (Tyler sets the limit)`);
     }
+    // 17 Dec handoff, item 4: Shocked + healing counters, every
+    // dangerClass -- prep for 4e, report only, no gate.
+    console.log(`             Shocked: ${row.party.shockedApplicationsPerFight.toFixed(2)} application(s)/fight, ${row.party.shockedRoundsLostPerFight.toFixed(2)} round(s)/fight lost to it (player only -- see sim_common.js's own header comment on why an ally's own Shocked never reduces the ally's own to-hit roll today)`);
+    console.log(`             Healing: ${row.party.healingPerFight.toFixed(1)}/fight, largest single heal ${row.party.largestSingleHeal.toFixed(0)}`);
   }
   console.log("");
   console.log(`P4-7 floor (every cell's own party win rate >= ${(FLOOR_MIN_WIN * 100).toFixed(0)}%): ${floorViolations.length} violation(s)`);
@@ -304,10 +354,22 @@ async function main() {
     }
   }
 
+  // 17 Dec handoff, item 4: Heated Mist's own damage share + killing-
+  // blow/fade rate, report only -- see the header comment's own item-4
+  // paragraph and sim_common.js's own header comment.
+  console.log("");
+  console.log(`Heated Mist (${heatedMistReport.anchor}, L${heatedMistReport.L}, ${heatedMistReport.fights} fights, variant pinned, fought alone): damage share ${heatedMistReport.damageShare != null ? (heatedMistReport.damageShare * 100).toFixed(1) + "%" : "n/a"} of total incoming damage, killing blow in ${heatedMistReport.killingBlowRate != null ? (heatedMistReport.killingBlowRate * 100).toFixed(1) + "%" : "n/a"} of fights, fade in ${heatedMistReport.fadeRate != null ? (heatedMistReport.fadeRate * 100).toFixed(1) + "%" : "n/a"} of fights -- report only, no gate`);
+
   if (OUT) {
     fs.writeFileSync(OUT, JSON.stringify(payload, null, 2));
     console.log(`\nwrote ${OUT} (${cells.length} cells)`);
   }
 }
 
-main();
+if (require.main === module) main();
+
+// Exported for tools/tests/phase4_status_attribution_ledger.js's own
+// assertion that the gate's aggregation reads sim_common.js's
+// statusCounters correctly (17 Dec handoff, item 4) -- nothing else in
+// this file needs these outside main()'s own direct calls above.
+module.exports = { newBucket, foldFight, summarizeBucket };

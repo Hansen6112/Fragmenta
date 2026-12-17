@@ -109,6 +109,7 @@ const LEDGERS = [
   "phase4_solver_writeup_ledger.js",
   "phase4_reference_policy_ledger.js",
   "phase4_build_c_ledger.js",
+  "phase4_status_attribution_ledger.js",
 ];
 
 function waitForServer(url, timeoutMs) {

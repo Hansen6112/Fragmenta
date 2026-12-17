@@ -255,6 +255,152 @@ function buildSandbox(switchOn) {
     }
   }
 
+  // 17 Dec handoff, item 4: status-attribution counters for the gate
+  // (prep for 4e -- no balance change, counters only). There is no
+  // persisted combat log to scan (every engine function returns
+  // transient `lines: string[]` for the UI, discarded by this whole
+  // file already) -- so these wrap the real engine functions exactly
+  // like rollEncounterGroupTrackingFill/setForcedPresence above, the
+  // established pattern for sandbox-only observation with zero js/
+  // changes. Reset once per fight (runFightSensible calls
+  // resetStatusCounters() at its own start) and read once at the end
+  // (getStatusCounters()).
+  //
+  // Shocked (js/data/enemyabilities.js's own "shocked": a plain
+  // { spd: -10, acc: -10 } debuff, NOT a skip-turn/stun effect -- no
+  // such mechanic exists for it anywhere in js/, confirmed by reading
+  // every caller). "Applications" counts every successful
+  // apply{Player,Ally}Status(..., "shocked", ...) call (the status
+  // entry exists in playerStatuses/ally.statuses immediately after --
+  // immunity/Immutable/Fortune's Favor/Nature's Persistence can all
+  // still block it, same as any other status, so a blocked attempt
+  // doesn't count). "Rounds lost to it" is a defined PROXY, not a
+  // direct engine signal: a round where the PLAYER's own attack missed
+  // while Shocked was active, read by wrapping rollToHit (its acc
+  // debuff IS read by effectivePlayerAccuracy, confirmed directly).
+  // The SAME check for an ally is wired but will always read 0 today:
+  // rollToHitAllyActor computes an ally's own hit chance from
+  // `ally.accuracy` directly, never from allyStatusStatTotal(ally,
+  // "acc") -- an ally's Shocked debuff currently has NO effect on the
+  // ally's own attack roll at all. Kept in, not deleted: a real,
+  // reportable finding for Tyler's own 4e pass, not a reason to assume
+  // 0 forever if that ever changes.
+  //
+  // "Heated Mist" is a bestiary VARIANT (js/data/bestiary.js's own
+  // "heated_mist" entry, status: "burning"), not a distinct status id
+  // -- Burning itself is generic and shared by many other sources, and
+  // nothing in js/ records which creature inflicted a given status, so
+  // a burning tick can't be attributed to Heated Mist specifically from
+  // state alone. These counters track burning-tick damage and total
+  // incoming damage on EVERY fight regardless (burningDamage/
+  // totalIncomingDamage, both read from calculateDamage's own returned
+  // edmg -- the one universal chokepoint reached by both ordinary
+  // enemy-vs-party hits and DOT ticks); attributing them to Heated
+  // Mist specifically is the CALLER's job, done by only ever reading
+  // these two fields from a fight where the enemy's variant was pinned
+  // via forceVariant: "heated_mist" (balance_gate.js's own dedicated
+  // pass, mirroring boss_sweep.js's existing "variant_ancientSkrelDrak_
+  // heatedmist" cell) -- the only way to be SURE every burning tick in
+  // that fight came from Heated Mist and nothing else. burningKillingBlow/
+  // burningFade are read the same way, from resolvePlayerDotTick/
+  // resolveAllyDotTick's own before/after state.
+  //
+  // Healing: applyHealing(target, amount, source, ctx) is the one true
+  // universal choke point for every heal in the engine (healFighter and
+  // every bypass caller -- ally consumables, ally-support, Hadrian's
+  // companion heal, enemy self-heal/regen -- all funnel through it),
+  // confirmed by reading every caller. Its return value is the real,
+  // post-clamp healed amount.
+  let statusCounters = null;
+  function resetStatusCounters() {
+    statusCounters = {
+      shockedApplications: 0, shockedRoundsLost: 0,
+      burningDamage: 0, totalIncomingDamage: 0, burningKillingBlow: false, burningFade: false,
+      healingTotal: 0, healingMax: 0,
+    };
+  }
+  resetStatusCounters();
+  function getStatusCounters() { return { ...statusCounters }; }
+
+  const origApplyPlayerStatus = G("applyPlayerStatus");
+  function applyPlayerStatusTracking(holder, key, spec, sourceName) {
+    const result = origApplyPlayerStatus(holder, key, spec, sourceName);
+    if (key === "shocked" && holder.combat && holder.combat.player.playerStatuses.shocked) statusCounters.shockedApplications++;
+    return result;
+  }
+  ctx.applyPlayerStatus = applyPlayerStatusTracking;
+
+  const origApplyAllyStatus = G("applyAllyStatus");
+  function applyAllyStatusTracking(ally, key, spec, sourceName) {
+    const result = origApplyAllyStatus(ally, key, spec, sourceName);
+    if (key === "shocked" && ally.statuses && ally.statuses.shocked) statusCounters.shockedApplications++;
+    return result;
+  }
+  ctx.applyAllyStatus = applyAllyStatusTracking;
+
+  const origRollToHit = G("rollToHit");
+  function rollToHitTrackingShocked(actor, target, action, rollCtx) {
+    const result = origRollToHit(actor, target, action, rollCtx);
+    if (!result.hit) {
+      const state = rollCtx.state;
+      if (actor.kind === "player" && state.combat && state.combat.player.playerStatuses.shocked) statusCounters.shockedRoundsLost++;
+      else if (actor.kind === "ally" && actor.ref && actor.ref.statuses && actor.ref.statuses.shocked) statusCounters.shockedRoundsLost++;
+    }
+    return result;
+  }
+  ctx.rollToHit = rollToHitTrackingShocked;
+
+  const origCalculateDamage = G("calculateDamage");
+  function calculateDamageTrackingIncoming(actor, target, action, dmgCtx, hitInfo) {
+    const result = origCalculateDamage(actor, target, action, dmgCtx, hitInfo);
+    if (!result || !(result.edmg > 0)) return result;
+    // A DOT tick is self-targeted (actor === target, kind "player" or
+    // "ally" -- never "enemy"), so it never matches the ordinary
+    // enemy-vs-party branch below; it's still damage the PARTY took,
+    // so it counts toward the total (and toward burningDamage) the
+    // same as any other hit. An enemy's own self-tick (actor.kind
+    // "enemy") is deliberately excluded -- that's damage TO the enemy,
+    // not the party.
+    const isIncomingToParty =
+      (actor.kind === "enemy" && (target.kind === "player" || target.kind === "ally")) ||
+      (action.isTick && (actor.kind === "player" || actor.kind === "ally"));
+    if (isIncomingToParty) {
+      statusCounters.totalIncomingDamage += result.edmg;
+      if (action.isTick && action.key === "burning") statusCounters.burningDamage += result.edmg;
+    }
+    return result;
+  }
+  ctx.calculateDamage = calculateDamageTrackingIncoming;
+
+  const origResolvePlayerDotTick = G("resolvePlayerDotTick");
+  function resolvePlayerDotTickTracking(state, key, rawDmg, entryName) {
+    const healthBefore = state.health;
+    const result = origResolvePlayerDotTick(state, key, rawDmg, entryName);
+    if (key === "burning" && healthBefore > 0 && state.health <= 0) statusCounters.burningKillingBlow = true;
+    return result;
+  }
+  ctx.resolvePlayerDotTick = resolvePlayerDotTickTracking;
+
+  const origResolveAllyDotTick = G("resolveAllyDotTick");
+  function resolveAllyDotTickTracking(state, ally, key, rawDmg, entryName) {
+    const wasFading = !!ally.fading;
+    const result = origResolveAllyDotTick(state, ally, key, rawDmg, entryName);
+    if (key === "burning" && !wasFading && ally.fading) statusCounters.burningFade = true;
+    return result;
+  }
+  ctx.resolveAllyDotTick = resolveAllyDotTickTracking;
+
+  const origApplyHealing = G("applyHealing");
+  function applyHealingTracking(target, amount, source, healCtx) {
+    const healed = origApplyHealing(target, amount, source, healCtx);
+    if (healed > 0 && (target.kind === "player" || target.kind === "ally")) {
+      statusCounters.healingTotal += healed;
+      statusCounters.healingMax = Math.max(statusCounters.healingMax, healed);
+    }
+    return healed;
+  }
+  ctx.applyHealing = applyHealingTracking;
+
   const BESTIARY = G("BESTIARY"), ITEM_DEFS = G("ITEM_DEFS"), EQUIP_SLOTS = G("EQUIP_SLOTS"), EQUIP_SLOT_CAPACITY = G("EQUIP_SLOT_CAPACITY"), GameState = G("GameState");
   const LOOT_BY_TIER = G("LOOT_BY_TIER");
   const ORIGINS = G("ORIGINS"), ALLY_DEFS = G("ALLY_DEFS"), INJURY_SLOT_DEFS = G("INJURY_SLOT_DEFS"), FADING_RESOLVE = G("FADING_RESOLVE");
@@ -666,6 +812,7 @@ function buildSandbox(switchOn) {
   // per-class priority, sensibleClassAction above) > a basic attack.
   function runFightSensible(opts) {
     const { cls, L, spawn, party, forceVariant, spawnMode, maxRounds, afterParty, afterCombatStart, useBuildC } = opts;
+    resetStatusCounters(); // 17 Dec handoff, item 4 -- fresh per fight
     setSpawnMode(spawnMode || "asSpawned");
     const s = makePlayer(cls, L);
     // 17 Dec handoff, item 3: useBuildC equips the player AND the full
@@ -756,6 +903,7 @@ function buildSandbox(switchOn) {
       playerHpFrac: Math.max(0, s.health) / s.maxHealth, allyHpFrac, wasDowned: !!s.playerDowned,
       injuryGroups: injuryGroupsOf(s), allyInjuryGroups: allyInjuryGroupsOf(s),
       healsUsed, ralliesUsed, abilityUses,
+      statusCounters: getStatusCounters(), // 17 Dec handoff, item 4
     };
   }
 
@@ -773,6 +921,7 @@ function buildSandbox(switchOn) {
     getLastEncounterWasLight,
     sensibleClassAction, referenceKnows, referenceConditionHolds,
     buildC,
+    getStatusCounters, resetStatusCounters,
   };
 }
 
