@@ -63,6 +63,25 @@
  * purely as a ceiling check -- the spec's own world-boss ceiling rule
  * ("world bosses below 90% against Build C") is checked against THIS
  * number, not the expected-gear one.
+ *
+ * 17 Dec write-up corrections (Tyler, "work while the ability trees are
+ * pending" handoff, item 1):
+ * - The per-creature "which classes are high/low" line is now
+ *   generated from the confirm-pass table (summarizeClasses below),
+ *   not hand-written prose in a report -- three hand-written summaries
+ *   in a row had already contradicted their own tables.
+ * - A median miss within sample noise at N_CONFIRM (sampleNoiseAt
+ *   below, calibrated to "about +/-7-10 points at n=50") is reported
+ *   as "IN BAND WITHIN NOISE", not "NOT CONVERGED" -- the solver
+ *   targets the median class, and a miss inside the noise band isn't
+ *   evidence the median itself is actually out of band, just that this
+ *   particular sample landed near the edge.
+ * - This file's own --maxIter default is already 8 (the spec's
+ *   minimum); main() now warns if a caller passes something lower.
+ * - The best-gear ceiling pass below still uses gearFor, NOT the real
+ *   Build C (legal-loadout) party -- item 3 of the same handoff builds
+ *   that. Labelled "best-gear ceiling" here, deliberately not "Build
+ *   C", until that lands.
  */
 const fs = require("fs");
 const { buildSandbox, pickSeed, cellSeed } = require("../sim/sim_common");
@@ -97,8 +116,37 @@ const WIN_BANDS = {
 const CLASS_BALANCE_FLAG_SPREAD = 0.15;
 // Spec: world bosses stay below 90% against Build C (the strongest
 // legal ally build) -- checked against the best-gear ceiling pass,
-// median win rate, never against the expected-gear one.
+// median win rate, never against the expected-gear one. NOT yet the
+// real Build C (item 3 of the 17 Dec handoff builds that) -- this is
+// still gearFor, so every flag/line using this stays labelled
+// "best-gear ceiling", not "Build C", until item 3 lands.
 const WORLD_BOSS_BEST_GEAR_CEILING = 0.90;
+
+// 17 Dec write-up correction, item 1: which class is highest/lowest,
+// generated from the actual table instead of hand-written prose that
+// has drifted from it three times in a row.
+function summarizeClasses(perClass) {
+  const entries = Object.entries(perClass).filter(([, v]) => v != null).sort((a, b) => a[1] - b[1]);
+  if (!entries.length) return { highest: null, lowest: null, line: "no class data" };
+  const lowest = entries[0], highest = entries[entries.length - 1];
+  const pct = (v) => (v * 100).toFixed(0) + "%";
+  const line = lowest[0] === highest[0]
+    ? `${highest[0]} only (${pct(highest[1])})`
+    : `${highest[0]} highest (${pct(highest[1])}), ${lowest[0]} lowest (${pct(lowest[1])})`;
+  return { highest: { cls: highest[0], rate: highest[1] }, lowest: { cls: lowest[0], rate: lowest[1] }, line };
+}
+
+// 17 Dec write-up correction, item 1: "the solver targets the median
+// class... a miss means the median isn't in band yet. If the miss is
+// inside the sample noise (about +/-7-10 points at n=50), report it as
+// 'in band within noise', not as a failure." A plain binomial-
+// proportion standard-error half-width (worst case p=0.5: sqrt(0.25/n)
+// is ~7.1pts at n=50) scaled up slightly (x1.4, ~9.9pts at n=50) to sit
+// inside the stated 7-10pt range rather than at its floor, and scales
+// sanely to other --nConfirm values instead of hardcoding one n.
+function sampleNoiseAt(n) {
+  return 1.4 * Math.sqrt(0.25 / n);
+}
 
 // Same median-of-own-levelRange-or-flat-rarity-band convention
 // boss_sweep.js's/balance_gate.js's own levelFor already uses.
@@ -225,21 +273,30 @@ function solveEncounter(sb, id, familyKey, cls_all, L, band, dangerClass) {
   }
   const confirm = measureEncounter(sb, id, familyKey, L, bestScale, N_CONFIRM, "confirm", cls_all, "expected");
   const inBandConfirm = confirm.median != null && confirm.median >= band.winMin && confirm.median <= band.winMax;
+  const noise = sampleNoiseAt(N_CONFIRM);
+  const inBandWithinNoise = !inBandConfirm && confirm.median != null &&
+    confirm.median >= band.winMin - noise && confirm.median <= band.winMax + noise;
   const classBalanceFlag = confirm.spread != null && confirm.spread > CLASS_BALANCE_FLAG_SPREAD;
+  const classSummary = confirm.perClass ? summarizeClasses(confirm.perClass) : null;
   // Ceiling check only, at the scale the EXPECTED-gear pass above
   // settled on -- never fed back into the search. Spec's own rule:
   // world bosses stay below 90% against Build C (the strongest legal
-  // ally build; gearFor is this solver's own stand-in for it).
+  // ally build; gearFor is this solver's own stand-in for it, pending
+  // item 3's real buildC).
   const bestGearConfirm = measureEncounter(sb, id, familyKey, L, bestScale, N_CONFIRM, "confirm-bestgear", cls_all, "best");
   const worldBossCeilingFlag = dangerClass === "world_boss" && bestGearConfirm.median != null && bestGearConfirm.median >= WORLD_BOSS_BEST_GEAR_CEILING;
   return {
     id, familyKey, L, band, iterations: iter,
     scale1: history[0], finalScale: bestScale, finalSearch: best, finalConfirm: confirm, bestGearConfirm,
-    inBandConfirm, classBalanceFlag, worldBossCeilingFlag, history,
+    inBandConfirm, inBandWithinNoise, classBalanceFlag, classSummary, worldBossCeilingFlag, history,
   };
 }
 
 async function main() {
+  // 17 Dec write-up correction, item 1: "Default --maxIter is 8. Don't
+  // run below it. Stitched missed at 6." The default above is already
+  // 8; this only warns a caller who explicitly passes less.
+  if (MAX_ITER < 8) console.error(`warning: --maxIter ${MAX_ITER} is below the spec's minimum of 8 -- Stitched needed iteration 6+ to settle at n=50; a lower cap can report a real near-miss as "not converged" when another iteration or two would have settled it`);
   const sb = buildSandbox(true);
   const anchors = eligibleAnchors(sb);
   const classes = sb.CLASS_IDS;
@@ -267,37 +324,40 @@ async function main() {
     const r = solveEncounter(sb, id, familyKey, classes, L, band, t.dangerClass || "normal");
     results.push({ ...r, dangerClass: t.dangerClass || "normal" });
     const pct = ((r.finalScale - 1) * 100).toFixed(0);
-    const tag = r.inBandConfirm ? "IN BAND" : "NOT CONVERGED";
+    const tag = r.inBandConfirm ? "IN BAND" : (r.inBandWithinNoise ? "IN BAND WITHIN NOISE" : "NOT CONVERGED");
     const flagStr = r.classBalanceFlag ? "  [CLASS-BALANCE FLAG]" : "";
-    const ceilingStr = r.worldBossCeilingFlag ? "  [WORLD-BOSS CEILING FLAG]" : "";
+    const ceilingStr = r.worldBossCeilingFlag ? "  [BEST-GEAR CEILING FLAG]" : "";
     console.log(
       `${id.padEnd(28)} ${(t.dangerClass || "normal").padEnd(11)} L${L}  family=${familyKey.padEnd(16)} scale1 median=${(r.scale1.median * 100).toFixed(0)}% spread=${(r.scale1.spread * 100).toFixed(0)}pt` +
       `  -> scale ${r.finalScale.toFixed(2)} (${pct >= 0 ? "+" : ""}${pct}% power)  confirm(n=${N_CONFIRM}, expected gear) median=${r.finalConfirm.median != null ? (r.finalConfirm.median * 100).toFixed(0) : "?"}%` +
       ` spread=${r.finalConfirm.spread != null ? (r.finalConfirm.spread * 100).toFixed(0) : "?"}pt  [${tag}]${flagStr}  (${r.iterations} iter)` +
-      `  |  best-gear ceiling median=${r.bestGearConfirm.median != null ? (r.bestGearConfirm.median * 100).toFixed(0) : "?"}%${ceilingStr}`
+      `  |  best-gear ceiling median=${r.bestGearConfirm.median != null ? (r.bestGearConfirm.median * 100).toFixed(0) : "?"}%${ceilingStr}` +
+      (r.classSummary ? `  |  ${r.classSummary.line}` : "")
     );
   }
 
   const inBand = results.filter((r) => r.inBandConfirm).length;
+  const inBandWithinNoise = results.filter((r) => r.inBandWithinNoise).length;
   const nonCombat = results.filter((r) => r.nonCombatOutlier).length;
   const classBalanceFlags = results.filter((r) => r.classBalanceFlag);
   const worldBossCeilingFlags = results.filter((r) => r.worldBossCeilingFlag);
-  const notConverged = results.length - inBand - nonCombat;
+  const notConverged = results.length - inBand - inBandWithinNoise - nonCombat;
   console.log("");
-  console.log(`${results.length} creatures measured: ${inBand} in band (median class, expected gear), ${nonCombat} non-combat outliers (0 base Attack), ${notConverged} not converged within ${MAX_ITER} iterations.`);
+  console.log(`${results.length} creatures measured: ${inBand} in band (median class, expected gear), ${inBandWithinNoise} in band within sample noise (+/-${(sampleNoiseAt(N_CONFIRM) * 100).toFixed(0)}pt at n=${N_CONFIRM}), ${nonCombat} non-combat outliers (0 base Attack), ${notConverged} not converged within ${MAX_ITER} iterations.`);
   console.log(`(Dry run against today's sensible reference player, per §6 step 4c -- not shipped. n_search=${N_SEARCH}, n_confirm=${N_CONFIRM}; the spec's own real run uses 300/1000.)`);
 
   if (classBalanceFlags.length) {
     console.log(`\n${classBalanceFlags.length} class-balance flag(s) (class spread > ${(CLASS_BALANCE_FLAG_SPREAD * 100).toFixed(0)} points) -- for the Player Abilities chat, not a reason to stop solving:`);
     for (const r of classBalanceFlags) {
-      const entries = Object.entries(r.finalConfirm.perClass).sort((a, b) => a[1] - b[1]);
-      const worst = entries[0], bestCls = entries[entries.length - 1];
-      console.log(`  ${r.id}: ${(r.finalConfirm.spread * 100).toFixed(0)}pt spread -- ${worst[0]} ${(worst[1] * 100).toFixed(0)}% vs. ${bestCls[0]} ${(bestCls[1] * 100).toFixed(0)}%`);
+      console.log(`  ${r.id}: ${(r.finalConfirm.spread * 100).toFixed(0)}pt spread -- ${r.classSummary.line}`);
     }
   }
 
   if (worldBossCeilingFlags.length) {
-    console.log(`\n${worldBossCeilingFlags.length} world-boss ceiling flag(s) (best-gear median >= ${(WORLD_BOSS_BEST_GEAR_CEILING * 100).toFixed(0)}% against Build C):`);
+    // Deliberately NOT "against Build C" (item 1, 17 Dec): this is
+    // still the gearFor best-gear pass, not the real legal-loadout
+    // Build C party -- item 3 builds that measurement.
+    console.log(`\n${worldBossCeilingFlags.length} best-gear ceiling flag(s) (world boss, best-gear median >= ${(WORLD_BOSS_BEST_GEAR_CEILING * 100).toFixed(0)}% -- ceiling check only, not yet measured against the real Build C party):`);
     for (const r of worldBossCeilingFlags) {
       console.log(`  ${r.id}: best-gear median ${(r.bestGearConfirm.median * 100).toFixed(0)}%`);
     }
@@ -312,6 +372,7 @@ async function main() {
 if (require.main === module) main();
 
 // Exported for tools/tests/phase4_4c_solver_power_scale_ledger.js's own
-// gear-mode assertion -- nothing else in this file needs these outside
-// main()'s own direct calls above.
-module.exports = { measureEncounter, solveEncounter };
+// gear-mode assertion, and tools/tests/phase4_solver_writeup_ledger.js's
+// own summarizeClasses/sampleNoiseAt assertions -- nothing else in this
+// file needs these outside main()'s own direct calls above.
+module.exports = { measureEncounter, solveEncounter, summarizeClasses, sampleNoiseAt };
