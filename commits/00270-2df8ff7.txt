@@ -1,0 +1,45 @@
+range: 953da47f92c164c70c7f7092361d853b33bd4f9d..2df8ff7cdc8efe03d96b9456126ab9b4789135b2
+=== 2df8ff7cdc8efe03d96b9456126ab9b4789135b2 2026-12-17 17:29:02 +0000
+Phase 4, 17 Dec handoff item 3: real Build C for the world-boss ceiling
+Added sim_common.js's buildC(s, L): the spec's (P4-4) "strongest legal
+party" for the world-boss ceiling rule ("world bosses stay below 90%
+against Build C"). Equips player + Hadrian + the generic Mercenary via
+gearFor (best-in-tier), and Kessa via the real, named loadout Tyler
+accepted on 29 Nov as the "strongest legal ally build a real player
+can assemble today" (tools/sim/r1_legal_loadout_measure.js's own
+C_offensive_mix, kept verbatim as the one source of truth) -- not
+gearFor's raw-stat picks, which never select a set/effect item at
+endgame tiers at all. runFightSensible gained a useBuildC option that
+routes a fight through it.
+
+tools/budget/solve.js's ceiling-check pass (previously gearFor,
+labelled "best-gear ceiling" pending this item) now runs through
+buildC via a new "buildC" gearMode -- renamed to "Build C ceiling"
+throughout. Remeasured once: Dragon (L13, scale 1.30, the solver's own
+dry-run proposal) now reads 83% median against the real Build C, below
+the 90% ceiling -- not flagged. The old "best" gearMode stays, unused
+by the search/ceiling itself, since an existing test
+(phase4_4c_solver_power_scale_ledger.js) asserts it still exists.
+
+tools/budget/balance_gate.js now runs the same Build C ceiling pass,
+report only (never gated), for every world_boss-dangerClass anchor
+(20 in the Codex today) -- smoke-tested directly (stoneback_beetle/
+ashwyrm/stitched/dragon, n=5): prints a "Build C ceiling, world_boss
+anchors" section and flags Dragon's n=5 median (noisy at this sample
+size, as expected) correctly against the 90% threshold.
+
+tools/tests/phase4_build_c_ledger.js: 8/8, all new -- buildC's own
+equipment (Kessa on the named loadout, player/Hadrian/merc on gearFor),
+the solver's ceiling pass routing through useBuildC (spied directly,
+not inferred from a win-rate number), and worldBossCeilingFlag's
+computation matching buildCConfirm.median against the threshold
+(including that it never fires for a non-world_boss dangerClass).
+Suite 891/891, audit 0 errors.
+
+
+ tools/budget/balance_gate.js         |  51 +++++++++++-
+ tools/budget/solve.js                |  56 +++++++------
+ tools/sim/sim_common.js              |  86 +++++++++++++++++--
+ tools/tests/phase4_build_c_ledger.js | 155 +++++++++++++++++++++++++++++++++++
+ tools/tests/run_all.js               |   1 +
+ 5 files changed, 315 insertions(+), 34 deletions(-)
