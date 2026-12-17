@@ -42,6 +42,16 @@
  * "better gear is meant to beat the target, not define it." Both calls
  * below now pass gearFn: gearExpected explicitly, same as boss_sweep.js
  * already does for its own "expected" gearMode cells.
+ *
+ * 17 Dec handoff, item 3: for every world_boss-dangerClass anchor
+ * (known statically from the Codex, not from how a fight actually
+ * spawned), an extra pass runs the same (anchor, class, L) cell
+ * through Build C (sim_common.js's buildC -- the spec's own "strongest
+ * legal party", P4-4) and reports its win rate alongside the normal
+ * expected-gear gate line, flagged if >=90% (the spec's own world-boss
+ * ceiling rule) -- same discipline as tools/budget/solve.js's own
+ * ceiling pass. Report only, never gated: this doesn't feed the P4-1
+ * win-rate/death gate at all.
  */
 const fs = require("fs");
 const path = require("path");
@@ -70,6 +80,10 @@ const GATE_TABLE = {
 };
 const WIN_TOLERANCE = 0.05; // P4-4
 const FLOOR_MIN_WIN = 0.10; // P4-7: no fight (cell) ever 0%, floor >=10%
+// 17 Dec handoff, item 3: world bosses stay below 90% against Build C
+// (the real strongest legal party) -- same threshold solve.js's own
+// ceiling pass uses.
+const WORLD_BOSS_CEILING = 0.90;
 
 // Same median-of-own-levelRange-or-flat-rarity-band convention
 // boss_sweep.js's own levelFor already uses, for "a representative
@@ -174,9 +188,16 @@ async function main() {
   const soloBuckets = {}; // encounterClass -> bucket (reported, never gated)
   const cells = [];
   const floorViolations = [];
+  // 17 Dec handoff, item 3: id -> { L, perClass: {cls: winRate} } for
+  // every world_boss-dangerClass anchor (known statically from the
+  // Codex, below, not from how any individual fight happened to spawn)
+  // -- report only, see the header comment's own item-3 paragraph.
+  const worldBossCeilingByAnchor = {};
 
   for (const id of anchors) {
     const L = levelFor(sb, id);
+    const isWorldBoss = sb.BESTIARY[id].dangerClass === "world_boss";
+    if (isWorldBoss) worldBossCeilingByAnchor[id] = { L, perClass: {} };
     for (const cls of classes) {
       const key = `${id}:${cls}`;
       sb.seedRandom(cellSeed(SEED, key));
@@ -211,8 +232,25 @@ async function main() {
         party: Object.fromEntries(Object.entries(partyCellByClass).map(([ec, b]) => [ec, summarizeBucket(b)])),
         solo: Object.fromEntries(Object.entries(soloCellByClass).map(([ec, b]) => [ec, summarizeBucket(b)])),
       });
+      if (isWorldBoss) {
+        sb.seedRandom(cellSeed(SEED, `${key}:buildc-ceiling`));
+        let buildCWins = 0, buildCTotal = 0;
+        for (let i = 0; i < N; i++) {
+          const r = sb.runFightSensible({ cls, L, spawn: id, spawnMode: "asSpawned", maxRounds: 100, useBuildC: true });
+          if (!r) continue;
+          buildCTotal++;
+          if (r.won) buildCWins++;
+        }
+        worldBossCeilingByAnchor[id].perClass[cls] = buildCTotal ? buildCWins / buildCTotal : null;
+      }
     }
   }
+
+  const worldBossCeilingReport = Object.entries(worldBossCeilingByAnchor).map(([id, { L, perClass }]) => {
+    const rates = Object.values(perClass).filter((v) => v != null).sort((a, b) => a - b);
+    const med = rates.length ? rates[Math.floor((rates.length - 1) / 2)] : null;
+    return { anchor: id, L, perClass, median: med, ceilingFlag: med != null && med >= WORLD_BOSS_CEILING };
+  });
 
   const summary = {};
   for (const ec of Object.keys(GATE_TABLE)) {
@@ -227,7 +265,7 @@ async function main() {
   const payload = {
     generatedAt: new Date().toISOString(), n: N, seed: SEED,
     anchorsConsidered: anchors.length, classes,
-    summary, floorViolations, cells,
+    summary, floorViolations, cells, worldBossCeiling: worldBossCeilingReport,
   };
 
   console.log(`anchors considered: ${anchors.length}, classes: ${classes.join(", ")}, n per cell: ${N}`);
@@ -253,6 +291,17 @@ async function main() {
   if (floorViolations.length) {
     for (const v of floorViolations.slice(0, 20)) console.log(`  ${v.anchor} (${v.cls}, L${v.L}): ${(v.partyWinRate * 100).toFixed(1)}%`);
     if (floorViolations.length > 20) console.log(`  ... and ${floorViolations.length - 20} more`);
+  }
+
+  // 17 Dec handoff, item 3: world_boss Build C ceiling, report only --
+  // see the header comment's own item-3 paragraph.
+  if (worldBossCeilingReport.length) {
+    const flagged = worldBossCeilingReport.filter((r) => r.ceilingFlag);
+    console.log("");
+    console.log(`Build C ceiling, world_boss anchors (median class win rate against the strongest legal party; flagged if >= ${(WORLD_BOSS_CEILING * 100).toFixed(0)}%, per the spec's own rule -- report only, not gated): ${worldBossCeilingReport.length} anchor(s), ${flagged.length} flagged`);
+    for (const r of worldBossCeilingReport) {
+      console.log(`  ${r.anchor.padEnd(24)} L${r.L}  median=${r.median != null ? (r.median * 100).toFixed(0) : "?"}%${r.ceilingFlag ? "  *** FLAGGED ***" : ""}`);
+    }
   }
 
   if (OUT) {

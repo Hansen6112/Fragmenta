@@ -78,10 +78,12 @@
  *   particular sample landed near the edge.
  * - This file's own --maxIter default is already 8 (the spec's
  *   minimum); main() now warns if a caller passes something lower.
- * - The best-gear ceiling pass below still uses gearFor, NOT the real
- *   Build C (legal-loadout) party -- item 3 of the same handoff builds
- *   that. Labelled "best-gear ceiling" here, deliberately not "Build
- *   C", until that lands.
+ *
+ * 17 Dec handoff, item 3: the ceiling pass now runs against the real
+ * Build C (sim_common.js's buildC -- the legal-loadout path from Phase
+ * 2 R1, Tyler's own 29 Nov-accepted "strongest legal ally build"), not
+ * gearFor's raw-stat picks. Every "best-gear ceiling" label above is
+ * now "Build C ceiling".
  */
 const fs = require("fs");
 const { buildSandbox, pickSeed, cellSeed } = require("../sim/sim_common");
@@ -115,12 +117,10 @@ const WIN_BANDS = {
 // §4 (14 Dec): "Spread > 15 points marks a class-balance flag."
 const CLASS_BALANCE_FLAG_SPREAD = 0.15;
 // Spec: world bosses stay below 90% against Build C (the strongest
-// legal ally build) -- checked against the best-gear ceiling pass,
-// median win rate, never against the expected-gear one. NOT yet the
-// real Build C (item 3 of the 17 Dec handoff builds that) -- this is
-// still gearFor, so every flag/line using this stays labelled
-// "best-gear ceiling", not "Build C", until item 3 lands.
-const WORLD_BOSS_BEST_GEAR_CEILING = 0.90;
+// legal party, sim_common.js's buildC -- 17 Dec handoff, item 3) --
+// checked against the Build C ceiling pass's own median win rate,
+// never against the expected-gear one that drives the search.
+const WORLD_BOSS_CEILING = 0.90;
 
 // 17 Dec write-up correction, item 1: which class is highest/lowest,
 // generated from the actual table instead of hand-written prose that
@@ -196,11 +196,15 @@ function median(sortedAsc) {
 // against (sim_common.js's gearExpected) -- "better gear is meant to
 // beat the target, not define it." gearMode "best" (gearFor,
 // best-in-tier) is never passed to this function by the search/
-// bisection itself; it's only ever used for the separate ceiling-check
-// pass solveEncounter runs once at the final scale, reported but never
-// driving convergence.
+// bisection itself -- kept only for tools/tests/phase4_4c_solver_power_scale_ledger.js's
+// own direct assertion that it exists and calls gearFor. gearMode
+// "buildC" (sim_common.js's buildC -- 17 Dec handoff, item 3) is what
+// solveEncounter's own ceiling-check pass actually runs now: the
+// spec's real "strongest legal party" (P4-4), not gearFor's raw-stat
+// picks. Reported but never drives convergence either way.
 function measureEncounter(sb, id, familyKey, L, scale, n, tag, classes, gearMode) {
   sb.setPowerScale(familyKey, scale);
+  const useBuildC = gearMode === "buildC";
   const gearFn = gearMode === "best" ? (lvl, primary) => sb.gearFor(lvl, primary) : (lvl, primary) => sb.gearExpected(lvl, primary);
   const perClass = {};
   let compWF = 0, mercWF = 0, nWonOrFled = 0, compLost = 0, mercLost = 0, nLost = 0;
@@ -209,7 +213,9 @@ function measureEncounter(sb, id, familyKey, L, scale, n, tag, classes, gearMode
     sb.seedRandom(cellSeed(SEED, `${id}:${cls}:${tag}`));
     let wins = 0, total = 0;
     for (let i = 0; i < n; i++) {
-      const r = sb.runFightSensible({ cls, L, spawn: id, party: true, spawnMode: "asSpawned", maxRounds: 100, gearFn });
+      const r = useBuildC
+        ? sb.runFightSensible({ cls, L, spawn: id, spawnMode: "asSpawned", maxRounds: 100, useBuildC: true })
+        : sb.runFightSensible({ cls, L, spawn: id, party: true, spawnMode: "asSpawned", maxRounds: 100, gearFn });
       if (!r) continue;
       total++;
       sawTotal++;
@@ -280,14 +286,13 @@ function solveEncounter(sb, id, familyKey, cls_all, L, band, dangerClass) {
   const classSummary = confirm.perClass ? summarizeClasses(confirm.perClass) : null;
   // Ceiling check only, at the scale the EXPECTED-gear pass above
   // settled on -- never fed back into the search. Spec's own rule:
-  // world bosses stay below 90% against Build C (the strongest legal
-  // ally build; gearFor is this solver's own stand-in for it, pending
-  // item 3's real buildC).
-  const bestGearConfirm = measureEncounter(sb, id, familyKey, L, bestScale, N_CONFIRM, "confirm-bestgear", cls_all, "best");
-  const worldBossCeilingFlag = dangerClass === "world_boss" && bestGearConfirm.median != null && bestGearConfirm.median >= WORLD_BOSS_BEST_GEAR_CEILING;
+  // world bosses stay below 90% against Build C, the real strongest
+  // legal party (item 3, 17 Dec handoff).
+  const buildCConfirm = measureEncounter(sb, id, familyKey, L, bestScale, N_CONFIRM, "confirm-buildc", cls_all, "buildC");
+  const worldBossCeilingFlag = dangerClass === "world_boss" && buildCConfirm.median != null && buildCConfirm.median >= WORLD_BOSS_CEILING;
   return {
     id, familyKey, L, band, iterations: iter,
-    scale1: history[0], finalScale: bestScale, finalSearch: best, finalConfirm: confirm, bestGearConfirm,
+    scale1: history[0], finalScale: bestScale, finalSearch: best, finalConfirm: confirm, buildCConfirm,
     inBandConfirm, inBandWithinNoise, classBalanceFlag, classSummary, worldBossCeilingFlag, history,
   };
 }
@@ -326,12 +331,12 @@ async function main() {
     const pct = ((r.finalScale - 1) * 100).toFixed(0);
     const tag = r.inBandConfirm ? "IN BAND" : (r.inBandWithinNoise ? "IN BAND WITHIN NOISE" : "NOT CONVERGED");
     const flagStr = r.classBalanceFlag ? "  [CLASS-BALANCE FLAG]" : "";
-    const ceilingStr = r.worldBossCeilingFlag ? "  [BEST-GEAR CEILING FLAG]" : "";
+    const ceilingStr = r.worldBossCeilingFlag ? "  [BUILD C CEILING FLAG]" : "";
     console.log(
       `${id.padEnd(28)} ${(t.dangerClass || "normal").padEnd(11)} L${L}  family=${familyKey.padEnd(16)} scale1 median=${(r.scale1.median * 100).toFixed(0)}% spread=${(r.scale1.spread * 100).toFixed(0)}pt` +
       `  -> scale ${r.finalScale.toFixed(2)} (${pct >= 0 ? "+" : ""}${pct}% power)  confirm(n=${N_CONFIRM}, expected gear) median=${r.finalConfirm.median != null ? (r.finalConfirm.median * 100).toFixed(0) : "?"}%` +
       ` spread=${r.finalConfirm.spread != null ? (r.finalConfirm.spread * 100).toFixed(0) : "?"}pt  [${tag}]${flagStr}  (${r.iterations} iter)` +
-      `  |  best-gear ceiling median=${r.bestGearConfirm.median != null ? (r.bestGearConfirm.median * 100).toFixed(0) : "?"}%${ceilingStr}` +
+      `  |  Build C ceiling median=${r.buildCConfirm.median != null ? (r.buildCConfirm.median * 100).toFixed(0) : "?"}%${ceilingStr}` +
       (r.classSummary ? `  |  ${r.classSummary.line}` : "")
     );
   }
@@ -354,12 +359,9 @@ async function main() {
   }
 
   if (worldBossCeilingFlags.length) {
-    // Deliberately NOT "against Build C" (item 1, 17 Dec): this is
-    // still the gearFor best-gear pass, not the real legal-loadout
-    // Build C party -- item 3 builds that measurement.
-    console.log(`\n${worldBossCeilingFlags.length} best-gear ceiling flag(s) (world boss, best-gear median >= ${(WORLD_BOSS_BEST_GEAR_CEILING * 100).toFixed(0)}% -- ceiling check only, not yet measured against the real Build C party):`);
+    console.log(`\n${worldBossCeilingFlags.length} Build C ceiling flag(s) (world boss, Build C median >= ${(WORLD_BOSS_CEILING * 100).toFixed(0)}% -- ceiling check against the real strongest-legal-party build, never drives the search):`);
     for (const r of worldBossCeilingFlags) {
-      console.log(`  ${r.id}: best-gear median ${(r.bestGearConfirm.median * 100).toFixed(0)}%`);
+      console.log(`  ${r.id}: Build C median ${(r.buildCConfirm.median * 100).toFixed(0)}%`);
     }
   }
 

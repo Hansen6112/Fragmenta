@@ -371,6 +371,70 @@ function buildSandbox(switchOn) {
     merc.health = merc.maxHealth;
   }
 
+  // 17 Dec handoff, item 3: "Build C", the spec's (P4-4) "strongest
+  // legal party" for the world-boss ceiling rule ("world bosses stay
+  // below 90% against Build C") -- the legal-loadout path from Phase 2
+  // R1 (tools/sim/r1_legal_loadout_measure.js's own C_offensive_mix),
+  // not gearFor's raw best-in-tier picks. Tyler's own 29 Nov ruling
+  // (tools/combat_rebuild_phase4_notes.md's "Build C" section) accepted
+  // this exact build as the "strongest legal ally build a real player
+  // can assemble today" -- kept verbatim here as the one source of
+  // truth; r1_legal_loadout_measure.js's own BUILDS.C_offensive_mix
+  // isn't re-exported from there (that file is a one-off measurement
+  // script, not a shared module) so this is a deliberate, documented
+  // duplicate, not a second, drifting definition.
+  //
+  // What buildC(s, L) equips:
+  //   - player: gearFor(L, ...) -- best-in-tier, every slot.
+  //   - Hadrian + the generic Mercenary: gearFor(L, ...), same as
+  //     buildLegalParty's own default -- Build C's whole point (below)
+  //     is Kessa's own curated loadout; Hadrian/the merc stay on
+  //     ordinary best-in-tier gear, same as every other legal-party
+  //     measurement in this file.
+  //   - Kessa: BUILD_C_KESSA_LOADOUT below, NOT gearFor -- per the 30
+  //     Nov finding this build is drawn from, gearFor's raw-stat
+  //     scoring never once selects a set/effect item at endgame tiers,
+  //     so a gearFor-geared Kessa never exercises any of what makes a
+  //     real legal build dangerous.
+  const BUILD_C_KESSA_LOADOUT = {
+    mainhand: "Loom of Destinies", offhand: "Verdant Aegis",
+    helmet: "Warden's Vigil", chest: "Armor of the First Legion",
+    gloves: "Voidwoven Gloves", boots: "Boots of the Hidden Path",
+    rings: "Ring of Unbroken Consequence", necklace: "a legion honor chain",
+    cloak: "Cloak of Gentle Light",
+    trinkets: ["General's Standard", "Keystone of Endurance"],
+  };
+  // Validated against the REAL ITEM_DEFS/EQUIP_SLOT_CAPACITY this
+  // sandbox loaded, not a hand-checked assumption -- same discipline
+  // r1_legal_loadout_measure.js's own validateLoadout uses. Throws
+  // loudly at sandbox build time if a future items.js rename or slot
+  // change ever makes this specific, hand-picked build illegal, rather
+  // than silently equipping nothing for that slot.
+  (function validateBuildCLoadout() {
+    const ITEM_DEFS = G("ITEM_DEFS");
+    const EQUIP_SLOT_CAPACITY = G("EQUIP_SLOT_CAPACITY");
+    for (const [slot, val] of Object.entries(BUILD_C_KESSA_LOADOUT)) {
+      if (!EQUIP_SLOT_CAPACITY || !(slot in EQUIP_SLOT_CAPACITY)) throw new Error(`Build C loadout: "${slot}" is not a real equip slot`);
+      const items = Array.isArray(val) ? val : [val];
+      if (items.length > EQUIP_SLOT_CAPACITY[slot]) throw new Error(`Build C loadout: slot "${slot}" given ${items.length} items but capacity is ${EQUIP_SLOT_CAPACITY[slot]}`);
+      for (const item of items) {
+        const def = ITEM_DEFS[item];
+        if (!def) throw new Error(`Build C loadout: item "${item}" does not exist in ITEM_DEFS`);
+        if (def.slot !== slot) throw new Error(`Build C loadout: item "${item}" belongs in slot "${def.slot}", not "${slot}"`);
+      }
+    }
+  })();
+  function buildC(s, L) {
+    equipPlayer(s, L, gearFor);
+    buildLegalParty(s, L, gearFor);
+    const kessa = s.party.find((a) => a.defId === "kessa");
+    for (const [slot, val] of Object.entries(BUILD_C_KESSA_LOADOUT)) {
+      if (slot === "trinkets") kessa.equipment.trinkets = val.slice();
+      else kessa.equipment[slot] = val;
+    }
+    G("recomputeAllyStats")(kessa, L);
+  }
+
   function injuryGroupsOf(s) {
     const out = {};
     for (const inj of s.injuries || []) {
@@ -601,16 +665,25 @@ function buildSandbox(switchOn) {
   // fading ally with a carried item > the class's own ability (a simple
   // per-class priority, sensibleClassAction above) > a basic attack.
   function runFightSensible(opts) {
-    const { cls, L, spawn, party, forceVariant, spawnMode, maxRounds, afterParty, afterCombatStart } = opts;
+    const { cls, L, spawn, party, forceVariant, spawnMode, maxRounds, afterParty, afterCombatStart, useBuildC } = opts;
     setSpawnMode(spawnMode || "asSpawned");
     const s = makePlayer(cls, L);
-    equipPlayer(s, L, opts.gearFn || gearFor);
+    // 17 Dec handoff, item 3: useBuildC equips the player AND the full
+    // legal party itself (buildC above) -- opts.gearFn/opts.party are
+    // meaningless combined with Build C (Build C defines its own gear
+    // for everyone) and are ignored when this is set.
+    if (useBuildC) {
+      buildC(s, L);
+      if (afterParty) afterParty(s);
+    } else {
+      equipPlayer(s, L, opts.gearFn || gearFor);
+      if (party) {
+        buildLegalParty(s, L, opts.gearFn || gearFor);
+        if (afterParty) afterParty(s);
+      }
+    }
     const stock = opts.consumables || expectedConsumables(L);
     s.inventory = s.inventory.concat(stock.inventory);
-    if (party) {
-      buildLegalParty(s, L, opts.gearFn || gearFor);
-      if (afterParty) afterParty(s);
-    }
     setForceVariant(forceVariant || null);
     G("startCombat")(s, spawn, L);
     setForceVariant(null);
@@ -699,6 +772,7 @@ function buildSandbox(switchOn) {
     seedRandom, setForcedPresence, expectedConsumables, determineEncounterClass, runFightSensible, setPowerScale,
     getLastEncounterWasLight,
     sensibleClassAction, referenceKnows, referenceConditionHolds,
+    buildC,
   };
 }
 
