@@ -1,0 +1,43 @@
+range: f3ce98da5e464413644d455f8dfff8af105d2d5c..36b42d3bad7f8714f1224e82310081484d13a9be
+=== 36b42d3bad7f8714f1224e82310081484d13a9be 2026-12-17 18:07:26 +0000
+Phase 4, 17 Dec handoff item 5: level-range loader, ready but not loaded
+tools/load_level_ranges.js: reads level_ranges_candidates.csv (233
+creatures, Tyler still reviewing) and patches js/data/bestiary.js's
+source text in place -- same technique tools/load_damage_types_content.js
+already uses on this exact file. Skips any creature that already has
+a levelRange (idempotent -- covers both the 87 approved faction
+humanoids and a second run of this same script) and scriptedOnly
+creatures. Accepts several reasonable CSV header spellings for the id/
+lo/hi columns (the real file's exact columns aren't settled yet) and
+fails loudly, listing the headers it found, if none match. Dry run by
+default -- prints the diff (apply / skipped-approved / skipped-
+scripted / not-found / invalid); --apply writes it.
+
+DON'T RUN --apply UNTIL TYLER APPROVES THE CSV -- the real file
+doesn't exist in this environment yet. Every test runs against a
+synthetic CSV and a synthetic bestiary.js-shaped fixture instead.
+
+Also includes auditLevelRanges (item 5's own audit rule: "every non-
+scripted creature has a levelRange, and its lower bound is at or above
+its rarity's unlock level") -- written and tested, but deliberately
+NOT wired into tools/audit.js's live checks yet. Most of the ~144
+creatures this loader will eventually cover still have no levelRange
+at all today (js/data/creaturetags.js's own documented SPAWN_RARITIES
+stopgap for content not yet reviewed), so adding the check to the live
+audit now would fail on every one of them -- not a content bug, a
+load that hasn't happened yet. Same reasoning and precedent as the 15
+Dec faction+group CSV (a9ad5f9: "No audit check added yet -- deferred
+until the load lands"). Wire it into tools/audit.js's own "level-
+range" section in the SAME commit as the real --apply run.
+
+tools/tests/phase4_level_range_loader_ledger.js: 10/10, all new,
+including a confirmation that this audit rule genuinely would fail
+against today's real, current bestiary.js (proving it's correctly
+not live yet, not just unwritten).
+Suite 908/908, audit 0 errors.
+
+
+ tools/load_level_ranges.js                      | 266 ++++++++++++++++++++++++
+ tools/tests/phase4_level_range_loader_ledger.js | 184 ++++++++++++++++
+ tools/tests/run_all.js                          |   1 +
+ 3 files changed, 451 insertions(+)
