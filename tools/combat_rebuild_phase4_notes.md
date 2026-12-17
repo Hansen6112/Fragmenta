@@ -71,3 +71,80 @@ legal ally gear," live-configuration, not the pre-close-out one above.
 Raw data: `tools/baselines/r123_switchon_allyonly_legal_loadout_dregnar_n1000.json`,
 `tools/baselines/r123_switchon_allyonly_legal_loadout_bandit_warlord_n1000.json`
 (`results.<target>.C_offensive_mix`, all 5 classes).
+
+## Run-cost check (17 Dec handoff, item 6): both harnesses take hours at the spec's own n, not minutes
+
+**Flagged for Tyler -- a decision, not made here.** The spec's real runs
+use n = 300-1,000. Measured directly (not just estimated) on this
+machine (4 CPU cores, `os.cpus().length`):
+
+- **`tools/budget/balance_gate.js`** iterates all 230 eligible anchors
+  x 5 classes x n fights x 2 (party + solo), plus the 17 Dec handoff's
+  own item 3 (a Build C ceiling pass over the 20 world_boss anchors)
+  and item 4 (a dedicated Heated Mist pass) additions. A dry run at
+  **n=10** -- 1/30th of the spec's own low end -- did not finish in 30
+  minutes (the background execution limit; killed there, not a crash).
+  Direct per-fight timing, measured by calling `runFightSensible` the
+  same way the gate does, confirms why: ~23.7ms/fight (party, L10),
+  ~46.4ms/fight (**solo is slower than party**, not faster -- an
+  unescorted player lasts more rounds against a full pack before
+  winning, losing, or hitting the 100-round cap, than a full party
+  does), ~25.3ms/fight (party, L25, confirming the cost doesn't fall at
+  higher levels). At ~25-45ms/fight across 230 anchors x 5 classes x 2
+  (party+solo) alone (before the item 3/4 additions, which add well
+  under an hour combined at either size):
+  - n=300: ~690,000 fights -> roughly **5-9 hours**.
+  - n=1,000: ~2.3M fights -> roughly **16-29 hours**.
+- **`tools/budget/solve.js`**, the 7-creature set used throughout this
+  engagement's own prior reruns (stoneback_beetle, mirrorfish,
+  ridgeback_boar, ashwyrm, dragon, stitched, bandit_warlord) at the
+  spec's own `--nSearch 300 --nConfirm 1000 --maxIter 8`: measured
+  directly, partially. mirrorfish is an instant 0-base-Attack skip (no
+  fights run at all -- see `solveEncounter`'s own non-combat-outlier
+  branch); the other 6 anchors do the real work. **stoneback_beetle,
+  ridgeback_boar, and ashwyrm (3 of the 6 real anchors) took 57
+  minutes wall-clock** before this session's own container restarted
+  mid-run on dragon (not a crash in solve.js itself -- the container
+  under it was recycled). At that same per-anchor rate, the full
+  6-real-anchor run projects to **roughly 2 hours** -- already,
+  unambiguously, far past "an hour" on just 7 of the Codex's 233
+  creatures, even before the real run's own full anchor list.
+
+**Both harnesses take multiple hours at the spec's real n, confirmed
+directly rather than assumed.** Proposed fixes (report only, per this
+item's own "don't decide it" -- Tyler picks what, if anything, lands
+before the ability trees land and the first real run happens):
+
+1. **Parallelize via `worker_threads`.** `tools/sim/boss_sweep.js`
+   already solved exactly this problem for its own sweep
+   (`tools/sim/sweep_worker.js`): `os.cpus().length` workers, the
+   task list chunked round-robin across them (`boss_sweep.js`'s own
+   `numWorkers`/`chunks` lines). Both `solve.js`'s per-(anchor,class)
+   cells and `balance_gate.js`'s per-(anchor,class) cells are already
+   independent of each other (each builds its own `buildSandbox()`
+   and reads SEED only through `cellSeed(SEED, key)`, a pure hash of
+   the key -- never a running single stream -- so splitting cells
+   across workers changes nothing about determinism). The single
+   biggest lever here: near-linear with core count, so ~4x on this
+   machine alone (whatever runs the real production pass may have
+   more or fewer cores -- the saving scales with it, not with this
+   number specifically).
+2. **Cache party/Build C builds per (L, gearFn).** `buildLegalParty`/
+   `buildC` (sim_common.js) re-equip Kessa/Hadrian/the Mercenary and
+   call `recomputeAllyStats` from scratch on EVERY single fight, even
+   though for a fixed (L, gearFn) pair within one cell's own n-fight
+   loop, that setup is identical every time -- only the fight's own
+   RNG varies. Caching the built ally objects per (L, gearFn) and
+   cloning (resetting HP/statuses) instead of rebuilding avoids that
+   repeated, provably-redundant setup cost.
+3. **Shrink the report-only passes.** Item 3's Build C ceiling confirm
+   (`solve.js`) and item 3/4's own additions to `balance_gate.js`
+   (world_boss Build C ceiling, the Heated Mist pass) don't drive a
+   pass/fail decision -- they're reported, never gate anything. None
+   of them need the spec's own full N_CONFIRM precision; a smaller,
+   separate sample size for these specifically would cut their own
+   (currently modest, but non-zero) share of the total.
+
+**Not decided here, flagged for Tyler:** whether to build #1 (the
+real lever) before the ability trees land and the first production
+run happens, or just budget the wall-clock time for it as-is.
