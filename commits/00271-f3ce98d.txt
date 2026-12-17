@@ -1,0 +1,46 @@
+range: 2df8ff7cdc8efe03d96b9456126ab9b4789135b2..f3ce98da5e464413644d455f8dfff8af105d2d5c
+=== f3ce98da5e464413644d455f8dfff8af105d2d5c 2026-12-17 17:44:24 +0000
+Phase 4, 17 Dec handoff item 4: status attribution in the gate
+Prep for 4e -- counters only, no balance change. There's no persisted
+combat log to scan (every engine function returns transient lines for
+the UI, already discarded by this harness), so these wrap the real
+engine functions exactly like rollEncounterGroupTrackingFill/
+setForcedPresence already do (sim_common.js), reset per fight and
+returned in runFightSensible's own result as `statusCounters`.
+
+- Shocked: applications (successful apply{Player,Ally}Status calls)
+  and rounds lost to it -- a defined proxy (a round the actor's own
+  attack missed while Shocked was active), since Shocked is a plain
+  acc/spd debuff, not a skip-turn effect. Found and documented a real
+  gap for Tyler's own 4e pass: an ally's own Shocked never reduces the
+  ally's own to-hit roll today (rollToHitAllyActor reads ally.accuracy
+  directly, never the ally's own status debuffs) -- "rounds lost"
+  will always read 0 for allies until that's wired.
+- Heated Mist: burning-tick damage and total incoming damage (both
+  read from calculateDamage's own edmg, the one universal chokepoint
+  for every hit and tick against the party), plus killing-blow/fade
+  attribution from resolvePlayerDotTick/resolveAllyDotTick's own
+  before/after state. Burning is generic and nothing in js/ records
+  which creature inflicted it, so attribution only works by pinning
+  the variant (forceVariant: "heated_mist") and fighting it alone --
+  balance_gate.js now runs that exact pass (mirroring boss_sweep.js's
+  existing "variant_ancientSkrelDrak_heatedmist" cell) and reports its
+  damage share and killing-blow/fade rate.
+- Healing: total per fight and the largest single heal, from
+  applyHealing's own return value (the universal choke point every
+  heal source funnels through, confirmed by reading every caller).
+
+Both Shocked and Heated Mist's burning route through
+creature.variantStatus, gated on DAMAGE_TYPES_V2 -- confirmed directly
+(0 applications with it off) and added as its own test. balance_gate.js
+already builds its sandbox with it on.
+
+tools/tests/phase4_status_attribution_ledger.js: 7/7, all new.
+Suite 898/898, audit 0 errors.
+
+
+ tools/budget/balance_gate.js                    |  66 ++++++++++-
+ tools/sim/sim_common.js                         | 149 ++++++++++++++++++++++++
+ tools/tests/phase4_status_attribution_ledger.js | 142 ++++++++++++++++++++++
+ tools/tests/run_all.js                          |   1 +
+ 4 files changed, 356 insertions(+), 2 deletions(-)
