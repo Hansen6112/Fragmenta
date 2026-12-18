@@ -164,7 +164,15 @@ const { seedPageRandom } = require('./seed_rng');
     });
 
     // ============ 4. Unshaken Command ============
-    record('DRA-B-E02-01', 'Unshaken Command negates the first 2 valid stuns per combat (no charge ever reaches the counter, no action lost)', () => {
+    // Ability-tree engine rules, item 5 (18 Dec, LIVE): Dregnar is a
+    // world_boss, so a THIRD stun attempt (beyond Unshaken Command's
+    // own 2-per-combat pool) is no longer vulnerable the way it used
+    // to be -- tryApplyEnemyStun's own new boss-control-resistance
+    // check takes over once Unshaken Command's charges are spent,
+    // immune outright rather than finally landing. Unshaken Command's
+    // own first 2 charges are untouched (checked first, see
+    // tryApplyEnemyStun's own comment on why that order matters).
+    record('DRA-B-E02-01', 'Unshaken Command negates the first 2 valid stuns per combat (no charge ever reaches the counter, no action lost); a 3rd attempt is now blocked by boss control resistance instead of finally landing (item 5, 18 Dec)', () => {
       const s = freshDregnar();
       const creature = getCombatCreature(s);
       const l1 = tryApplyEnemyStun(s, creature);
@@ -173,7 +181,7 @@ const { seedPageRandom } = require('./seed_rng');
       const l3 = tryApplyEnemyStun(s, creature);
       const chargesAfterThree = activeEnemySlot(s.combat).enemyStunCharges || 0;
       return {
-        pass: /Unshaken Command/.test(l1[0]) && /Unshaken Command/.test(l2[0]) && chargesAfterTwo === 0 && l3.length === 0 && chargesAfterThree === 1,
+        pass: /Unshaken Command/.test(l1[0]) && /Unshaken Command/.test(l2[0]) && chargesAfterTwo === 0 && l3.length === 1 && !/Unshaken Command/.test(l3[0]) && chargesAfterThree === 0,
         l1, l2, l3, chargesAfterTwo, chargesAfterThree,
       };
     });

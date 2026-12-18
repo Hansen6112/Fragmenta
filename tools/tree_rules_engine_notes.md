@@ -236,3 +236,87 @@ Suite 938/938, audit 0 errors.
 **Flagged for Tyler:** none -- the cap sits exactly at today's own
 real ceiling, so nothing needs retuning; it only stops a future tree
 ability from pushing a kit above it.
+
+## Item 5: boss control resistance (live)
+
+One rule, `isControlResistant(creature)` (js/engine/combat.js, keyed
+on `dangerClass === "boss" || "world_boss"`), plus a small family of
+pure filter functions around it -- each covering one clause of the
+handoff's own rule, each proven with stub creature objects since (per
+direct search, not assumed) no mechanic in js/ inflicts the 8 named
+statuses, Drowsy/Asleep, an execute, or a cooldown raise onto an
+ENEMY at all today:
+
+- `controlResistStatusTurns(creature, turns, statusId)`: caps Rooted/
+  Pinned/Stagger/Feared/Disoriented/Intimidated/Off Balance/Frozen to
+  1 round against a boss/world_boss, for any duration requested (and
+  leaves it alone if already <= 1, or if the status isn't one of the
+  8). Keyed on the TARGET only, per "this includes statuses moved or
+  copied onto a boss."
+- `controlResistStatusId(creature, statusId)`: substitutes `drowsy`
+  for `asleep` on a control-resistant creature -- "can be Drowsy but
+  never Asleep." A separate check from the duration cap above, since
+  Asleep's own real duration (1 round) already sits at the cap, so
+  capping duration alone would never catch it.
+- `isImmuneToExecute(creature)` / `capCooldownRaise(creature, amount)`:
+  straightforward hook points for mechanics that don't exist yet.
+- `isBossKitAbilityProtected(creature)`: true only for a boss/
+  world_boss with an actual pending windup (`creature.bossState.
+  pendingWindup`, bosskits.js) -- the one boss-kit-specific state
+  there is to protect; a future non-stun cancel/delay/dispel
+  mechanic checks this before acting on one.
+
+**The one real mechanism this item changes:** `tryApplyEnemyStun`
+(Concuss, the Force element ability -- the only existing stun source)
+now checks `isControlResistant` AFTER Unshaken Command's own
+per-wearer 2-charge pool (Dregnar Ashvein's own gear, DRA-E02) but
+BEFORE granting a stun charge. This single check covers two of the
+handoff's own clauses at once for this one mechanism: "immune to
+lose-next-action effects" (a stun charge always skips the enemy's
+current action slot) and "boss-kit abilities can't be cancelled, ...
+Ordinary boss abilities and self-buffs can" (a stun charge
+consumption also cancels a PENDING WINDUP when one happens to exist,
+bosskits.js's own `cancelledByStun` -- a stun that's never granted
+can't cancel anything either). Checked AFTER Unshaken Command, not
+before: that item's own specific, documented, charge-limited
+mechanic predates this rule and must keep working exactly as
+written for its own first 2 charges; reordering it after the blanket
+boss check would make Unshaken Command permanently unreachable (dead
+code) for the only creature class it was ever built for.
+
+This narrows an EXISTING test's own expectations: `dregnar_stage_b_
+ledger.js`'s `DRA-B-E02-01` previously asserted that a 3rd stun
+attempt against Dregnar (a world_boss) -- beyond Unshaken Command's
+own 2 charges -- finally lands. That's no longer true: Dregnar is now
+immune outright once those 2 charges are spent, same as any other
+boss/world_boss. Updated the test's own assertion to match (the
+first 2 charges, and Unshaken Command's own text, are unchanged).
+
+**Test** (`tools/tests/treerules_item5_boss_control_resist_ledger.js`,
+9/9, stub creatures): `isControlResistant` true only for boss/
+world_boss; all 8 named statuses capped to 1 round on a boss, for any
+requested duration, unchanged on normal/elite, unchanged if already
+<=1, and unaffected for a status outside the named 8 (including Drowsy
+itself); Asleep substitutes to Drowsy on a boss; execute immunity and
+the cooldown-raise cap both behave correctly; the boss-kit windup
+protection is true only with an actual pending windup on a boss/
+world_boss. The real `tryApplyEnemyStun` wiring is covered by the
+updated Dregnar test above, not duplicated here.
+
+**boss_sweep before/after** (`--rows existing`, `--n 200 --seed 42`,
+160 cells): **0/160 changed.** Confirmed the mechanistic reason, not
+just the number: `boss_sweep.js`'s own harness (`runFight`,
+sim_common.js) is basic-attack-only by its own documented design --
+it never calls Concuss or any other active ability at all, so the
+one real mechanism this item changes can never be exercised by it,
+regardless of which bosses are in the roster. Checked
+`tools/sim/reference_policy.js` too (the "sensible player" policy
+`balance_gate.js`'s own harness uses): no Force/Concuss entry exists
+in any class's own priority list either, so even that harness
+couldn't have shown a diff. The fix is real and tested directly
+(above, plus the updated Dregnar ledger), but genuinely unreachable
+from any of today's own simulated policies.
+
+Suite 947/947, audit 0 errors.
+
+**Flagged for Tyler:** none.
