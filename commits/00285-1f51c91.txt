@@ -1,0 +1,36 @@
+range: ff62c8348c5cd4f4439d10b744607a2c0694dc62..1f51c91498efd2bc31949f7d2557151e327f962c
+=== 1f51c91498efd2bc31949f7d2557151e327f962c 2026-12-18 14:41:24 +0000
+Formation/Ambush spec v0.1 step 1: position data model + placement
+Adds a position (F1-F3/B1-B3) to the player, every living ally, and
+every enemy, assigned by a new js/engine/formation.js from the
+persisted `formation` preference or the spec's default placement rule
+(melee front, ranged/spell back, player at column 2). Placement only;
+nothing reads a position for any mechanical effect yet (cover, the
+back-row melee penalty and the targeting factors arrive in step 3).
+
+Adds a `formation` command (view/set the lineup out of combat; live
+view of both sides in combat) and persists the preference on
+state.formation across fights and saves.
+
+Fixes the 6 frozen-oracle parity fixtures (phase1_step1b/c/d/e-i/e-ii/
+e-iii), which compare live state against a byte-exact snapshot frozen
+before this field existed -- stripped the new field from what they
+compare, same as their own existing player/enemy-field reconciliation.
+
+Suite 947/947, audit unchanged (0 errors, 82 warnings). boss_sweep
+before/after is byte-identical.
+
+
+ index.html                                         |   1 +
+ js/engine/combat.js                                |   7 +
+ js/engine/formation.js                             | 157 +++++++++++++++++++++
+ js/engine/parser.js                                |  61 +++++++-
+ js/engine/state.js                                 |   8 ++
+ tools/formation_ambush_notes.md                    |  35 +++++
+ tools/tests/phase1_step1b_pipeline_parity.js       |  10 ++
+ tools/tests/phase1_step1c_ally_pipeline_parity.js  |  14 +-
+ .../phase1_step1d_ally_attack_pipeline_parity.js   |  14 +-
+ ...hase1_step1e_i_player_attack_pipeline_parity.js |  14 +-
+ .../phase1_step1e_ii_tactics_pipeline_parity.js    |  14 +-
+ .../phase1_step1e_iii_elements_pipeline_parity.js  |  14 +-
+ 12 files changed, 341 insertions(+), 8 deletions(-)

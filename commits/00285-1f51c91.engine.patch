@@ -1,0 +1,337 @@
+diff --git a/index.html b/index.html
+index 0609db4..f1c51f6 100644
+--- a/index.html
++++ b/index.html
+@@ -84,6 +84,7 @@
+   <script src="js/engine/state.js"></script>
+   <script src="js/engine/travel.js"></script>
+   <script src="js/engine/combatant.js"></script>
++  <script src="js/engine/formation.js"></script>
+   <script src="js/engine/combat.js"></script>
+   <script src="js/engine/pipeline.js"></script>
+   <script src="js/engine/resolver.js"></script>
+diff --git a/js/engine/combat.js b/js/engine/combat.js
+index 9479cec..efa2149 100644
+--- a/js/engine/combat.js
++++ b/js/engine/combat.js
+@@ -6249,7 +6249,9 @@ function startCombat(holder, creatureIdOrObject, preRolledLevel) {
+     lastAttackTargetKind: null, // Relentless Pursuit's consecutive-same-target tracking: "player" or an ally's name
+     consecutiveTargetStacks: 0,
+     summonSourceKey: null, // this roster came from the normal pack/leader roll, not a mid-fight summon
++    position: null, // Formation spec v0.1 step 1 -- set just below by assignEnemyFormationPositions (engine/formation.js); no position-aware effect reads this yet
+   }));
++  assignEnemyFormationPositions(enemies);
+   const creature = enemies[0].creatureObj;
+   state.combat = {
+     enemies,
+@@ -6421,6 +6423,11 @@ function startCombat(holder, creatureIdOrObject, preRolledLevel) {
+   // deleted this commit) only existed to bridge the multi-batch call-
+   // site rewrite; nothing needs it now.
+   state.combat.player = makePlayerCombatStore(state.combat);
++  // Formation spec v0.1 step 1: positions only, no mechanical effect
++  // yet -- sets combat.player.position and each living ally's own
++  // `position` field from the persisted formation preference (or the
++  // §1.3 default), fresh every fight (see engine/formation.js).
++  assignPlayerSideFormationPositions(state);
+   // Amendment 1 (Phase 2 step 2c rework): the per-fight state for the 7
+   // rollToHit.defender registry entries (Timeless Guard's cooldown,
+   // Guardian Spirit's/Guided Footsteps' one-shot flags, Evasive Guard's/
+diff --git a/js/engine/formation.js b/js/engine/formation.js
+new file mode 100644
+index 0000000..5b32c5c
+--- /dev/null
++++ b/js/engine/formation.js
+@@ -0,0 +1,157 @@
++/*
++ * FRAGMENTA — Formation
++ * Formation/Ambush spec v0.1 (18 Dec, Tyler-approved), Part 4 step 1:
++ * the position data model and starting placement only. No combatant
++ * reads a position for any mechanical effect yet (cover, the back-row
++ * melee penalty, and the targeting factors all arrive in step 3) — this
++ * step just gives every combatant a `position` and a way to see/set it.
++ *
++ * Six positions per side, a front row and a back row of three columns
++ * each (F1–F3, B1–B2–B3 — a column pairs Fn with Bn).
++ */
++
++const FORMATION_POSITIONS = ["F1", "F2", "F3", "B1", "B2", "B3"];
++// Column lookup (Fn pairs with Bn) — not read by step 1 itself, but
++// laid down now since step 3 (cover: "a living unit in front, same
++// column") and step 6's `column` target shape both need it.
++const FORMATION_COLUMN = { F1: 1, F2: 2, F3: 3, B1: 1, B2: 2, B3: 3 };
++
++// Step 1 placement-only classification: "front" (melee) or "back"
++// (ranged/spell), used ONLY to pick a sensible default position. This
++// is deliberately NOT the real `delivery` field step 2 adds everywhere
++// (basic attack, every ability, every enemy) — it's a narrow stand-in
++// so default placement has something to go on before that field exists.
++// Today it can only ever answer "back" for a Mage/Bruise with an
++// element chosen: no item in ITEM_DEFS carries a real `weaponCategory`
++// yet (js/data/equipment.js's own TWO_HANDED_WEAPON_CATEGORIES comment —
++// the Codex's reviewed data isn't loaded), so "bow -> ranged" can't fire
++// for anyone, and neither current ally (Kessa, Hadrian) has a ranged or
++// spell kit.
++function placementGroupForPlayer(state) {
++  return state.flags.isMage && state.primaryElement ? "back" : "front";
++}
++function placementGroupForAlly(ally) {
++  return "front";
++}
++
++// Builds the default/auto-fill positions for the player + living allies
++// — pure function of state, safe to call outside combat too (for the
++// `formation` command's out-of-combat preview). Explicit preferences
++// set by the `formation` command (state.formation: key -> position,
++// key is "player" or an ally's defId) are honored first; whoever has no
++// (valid, still-free) preference is auto-placed by §1.3's rule: melee to
++// the front, ranged/spell to the back, player at column 2 of their row,
++// overflow to the other row once a row is full.
++//
++// A duplicate or stale preference (two units wanting the same freed-up
++// slot) isn't an error — first claim wins, in the fixed unit order
++// below (player, then party order), and whoever loses just falls
++// through to auto-fill like they'd set no preference at all.
++function defaultPlayerSideFormation(state) {
++  const livingAllies = (state.party || []).filter((a) => a.alive);
++  const units = [
++    { key: "player", group: placementGroupForPlayer(state) },
++    ...livingAllies.map((a) => ({ key: a.defId, group: placementGroupForAlly(a) })),
++  ];
++  const pref = state.formation || {};
++  const taken = new Set();
++  const result = {};
++  units.forEach((u) => {
++    const want = pref[u.key];
++    if (want && FORMATION_POSITIONS.includes(want) && !taken.has(want)) {
++      result[u.key] = want;
++      taken.add(want);
++    }
++  });
++  // Column 2 first in both rows: that's what gives the player (always
++  // processed first, and almost always with no explicit preference set)
++  // column 2 of their own row by construction, with no special-casing
++  // needed — and it's just as reasonable a fill order for companions,
++  // which the spec never rules out.
++  const FILL_ORDER = { front: ["F2", "F1", "F3", "B2", "B1", "B3"], back: ["B2", "B1", "B3", "F2", "F1", "F3"] };
++  units.forEach((u) => {
++    if (result[u.key]) return;
++    const slot = FILL_ORDER[u.group].find((p) => !taken.has(p));
++    if (slot) {
++      result[u.key] = slot;
++      taken.add(slot);
++    }
++    // Unplaced only if all 6 slots are already spoken for, which can't
++    // happen today (player + MAX_PARTY_ALLIES=3 is at most 4 bodies).
++  });
++  return result;
++}
++
++// Applies defaultPlayerSideFormation's result onto the real per-fight
++// objects: combat.player.position and each living ally's own
++// `position` field. Called once, from startCombat, right after
++// combat.player exists.
++function assignPlayerSideFormationPositions(state) {
++  const positions = defaultPlayerSideFormation(state);
++  state.combat.player.position = positions.player || null;
++  (state.party || []).forEach((a) => {
++    a.position = a.alive ? positions[a.defId] || null : null;
++  });
++}
++
++// Enemy-side default placement (§1.3, automatic): melee fills front
++// first then back; ranged/spell fills back first then front. Step 1 has
++// no real per-creature `delivery` yet (step 2 adds it, plus the Codex-
++// confirmed candidate CSV), so every enemy is placed as melee for
++// now — a provisional call, not a design decision, and one step 2
++// supersedes outright rather than building on. Boss/tank/juggernaut
++// tie-break (§1.3) is already answerable today from dangerClass/
++// archetype, so it's applied even at this provisional stage.
++function enemyPlacementPriority(enemySlot) {
++  const c = enemySlot.creatureObj;
++  if (c.dangerClass === "boss" || c.dangerClass === "world_boss") return 0;
++  if (c.archetype === "tank" || c.archetype === "juggernaut") return 1;
++  return 2;
++}
++function assignEnemyFormationPositions(enemies) {
++  const order = ["F2", "F1", "F3", "B2", "B1", "B3"];
++  const taken = new Set();
++  const sorted = enemies
++    .map((e, i) => ({ e, i }))
++    .sort((a, b) => enemyPlacementPriority(a.e) - enemyPlacementPriority(b.e) || a.i - b.i);
++  sorted.forEach(({ e }) => {
++    const slot = order.find((p) => !taken.has(p));
++    e.position = slot || null;
++    if (slot) taken.add(slot);
++  });
++}
++
++// Renders a two-row grid from {position: label}, matching the spec's
++// own example format exactly ("Front: Hadrian | You | Merc   Back: — |
++// Kessa | —"). Used by the `formation` command for both the out-of-
++// combat preview and (once in combat) the live per-side display.
++function formationGridLines(labelByPosition) {
++  const dash = "—";
++  const front = ["F1", "F2", "F3"].map((p) => labelByPosition[p] || dash).join(" | ");
++  const back = ["B1", "B2", "B3"].map((p) => labelByPosition[p] || dash).join(" | ");
++  return [`Front: ${front}`, `Back:  ${back}`];
++}
++
++// Live in-combat grid for both sides — the enemy side's own current
++// target is marked with "*", same idea as useTarget's "-> " marker.
++// Cover isn't marked here (step 3: nothing is covered yet).
++function combatFormationLines(state) {
++  const combat = state.combat;
++  const lines = ["== Formation =="];
++  const playerLabels = {};
++  if (combat.player.position) playerLabels[combat.player.position] = "You";
++  (state.party || []).forEach((a) => {
++    if (a.alive && a.position) playerLabels[a.position] = a.name;
++  });
++  lines.push("Your side:");
++  lines.push(...formationGridLines(playerLabels).map((l) => "  " + l));
++  const enemyLabels = {};
++  combat.enemies.forEach((e, i) => {
++    if (!e.alive || !e.position) return;
++    enemyLabels[e.position] = i === combat.activeIndex ? `${e.creatureObj.name}*` : e.creatureObj.name;
++  });
++  lines.push("Enemy side:");
++  lines.push(...formationGridLines(enemyLabels).map((l) => "  " + l));
++  if (aliveEnemies(state).length > 1) lines.push("(* = current target)");
++  return lines;
++}
+diff --git a/js/engine/parser.js b/js/engine/parser.js
+index 5681817..5e2611e 100644
+--- a/js/engine/parser.js
++++ b/js/engine/parser.js
+@@ -63,6 +63,7 @@ const VERB_SYNONYMS = {
+   target: ["target", "switch"],
+   use: ["use", "drink", "eat", "consume"],
+   party: ["party", "allies", "roster"],
++  formation: ["formation", "lineup"],
+   stance: ["stance"],
+   // Phase 4 4a §1: "The player: a new combat action, `rally <ally>`,
+   // uses a rallyFromDowned item from the inventory on a fading ally."
+@@ -142,7 +143,7 @@ async function handleInput(rawInput, state) {
+     // they were never "a turn" to begin with.
+     if (
+       state.playerDowned &&
+-      verb !== "status" && verb !== "look" && verb !== "inventory" && verb !== "equipment" && verb !== "skills" && verb !== "choose" && verb !== "party" && verb !== "stance"
++      verb !== "status" && verb !== "look" && verb !== "inventory" && verb !== "equipment" && verb !== "skills" && verb !== "choose" && verb !== "party" && verb !== "stance" && verb !== "formation"
+     ) {
+       return resolveDownedRound(state);
+     }
+@@ -171,7 +172,7 @@ async function handleInput(rawInput, state) {
+         ...advanceTime(state, 5, "talk"),
+       ];
+     }
+-    if (verb !== "status" && verb !== "look" && verb !== "inventory" && verb !== "equipment" && verb !== "skills" && verb !== "choose" && verb !== "party" && verb !== "stance") {
++    if (verb !== "status" && verb !== "look" && verb !== "inventory" && verb !== "equipment" && verb !== "skills" && verb !== "choose" && verb !== "party" && verb !== "stance" && verb !== "formation") {
+       const friendly = getCombatCreature(state).friendly;
+       const usable = friendly ? [] : availableActionNames(state);
+       const options = ["fight", "flee", ...usable, ...(!friendly && aliveEnemies(state).length > 1 ? ["target"] : []), ...(hasUsableConsumable(state) ? ["use"] : []), ...(friendly ? ["talk", "leave"] : [])];
+@@ -278,6 +279,8 @@ async function handleInput(rawInput, state) {
+       return useItem(state, arg);
+     case "party":
+       return cmdParty(state);
++    case "formation":
++      return cmdFormation(arg, state);
+     case "stance":
+       return cmdStance(arg, state);
+     case "recruit":
+@@ -916,10 +919,59 @@ function cmdParty(state) {
+       lines.push(`  Injuries: ${ally.injuries.map((inj) => `${injurySlotName(inj.id)}${inj.severity === "severe" ? " [severe]" : " [minor]"}`).join(", ")}`);
+     }
+   }
+-  lines.push(`(stance <name> ${ALLY_STANCES.join("|")} — give <item> to <name> — reclaim <item> from <name>)`);
++  lines.push(`(stance <name> ${ALLY_STANCES.join("|")} — give <item> to <name> — reclaim <item> from <name> — formation to set the lineup)`);
+   return lines;
+ }
+ 
++// Formation spec v0.1 step 1 (engine/formation.js): "formation" alone
++// shows the current lineup (the live in-combat grid for both sides
++// once a fight is on, otherwise the out-of-combat preview of where the
++// next fight would place everyone); "formation <name> <position>" sets
++// a persisted preference ("f1".."b3"); "formation auto" clears it back
++// to fully automatic. Setting only works outside combat — the spec's
++// own "the player sets a formation outside combat, and it persists."
++function cmdFormation(arg, state) {
++  if (state.combat) {
++    if (arg) return ["Formation can only be changed outside combat — try again once this fight is over."];
++    return combatFormationLines(state);
++  }
++  if (!arg) {
++    const positions = defaultPlayerSideFormation(state);
++    const nameByKey = { player: "You" };
++    (state.party || []).filter((a) => a.alive).forEach((a) => { nameByKey[a.defId] = a.name; });
++    const labelByPosition = {};
++    Object.entries(positions).forEach(([key, pos]) => { labelByPosition[pos] = nameByKey[key] || key; });
++    return [
++      "== Formation ==",
++      ...formationGridLines(labelByPosition),
++      `(formation <name> ${FORMATION_POSITIONS.join("|").toLowerCase()} to set — formation auto to clear)`,
++    ];
++  }
++  const words = arg.trim().split(/\s+/);
++  if (words.length === 1 && ["auto", "reset", "clear", "default"].includes(words[0].toLowerCase())) {
++    state.formation = {};
++    return ["Formation reset to automatic placement."];
++  }
++  if (words.length < 2) return [`Set whose position to what? (try: formation <name> ${FORMATION_POSITIONS.join("|").toLowerCase()})`];
++  const posWord = words[words.length - 1].toUpperCase();
++  if (!FORMATION_POSITIONS.includes(posWord)) {
++    return [`"${words[words.length - 1]}" isn't a position. Choose one of: ${FORMATION_POSITIONS.join(", ").toLowerCase()}.`];
++  }
++  const nameNeedle = words.slice(0, -1).join(" ").trim();
++  let key, label;
++  if (["player", "me", "you", "myself"].includes(nameNeedle.toLowerCase())) {
++    key = "player";
++    label = "You";
++  } else {
++    const ally = findAlly(state, nameNeedle);
++    if (!ally) return [`No one in your party matches "${nameNeedle}", and that's not you either.`];
++    key = ally.defId;
++    label = ally.name;
++  }
++  state.formation[key] = posWord;
++  return [`${label} takes position ${posWord}, starting next fight.`];
++}
++
+ // Aggressive focuses attack, defensive weakens the enemy, support mends
+ // whoever's hurting most (see combat.js's resolveOneAllyAction) — set per
+ // ally, not party-wide, since a mixed party is the whole point.
+@@ -2425,6 +2477,9 @@ function cmdHelp() {
+     "give <item> to <name>, reclaim <item> from <name>. Allies act",
+     "automatically each round of a fight based on their stance, and death",
+     "is a real risk for them in every fight, not just the big ones.",
++    "Formation: formation (view the lineup), formation <name> f1|f2|f3|b1|b2|b3",
++    "to set it, formation auto to go back to automatic placement. Set",
++    "outside combat; it persists between fights.",
+     "If an ally falls: send <name> home (to the Sanctuary) or leave <name>.",
+     "Sanctuary: sanctuary (check on the fallen), pray (raise divine favor),",
+     "rite (a one-time, costly path to revival), revive <name>.",
+diff --git a/js/engine/state.js b/js/engine/state.js
+index bae5d46..d4dcae1 100644
+--- a/js/engine/state.js
++++ b/js/engine/state.js
+@@ -354,6 +354,13 @@ class GameState {
+     this.boards = {}; // locationId -> { jobs: [...], lastRefresh: day }
+     this.shops = {}; // locationId -> { stock: [...itemNames], lastRefresh: day } — see engine/shop.js
+     this.party = []; // recruited allies — see recruitAlly/recomputeAllyStats below
++    // Formation spec v0.1 step 1 (engine/formation.js): persisted
++    // player-side position preferences, set by the `formation` command
++    // and surviving between fights ("the player sets a formation
++    // outside combat, and it persists"). Keyed by "player" or an
++    // ally's defId -> a position id ("F1".."B3"); an unset key falls
++    // back to automatic placement. Empty means "fully automatic."
++    this.formation = {};
+     this.fallenAllies = []; // { defId, name, level, diedDay, relationship } — bodies sent to the Sanctuary, awaiting revival (see parser.js)
+     // Append-only record of every death in this run — player and allies —
+     // for anything that later needs to know what happened (the multi-ending
+@@ -765,6 +772,7 @@ class GameState {
+       boards: this.boards,
+       shops: this.shops,
+       party: this.party,
++      formation: this.formation,
+       fallenAllies: this.fallenAllies,
+       divineFavor: this.divineFavor,
+       arena: this.arena,
