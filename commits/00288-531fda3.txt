@@ -1,0 +1,34 @@
+range: 92cb6030aa967eafe69de38f96343908065199c7..531fda320c79736d7f86b9125c33636011cef3d1
+=== 531fda320c79736d7f86b9125c33636011cef3d1 2026-12-18 15:12:55 +0000
+Knowledge removal item 6b, Category D: dungeon puzzle + job checks (live)
+Dungeon puzzle traps: trapSuccessChance takes an optional room-level
+stat override (room.stat, engine/dungeon.js), falling back to
+TRAP_TYPES.puzzle's own stat when none is set -- moved off Knowledge
+onto Accuracy (class-neutral; Magic was the considered alternative,
+set aside for being Mage/Bruise-biased). No room sets an override yet,
+since no dungeon has hand-authored puzzle content -- this is the
+mechanism the spec's "each room gets its own stat" calls for, not a
+retune of real content.
+
+Job investigation chance (jobs.js's trackSuccessChance): drops its
+Knowledge term outright, per Tyler's own "assumed, to confirm" --
+base chance and the Investigate bonus are unchanged.
+
+Live impact computed via real recomputeStats: the puzzle trap moves by
+a couple points either way across classes/levels; the Hunt/Track roll
+moves much more (up to ~-0.20 for a level-25 Apothecary), since
+Knowledge's bonus there was unbounded and grew with level -- flagged
+in tools/tree_rules_engine_notes.md for Tyler's explicit sign-off.
+
+Suite 963/963 (+5), audit 0 errors / 83 warnings (Knowledge-removal
+tracked total: 131 -> 128).
+
+
+ js/data/dungeons.js                           | 22 +++++-
+ js/engine/dungeon.js                          |  7 +-
+ js/engine/jobs.js                             | 30 +++++----
+ tools/knowledge_inventory.csv                 |  3 -
+ tools/tests/knowledge_6b_category_d_ledger.js | 97 +++++++++++++++++++++++++++
+ tools/tests/run_all.js                        |  1 +
+ tools/tree_rules_engine_notes.md              | 38 +++++++++++
+ 7 files changed, 178 insertions(+), 20 deletions(-)

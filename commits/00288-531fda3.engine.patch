@@ -1,0 +1,61 @@
+diff --git a/js/engine/dungeon.js b/js/engine/dungeon.js
+index 66a7b0d..7452b9c 100644
+--- a/js/engine/dungeon.js
++++ b/js/engine/dungeon.js
+@@ -157,7 +157,12 @@ function resolveCombatRoom(state, room) {
+ // can't run here.
+ function resolveTrapRoom(state, room) {
+   const trap = TRAP_TYPES[room.trapType];
+-  const chance = trapSuccessChance(room.trapType, state.activeDungeon.difficulty, state);
++  // room.stat (Knowledge removal item 6b, Category D): a specific
++  // room's own authored stat override, once any dungeon content
++  // actually sets one -- no room does today, so this is always
++  // undefined and trapSuccessChance falls back to TRAP_TYPES' own
++  // shared stat for the room's trapType.
++  const chance = trapSuccessChance(room.trapType, state.activeDungeon.difficulty, state, room.stat);
+   const lines = [];
+   if (Math.random() < chance) {
+     lines.push(`You spot the ${room.trapType} trap and get past it clean.`);
+diff --git a/js/engine/jobs.js b/js/engine/jobs.js
+index eb51dc9..a1bccb7 100644
+--- a/js/engine/jobs.js
++++ b/js/engine/jobs.js
+@@ -220,21 +220,25 @@ function failJob(state, job) {
+   return [`Quest failed: ${job.title}.${repParts.length ? ` Reputation: ${repParts.join(", ")}.` : ""}`];
+ }
+ 
+-// Hunt/Track roll (parser.js's cmdChoose "trackN" branch) — Knowledge
+-// nudges the odds a little either way around the option's own base
+-// chance (a Knowledge-6 character sees no adjustment at all, matching
+-// the same Knowledge-6 baseline recomputeStats' own growth curves use
+-// elsewhere), clamped to a floor/ceiling so no option is ever a sure
+-// thing or a lost cause regardless of stats. `job` is optional — only
+-// jobs tagged job.investigateQuestId (engine/investigations.js) add the
+-// Investigate mini-game's bonus on top; every other job is unaffected,
+-// same behavior as before that system existed. Per Tyler, the bonus
+-// applies to every roll across the whole hunt, not just a first attempt,
+-// so it's added here at the base-chance level rather than consumed once.
++// Hunt/Track roll (parser.js's cmdChoose "trackN" branch), clamped to a
++// floor/ceiling so no option is ever a sure thing or a lost cause
++// regardless of stats. `job` is optional — only jobs tagged
++// job.investigateQuestId (engine/investigations.js) add the Investigate
++// mini-game's bonus on top; every other job is unaffected, same
++// behavior as before that system existed. Per Tyler, the bonus applies
++// to every roll across the whole hunt, not just a first attempt, so
++// it's added here at the base-chance level rather than consumed once.
++//
++// Knowledge removal item 6b, Category D (18 Dec, Tyler's own "assumed,
++// to confirm"): the Knowledge term is dropped outright, with nothing
++// replacing it — base chance and the Investigate bonus are unchanged.
++// A character who previously sat above/below the old Knowledge-6
++// baseline sees their odds shift toward the option's bare baseChance;
++// see tools/tree_rules_engine_notes.md's Item 6b-3 section for which
++// options move and by how much.
+ function trackSuccessChance(option, state, job) {
+-  const knowledgeBonus = (state.knowledge - 6) * 0.015;
+   const investigateBonus = job && job.investigateQuestId ? investigationBonusPercent(state, job.investigateQuestId) / 100 : 0;
+-  return Math.max(0.15, Math.min(0.9, option.baseChance + knowledgeBonus + investigateBonus));
++  return Math.max(0.15, Math.min(0.9, option.baseChance + investigateBonus));
+ }
+ 
+ // Called from parser.js the moment travel ends at a new location.

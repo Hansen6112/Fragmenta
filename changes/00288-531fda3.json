@@ -1,0 +1,14 @@
+[
+ {
+  "reg": "TRAP_TYPES",
+  "id": "puzzle",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "stat",
+    "old": "knowledge",
+    "new": "accuracy"
+   }
+  ]
+ }
+]
