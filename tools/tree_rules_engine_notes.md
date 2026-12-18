@@ -125,3 +125,63 @@ check doesn't leak onto real allies.
 Suite 926/926, audit 0 errors.
 
 **Flagged for Tyler:** none.
+
+## Item 3: dodgeChance stat, capped 0.50, subtracted before the clamp
+
+Marked live ONLY once dodge sources exist -- none do yet, so no
+boss_sweep run was needed (see below for why that's provable, not
+just likely).
+
+`effectiveDodgeChance(holder, holderRole)` (js/data/modifiers.js) sums
+every `stat.dodgeChance` `statBonus` entry via the SAME
+`calculateStatBonus` every other additive derived stat already uses
+(Perfect Balance, Expanding Mind, ...) -- no new hook needed in
+MOD_HOOKS, since `isKnownHook` already accepts any `stat.<word>` hook
+by pattern. Capped at 0.50.
+
+`hitChance`/`attackConnects` (js/engine/combat.js) take a new, optional
+4th `dodge` argument, subtracted from the RAW formula (`0.5 +
+(acc-agi)*0.03 + extraChance - dodge`) BEFORE the existing [0.10,
+0.90] clamp -- not from the clamp's own already-bounded output, which
+would silently waste dodge against a high-accuracy attacker and would
+never let dodge matter at all once the attacker's raw accuracy alone
+already clamps to 90%. Wired into the two real "enemy attacks a
+defender" call sites inside `rollToHit` (js/engine/pipeline.js): enemy
+vs. player (`effectiveDodgeChance(state, "player")`) and enemy vs.
+ally (`effectiveDodgeChance(ally, "ally")` -- this one call site
+already covers a future summon too, since item 2 made a summon just
+an ally with `summon:true`, no separate kind). The player's/ally's OWN
+offensive rolls, and the "simple" `toHit` reaction variant (already
+documented as deliberately skipping evasion-related effects), are
+untouched -- dodge is a defender-side stat, and enemies don't get it
+yet ("Enemies get it later if the Codex wants it").
+
+**Test** (`tools/tests/treerules_item3_dodge_chance_ledger.js`, 7/7):
+the handoff's own two literal examples (80%/dodge 0.30 -> 50%; 30%/
+dodge 0.50 -> clamped to 10%), a third case proving the subtraction
+really happens before the clamp (not after -- the two orders would
+diverge at a raw hit chance above 90%, and the test picks dodge/
+accuracy values where they provably do), a byte-identical check for
+every existing 3-arg caller that never passes a dodge value at all,
+the 0.50 cap against a dummy source that contributes more,
+confirmation `effectiveDodgeChance` is exactly 0 for both a player and
+an ally with nothing registered, and a statistical end-to-end check
+(300 seeded trials) that a dummy dodge source measurably lowers the
+real enemy-vs-player hit rate through the actual pipeline, not just
+the isolated formula.
+
+**Why no boss_sweep run:** `effectiveDodgeChance` is 0 for every
+holder whenever no `stat.dodgeChance` entry is registered -- confirmed
+directly above, and provably true for every existing fight, since no
+registry entry anywhere in js/data/modifiers.js registers one yet
+(items 1-7 don't add tree abilities; "not in scope: any tree ability
+itself"). With `dodge` always 0, `hitChance`'s new formula reduces
+algebraically to the exact old one (`... - 0` is a no-op), so
+EVERY existing fight's own hit rolls are mathematically unchanged --
+not a sampled "zero diff" the way item 1's own boss_sweep check found
+one, but a provable one, the same way a function that only changes
+behavior behind a flag that's never set can't change output.
+
+Suite 933/933, audit 0 errors.
+
+**Flagged for Tyler:** none.

@@ -1614,6 +1614,24 @@ function calculateStatMultiplier(holder, holderRole, key, ctx, base) {
   return value;
 }
 
+// Ability-tree engine rules, item 3 (18 Dec): dodgeChance, a new stat
+// summed from registry hooks via the same calculateStatBonus every
+// other additive derived stat already uses -- "stat.dodgeChance" needs
+// no new entry in MOD_HOOKS (isKnownHook already accepts any
+// "stat.<word>" hook by pattern). No entry registers to it yet; this
+// is the accessor the trees' own dodge sources plug statBonus entries
+// into later. Capped at 0.50 (the handoff's own ceiling) and floored
+// at 0 (nothing can make dodge negative, but the clamp costs nothing
+// to have ready). "Applies to the player, allies and summons" --
+// summons are just allies with holder.summon:true (item 2), so this
+// needs no holder-kind branching at all: whatever's registered under
+// holders:["player","ally"] already reaches every one of them, and
+// nothing registers it for "enemy" yet either way.
+function effectiveDodgeChance(holder, holderRole) {
+  const total = calculateStatBonus(holder, holderRole, "dodgeChance", { holder, role: holderRole });
+  return Math.max(0, Math.min(0.50, total));
+}
+
 // ---- 2c: rollToHit (defender side), reworked under Amendment 1 ----
 // All 7 "miss chain" / evasion-reaction entries below are dispatched
 // from pipeline.js's rollToHit for BOTH the enemy-attacking-player and

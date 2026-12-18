@@ -351,12 +351,23 @@ function effectiveEnemyAccuracy(enemySlot) {
 // rather than converted into "equivalent Accuracy points" — used by
 // Veteran of a Hundred Battles (engine/companion.js), whose "+2%
 // Accuracy" reads as a hit-chance bonus, not a stat increase.
-function hitChance(attackerAccuracy, defenderAgility, extraChance) {
-  return Math.max(0.10, Math.min(0.90, 0.5 + ((attackerAccuracy || 0) - (defenderAgility || 0)) * 0.03 + (extraChance || 0)));
+// Ability-tree engine rules, item 3 (18 Dec): `dodge` (the DEFENDER's
+// own effectiveDodgeChance, modifiers.js -- already capped at 0.50
+// there) subtracts from the raw formula BEFORE the existing [0.10,
+// 0.90] clamp below, not from its already-clamped output -- so the
+// 10% minimum always holds (dodge can never push a hit chance below
+// it) and a defender's dodge is never wasted against an attacker
+// whose own raw accuracy would have clamped to 90% anyway (subtracting
+// after that clamp would silently cap how much dodge could ever matter
+// at high attacker accuracy; subtracting before it doesn't). Optional
+// and defaults to 0 -- every existing caller that doesn't pass it is
+// byte-identical to before this item.
+function hitChance(attackerAccuracy, defenderAgility, extraChance, dodge) {
+  return Math.max(0.10, Math.min(0.90, 0.5 + ((attackerAccuracy || 0) - (defenderAgility || 0)) * 0.03 + (extraChance || 0) - (dodge || 0)));
 }
 
-function attackConnects(attackerAccuracy, defenderAgility, extraChance) {
-  return Math.random() < hitChance(attackerAccuracy, defenderAgility, extraChance);
+function attackConnects(attackerAccuracy, defenderAgility, extraChance, dodge) {
+  return Math.random() < hitChance(attackerAccuracy, defenderAgility, extraChance, dodge);
 }
 
 // ---- v0.11 combat retune: unified Defense mitigation ----

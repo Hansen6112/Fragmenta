@@ -401,7 +401,13 @@ function rollToHit(actor, target, action, ctx) {
     creature.bankedAttackDmgMultBonus = 0;
     creature.duelistMeasurePendingTarget = null;
     const accBonus = baseAccBonus + markedTargetBonusAlly + attackerBonusAlly + bankedPrepBonusAlly;
-    if (!attackConnects(effectiveEnemyAccuracy(actor.ref) + accBonus, stat(state, target, "agi"))) {
+    // Ability-tree engine rules, item 3 (18 Dec): dodgeChance applies
+    // to the ally (and, once one exists, a summon -- item 2 -- since
+    // both are just holder.kind "ally" with/without summon:true, so
+    // this one call site already covers both). No source registers it
+    // yet, so effectiveDodgeChance is 0 and this is byte-identical to
+    // before this item.
+    if (!attackConnects(effectiveEnemyAccuracy(actor.ref) + accBonus, stat(state, target, "agi"), 0, effectiveDodgeChance(ally, "ally"))) {
       // Riposte, generalized: a miss on an ally provokes a counter FROM
       // the ally onto the attacker — the player-targeted path has no
       // equivalent (a miss there is just a miss). See this file's header.
@@ -452,7 +458,10 @@ function rollToHit(actor, target, action, ctx) {
   creature.duelistMeasurePendingTarget = null;
   const accBonus = baseAccBonus + markedTargetBonus + attackerBonus + bankedPrepBonus;
 
-  if (!attackConnects(effectiveEnemyAccuracy(actor.ref) + accBonus, effectivePlayerAgility(state) + scoutStealthOpeningBonus(state, combat))) {
+  // Ability-tree engine rules, item 3 (18 Dec): dodgeChance applies to
+  // the player. No source registers it yet, so effectiveDodgeChance is
+  // 0 and this is byte-identical to before this item.
+  if (!attackConnects(effectiveEnemyAccuracy(actor.ref) + accBonus, effectivePlayerAgility(state) + scoutStealthOpeningBonus(state, combat), 0, effectiveDodgeChance(state, "player"))) {
     return miss(`${withThe(creature.name, true)} attacks, but you're not where it expected you to be.`);
   }
   // Amendment 1 (Phase 2 step 2c rework): Timeless Guard/Guardian

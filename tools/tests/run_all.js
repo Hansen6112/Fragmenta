@@ -114,6 +114,7 @@ const LEDGERS = [
   "phase4_ally_debuff_effective_stats_ledger.js",
   "treerules_item1_lethal_hit_order_ledger.js",
   "treerules_item2_summons_dont_fade_ledger.js",
+  "treerules_item3_dodge_chance_ledger.js",
 ];
 
 function waitForServer(url, timeoutMs) {
