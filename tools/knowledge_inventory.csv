@@ -9,7 +9,6 @@ js/data/classes.js,64,STAT,"growthMult: { atk: 0.5, def: 0.4, health: 0.75, magi
 js/data/damagetypes.js,109,F,"const AVATAR_OF_KNOWLEDGE_SHIFT = { immune: ""resist"", resist: ""normal"" };"
 js/data/damagetypes.js,113,F,"const avatarOfKnowledgeActive = role === ""player"" && !!(attacker && attacker.combat && attacker.combat.player.avatarOfKnowledgeTurns > 0);"
 js/data/damagetypes.js,114,F,if (avatarOfKnowledgeActive && AVATAR_OF_KNOWLEDGE_SHIFT[tag]) tag = AVATAR_OF_KNOWLEDGE_SHIFT[tag];
-js/data/dungeons.js,63,D,"puzzle: { stat: ""knowledge"", failDamagePct: 0, failStatus: ""shaken confidence"" },"
 js/data/effects.js,120,F,"battle_scholar: { name: ""Battle Scholar"", category: ""artifact"", description: ""Gain +1 Knowledge, permanently, after every combat victory (capped at +50 total)."" },"
 js/data/effects.js,187,F,"expanding_mind: { name: ""Expanding Mind"", category: ""regalia"", description: ""Every 5 Knowledge above 50 grants +1 Magic during combat — a live formula off the current Knowledge stat."" },"
 js/data/effects.js,190,F,"archive_eternal: { name: ""Archive Eternal"", category: ""regalia"", description: ""Whenever combat ends, permanently record the defeated creature's species. The first time each species is recorded, gain +1 permanent Knowledge, uncapped. Bestiary creatures use their stable bestiary key; dynamically-generated enemy mages (whose name/id is randomized per instance) are bucketed by element instead, so this can't be farmed infinitely."" },"
@@ -127,8 +126,6 @@ js/engine/combatant.js,99,STAT,"case ""knowledge"": return state.knowledge;"
 js/engine/combatant.js,129,STAT,"case ""knowledge"": return ally.knowledge;"
 js/engine/crafting.js,14,B,const unlocked = r.knowledgeReq
 js/engine/crafting.js,15,B,? state.knowledge >= r.knowledgeReq
-js/engine/jobs.js,229,D,const knowledgeBonus = (state.knowledge - 6) * 0.015;
-js/engine/jobs.js,231,D,"return Math.max(0.15, Math.min(0.9, option.baseChance + knowledgeBonus + investigateBonus));"
 js/engine/parser.js,1719,STAT,"`Magic: ${state.magic}   Knowledge: ${state.knowledge}   Speed: ${state.speed}`,"
 js/engine/parser.js,1756,C,"`== Elemental Abilities == (Knowledge: ${state.knowledge})`,"
 js/engine/parser.js,1763,C,const unlocked = state.knowledge >= a.knowledgeReq;

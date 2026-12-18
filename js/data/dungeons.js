@@ -71,9 +71,22 @@ const DUNGEON_ESCALATION_CAP = 5;
 // combat.player.playerStatuses) — wiring a trap's status into whatever fight
 // comes next is exactly the "trap flavor/status content" the handoff
 // scoped out of this build.
+//
+// Knowledge removal item 6b, Category D (18 Dec, Tyler's own decision):
+// "the stat that fits each room," picked per room by whoever authors
+// its content, not a single stat shared by every puzzle trap forever.
+// No per-room-authored puzzle content exists yet (every trap room
+// today is still procedural, picked by generateDungeon below, not
+// hand-authored) — so this is the mechanism (an optional room.stat
+// override, read in trapSuccessChance below) plus a fallback for every
+// room that doesn't set one, which today is every room. puzzle's own
+// fallback moves off Knowledge onto Accuracy (a sharp eye for a trick
+// or a trap, read for every class evenly — unlike Magic, which only
+// Mage/Bruise ever meaningfully raise); flagged for Tyler to confirm,
+// same as every other first-pass number in this section.
 const TRAP_TYPES = {
   physical: { stat: "agility", failDamagePct: 0.15, failStatus: null },
-  puzzle: { stat: "knowledge", failDamagePct: 0, failStatus: "shaken confidence" },
+  puzzle: { stat: "accuracy", failDamagePct: 0, failStatus: "shaken confidence" },
   environmental: { stat: "def", failDamagePct: 0.1, failStatus: "coughing fit" },
 };
 
@@ -81,9 +94,12 @@ const TRAP_TYPES = {
 // mirrors trackSuccessChance's shape from hunt/track (data/jobs.js): a
 // base chance that gets harder with dungeon difficulty, nudged by a
 // relevant stat, clamped so nothing is ever a lock or a lost cause.
-function trapSuccessChance(trapType, difficulty, state) {
+// `statOverride` (optional): a specific room's own chosen stat
+// (room.stat, engine/dungeon.js), taking priority over trapType's
+// shared fallback above.
+function trapSuccessChance(trapType, difficulty, state, statOverride) {
   const baseChance = 0.6 - (difficulty - 1) * 0.05;
-  const statValue = state[TRAP_TYPES[trapType].stat] ?? 0;
+  const statValue = state[statOverride || TRAP_TYPES[trapType].stat] ?? 0;
   const statBonus = statValue * 0.01;
   return Math.max(0.15, Math.min(0.9, baseChance + statBonus));
 }

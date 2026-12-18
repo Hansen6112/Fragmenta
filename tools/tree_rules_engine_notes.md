@@ -470,3 +470,41 @@ No behavior change. Suite 947/947 (confirmed stable — two concurrent `run_all.
 **Fixed, not a design call**: `knowledge_inventory.js`'s own per-line category overrides were keyed by raw line number, which broke the moment this step's unrelated edits shifted lines in `state.js`/`parser.js` above them — several references silently landed in the wrong category (and the A-F total moved from 131 to 130) with nothing about the real Knowledge references having changed. Rewritten to match by the line's own content (a regex unique to that one reference) instead of its position, which doesn't drift when unrelated code moves around it.
 
 **Flagged for Tyler**: none new for 6b-2.
+
+## Item 6b-3: Category D dungeon/job Knowledge removal (live)
+
+**Decided by Tyler (18 Dec)**: dungeon puzzle and investigation checks use "the stat that fits each room," not Knowledge; the job investigation chance drops its Knowledge term outright, keeping base chance and the Investigate bonus.
+
+**Dungeon puzzle traps** (`js/data/dungeons.js`'s `TRAP_TYPES`): there's no per-instance "puzzle room" content yet — every trap room is still procedural (`generateDungeon` picks a random `trapType` from physical/puzzle/environmental; no dungeon has hand-authored rooms with their own stat choice). So this is the mechanism the decision asks for (per-room override + a fallback), not a retune of real authored content: `trapSuccessChance(trapType, difficulty, state, statOverride)` now takes an optional 4th arg, read from a new `room.stat` field (`engine/dungeon.js`'s `resolveTrapRoom`) before falling back to `TRAP_TYPES[trapType].stat`. No room sets `room.stat` today, so every puzzle trap uses the fallback — moved off Knowledge onto **Accuracy** (a sharp eye for a trick or a trap, read evenly across every class, unlike Magic, which only Mage/Bruise ever meaningfully raise). **Flagged for Tyler**: Accuracy is my pick; Magic was the other candidate considered and set aside specifically because it's class-biased in a way the puzzle check never was.
+
+**Job investigation chance** (`js/engine/jobs.js`'s `trackSuccessChance`): the `(knowledge - 6) * 0.015` term is deleted outright, per Tyler's own "assumed, to confirm." `option.baseChance` and the Investigate mini-game's bonus are both untouched.
+
+**Live impact (real stat values via the sandbox, `recomputeStats`)**:
+
+Puzzle trap, difficulty 1 (before = Knowledge-based, after = Accuracy-based):
+| Class | L1 | L10 | L25 |
+| --- | --- | --- | --- |
+| Warrior | +0.02 | +0.03 | +0.03 |
+| Scout | +0.02 | +0.02 | 0.00 |
+| Apothecary | +0.02 | +0.01 | **-0.02** |
+| Mage | +0.02 | +0.01 | -0.01 |
+| Bruise | +0.02 | +0.02 | +0.02 |
+
+Small moves either way — Accuracy and Knowledge grow at similar rates for most classes at low-to-mid level; Apothecary/Mage (the highest Knowledge growth multipliers) end up very slightly worse at the puzzle trap by level 25, everyone else very slightly better.
+
+Hunt/Track roll, baseChance 0.55 ("Follow the most obvious trail" — the other 3 options move by the same formula, just added to a different base):
+| Class | L1 | L10 | L25 |
+| --- | --- | --- | --- |
+| Warrior | +0.015 | -0.030 | -0.120 |
+| Scout | +0.015 | -0.045 | -0.165 |
+| Apothecary | +0.015 | -0.060 | **-0.195** |
+| Mage | +0.015 | -0.060 | -0.180 |
+| Bruise | +0.015 | -0.045 | -0.135 |
+
+This one moves a lot more, and consistently in one direction past the earliest levels: Knowledge was an unbounded, ever-growing bonus (no cap of its own beyond the formula's overall [0.15, 0.9] clamp), so a veteran character had been getting a real, large boost from it that a fresh level-1 character never had. Removing it levels every Hunt/Track roll back down to the option's own bare `baseChance` regardless of level or class — a level-25 Apothecary loses just under 20 points of success chance on this specific roll. Flagging this one specifically: it's the largest number in this whole handoff, and worth Tyler's explicit sign-off before calling it done rather than just noted.
+
+**Tests**: `tools/tests/knowledge_6b_category_d_ledger.js` (5 tests) — the puzzle trap reads Accuracy not Knowledge by default, a room-level override works, the other two trap types are untouched, the track roll no longer reads Knowledge at all, and the Investigate bonus still applies on top.
+
+Suite 963/963 (+5), audit 0 errors / 83 warnings (the M7 count dropped from 131 to 128 — Category D's own 3 references are gone, nothing else moved).
+
+**Flagged for Tyler**: (1) Accuracy as the puzzle-trap fallback, Magic as the considered alternative — needs a decision, not an assumption. (2) The Hunt/Track roll's real-number impact above, specifically the ~-0.20 swing for a veteran Apothecary — please confirm this is the intended size of the change before treating it as settled.

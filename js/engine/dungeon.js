@@ -157,7 +157,12 @@ function resolveCombatRoom(state, room) {
 // can't run here.
 function resolveTrapRoom(state, room) {
   const trap = TRAP_TYPES[room.trapType];
-  const chance = trapSuccessChance(room.trapType, state.activeDungeon.difficulty, state);
+  // room.stat (Knowledge removal item 6b, Category D): a specific
+  // room's own authored stat override, once any dungeon content
+  // actually sets one -- no room does today, so this is always
+  // undefined and trapSuccessChance falls back to TRAP_TYPES' own
+  // shared stat for the room's trapType.
+  const chance = trapSuccessChance(room.trapType, state.activeDungeon.difficulty, state, room.stat);
   const lines = [];
   if (Math.random() < chance) {
     lines.push(`You spot the ${room.trapType} trap and get past it clean.`);
