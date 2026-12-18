@@ -129,19 +129,19 @@ js/engine/crafting.js,14,B,const unlocked = r.knowledgeReq
 js/engine/crafting.js,15,B,? state.knowledge >= r.knowledgeReq
 js/engine/jobs.js,229,D,const knowledgeBonus = (state.knowledge - 6) * 0.015;
 js/engine/jobs.js,231,D,"return Math.max(0.15, Math.min(0.9, option.baseChance + knowledgeBonus + investigateBonus));"
-js/engine/parser.js,1682,STAT,"`Magic: ${state.magic}   Knowledge: ${state.knowledge}   Speed: ${state.speed}`,"
-js/engine/parser.js,1719,C,"`== Elemental Abilities == (Knowledge: ${state.knowledge})`,"
-js/engine/parser.js,1726,C,const unlocked = state.knowledge >= a.knowledgeReq;
-js/engine/parser.js,1727,C,"const status = unlocked ? ""unlocked"" : `locked — needs Knowledge ${a.knowledgeReq}`;"
-js/engine/parser.js,1746,C,const lines = [`== Apothecary Abilities == (Knowledge: ${state.knowledge})`];
-js/engine/parser.js,1748,C,const unlocked = state.knowledge >= a.knowledgeReq;
-js/engine/parser.js,1749,C,"const status = unlocked ? ""unlocked"" : `locked — needs Knowledge ${a.knowledgeReq}`;"
-js/engine/parser.js,1759,C,const lines = [`== Tactics == (Knowledge: ${state.knowledge})`];
-js/engine/parser.js,1761,C,const unlocked = state.knowledge >= t.knowledgeReq;
-js/engine/parser.js,1762,C,"const status = unlocked ? ""unlocked"" : `locked — needs Knowledge ${t.knowledgeReq}`;"
-js/engine/parser.js,2453,STAT,"""attack/defense/health, a Mage's favor magic and knowledge."","
-js/engine/parser.js,2464,C,"""Tactics: skills (list what Knowledge has unlocked). Warriors/Scouts use"","
-js/engine/parser.js,2490,B,"""from Knowledge, no document needed); schematics are open to anyone"","
+js/engine/parser.js,1719,STAT,"`Magic: ${state.magic}   Knowledge: ${state.knowledge}   Speed: ${state.speed}`,"
+js/engine/parser.js,1756,C,"`== Elemental Abilities == (Knowledge: ${state.knowledge})`,"
+js/engine/parser.js,1763,C,const unlocked = state.knowledge >= a.knowledgeReq;
+js/engine/parser.js,1764,C,"const status = unlocked ? ""unlocked"" : `locked — needs Knowledge ${a.knowledgeReq}`;"
+js/engine/parser.js,1783,C,const lines = [`== Apothecary Abilities == (Knowledge: ${state.knowledge})`];
+js/engine/parser.js,1785,C,const unlocked = state.knowledge >= a.knowledgeReq;
+js/engine/parser.js,1786,C,"const status = unlocked ? ""unlocked"" : `locked — needs Knowledge ${a.knowledgeReq}`;"
+js/engine/parser.js,1796,C,const lines = [`== Tactics == (Knowledge: ${state.knowledge})`];
+js/engine/parser.js,1798,C,const unlocked = state.knowledge >= t.knowledgeReq;
+js/engine/parser.js,1799,C,"const status = unlocked ? ""unlocked"" : `locked — needs Knowledge ${t.knowledgeReq}`;"
+js/engine/parser.js,2490,STAT,"""attack/defense/health, a Mage's favor magic and knowledge."","
+js/engine/parser.js,2501,C,"""Tactics: skills (list what Knowledge has unlocked). Warriors/Scouts use"","
+js/engine/parser.js,2527,B,"""from Knowledge, no document needed); schematics are open to anyone"","
 js/engine/pipeline.js,1721,F,"const matchup = DAMAGE_TYPES_V2 ? 1 : avatarOfKnowledgeMatchupOverride(state, elementMultiplier(state, activeElement, creature.element));"
 js/engine/pipeline.js,1784,F,"const statName = [""Atk"", ""Def"", ""Magic"", ""Knowledge""][Math.floor(Math.random() * 4)];"
 js/engine/pipeline.js,2088,C,if (state.knowledge < t.knowledgeReq && !activationRestrictionsBypassed(state)) return [`You don't know that tactic yet. (needs Knowledge ${t.knowledgeReq}+)`];
@@ -150,13 +150,13 @@ js/engine/pipeline.js,2264,C,if (state.knowledge < t.knowledgeReq && !disarmBypa
 js/engine/pipeline.js,2387,C,if (state.knowledge < a.knowledgeReq && !elementalBypass) return [`You don't have the Knowledge for that yet. (needs Knowledge ${a.knowledgeReq}+)`];
 js/engine/pipeline.js,2430,F,if (state.combat.player.avatarOfKnowledgeTurns > 0) cooldown = 0;
 js/engine/state.js,14,STAT,const BASE_KNOWLEDGE = 3;
-js/engine/state.js,275,STAT,this.knowledge = BASE_KNOWLEDGE;
-js/engine/state.js,290,F,this.archiveEternalKnowledgeBonus = 0;
-js/engine/state.js,490,F,this.archiveEternalKnowledgeBonus = 0;
-js/engine/state.js,553,STAT,"this.knowledge = BASE_KNOWLEDGE + (race.knowledgeMod || 0) + (pb.knowledge || 0) + Math.round(PLAYER_GROWTH_BASE.knowledge * cls.growthMult.knowledge * om(""knowledge"") * n) + equipmentBonus(this, ""knowledge"") + setStatBonus(this, ""knowledge"") + (this.battleScholarBonus || 0) + (this.archiveEternalKnowledgeBonus || 0);"
-js/engine/state.js,576,STAT,this.knowledge = Math.round(this.knowledge * fatigue.mult);
-js/engine/state.js,729,STAT,"knowledge: this.knowledge,"
-js/engine/state.js,747,F,"archiveEternalKnowledgeBonus: this.archiveEternalKnowledgeBonus,"
-js/engine/state.js,1036,STAT,"ally.knowledge = BASE_KNOWLEDGE + (def.knowledgeMod || 0) + Math.round((g.knowledge || 0) * n) + equipmentBonus(ally, ""knowledge"");"
+js/engine/state.js,287,STAT,this.knowledge = BASE_KNOWLEDGE;
+js/engine/state.js,302,F,this.archiveEternalKnowledgeBonus = 0;
+js/engine/state.js,502,F,this.archiveEternalKnowledgeBonus = 0;
+js/engine/state.js,565,STAT,"this.knowledge = BASE_KNOWLEDGE + (race.knowledgeMod || 0) + (pb.knowledge || 0) + Math.round(PLAYER_GROWTH_BASE.knowledge * cls.growthMult.knowledge * om(""knowledge"") * n) + equipmentBonus(this, ""knowledge"") + setStatBonus(this, ""knowledge"") + (this.battleScholarBonus || 0) + (this.archiveEternalKnowledgeBonus || 0);"
+js/engine/state.js,588,STAT,this.knowledge = Math.round(this.knowledge * fatigue.mult);
+js/engine/state.js,749,STAT,"knowledge: this.knowledge,"
+js/engine/state.js,767,F,"archiveEternalKnowledgeBonus: this.archiveEternalKnowledgeBonus,"
+js/engine/state.js,1069,STAT,"ally.knowledge = BASE_KNOWLEDGE + (def.knowledgeMod || 0) + Math.round((g.knowledge || 0) * n) + equipmentBonus(ally, ""knowledge"");"
 js/main.js,872,STAT,"const POINT_BUY_STATS = [""atk"", ""def"", ""magic"", ""knowledge"", ""speed"", ""accuracy"", ""agility""];"
 js/main.js,873,STAT,"const POINT_BUY_STAT_LABELS = { atk: ""Attack"", def: ""Defense"", magic: ""Magic"", knowledge: ""Knowledge"", speed: ""Speed"", accuracy: ""Accuracy"", agility: ""Agility"", health: ""Health"" };"

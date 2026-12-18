@@ -448,3 +448,25 @@ Spec: "Fragmenta: Knowledge removal (item 6b), spec v0.2" (18 Dec, Tyler's decis
 No behavior change. Suite 947/947 (confirmed stable — two concurrent `run_all.js` invocations briefly produced flaky 946/947 and spurious "FAILED TO PARSE" results from colliding on the same test webserver port; a clean, single run is 947/947 every time). Audit: 0 errors, 83 warnings (82 + the new M7).
 
 **Flagged for Tyler**: Category A is empty today — there's nothing to migrate onto skill points yet because the profession-rank system itself (SKL-003/007/008) hasn't been built. Item 6b-2 below builds the skill-point pool and spending rules now, as asked, but the actual rank GATES it feeds (`ALLY/recipes/whatever reads a profession rank today`) don't exist either — flagging this now rather than assuming scope that isn't there.
+
+## Item 6b-2: Category A skill points (profession ranks)
+
+**Decided by Tyler (18 Dec)**: a new `skillPoints` pool, separate from ability points. Earned: 1 at creation, 1 at every odd level 3-25, plus 1 extra each at levels 10 and 12 (15 total by level 25). Each profession rank costs 1 point, no level minimums; rank 5 keeps its own quest gate. Existing saves: grant the points their level has earned; keep any ranks they already have for free.
+
+**New file `js/data/professions.js`**: `PROFESSIONS` (artificing/SKL-003, medicine/SKL-007, beastHandling/SKL-008) and `PROFESSION_MAX_RANK` (5) — 3 professions × 5 ranks × 1 point = 15, exactly the total `skillPointsEarnedAtLevel(25)` grants; not a coincidence, so if either number ever changes the other needs re-deriving from it.
+
+**`js/engine/leveling.js`**: `skillPointsEarnedAtLevel(level)` — the pure formula, used by `gainXp`'s own incremental awards (cross-checked against it by test, never computed from it at runtime) and by `fromJSON`'s save migration.
+
+**`js/engine/state.js`**: `skillPoints` (starts at 1), `professionRanks` (`{}`), `professionRank5Quests` (`{}`) added to the constructor, `toJSON`, and `gainXp`'s level-up loop (awards 1 at every odd level 3-25, plus 1 extra each at 10 and 12). `fromJSON` migration: a save with no `skillPoints` key gets `skillPointsEarnedAtLevel(s.level)` granted; nothing to carry over for free since `professionRanks` didn't exist before this field either.
+
+**`js/engine/parser.js`**: new `profession` command (`cmdProfession`) — no argument shows skill points + every profession's rank; `profession <name>` spends a point to raise that profession's rank by 1, refusing with no point to spend, an unknown name, a profession already at max rank, or (for the 4→5 step specifically) no completed `professionRank5Quests` flag — there's no such quest yet, so every rank 5 is unreachable today, which is the system correctly waiting on content, not a bug.
+
+**What Category A's own gates still don't do**: "Profession rank checks (SKL-003/007/008 and any others gated on Knowledge) read ranks bought with points instead of Knowledge" — there's nothing to redirect. `tools/knowledge_inventory.js`'s Category A count is 0; no code anywhere checks a profession rank today (confirmed by a repo-wide search for "profession"/"Artificing"/"Beast Handling"/"rank" — the only hit is `classes.js`'s own "not started" comment). This step builds the economy Category A will spend against, once Player Skills builds the gates themselves.
+
+**Tests**: `tools/tests/knowledge_6b_skillpoints_ledger.js` (11 tests) — the earning formula at 12 checkpoint levels, a fresh character's starting state, a full level-1-to-25 climb landing on exactly 15, an incremental climb through 3/9/10/11/12/13 cross-checked against the formula at each step, spending (success, no-points, unknown-name), the rank-5 quest gate (blocked then unlocked), max-rank refusal, and both save-migration cases (pre-existing save gets the level-appropriate grant; a post-6b save's real values are never overridden).
+
+**Not live** (no combat effect) — no boss_sweep needed. Suite 958/958 (+11), audit 0 errors / 83 warnings (unchanged; re-ran `tools/knowledge_inventory.js` after this step and confirmed the A-F total is still 131 — nothing about the real Knowledge references changed, only line numbers, which the inventory's content-pattern matching (fixed this same step, see below) is immune to).
+
+**Fixed, not a design call**: `knowledge_inventory.js`'s own per-line category overrides were keyed by raw line number, which broke the moment this step's unrelated edits shifted lines in `state.js`/`parser.js` above them — several references silently landed in the wrong category (and the A-F total moved from 131 to 130) with nothing about the real Knowledge references having changed. Rewritten to match by the line's own content (a regex unique to that one reference) instead of its position, which doesn't drift when unrelated code moves around it.
+
+**Flagged for Tyler**: none new for 6b-2.

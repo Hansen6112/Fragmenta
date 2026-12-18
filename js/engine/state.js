@@ -269,6 +269,18 @@ class GameState {
     this.location = "zuevaron";
     this.level = 1;
     this.xp = 0;
+    // Knowledge removal item 6b, Category A: skill points, separate
+    // from ability points (unchanged: 1/level 2-25). 1 earned at
+    // creation; gainXp's level-up loop grants the rest (every odd
+    // level 3-25, plus one extra each at 10 and 12 -- 15 total by the
+    // level cap, see skillPointsEarnedAtLevel below). Spent on
+    // profession ranks (data/professions.js) via the `profession`
+    // command -- no profession mechanic exists yet beyond the rank
+    // number itself (Category A's own gates aren't built: nothing
+    // currently reads a profession rank at all).
+    this.skillPoints = 1;
+    this.professionRanks = {}; // PROFESSIONS id -> rank (0-PROFESSION_MAX_RANK); an absent key means rank 0
+    this.professionRank5Quests = {}; // PROFESSIONS id -> true once that profession's own rank-5 quest is done; no such quest exists yet, so every rank 5 is unreachable today -- a structural stub, not a design decision
     this.atk = BASE_ATK;
     this.def = BASE_DEF;
     this.maxHealth = BASE_HEALTH;
@@ -632,6 +644,14 @@ class GameState {
     while (this.level < LEVEL_CAP && this.xp >= xpToNextLevel(this.level)) {
       this.xp -= xpToNextLevel(this.level);
       this.level += 1;
+      // Knowledge removal item 6b, Category A: every odd level 3-25
+      // grants 1 skill point, plus one extra each at 10 and 12 (so
+      // skillPointsEarnedAtLevel(this.level) always matches the sum of
+      // every award made on the way there, including the 1 from
+      // creation -- the two are deliberately never computed from each
+      // other at runtime, only cross-checked by test).
+      if (this.level >= 3 && this.level <= 25 && this.level % 2 === 1) this.skillPoints += 1;
+      if (this.level === 10 || this.level === 12) this.skillPoints += 1;
       this.recomputeStats(true);
       Events.emit("player.leveledUp", { newLevel: this.level, state: this });
       lines.push(`*** Level up! You are now level ${this.level}. ***`);
@@ -779,6 +799,9 @@ class GameState {
       runId: this.runId,
       deathLog: this.deathLog,
       injuries: this.injuries,
+      skillPoints: this.skillPoints,
+      professionRanks: this.professionRanks,
+      professionRank5Quests: this.professionRank5Quests,
     };
   }
 
@@ -789,6 +812,16 @@ class GameState {
     // as just having slept, rather than retroactively penalizing whatever
     // day count they'd already reached.
     if (data.lastSleptDay == null) s.lastSleptDay = s.day;
+    // Knowledge removal item 6b, Category A: a save from before
+    // skillPoints existed grants the full total this character's
+    // level has earned (skillPointsEarnedAtLevel, engine/leveling.js)
+    // -- "grant the points the character's level has earned, and keep
+    // any ranks they already have without charging for them" (Tyler,
+    // 18 Dec). Nothing to keep for free here: professionRanks didn't
+    // exist before this field either, so Object.assign already left
+    // it at the constructor's empty default, same as a brand-new
+    // character -- there's no rank to have paid for retroactively.
+    if (data.skillPoints == null) s.skillPoints = skillPointsEarnedAtLevel(s.level);
     // Saves from before the Injury System existed have no `injuries` at
     // all — Object.assign above leaves the constructor's `[]` default in
     // that case already, but guard against a corrupted non-array value

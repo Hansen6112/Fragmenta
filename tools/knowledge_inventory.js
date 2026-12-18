@@ -38,13 +38,17 @@ const CATEGORIES = {
 // so neither counts toward the A-F removal total the audit warning uses.
 const TRACKED = ["A", "B", "C", "D", "E", "F"];
 
-// file (relative to repo root) -> { default: category, lines: { lineNumber: category } }
-// Reviewed by hand against this commit's source (18 Dec) -- re-review
-// whenever a file's Knowledge-related lines actually change, not just
-// when line numbers shift from unrelated edits elsewhere in the file
-// (this inventory is re-run, not line-diffed, so unrelated shifts don't
-// silently mis-tag anything; they just move which line number a known
-// reference sits on next run).
+// file (relative to repo root) -> { default: category, patterns: [{ re, category }] }
+// Reviewed by hand against this commit's source (18 Dec). Overrides are
+// matched by CONTENT (a regex unique to that one line's own code), not
+// by line number -- a line-number table broke the first time an
+// unrelated edit shifted lines around it (confirmed directly: adding
+// the formation.js/skill-points work above these lines silently moved
+// several overrides onto the wrong line and changed the tracked total,
+// with nothing about the real Knowledge references themselves having
+// changed). Re-review only when a file's Knowledge-related lines
+// actually change in substance, not when something else in the file
+// does.
 const FILE_RULES = {
   "js/data/allies.js": { default: "STAT" },
   "js/data/classes.js": { default: "STAT" },
@@ -59,30 +63,43 @@ const FILE_RULES = {
   "js/data/origins.js": { default: "E" },
   "js/data/races.js": { default: "E" },
   "js/data/recipes.js": { default: "B" },
-  "js/data/sets.js": { default: "NARRATIVE", lines: { 335: "F" } },
+  "js/data/sets.js": { default: "NARRATIVE", patterns: [{ re: /avatar_of_knowledge/, category: "F" }] },
   "js/data/tactics.js": { default: "C" },
   "js/data/world.js": { default: "NARRATIVE" },
   "js/engine/combat.js": {
     default: "F",
-    lines: {
-      5723: "C", 5733: "C", 5753: "C", 7544: "C", 7643: "C", 7724: "C", // tactic/apothecary/element unlock gates + the Apothecary potency formula
-      6019: "STAT", // creatureObj.equipmentKnowledge -- computed, never added to any live stat (combat.js:5980's own comment calls it out as inert)
-    },
+    patterns: [
+      { re: /state\.knowledge < \w+\.knowledgeReq/, category: "C" }, // tactic/apothecary/element unlock-gate enforcement (5 call sites)
+      { re: /knowledge \/ 4\)/, category: "C" }, // the Apothecary potency formula
+      { re: /equipmentKnowledge = enemyEquipmentBonus/, category: "STAT" }, // computed, never added to any live stat (combat.js's own nearby comment calls it out as inert)
+    ],
   },
   "js/engine/combatant.js": { default: "STAT" },
   "js/engine/crafting.js": { default: "B" },
   "js/engine/jobs.js": { default: "D" },
   "js/engine/parser.js": {
     default: "C",
-    lines: { 1682: "STAT", 2453: "STAT", 2490: "B" },
+    patterns: [
+      { re: /Magic: \$\{state\.magic\}/, category: "STAT" }, // cmdStatus's own stat-block line
+      { re: /favor magic and knowledge/, category: "STAT" }, // help text
+      { re: /from Knowledge, no document needed/, category: "B" }, // help text, about recipes
+    ],
   },
   "js/engine/pipeline.js": {
     default: "F",
-    lines: { 2088: "C", 2184: "C", 2264: "C", 2387: "C" },
+    patterns: [{ re: /state\.knowledge < \w+\.knowledgeReq/, category: "C" }], // Decoy/Ambush/Disarm/element unlock-gate enforcement
   },
   "js/engine/state.js": {
     default: "STAT",
-    lines: { 290: "F", 490: "F", 747: "F" }, // archiveEternalKnowledgeBonus bookkeeping -- Archive Eternal's own tracked bonus, not the core formula
+    patterns: [
+      // Archive Eternal's own tracked bonus (reset to 0, and its save
+      // field) -- not the core recompute formula, which also mentions
+      // this same field name as one of several inputs and must NOT
+      // match here (hence anchoring on the assignment/save shape, not
+      // just the bare identifier).
+      { re: /^\s*this\.archiveEternalKnowledgeBonus = 0;/, category: "F" },
+      { re: /archiveEternalKnowledgeBonus: this\.archiveEternalKnowledgeBonus,/, category: "F" },
+    ],
   },
   "js/main.js": { default: "STAT" },
 };
@@ -114,7 +131,11 @@ function scanKnowledgeReferences() {
     codeOnly.forEach((l, i) => {
       if (!KNOWLEDGE_PATTERN.test(l)) return;
       const lineNo = i + 1;
-      const category = rule ? (rule.lines && rule.lines[lineNo]) || rule.default : "UNCLASSIFIED";
+      let category = "UNCLASSIFIED";
+      if (rule) {
+        const matched = (rule.patterns || []).find((p) => p.re.test(l));
+        category = matched ? matched.category : rule.default;
+      }
       rows.push({ file, line: lineNo, category, snippet: l.trim() });
     });
   }

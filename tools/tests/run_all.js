@@ -117,6 +117,7 @@ const LEDGERS = [
   "treerules_item3_dodge_chance_ledger.js",
   "treerules_item4_crit_cap_ledger.js",
   "treerules_item5_boss_control_resist_ledger.js",
+  "knowledge_6b_skillpoints_ledger.js",
 ];
 
 function waitForServer(url, timeoutMs) {

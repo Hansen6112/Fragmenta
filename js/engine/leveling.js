@@ -13,6 +13,22 @@ function xpToNextLevel(level) {
   return level * 100;
 }
 
+// Knowledge removal item 6b, Category A: the total skill points a
+// character has earned by `level` (Tyler, 18 Dec) -- 1 at creation,
+// 1 at every odd level from 3 to 25, plus one extra each at 10 and 12.
+// 15 total by the level cap, matching 3 professions x
+// PROFESSION_MAX_RANK (5) x 1 point/rank exactly (data/professions.js).
+// Used by GameState.gainXp's own incremental awards (cross-checked
+// against this by test, never computed FROM it there) and by
+// GameState.fromJSON to grant a pre-existing save's own earned total.
+function skillPointsEarnedAtLevel(level) {
+  let n = 1;
+  for (let lv = 3; lv <= Math.min(level, 25); lv += 2) n += 1;
+  if (level >= 10) n += 1;
+  if (level >= 12) n += 1;
+  return n;
+}
+
 // Scales off the creature's own encounter level (falling back to the
 // player's level for the handful of quest/job-tied creatures that skip
 // the level roll entirely — see engine/combat.js startCombat) and its
