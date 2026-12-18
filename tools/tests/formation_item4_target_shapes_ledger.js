@@ -41,6 +41,7 @@ function describePlayerSide(list) {
 record("FORM4-SINGLE-RETURNS-ORIGIN-REGARDLESS-OF-ROW-01", "single always returns exactly the origin, whether it's in the front or back row -- 'nothing is untargetable because of rows'", () => {
   const sb = buildSandbox(true);
   const s = makeState(sb);
+  sb.seedRandom(1);
   sb.G("startCombat")(s, "stoneback_beetle", 20); // pack: F2,F1,F3,B2,B1
   const resolveTargetShape = sb.G("resolveTargetShape");
   const front = resolveTargetShape("single", { kind: "enemy", enemySlot: s.combat.enemies[0] }, s); // F2
@@ -51,6 +52,7 @@ record("FORM4-SINGLE-RETURNS-ORIGIN-REGARDLESS-OF-ROW-01", "single always return
 record("FORM4-SINGLE-CONCEALED-RETURNS-EMPTY-01", "a concealed unit isn't a candidate for a single-target attack -- resolveTargetShape('single', ...) returns an empty list", () => {
   const sb = buildSandbox(true);
   const s = makeState(sb);
+  sb.seedRandom(1);
   sb.G("startCombat")(s, "stoneback_beetle", 20);
   const resolveTargetShape = sb.G("resolveTargetShape");
   const origin = { kind: "enemy", enemySlot: s.combat.enemies[0] };
@@ -66,6 +68,7 @@ record("FORM4-SINGLE-CONCEALED-RETURNS-EMPTY-01", "a concealed unit isn't a cand
 record("FORM4-ROW-FRONT-FULL-01", "row from a front-row origin, full front row, returns all 3 front occupants in column order", () => {
   const sb = buildSandbox(true);
   const s = makeState(sb);
+  sb.seedRandom(1);
   sb.G("startCombat")(s, "stoneback_beetle", 20);
   const resolveTargetShape = sb.G("resolveTargetShape");
   const hit = describeEnemy(resolveTargetShape("row", { kind: "enemy", enemySlot: s.combat.enemies[0] }, s));
@@ -75,6 +78,7 @@ record("FORM4-ROW-FRONT-FULL-01", "row from a front-row origin, full front row, 
 record("FORM4-ROW-BACK-PARTIAL-01", "row from a back-row origin, only 2 of 3 back slots occupied, returns just those 2 in order", () => {
   const sb = buildSandbox(true);
   const s = makeState(sb);
+  sb.seedRandom(1);
   sb.G("startCombat")(s, "stoneback_beetle", 20); // back row: B2, B1 (B3 empty)
   const resolveTargetShape = sb.G("resolveTargetShape");
   const hit = describeEnemy(resolveTargetShape("row", { kind: "enemy", enemySlot: s.combat.enemies[3] }, s)); // B2
@@ -108,6 +112,7 @@ record("FORM4-BACKROW-EMPTY-WHEN-NOBODY-IN-BACK-01", "backRow resolves to an emp
 record("FORM4-COLUMN-FRONT-PLUS-BACK-01", "column from a front-row origin with the same column's back slot occupied hits both, front then back", () => {
   const sb = buildSandbox(true);
   const s = makeState(sb);
+  sb.seedRandom(1);
   sb.G("startCombat")(s, "stoneback_beetle", 20); // F2 front, B2 back -- same column
   const resolveTargetShape = sb.G("resolveTargetShape");
   const hit = describeEnemy(resolveTargetShape("column", { kind: "enemy", enemySlot: s.combat.enemies[0] }, s));
@@ -126,6 +131,7 @@ record("FORM4-COLUMN-JUST-ORIGIN-WHEN-NOBODY-BEHIND-01", "column from a front-ro
 record("FORM4-COLUMN-FROM-BACK-ROW-ORIGIN-01", "column from a BACK-row origin with its own front empty hits just the origin -- there's nothing further back to add, and the front slot is empty", () => {
   const sb = buildSandbox(true);
   const s = makeState(sb);
+  sb.seedRandom(1);
   sb.G("startCombat")(s, "stoneback_beetle", 20);
   s.combat.enemies[1].position = null; // free F1 so B1 has no front occupant
   const resolveTargetShape = sb.G("resolveTargetShape");
@@ -138,6 +144,7 @@ record("FORM4-COLUMN-FROM-BACK-ROW-ORIGIN-01", "column from a BACK-row origin wi
 record("FORM4-ALL-FULL-FORMATION-ALL-5-IN-ORDER-01", "all against a full 5-member pack returns every living member, front-to-back/column order", () => {
   const sb = buildSandbox(true);
   const s = makeState(sb);
+  sb.seedRandom(1);
   sb.G("startCombat")(s, "stoneback_beetle", 20);
   const resolveTargetShape = sb.G("resolveTargetShape");
   const hit = describeEnemy(resolveTargetShape("all", { kind: "enemy", enemySlot: s.combat.enemies[0] }, s));
@@ -177,6 +184,7 @@ record("FORM4-DEAD-SKIPPED-FADING-INCLUDED-01", "a dead ally is skipped; a Fadin
 record("FORM4-RANDOM-N-PICKS-EXACTLY-N-DISTINCT-IN-POSITION-ORDER-01", "random:N picks exactly N distinct members, still returned in position order (the output-order rule applies even though the SELECTION is random)", () => {
   const sb = buildSandbox(true);
   const s = makeState(sb);
+  sb.seedRandom(1);
   sb.G("startCombat")(s, "stoneback_beetle", 20);
   const resolveTargetShape = sb.G("resolveTargetShape");
   const origin = { kind: "enemy", enemySlot: s.combat.enemies[0] };
@@ -195,6 +203,7 @@ record("FORM4-RANDOM-N-PICKS-EXACTLY-N-DISTINCT-IN-POSITION-ORDER-01", "random:N
 record("FORM4-RANDOM-ZERO-AND-OVER-REQUEST-CLAMP-01", "random:0 returns nothing; random:N with N past the pool size clamps to everyone available", () => {
   const sb = buildSandbox(true);
   const s = makeState(sb);
+  sb.seedRandom(1);
   sb.G("startCombat")(s, "stoneback_beetle", 20); // 5 living members
   const resolveTargetShape = sb.G("resolveTargetShape");
   const origin = { kind: "enemy", enemySlot: s.combat.enemies[0] };

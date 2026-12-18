@@ -37,6 +37,7 @@ function makeState(sb, cls) {
 record("FORM3-COVER-BACK-WITH-FRONT-OCCUPIED-01", "a back-row position IS covered when the same-column front position is held by a living unit of the same side", () => {
   const sb = buildSandbox(true);
   const s = makeState(sb);
+  sb.seedRandom(1);
   sb.G("startCombat")(s, "stoneback_beetle", 20);
   const kessa = s.recruitAlly("kessa");
   s.combat.player.position = "F2";
@@ -48,6 +49,7 @@ record("FORM3-COVER-BACK-WITH-FRONT-OCCUPIED-01", "a back-row position IS covere
 record("FORM3-COVER-BACK-WITH-FRONT-EMPTY-01", "the same back-row position is NOT covered once its own front column is empty", () => {
   const sb = buildSandbox(true);
   const s = makeState(sb);
+  sb.seedRandom(1);
   sb.G("startCombat")(s, "stoneback_beetle", 20);
   const kessa = s.recruitAlly("kessa");
   s.combat.player.position = "F1"; // column 1, not column 2
@@ -59,6 +61,7 @@ record("FORM3-COVER-BACK-WITH-FRONT-EMPTY-01", "the same back-row position is NO
 record("FORM3-COVER-FRONT-ROW-NEVER-COVERED-01", "a front-row position is never covered, regardless of who else is on the field", () => {
   const sb = buildSandbox(true);
   const s = makeState(sb);
+  sb.seedRandom(1);
   sb.G("startCombat")(s, "stoneback_beetle", 20);
   const kessa = s.recruitAlly("kessa");
   s.combat.player.position = "F2";
@@ -70,6 +73,7 @@ record("FORM3-COVER-FRONT-ROW-NEVER-COVERED-01", "a front-row position is never 
 record("FORM3-COVER-NULL-POSITION-NEVER-COVERED-01", "a null/unassigned position is never covered", () => {
   const sb = buildSandbox(true);
   const s = makeState(sb);
+  sb.seedRandom(1);
   sb.G("startCombat")(s, "stoneback_beetle", 20);
   const isBackRowCovered = sb.G("isBackRowCovered");
   return { pass: isBackRowCovered("player", null, s) === false && isBackRowCovered("enemy", undefined, s) === false };
@@ -78,6 +82,7 @@ record("FORM3-COVER-NULL-POSITION-NEVER-COVERED-01", "a null/unassigned position
 record("FORM3-COVER-FADING-ALLY-PROVIDES-NO-COVER-01", "a Fading ally standing in front does NOT provide cover -- §1.4's own words", () => {
   const sb = buildSandbox(true);
   const s = makeState(sb);
+  sb.seedRandom(1);
   sb.G("startCombat")(s, "stoneback_beetle", 20);
   const kessa = s.recruitAlly("kessa");
   const hadrian = s.recruitAlly("hadrian");
@@ -92,6 +97,7 @@ record("FORM3-COVER-FADING-ALLY-PROVIDES-NO-COVER-01", "a Fading ally standing i
 record("FORM3-COVER-SIDES-INDEPENDENT-01", "player-side and enemy-side cover are computed independently -- an occupied enemy front doesn't cover a player-side back slot or vice versa", () => {
   const sb = buildSandbox(true);
   const s = makeState(sb);
+  sb.seedRandom(1);
   sb.G("startCombat")(s, "stoneback_beetle", 20); // pack: F2,F1,F3,B2,B1
   s.combat.player.position = "B2"; // no player-side F2 occupant
   const isBackRowCovered = sb.G("isBackRowCovered");
@@ -106,6 +112,7 @@ record("FORM3-COVER-SIDES-INDEPENDENT-01", "player-side and enemy-side cover are
 record("FORM3-INCOMING-MIT-MELEE-COVERED-IS-030-01", "a melee attack landing on a covered back-row defender gets 0.30 mitigation", () => {
   const sb = buildSandbox(true);
   const s = makeState(sb);
+  sb.seedRandom(1);
   sb.G("startCombat")(s, "stoneback_beetle", 20);
   const kessa = s.recruitAlly("kessa");
   s.combat.player.position = "F2";
@@ -117,6 +124,7 @@ record("FORM3-INCOMING-MIT-MELEE-COVERED-IS-030-01", "a melee attack landing on 
 record("FORM3-INCOMING-MIT-RANGED-SPELL-NO-REDUCTION-01", "ranged/spell attacks against a covered unit get NO reduction -- the spec's own words, not just 'less'", () => {
   const sb = buildSandbox(true);
   const s = makeState(sb);
+  sb.seedRandom(1);
   sb.G("startCombat")(s, "stoneback_beetle", 20);
   const kessa = s.recruitAlly("kessa");
   s.combat.player.position = "F2";
@@ -128,6 +136,7 @@ record("FORM3-INCOMING-MIT-RANGED-SPELL-NO-REDUCTION-01", "ranged/spell attacks 
 record("FORM3-INCOMING-MIT-UNCOVERED-AND-FRONT-ARE-ZERO-01", "an uncovered back-row defender and any front-row defender get zero cover mitigation even against melee", () => {
   const sb = buildSandbox(true);
   const s = makeState(sb);
+  sb.seedRandom(1);
   sb.G("startCombat")(s, "stoneback_beetle", 20);
   s.combat.player.position = "B2"; // nobody in F2
   const coverIncomingMitigation = sb.G("coverIncomingMitigation");
@@ -139,6 +148,7 @@ record("FORM3-INCOMING-MIT-UNCOVERED-AND-FRONT-ARE-ZERO-01", "an uncovered back-
 record("FORM3-ACCURACY-BONUS-COVERED-IS-10-REGARDLESS-OF-DELIVERY-01", "a covered unit's own +10 Accuracy applies with no delivery argument at all -- it's about the unit's OWN cover status, not what it's attacking with", () => {
   const sb = buildSandbox(true);
   const s = makeState(sb);
+  sb.seedRandom(1);
   sb.G("startCombat")(s, "stoneback_beetle", 20);
   const kessa = s.recruitAlly("kessa");
   s.combat.player.position = "F2";
@@ -150,6 +160,7 @@ record("FORM3-ACCURACY-BONUS-COVERED-IS-10-REGARDLESS-OF-DELIVERY-01", "a covere
 record("FORM3-ACCURACY-BONUS-UNCOVERED-IS-ZERO-01", "an uncovered position gets zero accuracy bonus", () => {
   const sb = buildSandbox(true);
   const s = makeState(sb);
+  sb.seedRandom(1);
   sb.G("startCombat")(s, "stoneback_beetle", 20);
   s.combat.player.position = "B2";
   const coverAccuracyBonus = sb.G("coverAccuracyBonus");
@@ -162,6 +173,7 @@ record("FORM3-ACCURACY-BONUS-UNCOVERED-IS-ZERO-01", "an uncovered position gets 
 record("FORM3-BACKROW-PENALTY-MELEE-ATTACKER-IS-070x-01", "a melee attack FROM a covered back-row position deals 0.70x -- the same condition as cover, just on the attacker", () => {
   const sb = buildSandbox(true);
   const s = makeState(sb);
+  sb.seedRandom(1);
   sb.G("startCombat")(s, "stoneback_beetle", 20); // pack: B2's own front (F2) is occupied
   const backRowMeleeOutgoingMultiplier = sb.G("backRowMeleeOutgoingMultiplier");
   return { pass: backRowMeleeOutgoingMultiplier("melee", "enemy", "B2", s) === 0.7 };
@@ -170,6 +182,7 @@ record("FORM3-BACKROW-PENALTY-MELEE-ATTACKER-IS-070x-01", "a melee attack FROM a
 record("FORM3-BACKROW-PENALTY-RANGED-SPELL-ATTACKER-NONE-01", "a ranged/spell attack from that same covered back-row position gets NO penalty -- gated to melee only", () => {
   const sb = buildSandbox(true);
   const s = makeState(sb);
+  sb.seedRandom(1);
   sb.G("startCombat")(s, "stoneback_beetle", 20);
   const backRowMeleeOutgoingMultiplier = sb.G("backRowMeleeOutgoingMultiplier");
   return { pass: backRowMeleeOutgoingMultiplier("ranged", "enemy", "B2", s) === 1 && backRowMeleeOutgoingMultiplier("spell", "enemy", "B2", s) === 1 };
@@ -178,6 +191,7 @@ record("FORM3-BACKROW-PENALTY-RANGED-SPELL-ATTACKER-NONE-01", "a ranged/spell at
 record("FORM3-BACKROW-PENALTY-FRONT-AND-UNCOVERED-BACK-NONE-01", "a front-row attacker, or an uncovered back-row attacker, always gets multiplier 1", () => {
   const sb = buildSandbox(true);
   const s = makeState(sb);
+  sb.seedRandom(1);
   sb.G("startCombat")(s, "stoneback_beetle", 20);
   s.combat.enemies[1].position = null; // free up F1 -- the 5-pack's own default fills every front slot, so B1 starts covered too; clearing F1 isolates an uncovered back slot
   const backRowMeleeOutgoingMultiplier = sb.G("backRowMeleeOutgoingMultiplier");
@@ -191,6 +205,7 @@ record("FORM3-BACKROW-PENALTY-FRONT-AND-UNCOVERED-BACK-NONE-01", "a front-row at
 record("FORM3-TARGET-POSITION-FACTOR-TABLE-01", "the full melee/ranged/spell x front/backUncovered/backCovered table matches the spec exactly", () => {
   const sb = buildSandbox(true);
   const s = makeState(sb);
+  sb.seedRandom(1);
   sb.G("startCombat")(s, "stoneback_beetle", 20); // pack gives a real covered back slot (B2, since F2 is occupied)
   s.combat.enemies[1].position = null; // free up F1 so B1 is a genuinely UNCOVERED back slot -- the 5-pack's default fills every front slot, covering B1 too
   const targetPositionFactor = sb.G("targetPositionFactor");
@@ -227,6 +242,7 @@ record("FORM3-ENEMY-ATTACK-DELIVERY-FALLBACK-ORDER-01", "enemyAttackDelivery pre
 record("FORM3-FORMATION-LINES-MARK-COVERED-WITH-PLUS-01", "combatFormationLines marks a covered unit's name with '+' and leaves an uncovered one bare", () => {
   const sb = buildSandbox(true);
   const s = makeState(sb);
+  sb.seedRandom(1);
   sb.G("startCombat")(s, "stoneback_beetle", 20);
   const kessa = s.recruitAlly("kessa");
   s.combat.player.position = "F2";
@@ -240,6 +256,7 @@ record("FORM3-FORMATION-LINES-MARK-COVERED-WITH-PLUS-01", "combatFormationLines 
 record("FORM3-PICK-TARGET-EXACTLY-ONE-RANDOM-CALL-01", "pickEnemyAttackTarget makes exactly one Math.random() call in both the normal and the player-downed branch -- the forced-roll parity invariant this engagement has depended on throughout", () => {
   const sb = buildSandbox(true);
   const s = makeState(sb);
+  sb.seedRandom(1);
   sb.G("startCombat")(s, "stoneback_beetle", 20);
   s.recruitAlly("kessa");
   s.recruitAlly("hadrian");
@@ -318,6 +335,7 @@ record("FORM3-LIVE-MITIGATE-PLAYER-MELEE-COVERED-IS-070x-01", "mitigateAndApplyH
   function scenario(playerPos, allyPos, delivery) {
     const sb = buildSandbox(true);
     const s = makeState(sb);
+    sb.seedRandom(1);
     const kessa = s.recruitAlly("kessa");
     sb.G("startCombat")(s, "stoneback_beetle", 20);
     s.combat.player.position = playerPos;
