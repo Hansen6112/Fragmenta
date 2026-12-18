@@ -1,0 +1,74 @@
+[
+ {
+  "reg": "CLASSES",
+  "id": "apothecary",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "growthMult",
+    "old": {
+     "atk": 0.65,
+     "def": 0.9,
+     "health": 1,
+     "magic": 0.7,
+     "knowledge": 1.3
+    },
+    "new": {
+     "atk": 0.65,
+     "def": 0.9,
+     "health": 1,
+     "magic": 1.1,
+     "knowledge": 1.3
+    }
+   }
+  ]
+ },
+ {
+  "reg": "CLASSES",
+  "id": "mage",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "growthMult",
+    "old": {
+     "atk": 0.4,
+     "def": 0.5,
+     "health": 0.8,
+     "magic": 1.2,
+     "knowledge": 1.2
+    },
+    "new": {
+     "atk": 0.4,
+     "def": 0.5,
+     "health": 0.8,
+     "magic": 1.6,
+     "knowledge": 1.2
+    }
+   }
+  ]
+ },
+ {
+  "reg": "CLASSES",
+  "id": "bruise",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "growthMult",
+    "old": {
+     "atk": 0.5,
+     "def": 0.4,
+     "health": 0.75,
+     "magic": 1,
+     "knowledge": 0.9
+    },
+    "new": {
+     "atk": 0.5,
+     "def": 0.4,
+     "health": 0.75,
+     "magic": 1.35,
+     "knowledge": 0.9
+    }
+   }
+  ]
+ }
+]

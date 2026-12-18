@@ -1,0 +1,30 @@
+range: e93202cc0d989c4195a8b7adcf1cc3823819cb07..ff62c8348c5cd4f4439d10b744607a2c0694dc62
+=== ff62c8348c5cd4f4439d10b744607a2c0694dc62 2026-12-18 14:04:06 +0000
+Tree-rules item 6a: Mage/Bruise/Apothecary magic growthMult (live)
+Tyler's own split of item 6: the live growthMult.magic change lands
+now (Apothecary 0.7->1.1, Mage 1.2->1.6, Bruise 1.0->1.35);
+Knowledge growth and the stat itself are untouched -- 6b (the full
+removal) waits on Tyler's own decision for what replaces Knowledge
+in the profession rank gates (SKL-003/007/008 still read it) and is
+not started.
+
+boss_sweep before/after (--rows existing, n=200): 36/160 cells
+changed. Per-class win rate: Mage +0.91pt, Bruise +1.05pt, Apothecary
+0.00pt exactly. Confirmed why Apothecary shows nothing rather than
+assuming it's a null result: Apothecary's basic attack is physical
+(isMage: false), so its magic stat only feeds its own abilities,
+which boss_sweep's basic-attack-only harness never calls -- same
+"wrong harness for this mechanic" shape as item 5's own Concuss
+finding, not evidence the change did nothing in real play.
+
+No creature retunes.
+
+Suite 947/947, audit 0 errors.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/classes.js               | 15 ++++++++---
+ tools/tree_rules_engine_notes.md | 56 ++++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 68 insertions(+), 3 deletions(-)
