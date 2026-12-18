@@ -308,6 +308,21 @@ function registerBehavior(name, fn) {
 // first pass) and doesn't actually do anything when R1/R2 widen its
 // holders. tools/audit.js's M3 flags that as a warning.
 const MODIFIERS = {};
+// Perf (17 Dec run-cost item): every call site that already has an
+// `entry` object and needs its own registry key back (runHook, the
+// stat.* dispatchers) used to re-derive it with
+// `Object.keys(MODIFIERS).find((k) => MODIFIERS[k] === entry)` -- an
+// O(registry size) scan, once per FIRED entry, on every single hook
+// dispatch. Profiling one fight directly (node --prof, see
+// combat_rebuild_phase4_notes.md's run-cost section) showed this as a
+// major share of total time. A Map from entry object -> key, filled
+// once per entry at registration (never mutated after), turns every
+// one of those lookups into a single Map.get -- same key string
+// returned, just not re-derived by scanning.
+const MODIFIER_KEY_BY_ENTRY = new Map();
+function keyOfModifier(entry) {
+  return MODIFIER_KEY_BY_ENTRY.get(entry);
+}
 
 function registerModifier(key, entry) {
   if (MODIFIERS[key]) throw new Error(`modifiers.js: duplicate key "${key}"`);
@@ -317,6 +332,7 @@ function registerModifier(key, entry) {
   if (entry.bucket != null && !isKnownBucket(entry.bucket)) throw new Error(`modifiers.js: "${key}" has an unknown bucket "${entry.bucket}"`);
   if (entry.behavior != null && !MODIFIER_BEHAVIORS[entry.behavior]) throw new Error(`modifiers.js: "${key}" names an unknown behavior "${entry.behavior}"`);
   MODIFIERS[key] = entry;
+  MODIFIER_KEY_BY_ENTRY.set(entry, key);
 }
 
 // ---- holder lookup ----
@@ -356,17 +372,46 @@ function sourceActiveOn(holder, source) {
 // `holder.id` (for a kind-D entry pinned to one specific character).
 // `holders` is exactly what switches R1/R2 (spec §5) widen — reading it
 // here instead of hardcoding "player" at each call site is the point.
-function modifiersFor(holder, holderRole) {
+//
+// Perf (17 Dec run-cost item): this used to be a single Object.values(MODIFIERS)
+// scan of the WHOLE registry (every hook, every mechanic in the game)
+// on every call, called once per hook dispatch -- direct profiling
+// (node --prof) showed this as the dominant cost of a fight, by far
+// (see combat_rebuild_phase4_notes.md's run-cost section). Most of
+// that scan was always wasted: a hook dispatch only ever wants the
+// entries registered for ONE hook. MODIFIERS_BY_HOOK (below) indexes
+// the registry by `hook` once (lazily, on first dispatch -- by then
+// every registerModifier() call in this file has already run), so a
+// dispatch only ever walks the entries that could possibly fire for
+// it. Still callable standalone (no caller does today, but nothing
+// stops one): same filter, just against the hook-narrowed candidate
+// list a caller would get anyway by intersecting with modifiersForHook's
+// own hook check.
+let MODIFIERS_BY_HOOK = null;
+function modifiersByHookIndex() {
+  if (!MODIFIERS_BY_HOOK) {
+    MODIFIERS_BY_HOOK = {};
+    for (const entry of Object.values(MODIFIERS)) {
+      (MODIFIERS_BY_HOOK[entry.hook] = MODIFIERS_BY_HOOK[entry.hook] || []).push(entry);
+    }
+  }
+  return MODIFIERS_BY_HOOK;
+}
+function modifiersFor(holder, holderRole, hook) {
   if (!holder) return [];
-  return Object.values(MODIFIERS).filter((entry) => {
-    if (!sourceActiveOn(holder, entry.source)) return false;
-    return entry.holders.includes(holderRole) || entry.holders.includes(holder.id);
+  const candidates = hook != null ? (modifiersByHookIndex()[hook] || []) : Object.values(MODIFIERS);
+  return candidates.filter((entry) => {
+    if (!(entry.holders.includes(holderRole) || entry.holders.includes(holder.id))) return false;
+    return sourceActiveOn(holder, entry.source);
   });
 }
 
-// modifiersFor's result narrowed to one hook, then further narrowed by
-// each entry's own `when` (if any), sorted by `order`. The list form
-// behind runHook() below.
+// modifiersFor's result (narrowed to `hook` via the index above, same
+// final set as filtering the whole registry by entry.hook === hook
+// would give -- Object.values(MODIFIERS)'s own iteration order is
+// preserved per-hook-bucket, so this is the same relative order too),
+// then further narrowed by each entry's own `when` (if any), sorted by
+// `order`. The list form behind runHook() below.
 function modifiersForHook(holder, holderRole, hook, ctx) {
   // R1 (27 Nov): ctx.role is set here, unconditionally, from the
   // `holderRole` this function already receives -- several call sites
@@ -380,9 +425,14 @@ function modifiersForHook(holder, holderRole, hook, ctx) {
   // ctx.role, "always the dispatch HOLDER's own role"), so overwriting
   // unconditionally is safe and makes every `when` clause's ctx.role
   // reliable regardless of what the call site itself remembered to set.
+  // Kept unconditional, before the !holder check below, same order the
+  // original code set it in (modifiersFor's own early return used to
+  // run AFTER this line, not before it) -- a perf refactor must not
+  // also change whether ctx.role gets set for a falsy holder.
   ctx.role = holderRole;
-  return modifiersFor(holder, holderRole)
-    .filter((entry) => entry.hook === hook && (typeof entry.when !== "function" || entry.when(ctx)))
+  if (!holder) return [];
+  return modifiersFor(holder, holderRole, hook)
+    .filter((entry) => typeof entry.when !== "function" || entry.when(ctx))
     .sort((a, b) => (a.order || 0) - (b.order || 0));
 }
 
@@ -527,7 +577,7 @@ function runHook(hook, holder, holderRole, ctx, excludeEntry) {
   if (excludeEntry) entries = entries.filter((entry) => !excludeEntry(entry));
   const results = [];
   for (const entry of entries) {
-    const key = Object.keys(MODIFIERS).find((k) => MODIFIERS[k] === entry);
+    const key = keyOfModifier(entry);
     let result;
     if (entry.behavior) {
       const holderState = modifierStateFor(holder, holderRole, key, entry);
@@ -636,7 +686,7 @@ function calculateOutgoingMultiplier(holder, holderRole, ctx) {
   const byKey = {};
   const bucketRecords = [];
   for (const entry of entries) {
-    const key = Object.keys(MODIFIERS).find((k) => MODIFIERS[k] === entry);
+    const key = keyOfModifier(entry);
     let result;
     if (entry.behavior) {
       const holderState = modifierStateFor(holder, holderRole, key, entry);
@@ -711,7 +761,7 @@ function threadLateOutgoingBucketed(entries, ctx, holder, holderRole, edmg) {
   const bucketTotals = ctx.bucketTotals || (ctx.bucketTotals = {});
   const byBucket = {};
   for (const entry of entries) {
-    const key = Object.keys(MODIFIERS).find((k) => MODIFIERS[k] === entry);
+    const key = keyOfModifier(entry);
     ctx.edmg = edmg;
     let result;
     if (entry.behavior) {
@@ -783,7 +833,7 @@ function calculateElementCastMultiplier(holder, holderRole, ctx) {
   const byKey = {};
   const bucketTotals = COMBAT_UNIFY.R3 ? (ctx.bucketTotals || (ctx.bucketTotals = {})) : null;
   for (const entry of entries) {
-    const key = Object.keys(MODIFIERS).find((k) => MODIFIERS[k] === entry);
+    const key = keyOfModifier(entry);
     let result;
     if (entry.behavior) {
       const holderState = modifierStateFor(holder, holderRole, key, entry);
@@ -818,7 +868,7 @@ function calculateBaseRollAdvantage(holder, holderRole, ctx) {
   const entries = modifiersForHook(holder, holderRole, "calculateDamage.baseRoll", ctx);
   let base = ctx.base;
   for (const entry of entries) {
-    const key = Object.keys(MODIFIERS).find((k) => MODIFIERS[k] === entry);
+    const key = keyOfModifier(entry);
     const holderState = modifierStateFor(holder, holderRole, key, entry);
     ctx.base = base;
     const result = entry.behavior ? MODIFIER_BEHAVIORS[entry.behavior](ctx, entry, holderState) : (typeof entry.value === "function" ? entry.value(ctx) : entry.value);
@@ -892,7 +942,7 @@ function calculateDefenseIgnoreMultiplier(holder, holderRole, ctx) {
 function threadIncomingEntries(entries, ctx, holder, holderRole, edmg) {
   const byKey = {};
   for (const entry of entries) {
-    const key = Object.keys(MODIFIERS).find((k) => MODIFIERS[k] === entry);
+    const key = keyOfModifier(entry);
     ctx.edmg = edmg;
     let result;
     if (entry.behavior) {
@@ -975,7 +1025,7 @@ function threadIncomingEntriesBucketed(entries, ctx, holder, holderRole, edmg, e
   const bucketRecords = [];
   if (extraMitigation) bucketRecords.push({ bucket: "incomingMitigation", value: extraMitigation });
   for (const entry of entries) {
-    const key = Object.keys(MODIFIERS).find((k) => MODIFIERS[k] === entry);
+    const key = keyOfModifier(entry);
     ctx.edmg = edmg;
     let result;
     if (entry.behavior) {
@@ -1102,7 +1152,7 @@ function calculateHealOverflow(holder, holderRole, ctx) {
   const entries = modifiersForHook(holder, holderRole, "heal.overflow", ctx);
   const lines = [];
   for (const entry of entries) {
-    const key = Object.keys(MODIFIERS).find((k) => MODIFIERS[k] === entry);
+    const key = keyOfModifier(entry);
     const holderState = modifierStateFor(holder, holderRole, key, entry);
     const result = entry.behavior ? MODIFIER_BEHAVIORS[entry.behavior](ctx, entry, holderState) : (typeof entry.value === "function" ? entry.value(ctx) : entry.value);
     if (typeof result === "string") lines.push(result);
@@ -1121,7 +1171,7 @@ function calculateHealApplied(holder, holderRole, ctx) {
   const entries = modifiersForHook(holder, holderRole, "heal.applied", ctx);
   const lines = [];
   for (const entry of entries) {
-    const key = Object.keys(MODIFIERS).find((k) => MODIFIERS[k] === entry);
+    const key = keyOfModifier(entry);
     const holderState = modifierStateFor(holder, holderRole, key, entry);
     const result = entry.behavior ? MODIFIER_BEHAVIORS[entry.behavior](ctx, entry, holderState) : (typeof entry.value === "function" ? entry.value(ctx) : entry.value);
     if (typeof result === "string") lines.push(result);
@@ -1506,7 +1556,7 @@ function calculateStatBonus(holder, holderRole, key, ctx) {
   const entries = modifiersForHook(holder, holderRole, statHook(key), ctx).filter((e) => e.statBonus);
   let total = 0;
   for (const entry of entries) {
-    const keyName = Object.keys(MODIFIERS).find((k) => MODIFIERS[k] === entry);
+    const keyName = keyOfModifier(entry);
     const holderState = modifierStateFor(holder, holderRole, keyName, entry);
     const result = entry.behavior ? MODIFIER_BEHAVIORS[entry.behavior](ctx, entry, holderState) : (typeof entry.value === "function" ? entry.value(ctx) : entry.value);
     if (typeof result === "number") total += result;
@@ -1528,7 +1578,7 @@ function calculateStatMultiplier(holder, holderRole, key, ctx, base) {
   const entries = modifiersForHook(holder, holderRole, statHook(key), ctx).filter((e) => e.statMultiplier);
   let value = base;
   for (const entry of entries) {
-    const keyName = Object.keys(MODIFIERS).find((k) => MODIFIERS[k] === entry);
+    const keyName = keyOfModifier(entry);
     const holderState = modifierStateFor(holder, holderRole, keyName, entry);
     const result = entry.behavior ? MODIFIER_BEHAVIORS[entry.behavior](ctx, entry, holderState) : (typeof entry.value === "function" ? entry.value(ctx) : entry.value);
     if (typeof result === "number") value = Math.round(value * result);
@@ -2968,7 +3018,7 @@ function threadStatusAppliedDuration(holder, holderRole, baseCtx, duration) {
   const entries = modifiersForHook(holder, holderRole, "applyAndReact.onStatusApplied", ctx);
   let d = duration;
   for (const entry of entries) {
-    const key = Object.keys(MODIFIERS).find((k) => MODIFIERS[k] === entry);
+    const key = keyOfModifier(entry);
     const holderState = modifierStateFor(holder, holderRole, key, entry);
     ctx.duration = d;
     const result = entry.behavior ? MODIFIER_BEHAVIORS[entry.behavior](ctx, entry, holderState) : (typeof entry.value === "function" ? entry.value(ctx) : entry.value);

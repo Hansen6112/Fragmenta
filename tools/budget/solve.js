@@ -84,9 +84,31 @@
  * 2 R1, Tyler's own 29 Nov-accepted "strongest legal ally build"), not
  * gearFor's raw-stat picks. Every "best-gear ceiling" label above is
  * now "Build C ceiling".
+ *
+ * 17 Dec handoff, item 6 (run-cost item): measureEncounter/
+ * solveEncounter/levelFor/familyKeyFor/eligibleAnchors/summarizeClasses/
+ * sampleNoiseAt moved to solve_core.js (byte-identical bodies, SEED/
+ * N_SEARCH/N_CONFIRM/MAX_ITER now explicit params instead of module-
+ * level closures) so solve_worker.js can share them. main() now solves
+ * anchors in parallel via worker_threads, one anchor per task (an
+ * anchor's own bisection search is inherently sequential within itself
+ * -- each iteration's scale choice depends on the last -- but anchors
+ * are fully independent of each other, same cellSeed(seed, key) -- no
+ * shared mutable RNG stream across anchors -- guarantee boss_sweep.js's
+ * own worker split already relies on). Per-anchor console output is
+ * now printed after every worker finishes and results are reassembled
+ * in the ORIGINAL anchor order (not completion order), so the printed
+ * report is byte-identical to the old sequential run's own output --
+ * only WHEN each line prints changed, never its content. Confirmed by
+ * a direct determinism check (same seed, same anchors, before/after
+ * this split): see combat_rebuild_phase4_notes.md's run-cost section.
  */
 const fs = require("fs");
-const { buildSandbox, pickSeed, cellSeed } = require("../sim/sim_common");
+const os = require("os");
+const path = require("path");
+const { Worker } = require("worker_threads");
+const { buildSandbox, pickSeed } = require("../sim/sim_common");
+const { eligibleAnchors, levelFor, sampleNoiseAt, WIN_BANDS, CLASS_BALANCE_FLAG_SPREAD, WORLD_BOSS_CEILING } = require("./solve_core");
 
 const args = process.argv.slice(2);
 const argVal = (flag, def) => { const i = args.indexOf(flag); return i >= 0 ? args[i + 1] : def; };
@@ -101,200 +123,14 @@ const OUT = argVal("--out", null);
 const SEED = argVal("--seed", null) != null ? Number(argVal("--seed", null)) >>> 0 : pickSeed();
 console.error(`seed: ${SEED}`);
 
-// Same P4-1 win-rate bands balance_gate.js gates on -- this solver only
-// drives off the win-rate band (the direct lever power-scaling moves);
-// the Mercenary/Companion death ceilings are measured and reported at
-// the final scale for visibility, not used to steer the search (a
-// power-scale change moves win rate directly, but ally deaths are a
-// function of the Fading/injury mechanics, which this lever doesn't
-// touch at all).
-const WIN_BANDS = {
-  normal: { winMin: 0.92, winMax: 0.98 },
-  elite: { winMin: 0.75, winMax: 0.90 },
-  boss: { winMin: 0.50, winMax: 0.75 },
-  world_boss: { winMin: 0.25, winMax: 0.50 },
-};
-// §4 (14 Dec): "Spread > 15 points marks a class-balance flag."
-const CLASS_BALANCE_FLAG_SPREAD = 0.15;
-// Spec: world bosses stay below 90% against Build C (the strongest
-// legal party, sim_common.js's buildC -- 17 Dec handoff, item 3) --
-// checked against the Build C ceiling pass's own median win rate,
-// never against the expected-gear one that drives the search.
-const WORLD_BOSS_CEILING = 0.90;
-
-// 17 Dec write-up correction, item 1: which class is highest/lowest,
-// generated from the actual table instead of hand-written prose that
-// has drifted from it three times in a row.
-function summarizeClasses(perClass) {
-  const entries = Object.entries(perClass).filter(([, v]) => v != null).sort((a, b) => a[1] - b[1]);
-  if (!entries.length) return { highest: null, lowest: null, line: "no class data" };
-  const lowest = entries[0], highest = entries[entries.length - 1];
-  const pct = (v) => (v * 100).toFixed(0) + "%";
-  const line = lowest[0] === highest[0]
-    ? `${highest[0]} only (${pct(highest[1])})`
-    : `${highest[0]} highest (${pct(highest[1])}), ${lowest[0]} lowest (${pct(lowest[1])})`;
-  return { highest: { cls: highest[0], rate: highest[1] }, lowest: { cls: lowest[0], rate: lowest[1] }, line };
-}
-
-// 17 Dec write-up correction, item 1: "the solver targets the median
-// class... a miss means the median isn't in band yet. If the miss is
-// inside the sample noise (about +/-7-10 points at n=50), report it as
-// 'in band within noise', not as a failure." A plain binomial-
-// proportion standard-error half-width (worst case p=0.5: sqrt(0.25/n)
-// is ~7.1pts at n=50) scaled up slightly (x1.4, ~9.9pts at n=50) to sit
-// inside the stated 7-10pt range rather than at its floor, and scales
-// sanely to other --nConfirm values instead of hardcoding one n.
-function sampleNoiseAt(n) {
-  return 1.4 * Math.sqrt(0.25 / n);
-}
-
-// Same median-of-own-levelRange-or-flat-rarity-band convention
-// boss_sweep.js's/balance_gate.js's own levelFor already uses.
-function levelFor(sb, id) {
-  const t = sb.BESTIARY[id];
-  if (t.levelRange) return Math.round((t.levelRange[0] + t.levelRange[1]) / 2);
-  const SPAWN_RARITIES = sb.G("SPAWN_RARITIES");
-  const r = SPAWN_RARITIES[t.spawnRarity || "common"];
-  return Math.round((r.levelMin + Math.min(r.levelMax, 25)) / 2);
-}
-
-// §4: "The scale applies to the anchor creature, and to pack/squad
-// members of the same `group` together" -- same familyKey shape
-// sim_common.js's own setPowerScale now expects (template.group ||
-// bestiaryId), computed here from the ANCHOR's own template specifically
-// (every eligible packmate shares that exact group string, by
-// poolmatesFor's own faction+group matching rule).
-function familyKeyFor(sb, id) {
-  const t = sb.BESTIARY[id];
-  return t.group || id;
-}
-
-function eligibleAnchors(sb) {
-  let ids = Object.entries(sb.BESTIARY)
-    .filter(([, t]) => !t.scriptedOnly && !t.friendly && !t.special && !t.statsAreFinal && WIN_BANDS[t.dangerClass || "normal"])
-    .map(([id]) => id);
-  if (ANCHORS_FILTER) {
-    const want = new Set(ANCHORS_FILTER.split(",").map((s) => s.trim()));
-    ids = ids.filter((id) => want.has(id));
-  }
-  return ids;
-}
-
-function median(sortedAsc) {
-  if (!sortedAsc.length) return null;
-  const mid = Math.floor((sortedAsc.length - 1) / 2);
-  return sortedAsc[mid];
-}
-
-// Measures one ENCOUNTER (the anchor as it actually spawns -- escorted,
-// if its own spawnGroup/budget says so; alone, if "solitary") against
-// the P4-4 reference party, at one power scale applied to the anchor's
-// whole family, for every class -- the per-class win rates (plus pooled
-// ally-death stats at this scale, for reporting only) that drive the
-// search.
-// gearMode "expected" (default) is what P4-4's own targets are set
-// against (sim_common.js's gearExpected) -- "better gear is meant to
-// beat the target, not define it." gearMode "best" (gearFor,
-// best-in-tier) is never passed to this function by the search/
-// bisection itself -- kept only for tools/tests/phase4_4c_solver_power_scale_ledger.js's
-// own direct assertion that it exists and calls gearFor. gearMode
-// "buildC" (sim_common.js's buildC -- 17 Dec handoff, item 3) is what
-// solveEncounter's own ceiling-check pass actually runs now: the
-// spec's real "strongest legal party" (P4-4), not gearFor's raw-stat
-// picks. Reported but never drives convergence either way.
-function measureEncounter(sb, id, familyKey, L, scale, n, tag, classes, gearMode) {
-  sb.setPowerScale(familyKey, scale);
-  const useBuildC = gearMode === "buildC";
-  const gearFn = gearMode === "best" ? (lvl, primary) => sb.gearFor(lvl, primary) : (lvl, primary) => sb.gearExpected(lvl, primary);
-  const perClass = {};
-  let compWF = 0, mercWF = 0, nWonOrFled = 0, compLost = 0, mercLost = 0, nLost = 0;
-  let sawLight = 0, sawTotal = 0;
-  for (const cls of classes) {
-    sb.seedRandom(cellSeed(SEED, `${id}:${cls}:${tag}`));
-    let wins = 0, total = 0;
-    for (let i = 0; i < n; i++) {
-      const r = useBuildC
-        ? sb.runFightSensible({ cls, L, spawn: id, spawnMode: "asSpawned", maxRounds: 100, useBuildC: true })
-        : sb.runFightSensible({ cls, L, spawn: id, party: true, spawnMode: "asSpawned", maxRounds: 100, gearFn });
-      if (!r) continue;
-      total++;
-      sawTotal++;
-      if (r.encounterWasLight) sawLight++;
-      if (r.won) wins++;
-      if (!r.diedThisFight) { nWonOrFled++; compWF += r.companionDeaths; mercWF += r.mercenaryDeaths; }
-      else { nLost++; compLost += r.companionDeaths; mercLost += r.mercenaryDeaths; }
-    }
-    perClass[cls] = total ? wins / total : null;
-  }
-  sb.setPowerScale(null, 1);
-  const rates = Object.values(perClass).filter((v) => v != null).sort((a, b) => a - b);
-  return {
-    perClass,
-    median: median(rates),
-    min: rates.length ? rates[0] : null,
-    max: rates.length ? rates[rates.length - 1] : null,
-    spread: rates.length ? rates[rates.length - 1] - rates[0] : null,
-    lightFraction: sawTotal ? sawLight / sawTotal : null,
-    companionDeathsPerFightWonOrFled: nWonOrFled ? compWF / nWonOrFled : null,
-    mercenaryDeathsPerFightWonOrFled: nWonOrFled ? mercWF / nWonOrFled : null,
-    companionDeathsPerFightLost: nLost ? compLost / nLost : null,
-    mercenaryDeathsPerFightLost: nLost ? mercLost / nLost : null,
-  };
-}
-
-// The search itself: an expanding bracket (double/halve scale until the
-// band is straddled by the MEDIAN class) followed by geometric-mean
-// bisection -- a plain monotonic root-find on one number now (median
-// win rate vs. scale), since §4's "solve to the median" retires the
-// first cut's classAsymmetric handling entirely.
-function solveEncounter(sb, id, familyKey, cls_all, L, band, dangerClass) {
-  const history = [];
-  let iter = 0;
-  function measure(scale, tag) {
-    const m = measureEncounter(sb, id, familyKey, L, scale, N_SEARCH, tag, cls_all, "expected");
-    history.push({ iter, scale, ...m });
-    return m;
-  }
-  let scale = 1;
-  let m = measure(scale, `iter${iter}`);
-  let lo = scale, hi = scale;
-  if (m.median > band.winMax) {
-    while (m.median > band.winMax && iter < MAX_ITER) { iter++; hi *= 2; m = measure(hi, `iter${iter}`); }
-    lo = hi / 2;
-  } else if (m.median < band.winMin) {
-    while (m.median < band.winMin && iter < MAX_ITER) { iter++; lo /= 2; m = measure(lo, `iter${iter}`); }
-    hi = lo * 2;
-  }
-  let bestScale = history[history.length - 1].scale;
-  let best = history[history.length - 1];
-  let inBand = best.median != null && best.median >= band.winMin && best.median <= band.winMax;
-  while (!inBand && iter < MAX_ITER && Math.abs(hi - lo) > 1e-6) {
-    iter++;
-    const mid = Math.sqrt(lo * hi);
-    m = measure(mid, `iter${iter}`);
-    if (m.median > band.winMax) lo = mid;
-    else if (m.median < band.winMin) hi = mid;
-    else { best = m; bestScale = mid; inBand = true; break; }
-    best = m; bestScale = mid;
-  }
-  const confirm = measureEncounter(sb, id, familyKey, L, bestScale, N_CONFIRM, "confirm", cls_all, "expected");
-  const inBandConfirm = confirm.median != null && confirm.median >= band.winMin && confirm.median <= band.winMax;
-  const noise = sampleNoiseAt(N_CONFIRM);
-  const inBandWithinNoise = !inBandConfirm && confirm.median != null &&
-    confirm.median >= band.winMin - noise && confirm.median <= band.winMax + noise;
-  const classBalanceFlag = confirm.spread != null && confirm.spread > CLASS_BALANCE_FLAG_SPREAD;
-  const classSummary = confirm.perClass ? summarizeClasses(confirm.perClass) : null;
-  // Ceiling check only, at the scale the EXPECTED-gear pass above
-  // settled on -- never fed back into the search. Spec's own rule:
-  // world bosses stay below 90% against Build C, the real strongest
-  // legal party (item 3, 17 Dec handoff).
-  const buildCConfirm = measureEncounter(sb, id, familyKey, L, bestScale, N_CONFIRM, "confirm-buildc", cls_all, "buildC");
-  const worldBossCeilingFlag = dangerClass === "world_boss" && buildCConfirm.median != null && buildCConfirm.median >= WORLD_BOSS_CEILING;
-  return {
-    id, familyKey, L, band, iterations: iter,
-    scale1: history[0], finalScale: bestScale, finalSearch: best, finalConfirm: confirm, buildCConfirm,
-    inBandConfirm, inBandWithinNoise, classBalanceFlag, classSummary, worldBossCeilingFlag, history,
-  };
+function runWorker(anchorIds, classes) {
+  return new Promise((resolve, reject) => {
+    const worker = new Worker(path.join(__dirname, "solve_worker.js"), {
+      workerData: { anchorIds, classes, nSearch: N_SEARCH, nConfirm: N_CONFIRM, maxIter: MAX_ITER, seed: SEED },
+    });
+    worker.on("message", resolve);
+    worker.on("error", reject);
+  });
 }
 
 async function main() {
@@ -302,38 +138,67 @@ async function main() {
   // run below it. Stitched missed at 6." The default above is already
   // 8; this only warns a caller who explicitly passes less.
   if (MAX_ITER < 8) console.error(`warning: --maxIter ${MAX_ITER} is below the spec's minimum of 8 -- Stitched needed iteration 6+ to settle at n=50; a lower cap can report a real near-miss as "not converged" when another iteration or two would have settled it`);
-  const sb = buildSandbox(true);
-  const anchors = eligibleAnchors(sb);
-  const classes = sb.CLASS_IDS;
+  const sbForPlanning = buildSandbox(true);
+  const anchors = eligibleAnchors(sbForPlanning, ANCHORS_FILTER);
+  const classes = sbForPlanning.CLASS_IDS;
   console.error(`anchors to solve: ${anchors.length}${ANCHORS_FILTER ? " (filtered by --anchors)" : ""}`);
 
+  // A creature with 0 base Attack (mirrorfish, Vaelorn, and others
+  // marked "not a combat creature" in their own Codex entry) can never
+  // be scaled into band by power alone: "scale its overall power,
+  // keep the creature's shape" means a 0 Attack stays 0 Attack at
+  // every scale, so its win rate against it is 100% regardless. This
+  // is a real, structural outlier, not a search failure -- flagged
+  // directly rather than burning the full iteration budget (and, now,
+  // a whole worker slot) to discover the same thing the Codex already
+  // states. Filtered out of the worker task list entirely, same as the
+  // old sequential code's own early `continue`.
+  const outlierResults = new Map();
+  const toSolve = [];
+  for (const id of anchors) {
+    const t = sbForPlanning.BESTIARY[id];
+    if ((t.atk || 0) === 0) {
+      const band = WIN_BANDS[t.dangerClass || "normal"];
+      const L = levelFor(sbForPlanning, id);
+      outlierResults.set(id, { id, familyKey: t.group || id, L, band, dangerClass: t.dangerClass || "normal", nonCombatOutlier: true, classBalanceFlag: false, inBandConfirm: false, iterations: 0 });
+    } else {
+      toSolve.push(id);
+    }
+  }
+
+  // One worker per core (capped to the number of anchors actually left
+  // to solve), each given a contiguous slice of anchor ids -- which
+  // slice doesn't matter: every anchor's own RNG stream is seeded from
+  // (SEED, "<id>:<cls>:<tag>"), a pure function of its own id, so no
+  // anchor's result depends on which worker runs it or what order
+  // workers finish in. Same chunking shape boss_sweep.js's own main()
+  // already uses.
+  const numWorkers = Math.max(1, Math.min(os.cpus().length, toSolve.length || 1));
+  const chunks = Array.from({ length: numWorkers }, () => []);
+  toSolve.forEach((id, i) => chunks[i % numWorkers].push(id));
+  const nonEmptyChunks = chunks.filter((c) => c.length);
+  const workerMaps = nonEmptyChunks.length ? await Promise.all(nonEmptyChunks.map((c) => runWorker(c, classes))) : [];
+  const merged = Object.assign({}, ...workerMaps);
+
+  // Reassemble in the ORIGINAL anchor order (not completion order) --
+  // this is what keeps the printed report and the --out JSON's own
+  // `results` array order byte-identical to the old sequential run.
   const results = [];
   for (const id of anchors) {
-    const t = sb.BESTIARY[id];
-    const band = WIN_BANDS[t.dangerClass || "normal"];
-    const L = levelFor(sb, id);
-    const familyKey = familyKeyFor(sb, id);
-    // A creature with 0 base Attack (mirrorfish, Vaelorn, and others
-    // marked "not a combat creature" in their own Codex entry) can never
-    // be scaled into band by power alone: "scale its overall power,
-    // keep the creature's shape" means a 0 Attack stays 0 Attack at
-    // every scale, so its win rate against it is 100% regardless. This
-    // is a real, structural outlier, not a search failure -- flagged
-    // directly rather than burning the full iteration budget to
-    // discover the same thing the Codex already states.
-    if ((t.atk || 0) === 0) {
-      results.push({ id, familyKey, L, band, dangerClass: t.dangerClass || "normal", nonCombatOutlier: true, classBalanceFlag: false, inBandConfirm: false, iterations: 0 });
-      console.log(`${id.padEnd(28)} ${(t.dangerClass || "normal").padEnd(11)} L${L}  [NON-COMBAT OUTLIER -- 0 base Attack by design, never scalable into band]`);
+    const t = sbForPlanning.BESTIARY[id];
+    if (outlierResults.has(id)) {
+      results.push(outlierResults.get(id));
+      console.log(`${id.padEnd(28)} ${(t.dangerClass || "normal").padEnd(11)} L${levelFor(sbForPlanning, id)}  [NON-COMBAT OUTLIER -- 0 base Attack by design, never scalable into band]`);
       continue;
     }
-    const r = solveEncounter(sb, id, familyKey, classes, L, band, t.dangerClass || "normal");
-    results.push({ ...r, dangerClass: t.dangerClass || "normal" });
+    const r = merged[id];
+    results.push(r);
     const pct = ((r.finalScale - 1) * 100).toFixed(0);
     const tag = r.inBandConfirm ? "IN BAND" : (r.inBandWithinNoise ? "IN BAND WITHIN NOISE" : "NOT CONVERGED");
     const flagStr = r.classBalanceFlag ? "  [CLASS-BALANCE FLAG]" : "";
     const ceilingStr = r.worldBossCeilingFlag ? "  [BUILD C CEILING FLAG]" : "";
     console.log(
-      `${id.padEnd(28)} ${(t.dangerClass || "normal").padEnd(11)} L${L}  family=${familyKey.padEnd(16)} scale1 median=${(r.scale1.median * 100).toFixed(0)}% spread=${(r.scale1.spread * 100).toFixed(0)}pt` +
+      `${id.padEnd(28)} ${(t.dangerClass || "normal").padEnd(11)} L${r.L}  family=${r.familyKey.padEnd(16)} scale1 median=${(r.scale1.median * 100).toFixed(0)}% spread=${(r.scale1.spread * 100).toFixed(0)}pt` +
       `  -> scale ${r.finalScale.toFixed(2)} (${pct >= 0 ? "+" : ""}${pct}% power)  confirm(n=${N_CONFIRM}, expected gear) median=${r.finalConfirm.median != null ? (r.finalConfirm.median * 100).toFixed(0) : "?"}%` +
       ` spread=${r.finalConfirm.spread != null ? (r.finalConfirm.spread * 100).toFixed(0) : "?"}pt  [${tag}]${flagStr}  (${r.iterations} iter)` +
       `  |  Build C ceiling median=${r.buildCConfirm.median != null ? (r.buildCConfirm.median * 100).toFixed(0) : "?"}%${ceilingStr}` +
@@ -376,5 +241,7 @@ if (require.main === module) main();
 // Exported for tools/tests/phase4_4c_solver_power_scale_ledger.js's own
 // gear-mode assertion, and tools/tests/phase4_solver_writeup_ledger.js's
 // own summarizeClasses/sampleNoiseAt assertions -- nothing else in this
-// file needs these outside main()'s own direct calls above.
-module.exports = { measureEncounter, solveEncounter, summarizeClasses, sampleNoiseAt };
+// file needs these outside main()'s own direct calls above. Re-exported
+// from solve_core.js (17 Dec run-cost item moved their bodies there),
+// not redefined here, so there is exactly one copy of each.
+module.exports = require("./solve_core");

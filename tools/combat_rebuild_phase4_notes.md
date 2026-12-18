@@ -225,3 +225,147 @@ length and round-to-round RNG draws, not just his own hit rate --
 consistent with a real mechanical change, not a one-directional
 balance shift. No creature retune; this only fixes the bug Tyler
 flagged.
+
+## Run cost: profiled, fixed, parallelized (18 Dec)
+
+Follow-up 3 asked to profile first, fix the top cost, then add
+worker_threads -- in that order, since item 6's own proposed fixes
+("cache party/Build C builds, skip log text in sim mode") were
+candidates, not a conclusion.
+
+**Profile.** `node --prof` on 2000 fights against bandit_warlord
+(party, expected gear) and `node --prof-process` on the resulting
+isolate log. There is no "logging" cost to find -- the sandbox's own
+`console.log` is already a no-op (`buildSandbox`'s own `ctx.console`),
+and nothing in `js/engine/*.js` builds a combat-log string anywhere
+outside that no-op path. The real breakdown, by self-time:
+
+| Category | Share | What it is |
+|---|---|---|
+| Registry dispatch | ~50%+ | `modifiersForHook`/`modifiersFor` (js/data/modifiers.js) plus the `LoadIC_Megamorphic`/`KeyedLoadIC_Megamorphic`/`ArrayIteratorPrototypeNext` builtins their own full-registry scan generates |
+| Harness-only hook wrapper | ~8% | `hasSetTier`'s sandbox override (sim_common.js's own variant-pin/forced-presence hooks) -- real engine cost underneath, thin wrapper on top |
+| Everything else (fight setup, vm `G()` lookups, rollToHit/damage/initiative call chains) | <5% combined | nowhere close to the top |
+
+**The top cost, and why:** `modifiersFor(holder, holderRole)`
+(js/data/modifiers.js) did `Object.values(MODIFIERS).filter(...)` --
+scanning the ENTIRE registry (every hook, every mechanic in the game)
+on every single hook dispatch (`rollToHit.attacker`,
+`calculateDamage.outgoing`, `heal.applied`, ... many times per round),
+even though a dispatch only ever wants the handful of entries
+registered for ONE hook. Separately, `runHook` (and five `stat.*`/
+`calculateDamage.*` dispatchers) recovered an already-known entry's
+own registry key via `Object.keys(MODIFIERS).find((k) => MODIFIERS[k]
+=== entry)` -- a SECOND full-registry scan, once per FIRED entry, on
+every dispatch. Neither of item 6's own candidate fixes (cache
+party/Build C builds, skip sim-mode logging) was the actual top cost --
+confirmed by measuring, not assumed from the candidate list.
+
+**The fix** (`js/data/modifiers.js`, engine code, not sim-only):
+1. `registerModifier` now also fills a `Map<entry, key>`
+   (`MODIFIER_KEY_BY_ENTRY`) as each entry registers. Every
+   `Object.keys(MODIFIERS).find(...)` call site (12 of them) now reads
+   `keyOfModifier(entry)` -- an O(1) Map lookup instead of an
+   O(registry size) scan, same key string back every time.
+2. `modifiersForHook` now looks its candidates up in
+   `MODIFIERS_BY_HOOK`, an index built once (lazily, on first
+   dispatch) by grouping `Object.values(MODIFIERS)` by `entry.hook` --
+   the exact same final filtered+sorted list `modifiersFor`'s own
+   per-call full scan used to produce (same relative order, since the
+   index preserves `Object.values`'s own iteration order per hook
+   bucket, and the final `.sort` by `order` is unchanged), just reached
+   without re-scanning the whole registry for every one of the ~15
+   hooks a single round touches.
+
+Neither change alters what fires, in what order, or what any entry
+returns -- both are pure restructurings of HOW a result already
+computed the same way is reached. **Determinism check:** 1500 fights
+(bandit_warlord, dragon, ancientSkrelDrak x 5 classes x 100, seed
+4242, party, expected gear) recorded every per-fight field
+(won/rounds/hp fractions/ally deaths/injury groups/status counters)
+before and after the fix -- byte-identical JSON, confirmed via `diff`.
+
+**Per-fight timing, before/after** (clean, no `--prof`; same script,
+same seeds, `git stash` for the "before" run):
+
+| Scenario | Before | After | Speedup |
+|---|---|---|---|
+| party, L10 | 20.959ms | 4.411ms | 4.75x |
+| solo, L10 | 62.763ms | 5.387ms | 11.65x |
+| party, L25 | 32.117ms | 5.754ms | 5.58x |
+
+(In the same range as item 6's own original 23.7/46.4/25.3ms
+measurements, confirming the two harnesses measure comparably.)
+
+**worker_threads**, mirroring `tools/sim/boss_sweep.js`'s own existing
+pattern (`os.cpus().length` workers, cellSeed(masterSeed, key) as the
+pure per-task seed, reassembled in original task order so output is
+byte-identical regardless of which worker finishes which task when):
+- `tools/budget/solve_core.js` (new) holds `measureEncounter`/
+  `solveEncounter`/etc., byte-identical bodies to solve.js's own prior
+  inline versions, with SEED/N_SEARCH/N_CONFIRM/MAX_ITER now explicit
+  parameters (a worker has its own workerData, not solve.js's argv) --
+  `solve.js` and `solve_worker.js` both require it. One task per
+  ANCHOR (a bisection search is sequential within itself -- each
+  iteration's scale depends on the last -- but anchors are fully
+  independent of each other).
+- `tools/budget/balance_gate_core.js` (new) holds `newBucket`/
+  `foldFight`/`summarizeBucket`/`gateVerdict`/the per-(anchor,class)
+  cell runner/the Heated Mist cell runner, byte-identical bodies. One
+  task per (anchor, class) pair (plus one per Heated Mist class
+  slice). Each worker folds its own fights into LOCAL buckets; the
+  main thread merges every task's buckets into the real global
+  per-encounterClass buckets via a new `mergeBucketInto` (plain
+  per-field sum, `Math.max` for `healingMax`) -- provably identical to
+  folding every fight sequentially into one bucket, since sum and max
+  are both associative/commutative regardless of how fights are
+  grouped into tasks. `tools/budget/balance_gate_worker.js` is the
+  worker entry point.
+- **Determinism check, both files:** ran a representative smoke case
+  (solve.js: 3 anchors spanning normal/boss/world_boss;
+  balance_gate.js: 4 anchors spanning every encounterClass, 3 classes)
+  through `git stash` (original, sequential) and the new worker-split
+  code, same seed -- `diff` on the full console output: byte-identical
+  both times. `node tools/tests/run_all.js`: 916/916 (two
+  `solveEncounter` direct-call tests in
+  `tools/tests/phase4_build_c_ledger.js` needed updating for the new
+  explicit-`opts` signature -- a call-site signature change, not a
+  behavior change; all 8 of that file's own tests pass against the new
+  code).
+
+**Report: per-fight time, full gate, and solver projections.**
+
+Full gate (`balance_gate.js`, all 230 eligible anchors x 5 classes,
+party+solo+world-boss-ceiling+Heated Mist -- everything one real run
+does), measured directly:
+
+| | n | Wall time |
+|---|---|---|
+| Before (git stash, original code) | 2 | 4m54s |
+| After (both fixes) | 10 | 42.8s |
+
+Normalized to the same n for a direct before/after (cost scales
+linearly with n; everything else -- 230 anchors, 5 classes, the extra
+world-boss/Heated Mist passes -- is fixed):
+
+| n | Before (projected) | After (projected) | Speedup |
+|---|---|---|---|
+| 300 | ~12.3 hours | ~21.4 minutes | ~34x |
+| 1000 | ~40.9 hours | ~71.4 minutes (~1.2h) | ~34x |
+
+Solver (`solve.js`, the 7-creature set used throughout this engagement
+-- stoneback_beetle, mirrorfish, ridgeback_boar, ashwyrm, dragon,
+stitched, bandit_warlord): **ran directly at the spec's own real
+`--nSearch 300 --nConfirm 1000`, not projected** -- **4m38s**, seed
+4242, all 6 real anchors converged in band (mirrorfish is the
+expected non-combat-outlier skip). Item 6's own original measurement
+(before either fix): 3 of 6 real anchors took 57 minutes wall-clock;
+the full 6-anchor run projected to roughly 2 hours. ~26x faster,
+measured against measured, not projection against projection.
+
+**No behavior change, confirmed, not assumed:** every fix above is
+either a pure lookup-structure change (Map/index instead of a linear
+scan, same final value) or a pure parallel-vs-sequential reassembly
+(same per-task seed, same final sum/max, reassembled in original
+order) -- same seeds give the same results, verified by direct diff at
+three different scales (1500 raw fights, a solve.js smoke run, a
+balance_gate.js smoke run) before committing.

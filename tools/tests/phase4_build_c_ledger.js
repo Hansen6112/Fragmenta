@@ -17,13 +17,12 @@
 //      real Build C measurement.
 const { buildSandbox } = require("../sim/sim_common.js");
 
-// solve.js reads --nSearch/--nConfirm/--maxIter/--seed from process.argv
-// at MODULE LOAD TIME (module-level consts, not per-call parameters) --
-// set them small and deterministic BEFORE the one require() below, so
-// every solveEncounter test in this file runs fast instead of the
-// spec's own real 60/150/8 defaults. measureEncounter's own `n` is a
-// real per-call parameter and is unaffected either way.
-process.argv = process.argv.slice(0, 2).concat(["--nSearch", "5", "--nConfirm", "5", "--maxIter", "2", "--seed", "4242"]);
+// 17 Dec run-cost item: measureEncounter/solveEncounter moved to
+// solve_core.js and no longer read nSearch/nConfirm/maxIter/seed from
+// solve.js's own module-level consts (those stayed module-level there,
+// but only main()'s own CLI/worker-orchestration code reads them now) --
+// every call below passes them explicitly instead. measureEncounter's
+// own `n`/seed were already (and still are) real per-call parameters.
 const { measureEncounter, solveEncounter } = require("../budget/solve.js");
 
 const ledger = [];
@@ -117,7 +116,7 @@ record("P4BC-SOLVE-ENCOUNTER-CEILING-PASS-ROUTES-THROUGH-BUILD-C-01", "solveEnco
   try {
     sb.setSpawnMode("asSpawned");
     sb.seedRandom(4242);
-    r = solveEncounter(sb, "ashwyrm", "ashwyrm", ["warrior"], 12, { winMin: 0.75, winMax: 0.90 }, "elite");
+    r = solveEncounter(sb, "ashwyrm", "ashwyrm", ["warrior"], 12, { winMin: 0.75, winMax: 0.90 }, "elite", { nSearch: 20, nConfirm: 30, maxIter: 8, seed: 4242 });
   } finally {
     sb.runFightSensible = orig;
     sb.setPowerScale(null, 1);
@@ -131,7 +130,7 @@ record("P4BC-WORLD-BOSS-CEILING-FLAG-MATCHES-BUILD-C-MEDIAN-01", "solveEncounter
   const { solveEncounter } = require("../budget/solve.js");
   sb.setSpawnMode("asSpawned");
   sb.seedRandom(4242);
-  const r = solveEncounter(sb, "dragon", "dragon", sb.CLASS_IDS, 13, { winMin: 0.25, winMax: 0.50 }, "world_boss");
+  const r = solveEncounter(sb, "dragon", "dragon", sb.CLASS_IDS, 13, { winMin: 0.25, winMax: 0.50 }, "world_boss", { nSearch: 20, nConfirm: 30, maxIter: 8, seed: 4242 });
   sb.setPowerScale(null, 1);
   sb.setSpawnMode("alone");
   const expectedFlag = r.buildCConfirm.median != null && r.buildCConfirm.median >= 0.90;
@@ -143,7 +142,7 @@ record("P4BC-WORLD-BOSS-CEILING-FLAG-OFF-FOR-NON-WORLD-BOSS-01", "worldBossCeili
   const { solveEncounter } = require("../budget/solve.js");
   sb.setSpawnMode("asSpawned");
   sb.seedRandom(4242);
-  const r = solveEncounter(sb, "ashwyrm", "ashwyrm", ["warrior"], 12, { winMin: 0.75, winMax: 0.90 }, "elite");
+  const r = solveEncounter(sb, "ashwyrm", "ashwyrm", ["warrior"], 12, { winMin: 0.75, winMax: 0.90 }, "elite", { nSearch: 20, nConfirm: 30, maxIter: 8, seed: 4242 });
   sb.setPowerScale(null, 1);
   sb.setSpawnMode("alone");
   return { pass: r.worldBossCeilingFlag === false, flag: r.worldBossCeilingFlag, buildCMedian: r.buildCConfirm.median };
