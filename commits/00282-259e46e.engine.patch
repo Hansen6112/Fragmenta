@@ -1,0 +1,113 @@
+diff --git a/js/engine/combat.js b/js/engine/combat.js
+index 789c376..9479cec 100644
+--- a/js/engine/combat.js
++++ b/js/engine/combat.js
+@@ -5145,6 +5145,83 @@ function scoutStealthOpeningBonus(state, combat) {
+   return 8;
+ }
+ 
++// ================= Ability-tree engine rules, item 5 (18 Dec): boss
++// control resistance =================
++// One rule, keyed on danger class boss/world_boss, applied CENTRALLY
++// where control effects land -- not per ability -- so every tree
++// ability that inflicts one of these later inherits it automatically,
++// with no per-entry check of its own. Most of what this rule covers
++// (the 8 named short-control statuses, Drowsy/Asleep, executes,
++// cooldown raises) has no real call site in js/ yet -- confirmed by
++// direct search, not assumed -- so those are pure filter functions,
++// proven by the stub-status tests below rather than by any existing
++// gameplay. The one REAL existing mechanism this rule changes is
++// enemyStunCharges (immediately below): "immune to lose-next-action
++// effects" and "boss-kit abilities can't be cancelled" are the SAME
++// fix for that one mechanism, since a stun charge consumption always
++// skips the enemy's current action slot (lose-next-action) and, when
++// a boss-kit windup happens to be pending, also cancels it
++// (bosskits.js's own cancelledByStun) -- a stun that's never granted
++// in the first place can't do either to a boss/world_boss. A LATER
++// cancel/delay/dispel mechanic that doesn't go through the stun-charge
++// system still needs its own check against isBossKitAbilityProtected.
++function isControlResistant(creature) {
++  const dc = (creature && creature.dangerClass) || "normal";
++  return dc === "boss" || dc === "world_boss";
++}
++// The 8 named statuses the handoff lists, capped to at most 1 round
++// against a control-resistant creature. Keyed on the TARGET creature
++// only, per "this includes statuses moved or copied onto a boss" --
++// it doesn't matter how the status got there.
++const CONTROL_RESIST_SHORT_STATUSES = new Set([
++  "rooted", "pinned", "stagger", "feared", "disoriented", "intimidated", "off_balance", "frozen",
++]);
++// Call wherever a status is about to land on a creature, with the
++// duration it would otherwise get -- returns the (possibly reduced)
++// turns. A non-boss/world_boss creature, or a status outside the
++// named 8, passes through unchanged.
++function controlResistStatusTurns(creature, turns, statusId) {
++  if (!isControlResistant(creature) || !CONTROL_RESIST_SHORT_STATUSES.has(statusId)) return turns;
++  return Math.min(1, turns);
++}
++// "A boss can be Drowsy but never Asleep" -- Asleep is Drowsy's own
++// escalatesTo target (js/data/enemyabilities.js's own drowsy entry).
++// Call wherever a status id is about to be WRITTEN (after any
++// escalation decision is made), not controlResistStatusTurns above --
++// that one caps DURATION; this one substitutes the id itself, since
++// Asleep's own turns (1) already sits at or under the short-status
++// cap, so duration-capping alone would never catch it. Falls back to
++// Drowsy itself (the status Asleep would have escalated FROM) rather
++// than blocking the inflict outright, matching "can be Drowsy."
++function controlResistStatusId(creature, statusId) {
++  return isControlResistant(creature) && statusId === "asleep" ? "drowsy" : statusId;
++}
++// Immune: executes (instant-kill-by-threshold effects). No execute
++// mechanic exists in js/ yet -- this is the hook point a future one
++// checks before applying to any target.
++function isImmuneToExecute(creature) {
++  return isControlResistant(creature);
++}
++// Cooldown raises: at most +1 round per ability per application. No
++// mechanic that raises an ENEMY's own ability cooldown exists in js/
++// yet -- this is the hook point a future one calls with the raise it
++// was about to apply.
++function capCooldownRaise(creature, raiseAmount) {
++  return isControlResistant(creature) ? Math.min(1, raiseAmount) : raiseAmount;
++}
++// Boss-kit abilities (BOSS_KITS, Phase 3) can't be cancelled, delayed
++// or dispelled; ordinary boss abilities/self-buffs can. Checked
++// against the creature's own pending windup (bosskits.js's own
++// kit.windups) -- the one boss-kit-specific state there is to cancel
++// at all today. A future cancel/delay/dispel mechanic that ISN'T the
++// stun-charge system below calls this before acting on a pending
++// windup; the stun-charge system itself is already covered by
++// isControlResistant's own gate in tryApplyEnemyStun, so it never
++// reaches here for that one real mechanism.
++function isBossKitAbilityProtected(creature) {
++  return isControlResistant(creature) && !!(creature.bossState && creature.bossState.pendingWindup);
++}
++
+ // A Stun application against an enemy either lands (incrementing the
+ // shared per-enemy charge counter resolveEnemyAttackOnPlayer/
+ // resolveBossTurn consume from, one at a time, per eligible action)
+@@ -5165,8 +5242,24 @@ function tryApplyEnemyStun(state, creature) {
+   // existing per-combat ally/player reset block additionally clears this
+   // back to null for the one kind of wearer that DOES persist across
+   // fights, so a future ally/player wearer gets the same fresh-2 start.
++  // Checked BEFORE the item-5 boss-immunity check below: Unshaken
++  // Command is Dregnar Ashvein's (a world_boss) own named gear piece,
++  // with its own specific, documented, charge-limited behavior (2 per
++  // combat) that predates this rule and must keep working exactly as
++  // before for its own 2 charges -- reordering this after the blanket
++  // immunity would make Unshaken Command's own mechanic permanently
++  // unreachable (dead code) for the only creature class it was ever
++  // built for, which the handoff never asked for.
+   const negated = runHookEntry("effect:dra_e02_unshaken_command", creature, "enemy", { state, holder: creature, role: "enemy" });
+   if (negated.length) return negated;
++  // Ability-tree engine rules, item 5 (18 Dec, LIVE): once Unshaken
++  // Command's own charges (if any) are exhausted, or for a boss/
++  // world_boss creature with no such item at all, control resistance
++  // takes over -- immune outright, no charge limit. See this
++  // section's own header for why this single check covers both
++  // "immune to lose-next-action" and "boss-kit abilities can't be
++  // cancelled" for Concuss, the only real stun source today.
++  if (isControlResistant(creature)) return [`${withThe(creature.name, true)} is too steady to be stunned.`];
+   activeEnemySlot(state.combat).enemyStunCharges = (activeEnemySlot(state.combat).enemyStunCharges || 0) + 1;
+   return [];
+ }

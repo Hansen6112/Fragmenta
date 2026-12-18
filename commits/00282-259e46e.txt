@@ -1,0 +1,49 @@
+range: 9a115ec19a26dac1bdaabd41602a95b252fbeca6..259e46ee9a90fab3ec15b0dcb4f8bf5931e6501a
+=== 259e46ee9a90fab3ec15b0dcb4f8bf5931e6501a 2026-12-18 04:12:31 +0000
+Tree-rules item 5: boss control resistance (live)
+One rule, isControlResistant(creature) (keyed on dangerClass boss/
+world_boss), plus a small family of pure filter functions around it:
+controlResistStatusTurns caps the 8 named short-control statuses to 1
+round; controlResistStatusId substitutes drowsy for asleep ("can be
+Drowsy but never Asleep"); isImmuneToExecute/capCooldownRaise/
+isBossKitAbilityProtected cover the remaining clauses. Most of these
+have no real call site in js/ yet (confirmed by direct search before
+building, not assumed), so they're proven with stub creature objects
+per the handoff's own instruction.
+
+The one real mechanism this item changes: tryApplyEnemyStun (Concuss,
+the only existing stun source) now checks isControlResistant AFTER
+Unshaken Command's own per-wearer 2-charge pool (Dregnar Ashvein's
+own gear) but BEFORE granting a charge -- covering both "immune to
+lose-next-action effects" (a stun always skips the action slot) and
+"boss-kit abilities can't be cancelled" (a stun consumption also
+cancels a pending windup when one exists, bosskits.js) for this one
+mechanism. Checked after Unshaken Command, not before, so that item's
+own documented charge-limited behavior keeps working for its own
+first 2 charges instead of becoming permanently dead code for the
+only creature class it was built for.
+
+Updated dregnar_stage_b_ledger.js's DRA-B-E02-01: a 3rd stun attempt
+against Dregnar (a world_boss) no longer finally lands once Unshaken
+Command's 2 charges are spent -- it's now blocked by boss control
+resistance instead, matching this item's own intent.
+
+boss_sweep before/after (--rows existing, n=200): 0/160 changed --
+confirmed why, not just that: boss_sweep's own harness is basic-
+attack-only, never calls Concuss or any other active ability, and
+no class's own "sensible player" policy (tools/sim/reference_policy.js)
+uses Concuss either, so no existing harness could have shown a diff
+regardless.
+
+Suite 947/947, audit 0 errors.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/engine/combat.js                                |  93 +++++++++++++++
+ tools/tests/dregnar_stage_b_ledger.js              |  12 +-
+ tools/tests/run_all.js                             |   1 +
+ .../treerules_item5_boss_control_resist_ledger.js  | 126 +++++++++++++++++++++
+ tools/tree_rules_engine_notes.md                   |  84 ++++++++++++++
+ 5 files changed, 314 insertions(+), 2 deletions(-)
