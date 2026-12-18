@@ -1,0 +1,37 @@
+range: 259e46ee9a90fab3ec15b0dcb4f8bf5931e6501a..e93202cc0d989c4195a8b7adcf1cc3823819cb07
+=== e93202cc0d989c4195a8b7adcf1cc3823819cb07 2026-12-18 04:15:59 +0000
+Tree-rules item 7: audit rule for damage-modifier buckets
+New M6 (tools/audit.js, after M5): every calculateDamage.outgoing
+entry's own bucket (when present) is one of conditional/stacking/
+burst/variance (the handoff's own 4-way sorting table) or crit
+(always:crit's pre-existing, deliberately uncapped special case,
+which the table isn't reclassifying -- it's sorting guidance for a
+NEW tree entry's own multiplier). Every calculateDamage.incoming
+entry's own bucket (when present) is exactly incomingMitigation --
+"every damage reduction uses incomingMitigation." Both skip a null
+bucket (M3 already owns that case).
+
+Checked every bucket value actually in use today before writing the
+rule: every real outgoing entry already uses one of the five allowed
+values (or null), every real incoming entry already uses
+incomingMitigation (or null) -- M6 starts at 0 findings, confirmed by
+running tools/audit.js directly (same 82 warnings as before, 0 new).
+No dedicated test file, matching M1-M5's own precedent (audit.js has
+no module.exports -- it process.exit()s at its own end -- and none
+of those five rules have one either; verified against the real
+registry instead).
+
+Also recorded (not built, per the handoff's own instruction) the
+element-switch limits for whenever the active-element spec exists:
+free action, once per turn for the switch itself; Patchwork Casting
+at most once every 3 rounds.
+
+Suite 947/947, audit 0 errors (82 warnings, unchanged).
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ tools/audit.js                   | 31 ++++++++++++++++++++++++++
+ tools/tree_rules_engine_notes.md | 47 ++++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 78 insertions(+)
