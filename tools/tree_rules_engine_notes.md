@@ -367,3 +367,59 @@ Suite 947/947, audit 0 errors (82 warnings, unchanged).
 **Flagged for Tyler:** none for the audit rule itself. The element-
 switch limits above are recorded, not built -- flagging only so they
 aren't lost before the active-element spec exists.
+
+## Item 6a: Mage/Bruise/Apothecary magic growthMult (live)
+
+Tyler's own split of item 6 (18 Dec): the live `growthMult.magic`
+change lands now; removing Knowledge growth/the stat itself (6b)
+waits on Tyler's own decision for what replaces Knowledge in the
+profession rank gates (SKL-003/007/008 still read it) and is NOT
+started. `js/data/classes.js`:
+
+| Class | magic growthMult, before | after |
+|---|---|---|
+| Apothecary | 0.7 | 1.1 |
+| Mage | 1.2 | 1.6 |
+| Bruise | 1.0 | 1.35 |
+
+`knowledge` is untouched on all three (still 1.3/1.2/0.9
+respectively) -- deliberately, per 6a's own scope.
+
+**boss_sweep before/after** (`--rows existing`, `--n 200 --seed 42`,
+160 cells), per-class win rate (weighted across all 160 cells):
+
+| Class | before | after | delta |
+|---|---|---|---|
+| Apothecary | 66.94% | 66.94% | **0.00pt** |
+| Bruise | 69.61% | 70.66% | +1.05pt |
+| Mage | 69.59% | 70.50% | +0.91pt |
+| Scout (unaffected) | 67.47% | 67.47% | 0.00pt |
+| Warrior (unaffected) | 68.06% | 68.06% | 0.00pt |
+
+36 of 160 cells changed. **Apothecary's own 0.00pt is not a bug --
+confirmed why:** Apothecary is `isMage: false` (sim_common.js's own
+header comment: "a Mage/Bruise's basic attack auto-picks one of their
+known elements" -- Apothecary's basic attack is physical). A higher
+magic stat only feeds Apothecary's OWN abilities (healing, tactics),
+which `boss_sweep.js`'s basic-attack-only harness never calls, so its
+own magic growth change is structurally invisible to this harness --
+same "wrong harness for this mechanic" finding as item 5's own
+Concuss check, not a sign the change did nothing in real play.
+Mage/Bruise (`isMage: true`) move because their own basic attack IS a
+magic cast, so the stronger magic stat raises that attack's own
+damage directly. The biggest single-cell moves: `vigilis_unit_
+commander:asSpawned:bruise` +13.0pt, `arbitarius_commander:asSpawned:
+mage` +9.5pt, `militia_warleader:alone:mage` +9.5pt; one cell moved
+the "wrong" direction (`highway_captain:asSpawned:mage` -7.0pt),
+consistent with a stat change shifting round-by-round RNG draws in
+either direction for a specific matchup at n=200, not a bug (same
+non-monotonic-noise pattern the ally-debuff fix's own boss_sweep
+report already documented).
+
+No creature retunes, per Tyler's own instruction.
+
+Suite 947/947, audit 0 errors.
+
+**Flagged for Tyler:** none for 6a itself. 6b (the full Knowledge
+removal) stays blocked exactly as scoped -- not started, waiting on
+your own decision for the profession rank gates.

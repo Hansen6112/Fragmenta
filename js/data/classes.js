@@ -84,7 +84,12 @@ const CLASSES = {
     usesTactics: false,
     usesApothecary: true,
     isMage: false,
-    growthMult: { atk: 0.65, def: 0.9, health: 1.0, magic: 0.7, knowledge: 1.3 },
+    // Tree-rules item 6a (18 Dec, live): magic growthMult 0.7 -> 1.1,
+    // per Tyler's own split of item 6 -- knowledge growth and the stat
+    // itself are deliberately untouched (6b, blocked on Tyler's own
+    // decision for what replaces Knowledge in the profession rank
+    // gates -- SKL-003/007/008 still read it; not started).
+    growthMult: { atk: 0.65, def: 0.9, health: 1.0, magic: 1.1, knowledge: 1.3 },
     secondaryMult: { speed: 0.9, accuracy: 1.0, agility: 1.0 },
   },
   mage: {
@@ -93,7 +98,9 @@ const CLASSES = {
     usesTactics: false,
     usesApothecary: false,
     isMage: true,
-    growthMult: { atk: 0.4, def: 0.5, health: 0.8, magic: 1.2, knowledge: 1.2 },
+    // Tree-rules item 6a (18 Dec, live): magic growthMult 1.2 -> 1.6 --
+    // see apothecary's own comment just above for the full context.
+    growthMult: { atk: 0.4, def: 0.5, health: 0.8, magic: 1.6, knowledge: 1.2 },
     secondaryMult: { speed: 0.9, accuracy: 1.0, agility: 1.0 },
   },
   bruise: {
@@ -102,7 +109,9 @@ const CLASSES = {
     usesTactics: false,
     usesApothecary: false,
     isMage: true,
-    growthMult: { atk: 0.5, def: 0.4, health: 0.75, magic: 1.0, knowledge: 0.9 },
+    // Tree-rules item 6a (18 Dec, live): magic growthMult 1.0 -> 1.35 --
+    // see apothecary's own comment above for the full context.
+    growthMult: { atk: 0.5, def: 0.4, health: 0.75, magic: 1.35, knowledge: 0.9 },
     secondaryMult: { speed: 1.15, accuracy: 1.0, agility: 1.0 },
   },
 };
