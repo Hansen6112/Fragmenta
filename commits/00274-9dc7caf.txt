@@ -1,0 +1,16 @@
+range: 473784895189564c9f6049dc249c7f0117b0dca7..9dc7caf99bb61664ce80c79447b090ec1d46b45f
+=== 9dc7caf99bb61664ce80c79447b090ec1d46b45f 2026-12-18 00:24:52 +0000
+Correct Dragon's Build C ceiling: real scale is 1.19, not 1.30
+2df8ff7's own ceiling pass measured Dragon at scale 1.30, the
+solver's dry-run search result from a small smoke test, not the real
+expected-gear solve (which settles at 1.19). Remeasured at 1.19,
+n=300, two independent seeds: 98.3-98.7% median, well above the 90%
+ceiling -- the flag DOES fire, not the 83% item 3 originally reported.
+Still no retune; the ability trees own the eventual fix.
+
+No code change -- a corrected measurement. Suite 908/908, audit 0
+errors (unaffected; notes-file-only commit).
+
+
+ tools/combat_rebuild_phase4_notes.md | 21 +++++++++++++++++++++
+ 1 file changed, 21 insertions(+)
