@@ -1,0 +1,40 @@
+range: f5d3cea49c466632592ba1587884cf4356f79e1a..92cb6030aa967eafe69de38f96343908065199c7
+=== 92cb6030aa967eafe69de38f96343908065199c7 2026-12-18 15:06:09 +0000
+Knowledge removal item 6b, Category A: skill points (profession ranks)
+Adds a skillPoints pool, separate from ability points: 1 at creation,
+1 at every odd level 3-25, plus 1 extra each at 10 and 12 (15 total by
+the level cap), via js/engine/leveling.js's new
+skillPointsEarnedAtLevel and state.js's gainXp. Adds
+js/data/professions.js (artificing/medicine/beastHandling,
+PROFESSION_MAX_RANK 5 -- 3 x 5 x 1 point = 15, matching the total
+exactly) and a `profession` command to spend points raising a rank,
+gated at rank 5 on a professionRank5Quests flag (no such quest exists
+yet, so rank 5 is unreachable today -- waiting on content, not a bug).
+Save migration grants a pre-existing save the points its level has
+earned; nothing to carry over for free since professionRanks didn't
+exist before either.
+
+Category A's own gates (SKL-003/007/008) don't exist in code yet --
+nothing to redirect onto this new economy. This builds the pool itself.
+
+Also fixes knowledge_inventory.js's own category overrides, which were
+keyed by line number and broke the moment this commit's edits shifted
+lines around them (several references silently mis-tagged, with
+nothing about the real references having changed) -- rewritten to
+match by each line's own content instead of its position.
+
+Not live (no combat effect). Suite 958/958 (+11), audit 0 errors / 83
+warnings (unchanged; A-F total re-confirmed at 131).
+
+
+ index.html                                     |   1 +
+ js/data/professions.js                         |  21 ++++
+ js/engine/leveling.js                          |  16 +++
+ js/engine/parser.js                            |  40 ++++++
+ js/engine/state.js                             |  33 +++++
+ tools/knowledge_inventory.csv                  |  42 +++----
+ tools/knowledge_inventory.js                   |  53 +++++---
+ tools/tests/knowledge_6b_skillpoints_ledger.js | 163 +++++++++++++++++++++++++
+ tools/tests/run_all.js                         |   1 +
+ tools/tree_rules_engine_notes.md               |  22 ++++
+ 10 files changed, 355 insertions(+), 37 deletions(-)

@@ -1,0 +1,176 @@
+diff --git a/index.html b/index.html
+index f1c51f6..230483c 100644
+--- a/index.html
++++ b/index.html
+@@ -60,6 +60,7 @@
+   <script src="js/data/lexicon.js"></script>
+   <script src="js/data/lore.js"></script>
+   <script src="js/data/jobs.js"></script>
++  <script src="js/data/professions.js"></script>
+   <script src="js/data/tactics.js"></script>
+   <script src="js/data/elements.js"></script>
+   <script src="js/data/elementabilities.js"></script>
+diff --git a/js/engine/leveling.js b/js/engine/leveling.js
+index 4c00fd0..a8e4f61 100644
+--- a/js/engine/leveling.js
++++ b/js/engine/leveling.js
+@@ -13,6 +13,22 @@ function xpToNextLevel(level) {
+   return level * 100;
+ }
+ 
++// Knowledge removal item 6b, Category A: the total skill points a
++// character has earned by `level` (Tyler, 18 Dec) -- 1 at creation,
++// 1 at every odd level from 3 to 25, plus one extra each at 10 and 12.
++// 15 total by the level cap, matching 3 professions x
++// PROFESSION_MAX_RANK (5) x 1 point/rank exactly (data/professions.js).
++// Used by GameState.gainXp's own incremental awards (cross-checked
++// against this by test, never computed FROM it there) and by
++// GameState.fromJSON to grant a pre-existing save's own earned total.
++function skillPointsEarnedAtLevel(level) {
++  let n = 1;
++  for (let lv = 3; lv <= Math.min(level, 25); lv += 2) n += 1;
++  if (level >= 10) n += 1;
++  if (level >= 12) n += 1;
++  return n;
++}
++
+ // Scales off the creature's own encounter level (falling back to the
+ // player's level for the handful of quest/job-tied creatures that skip
+ // the level roll entirely — see engine/combat.js startCombat) and its
+diff --git a/js/engine/parser.js b/js/engine/parser.js
+index 5e2611e..8d645d6 100644
+--- a/js/engine/parser.js
++++ b/js/engine/parser.js
+@@ -73,6 +73,7 @@ const VERB_SYNONYMS = {
+   dismantle: ["dismantle", "salvage", "scrap"],
+   craft: ["craft", "brew", "concoct"],
+   learn: ["learn", "study"],
++  profession: ["profession", "professions"],
+   gather: ["gather", "forage"],
+   hunt: ["hunt", "track"],
+   reclaim: ["reclaim", "retrieve"],
+@@ -293,6 +294,8 @@ async function handleInput(rawInput, state) {
+       return cmdCraft(arg, state);
+     case "learn":
+       return cmdLearn(arg, state);
++    case "profession":
++      return cmdProfession(arg, state);
+     case "gather":
+       return cmdGather(state);
+     case "hunt":
+@@ -1118,6 +1121,40 @@ function cmdLearn(arg, state) {
+   return [`You study ${item} closely. New schematic learned.`];
+ }
+ 
++// Knowledge removal item 6b, Category A: spends a skill point to raise
++// one profession's rank by 1. "No level minimums" -- the only gate is
++// having a point to spend, same as any other rank, EXCEPT the final
++// rank (PROFESSION_MAX_RANK), which also needs its own quest done
++// (professionRank5Quests) -- no such quest exists yet, so every
++// profession's rank 5 is unreachable today; that's the system waiting
++// on content, not a bug. "profession" alone shows the current points
++// and every profession's rank.
++function cmdProfession(arg, state) {
++  const ids = Object.keys(PROFESSIONS);
++  if (!arg) {
++    const lines = ["== Professions ==", `Skill points: ${state.skillPoints}`];
++    ids.forEach((id) => {
++      const p = PROFESSIONS[id];
++      lines.push(`${p.name} (${p.sklId}): rank ${state.professionRanks[id] || 0}/${PROFESSION_MAX_RANK}`);
++    });
++    lines.push("(profession <name> to spend a point raising its rank)");
++    return lines;
++  }
++  const needle = arg.trim().toLowerCase();
++  const id = ids.find((n) => n.toLowerCase() === needle || PROFESSIONS[n].name.toLowerCase().includes(needle));
++  if (!id) return [`No profession matches "${arg}". Choose one of: ${ids.map((n) => PROFESSIONS[n].name).join(", ")}.`];
++  const rank = state.professionRanks[id] || 0;
++  const p = PROFESSIONS[id];
++  if (rank >= PROFESSION_MAX_RANK) return [`${p.name} is already at its maximum rank.`];
++  if (rank === PROFESSION_MAX_RANK - 1 && !state.professionRank5Quests[id]) {
++    return [`${p.name}'s final rank isn't available yet — it opens through a quest no one's found.`];
++  }
++  if (state.skillPoints < 1) return ["You don't have a skill point to spend."];
++  state.skillPoints -= 1;
++  state.professionRanks[id] = rank + 1;
++  return [`${p.name} advances to rank ${rank + 1}. (Skill points remaining: ${state.skillPoints})`];
++}
++
+ // Terrain-keyed raw materials (data/gathering.js's GATHERABLE_BY_TERRAIN),
+ // keyed off the CURRENT LOCATION's own terrain regardless of sublocation —
+ // gathering swamp nightroot happens in the swamp around a place, not
+@@ -2495,6 +2532,9 @@ function cmdHelp() {
+     "from Knowledge, no document needed); schematics are open to anyone",
+     "who's learned them. gather (or forage) turns up a raw material suited",
+     "to wherever you're currently standing, if the terrain has one.",
++    "Professions: profession (view skill points and ranks), profession",
++    "<name> to spend a point raising a rank. Points come from leveling,",
++    "separate from ability points.",
+     "Almost everything above also has its own button in the interface —",
+     "typing it out by hand is never required except for naming things",
+     "and answering the shop's 'how many?' prompt.",
+diff --git a/js/engine/state.js b/js/engine/state.js
+index d4dcae1..80f8fc3 100644
+--- a/js/engine/state.js
++++ b/js/engine/state.js
+@@ -269,6 +269,18 @@ class GameState {
+     this.location = "zuevaron";
+     this.level = 1;
+     this.xp = 0;
++    // Knowledge removal item 6b, Category A: skill points, separate
++    // from ability points (unchanged: 1/level 2-25). 1 earned at
++    // creation; gainXp's level-up loop grants the rest (every odd
++    // level 3-25, plus one extra each at 10 and 12 -- 15 total by the
++    // level cap, see skillPointsEarnedAtLevel below). Spent on
++    // profession ranks (data/professions.js) via the `profession`
++    // command -- no profession mechanic exists yet beyond the rank
++    // number itself (Category A's own gates aren't built: nothing
++    // currently reads a profession rank at all).
++    this.skillPoints = 1;
++    this.professionRanks = {}; // PROFESSIONS id -> rank (0-PROFESSION_MAX_RANK); an absent key means rank 0
++    this.professionRank5Quests = {}; // PROFESSIONS id -> true once that profession's own rank-5 quest is done; no such quest exists yet, so every rank 5 is unreachable today -- a structural stub, not a design decision
+     this.atk = BASE_ATK;
+     this.def = BASE_DEF;
+     this.maxHealth = BASE_HEALTH;
+@@ -632,6 +644,14 @@ class GameState {
+     while (this.level < LEVEL_CAP && this.xp >= xpToNextLevel(this.level)) {
+       this.xp -= xpToNextLevel(this.level);
+       this.level += 1;
++      // Knowledge removal item 6b, Category A: every odd level 3-25
++      // grants 1 skill point, plus one extra each at 10 and 12 (so
++      // skillPointsEarnedAtLevel(this.level) always matches the sum of
++      // every award made on the way there, including the 1 from
++      // creation -- the two are deliberately never computed from each
++      // other at runtime, only cross-checked by test).
++      if (this.level >= 3 && this.level <= 25 && this.level % 2 === 1) this.skillPoints += 1;
++      if (this.level === 10 || this.level === 12) this.skillPoints += 1;
+       this.recomputeStats(true);
+       Events.emit("player.leveledUp", { newLevel: this.level, state: this });
+       lines.push(`*** Level up! You are now level ${this.level}. ***`);
+@@ -779,6 +799,9 @@ class GameState {
+       runId: this.runId,
+       deathLog: this.deathLog,
+       injuries: this.injuries,
++      skillPoints: this.skillPoints,
++      professionRanks: this.professionRanks,
++      professionRank5Quests: this.professionRank5Quests,
+     };
+   }
+ 
+@@ -789,6 +812,16 @@ class GameState {
+     // as just having slept, rather than retroactively penalizing whatever
+     // day count they'd already reached.
+     if (data.lastSleptDay == null) s.lastSleptDay = s.day;
++    // Knowledge removal item 6b, Category A: a save from before
++    // skillPoints existed grants the full total this character's
++    // level has earned (skillPointsEarnedAtLevel, engine/leveling.js)
++    // -- "grant the points the character's level has earned, and keep
++    // any ranks they already have without charging for them" (Tyler,
++    // 18 Dec). Nothing to keep for free here: professionRanks didn't
++    // exist before this field either, so Object.assign already left
++    // it at the constructor's empty default, same as a brand-new
++    // character -- there's no rank to have paid for retroactively.
++    if (data.skillPoints == null) s.skillPoints = skillPointsEarnedAtLevel(s.level);
+     // Saves from before the Injury System existed have no `injuries` at
+     // all — Object.assign above leaves the constructor's `[]` default in
+     // that case already, but guard against a corrupted non-array value

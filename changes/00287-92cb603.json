@@ -1,0 +1,10 @@
+[
+ {
+  "reg": "PROFESSIONS",
+  "type": "registry added"
+ },
+ {
+  "reg": "PROFESSION_MAX_RANK",
+  "type": "registry added"
+ }
+]
