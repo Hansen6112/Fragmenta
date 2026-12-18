@@ -1,0 +1,26 @@
+range: 1f51c91498efd2bc31949f7d2557151e327f962c..f5d3cea49c466632592ba1587884cf4356f79e1a
+=== f5d3cea49c466632592ba1587884cf4356f79e1a 2026-12-18 14:54:45 +0000
+Knowledge removal item 6b, step 1: inventory + audit warning
+Adds tools/knowledge_inventory.js: scans every non-comment reference to
+the Knowledge stat (knowledge/knowledgeReq/knowledgeMod/every Knowledge-
+bonus field) across js/, tagged by the removal spec's own category
+table (A-F), plus STAT (the stat/growth system itself, removed last)
+and NARRATIVE (false positives -- flavor text containing the word).
+Writes tools/knowledge_inventory.csv (161 rows, 0 unclassified).
+
+Category A (profession rank gates) is empty: SKL-003/007/008 don't
+exist in code yet, so there's nothing to migrate onto skill points
+until that system is built.
+
+Adds audit M7: warns with the current A-F total (131) and its
+breakdown, reusing the inventory script's own scan; flips to an error
+once that total reaches zero, per the spec's own step 3.
+
+No behavior change. Suite 947/947, audit 0 errors / 83 warnings (+1).
+
+
+ tools/audit.js                   |  20 +++++
+ tools/knowledge_inventory.csv    | 162 +++++++++++++++++++++++++++++++++++++++
+ tools/knowledge_inventory.js     | 152 ++++++++++++++++++++++++++++++++++++
+ tools/tree_rules_engine_notes.md |  25 ++++++
+ 4 files changed, 359 insertions(+)

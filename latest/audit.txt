@@ -1,5 +1,5 @@
 
-WARNINGS (82)
+WARNINGS (83)
   [race] human stat mods sum to 11, RACE_BUDGET says 9
   [race] dragonkin stat mods sum to 11, RACE_BUDGET says 9
   [race] lizardfolk stat mods sum to 12, RACE_BUDGET says 9
@@ -82,6 +82,7 @@ WARNINGS (82)
   [modifiers] MODIFIERS["set:Regalia of the Final Veil:2"] is presence-only (no behavior, no value) -- widening its holders would do nothing (M3, Amendment 1)
   [modifiers] MODIFIERS["set:Regalia of the Final Veil:4"] is presence-only (no behavior, no value) -- widening its holders would do nothing (M3, Amendment 1)
   [modifiers] MODIFIERS["set:White Watch:6"] is presence-only (no behavior, no value) -- widening its holders would do nothing (M3, Amendment 1)
+  [knowledge] Knowledge removal (item 6b): 131 categorized reference(s) remain (A-F; see tools/knowledge_inventory.csv) -- A:0 B:9 C:46 D:3 E:8 F:65 (M7)
 
 [items] live-reachable: 1368/1865; reserved: 497 ({"contract":263,"faction":70,"world_boss (unworn)":20,"hidden_dungeon":3,"quest":11,"exploration":10,"ancient_vault":14,"secret_quest":6,"dungeon":7,"hidden_quest":3,"hidden_temple":6,"ancient_temple":2,"hidden_vault":1,"ancient_titan":1,"forgotten_library":1,"lost_capital":1,"ancient_fortress":1,"hidden_river_shrine":1,"legendary_quest":1,"puzzle_dungeon":1,"hidden_archive":1,"secret_encounter":1,"devotion_quest":72}); R2 violations: 0
 [actions] P4 action-identity checks found: 0 (must be 0)
@@ -91,4 +92,4 @@ WARNINGS (82)
 [boss] B4 boss-identity checks found in js/: 0 (must be 0)
 [boss] B4 Dregnar-named function/DRA_* constant found in js/engine/: 0 (must be 0)
 
-0 error(s), 82 warning(s) across 55 scripts.
+0 error(s), 83 warning(s) across 55 scripts.
