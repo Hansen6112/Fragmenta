@@ -1,0 +1,10 @@
+[
+ {
+  "reg": "MODIFIER_KEY_BY_ENTRY",
+  "type": "registry added"
+ },
+ {
+  "reg": "MODIFIERS_BY_HOOK",
+  "type": "registry added"
+ }
+]

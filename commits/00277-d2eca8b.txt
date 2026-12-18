@@ -1,0 +1,61 @@
+range: f0e28c0f94b438aea94adff3e1906a5dd3a7a830..d2eca8b418073784ffb05651b785cf72ac437276
+=== d2eca8b418073784ffb05651b785cf72ac437276 2026-12-18 03:25:15 +0000
+Follow-up 3: profile run cost, fix the registry dispatch, parallelize the gate and solver
+Profiled one fight directly (node --prof) instead of assuming item 6's
+own candidate fixes were the top cost. They weren't: the dominant cost
+(~50%+ of self-time) was js/data/modifiers.js's registry dispatch --
+modifiersFor scanned the ENTIRE MODIFIERS registry on every single
+hook dispatch, and runHook (plus five other call sites) re-derived an
+already-known entry's own registry key via a second full-registry scan
+per fired entry, every dispatch. There is no real "logging" cost to
+find; the sandbox's own console.log is already a no-op.
+
+Fixed both: a Map from entry object to its own registry key (filled
+once at registration) replaces every Object.keys(MODIFIERS).find(...)
+scan with an O(1) lookup; a lazily-built per-hook index
+(MODIFIERS_BY_HOOK) replaces modifiersFor's own full-registry scan
+with a lookup against just the entries registered for that one hook.
+Both are pure restructurings -- same final filtered/sorted entry list,
+same key strings, nothing about what fires or in what order changes.
+Confirmed with a 1500-fight byte-identical diff (before vs. after,
+same seeds) across three anchors spanning normal/boss/world_boss and a
+status-heavy fight.
+
+Added worker_threads to balance_gate.js and solve.js, mirroring
+tools/sim/boss_sweep.js's own existing pattern: solve_core.js/
+balance_gate_core.js hold the byte-identical measurement logic shared
+with their new _worker.js entry points; the main thread reassembles
+every worker's results in original task order (solve.js: one task per
+anchor; balance_gate.js: one task per (anchor,class) pair, folded into
+the global per-encounterClass buckets via a new mergeBucketInto --
+provably identical to a sequential fold since sum/max are both
+associative). Verified byte-identical output (git-stash before/after
+diff) on a representative smoke run for each file.
+
+Per-fight timing (party/solo, L10/L25): 4.75x-11.65x faster from the
+registry fix alone. Full gate (230 anchors x 5 classes, all passes),
+both fixes combined: ~34x, projecting the spec's real n=1000 run from
+~41 hours down to ~71 minutes. The real 7-creature solver set at the
+spec's actual --nSearch 300 --nConfirm 1000 (not projected): 4m38s,
+vs. item 6's own ~2-hour projection -- ~26x, measured against
+measured. Full report, including the profiling breakdown table and
+every before/after number, in combat_rebuild_phase4_notes.md.
+
+Suite 916/916 (two phase4_build_c_ledger.js tests updated for
+solveEncounter's new explicit-opts signature -- a call-site change,
+not a behavior change), audit 0 errors.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/modifiers.js                 |  92 ++++++++---
+ tools/budget/balance_gate.js         | 312 +++++++++++++----------------------
+ tools/budget/balance_gate_core.js    | 263 +++++++++++++++++++++++++++++
+ tools/budget/balance_gate_worker.js  |  34 ++++
+ tools/budget/solve.js                | 303 ++++++++++------------------------
+ tools/budget/solve_core.js           | 225 +++++++++++++++++++++++++
+ tools/budget/solve_worker.js         |  38 +++++
+ tools/combat_rebuild_phase4_notes.md | 144 ++++++++++++++++
+ tools/tests/phase4_build_c_ledger.js |  19 +--
+ 9 files changed, 980 insertions(+), 450 deletions(-)
