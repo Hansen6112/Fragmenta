@@ -1,15 +1,20 @@
 // Phase 4: level-range loader, ready but not loaded (17 Dec handoff,
-// item 5). Plain Node ledger (no Playwright) -- the real
-// level_ranges_candidates.csv (233 creatures) doesn't exist anywhere
-// in this environment yet (Tyler is still reviewing it), so every
-// test here runs against a SYNTHETIC CSV and a SYNTHETIC bestiary.js-
-// shaped source file, built fresh in a temp directory per test and
-// cleaned up after. Proves the mechanism, not the real content.
+// item 5). Plain Node ledger (no Playwright) -- every test here runs
+// against a SYNTHETIC CSV and a SYNTHETIC bestiary.js-shaped source
+// file, built fresh in a temp directory per test and cleaned up
+// after. Proves the mechanism, not the real content -- the real
+// level_ranges_candidates.csv (233 rows, Tyler's own upload, 18 Dec)
+// has already been dry-run directly (233 rows read, 144 to apply, 87
+// already approved, 2 scripted, 0 not found, 0 invalid -- matching
+// its own needs_decision column's counts exactly), confirming the
+// combined-range column support below against the real file, not
+// just a synthetic one. --apply still hasn't run -- that's a separate
+// decision, Tyler's to make.
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
 const {
-  parseCSV, loadCsvRows, computeDiff, applyToBestiarySource, readBestiary, auditLevelRanges, HEADER_ALIASES,
+  parseCSV, loadCsvRows, computeDiff, applyToBestiarySource, readBestiary, auditLevelRanges, splitRange, HEADER_ALIASES,
 } = require("../load_level_ranges.js");
 
 const ledger = [];
@@ -83,6 +88,25 @@ record("P4LR-HEADER-NO-MATCH-THROWS-LOUDLY-01", "loadCsvRows throws, listing the
     message = e.message;
   }
   return { pass: threw && message.includes("foo") && message.includes("bar") && message.includes("baz"), message };
+});
+
+record("P4LR-SPLIT-RANGE-PARSES-COMBINED-FORMAT-01", "splitRange splits a combined 'lo-hi' cell into its two numbers, including the spaced variant, and returns empty strings (never throws) for anything else", () => {
+  const a = splitRange("1-30");
+  const b = splitRange("22 - 30");
+  const c = splitRange("(scripted)");
+  const d = splitRange("");
+  return {
+    pass: a.lo === "1" && a.hi === "30" && b.lo === "22" && b.hi === "30" && c.lo === "" && c.hi === "" && d.lo === "" && d.hi === "",
+    a, b, c, d,
+  };
+});
+
+record("P4LR-LOAD-CSV-ROWS-USES-COMBINED-RANGE-COLUMN-01", "loadCsvRows reads id + a single combined range column (Tyler's real CSV's own shape -- 'proposed_range', e.g. \"1-30\") when no separate lo/hi columns exist, including an unparseable '(scripted)' cell passing through as empty rather than throwing", () => {
+  const rows = loadCsvRows('id,proposed_range\nwolf_cub,1-30\nstory_boss,(scripted)\n');
+  return {
+    pass: rows.length === 2 && rows[0].id === "wolf_cub" && rows[0].lo === "1" && rows[0].hi === "30" && rows[1].id === "story_boss" && rows[1].lo === "" && rows[1].hi === "",
+    rows,
+  };
 });
 
 record("P4LR-COMPUTE-DIFF-ALL-FIVE-BUCKETS-01", "computeDiff sorts every CSV row into exactly one of: apply, skip (already approved), skip (scripted), not found, or invalid", () => {

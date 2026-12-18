@@ -84,6 +84,11 @@ const HEADER_ALIASES = {
   id: ["id", "creature", "creature_id", "creatureid", "bestiary_id", "bestiaryid"],
   lo: ["lo", "low", "min", "levelrangelo", "level_min", "levelmin", "level_lo", "levellow", "levelrange_lo"],
   hi: ["hi", "high", "max", "levelrangehi", "level_max", "levelmax", "level_hi", "levelhigh", "levelrange_hi"],
+  // 18 Dec: Tyler's real level_ranges_candidates.csv (233 rows) has no
+  // separate lo/hi columns at all -- one combined "lo-hi" column
+  // instead (its own proposed_range, e.g. "1-30"). Tried only if lo/hi
+  // aren't both found (see loadCsvRows below).
+  range: ["range", "level_range", "levelrange", "proposed_range", "proposedrange", "proposed_level_range"],
 };
 
 // Same hand-rolled CSV parser as tools/load_damage_types_content.js
@@ -136,20 +141,37 @@ function findHeaderIndex(header, aliases) {
   return -1;
 }
 
+// Splits a combined "lo-hi" cell (e.g. "1-30") into its two numbers.
+// Anything else (a scripted creature's own "(scripted)" marker, a
+// blank cell, stray text) returns nulls -- computeDiff's own
+// scriptedOnly check runs BEFORE it ever looks at lo/hi, so a
+// scripted row's unparseable range never reaches the invalid-number
+// check; any other row that fails to parse correctly lands in
+// computeDiff's own "invalid" bucket instead, same as a bad separate-
+// column value would.
+function splitRange(raw) {
+  const m = /^\s*(\d+)\s*-\s*(\d+)\s*$/.exec(raw || "");
+  return m ? { lo: m[1], hi: m[2] } : { lo: "", hi: "" };
+}
+
 function loadCsvRows(csvText) {
   const { header, rows } = parseCSV(csvText);
   const idIdx = findHeaderIndex(header, HEADER_ALIASES.id);
   const loIdx = findHeaderIndex(header, HEADER_ALIASES.lo);
   const hiIdx = findHeaderIndex(header, HEADER_ALIASES.hi);
-  if (idIdx < 0 || loIdx < 0 || hiIdx < 0) {
-    throw new Error(
-      `load_level_ranges: couldn't find all 3 required columns (id/lo/hi) in the CSV header.\n` +
-      `  header found: ${JSON.stringify(header)}\n` +
-      `  id matched: ${idIdx >= 0 ? header[idIdx] : "NONE"}, lo matched: ${loIdx >= 0 ? header[loIdx] : "NONE"}, hi matched: ${hiIdx >= 0 ? header[hiIdx] : "NONE"}\n` +
-      `  add the real column name to HEADER_ALIASES above once Tyler's exact CSV format is known.`
-    );
+  if (idIdx >= 0 && loIdx >= 0 && hiIdx >= 0) {
+    return rows.map((r) => ({ id: (r[idIdx] || "").trim(), lo: (r[loIdx] || "").trim(), hi: (r[hiIdx] || "").trim() })).filter((r) => r.id);
   }
-  return rows.map((r) => ({ id: (r[idIdx] || "").trim(), lo: (r[loIdx] || "").trim(), hi: (r[hiIdx] || "").trim() })).filter((r) => r.id);
+  const rangeIdx = findHeaderIndex(header, HEADER_ALIASES.range);
+  if (idIdx >= 0 && rangeIdx >= 0) {
+    return rows.map((r) => ({ id: (r[idIdx] || "").trim(), ...splitRange(r[rangeIdx]) })).filter((r) => r.id);
+  }
+  throw new Error(
+    `load_level_ranges: couldn't find a usable set of columns in the CSV header (need id + either lo/hi or one combined range column).\n` +
+    `  header found: ${JSON.stringify(header)}\n` +
+    `  id matched: ${idIdx >= 0 ? header[idIdx] : "NONE"}, lo matched: ${loIdx >= 0 ? header[loIdx] : "NONE"}, hi matched: ${hiIdx >= 0 ? header[hiIdx] : "NONE"}, range matched: ${rangeIdx >= 0 ? header[rangeIdx] : "NONE"}\n` +
+    `  add the real column name to HEADER_ALIASES above once Tyler's exact CSV format is known.`
+  );
 }
 
 // Classifies every CSV row against the real BESTIARY (read via the
@@ -263,4 +285,4 @@ if (require.main === module) main();
 // handoff, item 5) -- a synthetic CSV fixture, since the real
 // level_ranges_candidates.csv doesn't exist in this environment yet
 // (Tyler is still reviewing it).
-module.exports = { parseCSV, loadCsvRows, computeDiff, applyToBestiarySource, readBestiary, auditLevelRanges, HEADER_ALIASES };
+module.exports = { parseCSV, loadCsvRows, computeDiff, applyToBestiarySource, readBestiary, auditLevelRanges, splitRange, HEADER_ALIASES };
