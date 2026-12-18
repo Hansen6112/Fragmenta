@@ -1,0 +1,7 @@
+[
+ {
+  "reg": "MOD_HOOKS",
+  "id": "calculateDamage.intercept",
+  "type": "member added"
+ }
+]

@@ -1,0 +1,48 @@
+range: d2eca8b418073784ffb05651b785cf72ac437276..9d9744f73d13e7dea3663a8b1170160f97e5afdb
+=== 9d9744f73d13e7dea3663a8b1170160f97e5afdb 2026-12-18 03:41:52 +0000
+Tree-rules item 1: lethal-hit resolution order + named hook points
+The real six-step order (damage reduction -> intercept -> per-hit cap
+-> Temporary Health -> survive-at-1 floor -> Fading/death) now exists
+end to end. Steps 1/4/6 already had content; step 3 (the per-hit cap)
+already existed as calculateDamage.cap, just not named in the
+handoff's own list. What was genuinely missing:
+
+- New hook calculateDamage.intercept (step 2, a friendly intercepting
+  a lethal hit -- the future The Last Wall/Interpose), dispatched via
+  a new applyDamageIntercept, wired into mitigateAndApplyHitOnPlayer
+  between incoming mitigation and the cap. No entry registers to it
+  yet -- a pure no-op pass-through today.
+- The survive-at-1 floor (step 5) is now once per fight PER
+  COMBATANT, ACROSS ALL SOURCES: checkDeathPrevention checks/sets one
+  shared combat.player.cheatDeathFloorUsed flag before running the
+  cheatDeath hook at all, closing the gap where a second, different
+  save source could fire after a first one already saved the player
+  the same fight -- without touching any of the five existing
+  entries' (Elder Bark:6/Last Stand/Between Worlds/Avatar of
+  Fate/Avatar of Devotion) own when/behavior.
+
+Test drives one lethal hit through every step with dummy entries:
+proves intercept really runs before cap (not just that both
+dispatch), and proves the shared floor blocks a second save even from
+a source whose own per-source flag was never touched.
+
+boss_sweep before/after (--rows existing, n=200): 0/160 cells
+changed. Confirmed directly (not assumed): gearFor/gearExpected never
+select any of the five cheat-death items at any level checked, so no
+existing harness scenario reaches even one active source, let alone
+two -- the fix is correct and tested, but genuinely unreachable from
+today's simulated gear profiles. Full report in the new
+tools/tree_rules_engine_notes.md.
+
+Suite 920/920, audit 0 errors.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/modifiers.js                               |  28 ++++
+ js/engine/combat.js                                |  28 +++-
+ tools/tests/run_all.js                             |   1 +
+ .../treerules_item1_lethal_hit_order_ledger.js     | 158 +++++++++++++++++++++
+ tools/tree_rules_engine_notes.md                   |  89 ++++++++++++
+ 5 files changed, 303 insertions(+), 1 deletion(-)
