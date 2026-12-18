@@ -1,0 +1,40 @@
+range: 7ce9b3e63fe535bdca3a0782ece599757494d48b..054caf87455a95e75f6dd35e30289b8cc83650bb
+=== 054caf87455a95e75f6dd35e30289b8cc83650bb 2026-12-18 22:08:14 +0000
+Formation spec v0.2 step 4: target shapes (helpers only, not live)
+Adds resolveTargetShape(shape, origin, state), §1.6's reusable helper
+for a player-side ability's declared shape: single, row, frontRow,
+backRow, column, all, random:N. Dispatches on the already-chosen
+origin target (same {kind, ...} shape pickEnemyAttackTarget's callers
+use), resolves against sideCombatantsInOrder (front before back,
+column 1-3, dead skipped, Fading allies included -- the opposite
+inclusion rule from step 3's cover, which excludes Fading).
+
+single ignores row entirely ("nothing is untargetable because of
+rows") and is gated only by isConcealed, a hook nothing sets yet.
+Every other shape de-duplicates on the underlying creature/ally/player
+reference so a future multi-position entity -- none exists today --
+resolves once per action even if the shape covers several of its
+positions. random:N reuses jobs.js's own shuffle-and-slice idiom, then
+re-sorts the pick back into position order, since the output-order
+rule applies to every shape.
+
+Pure infrastructure: no ability declares a shape yet, so this isn't
+reachable from live play and needs no boss_sweep, per the spec's own
+"Step 4 is helpers plus tests, not live." New test file (18 tests)
+covers every shape against full, partial and empty formations, plus a
+synthetic multi-position fixture for the dedupe rule.
+
+Also logs Tyler's step-3 sign-off and the queued Hadrian's-kit-path
+fix (for after step 6) in formation_ambush_notes.md.
+
+Suite 1014/1014 (+18), audit 0 errors / 83 warnings.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/engine/formation.js                             | 119 +++++++++
+ tools/formation_ambush_notes.md                    |  23 +-
+ .../tests/formation_item4_target_shapes_ledger.js  | 271 +++++++++++++++++++++
+ tools/tests/run_all.js                             |   1 +
+ 4 files changed, 413 insertions(+), 1 deletion(-)

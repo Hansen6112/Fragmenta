@@ -1,0 +1,127 @@
+diff --git a/js/engine/formation.js b/js/engine/formation.js
+index 498cb96..8c1e9ba 100644
+--- a/js/engine/formation.js
++++ b/js/engine/formation.js
+@@ -284,3 +284,122 @@ function combatFormationLines(state) {
+   lines.push(`(${notes.join(", ")})`);
+   return lines;
+ }
++
++// Formation/Ambush spec v0.2 (18 Dec), step 4, §1.6: target shapes --
++// reusable helpers that resolve a player-side ability's declared shape
++// into the combatants it hits. Pure infrastructure: no ability declares
++// a shape yet, so none of this is reachable from live play today --
++// built and tested ahead of the abilities that will use it (Impaler,
++// Thundering Charge, Barrage, Storm of Steel, Scattershot, per the
++// spec's own examples).
++//
++// `origin` is the ALREADY-CHOSEN target a shape expands from, in the
++// same {kind: "player"} / {kind: "ally", ally} / {kind: "enemy",
++// enemySlot} shape pickEnemyAttackTarget's own callers already use.
++// `side` is derived from it: an "enemy" origin expands across the enemy
++// side, a "player"/"ally" origin across the player's own side.
++function originSideAndPosition(origin, state) {
++  if (origin.kind === "enemy") return { side: "enemy", position: origin.enemySlot.position };
++  if (origin.kind === "ally") return { side: "player", position: origin.ally.position };
++  return { side: "player", position: state.combat.player.position };
++}
++
++// Every living combatant on `side`, one entry per occupied position, in
++// §1.6's own output order (front before back, column 1 to 3). Unlike
++// step 3's playerSideLivingPositions/enemySideLivingPositions (which
++// exclude a Fading ally, since a Fading ally provides no COVER), a
++// target shape explicitly "includes Fading allies" -- only a dead one,
++// or an empty position, is left out.
++function sideCombatantsInOrder(state, side) {
++  const bySide = side === "enemy"
++    ? state.combat.enemies.filter((e) => e.alive && e.position).map((e) => ({ position: e.position, kind: "enemy", enemySlot: e }))
++    : [
++        ...(state.combat.player.position ? [{ position: state.combat.player.position, kind: "player" }] : []),
++        ...(state.party || []).filter((a) => a.alive && a.position).map((a) => ({ position: a.position, kind: "ally", ally: a })),
++      ];
++  const byPosition = new Map(bySide.map((c) => [c.position, c]));
++  return FORMATION_POSITIONS.map((p) => byPosition.get(p)).filter(Boolean);
++}
++
++// "Concealed units aren't candidates for single-target attacks" (§1.6)
++// -- no status anywhere sets `.concealed` on a player/ally/enemy
++// reference today, so this is always false, byte-identical, the same
++// "wired so a future source is actually reachable" shape every other
++// not-yet-reachable hook in this engagement has used. Deliberately
++// scoped to the SINGLE shape only below, per the spec's own wording --
++// a multi-target shape still hits a concealed unit along with everyone
++// else in its area; concealment only blocks being individually picked.
++function isConcealed(unitRef) {
++  return !!(unitRef && unitRef.concealed);
++}
++
++// "random:N" is the only parameterized shape name (Barrage/Storm of
++// Steel/Scattershot) -- every other shape name is used bare.
++function parseTargetShapeSpec(shape) {
++  const m = /^random:(\d+)$/.exec(shape);
++  if (m) return { type: "random", n: Number(m[1]) };
++  return { type: shape };
++}
++
++// Resolves one shape against one already-chosen origin target, per
++// §1.6's rules: single can hit any position (rows never make a target
++// invalid); a multi-position entity -- none exists today, but Rider's
++// own future mount rules (step 5) anticipate one -- resolves once per
++// action even if the shape covers several of its positions (enforced
++// below by de-duplicating on the underlying ally/enemySlot/player
++// reference, not on position); the returned list is always in position
++// order (front before back, column 1 to 3), with empty positions
++// ignored and dead units skipped (both already true of
++// sideCombatantsInOrder's own output).
++function resolveTargetShape(shape, origin, state) {
++  const { side, position } = originSideAndPosition(origin, state);
++  const spec = parseTargetShapeSpec(shape);
++  // The dedupe key is the underlying CREATURE object for an enemy (one
++  // shared HP pool is "the entity," not the roster slot) -- today every
++  // slot has its own creatureObj one-to-one with its own position, so
++  // this is a no-op; it's the hook a future multi-position entity (two
++  // slots, one creatureObj -- no data shape for this exists yet, see
++  // this function's own header) needs to actually collapse to one hit.
++  const unitRefOf = (c) => (c.kind === "enemy" ? c.enemySlot.creatureObj : c.kind === "ally" ? c.ally : state.combat.player);
++  const asOrigin = (c) => (c.kind === "enemy" ? { kind: "enemy", enemySlot: c.enemySlot } : c.kind === "ally" ? { kind: "ally", ally: c.ally } : { kind: "player" });
++  function dedupeInOrder(list) {
++    const seen = new Set();
++    const out = [];
++    list.forEach((c) => {
++      const ref = unitRefOf(c);
++      if (seen.has(ref)) return;
++      seen.add(ref);
++      out.push(asOrigin(c));
++    });
++    return out;
++  }
++  if (spec.type === "single") {
++    const unitRef = origin.kind === "enemy" ? origin.enemySlot : origin.kind === "ally" ? origin.ally : state.combat.player;
++    return isConcealed(unitRef) ? [] : [origin];
++  }
++  const roster = sideCombatantsInOrder(state, side);
++  if (spec.type === "all") return dedupeInOrder(roster);
++  if (spec.type === "frontRow") return dedupeInOrder(roster.filter((c) => c.position[0] === "F"));
++  if (spec.type === "backRow") return dedupeInOrder(roster.filter((c) => c.position[0] === "B"));
++  if (spec.type === "row") {
++    if (!position) return [];
++    return dedupeInOrder(roster.filter((c) => c.position[0] === position[0]));
++  }
++  if (spec.type === "column") {
++    if (!position) return [];
++    const col = FORMATION_COLUMN[position];
++    return dedupeInOrder(roster.filter((c) => FORMATION_COLUMN[c.position] === col));
++  }
++  if (spec.type === "random") {
++    // Same shuffle-and-slice idiom data/jobs.js's own randomized track
++    // pick already uses, not a new convention -- then re-filtered
++    // against the position-ordered roster so the OUTPUT still comes
++    // back front-to-back/column-ordered even though the SELECTION was
++    // random, per §1.6's own output-order rule applying to every shape.
++    const n = Math.max(0, spec.n);
++    const picked = [...roster].sort(() => Math.random() - 0.5).slice(0, n);
++    const pickedRefs = new Set(picked.map(unitRefOf));
++    return dedupeInOrder(roster.filter((c) => pickedRefs.has(unitRefOf(c))));
++  }
++  return [];
++}
