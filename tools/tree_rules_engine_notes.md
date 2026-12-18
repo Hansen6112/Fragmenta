@@ -87,3 +87,41 @@ ally-debuff + 4 this item), audit 0 errors.
 
 **Flagged for Tyler:** none -- the order and the floor are both now
 real and tested; nothing here needed a judgment call.
+
+## Item 2: summons don't Fade
+
+Not marked live -- no summon system exists in js/ yet, so there's
+nothing today's own fights can measure.
+
+No summon system exists in js/ yet, per the handoff's own "if no
+summon system exists yet, add the flag and the rule... with a test
+using a stub summon." `resolveAllyHitOutcome` (js/engine/combat.js) is
+the one real dispatcher every ally-damage call site already routes
+through (its own header comment: "replaces the bare `if (ally.health
+<= 0) killAlly(...)` check at all three ally-damage call sites") --
+checking `ally.summon` there, ahead of the ordinary Fading/death
+routing, covers every path into `startAllyFading`/`killAlly` at once;
+neither of those two functions needed its own separate edit.
+
+A flagged summon reaching 0 Health now calls a new `destroySummon`
+instead: `alive = false`, no Fading, no injury roll, no body-choice
+narrative (Sanctuary/leave is a companion/mercenary-only mechanic),
+and deliberately a DIFFERENT event (`summon.destroyed`, not
+`killAlly`'s own `ally.died`) -- every ally-loss tally (the deathLog's
+`recordDeath`, the gear-return listener, and every sim harness's own
+`companionDeaths`/`mercenaryDeaths` counters) is wired to `ally.died`
+specifically, so a summon's death structurally can't reach any of
+them. A later hit against an already-destroyed summon no-ops, same
+guard `ally.fading` already gives a real ally against a double-kill.
+
+**Test** (`tools/tests/treerules_item2_summons_dont_fade_ledger.js`,
+6/6, stub summon objects): destroyed-not-fading at 0 HP, no injury
+rolled, `ally.died` never fires (only `summon.destroyed` does), a
+second hit on a dead summon no-ops, a summon above 0 HP is untouched,
+and -- the regression check -- an ordinary (non-summon) ally dropping
+to 0 HP still begins Fading exactly as before, proving the summon
+check doesn't leak onto real allies.
+
+Suite 926/926, audit 0 errors.
+
+**Flagged for Tyler:** none.
