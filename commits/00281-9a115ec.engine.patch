@@ -1,0 +1,19 @@
+diff --git a/js/engine/combat.js b/js/engine/combat.js
+index c9227d4..789c376 100644
+--- a/js/engine/combat.js
++++ b/js/engine/combat.js
+@@ -1625,6 +1625,14 @@ function critMultiplier(state, isSpell) {
+   // Avatar of Chaos (Regalia of the Laughing Gale 6pc): doubles whatever
+   // crit chance is on offer for its 4-round window.
+   if (combat.player.avatarOfChaosTurns > 0) chance *= 2;
++  // Ability-tree engine rules, item 4 (18 Dec): cap the rolled crit
++  // chance at 0.50 AFTER all doubling (Avatar of Chaos included) --
++  // guaranteed crits (unlikelyOutcomeGuaranteedCrit, above, and later
++  // Backstab from Concealment) already bypass this entirely, since
++  // they return before `chance` is even computed here. The x1.5/x2.0
++  // multipliers themselves are unchanged -- only the CHANCE of
++  // rolling one is capped.
++  chance = Math.min(0.50, chance);
+   if (chance <= 0 || Math.random() >= chance) return 1;
+   return combat.player.avatarOfFateTurns > 0 ? 2.0 : 1.5;
+ }

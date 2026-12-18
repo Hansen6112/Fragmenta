@@ -1,0 +1,43 @@
+range: 109a04a994510125b0b40364bb227215856e661f..9a115ec19a26dac1bdaabd41602a95b252fbeca6
+=== 9a115ec19a26dac1bdaabd41602a95b252fbeca6 2026-12-18 03:58:30 +0000
+Tree-rules item 4: crit chance capped at 0.50 after all doubling
+critMultiplier (js/engine/combat.js) clamps the summed
+stat.critChance total to 0.50 AFTER Avatar of Chaos's own x2
+doubling, right before the roll. Guaranteed crits
+(unlikelyOutcomeGuaranteedCrit, and later Backstab from Concealment)
+already bypass this -- they return before chance is even computed.
+The x1.5/x2.0 multipliers themselves are unchanged.
+
+Test: a dummy 0.80 pre-cap chance rolls at ~0.50 (statistical, 800
+trials); a chance that only exceeds 0.50 after doubling (0.30->0.60)
+still caps to ~0.50, proving the cap is post-doubling; guaranteed
+crits always fire regardless; the multipliers are confirmed
+unchanged.
+
+Whether any real gear reaches 0.50 before the cap: yes, exactly --
+confirmed with real items, not a dummy. Checked every
+stat.critChance source's own equip slots directly: Blessing of
+Guidance (Woven Thread:2) and Blessing of Insight (Endless
+Archive:2) both collide with every slot a full 6pc Regalia of the
+Laughing Gale needs, so neither can combine with Avatar of Chaos
+(Laughing Gale:6) at all. Laughing Gale's own two tiers together
+(Blessing of Fortune maxed at 5 stacks = 0.25, doubled by its own
+Avatar of Chaos) have no such conflict and land at exactly 0.50 --
+today's real ceiling, matching the cap rather than exceeding it.
+
+boss_sweep before/after (--rows existing, n=200): 0/160 changed --
+consistent with the ceiling sitting exactly at 0.50 (so the cap
+changes nothing even where reachable) and with gearFor never
+selecting a set item in the first place either way.
+
+Suite 938/938, audit 0 errors.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/engine/combat.js                            |   8 ++
+ tools/tests/run_all.js                         |   1 +
+ tools/tests/treerules_item4_crit_cap_ledger.js | 120 +++++++++++++++++++++++++
+ tools/tree_rules_engine_notes.md               |  51 +++++++++++
+ 4 files changed, 180 insertions(+)
