@@ -1,0 +1,46 @@
+range: 42ed6124d28d7de198f8b16b08d217d1d51751b6..109a04a994510125b0b40364bb227215856e661f
+=== 109a04a994510125b0b40364bb227215856e661f 2026-12-18 03:51:16 +0000
+Tree-rules item 3: dodgeChance stat, capped 0.50, subtracted before the clamp
+New stat dodgeChance (effectiveDodgeChance, js/data/modifiers.js),
+summed from registry hooks via calculateStatBonus's existing
+stat.<key> machinery -- no new MOD_HOOKS entry needed, since
+isKnownHook already accepts any stat.<word> hook by pattern. Capped
+at 0.50.
+
+hitChance/attackConnects (js/engine/combat.js) take a new optional 4th
+`dodge` argument, subtracted from the raw formula BEFORE the existing
+[0.10, 0.90] clamp, not from its already-clamped output -- so the 10%
+floor still always holds, and dodge isn't silently wasted against an
+attacker whose raw accuracy alone would already clamp to 90%. Wired
+into the two real enemy-attacks-a-defender call sites inside rollToHit
+(js/engine/pipeline.js): enemy vs. player and enemy vs. ally (which
+already covers a future summon too, per item 2 -- a summon is just an
+ally with summon:true, no separate kind). Enemies don't get dodge yet,
+so their own offensive/defensive rolls are untouched.
+
+Test: the handoff's own two literal examples (80%/0.30->50%,
+30%/0.50->clamped to 10%), a case proving the subtraction happens
+before the clamp and not after (the two orders provably diverge at a
+raw hit chance above 90%), a byte-identical check for every 3-arg
+caller, the 0.50 cap, zero-when-unregistered for both a player and an
+ally, and a 300-trial statistical end-to-end check through the real
+pipeline.
+
+Marked live only once dodge sources exist -- none do (no tree ability
+registers one), so dodge is provably 0 everywhere today and no
+boss_sweep run was needed: the new term algebraically reduces to a
+no-op, not a sampled "zero diff."
+
+Suite 933/933, audit 0 errors.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/modifiers.js                               |  18 ++++
+ js/engine/combat.js                                |  23 ++--
+ js/engine/pipeline.js                              |  13 ++-
+ tools/tests/run_all.js                             |   1 +
+ tools/tests/treerules_item3_dodge_chance_ledger.js | 116 +++++++++++++++++++++
+ tools/tree_rules_engine_notes.md                   |  60 +++++++++++
+ 6 files changed, 223 insertions(+), 8 deletions(-)
