@@ -28,6 +28,7 @@
 function pipelinedElementAction(missLine, elementOnHit, extra, damageType) {
   return Object.assign({
     actorKinds: ["player"], actionType: "elemental", usesPerfectMemory: true, consumesTrailblazer: true,
+    delivery: "spell", // Formation spec v0.1 step 2: every element ability is a spell cast by definition
     targeting: "singleEnemy", toHit: "roll", formula: "playerCore", usesOrchestratorDmgMult: true, reportPhysical: "always",
     missLine: (state, creature) => [missLine(creature)],
     elementOnHit, damageType,

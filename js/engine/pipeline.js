@@ -2001,8 +2001,15 @@ function rollPlayerDamageCoreForPipeline(actor, target, ctx, activeElement, acti
   // call site) for the full comment; both replaced the same way.
   runReactionHook("applyAndReact.onHitDealt", state, "player", { state, holder: state, role: "player", edmg: dmg });
   if (state.combat && creature.passives && creature.passives.length) {
+    // applyEnemyFlatDamageReduction is passive armor (Crystal Hide's
+    // own -15%, etc.) -- applies regardless of delivery, same as any
+    // other incoming-mitigation. applyEnemyOnHitTakenPassives is the
+    // REACTION family (Barbed Hide/Quills/Crystal Hide's reflect/
+    // Powdered Wings/Residual Memory): Formation spec v0.1 step 2's own
+    // "never for ranged/spell" rule -- a Mage/Bruise's own attack (or
+    // Riposte, see combat.js's own sibling) is a spell by definition.
     dmg = applyEnemyFlatDamageReduction(dmg, creature);
-    applyEnemyOnHitTakenPassives(state, creature, dmg);
+    if (!isSpell) applyEnemyOnHitTakenPassives(state, creature, dmg);
   }
   if (state.combat) activeEnemySlot(state.combat).hitsTakenFromPlayer = (activeEnemySlot(state.combat).hitsTakenFromPlayer || 0) + 1;
 
@@ -2156,7 +2163,13 @@ function applyAndReactPlayerActor(actor, target, dmgInfo, ctx, action) {
   if (action.onHitEffectsForm === "gated") {
     // basic_attack only: isPhysical-gated, plus Arena Riposte.
     if (isPhysical) lines.push(...applyPhysicalOnHitEffects(state, creature));
-    if (edmg > 0 && action.arenaRiposte) lines.push(...arenaRiposteCounterOnPlayer(state, creature));
+    // Formation spec v0.1 step 2: a melee reaction (Arena Riposte/Arena
+    // Counter included) never triggers off a ranged/spell hit -- missing
+    // here even though applyPhysicalOnHitEffects right above already
+    // has the same isPhysical gate (a Mage/Bruise's own basic attack is
+    // itself a spell, so this let Arena Riposte/Counter fire off a
+    // spellcaster's basic attack until now).
+    if (isPhysical && edmg > 0 && action.arenaRiposte) lines.push(...arenaRiposteCounterOnPlayer(state, creature));
   } else {
     // Decoy/Ambush/Disarm (onHitEffectsForm: "unconditional"): no
     // isPhysical gate, and no Arena Riposte at all -- useDecoyLegacy/
@@ -2242,7 +2255,7 @@ function playerAttack(state) {
   };
   const actor = makePlayerCombatant(state);
   const target = makeEnemyCombatant(state, enemySlot, state.combat.activeIndex);
-  const action = Object.assign({}, getActionDef("basic_attack"), { isPhysical, activeElement });
+  const action = Object.assign({}, getActionDef("basic_attack"), { isPhysical, activeElement, delivery: playerBasicAttackDelivery(state) });
   const ctx = { state, pendingAction: action, target };
   const chosen = chooseAction(actor, ctx);
   const targets = chooseTargets(actor, chosen, ctx);
@@ -2770,7 +2783,11 @@ function useElementAbility(holder, elementKey) {
     if (!state.combat || state.health <= 0) return out;
     creature = getCombatCreature(state);
   } else if (castDamageDealt > 0) {
-    out.push(...checkCounteringGuard(state, creature));
+    // Formation spec v0.1 step 2: a melee reaction never triggers off a
+    // spell -- every element-ability cast is a spell by definition, so
+    // Countering Guard is skipped here unconditionally (unlike
+    // basic_attack, which only sometimes is one). checkEnemyLowHealthTriggers
+    // isn't a melee reaction, just a threshold check, so it's unaffected.
     out.push(...checkEnemyLowHealthTriggers(state, creature));
   }
 

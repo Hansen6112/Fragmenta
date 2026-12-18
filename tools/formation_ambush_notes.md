@@ -33,3 +33,38 @@ Built the position data model, starting placement (§1.3), the `formation` comma
 Suite: 947/947. Audit: 0 errors, 82 warnings (unchanged).
 
 **Flagged for Tyler**: the "every round" status-display reading above (on-demand `formation` command vs. forced into the per-round text log).
+
+## Step 2 — Delivery (live)
+
+Built the `delivery` concept (melee/ranged/spell) and the rule that a ranged/spell attack never triggers a melee reaction (§1.2's own table: Riposte/Spiked Plating/Crystal Hide-style effects trigger for melee, never for ranged/spell).
+
+**Declarative `delivery` field**, added everywhere the spec asks for it:
+- `engine/formation.js`: `playerBasicAttackDelivery(state)` (spell for Mage/Bruise with an element; `ranged` for a bow mainhand — still unreachable today, no item carries a real `weaponCategory` yet, same standing limitation step 1 already documented; else melee), `allyBasicAttackDelivery` (always melee — neither Kessa nor Hadrian has a ranged/spell kit), `enemyBasicAttackDelivery` (reads an optional `creature.delivery`, falling back to melee). Step 1's own placement-only stand-in (`placementGroupForPlayer`/`placementGroupForAlly`) now delegates to these instead of duplicating the logic.
+- `data/tactics.js`: Decoy/Ambush/Disarm declare `delivery: "melee"` — Warrior/Scout-only tactics, never reachable by a Mage/Bruise, so this is exhaustive, not a guess.
+- `data/elementabilities.js`: every pipelined element ability declares `delivery: "spell"` (a spell cast, by definition).
+- `basic_attack`'s own action object gets `delivery: playerBasicAttackDelivery(state)` merged in at construction (pipeline.js's `playerAttack`).
+- Apothecary abilities carry no delivery — none of them ever target or attack an enemy (`targeting: "selfOrAlly"`), so the concept doesn't apply.
+
+**Enemy delivery candidate CSV** (`tools/generate_enemy_delivery_candidates.js`, writes `tools/enemy_delivery_candidates.csv`): classifies all 233 BESTIARY creatures from the three signals the spec names — equipment (a mainhand weapon name matching bow/crossbow/sling → ranged, staff/wand/tome/grimoire/orb → spell), archetype (artillery → ranged; controller/summoner → spell), and attackType (anything outside piercing/slashing/blunt → spell, including `"fromCreature"`'s own elemental-being case). Result: 188 melee, 35 spell, 10 ranged — the full breakdown with each one's own reasoning is in the CSV. **Generated only — nothing loads until the Codex confirms it**; `enemyBasicAttackDelivery` keeps defaulting every creature to melee until then.
+
+**Found and fixed 3 real, live gaps** where a ranged/spell attack currently (incorrectly) triggers a melee reaction — found by tracing every call site of the enemy on-hit-taken reaction family (Barbed Hide/Quills/Crystal Hide's reflect/Powdered Wings/Residual Memory, `applyEnemyOnHitTakenPassives`) and the counter-on-hit family (Countering Guard, Arena Riposte, Arena Counter):
+1. `combat.js`'s `rollPlayerDamage` (Riposte's own dedicated call path) and `pipeline.js`'s `rollPlayerDamageCoreForPipeline` (the real basic-attack/element-ability path) both dispatched `applyEnemyOnHitTakenPassives` unconditionally — now skipped when `isSpell` (a Mage/Bruise's own basic attack, element ability, or Riposte). `applyEnemyFlatDamageReduction` (passive armor, e.g. Crystal Hide's own −15%) is untouched — that's mitigation, not a reaction.
+2. `pipeline.js`'s basic-attack path called `arenaRiposteCounterOnPlayer` without the `isPhysical` gate its own sibling (`applyPhysicalOnHitEffects`, the very line above it) already had — a Mage/Bruise's basic attack could trigger Arena Riposte/Arena Counter. Added the missing `isPhysical &&`.
+3. `pipeline.js`'s element-ability orchestrator called `checkCounteringGuard` unconditionally whenever a cast dealt damage — every element ability is a spell by definition, so this always fired incorrectly. Skipped outright for that path (`checkEnemyLowHealthTriggers`, not a melee reaction, is unaffected).
+
+Decoy/Ambush/Disarm needed no fix: Warrior/Scout-only, so the `onHitEffectsForm: "unconditional"` gate on their own Countering Guard dispatch (no `isPhysical` check at all) never actually reaches a non-melee case.
+
+**boss_sweep before/after** (`--rows existing --n 150 --seed 42`, anchors spanning all 4 dangerClasses): byte-identical except 4 cells, all `boss:ovum_champion` (the Arena duel) for Mage/Bruise specifically — the exact, sole mechanism these fixes touch (Arena Riposte/Arena Counter no longer fire off a spellcaster's own basic attack in the arena):
+
+| Cell | Before | After |
+| --- | --- | --- |
+| ovum_champion:alone:mage | 3.33% | 4.67% |
+| ovum_champion:asSpawned:mage | 3.33% | 7.33% |
+| ovum_champion:alone:bruise | 2.00% | 3.33% |
+| ovum_champion:asSpawned:bruise | 1.33% | 6.67% |
+
+Every Warrior/Scout/Apothecary cell, and every other encounter (bosses/normal/elite/world_boss), is untouched — confirms the fix is scoped exactly to the mechanism it targets. All 4 moves are improvements (removing an enemy reaction that shouldn't have fired), small in absolute terms since Ovum Champion is already a rare win for either class at n=150, but real.
+
+Suite 973/973 (+10), audit 0 errors / 83 warnings (unchanged).
+
+**Flagged for Tyler**: none for the melee-reaction fixes themselves (the rule is the rule). The enemy delivery CSV (`tools/enemy_delivery_candidates.csv`) needs the Codex's review before it loads — 45 non-melee candidates to spot-check, each with its own reasoning column.

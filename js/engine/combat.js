@@ -2441,8 +2441,14 @@ function rollPlayerDamage(state, creature, activeElement) {
   // like Soul Leech/Avatar of War/Passing above — this function only
   // returns a number, no message line to attach to.
   if (state.combat && creature.passives && creature.passives.length) {
+    // Formation spec v0.1 step 2: the melee-reaction family (Barbed
+    // Hide/Quills/Crystal Hide's reflect/Powdered Wings/Residual
+    // Memory) never triggers off a spell -- a Mage/Bruise's own
+    // Riposte uses this exact branch (see pipeline.js's byte-identical
+    // sibling, rollPlayerDamageCoreForPipeline, for the full note).
+    // applyEnemyFlatDamageReduction is passive armor, unaffected.
     dmg = applyEnemyFlatDamageReduction(dmg, creature);
-    applyEnemyOnHitTakenPassives(state, creature, dmg);
+    if (!isSpell) applyEnemyOnHitTakenPassives(state, creature, dmg);
   }
   if (state.combat) activeEnemySlot(state.combat).hitsTakenFromPlayer = (activeEnemySlot(state.combat).hitsTakenFromPlayer || 0) + 1;
   return dmg;

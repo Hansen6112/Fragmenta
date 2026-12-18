@@ -42,6 +42,9 @@ const TACTICS = {
     description: "Draw the enemy's attack into a decoy — you take no retaliation this turn, and still attack normally.",
     action: {
       actorKinds: ["player"], actionType: "tactic", usesPerfectMemory: true, consumesTrailblazer: true,
+      // Formation spec v0.1 step 2: Warrior/Scout-only (never a Mage/
+      // Bruise), so always melee -- see data/tactics.js's own header.
+      delivery: "melee",
       targeting: "singleEnemy", toHit: "roll", formula: "playerCore", excludesTargetFromRound: true,
       damageType: "inherit", // D1 hardening (Step 4 follow-up): same physical-weapon inheritance as basic_attack
       missLine: (state, creature) => [`Your own strike goes wide, even with ${withThe(creature.name, false)} distracted.`],
@@ -57,6 +60,7 @@ const TACTICS = {
     description: "A free opening strike — usable only before you've taken any other action this fight. Bonus damage, no counter.",
     action: {
       actorKinds: ["player"], actionType: "tactic", usesPerfectMemory: true, consumesTrailblazer: true,
+      delivery: "melee", // Formation spec v0.1 step 2: Warrior/Scout-only, always melee
       targeting: "singleEnemy", toHit: "roll", formula: "playerCore", excludesTargetFromRound: true,
       damageType: "inherit", // D1 hardening (Step 4 follow-up): same physical-weapon inheritance as basic_attack
       missLine: (state, creature) => [`You strike first, but ${withThe(creature.name, false)} isn't where you aimed. No counter, but no damage either.`],
@@ -73,6 +77,7 @@ const TACTICS = {
     description: "Knock the fight out of your opponent, reducing their attack for the rest of the encounter. Lands once per target, ever, in a fight.",
     action: {
       actorKinds: ["player"], actionType: "tactic", usesPerfectMemory: true, consumesTrailblazer: true,
+      delivery: "melee", // Formation spec v0.1 step 2: Warrior/Scout-only, always melee
       targeting: "singleEnemy", toHit: "roll", formula: "playerCore",
       damageType: "inherit", // D1 hardening (Step 4 follow-up): same physical-weapon inheritance as basic_attack
       missLine: () => [`The follow-up strike doesn't land, but the disarm holds.`],

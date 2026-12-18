@@ -1,0 +1,234 @@
+id,name,archetype,attackType,mainhand,delivery,reason
+stoneback_beetle,Stoneback Beetle,skirmisher,piercing,,melee,default (no ranged/spell signal)
+mirrorfish,Mirrorfish,support,piercing,,melee,default (no ranged/spell signal)
+gloomhawk,Gloomhawk,controller,slashing,,spell,archetype:controller
+cave_scorpion,Cave Scorpion,assassin,piercing,,melee,default (no ranged/spell signal)
+ridgeback_boar,Ridgeback Boar,bruiser,piercing,,melee,default (no ranged/spell signal)
+thornhide,Thornhide,tank,piercing,,melee,default (no ranged/spell signal)
+veilwing,Veilwing,controller,blunt,,spell,archetype:controller
+ashwyrm,Ashwyrm,assassin,piercing,,melee,default (no ranged/spell signal)
+plainswolf,Plainswolf,skirmisher,piercing,,melee,default (no ranged/spell signal)
+river_serpent,River Serpent,assassin,piercing,,melee,default (no ranged/spell signal)
+thunderbird,Thunderbird,artillery,slashing,,ranged,archetype:artillery
+drake,Drake,bruiser,slashing,,melee,default (no ranged/spell signal)
+dragon,Dragon,juggernaut,slashing,,melee,default (no ranged/spell signal)
+vampire_turned,The Turned,skirmisher,blunt,,melee,default (no ranged/spell signal)
+vampire_lesser,A Lesser,bruiser,slashing,,melee,default (no ranged/spell signal)
+skeleton,Skeleton,bruiser,slashing,,melee,default (no ranged/spell signal)
+zombie,Zombie,bruiser,blunt,,melee,default (no ranged/spell signal)
+animated_armor,Animated Armour,tank,blunt,,melee,default (no ranged/spell signal)
+golem_stone,Stone Golem,tank,blunt,,melee,default (no ranged/spell signal)
+elemental_fire,Fire Elemental,bruiser,fire,,spell,attackType:fire
+elemental_ice,Ice Elemental,controller,frost,,spell,archetype:controller
+banshee,Banshee,assassin,spirit,,spell,attackType:spirit
+wraith,Wraith,assassin,spirit,,spell,attackType:spirit
+stitched,The Stitched,juggernaut,blunt,,melee,default (no ranged/spell signal)
+diamond_tail,Diamond Tail,tank,blunt,,melee,default (no ranged/spell signal)
+druith,"Druith, the Ancient",tank,piercing,,melee,default (no ranged/spell signal)
+maur_rau,The Ancient Flyer,juggernaut,slashing,,melee,default (no ranged/spell signal)
+vaelorn,"Vaelorn, a Grove Warden",tank,blunt,,melee,default (no ranged/spell signal)
+kabal_enforcer,A Kabal Enforcer Patrol,,force,,spell,attackType:force
+dregnar_ashvein,Dregnar Ashvein,,,Ashquench,melee,default (no ranged/spell signal)
+street_bandit,Street Bandit,skirmisher,piercing,,melee,default (no ranged/spell signal)
+hired_blade,Hired Blade,bruiser,slashing,,melee,default (no ranged/spell signal)
+watch_patrol,Watch Patrol,bruiser,blunt,,melee,default (no ranged/spell signal)
+wildBoar,Wild Boar,bruiser,piercing,,melee,default (no ranged/spell signal)
+razorback,Razorback,bruiser,piercing,,melee,default (no ranged/spell signal)
+direBoar,Dire Boar,tank,piercing,,melee,default (no ranged/spell signal)
+ironTusk,Iron Tusk,tank,piercing,,melee,default (no ranged/spell signal)
+tuskKing,Tusk King,leader,piercing,,melee,default (no ranged/spell signal)
+blackBear,Black Bear,bruiser,slashing,,melee,default (no ranged/spell signal)
+brownBear,Brown Bear,tank,slashing,,melee,default (no ranged/spell signal)
+polarBear,Polar Bear,bruiser,slashing,,melee,default (no ranged/spell signal)
+caveBear,Cave Bear,tank,slashing,,melee,default (no ranged/spell signal)
+greatMatriarchBear,Great Matriarch Bear,leader,slashing,,melee,default (no ranged/spell signal)
+timberWolf,Timber Wolf,skirmisher,piercing,,melee,default (no ranged/spell signal)
+direWolf,Dire Wolf,bruiser,piercing,,melee,default (no ranged/spell signal)
+duskWolf,Dusk Wolf,assassin,piercing,,melee,default (no ranged/spell signal)
+frostWolf,Frost Wolf,controller,piercing,,spell,archetype:controller
+ashWolf,Ash Wolf,bruiser,piercing,,melee,default (no ranged/spell signal)
+emeraldWolf,Emerald Wolf,skirmisher,piercing,,melee,default (no ranged/spell signal)
+duneWolf,Dune Wolf,skirmisher,piercing,,melee,default (no ranged/spell signal)
+crimsonWolf,Crimson Wolf,berserker,piercing,,melee,default (no ranged/spell signal)
+alphaWolf,Alpha Wolf,leader,piercing,,melee,default (no ranged/spell signal)
+ancientWolf,Ancient Wolf,leader,piercing,,melee,default (no ranged/spell signal)
+giantRat,Giant Rat,skirmisher,piercing,,melee,default (no ranged/spell signal)
+caveRat,Cave Rat,skirmisher,piercing,,melee,default (no ranged/spell signal)
+direBeaver,Dire Beaver,bruiser,piercing,,melee,default (no ranged/spell signal)
+giantPorcupine,Giant Porcupine,tank,piercing,,melee,default (no ranged/spell signal)
+burrowKing,Burrow King,leader,piercing,,melee,default (no ranged/spell signal)
+wildcat,Wildcat,assassin,slashing,,melee,default (no ranged/spell signal)
+lynx,Lynx,skirmisher,slashing,,melee,default (no ranged/spell signal)
+panther,Panther,assassin,slashing,,melee,default (no ranged/spell signal)
+mountainLion,Mountain Lion,skirmisher,slashing,,melee,default (no ranged/spell signal)
+lion,Lion,leader,slashing,,melee,default (no ranged/spell signal)
+sabertooth,Sabertooth,bruiser,slashing,,melee,default (no ranged/spell signal)
+ancientSabertooth,Ancient Sabertooth,leader,slashing,,melee,default (no ranged/spell signal)
+baboon,Baboon,skirmisher,blunt,,melee,default (no ranged/spell signal)
+chimpanzee,Chimpanzee,skirmisher,blunt,,melee,default (no ranged/spell signal)
+gorilla,Gorilla,bruiser,blunt,,melee,default (no ranged/spell signal)
+greatApe,Great Ape,tank,blunt,,melee,default (no ranged/spell signal)
+greatWhiteApe,Great White Ape,leader,blunt,,melee,default (no ranged/spell signal)
+terrorBird,Terror Bird,bruiser,piercing,,melee,default (no ranged/spell signal)
+duneOwl,Dune Owl,assassin,slashing,,melee,default (no ranged/spell signal)
+shrike,Shrike,skirmisher,piercing,,melee,default (no ranged/spell signal)
+boneRoc,Bone Roc,tank,slashing,,melee,default (no ranged/spell signal)
+marshCrocodile,Marsh Crocodile,tank,piercing,,melee,default (no ranged/spell signal)
+riverCrocodile,River Crocodile,bruiser,piercing,,melee,default (no ranged/spell signal)
+giantCrocodile,Giant Crocodile,tank,piercing,,melee,default (no ranged/spell signal)
+theFirstScale,The First Scale,bruiser,piercing,,melee,default (no ranged/spell signal)
+giantSerpent,Giant Serpent,assassin,piercing,,melee,default (no ranged/spell signal)
+elderSerpent,Elder Serpent,bruiser,piercing,,melee,default (no ranged/spell signal)
+titanSerpent,Titan Serpent,tank,piercing,,melee,default (no ranged/spell signal)
+worldSerpent,World Serpent,leader,piercing,,melee,default (no ranged/spell signal)
+youngAkharu,Young Akharu,bruiser,piercing,,melee,default (no ranged/spell signal)
+akharu,Akharu,tank,piercing,,melee,default (no ranged/spell signal)
+greatAkharu,Great Akharu,tank,piercing,,melee,default (no ranged/spell signal)
+akharuMatriarch,Akharu Matriarch,leader,piercing,,melee,default (no ranged/spell signal)
+greaterDhulorvae,Greater Dhulorvae,bruiser,piercing,,melee,default (no ranged/spell signal)
+elderDhulorvae,Elder Dhulorvae,tank,piercing,,melee,default (no ranged/spell signal)
+wildKethRhovael,Wild Keth-Rhovael,bruiser,piercing,,melee,default (no ranged/spell signal)
+kethRhovaelGuardian,Keth-Rhovael Guardian,tank,piercing,,melee,default (no ranged/spell signal)
+kethRhovaelQueen,Keth-Rhovael Queen,leader,piercing,,melee,default (no ranged/spell signal)
+juvenileDravenDrak,Juvenile Draven-Drak,juggernaut,slashing,,melee,default (no ranged/spell signal)
+adultDravenDrak,Adult Draven-Drak,juggernaut,slashing,,melee,default (no ranged/spell signal)
+youngSkrelDrak,Young Skrel-Drak,bruiser,slashing,,melee,default (no ranged/spell signal)
+ancientSkrelDrak,Ancient Skrel-Drak,leader,slashing,,melee,default (no ranged/spell signal)
+valdrekKethLarva,Valdrek-Keth Larva,assassin,piercing,,melee,default (no ranged/spell signal)
+valdrekKethHunter,Valdrek-Keth Hunter,bruiser,piercing,,melee,default (no ranged/spell signal)
+valdrekKethBroodQueen,Valdrek-Keth Brood Queen,leader,piercing,,melee,default (no ranged/spell signal)
+elderVorethMauth,Elder Voreth-Mauth,controller,blunt,,spell,archetype:controller
+elderVorethSael,Elder Voreth-Sael,controller,piercing,,spell,archetype:controller
+elderLorvaunNauri,Elder Lorvaun-Nauri,bruiser,piercing,,melee,default (no ranged/spell signal)
+rauThaulnThaun,Rau-Thauln Thaun,juggernaut,slashing,,melee,default (no ranged/spell signal)
+ancientRauThaulnThaun,Ancient Rau-Thauln Thaun,juggernaut,slashing,,melee,default (no ranged/spell signal)
+rauThaulnMaur,Rau-Thauln Maur,skirmisher,slashing,,melee,default (no ranged/spell signal)
+elderRauThaulnMaur,Elder Rau-Thauln Maur,assassin,slashing,,melee,default (no ranged/spell signal)
+ancientRauThaulnMaur,Ancient Rau-Thauln Maur,assassin,slashing,,melee,default (no ranged/spell signal)
+rauThaulnRavek,Rau-Thauln Ravek,skirmisher,slashing,,melee,default (no ranged/spell signal)
+elderRauThaulnRavek,Elder Rau-Thauln Ravek,bruiser,slashing,,melee,default (no ranged/spell signal)
+ancientRauThaulnRavek,Ancient Rau-Thauln Ravek,controller,slashing,,spell,archetype:controller
+rauThaulnVaelin,Rau-Thauln Vaelin,assassin,slashing,,melee,default (no ranged/spell signal)
+elderRauThaulnVaelin,Elder Rau-Thauln Vaelin,assassin,slashing,,melee,default (no ranged/spell signal)
+rauThaulnVoreth,Rau-Thauln Voreth,assassin,slashing,,melee,default (no ranged/spell signal)
+elderRauThaulnVoreth,Elder Rau-Thauln Voreth,assassin,slashing,,melee,default (no ranged/spell signal)
+dreadroot,Dreadroot,summoner,blunt,,spell,archetype:summoner
+lesserElemental,Lesser Elemental,skirmisher,fromCreature,,spell,"attackType:fromCreature (elemental being, resolves per spawn)"
+elemental,Elemental,bruiser,fromCreature,,spell,"attackType:fromCreature (elemental being, resolves per spawn)"
+greaterElemental,Greater Elemental,tank,fromCreature,,spell,"attackType:fromCreature (elemental being, resolves per spawn)"
+primalElemental,Primal Elemental,leader,fromCreature,,spell,"attackType:fromCreature (elemental being, resolves per spawn)"
+rootSulDaun,Root Sul-Daun,controller,blunt,,spell,archetype:controller
+mummifiedSulDaun,Mummified Sul-Daun,tank,blunt,,melee,default (no ranged/spell signal)
+bloatedSulDaun,Bloated Sul-Daun,controller,blunt,,spell,archetype:controller
+ancientSulDaun,Ancient Sul-Daun,leader,blunt,,melee,default (no ranged/spell signal)
+armoredSulKeth,Armored Sul-Keth,tank,slashing,,melee,default (no ranged/spell signal)
+ancientSulKeth,Ancient Sul-Keth,bruiser,blunt,,melee,default (no ranged/spell signal)
+runicSulKeth,Runic Sul-Keth,controller,slashing,,spell,archetype:controller
+boneSovereign,Bone Sovereign,leader,slashing,,melee,default (no ranged/spell signal)
+newSulRau,New Sul-Rau,assassin,slashing,,melee,default (no ranged/spell signal)
+sulRau,Sul-Rau,berserker,slashing,,melee,default (no ranged/spell signal)
+rampagingSulRau,Rampaging Sul-Rau,juggernaut,slashing,,melee,default (no ranged/spell signal)
+lesserVoranDaun,Lesser Voran-Daun,bruiser,blunt,,melee,default (no ranged/spell signal)
+grandVoranDaun,Grand Voran-Daun,juggernaut,blunt,,melee,default (no ranged/spell signal)
+mauvenSulei,Mauven-Sulei,controller,spirit,,spell,archetype:controller
+tormentedMauvenSulei,Tormented Mauven-Sulei,controller,spirit,,spell,archetype:controller
+mourningSpirit,Mourning Spirit,controller,spirit,,spell,archetype:controller
+restlessDead,Restless Dead,controller,spirit,,spell,archetype:controller
+orvuinBoss,Orvuin,leader,spirit,,spell,attackType:spirit
+ancientOrvuin,Ancient Orvuin,leader,spirit,,spell,attackType:spirit
+homunculus,Homunculus,skirmisher,blunt,,melee,default (no ranged/spell signal)
+runicServitor,Runic Servitor,tank,blunt,,melee,default (no ranged/spell signal)
+arcaneAutomaton,Arcane Automaton,bruiser,blunt,,melee,default (no ranged/spell signal)
+runeSentinel,Rune Sentinel,controller,blunt,,spell,archetype:controller
+primeConstruct,Prime Construct,leader,blunt,,melee,default (no ranged/spell signal)
+lesserThuelnMaur,Lesser Thueln-Maur,bruiser,blunt,,melee,default (no ranged/spell signal)
+timberThuelnMaur,Timber Thueln-Maur,controller,blunt,,spell,archetype:controller
+crystalThuelnMaur,Crystal Thueln-Maur,controller,blunt,,spell,archetype:controller
+elderThuelnMaur,Elder Thueln-Maur,leader,blunt,,melee,default (no ranged/spell signal)
+tribal_initiate,Tribal Initiate,skirmisher,,a curved desert blade,melee,default (no ranged/spell signal)
+desert_tribal_fighter,Desert Tribal Fighter,skirmisher,,an oasis guard spear,melee,default (no ranged/spell signal)
+caravan_sellsword,Caravan Sellsword,skirmisher,,,melee,default (no ranged/spell signal)
+tribal_hunter,Tribal Hunter,artillery,,Sahrimori Saltwind Bow,ranged,"mainhand ""Sahrimori Saltwind Bow"""
+veteran_caravan_escort,Veteran Caravan Escort,tank,,a sahrimor dune falcon spear,melee,default (no ranged/spell signal)
+mercenary_veteran,Mercenary Veteran,bruiser,,a sunfire war scimitar,melee,default (no ranged/spell signal)
+tribal_warleader,Tribal Warleader,leader,,Sunclan Warleader's Khopesh,melee,default (no ranged/spell signal)
+mercenary_commander,Mercenary Commander,leader,,Contract Marshal's Warblade,melee,default (no ranged/spell signal)
+junior_merchant_guard,Junior Merchant Guard,tank,,a Sahrimori caravan saber,melee,default (no ranged/spell signal)
+caravan_guard,Caravan Guard,tank,,an oasis guard spear,melee,default (no ranged/spell signal)
+city_watchman,City Watchman,controller,,a river merchant's scimitar,spell,archetype:controller
+veteran_merchant_guard,Veteran Merchant Guard,tank,,,melee,default (no ranged/spell signal)
+caravan_warden,Caravan Warden,support,,a sahrimor dune falcon spear,melee,default (no ranged/spell signal)
+merchant_lord_enforcer,Merchant Lord Enforcer,controller,,a sunfire war scimitar,spell,archetype:controller
+merchant_lord_guard_captain,Merchant Lord Guard Captain,leader,,Captain's Edict Saber,melee,default (no ranged/spell signal)
+merchant_lord_shieldmaster,Merchant Lord Shieldmaster,tank,,Oathbound Shieldhammer,melee,default (no ranged/spell signal)
+fedahl_recruit,Fedahl Recruit,skirmisher,,a Sahrimori caravan saber,melee,default (no ranged/spell signal)
+bahrun_sailor,Bahrun Sailor,bruiser,,Bahrun Boarding Hook,melee,default (no ranged/spell signal)
+farahl_scout,Farahl Scout,skirmisher,,Farahl Scout Lance,melee,default (no ranged/spell signal)
+ramahsi_bowman,Ramahsi Bowman,artillery,,Ramahsi Patrol Bow,ranged,"mainhand ""Ramahsi Patrol Bow"""
+khandari_infantryman,Khandari Infantryman,tank,,an oasis guard spear,melee,default (no ranged/spell signal)
+veteran_fedahl,Veteran Fedahl,skirmisher,,,melee,default (no ranged/spell signal)
+farahl_veteran,Farahl Veteran,skirmisher,,a dune rider lance,melee,default (no ranged/spell signal)
+ramahsi_sharpshooter,Ramahsi Sharpshooter,artillery,,Ramahsi Sharpshooter Bow,ranged,"mainhand ""Ramahsi Sharpshooter Bow"""
+khandari_veteran,Khandari Veteran,tank,,a golden crescent blade,melee,default (no ranged/spell signal)
+naqari_section_leader,Naqari Section Leader,leader,,a golden crescent blade,melee,default (no ranged/spell signal)
+filhari_war_rider,Filhari War Rider,juggernaut,,Filhari Elephant Goad,melee,default (no ranged/spell signal)
+akharul_sakharul,Akharul Sakharul,bruiser,,Akharul Venom-Lance,melee,default (no ranged/spell signal)
+qahir_unit_commander,Qahir Unit Commander,leader,,Qahir Field Saber,melee,default (no ranged/spell signal)
+amahri_field_commander,Amahri Field Commander,leader,,Amahri Marshal Saber,melee,default (no ranged/spell signal)
+sardarr_army_commander,Sardarr Army Commander,leader,,Sardarr War Scimitar,melee,default (no ranged/spell signal)
+street_ruffian,Street Ruffian,bruiser,,a Sahrimori caravan saber,melee,default (no ranged/spell signal)
+petty_cutpurse,Petty Cutpurse,assassin,,a sahrimor trade dagger,melee,default (no ranged/spell signal)
+roadside_bandit,Roadside Bandit,skirmisher,,a river merchant's scimitar,melee,default (no ranged/spell signal)
+bandit_lookout,Bandit Lookout,support,,a hunting bow,ranged,"mainhand ""a hunting bow"""
+bandit_cutthroat,Bandit Cutthroat,assassin,,,melee,default (no ranged/spell signal)
+bandit_enforcer,Bandit Enforcer,bruiser,,a sunfire war scimitar,melee,default (no ranged/spell signal)
+smuggler_veteran,Smuggler Veteran,skirmisher,,a golden crescent blade,melee,default (no ranged/spell signal)
+bandit_captain,Bandit Captain,leader,,Outlaw Command Saber,melee,default (no ranged/spell signal)
+bandit_warlord,Bandit Warlord,berserker,,Scourge of the Sandroads,melee,default (no ranged/spell signal)
+street_thug,Street Thug,bruiser,,Streetbreaker Club,melee,default (no ranged/spell signal)
+market_cutpurse,Market Cutpurse,assassin,,Cutpurse's Dagger,melee,default (no ranged/spell signal)
+imperial_road_bandit,Imperial Road Bandit,skirmisher,,a sanguivorum legionary's side sword,melee,default (no ranged/spell signal)
+roadside_lookout,Roadside Lookout,support,,Roadside Spotter's Crossbow,ranged,"mainhand ""Roadside Spotter's Crossbow"""
+highway_cutthroat,Highway Cutthroat,assassin,,,melee,default (no ranged/spell signal)
+caravan_ambusher,Caravan Ambusher,berserker,,Caravan Breaker Maul,melee,default (no ranged/spell signal)
+border_smuggler,Border Smuggler,tank,,Border Smuggler's Sword,melee,default (no ranged/spell signal)
+disgraced_ovum_fighter,Disgraced Ovum Fighter,assassin,,Ovum Outcast Primary Blade,melee,default (no ranged/spell signal)
+outlaw_packmaster,Outlaw Packmaster,summoner,,Outlaw Handler's Spear,spell,archetype:summoner
+highway_captain,Highway Captain,leader,,Highway Captain's Sword,melee,default (no ranged/spell signal)
+roadlord,Roadlord,leader,,Roadlord's Veteran Blade,melee,default (no ranged/spell signal)
+legion_recruit,Legion Recruit,skirmisher,,Training Gladius,melee,default (no ranged/spell signal)
+ferratum_infantryman,Ferratum Infantryman,tank,,Formation Spear,melee,default (no ranged/spell signal)
+ferratum_veteran,Ferratum Veteran,tank,,,melee,default (no ranged/spell signal)
+ingenum_field_engineer,Ingenum Field Engineer,controller,,Calculated Crossbow,ranged,"mainhand ""Calculated Crossbow"""
+ingenum_ballistarius,Ingenum Ballistarius,artillery,,Ballistarius Crankbow,ranged,archetype:artillery
+agilum_scout,Agilum Scout,skirmisher,,Scout's Javelin,melee,default (no ranged/spell signal)
+impetum_war_rider,Impetum War Rider,berserker,,Heavy War Lance,melee,default (no ranged/spell signal)
+aqualis_sailor,Aqualis Sailor,bruiser,,Boarding Cutlass,melee,default (no ranged/spell signal)
+aqualis_marine,Aqualis Marine,bruiser,,,melee,default (no ranged/spell signal)
+gradus_veteran,Gradus Veteran,tank,,,melee,default (no ranged/spell signal)
+ductus_section_commander,Ductus Section Commander,leader,,,melee,default (no ranged/spell signal)
+vigilis_unit_commander,Vigilis Unit Commander,leader,,Vigilis Command Sword,melee,default (no ranged/spell signal)
+arbitarius_commander,Arbitarius Commander,leader,,Arbitarius Command Blade,melee,default (no ranged/spell signal)
+legion_houndmaster,Legion Houndmaster,summoner,,Legion Handler Spear,spell,archetype:summoner
+legion_hound,Legion Hound,skirmisher,piercing,,melee,default (no ranged/spell signal)
+junior_city_watchman,Junior City Watchman,tank,,Civic Watch Sword,melee,default (no ranged/spell signal)
+market_watchman,Market Watchman,controller,,Market Enforcement Baton,spell,archetype:controller
+road_warden,Road Warden,tank,,Warden's Patrol Spear,melee,default (no ranged/spell signal)
+harbor_watchman,Harbor Watchman,skirmisher,,Harbor Boarding Blade,melee,default (no ranged/spell signal)
+veteran_city_guard,Veteran City Guard,tank,,,melee,default (no ranged/spell signal)
+frontier_gatekeeper,Frontier Gatekeeper,tank,,Frontier Gate Spear,melee,default (no ranged/spell signal)
+imperial_investigator,Imperial Investigator,controller,,Investigator's Precision Sword,spell,archetype:controller
+watch_captain,Watch Captain,leader,,Watch Captain's Sword,melee,default (no ranged/spell signal)
+ovum_veteran_guard,Ovum Veteran Guard,bruiser,,Ovum Veteran Guard Sword,melee,default (no ranged/spell signal)
+militia_volunteer,Militia Volunteer,skirmisher,,Village Militia Spear,melee,default (no ranged/spell signal)
+rural_militia_fighter,Rural Militia Fighter,bruiser,,,melee,default (no ranged/spell signal)
+independent_scout,Independent Scout,skirmisher,,Independent Hunting Bow,ranged,"mainhand ""Independent Hunting Bow"""
+road_convoy_guard,Road Convoy Guard,tank,,,melee,default (no ranged/spell signal)
+contract_marksman,Contract Marksman,artillery,,Contract Heavy Crossbow,ranged,"mainhand ""Contract Heavy Crossbow"""
+free_company_captain,Free Company Captain,leader,,Free Company Command Sword,melee,default (no ranged/spell signal)
+ovum_prizefighter,Ovum Prizefighter,assassin,,Ovum Prizefighter Trident,melee,default (no ranged/spell signal)
+ovum_champion,Ovum Champion,bruiser,,Ovum Champion Sword,melee,default (no ranged/spell signal)
+contract_blade,Contract Blade,assassin,,Contract Killer's Short Sword,melee,default (no ranged/spell signal)
+veiled_executor,Veiled Executor,assassin,,Veiled Precision Blade,melee,default (no ranged/spell signal)
+arena_beastmaster,Arena Beastmaster,summoner,,Arena Handler's Spear,spell,archetype:summoner
+militia_warleader,Militia Warleader,berserker,,Militia Warleader's Sword,melee,default (no ranged/spell signal)

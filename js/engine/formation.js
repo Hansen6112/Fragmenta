@@ -16,22 +16,47 @@ const FORMATION_POSITIONS = ["F1", "F2", "F3", "B1", "B2", "B3"];
 // column") and step 6's `column` target shape both need it.
 const FORMATION_COLUMN = { F1: 1, F2: 2, F3: 3, B1: 1, B2: 2, B3: 3 };
 
+// Step 2: the real `delivery` concept (melee/ranged/spell) the game's
+// own outgoing-reaction rules key on ("ranged and spell attacks never
+// trigger melee reactions" -- Riposte/Spiked Plating/Crystal Hide-
+// style effects, §1.2, engine/combat.js's/pipeline.js's own melee-
+// reaction dispatch sites). Supersedes step 1's own placement-only
+// stand-in -- placementGroupForPlayer/placementGroupForAlly below now
+// just map a real delivery onto "front"/"back."
+const DELIVERIES = ["melee", "ranged", "spell"];
+
+// The player's own basic attack ("fight"). A bow mainhand would answer
+// "ranged" -- no item in ITEM_DEFS carries a real weaponCategory yet
+// (js/data/equipment.js's own TWO_HANDED_WEAPON_CATEGORIES comment, the
+// Codex's reviewed data isn't loaded), so that branch can't fire for
+// anyone today; left in as the actual rule, not a guess at one, same
+// as step 1's own equivalent reasoning.
+function playerBasicAttackDelivery(state) {
+  if (state.flags.isMage && state.primaryElement) return "spell";
+  const mainhandDef = getItemDef(state.equipment.mainhand);
+  if (mainhandDef && mainhandDef.weaponCategory === "bow") return "ranged";
+  return "melee";
+}
+// An ally's own basic attack. Neither current ally (Kessa, Hadrian) has
+// a ranged or spell kit -- always melee today.
+function allyBasicAttackDelivery(ally) {
+  return "melee";
+}
+// An enemy's own basic attack. Reads an optional `creature.delivery`
+// (the Codex-confirmed candidate CSV, tools/generate_enemy_delivery_candidates.js
+// -- generated, not loaded yet), falling back to melee for every
+// creature that doesn't have one, which today is every creature.
+function enemyBasicAttackDelivery(creature) {
+  return creature.delivery || "melee";
+}
+
 // Step 1 placement-only classification: "front" (melee) or "back"
-// (ranged/spell), used ONLY to pick a sensible default position. This
-// is deliberately NOT the real `delivery` field step 2 adds everywhere
-// (basic attack, every ability, every enemy) — it's a narrow stand-in
-// so default placement has something to go on before that field exists.
-// Today it can only ever answer "back" for a Mage/Bruise with an
-// element chosen: no item in ITEM_DEFS carries a real `weaponCategory`
-// yet (js/data/equipment.js's own TWO_HANDED_WEAPON_CATEGORIES comment —
-// the Codex's reviewed data isn't loaded), so "bow -> ranged" can't fire
-// for anyone, and neither current ally (Kessa, Hadrian) has a ranged or
-// spell kit.
+// (ranged/spell), used ONLY to pick a sensible default position.
 function placementGroupForPlayer(state) {
-  return state.flags.isMage && state.primaryElement ? "back" : "front";
+  return playerBasicAttackDelivery(state) === "melee" ? "front" : "back";
 }
 function placementGroupForAlly(ally) {
-  return "front";
+  return allyBasicAttackDelivery(ally) === "melee" ? "front" : "back";
 }
 
 // Builds the default/auto-fill positions for the player + living allies
