@@ -1,0 +1,56 @@
+range: 7c5850a2065d51ae6050cf7a417a8951d78a1ff5..7ce9b3e63fe535bdca3a0782ece599757494d48b
+=== 7ce9b3e63fe535bdca3a0782ece599757494d48b 2026-12-18 19:42:27 +0000
+Formation spec v0.1 step 3: cover, back-row melee penalty, targeting factors
+Builds §1.4 (cover: -30% incoming melee / +10 Accuracy for the covered
+unit's own attacks), §1.5 (the mirrored -30% back-row melee outgoing
+penalty), and §1.6 (the enemy targeting-factor table), plus §1.8's "+"
+covered marker on the live formation grid.
+
+One shared condition (isBackRowCovered, engine/formation.js) drives all
+three: a back-row position is covered when the same-column front
+position, same side, is held by a living non-Fading unit. Wired into
+all 3 defender roles (player/ally/enemy) and all 3 attacker roles
+(player/ally/enemy) for both the mitigation/accuracy-bonus half and the
+outgoing-penalty half. The targeting table's player-weight is derived
+algebraically so the player's realized target share is unchanged when
+nobody's covered, proven both algebraically and statistically against
+the real pickEnemyAttackTarget; exactly one Math.random() call is
+preserved in both branches.
+
+Fixed a pre-existing dodge-chance test (treerules_item3) that used
+stoneback_beetle, a 5-member pack, as a generic enemy fixture --2 of
+its 5 members are now genuinely covered and get +10 Accuracy, which
+entangled the test's dodge-only measurement. Swapped to a solitary
+creature with the same acc to re-isolate it.
+
+New test file formation_item3_cover_targeting_ledger.js (23 tests),
+registered in run_all.js. Known, deliberately preserved asymmetries
+(Hadrian's kit-bearing ally attacks, enemy counter-Riposte on an ally)
+logged in combat_asymmetry_register.md.
+
+boss_sweep before/after (--rows existing --n 150 --seed 42): 89/160
+cells moved. Mage/Bruise average win rate +9 to +11pp (they default to
+the back row themselves, and nearly every enemy still defaults to
+melee pending the unloaded delivery CSV) vs +1-2pp for the three
+front-row classes -- a real, large, class-skewed balance shift,
+flagged for Tyler in formation_ambush_notes.md's Step 3 section
+alongside the full per-class and per-cell tables.
+
+Suite 996/996 (+23), audit 0 errors / 83 warnings.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/actions.js                                 |   55 +-
+ js/engine/combat.js                                |  120 +-
+ js/engine/formation.js                             |  114 +-
+ js/engine/pipeline.js                              |   63 +-
+ .../formation_step3/after_step3_n150.json          | 3877 +++++++++++++++++++
+ .../formation_step3/before_step3_n150.json         | 3913 ++++++++++++++++++++
+ tools/combat_asymmetry_register.md                 |   23 +
+ tools/formation_ambush_notes.md                    |   56 +
+ .../formation_item3_cover_targeting_ledger.js      |  389 ++
+ tools/tests/run_all.js                             |    1 +
+ tools/tests/treerules_item3_dodge_chance_ledger.js |    6 +-
+ 11 files changed, 8559 insertions(+), 58 deletions(-)
