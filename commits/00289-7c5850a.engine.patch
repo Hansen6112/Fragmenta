@@ -1,0 +1,142 @@
+diff --git a/js/engine/combat.js b/js/engine/combat.js
+index efa2149..fee9849 100644
+--- a/js/engine/combat.js
++++ b/js/engine/combat.js
+@@ -2441,8 +2441,14 @@ function rollPlayerDamage(state, creature, activeElement) {
+   // like Soul Leech/Avatar of War/Passing above — this function only
+   // returns a number, no message line to attach to.
+   if (state.combat && creature.passives && creature.passives.length) {
++    // Formation spec v0.1 step 2: the melee-reaction family (Barbed
++    // Hide/Quills/Crystal Hide's reflect/Powdered Wings/Residual
++    // Memory) never triggers off a spell -- a Mage/Bruise's own
++    // Riposte uses this exact branch (see pipeline.js's byte-identical
++    // sibling, rollPlayerDamageCoreForPipeline, for the full note).
++    // applyEnemyFlatDamageReduction is passive armor, unaffected.
+     dmg = applyEnemyFlatDamageReduction(dmg, creature);
+-    applyEnemyOnHitTakenPassives(state, creature, dmg);
++    if (!isSpell) applyEnemyOnHitTakenPassives(state, creature, dmg);
+   }
+   if (state.combat) activeEnemySlot(state.combat).hitsTakenFromPlayer = (activeEnemySlot(state.combat).hitsTakenFromPlayer || 0) + 1;
+   return dmg;
+diff --git a/js/engine/formation.js b/js/engine/formation.js
+index 5b32c5c..f1271e0 100644
+--- a/js/engine/formation.js
++++ b/js/engine/formation.js
+@@ -16,22 +16,47 @@ const FORMATION_POSITIONS = ["F1", "F2", "F3", "B1", "B2", "B3"];
+ // column") and step 6's `column` target shape both need it.
+ const FORMATION_COLUMN = { F1: 1, F2: 2, F3: 3, B1: 1, B2: 2, B3: 3 };
+ 
++// Step 2: the real `delivery` concept (melee/ranged/spell) the game's
++// own outgoing-reaction rules key on ("ranged and spell attacks never
++// trigger melee reactions" -- Riposte/Spiked Plating/Crystal Hide-
++// style effects, §1.2, engine/combat.js's/pipeline.js's own melee-
++// reaction dispatch sites). Supersedes step 1's own placement-only
++// stand-in -- placementGroupForPlayer/placementGroupForAlly below now
++// just map a real delivery onto "front"/"back."
++const DELIVERIES = ["melee", "ranged", "spell"];
++
++// The player's own basic attack ("fight"). A bow mainhand would answer
++// "ranged" -- no item in ITEM_DEFS carries a real weaponCategory yet
++// (js/data/equipment.js's own TWO_HANDED_WEAPON_CATEGORIES comment, the
++// Codex's reviewed data isn't loaded), so that branch can't fire for
++// anyone today; left in as the actual rule, not a guess at one, same
++// as step 1's own equivalent reasoning.
++function playerBasicAttackDelivery(state) {
++  if (state.flags.isMage && state.primaryElement) return "spell";
++  const mainhandDef = getItemDef(state.equipment.mainhand);
++  if (mainhandDef && mainhandDef.weaponCategory === "bow") return "ranged";
++  return "melee";
++}
++// An ally's own basic attack. Neither current ally (Kessa, Hadrian) has
++// a ranged or spell kit -- always melee today.
++function allyBasicAttackDelivery(ally) {
++  return "melee";
++}
++// An enemy's own basic attack. Reads an optional `creature.delivery`
++// (the Codex-confirmed candidate CSV, tools/generate_enemy_delivery_candidates.js
++// -- generated, not loaded yet), falling back to melee for every
++// creature that doesn't have one, which today is every creature.
++function enemyBasicAttackDelivery(creature) {
++  return creature.delivery || "melee";
++}
++
+ // Step 1 placement-only classification: "front" (melee) or "back"
+-// (ranged/spell), used ONLY to pick a sensible default position. This
+-// is deliberately NOT the real `delivery` field step 2 adds everywhere
+-// (basic attack, every ability, every enemy) — it's a narrow stand-in
+-// so default placement has something to go on before that field exists.
+-// Today it can only ever answer "back" for a Mage/Bruise with an
+-// element chosen: no item in ITEM_DEFS carries a real `weaponCategory`
+-// yet (js/data/equipment.js's own TWO_HANDED_WEAPON_CATEGORIES comment —
+-// the Codex's reviewed data isn't loaded), so "bow -> ranged" can't fire
+-// for anyone, and neither current ally (Kessa, Hadrian) has a ranged or
+-// spell kit.
++// (ranged/spell), used ONLY to pick a sensible default position.
+ function placementGroupForPlayer(state) {
+-  return state.flags.isMage && state.primaryElement ? "back" : "front";
++  return playerBasicAttackDelivery(state) === "melee" ? "front" : "back";
+ }
+ function placementGroupForAlly(ally) {
+-  return "front";
++  return allyBasicAttackDelivery(ally) === "melee" ? "front" : "back";
+ }
+ 
+ // Builds the default/auto-fill positions for the player + living allies
+diff --git a/js/engine/pipeline.js b/js/engine/pipeline.js
+index bfb5bce..8e963a7 100644
+--- a/js/engine/pipeline.js
++++ b/js/engine/pipeline.js
+@@ -2001,8 +2001,15 @@ function rollPlayerDamageCoreForPipeline(actor, target, ctx, activeElement, acti
+   // call site) for the full comment; both replaced the same way.
+   runReactionHook("applyAndReact.onHitDealt", state, "player", { state, holder: state, role: "player", edmg: dmg });
+   if (state.combat && creature.passives && creature.passives.length) {
++    // applyEnemyFlatDamageReduction is passive armor (Crystal Hide's
++    // own -15%, etc.) -- applies regardless of delivery, same as any
++    // other incoming-mitigation. applyEnemyOnHitTakenPassives is the
++    // REACTION family (Barbed Hide/Quills/Crystal Hide's reflect/
++    // Powdered Wings/Residual Memory): Formation spec v0.1 step 2's own
++    // "never for ranged/spell" rule -- a Mage/Bruise's own attack (or
++    // Riposte, see combat.js's own sibling) is a spell by definition.
+     dmg = applyEnemyFlatDamageReduction(dmg, creature);
+-    applyEnemyOnHitTakenPassives(state, creature, dmg);
++    if (!isSpell) applyEnemyOnHitTakenPassives(state, creature, dmg);
+   }
+   if (state.combat) activeEnemySlot(state.combat).hitsTakenFromPlayer = (activeEnemySlot(state.combat).hitsTakenFromPlayer || 0) + 1;
+ 
+@@ -2156,7 +2163,13 @@ function applyAndReactPlayerActor(actor, target, dmgInfo, ctx, action) {
+   if (action.onHitEffectsForm === "gated") {
+     // basic_attack only: isPhysical-gated, plus Arena Riposte.
+     if (isPhysical) lines.push(...applyPhysicalOnHitEffects(state, creature));
+-    if (edmg > 0 && action.arenaRiposte) lines.push(...arenaRiposteCounterOnPlayer(state, creature));
++    // Formation spec v0.1 step 2: a melee reaction (Arena Riposte/Arena
++    // Counter included) never triggers off a ranged/spell hit -- missing
++    // here even though applyPhysicalOnHitEffects right above already
++    // has the same isPhysical gate (a Mage/Bruise's own basic attack is
++    // itself a spell, so this let Arena Riposte/Counter fire off a
++    // spellcaster's basic attack until now).
++    if (isPhysical && edmg > 0 && action.arenaRiposte) lines.push(...arenaRiposteCounterOnPlayer(state, creature));
+   } else {
+     // Decoy/Ambush/Disarm (onHitEffectsForm: "unconditional"): no
+     // isPhysical gate, and no Arena Riposte at all -- useDecoyLegacy/
+@@ -2242,7 +2255,7 @@ function playerAttack(state) {
+   };
+   const actor = makePlayerCombatant(state);
+   const target = makeEnemyCombatant(state, enemySlot, state.combat.activeIndex);
+-  const action = Object.assign({}, getActionDef("basic_attack"), { isPhysical, activeElement });
++  const action = Object.assign({}, getActionDef("basic_attack"), { isPhysical, activeElement, delivery: playerBasicAttackDelivery(state) });
+   const ctx = { state, pendingAction: action, target };
+   const chosen = chooseAction(actor, ctx);
+   const targets = chooseTargets(actor, chosen, ctx);
+@@ -2770,7 +2783,11 @@ function useElementAbility(holder, elementKey) {
+     if (!state.combat || state.health <= 0) return out;
+     creature = getCombatCreature(state);
+   } else if (castDamageDealt > 0) {
+-    out.push(...checkCounteringGuard(state, creature));
++    // Formation spec v0.1 step 2: a melee reaction never triggers off a
++    // spell -- every element-ability cast is a spell by definition, so
++    // Countering Guard is skipped here unconditionally (unlike
++    // basic_attack, which only sometimes is one). checkEnemyLowHealthTriggers
++    // isn't a melee reaction, just a threshold check, so it's unaffected.
+     out.push(...checkEnemyLowHealthTriggers(state, creature));
+   }
+ 

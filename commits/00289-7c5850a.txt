@@ -1,0 +1,43 @@
+range: 531fda320c79736d7f86b9125c33636011cef3d1..7c5850a2065d51ae6050cf7a417a8951d78a1ff5
+=== 7c5850a2065d51ae6050cf7a417a8951d78a1ff5 2026-12-18 15:49:28 +0000
+Formation/Ambush spec v0.1 step 2: delivery + melee-reaction rule (live)
+Adds the delivery concept (melee/ranged/spell) everywhere the spec
+asks for it: engine/formation.js's playerBasicAttackDelivery/
+allyBasicAttackDelivery/enemyBasicAttackDelivery, static delivery on
+Decoy/Ambush/Disarm (melee, Warrior/Scout-only) and every element
+ability (spell), and basic_attack's own dynamic delivery merged in at
+construction. Step 1's placement-only stand-in now delegates to these
+instead of duplicating the logic.
+
+Generates (not loads) tools/enemy_delivery_candidates.csv: a 233-row
+candidate delivery per BESTIARY creature from archetype/equipment/
+attackType, for the Codex to confirm.
+
+Fixes 3 real gaps where a ranged/spell attack currently triggers a
+melee reaction: applyEnemyOnHitTakenPassives (Barbed Hide/Quills/
+Crystal Hide's reflect/Powdered Wings/Residual Memory) fired
+unconditionally in both rollPlayerDamage (Riposte) and
+rollPlayerDamageCoreForPipeline (the real basic-attack/element-ability
+path); arenaRiposteCounterOnPlayer was missing the isPhysical gate its
+own sibling already had; the element-ability orchestrator fired
+Countering Guard on every cast regardless of delivery.
+
+boss_sweep before/after (n=150, all 4 dangerClasses): byte-identical
+except the 4 ovum_champion/Mage+Bruise cells (Arena Riposte/Counter no
+longer fire off a spellcaster's own basic attack), all improvements,
+every other cell untouched.
+
+Suite 973/973 (+10), audit 0 errors / 83 warnings (unchanged).
+
+
+ js/data/elementabilities.js                    |   1 +
+ js/data/tactics.js                             |   5 +
+ js/engine/combat.js                            |   8 +-
+ js/engine/formation.js                         |  49 ++++--
+ js/engine/pipeline.js                          |  25 ++-
+ tools/enemy_delivery_candidates.csv            | 234 +++++++++++++++++++++++++
+ tools/formation_ambush_notes.md                |  35 ++++
+ tools/generate_enemy_delivery_candidates.js    | 100 +++++++++++
+ tools/tests/formation_item2_delivery_ledger.js | 163 +++++++++++++++++
+ tools/tests/run_all.js                         |   1 +
+ 10 files changed, 604 insertions(+), 17 deletions(-)
