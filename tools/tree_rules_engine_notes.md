@@ -320,3 +320,50 @@ from any of today's own simulated policies.
 Suite 947/947, audit 0 errors.
 
 **Flagged for Tyler:** none.
+
+## Item 7: registry damage-modifier buckets (audit)
+
+New rule **M6** (`tools/audit.js`, after M5, before "save coverage"),
+following the file's own existing M1-M5 numbering and warning-level
+convention (M3's own "declares a bucket" check is the closest
+precedent, also a warning): every `calculateDamage.outgoing` entry's
+own bucket (when present) is one of `conditional`/`stacking`/`burst`/
+`variance` (the handoff's own 4-way sorting table) or `crit` --
+`always:crit`'s pre-existing, deliberately uncapped special case,
+which the handoff's own table isn't reclassifying (it's sorting
+guidance for a NEW tree entry's own multiplier). Every
+`calculateDamage.incoming` entry's own bucket (when present) is
+exactly `incomingMitigation` -- "every damage reduction uses
+incomingMitigation." Both checks skip a null bucket (M3 already
+owns that case, e.g. for `upgrades`/`amplifies` entries) -- M6 only
+catches a WRONG bucket name, not a missing one.
+
+Checked every bucket value actually in use today before writing the
+rule, not after: every real `calculateDamage.outgoing` entry already
+uses one of conditional/stacking/burst/variance/crit (or null, M3's
+own case), and every real `calculateDamage.incoming` entry already
+uses incomingMitigation (or null) -- so M6 starts at 0 findings
+against the real registry, confirmed by running `tools/audit.js`
+directly (same 82 warnings as before this item, 0 new). No dedicated
+test file: `tools/audit.js` has no `module.exports` (it calls
+`process.exit()` at its own end, so requiring it runs the whole
+audit as a side effect) and M1-M5 have no dedicated test files
+either -- same established precedent, verified against the real
+registry rather than a synthetic fixture.
+
+**Element-switch limit (not implemented, by design):** the handoff's
+own closing paragraph says to put "the switch is a free action, once
+per turn" and "Patchwork Casting triggers at most once every 3
+rounds" into the active-element implementation's own spec "when it's
+built" -- that system doesn't exist yet, and there's no spec document
+for it to land in. Recorded here instead, so it isn't lost before
+that spec exists: **free action, once per turn** for the active-
+element switch itself; **Patchwork Casting fires at most once every
+3 rounds.** Whoever writes that spec should carry these two numbers
+over verbatim.
+
+Suite 947/947, audit 0 errors (82 warnings, unchanged).
+
+**Flagged for Tyler:** none for the audit rule itself. The element-
+switch limits above are recorded, not built -- flagging only so they
+aren't lost before the active-element spec exists.

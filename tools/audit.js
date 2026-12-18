@@ -1262,6 +1262,37 @@ for (const [key, entry] of Object.entries(MODIFIERS_TABLE)) {
   checkPurity(`MODIFIERS["${key}"].value`, entry.value);
 }
 
+// M6: ability-tree engine rules, item 7 (18 Dec handoff) -- every
+// calculateDamage.outgoing entry's own bucket (when present) is one
+// of the four shapes the handoff's own sorting table names
+// (conditional: "always on, equipment-tied, or only against a target
+// or in a state"; stacking: "builds in stacks during a fight"; burst:
+// "spent on one attack or a short window"; variance: "a random
+// roll"), or "crit" -- always:crit's own pre-existing, deliberately
+// uncapped special case (MOD_UNCAPPED_BUCKETS, modifiers.js), not one
+// of the four: the handoff's table is sorting guidance for a NEW tree
+// entry's own multiplier, not a reclassification of the long-
+// established crit mechanism, which already has its own dedicated
+// hook-adjacent handling (critMultiplier, combat.js). Every
+// calculateDamage.incoming entry's own bucket (when present) is
+// exactly incomingMitigation -- "every damage reduction uses
+// incomingMitigation." Confirmed against every entry registered
+// today before adding this: no outgoing entry uses anything outside
+// this set, and no incoming entry uses anything but
+// incomingMitigation, so this rule starts clean. Both checks skip a
+// null bucket (M3 already flags/exempts those for its own reasons,
+// e.g. upgrades/amplifies entries) -- this only catches a WRONG
+// bucket name, not a missing one.
+const M6_OUTGOING_BUCKETS = new Set(["conditional", "stacking", "burst", "variance", "crit"]);
+for (const [key, entry] of Object.entries(MODIFIERS_TABLE)) {
+  if (entry.hook === "calculateDamage.outgoing" && entry.bucket && !M6_OUTGOING_BUCKETS.has(entry.bucket)) {
+    warn("modifiers", `MODIFIERS["${key}"] is a calculateDamage.outgoing entry with bucket "${entry.bucket}" -- a damage increase must use conditional/stacking/burst/variance (or crit) (M6)`);
+  }
+  if (entry.hook === "calculateDamage.incoming" && entry.bucket && entry.bucket !== "incomingMitigation") {
+    warn("modifiers", `MODIFIERS["${key}"] is a calculateDamage.incoming entry with bucket "${entry.bucket}" -- every damage reduction must use incomingMitigation (M6)`);
+  }
+}
+
 // ---- save coverage ----
 const fresh = G("new GameState()");
 const saved = Object.keys(fresh.toJSON());
