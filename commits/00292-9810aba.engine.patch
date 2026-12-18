@@ -1,0 +1,84 @@
+diff --git a/js/engine/formation.js b/js/engine/formation.js
+index 8c1e9ba..6c3cada 100644
+--- a/js/engine/formation.js
++++ b/js/engine/formation.js
+@@ -403,3 +403,79 @@ function resolveTargetShape(shape, origin, state) {
+   }
+   return [];
+ }
++
++// Formation/Ambush spec v0.2 (18 Dec), step 5, §1.7: Reposition and
++// forced movement. "Step 5 is live only through abilities" (the
++// handoff's own words) -- no ability declares a move yet (Slip, Wheel
++// and Strike, Passing Strike, Shunt, Drag Through, Collapse the Lines
++// are all future, named-but-unbuilt abilities; a grep of every data
++// file under js/data/ for each of those names comes back empty), so
++// none of this is reachable from live play today either, same
++// unreachable-until-an-ability-exists shape as step 4's target shapes
++// -- and for the same reason, not in the boss_sweep list at the top of
++// this file's own build order (2, 3, 6 only). Built and tested so the
++// moment such an ability exists, it just calls these.
++//
++// "Uses the turn" vs. a free move (Slip/Wheel and Strike/Passing
++// Strike) is the ABILITY's own action-economy concern -- whatever
++// future action object represents the move marks itself free or not,
++// the same way `delivery` and a target `shape` already sit on an
++// action rather than on these position-math helpers. Nothing here
++// decides turn cost; it only decides WHERE things end up.
++function unitSide(unit) {
++  return unit.kind === "enemy" ? "enemy" : "player";
++}
++function getUnitPosition(unit, state) {
++  if (unit.kind === "enemy") return unit.enemySlot.position;
++  if (unit.kind === "ally") return unit.ally.position;
++  return state.combat.player.position;
++}
++function setUnitPosition(unit, position, state) {
++  if (unit.kind === "enemy") unit.enemySlot.position = position;
++  else if (unit.kind === "ally") unit.ally.position = position;
++  else state.combat.player.position = position;
++}
++function unitRefForRiderCheck(unit, state) {
++  return unit.kind === "enemy" ? unit.enemySlot : unit.kind === "ally" ? unit.ally : state.combat.player;
++}
++// Rider rules exception (step 5's own words): "on a multi-position
++// mount, abilities that change your own row can't be used." No
++// creature or ally has ever been able to occupy more than one position
++// (confirmed at step 4: zero position-spanning fields anywhere in
++// bestiary.js) -- a hook nothing sets yet, same "always false today"
++// shape as step 4's isConcealed.
++function isMultiPositionEntity(unitRef) {
++  return !!(unitRef && unitRef.multiPositionMount);
++}
++
++// Both Reposition ("move to any free position... or swap with a
++// friendly in the chosen position") and forced movement ("moving into
++// a full row swaps places with an occupant of that row") share this
++// ONE mechanic -- the only real difference is who initiates it (the
++// mover themselves vs. an effect targeting them against their will),
++// which doesn't change what actually happens to the grid. Fails
++// (returns `{ok: false}`, changing nothing) on: an invalid position, a
++// no-op move to the mover's own current position, a mover that isn't
++// on the field at all, or a row change the Rider exception blocks for
++// either the mover or (when swapping) the occupant being displaced
++// into the mover's old row -- "If no swap is possible, the move fails
++// and the rest of the ability still applies" is exactly this last case.
++function moveOrSwapPosition(unit, targetPosition, state) {
++  if (!FORMATION_POSITIONS.includes(targetPosition)) return { ok: false, swapped: null };
++  const side = unitSide(unit);
++  const fromPosition = getUnitPosition(unit, state);
++  if (!fromPosition || targetPosition === fromPosition) return { ok: false, swapped: null };
++  const rowChangesForMover = fromPosition[0] !== targetPosition[0];
++  if (rowChangesForMover && isMultiPositionEntity(unitRefForRiderCheck(unit, state))) return { ok: false, swapped: null };
++  const occupant = sideCombatantsInOrder(state, side).find((c) => c.position === targetPosition);
++  if (!occupant) {
++    setUnitPosition(unit, targetPosition, state);
++    return { ok: true, swapped: null };
++  }
++  // A swap also moves the OCCUPANT into the mover's old row -- the same
++  // Rider exception applies to them too, for the same reason.
++  if (rowChangesForMover && isMultiPositionEntity(unitRefForRiderCheck(occupant, state))) return { ok: false, swapped: null };
++  setUnitPosition(unit, targetPosition, state);
++  setUnitPosition(occupant, fromPosition, state);
++  return { ok: true, swapped: occupant };
++}

@@ -1,0 +1,33 @@
+range: 054caf87455a95e75f6dd35e30289b8cc83650bb..9810aba2e6c02979f686a86a3cd8ef0d71039315
+=== 9810aba2e6c02979f686a86a3cd8ef0d71039315 2026-12-18 22:40:18 +0000
+Formation/Ambush step 5: moving (§1.7), plus a flaky-pack-RNG fix
+Reposition and forced movement (moveOrSwapPosition): move to a free
+position or swap with an occupant; the Rider exception blocks a row
+change for a flagged multi-position mount, on either side of the
+move/swap. Cover recomputes automatically since nothing caches it.
+Pure helper infrastructure per the spec's own "Step 5 is live only
+through abilities" -- no ability declares a move yet, so no
+boss_sweep (not in the live path).
+
+Also fixes a latent flake found while adding step 5's test: every
+stoneback_beetle-pack test across the item3/item4/item5 ledgers
+called startCombat without seeding the sandbox RNG first, and
+startCombat's internal rollEncounterGroup rolls real Math.random()
+for pack composition -- confirmed by a 200-trial sample (197x a
+5-member pack, 3x a 4-member one). Seeded each affected call with
+sb.seedRandom(1), confirmed to reproduce the expected F2/F1/F3/B2/B1
+layout.
+
+Suite 1026/1026, audit clean.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/engine/formation.js                             |  76 +++++++++
+ tools/formation_ambush_notes.md                    |  19 +++
+ .../formation_item3_cover_targeting_ledger.js      |  18 ++
+ .../tests/formation_item4_target_shapes_ledger.js  |   9 +
+ tools/tests/formation_item5_reposition_ledger.js   | 189 +++++++++++++++++++++
+ tools/tests/run_all.js                             |   1 +
+ 6 files changed, 312 insertions(+)
