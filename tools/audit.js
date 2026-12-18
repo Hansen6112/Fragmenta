@@ -1293,6 +1293,26 @@ for (const [key, entry] of Object.entries(MODIFIERS_TABLE)) {
   }
 }
 
+// M7: Knowledge removal (item 6b handoff, 18 Dec), step 1 -- one warning
+// counting every remaining code reference tools/knowledge_inventory.js
+// tags under a category the removal is actively tracking to zero (A-F;
+// STAT, the stat/growth system itself, is step 3's own separate, final
+// removal, and NARRATIVE was never a stat reference). Flips to an error
+// once that count reaches zero (per the spec's own "Step 3" -- "the
+// audit warning reaches zero and becomes an error"); until then it's
+// drift to track, not a bug to fix today.
+{
+  const { scanKnowledgeReferences, TRACKED } = require("./knowledge_inventory.js");
+  const counts = {};
+  scanKnowledgeReferences().forEach((r) => { counts[r.category] = (counts[r.category] || 0) + 1; });
+  const trackedTotal = TRACKED.reduce((n, c) => n + (counts[c] || 0), 0);
+  if (trackedTotal === 0) {
+    err("knowledge", `Knowledge removal (item 6b) categories A-F have reached zero -- the stat/growth system itself (step 3) can now be removed, and this check should become permanent (M7)`);
+  } else {
+    warn("knowledge", `Knowledge removal (item 6b): ${trackedTotal} categorized reference(s) remain (A-F; see tools/knowledge_inventory.csv) -- ${TRACKED.map((c) => `${c}:${counts[c] || 0}`).join(" ")} (M7)`);
+  }
+}
+
 // ---- save coverage ----
 const fresh = G("new GameState()");
 const saved = Object.keys(fresh.toJSON());

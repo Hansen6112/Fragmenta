@@ -1,0 +1,162 @@
+file,line,category,snippet
+js/data/allies.js,44,STAT,"knowledgeMod: HADRIAN.startingStats.knowledge - 3,"
+js/data/classes.js,3,STAT,"const PLAYER_GROWTH_BASE = { atk: 0.4, def: 0.35, health: 0.9, magic: 0.4, knowledge: 0.45 };"
+js/data/classes.js,13,STAT,"growthMult: { atk: 1.3, def: 1.25, health: 1.3, magic: 0.2, knowledge: 0.8 },"
+js/data/classes.js,22,STAT,"growthMult: { atk: 0.9, def: 0.8, health: 0.85, magic: 0.3, knowledge: 1.1 },"
+js/data/classes.js,42,STAT,"growthMult: { atk: 0.65, def: 0.9, health: 1.0, magic: 1.1, knowledge: 1.3 },"
+js/data/classes.js,53,STAT,"growthMult: { atk: 0.4, def: 0.5, health: 0.8, magic: 1.6, knowledge: 1.2 },"
+js/data/classes.js,64,STAT,"growthMult: { atk: 0.5, def: 0.4, health: 0.75, magic: 1.35, knowledge: 0.9 },"
+js/data/damagetypes.js,109,F,"const AVATAR_OF_KNOWLEDGE_SHIFT = { immune: ""resist"", resist: ""normal"" };"
+js/data/damagetypes.js,113,F,"const avatarOfKnowledgeActive = role === ""player"" && !!(attacker && attacker.combat && attacker.combat.player.avatarOfKnowledgeTurns > 0);"
+js/data/damagetypes.js,114,F,if (avatarOfKnowledgeActive && AVATAR_OF_KNOWLEDGE_SHIFT[tag]) tag = AVATAR_OF_KNOWLEDGE_SHIFT[tag];
+js/data/dungeons.js,63,D,"puzzle: { stat: ""knowledge"", failDamagePct: 0, failStatus: ""shaken confidence"" },"
+js/data/effects.js,120,F,"battle_scholar: { name: ""Battle Scholar"", category: ""artifact"", description: ""Gain +1 Knowledge, permanently, after every combat victory (capped at +50 total)."" },"
+js/data/effects.js,187,F,"expanding_mind: { name: ""Expanding Mind"", category: ""regalia"", description: ""Every 5 Knowledge above 50 grants +1 Magic during combat — a live formula off the current Knowledge stat."" },"
+js/data/effects.js,190,F,"archive_eternal: { name: ""Archive Eternal"", category: ""regalia"", description: ""Whenever combat ends, permanently record the defeated creature's species. The first time each species is recorded, gain +1 permanent Knowledge, uncapped. Bestiary creatures use their stable bestiary key; dynamically-generated enemy mages (whose name/id is randomized per instance) are bucketed by element instead, so this can't be farmed infinitely."" },"
+js/data/effects.js,195,F,"avatar_of_knowledge: { name: ""Avatar of Knowledge"", category: ""set"", description: ""Regalia of the Endless Archive (6pc). Once per combat, the first time you drop below 25% Health: for 4 rounds, all spells cost no cooldown, +50% Magic, +25 Knowledge (feeds Expanding Mind's formula specifically, rather than being threaded through every ability-unlock gate in the codebase), elemental matchup penalties are ignored and advantages flatten to 1.5x, and hidden enemy statistics are revealed (folded into this same activation message rather than repeated on every attack)."" },"
+js/data/effects.js,213,F,"winds_of_change: { name: ""Winds of Change"", category: ""regalia"", description: ""At the start of each round, randomly gain +6 Attack, +6 Defense, +6 Magic, or +6 Knowledge, replaced by a freshly rolled stat the following round. Always favors the player, so it also counts as a favorable random effect for Twist of Fate every round it's equipped."" },"
+js/data/effects.js,221,F,"avatar_of_chaos: { name: ""Avatar of Chaos"", category: ""set"", description: ""Regalia of the Laughing Gale (6pc). Once per combat, the first time you drop below 25% Health: for 4 rounds, every hit's damage is randomized between 75% and 175%, critical chance is doubled, and every critical hit grants a random +10 Attack/Defense/Magic/Knowledge bonus that persists for the rest of the window (capped at +30 per stat, rather than tracking each proc's own independent 2-round timer — the same 'permanent for the bounded window, capped' simplification already used for Compassion's Grace/Battle Tempered/Living Steel). Its 'negative status effects have a 50% chance to fail' clause is inert for the same reason as Fortune's Favor above."" },"
+js/data/effects.js,242,F,"trailblazer: { name: ""Trailblazer"", category: ""regalia"", description: ""Your first Ability or Tactic each combat ignores all activation restrictions except cooldowns (Ambush's opening-move-only gate, Disarm's already-disarmed gate, an element's known-element/corroded gates, and Knowledge requirements)."" },"
+js/data/effects.js,278,F,"perfect_memory: { name: ""Perfect Memory"", category: ""regalia"", description: ""The first time each distinct Tactic or Elemental Ability is used in a fight, permanently gain +2 Knowledge for that combat, capped at +16 (8 distinct actions). Never triggers on a plain Attack, unlike Endless Study's broader scope."" },"
+js/data/elementabilities.js,34,C,"knowledgeReq: 10,"
+js/data/elementabilities.js,41,C,"knowledgeReq: 10,"
+js/data/elementabilities.js,48,C,"knowledgeReq: 10,"
+js/data/elementabilities.js,62,C,"knowledgeReq: 10,"
+js/data/elementabilities.js,69,C,"knowledgeReq: 10,"
+js/data/elementabilities.js,76,C,"knowledgeReq: 10,"
+js/data/elementabilities.js,83,C,"knowledgeReq: 10,"
+js/data/elementabilities.js,90,C,"knowledgeReq: 10,"
+js/data/elementabilities.js,102,C,"knowledgeReq: 10,"
+js/data/hadrian.js,63,STAT,"startingStats: { health: 40, atk: 18, def: 16, magic: 12, knowledge: 14, speed: 8, accuracy: 14, agility: 8 },"
+js/data/hadrian.js,71,STAT,"growth: { atk: 1.1, def: 0.9, health: 3.2, accuracy: 0.3, agility: 0.15, speed: 0.15, magic: 0.15, knowledge: 0.1 },"
+js/data/items.js,10,STAT,"const STAT_LABELS = { atk: ""Attack"", def: ""Defense"", health: ""Health"", magic: ""Magic"", knowledge: ""Knowledge"", speed: ""Speed"", accuracy: ""Accuracy"", agility: ""Agility"", agi: ""Agility"", acc: ""Accuracy"", spd: ""Speed"" };"
+js/data/lore.js,42,NARRATIVE,"Life/Death, War/Peace, Knowledge/Mystery, Dream/Form, Growth/Ruin,"
+js/data/modifiers.js,3463,F,combat.player.windsOfChangeKnowledge = 0;
+js/data/modifiers.js,3465,F,"const labels = [""Attack"", ""Defense"", ""Magic"", ""Knowledge""];"
+js/data/modifiers.js,3469,F,else combat.player.windsOfChangeKnowledge = 6;
+js/data/modifiers.js,3476,F,"notes: ""Winds of Change: at the start of every round, re-roll a fresh +6 Attack/Defense/Magic/Knowledge bonus (four mutually exclusive fields, always exactly one nonzero). Dispatched by key at its own real beginTurn call site, inside the SAME `if (hasEffect(state,'winds_of_change'))` block the already-wired applyAndReact.onFavorableRoll dispatch sits in (added when Twist of Fate was migrated, task 26) -- that block's wrapper and the onFavorableRoll call both stay untouched; only the bonus-rolling body moves here."","
+js/data/modifiers.js,3561,F,"notes: ""Overflowing Life: unhealed overflow converts to Temporary Health, capped at 30% max Health. R1b (28 Nov): holders widened to ally structurally, gated behind COMBAT_UNIFY.R1 -- heal.overflow already dispatches generically (healFighter, same caller as heal.applied); overflowingLifeConvert's own `!ctx.holder.combat` guard narrowed to player-only so an ally dispatch isn't blocked outright. tempHealth lives on the bare ally record for an ally (abilityFlagHost), the same ally.tempHealth field tickAllyBuffs-adjacent code would need to consume -- no reader currently exists for an ally's own tempHealth, same standing-limitation shape as Magic/Knowledge buffs elsewhere in this migration."","
+js/data/modifiers.js,3752,F,state.archiveEternalKnowledgeBonus = (state.archiveEternalKnowledgeBonus || 0) + 1;
+js/data/modifiers.js,3753,F,return `Archive Eternal — a new species recorded; +1 permanent Knowledge.`;
+js/data/modifiers.js,3759,F,"notes: ""Archive Eternal: the first time each creature species is recorded, +1 permanent Knowledge. Moved off its own direct applyArchiveEternal(state, creature) call, same position."","
+js/data/modifiers.js,3798,F,"notes: ""Battle Scholar: +1 Knowledge, permanently, after every kill, capped +50. Moved off its own Events.on('enemy.killed') listener onto this hook -- silent, so the small timing shift (now fires right after the kill is confirmed, rather than after survivor bookkeeping) is behavior-invisible."","
+js/data/modifiers.js,4292,F,"combat.player.perfectMemoryKnowledgeBonus = Math.min(16, (combat.player.perfectMemoryKnowledgeBonus || 0) + 2);"
+js/data/modifiers.js,4293,F,"return `Perfect Memory — a new technique, remembered; +2 Knowledge (now +${combat.player.perfectMemoryKnowledgeBonus}).`;"
+js/data/modifiers.js,4298,F,"when: (ctx) => !ctx.holder.combat.player.perfectMemoryKeys.includes(ctx.actionKey) && (ctx.holder.combat.player.perfectMemoryKnowledgeBonus || 0) < 16,"
+js/data/modifiers.js,4300,F,"notes: ""Perfect Memory (task 40, 24 Nov): first use of each distinct Tactic/Elemental Ability this fight grants +2 Knowledge permanently, capped +16 -- never plain Attack (unlike Endless Study/Wanderer's Reward), its own separate tracking list. No flatStat() wrapping on the Knowledge grant -- matches today's own code exactly (Knowledge isn't PLAYER_STAT_SCALE'd the way Magic/Attack are). Same by-key dispatch choice/reasoning as effect:endless_study above -- see its notes. Dispatched at only 5 of the 8 real sites (Feint/Decoy/Ambush/Disarm/element cast, plus resolver.js's generic kit path conditionally on def.usesPerfectMemory) -- basic attack/apothecary never call applyPerfectMemory at all, unchanged."","
+js/data/modifiers.js,4727,F,"params: { checkFn: (holder, role, state) => checkAvatarOfKnowledge(holder, role, state) },"
+js/data/modifiers.js,4729,F,"notes: ""Avatar of Knowledge: buff-only (Magic/Knowledge buffs, free spell casts, matchup overrides, no heal, combat.js:6282) -- 2e-2 territory. R1b (27 Nov, slice 6): holders widened to ally structurally, gated behind COMBAT_UNIFY.R1 -- checkAvatarOfKnowledge generalized (combat.js), now takes a 3rd `state` param for its own flavor line only (lowHealthReactionWrap already forwards ctx.state). The Magic buff routes through grantTemporaryStatBuff (inert for an ally, same as Creation); the Knowledge buff, matchup override, and free-spell-cast clauses stay player-only/moot (no ally consumer for any of the three)."","
+js/data/modifiers.js,4765,F,"notes: ""Avatar of Freedom: buff-only (faster cooldowns, bypassed restrictions, its own evasion roll, no heal, combat.js:6368) -- 2e-2 territory. R1b (27 Nov): holders widened to ally structurally, gated behind COMBAT_UNIFY.R1 (off by default) -- checkAvatarOfFreedom generalized (combat.js). Only the trigger and the independent evasion roll (rollToHit's own ally branch, pipeline.js) generalize; faster-cooldown-recovery and the activation-restriction bypass stay player-only (moot for an ally in practice -- no ally action is cooldown-gated or Knowledge-restricted the way Tactics/Abilities are)."","
+js/data/origins.js,81,E,"growthMult: { knowledge: 1.1 },"
+js/data/origins.js,150,E,"growthMult: { knowledge: 1.1 },"
+js/data/origins.js,204,E,"growthMult: { knowledge: 1.1 },"
+js/data/races.js,20,E,"knowledgeMod: 2,"
+js/data/races.js,33,E,"knowledgeMod: 0,"
+js/data/races.js,46,E,"knowledgeMod: 0,"
+js/data/races.js,64,E,"knowledgeMod: 3,"
+js/data/races.js,77,E,"knowledgeMod: 2,"
+js/data/recipes.js,6,B,"knowledgeReq: 6,"
+js/data/recipes.js,14,B,"knowledgeReq: 12,"
+js/data/recipes.js,33,B,"knowledgeReq: 6,"
+js/data/recipes.js,41,B,"knowledgeReq: 12,"
+js/data/recipes.js,65,B,"knowledgeReq: 8,"
+js/data/recipes.js,71,B,"knowledgeReq: 10,"
+js/data/sets.js,7,NARRATIVE,"theme: ""Nature, movement, knowledge."","
+js/data/sets.js,335,F,"6: { effects: [""avatar_of_knowledge""], description: ""Avatar of Knowledge — once per combat, dropping below 25% Health grants 4 rounds of free spellcasting, +50% Magic, and improved elemental matchups"" },"
+js/data/tactics.js,6,C,"knowledgeReq: 5,"
+js/data/tactics.js,22,C,"knowledgeReq: 12,"
+js/data/tactics.js,37,C,"knowledgeReq: 12,"
+js/data/tactics.js,53,C,"knowledgeReq: 18,"
+js/data/tactics.js,69,C,return Object.keys(TACTICS).filter((id) => state.knowledge >= TACTICS[id].knowledgeReq);
+js/data/tactics.js,92,C,"knowledgeReq: 6,"
+js/data/tactics.js,95,C,"description: ""A bitter draught that quickens the blood — +Attack (scales with Knowledge) for 3 turns, cast on yourself or an ally."","
+js/data/tactics.js,100,C,"knowledgeReq: 9,"
+js/data/tactics.js,109,C,"knowledgeReq: 11,"
+js/data/tactics.js,112,C,"description: ""Brace yourself or an ally with a surge of applied know-how — +Defense (scales with Knowledge) for 3 turns."","
+js/data/tactics.js,117,C,"knowledgeReq: 13,"
+js/data/tactics.js,120,C,"description: ""Steady the hands and sharpen the eye — +Accuracy (scales with Knowledge) for 3 turns, cast on yourself or an ally."","
+js/data/tactics.js,125,C,"knowledgeReq: 16,"
+js/data/tactics.js,129,C,"description: ""A tonic that lightens the feet — +Speed (scales with Knowledge) for 3 turns cast on yourself, or +Agility cast on an ally, who has no use for the former."","
+js/data/tactics.js,134,C,"knowledgeReq: 15,"
+js/data/tactics.js,137,C,"description: ""Calms the nerves, firms the footing — +Agility (scales with Knowledge) for 3 turns, cast on yourself or an ally."","
+js/data/tactics.js,143,C,return Object.keys(APOTHECARY_ABILITIES).filter((id) => state.knowledge >= APOTHECARY_ABILITIES[id].knowledgeReq);
+js/data/world.js,2014,NARRATIVE,"""Knowledge must be defended as fiercely as any fortress — the fortress protecting Guild Historia and the city's irreplaceable collections."","
+js/data/world.js,2131,NARRATIVE,"""The greatest historical institution in Fragmenta, dedicated to preserving knowledge before it is lost forever — the most comprehensive historical institution in Fragmenta, preserving the collective memory of civilizations across the continent."","
+js/data/world.js,4322,NARRATIVE,"""Preserves botanical knowledge, sacred teachings, and centuries of natural history."","
+js/data/world.js,5388,NARRATIVE,"""Knowledge is the foundation of victory. The faithful of Ithrien believe wisdom earned through study is the greatest weapon any leader can possess."","
+js/data/world.js,7212,NARRATIVE,"description: ""A dwarven town on the edge of the true volcanic interior, where every local knows exactly which ground is safe and shares that knowledge with almost no one."","
+js/engine/combat.js,93,F,"""avatarOfKnowledgeUsed"", ""avatarOfPassingUsed"", ""avatarOfRenewalUsed"", ""avatarOfTimeUsed"","
+js/engine/combat.js,114,F,"""avatarOfChaosAtkBonus"", ""avatarOfChaosDefBonus"", ""avatarOfChaosKnowledgeBonus"","
+js/engine/combat.js,120,F,"""avatarOfFreedomTurns"", ""avatarOfKnowledgeTurns"", ""avatarOfPassingTurns"","
+js/engine/combat.js,133,F,"""orderedMindDefStacks"", ""perfectMemoryKnowledgeBonus"", ""queenCarapaceBonus"","
+js/engine/combat.js,138,F,"""whiteWatchRiposteDefBonus"", ""windsOfChangeAtk"", ""windsOfChangeDef"", ""windsOfChangeKnowledge"","
+js/engine/combat.js,150,F,"""magicBuffAmount"", ""magicBuffTurns"", ""knowledgeBuffAmount"", ""damageReductionTurns"","
+js/engine/combat.js,929,F,const effectiveKnowledgeForExpandingMind = state.knowledge + ((combat && combat.player.knowledgeBuffAmount) || 0) + ((combat && combat.player.windsOfChangeKnowledge) || 0) + ((combat && combat.player.avatarOfChaosKnowledgeBonus) || 0) + ((combat && combat.player.perfectMemoryKnowledgeBonus) || 0);
+js/engine/combat.js,930,F,"return Math.floor(Math.max(0, effectiveKnowledgeForExpandingMind - 50) / 5);"
+js/engine/combat.js,1662,F,"function avatarOfKnowledgeMatchupOverride(state, matchup) {"
+js/engine/combat.js,1663,F,if (!state.combat || !(state.combat.player.avatarOfKnowledgeTurns > 0)) return matchup;
+js/engine/combat.js,2303,F,"const matchup = DAMAGE_TYPES_V2 ? 1 : avatarOfKnowledgeMatchupOverride(state, elementMultiplier(state, activeElement, creature.element));"
+js/engine/combat.js,2402,F,"const stat = [""Atk"", ""Def"", ""Magic"", ""Knowledge""][Math.floor(Math.random() * 4)];"
+js/engine/combat.js,4421,F,if (combat.player.avatarOfKnowledgeTurns > 0) {
+js/engine/combat.js,4422,F,combat.player.avatarOfKnowledgeTurns -= 1;
+js/engine/combat.js,4423,F,if (combat.player.avatarOfKnowledgeTurns === 0) combat.player.knowledgeBuffAmount = 0;
+js/engine/combat.js,4432,F,combat.player.avatarOfChaosKnowledgeBonus = 0;
+js/engine/combat.js,4608,F,if (ally.avatarOfKnowledgeTurns > 0) {
+js/engine/combat.js,4609,F,ally.avatarOfKnowledgeTurns -= 1;
+js/engine/combat.js,4610,F,if (ally.avatarOfKnowledgeTurns === 0) ally.knowledgeBuffAmount = 0;
+js/engine/combat.js,5723,C,if (state.knowledge < t.knowledgeReq && !bypass) return false;
+js/engine/combat.js,5733,C,if (state.knowledge < a.knowledgeReq && !bypass) return false;
+js/engine/combat.js,5753,C,if (state.knowledge < a.knowledgeReq && !bypass) return false;
+js/engine/combat.js,6019,STAT,"creature.equipmentKnowledge = enemyEquipmentBonus(equipment, ""knowledge"");"
+js/engine/combat.js,6304,F,"avatarOfKnowledgeUsed: false,"
+js/engine/combat.js,6305,F,"avatarOfKnowledgeTurns: 0,"
+js/engine/combat.js,6306,F,"knowledgeBuffAmount: 0,"
+js/engine/combat.js,6319,F,"windsOfChangeKnowledge: 0,"
+js/engine/combat.js,6325,F,"avatarOfChaosKnowledgeBonus: 0,"
+js/engine/combat.js,6356,F,"perfectMemoryKnowledgeBonus: 0,"
+js/engine/combat.js,6852,F,"function checkAvatarOfKnowledge(holder, holderRole, state) {"
+js/engine/combat.js,6856,F,"if (host.avatarOfKnowledgeUsed || !sourceActiveOn(holder, { kind: ""set"", setName: ""Regalia of the Endless Archive"", tier: 6 })) return [];"
+js/engine/combat.js,6858,F,host.avatarOfKnowledgeUsed = true;
+js/engine/combat.js,6860,F,host.avatarOfKnowledgeTurns = dur;
+js/engine/combat.js,6862,F,"host.knowledgeBuffAmount = applyBlessingOfCreationBonus(holder, holderRole, flatStat(25));"
+js/engine/combat.js,6865,F,"return [`Avatar of Knowledge awakens — for 4 rounds, every secret of the fight lies open. ${withThe(creature.name, false)} has ${activeEnemySlot(combat).hp} Health remaining, ${creature.def} Defense, ${creature.atk} Attack.`];"
+js/engine/combat.js,7544,C,if (state.knowledge < t.knowledgeReq && !activationRestrictionsBypassed(state)) return [`You don't know how to feint yet. (needs Knowledge ${t.knowledgeReq}+)`];
+js/engine/combat.js,7643,C,if (state.knowledge < a.knowledgeReq && !activationRestrictionsBypassed(state)) return [`You don't know that yet. (needs Knowledge ${a.knowledgeReq}+)`];
+js/engine/combat.js,7724,C,"const rawAmount = Math.round((3 + Math.floor(state.knowledge / 4)) * apothecaryPotencyMultiplier(state, isSelf));"
+js/engine/combatant.js,99,STAT,"case ""knowledge"": return state.knowledge;"
+js/engine/combatant.js,129,STAT,"case ""knowledge"": return ally.knowledge;"
+js/engine/crafting.js,14,B,const unlocked = r.knowledgeReq
+js/engine/crafting.js,15,B,? state.knowledge >= r.knowledgeReq
+js/engine/jobs.js,229,D,const knowledgeBonus = (state.knowledge - 6) * 0.015;
+js/engine/jobs.js,231,D,"return Math.max(0.15, Math.min(0.9, option.baseChance + knowledgeBonus + investigateBonus));"
+js/engine/parser.js,1682,STAT,"`Magic: ${state.magic}   Knowledge: ${state.knowledge}   Speed: ${state.speed}`,"
+js/engine/parser.js,1719,C,"`== Elemental Abilities == (Knowledge: ${state.knowledge})`,"
+js/engine/parser.js,1726,C,const unlocked = state.knowledge >= a.knowledgeReq;
+js/engine/parser.js,1727,C,"const status = unlocked ? ""unlocked"" : `locked — needs Knowledge ${a.knowledgeReq}`;"
+js/engine/parser.js,1746,C,const lines = [`== Apothecary Abilities == (Knowledge: ${state.knowledge})`];
+js/engine/parser.js,1748,C,const unlocked = state.knowledge >= a.knowledgeReq;
+js/engine/parser.js,1749,C,"const status = unlocked ? ""unlocked"" : `locked — needs Knowledge ${a.knowledgeReq}`;"
+js/engine/parser.js,1759,C,const lines = [`== Tactics == (Knowledge: ${state.knowledge})`];
+js/engine/parser.js,1761,C,const unlocked = state.knowledge >= t.knowledgeReq;
+js/engine/parser.js,1762,C,"const status = unlocked ? ""unlocked"" : `locked — needs Knowledge ${t.knowledgeReq}`;"
+js/engine/parser.js,2453,STAT,"""attack/defense/health, a Mage's favor magic and knowledge."","
+js/engine/parser.js,2464,C,"""Tactics: skills (list what Knowledge has unlocked). Warriors/Scouts use"","
+js/engine/parser.js,2490,B,"""from Knowledge, no document needed); schematics are open to anyone"","
+js/engine/pipeline.js,1721,F,"const matchup = DAMAGE_TYPES_V2 ? 1 : avatarOfKnowledgeMatchupOverride(state, elementMultiplier(state, activeElement, creature.element));"
+js/engine/pipeline.js,1784,F,"const statName = [""Atk"", ""Def"", ""Magic"", ""Knowledge""][Math.floor(Math.random() * 4)];"
+js/engine/pipeline.js,2088,C,if (state.knowledge < t.knowledgeReq && !activationRestrictionsBypassed(state)) return [`You don't know that tactic yet. (needs Knowledge ${t.knowledgeReq}+)`];
+js/engine/pipeline.js,2184,C,if (state.knowledge < t.knowledgeReq && !ambushBypass) return [`You don't know that tactic yet. (needs Knowledge ${t.knowledgeReq}+)`];
+js/engine/pipeline.js,2264,C,if (state.knowledge < t.knowledgeReq && !disarmBypass) return [`You don't know that tactic yet. (needs Knowledge ${t.knowledgeReq}+)`];
+js/engine/pipeline.js,2387,C,if (state.knowledge < a.knowledgeReq && !elementalBypass) return [`You don't have the Knowledge for that yet. (needs Knowledge ${a.knowledgeReq}+)`];
+js/engine/pipeline.js,2430,F,if (state.combat.player.avatarOfKnowledgeTurns > 0) cooldown = 0;
+js/engine/state.js,14,STAT,const BASE_KNOWLEDGE = 3;
+js/engine/state.js,275,STAT,this.knowledge = BASE_KNOWLEDGE;
+js/engine/state.js,290,F,this.archiveEternalKnowledgeBonus = 0;
+js/engine/state.js,490,F,this.archiveEternalKnowledgeBonus = 0;
+js/engine/state.js,553,STAT,"this.knowledge = BASE_KNOWLEDGE + (race.knowledgeMod || 0) + (pb.knowledge || 0) + Math.round(PLAYER_GROWTH_BASE.knowledge * cls.growthMult.knowledge * om(""knowledge"") * n) + equipmentBonus(this, ""knowledge"") + setStatBonus(this, ""knowledge"") + (this.battleScholarBonus || 0) + (this.archiveEternalKnowledgeBonus || 0);"
+js/engine/state.js,576,STAT,this.knowledge = Math.round(this.knowledge * fatigue.mult);
+js/engine/state.js,729,STAT,"knowledge: this.knowledge,"
+js/engine/state.js,747,F,"archiveEternalKnowledgeBonus: this.archiveEternalKnowledgeBonus,"
+js/engine/state.js,1036,STAT,"ally.knowledge = BASE_KNOWLEDGE + (def.knowledgeMod || 0) + Math.round((g.knowledge || 0) * n) + equipmentBonus(ally, ""knowledge"");"
+js/main.js,872,STAT,"const POINT_BUY_STATS = [""atk"", ""def"", ""magic"", ""knowledge"", ""speed"", ""accuracy"", ""agility""];"
+js/main.js,873,STAT,"const POINT_BUY_STAT_LABELS = { atk: ""Attack"", def: ""Defense"", magic: ""Magic"", knowledge: ""Knowledge"", speed: ""Speed"", accuracy: ""Accuracy"", agility: ""Agility"", health: ""Health"" };"

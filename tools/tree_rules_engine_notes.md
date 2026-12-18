@@ -423,3 +423,28 @@ Suite 947/947, audit 0 errors.
 **Flagged for Tyler:** none for 6a itself. 6b (the full Knowledge
 removal) stays blocked exactly as scoped -- not started, waiting on
 your own decision for the profession rank gates.
+
+## Item 6b: Knowledge removal, step 1 (inventory, no behavior change)
+
+Spec: "Fragmenta: Knowledge removal (item 6b), spec v0.2" (18 Dec, Tyler's decisions: no general replacement stat; profession ranks use skill points; dungeon/puzzle checks use a per-room stat; race/origin bonuses dropped; ability points unchanged). Order of work: inventory now, replacement per category, removal last. This section covers step 1 only.
+
+**New file `tools/knowledge_inventory.js`**: scans every `.js` file under `js/` for a non-comment reference to `knowledge`/`knowledgeReq`/`knowledgeMod`/any Knowledge-bonus field (same comment-stripping convention `tools/audit.js`'s own M1/M3/M4/B3/B4/P1/P3 checks already use), tags each hit by category using a hand-reviewed table (`FILE_RULES`), and writes `tools/knowledge_inventory.csv`. Categorization is deliberately NOT re-derived by keyword each run — which category a line belongs to is a question about what the code does, which only a human read of it can answer; a line found with no table entry prints as `UNCLASSIFIED` rather than being guessed at, so a new reference added later gets caught, not silently mis-filed.
+
+**Read all 161 non-comment hits across 24 files by hand** (the spec's own "~140 in 21 files" was already flagged as approximate) and tagged each by category:
+
+| Category | Count | Notes |
+| --- | --- | --- |
+| A (profession rank gates) | **0** | SKL-003/007/008 don't exist in code yet — the only place that names them is `classes.js`'s own comment ("not started"), which doesn't even reach the code scan (comments are stripped). Nothing to migrate for A until Player Skills builds the profession system itself. |
+| B (recipe gates) | 9 | `recipes.js`'s `knowledgeReq` (6), `crafting.js`'s gate check (2), one `help` line (1). |
+| C (combat gates/scaling) | 46 | `tactics.js` (17: universal tactics + every Apothecary ability's `knowledgeReq`), `elementabilities.js` (9: every element's signature-ability gate), `parser.js` (10: the skills/tactics/apothecary menus' "locked — needs Knowledge N" display), `combat.js` (6: gate enforcement + the Apothecary potency formula, `3 + knowledge/4`), `pipeline.js` (4: Decoy/Ambush/Disarm/element gate enforcement). |
+| D (non-combat checks) | 3 | `dungeons.js` (1: one puzzle room already has a `stat: "knowledge"` field — see item 6b-3 below), `jobs.js` (2: the investigation-chance formula). |
+| E (race/origin identity) | 8 | `races.js`'s 5 `knowledgeMod` fields (2 zero, 3 nonzero — +2/+2/+3), `origins.js`'s 3 `growthMult.knowledge: 1.1`. |
+| F (gear/set effects) | 65 | Battle Scholar, Archive Eternal, Expanding Mind, Avatar of Knowledge, Winds of Change, Avatar of Chaos, Perfect Memory, Trailblazer (`effects.js`/`modifiers.js`/`combat.js`/`pipeline.js`), plus `state.js`'s own bookkeeping for Battle Scholar's/Archive Eternal's tracked bonuses. |
+| STAT (the stat itself) | 23 | `PLAYER_GROWTH_BASE`/`growthMult.knowledge`/`BASE_KNOWLEDGE`/the recompute formula/the save field/the generic stat accessor (`combatant.js`)/point-buy (`main.js`)/the status display — removed last, step 3. Includes one confirmed-inert field, `creatureObj.equipmentKnowledge` (computed, never added to any live stat — `combat.js`'s own comment already calls this out). |
+| NARRATIVE (not a stat reference) | 7 | `world.js`/`lore.js`/`sets.js` flavor text that happens to contain the word "knowledge" (Guild Historia, the Grand Archive, a set's theme line) — false positives from the keyword scan, not code that reads the stat. |
+
+**Audit warning (M7)**: added to `tools/audit.js`, right after M6, reusing `knowledge_inventory.js`'s exported `scanKnowledgeReferences()`. Warns with the current A-F total (131) and its per-category breakdown; per the spec's own step 3 ("the audit warning reaches zero and becomes an error"), the check is already written to flip to an **error** the moment A-F hits zero, so that flip doesn't need its own future commit.
+
+No behavior change. Suite 947/947 (confirmed stable — two concurrent `run_all.js` invocations briefly produced flaky 946/947 and spurious "FAILED TO PARSE" results from colliding on the same test webserver port; a clean, single run is 947/947 every time). Audit: 0 errors, 83 warnings (82 + the new M7).
+
+**Flagged for Tyler**: Category A is empty today — there's nothing to migrate onto skill points yet because the profession-rank system itself (SKL-003/007/008) hasn't been built. Item 6b-2 below builds the skill-point pool and spending rules now, as asked, but the actual rank GATES it feeds (`ALLY/recipes/whatever reads a profession rank today`) don't exist either — flagging this now rather than assuming scope that isn't there.
