@@ -119,6 +119,16 @@ const frozenIn = FREEZE ? {} : JSON.parse(fs.readFileSync(FIXTURE_PATH, 'utf8'))
           const slot = combat.enemies[combat.activeIndex];
           PER_ENEMY_FIELDS.forEach((f) => { combat[f] = slot[f]; });
         }
+        // Formation spec v0.1 step 1: `position` is new (engine/
+        // formation.js), not part of this frozen-era fixture -- stripped
+        // from every shape it can appear in (flattened onto combat by
+        // the player-field merge above, and each enemy's own slot) so
+        // this snapshot stays DATA-equivalent to the frozen one, same
+        // reasoning as the player/enemy-field reconciliation just above.
+        delete combat.position;
+        if (Array.isArray(combat.enemies)) {
+          combat.enemies = combat.enemies.map((e) => { const c = Object.assign({}, e); delete c.position; return c; });
+        }
       }
       return JSON.stringify({
         health: s.health, maxHealth: s.maxHealth, playerDowned: s.playerDowned,

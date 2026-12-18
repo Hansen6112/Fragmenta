@@ -63,6 +63,7 @@ const VERB_SYNONYMS = {
   target: ["target", "switch"],
   use: ["use", "drink", "eat", "consume"],
   party: ["party", "allies", "roster"],
+  formation: ["formation", "lineup"],
   stance: ["stance"],
   // Phase 4 4a §1: "The player: a new combat action, `rally <ally>`,
   // uses a rallyFromDowned item from the inventory on a fading ally."
@@ -142,7 +143,7 @@ async function handleInput(rawInput, state) {
     // they were never "a turn" to begin with.
     if (
       state.playerDowned &&
-      verb !== "status" && verb !== "look" && verb !== "inventory" && verb !== "equipment" && verb !== "skills" && verb !== "choose" && verb !== "party" && verb !== "stance"
+      verb !== "status" && verb !== "look" && verb !== "inventory" && verb !== "equipment" && verb !== "skills" && verb !== "choose" && verb !== "party" && verb !== "stance" && verb !== "formation"
     ) {
       return resolveDownedRound(state);
     }
@@ -171,7 +172,7 @@ async function handleInput(rawInput, state) {
         ...advanceTime(state, 5, "talk"),
       ];
     }
-    if (verb !== "status" && verb !== "look" && verb !== "inventory" && verb !== "equipment" && verb !== "skills" && verb !== "choose" && verb !== "party" && verb !== "stance") {
+    if (verb !== "status" && verb !== "look" && verb !== "inventory" && verb !== "equipment" && verb !== "skills" && verb !== "choose" && verb !== "party" && verb !== "stance" && verb !== "formation") {
       const friendly = getCombatCreature(state).friendly;
       const usable = friendly ? [] : availableActionNames(state);
       const options = ["fight", "flee", ...usable, ...(!friendly && aliveEnemies(state).length > 1 ? ["target"] : []), ...(hasUsableConsumable(state) ? ["use"] : []), ...(friendly ? ["talk", "leave"] : [])];
@@ -278,6 +279,8 @@ async function handleInput(rawInput, state) {
       return useItem(state, arg);
     case "party":
       return cmdParty(state);
+    case "formation":
+      return cmdFormation(arg, state);
     case "stance":
       return cmdStance(arg, state);
     case "recruit":
@@ -916,8 +919,57 @@ function cmdParty(state) {
       lines.push(`  Injuries: ${ally.injuries.map((inj) => `${injurySlotName(inj.id)}${inj.severity === "severe" ? " [severe]" : " [minor]"}`).join(", ")}`);
     }
   }
-  lines.push(`(stance <name> ${ALLY_STANCES.join("|")} — give <item> to <name> — reclaim <item> from <name>)`);
+  lines.push(`(stance <name> ${ALLY_STANCES.join("|")} — give <item> to <name> — reclaim <item> from <name> — formation to set the lineup)`);
   return lines;
+}
+
+// Formation spec v0.1 step 1 (engine/formation.js): "formation" alone
+// shows the current lineup (the live in-combat grid for both sides
+// once a fight is on, otherwise the out-of-combat preview of where the
+// next fight would place everyone); "formation <name> <position>" sets
+// a persisted preference ("f1".."b3"); "formation auto" clears it back
+// to fully automatic. Setting only works outside combat — the spec's
+// own "the player sets a formation outside combat, and it persists."
+function cmdFormation(arg, state) {
+  if (state.combat) {
+    if (arg) return ["Formation can only be changed outside combat — try again once this fight is over."];
+    return combatFormationLines(state);
+  }
+  if (!arg) {
+    const positions = defaultPlayerSideFormation(state);
+    const nameByKey = { player: "You" };
+    (state.party || []).filter((a) => a.alive).forEach((a) => { nameByKey[a.defId] = a.name; });
+    const labelByPosition = {};
+    Object.entries(positions).forEach(([key, pos]) => { labelByPosition[pos] = nameByKey[key] || key; });
+    return [
+      "== Formation ==",
+      ...formationGridLines(labelByPosition),
+      `(formation <name> ${FORMATION_POSITIONS.join("|").toLowerCase()} to set — formation auto to clear)`,
+    ];
+  }
+  const words = arg.trim().split(/\s+/);
+  if (words.length === 1 && ["auto", "reset", "clear", "default"].includes(words[0].toLowerCase())) {
+    state.formation = {};
+    return ["Formation reset to automatic placement."];
+  }
+  if (words.length < 2) return [`Set whose position to what? (try: formation <name> ${FORMATION_POSITIONS.join("|").toLowerCase()})`];
+  const posWord = words[words.length - 1].toUpperCase();
+  if (!FORMATION_POSITIONS.includes(posWord)) {
+    return [`"${words[words.length - 1]}" isn't a position. Choose one of: ${FORMATION_POSITIONS.join(", ").toLowerCase()}.`];
+  }
+  const nameNeedle = words.slice(0, -1).join(" ").trim();
+  let key, label;
+  if (["player", "me", "you", "myself"].includes(nameNeedle.toLowerCase())) {
+    key = "player";
+    label = "You";
+  } else {
+    const ally = findAlly(state, nameNeedle);
+    if (!ally) return [`No one in your party matches "${nameNeedle}", and that's not you either.`];
+    key = ally.defId;
+    label = ally.name;
+  }
+  state.formation[key] = posWord;
+  return [`${label} takes position ${posWord}, starting next fight.`];
 }
 
 // Aggressive focuses attack, defensive weakens the enemy, support mends
@@ -2425,6 +2477,9 @@ function cmdHelp() {
     "give <item> to <name>, reclaim <item> from <name>. Allies act",
     "automatically each round of a fight based on their stance, and death",
     "is a real risk for them in every fight, not just the big ones.",
+    "Formation: formation (view the lineup), formation <name> f1|f2|f3|b1|b2|b3",
+    "to set it, formation auto to go back to automatic placement. Set",
+    "outside combat; it persists between fights.",
     "If an ally falls: send <name> home (to the Sanctuary) or leave <name>.",
     "Sanctuary: sanctuary (check on the fallen), pray (raise divine favor),",
     "rite (a one-time, costly path to revival), revive <name>.",

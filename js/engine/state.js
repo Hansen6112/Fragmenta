@@ -354,6 +354,13 @@ class GameState {
     this.boards = {}; // locationId -> { jobs: [...], lastRefresh: day }
     this.shops = {}; // locationId -> { stock: [...itemNames], lastRefresh: day } — see engine/shop.js
     this.party = []; // recruited allies — see recruitAlly/recomputeAllyStats below
+    // Formation spec v0.1 step 1 (engine/formation.js): persisted
+    // player-side position preferences, set by the `formation` command
+    // and surviving between fights ("the player sets a formation
+    // outside combat, and it persists"). Keyed by "player" or an
+    // ally's defId -> a position id ("F1".."B3"); an unset key falls
+    // back to automatic placement. Empty means "fully automatic."
+    this.formation = {};
     this.fallenAllies = []; // { defId, name, level, diedDay, relationship } — bodies sent to the Sanctuary, awaiting revival (see parser.js)
     // Append-only record of every death in this run — player and allies —
     // for anything that later needs to know what happened (the multi-ending
@@ -765,6 +772,7 @@ class GameState {
       boards: this.boards,
       shops: this.shops,
       party: this.party,
+      formation: this.formation,
       fallenAllies: this.fallenAllies,
       divineFavor: this.divineFavor,
       arena: this.arena,

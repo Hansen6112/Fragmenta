@@ -6249,7 +6249,9 @@ function startCombat(holder, creatureIdOrObject, preRolledLevel) {
     lastAttackTargetKind: null, // Relentless Pursuit's consecutive-same-target tracking: "player" or an ally's name
     consecutiveTargetStacks: 0,
     summonSourceKey: null, // this roster came from the normal pack/leader roll, not a mid-fight summon
+    position: null, // Formation spec v0.1 step 1 -- set just below by assignEnemyFormationPositions (engine/formation.js); no position-aware effect reads this yet
   }));
+  assignEnemyFormationPositions(enemies);
   const creature = enemies[0].creatureObj;
   state.combat = {
     enemies,
@@ -6421,6 +6423,11 @@ function startCombat(holder, creatureIdOrObject, preRolledLevel) {
   // deleted this commit) only existed to bridge the multi-batch call-
   // site rewrite; nothing needs it now.
   state.combat.player = makePlayerCombatStore(state.combat);
+  // Formation spec v0.1 step 1: positions only, no mechanical effect
+  // yet -- sets combat.player.position and each living ally's own
+  // `position` field from the persisted formation preference (or the
+  // §1.3 default), fresh every fight (see engine/formation.js).
+  assignPlayerSideFormationPositions(state);
   // Amendment 1 (Phase 2 step 2c rework): the per-fight state for the 7
   // rollToHit.defender registry entries (Timeless Guard's cooldown,
   // Guardian Spirit's/Guided Footsteps' one-shot flags, Evasive Guard's/
