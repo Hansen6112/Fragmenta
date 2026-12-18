@@ -1,0 +1,31 @@
+range: 4fa3d1b4734f63b077d77e9b6b24eca446430694..f0e28c0f94b438aea94adff3e1906a5dd3a7a830
+=== f0e28c0f94b438aea94adff3e1906a5dd3a7a830 2026-12-18 01:32:06 +0000
+Follow-up 2: route kit-bearing ally to-hit through effective accuracy
+rollToHitAllyActor's kit-bearing branch read raw ally.accuracy,
+bypassing allyBuffStatTotal/allyStatusStatTotal entirely, so an
+accuracy-debuffing status (Shocked, Restraining Strike, Tactical
+Suppression, etc.) never applied to a kit-bearing ally's own attack
+roll -- while the same debuff already worked for a plain ally and for
+ally initiative. Routes the kit-bearing branch through the same
+stat(state, actor, "acc") the plain-ally branch already uses. Ally
+Attack is untouched (out of scope per Tyler's own instruction).
+
+Adds a 6-test ledger covering the fixed to-hit path, the already-correct
+plain-ally path, ally speed/agility effective-stat dispatch, and
+buildInitiativeOrder. boss_sweep before/after (--rows existing,
+n=200, seed 42) in tools/combat_rebuild_phase4_notes.md: 19 cells
+move >=1pt, all against the two named bosses whose kit inflicts an
+acc debuff (Watch Captain, Arbitarius Commander); every other cell
+unchanged.
+
+Suite 916/916, audit 0 errors.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/engine/pipeline.js                              |  22 +++-
+ tools/combat_rebuild_phase4_notes.md               |  56 +++++++++
+ .../phase4_ally_debuff_effective_stats_ledger.js   | 132 +++++++++++++++++++++
+ tools/tests/run_all.js                             |   1 +
+ 4 files changed, 210 insertions(+), 1 deletion(-)
