@@ -1,0 +1,25 @@
+range: 9dc7caf99bb61664ce80c79447b090ec1d46b45f..4fa3d1b4734f63b077d77e9b6b24eca446430694
+=== 4fa3d1b4734f63b077d77e9b6b24eca446430694 2026-12-18 00:58:18 +0000
+Follow-up 4: dry-run the real level_ranges_candidates.csv (Tyler's upload)
+Tyler's real CSV (233 rows) has no separate lo/hi columns -- one
+combined "lo-hi" column instead (its own proposed_range, e.g. "1-30").
+Added a new HEADER_ALIASES group ("range") and splitRange() to parse
+it, tried only when separate lo/hi columns aren't both found.
+
+Dry-run against the real file: 233 rows read, 144 to apply, 87 already
+approved, 2 scripted, 0 not found, 0 invalid -- matching the CSV's own
+needs_decision column exactly (144 "proposed: review", 89 blank = 87
+approved + 2 scripted). Confirms every column name resolves correctly
+against the real file, not just the synthetic fixture.
+
+Still dry run only -- no --apply, no audit-rule wiring. That's a
+separate decision, Tyler's to make once the 144 proposed rows are
+reviewed.
+
+tools/tests/phase4_level_range_loader_ledger.js: +2 new tests
+(splitRange, the combined-range loadCsvRows path), 12/12.
+
+
+ tools/load_level_ranges.js                      | 40 +++++++++++++++++++------
+ tools/tests/phase4_level_range_loader_ledger.js | 38 ++++++++++++++++++-----
+ 2 files changed, 62 insertions(+), 16 deletions(-)
