@@ -25,6 +25,16 @@ const MOD_HOOKS = [
   "rollToHit.attacker", "rollToHit.defender",
   "calculateDamage.outgoing", "calculateDamage.defenseIgnore", "calculateDamage.incoming",
   "calculateDamage.tags", "calculateDamage.cap", "calculateDamage.baseRoll",
+  // calculateDamage.intercept (ability-tree engine rules, item 1, 18
+  // Dec): a named hook point for a friendly intercepting a lethal hit
+  // meant for someone else (the future The Last Wall / Interpose) --
+  // dispatched in the lethal-hit resolution order between incoming
+  // mitigation (calculateDamage.incoming, capped at 60%) and the
+  // per-hit cap (calculateDamage.cap, already a real hook -- Unyielding
+  // Wall). No entry registers to this hook yet; see
+  // applyDamageIntercept below and checkDeathPrevention's own comment
+  // for the full six-step order.
+  "calculateDamage.intercept",
   // calculateDamage.enemyFlatReduction (2f, 25 Nov): Thick Hide and its
   // 10 siblings' own home. NOT "calculateDamage.incoming" -- that hook
   // is also fanned out by calculateEnemyIncomingMultiplier (the
@@ -1102,6 +1112,24 @@ function applyDamageCap(holder, holderRole, ctx) {
   const results = runHook("calculateDamage.cap", holder, holderRole, ctx);
   for (const r of results) if (typeof r.result === "number") return r.result;
   return ctx.edmg;
+}
+
+// calculateDamage.intercept (ability-tree engine rules, item 1, 18
+// Dec): step 2 of the lethal-hit resolution order -- a friendly
+// redirecting or absorbing a hit meant for `holder` (The Last Wall /
+// Interpose, not built yet). Same "first one that fires wins, stop
+// evaluating the rest" shape as cheatDeath/rollToHit.defender's own
+// miss chain: an intercept entry's `behavior` returns
+// `{ stop: true, edmg: <replacement value>, msg: <string> }` when it
+// redirects the hit (edmg: 0 for a full intercept, a smaller number
+// for a partial one); `msg` (optional) is collected the same way
+// cheatDeath's own `msg` is, for the caller to report. Returns the
+// unchanged edmg when nothing intercepts -- a pure pass-through, same
+// as applyDamageCap's own "no cap fired" fallback.
+function applyDamageIntercept(holder, holderRole, ctx) {
+  const hit = firstStop(runHook("calculateDamage.intercept", holder, holderRole, ctx));
+  if (hit && typeof hit.edmg === "number") return { edmg: hit.edmg, msg: hit.msg || null };
+  return { edmg: ctx.edmg, msg: null };
 }
 
 // statusTick.incoming (2d increment 3d, Tyler 19 Nov, Bucket Review §3):

@@ -4776,9 +4776,25 @@ function checkDeathPrevention(state) {
   // actually lethal.
   const arenaResult = maybeArenaNonLethalLoss(state);
   if (arenaResult) return arenaResult;
+  // Ability-tree engine rules, item 1 (18 Dec): step 5, the survive-at-1
+  // floor is once per fight PER COMBATANT, ACROSS ALL SOURCES -- not
+  // once per source. Elder Bark:6/Last Stand/Between Worlds/Avatar of
+  // Fate/Avatar of Devotion (the cheatDeath chain, modifiers.js) each
+  // already have their own per-source used-flag, but nothing stopped a
+  // SECOND, different source from firing after a first one already
+  // saved this same fight -- this one shared flag closes that gap
+  // without touching any of those five entries' own when/behavior.
+  // Read/write directly against combat.player (not modifierStateHost --
+  // this function is player-only, and some narrow unit fixtures build
+  // a bare `state.combat` stub with no `.player` sub-object at all;
+  // treating that as "nothing to track" is correct, since real
+  // gameplay always has one, from startCombat onward).
+  const floorHost = combat && combat.player;
+  if (floorHost && floorHost.cheatDeathFloorUsed) return null; // the floor already spent itself this fight -- fall through to the real resolution below
   const cheatDeathHit = firstStop(runHook("cheatDeath", state, "player", { state, holder: state, role: "player" }));
   let msg = cheatDeathHit ? cheatDeathHit.msg : null;
   if (msg) {
+    if (floorHost) floorHost.cheatDeathFloorUsed = true;
     const followup = runHookEntry("set:Regalia of the Eternal Heart:6:avatar_of_devotion_followup", state, "player", { state, holder: state, role: "player" });
     if (followup.length) msg += " " + followup[0];
   }
@@ -6477,8 +6493,18 @@ function mitigateAndApplyHitOnPlayer(state, edmg, kind) {
   // and after the damage-type tag system) -- applyDamageCap is called
   // separately, right where applyUnyieldingWall used to sit.
   edmg = calculateIncomingDamage(state, "player", { state, holder: state, role: "player", kind, edmg, bucketTotals }).edmg;
+  // Ability-tree engine rules, item 1 (18 Dec): step 2 of the lethal-hit
+  // resolution order -- a friendly intercepting this hit (the future
+  // The Last Wall / Interpose), ahead of the per-hit cap and Temporary
+  // Health. No entry registers to calculateDamage.intercept yet, so
+  // applyDamageIntercept is a no-op pass-through today (intercept.edmg
+  // === edmg, interceptLines === []) -- this is the hook point the
+  // trees plug a real registry entry into later, not new behavior now.
+  const intercept = applyDamageIntercept(state, "player", { state, holder: state, role: "player", edmg });
+  edmg = intercept.edmg;
+  const interceptLines = intercept.msg ? [intercept.msg] : [];
   edmg = applyDamageCap(state, "player", { state, holder: state, role: "player", edmg });
-  const absorbLines = applyPlayerDamage(state, edmg);
+  const absorbLines = interceptLines.concat(applyPlayerDamage(state, edmg));
   // M2 close-out (30 Nov): dispatched by key (effect:adaptive_tide:
   // growth, modifiers.js) at this exact position -- see that entry's
   // own note.
