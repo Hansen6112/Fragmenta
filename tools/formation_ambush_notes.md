@@ -1,6 +1,6 @@
 # Formation, ranged attacks and Ambush — build notes
 
-Spec: "Fragmenta: Formation, ranged attacks and the Ambush system, spec v0.1" (18 Dec, Tyler-approved for build, starting values + both open questions resolved per Tyler's 18 Dec follow-up). Build order is Part 4, steps 1–6, one commit per step, suite/audit green at every commit, boss_sweep before/after on every live step (2, 3, 6).
+Spec: "Fragmenta: Formation, ranged attacks and the Ambush system," v0.1 (18 Dec, Tyler-approved for build, starting values + both open questions resolved per Tyler's 18 Dec follow-up) for steps 1-3; v0.2 (18 Dec, Tyler-approved) for steps 4-6's own sections. Build order is Part 4, steps 1–6, one commit per step, suite/audit green at every commit, boss_sweep before/after on every live step (2, 3, 6).
 
 Not in scope for this handoff: player traps, the player-summon system, multi-position enemies.
 
@@ -124,3 +124,24 @@ Every one of the top movers is Mage or Bruise, all `asSpawned` or `alone` boss f
 Suite 996/996 (+23), audit 0 errors / 83 warnings (unchanged).
 
 **Flagged for Tyler**: the Mage/Bruise win-rate jump above is real and large (+9 to +11pp average, individual cells up to +39pp) — not a bug, but worth an explicit sign-off before steps 4-6 build on top of it, since it's driven partly by the enemy delivery CSV still being unloaded (every enemy defaulting to melee inflates how often cover's incoming-mitigation applies). Confirm this is the intended shape of the balance shift before the CSV loads and changes the mix.
+
+**Tyler's answer (accepted 7ce9b3e)**: the swing is the intended shape. It's overstated while every enemy defaults to melee, and cover's -30% gets judged at the milestone run with the delivery CSV loaded, not now.
+
+**Queued for after step 6**: Hadrian's kit-bearing ally attack path (`calculateDamageAllyActor`'s non-`allyPlain` branch, pipeline.js) ignores `creature.dmgReduction` and cover entirely — route it through the same incoming-damage path `allyPlain` uses, with its own test and boss_sweep before/after.
+
+## Step 4 — Target shapes (§1.6, spec v0.2; helpers only, not live)
+
+Built the reusable shape-resolution helpers the spec's own abilities (Impaler, Thundering Charge, Barrage, Storm of Steel, Scattershot) will declare later: `single`, `row`, `frontRow`, `backRow`, `column`, `all`, `random:N`. Nothing loads or declares a shape yet — pure infrastructure, built and tested ahead of the abilities that will use it, per the spec's own "Step 4 is helpers plus tests, not live."
+
+**`engine/formation.js`**, added right after `combatFormationLines`:
+- `originSideAndPosition(origin, state)`: derives `{side, position}` from the already-chosen target (`{kind:"player"}`/`{kind:"ally", ally}`/`{kind:"enemy", enemySlot}` — the same shape `pickEnemyAttackTarget`'s own callers already use).
+- `sideCombatantsInOrder(state, side)`: every living combatant on `side`, one per occupied position, in §1.6's own output order (front before back, column 1 to 3 — `FORMATION_POSITIONS`' own order). Deliberately **includes** a Fading ally (only dead/empty is excluded) — the opposite of step 3's `playerSideLivingPositions`, which excludes Fading because a Fading ally provides no cover. Two different rules, two different functions, on purpose.
+- `isConcealed(unitRef)`: reads an optional `.concealed` flag nothing sets yet — always false today, same "wired so a future source is reachable" shape as every other not-yet-reachable hook this engagement has built. Scoped to the `single` shape only, per the spec's own wording ("aren't candidates for single-target attacks") — a multi-target shape still hits a concealed unit along with everyone else in its area.
+- `parseTargetShapeSpec(shape)`: splits `random:N` into `{type:"random", n}`; every other name passes through bare.
+- `resolveTargetShape(shape, origin, state)`: the dispatcher. `single` returns `[origin]` (or `[]` if concealed) with no row restriction at all. Every other shape filters `sideCombatantsInOrder`'s output by position (row = origin's own row; frontRow/backRow = that row regardless of origin's row; column = origin's column, front slot then back slot; all = everyone), then de-duplicates on the underlying creature/ally/player reference before returning — the hook for "a multi-position entity resolves once per action," which no creature uses today (confirmed: zero position-spanning fields anywhere in `bestiary.js`) but Rider's own future mount rules (step 5) anticipate one. `random:N` reuses `data/jobs.js`'s own existing shuffle-and-slice idiom (not a new convention) to pick N distinct members, then re-filters against the position-ordered roster so the OUTPUT still comes back front-to-back/column-ordered even though the selection itself is random — the position-order rule applies to every shape, the spec says so without carving out an exception for the random ones.
+
+**New test file** `tools/tests/formation_item4_target_shapes_ledger.js` (18 tests, registered in `run_all.js`): every shape against a full 5-member pack, a partial formation (some slots empty), and a solo/near-empty one; the concealed-single gate; dead-skipped/Fading-included; `random:N`'s distinctness, clamping at 0 and past the pool size, and output ordering; a synthetic multi-position-entity fixture (two roster slots sharing one `creatureObj`) proving the dedupe mechanism itself, ahead of whatever real data shape a future multi-position mount ends up using; and resolution from an ally origin on the player's own side, not just an enemy origin.
+
+Suite 1014/1014 (+18), audit 0 errors / 83 warnings (unchanged). No boss_sweep — the spec says so explicitly ("Step 4 is helpers plus tests, not live"), and nothing in the live game calls `resolveTargetShape` yet.
+
+**Flagged for Tyler**: none. The one open design question — how a future multi-position entity would actually be represented in the data model (two roster slots sharing one `creatureObj`, vs. one slot with a `positions` array) — doesn't need an answer today; `resolveTargetShape`'s dedupe is written to collapse correctly under the first shape and documented as not yet handling the second, since no creature needs either one yet.
