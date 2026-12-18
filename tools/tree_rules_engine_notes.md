@@ -185,3 +185,54 @@ behavior behind a flag that's never set can't change output.
 Suite 933/933, audit 0 errors.
 
 **Flagged for Tyler:** none.
+
+## Item 4: crit chance capped at 0.50 after all doubling (live)
+
+`critMultiplier` (js/engine/combat.js) now clamps the summed
+`stat.critChance` total to 0.50 AFTER Avatar of Chaos's own x2
+doubling, right before the roll. Guaranteed crits
+(`unlikelyOutcomeGuaranteedCrit`, and later Backstab from Concealment)
+already bypass this entirely -- they `return` before `chance` is even
+computed, so nothing needed to change there. The x1.5/x2.0
+multipliers themselves are untouched; only the chance of rolling one
+is capped.
+
+**Test** (`tools/tests/treerules_item4_crit_cap_ledger.js`, 5/5): a
+dummy 0.80 pre-cap chance rolls at a measured ~0.50 rate (800 seeded
+trials); a chance that only exceeds 0.50 AFTER Avatar of Chaos's own
+doubling (0.30 pre-double, 0.60 post-double) still caps to ~0.50,
+proving the cap applies post-doubling, not pre; the guaranteed-crit
+flag always crits regardless; the x1.5/x2.0 multipliers are confirmed
+unchanged.
+
+**Whether any current gear combination actually reached 0.50 before
+the cap:** yes, exactly 0.50 -- confirmed with real, legal gear, not a
+dummy entry. The three real `stat.critChance` sources are Blessing of
+Guidance (Regalia of the Woven Thread:2, +0.25 on the first action),
+Blessing of Insight (Regalia of the Endless Archive:2, +0.20 on a
+spell), and Blessing of Fortune (Regalia of the Laughing Gale:2,
++0.05/stack, capped at 5 stacks = +0.25); Avatar of Chaos (Regalia of
+the Laughing Gale:6) doubles the sum. Checked every item's own slot
+directly (`ITEM_DEFS`): Woven Thread and Laughing Gale occupy the
+exact same 6 slots (mainhand/offhand/chest/rings/boots/trinkets), and
+Endless Archive collides with 5 of those 6 (every slot but gloves) --
+so neither Guidance nor Insight can ever be worn alongside a full 6pc
+Laughing Gale at all. The one combination that IS legal is Laughing
+Gale's own two tiers together (no slot conflict with itself): Fortune
+maxed at 5 stacks (0.25) doubled by Avatar of Chaos (also its own
+6pc) lands at exactly 0.50 -- today's real ceiling, matching the cap
+precisely rather than exceeding it.
+
+**boss_sweep before/after** (`--rows existing`, `--n 200 --seed 42`,
+160 cells): **0/160 changed.** Consistent with the ceiling being
+exactly 0.50, not above it (so the cap changes nothing even where
+reachable) AND with `gearFor` (boss_sweep's own gear mode) never
+selecting a set/effect item at all -- same finding items 1/3 already
+confirmed, so no simulated fight here ever equips 6pc Laughing Gale in
+the first place either way.
+
+Suite 938/938, audit 0 errors.
+
+**Flagged for Tyler:** none -- the cap sits exactly at today's own
+real ceiling, so nothing needs retuning; it only stops a future tree
+ability from pushing a kit above it.
