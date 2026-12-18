@@ -168,6 +168,29 @@ Legendary ascension (deferred, per `js/data/hadrian.js`'s own header)
 ever grants one of these effect ids, this row needs re-opening rather
 than assumed still-moot.
 
+## Kind A (continued) — formation step 3 (18 Dec), cover/back-row penalty on Hadrian's kit branch
+
+Step 3 (Formation/Ambush spec v0.1 §1.4/§1.5: cover's -30% incoming
+melee mitigation, and the mirrored -30% outgoing penalty on a melee
+attack FROM a covered back-row position) was wired into `allyPlain`
+(`js/data/actions.js`) and into `calculateDamageAllyActor`'s formula
+output for the plain-ally path, but **not** into `calculateDamageAllyActor`
+(`pipeline.js`) itself for Hadrian's kit-bearing branch
+(`action.formula !== "allyPlain"`). This is the exact same, already-known
+gap as the Banked Defense/Smuggler's Guard/Riposte-on-miss rows above:
+`creature.dmgReduction` itself is never applied on Hadrian's kit path
+either (confirmed by inspection — `calculateDamageAllyActor` just calls
+`PIPELINE_FORMULAS[action.formula]` and runs `onDamage` hooks, nothing
+dmgReduction-shaped). Cover mitigation and the back-row outgoing penalty
+are new siblings of that same `dmgReduction` bucket, so they inherit the
+identical gap for a free, non-decision reason rather than a new one.
+Not given its own U3 switch — unlike the three rows above, this isn't
+"the enemy's own kit effect failing to fire against a specific ally
+shape," it's "an existing untouched gap in how Hadrian's kit computes
+damage at all," already out of scope for step 3 to fix. Flagged here
+per this register's own convention rather than silently left
+unmentioned.
+
 ## Not yet classified — found while building this register, not part of step 1c's own list
 
 None at this time. Everything above traces to `pipeline.js`'s own step

@@ -120,6 +120,7 @@ const LEDGERS = [
   "knowledge_6b_skillpoints_ledger.js",
   "knowledge_6b_category_d_ledger.js",
   "formation_item2_delivery_ledger.js",
+  "formation_item3_cover_targeting_ledger.js",
 ];
 
 function waitForServer(url, timeoutMs) {

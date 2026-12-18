@@ -68,3 +68,59 @@ Every Warrior/Scout/Apothecary cell, and every other encounter (bosses/normal/el
 Suite 973/973 (+10), audit 0 errors / 83 warnings (unchanged).
 
 **Flagged for Tyler**: none for the melee-reaction fixes themselves (the rule is the rule). The enemy delivery CSV (`tools/enemy_delivery_candidates.csv`) needs the Codex's review before it loads — 45 non-melee candidates to spot-check, each with its own reasoning column.
+
+## Step 3 — Cover, the back-row melee penalty, and targeting factors (live, the big one)
+
+Built §1.4 (cover), §1.5 (the mirrored back-row melee outgoing penalty), and §1.6 (the enemy targeting-factor table), plus §1.8's "+" covered marker on the live formation grid.
+
+**The one shared condition** (`isBackRowCovered(side, position, state)`, `engine/formation.js`): a back-row position is covered when the SAME-column front position, on the SAME side, is held by a living, non-Fading unit. Front-row and null/unassigned positions are never covered. A Fading ally never provides cover (§1.4's own words) — excluded at the living-positions set, not at each call site. Player-side and enemy-side are independent lookups (same function, different `side`).
+
+- **§1.4, defender side**: `coverIncomingMitigation(delivery, side, position, state)` — 0.30 melee-only, folded into the SAME capped incoming-mitigation bucket (`MOD_BUCKET_CAPS.incomingMitigation`, 60%) every other `calculateIncomingDamage` entry shares, via its existing `extraMitigation` parameter — reusing `creature.dmgReduction`'s own established pattern rather than inventing a second mechanism. Ranged/spell get **no** reduction against a covered unit — the spec's own words, not just "less." Wired into all 3 defender roles: the player (`mitigateAndApplyHitOnPlayer`, now takes a `delivery` 4th arg threaded from `action.delivery` at every real call site), the enemy-as-defender (`enemyIncomingDamage`/`rollPlayerDamageCoreForPipeline`, looking the attacking position up via `state.combat.enemies.find` since the bare `creature` object has no `.position` of its own), and the ally-as-defender (`actions.js`'s `allyPlain` and `enemyCore`'s ally-target branches).
+- **§1.4, attacker side**: `coverAccuracyBonus(side, position, state)` — flat +10 Accuracy for a covered unit's OWN attack, no delivery gate (covered status is about the unit itself, not what it's attacking with). Wired into all 3 attacker roles: the player (`rollToHitPlayerActor`), an ally (`rollToHitAllyActor`), and an enemy (`rollToHit`'s two enemy-as-attacker branches).
+- **§1.5**: `backRowMeleeOutgoingMultiplier(delivery, side, position, state)` — the exact SAME `isBackRowCovered` condition, just read from the attacker's own position instead of the defender's: a melee attack FROM a covered back-row position deals 0.70x. Wired into all 3 attacker roles' own damage formulas (`rollPlayerDamageCoreForPipeline`, `allyPlain`, `enemyCore`'s magic/flat x player-target/ally-target — 4 sub-branches).
+- **§1.6**: `ENEMY_TARGET_POSITION_FACTORS` (melee: front 1.0/back-uncovered 1.0/back-covered 0.5; ranged: 1.0/1.5/1.5 — favors the back row regardless of cover, since a covered unit gets no reduction against ranged either; spell: neutral, 1.0 everywhere) reshapes `pickEnemyAttackTarget`'s own weighting. The player's own base weight is derived algebraically — `playerWeight = totalWeight * playerShare / (1 - playerShare) * targetPositionFactor(...)` — so that with every factor at 1.0 (nobody covered, the pre-step-3 baseline) the player's realized share reproduces today's `playerTargetShare(totalWeight)` exactly; proven both algebraically and by a 4000-trial statistical test against the real function (`FORM3-PLAYER-SHARE-PRESERVED-WHEN-NO-ONE-IS-COVERED-01`). Exactly one `Math.random()` call is preserved in both the normal and player-downed branches — the same forced-roll parity invariant every other test in this engagement depends on, now explicitly tested (`FORM3-PICK-TARGET-EXACTLY-ONE-RANDOM-CALL-01`).
+
+**Known asymmetries preserved, not completed** (full detail in `tools/combat_asymmetry_register.md`):
+- Hadrian's kit-bearing ally attacks (`calculateDamageAllyActor`'s non-`allyPlain` branch, pipeline.js) get neither cover mitigation nor the back-row outgoing penalty — the exact same pre-existing gap as `creature.dmgReduction` itself, which his kit path never applied either. Not given its own `U3`-style switch: this isn't an enemy-kit-vs-ally-shape asymmetry, it's "Hadrian's kit path doesn't compute damage reduction at all," already out of scope for step 3.
+- An enemy's counter-Riposte landing on an ally (`applyAndReactReactionOnAlly`, pipeline.js) gets no cover mitigation — that function has no mitigation chain at all today (`dmgInfo.edmg` applied raw), so adding cover there alone would mean inventing new plumbing for a narrow, rare case.
+
+**A real new-feature interaction, not a bug, found and isolated**: `tools/tests/treerules_item3_dodge_chance_ledger.js`'s end-to-end hit-rate test used `stoneback_beetle` as a generic enemy fixture — which turns out to spawn as a 5-member pack (F2,F1,F3,B2,B1), so 2 of the 5 are genuinely covered under step 3 and correctly get +10 Accuracy, pushing the test's measured baseline/with-dodge hit-rate delta from ~0.22 to ~0.13 and failing its `>0.15` threshold. Confirmed by neutralizing `coverAccuracyBonus`/`coverIncomingMitigation`/`backRowMeleeOutgoingMultiplier` to no-ops, which exactly reproduced the pre-step-3 numbers. Not a step-3 bug — fixed by swapping the fixture to `thornhide` (solitary, same `acc: 4` as `stoneback_beetle`, so the baseline hit rate is unchanged) to re-isolate the dodge-only measurement, matching that test's own stated intent.
+
+**New test file** `tools/tests/formation_item3_cover_targeting_ledger.js` (23 tests, registered in `run_all.js`): cover detection (all the edge cases above), the incoming-mitigation gate (melee-only, capped), the accuracy bonus (no delivery gate), the back-row outgoing penalty (melee-only), the full targeting-factor table, `enemyAttackDelivery`'s fallback order, the "+" formation-grid marker, the exactly-one-random-call and player-share-preserved invariants (statistical, against the real `pickEnemyAttackTarget`), and 3 live end-to-end checks against the real pipeline: cover's 0.70x on `mitigateAndApplyHitOnPlayer` (deterministic), the covered player's measurable to-hit improvement via `rollToHitPlayerActor` (statistical), and the back-row attacker penalty's measurable damage reduction via `resolveEnemyAction` (deterministic, using the real `stoneback_beetle` pack layout).
+
+**boss_sweep before/after** (`--rows existing --n 150 --seed 42`, tool defaults otherwise — same convention as steps 1–2, isolating the code diff cleanly; the existing 16-boss roster, alone + asSpawned, across all 5 classes, 160 cells): this is the big one, as expected — **89 of 160 cells moved**, all but 14 upward, none past the 10-point "stop and tell Tyler" line on any SINGLE cell except where noted below.
+
+**Per-class average win rate across all 32 of that class's cells:**
+
+| Class | Before | After | Δ |
+| --- | --- | --- | --- |
+| Mage | 70.79% | 82.15% | **+11.35pp** |
+| Bruise | 70.71% | 79.92% | **+9.21pp** |
+| Apothecary | 67.02% | 68.77% | +1.75pp |
+| Warrior | 68.12% | 69.56% | +1.44pp |
+| Scout | 67.73% | 68.81% | +1.08pp |
+
+**Why Mage/Bruise move so much more than the other three**: those are the only two classes that default to the BACK row themselves (`placementGroupForPlayer`, step 1 — "back only if Mage/Bruise with an element chosen"). With the enemy delivery CSV still unloaded (step 2 — every creature defaults to melee until the Codex confirms it), essentially every incoming hit today is melee, so a Mage/Bruise player sitting behind a front-row ally in their own column is covered against nearly everything that attacks them — a real -30% incoming reduction on most of the damage they'd otherwise take. Warrior/Scout/Apothecary default to the FRONT row, so they're never personally covered; their modest +1-2pp gains come from the targeting table pulling melee attacks away from any covered ally (never the player) and from occasional ally cover reducing ally deaths/injuries enough to matter at the margins. This is the mechanism working exactly as specced, not a bug — but it's a genuinely large, class-skewed defensive swing worth flagging explicitly rather than burying in an aggregate. It should shrink once the enemy delivery CSV loads and a meaningful share of enemies stop defaulting to melee (ranged/spell enemies don't give the covered unit this same incoming-mitigation break).
+
+**Biggest single-cell moves** (full 89-row list in `tools/baselines/formation_step3/`):
+
+| Cell | Before | After | Δ |
+| --- | --- | --- | --- |
+| arbitarius_commander:asSpawned:mage | 15.33% | 54.67% | +39.33pp |
+| militia_warleader:alone:bruise | 28.00% | 66.67% | +38.67pp |
+| militia_warleader:asSpawned:bruise | 30.00% | 66.00% | +36.00pp |
+| watch_captain:asSpawned:bruise | 21.33% | 57.33% | +36.00pp |
+| arbitarius_commander:alone:mage | 9.33% | 44.67% | +35.33pp |
+| watch_captain:asSpawned:mage | 31.33% | 66.67% | +35.33pp |
+| militia_warleader:asSpawned:mage | 30.00% | 64.67% | +34.67pp |
+| ovum_champion:alone:mage | 4.67% | 36.67% | +32.00pp |
+| ovum_champion:alone:bruise | 3.33% | 31.33% | +28.00pp |
+| ovum_champion:asSpawned:mage | 7.33% | 34.00% | +26.67pp |
+
+Every one of the top movers is Mage or Bruise, all `asSpawned` or `alone` boss fights where the default formation puts the caster behind at least one living ally — consistent with the class-level explanation above, not a separate anomaly per boss.
+
+**The 14 cells that moved DOWN** (none below -6pp, all `asSpawned` pack fights): `watch_captain:asSpawned:scout` (-6.00pp), `watch_captain:asSpawned:apothecary` (-2.67pp), `highway_captain:asSpawned:warrior` (-2.67pp), `bandit_captain:asSpawned:scout` (-2.67pp), `mercenary_commander:asSpawned:scout` (-2.00pp), `free_company_captain:asSpawned:warrior` (-2.00pp), `roadlord:asSpawned:warrior` (-2.00pp), `roadlord:alone:scout` (-1.33pp), `amahri_field_commander:asSpawned:warrior` (-1.33pp), `amahri_field_commander:asSpawned:apothecary` (-1.33pp), `bandit_captain:asSpawned:warrior` (-0.67pp), `highway_captain:alone:bruise` (-0.67pp), `ovum_champion:alone:apothecary` (-0.67pp), `bandit_captain:asSpawned:apothecary` (-0.67pp). Every one is a front-row class fighting a pack boss with its own escort — plausible mirror-image of the same mechanism: an escort member standing behind the boss (or behind another escort member) now gets covered too, so the pack occasionally hits a little harder/more accurately against a front-row player than before. Small and expected, not flagged as a regression.
+
+Suite 996/996 (+23), audit 0 errors / 83 warnings (unchanged).
+
+**Flagged for Tyler**: the Mage/Bruise win-rate jump above is real and large (+9 to +11pp average, individual cells up to +39pp) — not a bug, but worth an explicit sign-off before steps 4-6 build on top of it, since it's driven partly by the enemy delivery CSV still being unloaded (every enemy defaulting to melee inflates how often cover's incoming-mitigation applies). Confirm this is the intended shape of the balance shift before the CSV loads and changes the mix.

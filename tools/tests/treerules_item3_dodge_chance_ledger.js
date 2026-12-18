@@ -86,7 +86,11 @@ function measureEnemyHitRate(sb, trials, dodgeRegistered) {
   for (let i = 0; i < trials; i++) {
     sb.seedRandom(1000 + i);
     const s = sb.makePlayer("warrior", 20);
-    sb.G("startCombat")(s, "stoneback_beetle", 20);
+    // Solitary fixture (not stoneback_beetle, which packs 5-deep and now
+    // triggers formation step 3's cover/accuracy interaction, entangling
+    // this dodge-only measurement) -- thornhide matches the old fixture's
+    // acc=4 exactly, keeping the baseline/withDodge numbers comparable.
+    sb.G("startCombat")(s, "thornhide", 20);
     const hpBefore = s.health;
     // Drive one enemy attack directly via the real per-round dispatch:
     // playerAttack resolves the player's own turn AND the enemy's

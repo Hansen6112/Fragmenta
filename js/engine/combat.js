@@ -2233,11 +2233,36 @@ function enemyRepeatableMitigationMultiplier(creature) {
 // applyEnemyFlatDamageReduction), deliberately isolated from this
 // bucket since Tyler's own instruction is explicit that they "stay
 // flat," not folded into the percentage sum.
-function enemyIncomingDamage(creature, state, preMitigation, sangMitLegacy) {
+// Formation spec v0.1 step 3 (18 Dec), §1.4: an enemy covered against a
+// MELEE attack takes -30% -- folded in as part of the SAME extraMitigation
+// value this function already threads for creature.dmgReduction (R3 on),
+// or combined and capped by hand the same way (R3 off, legacy branch) --
+// see enemyCombinedDmgReductionRatio's own header just below.
+function enemyIncomingDamage(creature, state, preMitigation, sangMitLegacy, attackerDelivery) {
+  // Position lives on the roster SLOT (state.combat.enemies[i]), not on
+  // `creature` itself (the bare creatureObj this whole function, and its
+  // caller rollPlayerDamage, has only ever taken) -- same "whoever this
+  // creature's slot currently is" lookup findEnemyCombatant/
+  // applyEnemySelfModifier already use, for the same reason.
+  const enemySlot = state.combat && state.combat.enemies.find((e) => e.creatureObj === creature);
+  const coverMit = coverIncomingMitigation(attackerDelivery || "melee", "enemy", enemySlot && enemySlot.position, state);
   if (COMBAT_UNIFY.R3) {
-    return Math.max(1, calculateIncomingDamage(creature, "enemy", { state, holder: creature, role: "enemy", edmg: preMitigation }, creature.dmgReduction || 0).edmg);
+    return Math.max(1, calculateIncomingDamage(creature, "enemy", { state, holder: creature, role: "enemy", edmg: preMitigation }, (creature.dmgReduction || 0) + coverMit).edmg);
   }
-  return Math.max(1, Math.round(preMitigation * (1 - (creature.dmgReduction || 0)) * sangMitLegacy));
+  return Math.max(1, Math.round(preMitigation * enemyCombinedDmgReductionRatio(creature.dmgReduction, coverMit) * sangMitLegacy));
+}
+// The non-bucketed sibling of the combinator above: several older call
+// sites (rollPlayerDamageCoreForPipeline's two branches, pipeline.js;
+// allyPlain, actions.js) apply creature.dmgReduction as a plain inline
+// `1 - dmgReduction` multiply instead of routing through
+// calculateIncomingDamage at all (a pre-existing gap the R2b migration
+// left for later, tools/combat_asymmetry_register.md) -- cover's own
+// mitigation shares that SAME inline shape there, still summed and capped
+// at MOD_BUCKET_CAPS.incomingMitigation (60%) by hand, so a creature that
+// somehow carries both a high dmgReduction AND cover still can't be
+// mitigated past the same floor the bucketed path enforces.
+function enemyCombinedDmgReductionRatio(dmgReduction, coverMit) {
+  return 1 - Math.min(MOD_BUCKET_CAPS.incomingMitigation, (dmgReduction || 0) + coverMit);
 }
 
 function rollPlayerDamage(state, creature, activeElement) {
@@ -2342,7 +2367,7 @@ function rollPlayerDamage(state, creature, activeElement) {
     // percentage shave off whatever damage already made it through every
     // other multiplier and the Defense subtraction above — applied last,
     // same as a shield would be, not folded into the multiplier chain.
-    dmg = enemyIncomingDamage(creature, state, preMitigation, sangMit);
+    dmg = enemyIncomingDamage(creature, state, preMitigation, sangMit, "spell");
     if (DAMAGE_TYPES_V2) {
       dmg = Math.round(dmg * dmgTagMultiplierForAttacker(state, "player", creature, spellDType));
     }
@@ -2376,7 +2401,7 @@ function rollPlayerDamage(state, creature, activeElement) {
     // dmgReduction: see the magic branch above for why this is
     // the last step, after every other multiplier.
     outgoing = calculateOutgoingMultiplier(state, "player", { state, holder: state, role: "player", creature, isSpell: false, atk, effDef, defenderHp: activeEnemySlot(state.combat).hp, defenderMaxHp: activeEnemySlot(state.combat).maxHp });
-    dmg = enemyIncomingDamage(creature, state, base * outgoing.total, sangMit);
+    dmg = enemyIncomingDamage(creature, state, base * outgoing.total, sangMit, "melee");
     // Sure Foundation (DRA-E05): this physical hit just landed (dmg is
     // always >= 1 by this point — a miss never reaches rollPlayerDamage
     // at all) — so any pending charge is now spent (whether or not this
@@ -3043,7 +3068,7 @@ function resolveEnemySingleTargetAttempt(state, creatureObj, atkSpread, extraDef
   // even a miss" rule. A no-op for every other creature -- nothing else
   // is registered on either hook today.
   runReactionHook("attempt.start", creatureObj, "enemy", { state, holder: creatureObj, role: "enemy", creature: creatureObj });
-  const target = pickEnemyAttackTarget(state);
+  const target = pickEnemyAttackTarget(state, enemyAttackDelivery(creatureObj, abilityCtx));
   const result = target.kind === "ally"
     ? resolveEnemyAttackOnAlly(state, creatureObj, target.ally, abilityCtx, basicFirstBonus)
     : resolveEnemyAttackOnPlayer(state, creatureObj, atkSpread, extraDef, abilityCtx, basicFirstBonus);
@@ -3413,25 +3438,35 @@ function playerTargetShare(aliveAllyCount) {
   if (aliveAllyCount <= 0) return 1;
   return Math.min(1, Math.max(PLAYER_TARGET_SHARE_FLOOR, PLAYER_TARGET_SHARE_WEIGHT / (aliveAllyCount + 1)));
 }
-// Phase 4 4a §2: picks one ally from `allies` (a mix of standing and
-// fading ones), weighting each fading ally at FADING_TARGET_WEIGHT
-// (0.15x) a standing ally's own share — "weighted at 0.15x a standing
-// ally's share... finishing a fallen ally happens in bad situations
-// (everyone down, area attacks, nothing else to hit), not as routine
-// cleanup." `positionInWeight` is a value already in [0, totalWeight) —
-// the caller derives it from its OWN single Math.random() draw (never a
-// second one here), the same "one roll maps deterministically to a
-// target" shape this function always had, now just bucketed by weight
-// instead of split evenly.
-function weightedAllyAt(allies, positionInWeight) {
+// Phase 4 4a §2, widened by Formation spec v0.1 step 3 (18 Dec), §1.6:
+// picks one ally from `allies` (a mix of standing and fading ones),
+// weighting each fading ally at FADING_TARGET_WEIGHT (0.15x) a standing
+// ally's own share, THEN multiplying by its own position factor
+// (targetPositionFactor, engine/formation.js) — "weighted at 0.15x a
+// standing ally's share... finishing a fallen ally happens in bad
+// situations," now further reshaped by melee/ranged/spell × front/back-
+// row/cover. `positionInWeight` is a value already in
+// [0, sum of these weights) — the caller derives it from its OWN single
+// Math.random() draw (never a second one here), the same "one roll maps
+// deterministically to a target" shape this function always had.
+function allyTargetWeight(a, delivery, state) {
+  return (a.fading ? FADING_TARGET_WEIGHT : 1) * targetPositionFactor(delivery, "player", a.position, state);
+}
+function weightedAllyAt(allies, positionInWeight, delivery, state) {
   let acc = 0;
   for (const a of allies) {
-    acc += a.fading ? FADING_TARGET_WEIGHT : 1;
+    acc += allyTargetWeight(a, delivery, state);
     if (positionInWeight < acc) return a;
   }
   return allies[allies.length - 1];
 }
-function pickEnemyAttackTarget(state) {
+// `delivery` (added step 3, 18 Dec) is the ATTACKING enemy's own
+// resolved delivery (enemyAttackDelivery, engine/formation.js) — every
+// existing caller either passes it explicitly or, for the few that
+// still don't (the mocked-out test callers), falls back to "melee"
+// here, which reproduces every position factor at 1.0 for a creature
+// still in its default (step-1) placement group.
+function pickEnemyAttackTarget(state, delivery) {
   // Companion Ability Engine (engine/companion.js): a taunt in effect
   // (Shielding Presence/Champion's Challenge/Last Bastion) overrides the
   // random split below entirely, for as long as it's active. A fading
@@ -3439,10 +3474,12 @@ function pickEnemyAttackTarget(state) {
   // getForcedAllyTarget can never return one here.
   const forcedAlly = getForcedAllyTarget(state);
   if (forcedAlly) return { kind: "ally", ally: forcedAlly };
+  const dlv = delivery || "melee";
   const allies = aliveAllies(state);
   const standingCount = allies.filter((a) => !a.fading).length;
   const fadingCount = allies.length - standingCount;
   const totalWeight = standingCount + fadingCount * FADING_TARGET_WEIGHT;
+  const alliesWeightFactored = allies.reduce((sum, a) => sum + allyTargetWeight(a, dlv, state), 0);
   // A downed player (state.playerDowned — resolvePlayerDefeatOrDowned) is
   // out of the fight entirely, same as a dead ally: never a valid target.
   // By construction this function is never reached with the player
@@ -3452,22 +3489,25 @@ function pickEnemyAttackTarget(state) {
   // invariant is ever broken.
   if (state.playerDowned) {
     if (!allies.length) return { kind: "player" };
-    return { kind: "ally", ally: weightedAllyAt(allies, Math.random() * totalWeight) };
+    return { kind: "ally", ally: weightedAllyAt(allies, Math.random() * alliesWeightFactored, dlv, state) };
   }
   if (!allies.length) return { kind: "player" };
-  const roll = Math.random();
-  // The player's own share still shrinks with however many targets are
-  // actually out there — a fading ally dilutes it too, just by its own
-  // smaller weight rather than counting as a full extra body.
+  // §1.6: the player's own base weight, chosen algebraically so that
+  // with EVERY position factor at 1.0 (the pre-step-3 baseline, and
+  // still every case where nobody's covered), the player's realized
+  // share reproduces playerTargetShare(totalWeight) exactly -- see
+  // tools/formation_ambush_notes.md's own step 3 section for the proof.
+  // playerShare < 1 is guaranteed here (totalWeight > 0, since
+  // allies.length > 0 past the guard above), so this never divides by 0.
   const playerShare = playerTargetShare(totalWeight);
-  if (roll < playerShare) return { kind: "player" };
-  // Bucketed purely from the REMAINING fraction of this same roll — no
-  // second Math.random() call, same invariant every forced-roll parity
-  // test in this engagement already depends on. When nothing is fading
-  // (totalWeight === allies.length, every weight 1), this reproduces the
-  // old perAlly-division arithmetic exactly, index for index.
-  const positionInWeight = ((roll - playerShare) / (1 - playerShare)) * totalWeight;
-  return { kind: "ally", ally: weightedAllyAt(allies, positionInWeight) };
+  const playerWeight = ((totalWeight * playerShare) / (1 - playerShare)) * targetPositionFactor(dlv, "player", state.combat.player.position, state);
+  const totalCandidateWeight = playerWeight + alliesWeightFactored;
+  // Exactly one Math.random() call, same invariant every forced-roll
+  // parity test in this engagement already depends on -- just scaled to
+  // an absolute weight instead of a [0,1) fraction compared to a share.
+  const roll = Math.random() * totalCandidateWeight;
+  if (roll < playerWeight) return { kind: "player" };
+  return { kind: "ally", ally: weightedAllyAt(allies, roll - playerWeight, dlv, state) };
 }
 
 // H08 Prepared Opening ("First damaging attack attempt gains +10 Accuracy
@@ -6617,10 +6657,16 @@ function lowHealthTriggerChecksForAlly(state, ally) {
 // The incoming-damage mitigation pipeline for a hit on the PLAYER, shared
 // by all three places that used to carry their own copy (enemy-mage
 // counter, physical counter, failed flee). `kind` picks the Adaptive Tide
-// half ("magic" | "physical"). Returns { edmg, absorbLines } — edmg after
+// half ("magic" | "physical"). `delivery` (Formation spec v0.1 step 3, 18
+// Dec; defaults "melee" — every existing caller that doesn't resolve a
+// real delivery is a melee-shaped reaction, see each call site's own
+// note) gates §1.4's cover mitigation, folded into the SAME capped
+// incoming-mitigation bucket via calculateIncomingDamage's existing
+// extraMitigation parameter. Returns { edmg, absorbLines } — edmg after
 // mitigation, absorbLines from applyPlayerDamage's Temporary Health.
-function mitigateAndApplyHitOnPlayer(state, edmg, kind) {
+function mitigateAndApplyHitOnPlayer(state, edmg, kind, delivery) {
   const combat = state.combat;
+  const coverMitigation = coverIncomingMitigation(delivery || "melee", "player", combat.player.position, state);
   // R3 (29 Nov): consumes (and clears, so it never leaks into a LATER
   // hit that didn't set it) the bucketTotals enemyCore (actions.js) may
   // have left on state.combat right before returning its own edmg --
@@ -6644,7 +6690,7 @@ function mitigateAndApplyHitOnPlayer(state, edmg, kind) {
   // a damage-value cap, outside the buckets, applied after this chain
   // and after the damage-type tag system) -- applyDamageCap is called
   // separately, right where applyUnyieldingWall used to sit.
-  edmg = calculateIncomingDamage(state, "player", { state, holder: state, role: "player", kind, edmg, bucketTotals }).edmg;
+  edmg = calculateIncomingDamage(state, "player", { state, holder: state, role: "player", kind, edmg, bucketTotals }, coverMitigation).edmg;
   // Ability-tree engine rules, item 1 (18 Dec): step 2 of the lethal-hit
   // resolution order -- a friendly intercepting this hit (the future
   // The Last Wall / Interpose), ahead of the per-hit cap and Temporary
@@ -7470,7 +7516,7 @@ function attemptFlee(state) {
   // pickEnemyAttackTarget uses everywhere else, rather than the full
   // player-mitigation pipeline below (which is all player-only gear
   // effects with no bearing on an ally).
-  const fleeTarget = pickEnemyAttackTarget(state);
+  const fleeTarget = pickEnemyAttackTarget(state, enemyAttackDelivery(creature, null));
   if (fleeTarget.kind === "ally") {
     const result = resolveEnemyAttackOnAlly(state, creature, fleeTarget.ally);
     out.push(`You fail to get clear —`, ...result.lines);
@@ -7493,7 +7539,7 @@ function attemptFlee(state) {
     const ratio = runHookEntryValue("always:stonewarden_first_hit", state, "player", { state, holder: state, role: "player", edmg });
     if (typeof ratio === "number") edmg = Math.round(edmg * ratio);
   }
-  const fleeHit = mitigateAndApplyHitOnPlayer(state, edmg, "physical");
+  const fleeHit = mitigateAndApplyHitOnPlayer(state, edmg, "physical", enemyAttackDelivery(creature, null));
   edmg = fleeHit.edmg;
   const absorbLines = fleeHit.absorbLines;
   if (edmg > 0) combat.player.playerLastHitType = "physical"; // Injury System v0.2

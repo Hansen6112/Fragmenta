@@ -315,7 +315,6 @@ const PIPELINE_FORMULAS = {
     const enemySlot = target.store;
     const creature = enemySlot.creatureObj;
     const allyAtk = stat(state, actor, "atk");
-    const reduction = 1 - (creature.dmgReduction || 0);
     // Brace/Guarded Strike/Sure Foundation: PEEKED, not consumed -- see
     // pipeline.js's own step 1d header. The actual zero + Sure Foundation
     // re-grant happens in applyAndReactAllyActor (step 5).
@@ -341,6 +340,9 @@ const PIPELINE_FORMULAS = {
     // target's own tag multiplier.
     const dType = DAMAGE_TYPES_V2 ? resolveDamageType(action, equipmentWeaponDamageType(ally), ally.attackType) : null;
     const mitigateDef = DAMAGE_TYPES_V2 ? resistingDefenseValue(dType, effectiveDef, creature.magic) : effectiveDef;
+    // Formation spec v0.1 step 3 (18 Dec), §1.4: see enemyCombinedDmgReductionRatio's own header (combat.js).
+    const coverMit = coverIncomingMitigation(action.delivery, "enemy", enemySlot.position, state);
+    const reduction = enemyCombinedDmgReductionRatio(creature.dmgReduction, coverMit);
     let edmg = Math.max(1, Math.round(mitigate(randInt(Math.round(allyAtk * 0.85), Math.round(allyAtk * 1.15)), mitigateDef) * reduction * sangMit));
     edmg = applyOpeningReachForActor(ally, edmg, "ally");
     // Amendment 1 gap close (19 Nov): the ally's own outgoing bucket,
@@ -362,6 +364,10 @@ const PIPELINE_FORMULAS = {
     // tail (reset on every attack roll regardless of whether the set
     // tier was even active, matching the player's exact behavior).
     if (COMBAT_UNIFY.R1) ally.threadsOfConsequencePending = false;
+    // Formation spec v0.1 step 3 (18 Dec), §1.5: the ally's own back-row
+    // melee penalty -- see rollPlayerDamageCoreForPipeline's identical
+    // line (pipeline.js) for the full reasoning.
+    edmg = Math.max(1, Math.round(edmg * backRowMeleeOutgoingMultiplier(action.delivery, "player", ally.position, state)));
     return { edmg, extra: {} };
   },
 
@@ -514,6 +520,15 @@ const PIPELINE_FORMULAS = {
     // `state.combat._bucketTotals`, set right before this function
     // returns its final edmg -- see that function's own comment.
     const bucketTotals = {};
+    // Formation spec v0.1 step 3 (18 Dec), §1.4/§1.5: this attack's own
+    // resolved delivery and the ATTACKING enemy's own position -- shared
+    // by both branches below (cover mitigation on the DEFENDER keys off
+    // `delivery`; the back-row melee penalty keys off the enemy's own
+    // `enemyPosition`, same condition either way, see
+    // backRowMeleeOutgoingMultiplier's own header, engine/formation.js).
+    const delivery = action.delivery || "melee";
+    const enemyPosition = actor.store.position;
+    const enemyBackRowMult = backRowMeleeOutgoingMultiplier(delivery, "enemy", enemyPosition, state);
 
     if (target.kind === "ally") {
       const ally = target.ref;
@@ -568,6 +583,23 @@ const PIPELINE_FORMULAS = {
         // Spell Ward's 5) -- `creature` is passed so its own behavior
         // can read the attacking enemy's element.
         edmg = calculateAbilityIncomingMultiplier(ally, "ally", { state, holder: ally, role: "ally", kind: "magic", edmg, creature, bucketTotals }).edmg;
+        // Formation spec v0.1 step 3 (18 Dec), §1.4/§1.5: the attacking
+        // enemy's own back-row melee penalty (a no-op here in practice --
+        // this whole branch is magic/spell delivery by construction,
+        // COMBAT_UNIFY.U1-gated off by default -- kept for correctness,
+        // not because it's reachable today), then the ally defender's own
+        // cover mitigation, routed through the SAME calculateIncomingDamage
+        // combinator the player/enemy defender already share (this ally-
+        // target path never dispatched calculateDamage.incoming at all
+        // before this — see enemyCombinedDmgReductionRatio's own header,
+        // combat.js, for the player-target sibling's own different,
+        // inline shape).
+        edmg = Math.round(edmg * enemyBackRowMult);
+        // No Math.max(1, ...) floor here -- this branch never had one
+        // (edmg can be legitimately 0, e.g. creature.atk === 0's
+        // intentionally-harmless case elsewhere in this formula); cover's
+        // own reduction only ever shrinks edmg toward 0, never past it.
+        edmg = calculateIncomingDamage(ally, "ally", { state, holder: ally, role: "ally", kind: "magic", edmg, bucketTotals }, coverIncomingMitigation(delivery, "player", ally.position, state)).edmg;
         return { shortCircuit: false, edmg, kind: "magic", elName: ELEMENTS[creature.element].name.toLowerCase() };
       }
 
@@ -630,6 +662,14 @@ const PIPELINE_FORMULAS = {
       // Stonewarden 6pc's first-hit-taken reduction has no switch yet --
       // tools/combat_asymmetry_register.md flags it needs-Tyler (is it
       // kind A or kind B?) rather than guessing a U3 slot for it here.
+      // Formation spec v0.1 step 3 (18 Dec), §1.4/§1.5: see the magic
+      // sub-branch's own identical pair of lines, just above, for the
+      // full reasoning -- this is the branch that's actually reachable
+      // today (every enemy's delivery defaults to melee).
+      edmg = Math.round(edmg * enemyBackRowMult);
+      // No Math.max(1, ...) floor here either -- see the magic sub-
+      // branch's own identical note, just above.
+      edmg = calculateIncomingDamage(ally, "ally", { state, holder: ally, role: "ally", kind: "flat", edmg, bucketTotals }, coverIncomingMitigation(delivery, "player", ally.position, state)).edmg;
       return { shortCircuit: false, edmg, kind: "ally" };
     }
 
@@ -689,6 +729,13 @@ const PIPELINE_FORMULAS = {
         const st = modifierStateFor(state, "player", "set:River Warden:6", MODIFIERS["set:River Warden:6"]);
         st.stacks = Math.min(8, st.stacks + 2);
       }
+      // Formation spec v0.1 step 3 (18 Dec), §1.5: the attacking enemy's
+      // own back-row melee penalty (a no-op in practice — this is the
+      // element/magic branch, never melee delivery — kept for
+      // correctness). The player-defender's own cover mitigation is
+      // dispatched later, in mitigateAndApplyHitOnPlayer (combat.js),
+      // via this action's own `delivery` field -- not here.
+      edmg = Math.round(edmg * enemyBackRowMult);
       return { shortCircuit: false, edmg, kind: "magic", elName: ELEMENTS[creature.element].name.toLowerCase() };
     }
 
@@ -753,6 +800,12 @@ const PIPELINE_FORMULAS = {
     // threaded through every caller of either function. Consumed (and
     // deleted) at that function's own top -- see its own comment.
     if (COMBAT_UNIFY.R3) state.combat._bucketTotals = bucketTotals;
+    // Formation spec v0.1 step 3 (18 Dec), §1.5: the attacking enemy's
+    // own back-row melee penalty -- see the magic sub-branch's own
+    // identical line, above, for why the player-defender's own cover
+    // mitigation isn't dispatched here (mitigateAndApplyHitOnPlayer owns
+    // that, via this action's `delivery`).
+    edmg = Math.round(edmg * enemyBackRowMult);
     return { shortCircuit: false, edmg, kind: "physical" };
   },
 

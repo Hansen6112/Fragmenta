@@ -146,6 +146,105 @@ function assignEnemyFormationPositions(enemies) {
   });
 }
 
+// Step 3 (18 Dec), §1.4/§1.5: cover and the back-row melee penalty share
+// ONE underlying condition -- "a living, non-Fading unit of the SAME
+// side stands in front of this position, same column" -- whether that
+// position is a DEFENDER (cover applies) or an ATTACKER (the back-row
+// melee penalty applies). `side` is "player" (the player's own side —
+// player + allies) or "enemy".
+const COVER_INCOMING_MITIGATION = 0.30;
+const COVER_ACCURACY_BONUS = 10;
+const BACK_ROW_MELEE_PENALTY = 0.30;
+function frontPositionForColumn(col) {
+  return "F" + col;
+}
+// Every position currently held by a LIVING, non-Fading unit on the
+// player's own side (player + allies) -- a Fading ally never provides
+// cover (§1.4's own words), so it's excluded here, not at each call
+// site.
+function playerSideLivingPositions(state) {
+  const positions = new Set();
+  if (state.combat.player.position) positions.add(state.combat.player.position);
+  (state.party || []).forEach((a) => {
+    if (a.alive && !a.fading && a.position) positions.add(a.position);
+  });
+  return positions;
+}
+function enemySideLivingPositions(state) {
+  const positions = new Set();
+  state.combat.enemies.forEach((e) => {
+    if (e.alive && e.position) positions.add(e.position);
+  });
+  return positions;
+}
+function sideLivingPositions(state, side) {
+  return side === "enemy" ? enemySideLivingPositions(state) : playerSideLivingPositions(state);
+}
+// True for a BACK-row position whose own front (same column, same side)
+// is occupied by a living, non-Fading unit. Positionless (null, e.g. no
+// formation assigned yet) or front-row positions are never "covered" —
+// used both for a back-row DEFENDER's own cover and a back-row
+// ATTACKER's own melee penalty, the same condition either way.
+function isBackRowCovered(side, position, state) {
+  if (!position || position[0] !== "B") return false;
+  const front = frontPositionForColumn(FORMATION_COLUMN[position]);
+  return sideLivingPositions(state, side).has(front);
+}
+// §1.4: the cover incoming-mitigation ratio for a hit of `delivery`
+// landing on a defender at `position`/`side` -- 0 (no change) unless the
+// attack is melee AND the defender is covered. Folded into the SAME
+// capped incoming-mitigation bucket every other calculateDamage.incoming
+// entry shares, via calculateIncomingDamage's existing `extraMitigation`
+// parameter -- see combat.js's enemyIncomingDamage (creature.dmgReduction)
+// for the identical, pre-existing pattern this reuses rather than
+// inventing a second mechanism.
+function coverIncomingMitigation(delivery, side, position, state) {
+  return delivery === "melee" && isBackRowCovered(side, position, state) ? COVER_INCOMING_MITIGATION : 0;
+}
+// §1.4: "a covered unit's own attacks get +10 Accuracy" -- no delivery
+// gate on the attack ITSELF (unlike the mitigation above, which only
+// ever answers a melee attack landing ON the covered unit); this is a
+// flat bonus the covered unit's own attacker-side to-hit roll gets,
+// whatever delivery that attack uses.
+function coverAccuracyBonus(side, position, state) {
+  return isBackRowCovered(side, position, state) ? COVER_ACCURACY_BONUS : 0;
+}
+// §1.5: a melee attack FROM a back-row position whose own front (same
+// column) is occupied deals -30% damage. Returns the outgoing
+// multiplier to apply (1 = no change).
+function backRowMeleeOutgoingMultiplier(delivery, side, position, state) {
+  return delivery === "melee" && isBackRowCovered(side, position, state) ? (1 - BACK_ROW_MELEE_PENALTY) : 1;
+}
+
+// §1.6: targeting weight factor table. Each enemy attack's own resolved
+// delivery (melee/ranged/spell) picks a row; the defending candidate's
+// own row/cover status (front, back uncovered, back covered) picks a
+// column. Ranged favors the back row regardless of cover (spec: "ranged/
+// spell attacks against [a covered unit] get no reduction" -- for
+// ranged, no reduction in TARGETING weight either, back is back); spell
+// is neutral across all three; melee favors an uncovered target and
+// halves its interest in a covered one.
+const ENEMY_TARGET_POSITION_FACTORS = {
+  melee: { front: 1.0, backUncovered: 1.0, backCovered: 0.5 },
+  ranged: { front: 1.0, backUncovered: 1.5, backCovered: 1.5 },
+  spell: { front: 1.0, backUncovered: 1.0, backCovered: 1.0 },
+};
+function targetPositionFactor(delivery, side, position, state) {
+  const table = ENEMY_TARGET_POSITION_FACTORS[delivery] || ENEMY_TARGET_POSITION_FACTORS.melee;
+  if (!position || position[0] === "F") return table.front;
+  return isBackRowCovered(side, position, state) ? table.backCovered : table.backUncovered;
+}
+
+// An enemy's resolved delivery for ONE attack attempt: an ability's own
+// declared delivery (abilityCtx.delivery, Codex-confirmed per-ability
+// data, none loaded yet) first, else the creature's own `delivery`
+// (step 2's candidate CSV, not loaded yet either), else melee — same
+// fallback order/reasoning as enemyBasicAttackDelivery, just also
+// reachable for a named enemy ability.
+function enemyAttackDelivery(creature, abilityCtx) {
+  return (abilityCtx && abilityCtx.delivery) || creature.delivery || "melee";
+}
+
 // Renders a two-row grid from {position: label}, matching the spec's
 // own example format exactly ("Front: Hadrian | You | Merc   Back: — |
 // Kessa | —"). Used by the `formation` command for both the out-of-
@@ -159,24 +258,29 @@ function formationGridLines(labelByPosition) {
 
 // Live in-combat grid for both sides — the enemy side's own current
 // target is marked with "*", same idea as useTarget's "-> " marker.
-// Cover isn't marked here (step 3: nothing is covered yet).
+// Step 3 (18 Dec), §1.8: a covered back-row unit is marked with "+"
+// too (both marks can land on the same name, "*+").
 function combatFormationLines(state) {
   const combat = state.combat;
   const lines = ["== Formation =="];
   const playerLabels = {};
-  if (combat.player.position) playerLabels[combat.player.position] = "You";
+  if (combat.player.position) playerLabels[combat.player.position] = `You${isBackRowCovered("player", combat.player.position, state) ? "+" : ""}`;
   (state.party || []).forEach((a) => {
-    if (a.alive && a.position) playerLabels[a.position] = a.name;
+    if (a.alive && a.position) playerLabels[a.position] = `${a.name}${isBackRowCovered("player", a.position, state) ? "+" : ""}`;
   });
   lines.push("Your side:");
   lines.push(...formationGridLines(playerLabels).map((l) => "  " + l));
   const enemyLabels = {};
   combat.enemies.forEach((e, i) => {
     if (!e.alive || !e.position) return;
-    enemyLabels[e.position] = i === combat.activeIndex ? `${e.creatureObj.name}*` : e.creatureObj.name;
+    const covered = isBackRowCovered("enemy", e.position, state) ? "+" : "";
+    enemyLabels[e.position] = `${e.creatureObj.name}${i === combat.activeIndex ? "*" : ""}${covered}`;
   });
   lines.push("Enemy side:");
   lines.push(...formationGridLines(enemyLabels).map((l) => "  " + l));
-  if (aliveEnemies(state).length > 1) lines.push("(* = current target)");
+  const notes = [];
+  if (aliveEnemies(state).length > 1) notes.push("* = current target");
+  notes.push("+ = covered");
+  lines.push(`(${notes.join(", ")})`);
   return lines;
 }

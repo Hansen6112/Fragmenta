@@ -400,7 +400,10 @@ function rollToHit(actor, target, action, ctx) {
     creature.bankedAttackAccBonusTurnsLeft = 0;
     creature.bankedAttackDmgMultBonus = 0;
     creature.duelistMeasurePendingTarget = null;
-    const accBonus = baseAccBonus + markedTargetBonusAlly + attackerBonusAlly + bankedPrepBonusAlly;
+    // Formation spec v0.1 step 3 (18 Dec), §1.4: a covered enemy's own
+    // attacks get +10 Accuracy too, same rule, same formula, every role.
+    const enemyCoverAcc = coverAccuracyBonus("enemy", actor.ref.position, state);
+    const accBonus = baseAccBonus + markedTargetBonusAlly + attackerBonusAlly + bankedPrepBonusAlly + enemyCoverAcc;
     // Ability-tree engine rules, item 3 (18 Dec): dodgeChance applies
     // to the ally (and, once one exists, a summon -- item 2 -- since
     // both are just holder.kind "ally" with/without summon:true, so
@@ -456,7 +459,10 @@ function rollToHit(actor, target, action, ctx) {
   creature.bankedAttackAccBonusTurnsLeft = 0;
   creature.bankedAttackDmgMultBonus = 0;
   creature.duelistMeasurePendingTarget = null;
-  const accBonus = baseAccBonus + markedTargetBonus + attackerBonus + bankedPrepBonus;
+  // Formation spec v0.1 step 3 (18 Dec), §1.4: see the ally-target
+  // branch's own identical line, above.
+  const enemyCoverAcc = coverAccuracyBonus("enemy", actor.ref.position, state);
+  const accBonus = baseAccBonus + markedTargetBonus + attackerBonus + bankedPrepBonus + enemyCoverAcc;
 
   // Ability-tree engine rules, item 3 (18 Dec): dodgeChance applies to
   // the player. No source registers it yet, so effectiveDodgeChance is
@@ -752,7 +758,7 @@ function applyAndReact(actor, target, dmgInfo, ctx, action) {
     return { lines, damage: null };
   }
 
-  const hitResult = mitigateAndApplyHitOnPlayer(state, edmg, dmgInfo.kind);
+  const hitResult = mitigateAndApplyHitOnPlayer(state, edmg, dmgInfo.kind, action.delivery);
   edmg = hitResult.edmg;
   const absorbLines = hitResult.absorbLines;
 
@@ -826,7 +832,11 @@ function applyAndReact(actor, target, dmgInfo, ctx, action) {
 function resolveEnemyAttackOnPlayer(state, creature, atkSpread, extraDef, abilityCtx, basicFirstBonus) {
   const actor = findEnemyCombatant(state, creature);
   const target = makePlayerCombatant(state);
-  const action = { atkSpread, extraDef, abilityCtx, basicFirstBonus, formula: (abilityCtx && abilityCtx.formula) || ENEMY_BASIC_ATTACK_DEF.formula, damageType: abilityCtx && abilityCtx.damageType };
+  // Formation spec v0.1 step 3 (18 Dec), §1.4-1.6: this attack's own
+  // resolved delivery -- read by enemyCore's own cover-mitigation/back-
+  // row-penalty math (actions.js) and by pickEnemyAttackTarget's own
+  // position-factor weighting (combat.js), both via this one field.
+  const action = { atkSpread, extraDef, abilityCtx, basicFirstBonus, formula: (abilityCtx && abilityCtx.formula) || ENEMY_BASIC_ATTACK_DEF.formula, damageType: abilityCtx && abilityCtx.damageType, delivery: enemyAttackDelivery(creature, abilityCtx) };
   const ctx = { state, pendingAction: action, target };
 
   // chooseAction never actually returns null for an enemy actor any more
@@ -856,7 +866,7 @@ function resolveEnemyAttackOnPlayer(state, creature, atkSpread, extraDef, abilit
 function resolveEnemyAttackOnAlly(state, creature, ally, abilityCtx, basicFirstBonus) {
   const actor = findEnemyCombatant(state, creature);
   const target = makeAllyCombatant(ally);
-  const action = { abilityCtx, basicFirstBonus, formula: (abilityCtx && abilityCtx.formula) || ENEMY_BASIC_ATTACK_DEF.formula, damageType: abilityCtx && abilityCtx.damageType };
+  const action = { abilityCtx, basicFirstBonus, formula: (abilityCtx && abilityCtx.formula) || ENEMY_BASIC_ATTACK_DEF.formula, damageType: abilityCtx && abilityCtx.damageType, delivery: enemyAttackDelivery(creature, abilityCtx) };
   const ctx = { state, pendingAction: action, target };
 
   // Same dead-code note as resolveEnemyAttackOnPlayer above: chooseAction
@@ -983,6 +993,9 @@ function rollToHitAllyActor(actor, target, action, ctx) {
   // this is always 0, byte-identical. Same readiness wiring as
   // rollToHitPlayerActor's own copy, just below.
   const allyAttackerBonus = sumNumeric(runHook("rollToHit.attacker", ally, "ally", { creature, targetName: "enemy" }));
+  // Formation spec v0.1 step 3 (18 Dec), §1.4: a covered ally's own
+  // attacks get +10 Accuracy, same as the player's/an enemy's own copy.
+  const coverAcc = coverAccuracyBonus("player", ally.position, state);
   if (action.formula !== "allyPlain") {
     // 18 Dec (Tyler approved): a kit-bearing ally's own to-hit roll
     // used raw ally.accuracy, bypassing allyBuffStatTotal/
@@ -1004,7 +1017,7 @@ function rollToHitAllyActor(actor, target, action, ctx) {
     // an undisclosed balance change) -- Tyler's own fix request was
     // scoped to to-hit/initiative (Accuracy/Speed/Agility), not Attack.
     const kitAllyAcc = stat(state, actor, "acc");
-    if (!attackConnects(kitAllyAcc + allyAttackerBonus, effectiveEnemyAgility(enemySlot), action.veteranPct)) {
+    if (!attackConnects(kitAllyAcc + allyAttackerBonus + coverAcc, effectiveEnemyAgility(enemySlot), action.veteranPct)) {
       // basicCompanionAttackLegacy's miss line (no ability) vs
       // useHadrianActive's (a named active) — genuinely different text.
       // U3g (off by default, handoff §0): with it on, a miss here also
@@ -1024,7 +1037,7 @@ function rollToHitAllyActor(actor, target, action, ctx) {
   }
 
   const allyAcc = stat(state, actor, "acc");
-  if (!attackConnects(allyAcc + allyAttackerBonus, effectiveEnemyAgility(enemySlot))) {
+  if (!attackConnects(allyAcc + allyAttackerBonus + coverAcc, effectiveEnemyAgility(enemySlot))) {
     return { hit: false, result: { lines: [`${ally.name} lunges at ${withThe(creature.name, false)} and misses.`, ...riposteCounterByEnemyOnAlly(state, enemySlot, ally)], damage: null } };
   }
   // R2b (30 Nov): same enemy-as-defender miss chain, plain-ally branch.
@@ -1154,7 +1167,7 @@ function allyAggressiveAction(state, ally) {
   if (!enemySlot || !enemySlot.alive) return [];
   const actor = makeAllyCombatant(ally);
   const target = makeEnemyCombatant(state, enemySlot, combat.activeIndex);
-  const action = { kit: null, ability: null, formula: "allyPlain" };
+  const action = { kit: null, ability: null, formula: "allyPlain", delivery: allyBasicAttackDelivery(ally) };
   const ctx = { state, pendingAction: action, target };
 
   const chosen = chooseAction(actor, ctx);
@@ -1177,7 +1190,7 @@ function basicCompanionAttack(state, ally, enemies) {
   const targetSlot = pickHadrianTarget(enemies);
   const actor = makeAllyCombatant(ally);
   const target = makeEnemyCombatant(state, targetSlot, state.combat.enemies.indexOf(targetSlot));
-  const action = { kit, ability: null, veteranPct: veteranBonusPct(ally, kit), formula: kit.action.formula, hooks: kit.action.hooks };
+  const action = { kit, ability: null, veteranPct: veteranBonusPct(ally, kit), formula: kit.action.formula, hooks: kit.action.hooks, delivery: allyBasicAttackDelivery(ally) };
   const ctx = { state, pendingAction: action, target };
 
   const chosen = chooseAction(actor, ctx);
@@ -1211,7 +1224,7 @@ function basicCompanionAttack(state, ally, enemies) {
 function resolveHadrianActiveDamage(state, ally, kit, ability, targetSlot, veteranPct, ascended, enemies) {
   const actor = makeAllyCombatant(ally);
   const target = makeEnemyCombatant(state, targetSlot, state.combat.enemies.indexOf(targetSlot));
-  const action = { kit, ability, veteranPct, ascended, formula: "kitAllyAbility", hooks: kit.action.hooks, targeting: ability.targeting };
+  const action = { kit, ability, veteranPct, ascended, formula: "kitAllyAbility", hooks: kit.action.hooks, targeting: ability.targeting, delivery: allyBasicAttackDelivery(ally) };
   const ctx = { state, pendingAction: action, target, allEnemies: enemies };
 
   const chosen = chooseAction(actor, ctx);
@@ -1322,7 +1335,11 @@ function resolveRiposteCounterByAllyOnEnemy(state, ally, enemySlot) {
 function applyAndReactReactionOnPlayer(actor, target, dmgInfo, ctx, action) {
   const state = ctx.state;
   const creature = actor.ref.creatureObj;
-  const hitResult = mitigateAndApplyHitOnPlayer(state, dmgInfo.edmg, dmgInfo.kind);
+  // Formation spec v0.1 step 3 (18 Dec): Riposte/Arena Riposte are melee
+  // counters by definition (step 2 already gated them to never fire off
+  // a spell-delivery hit) -- "melee" here isn't a guess, it's the one
+  // delivery this reaction can ever carry.
+  const hitResult = mitigateAndApplyHitOnPlayer(state, dmgInfo.edmg, dmgInfo.kind, "melee");
   const edmg = hitResult.edmg;
   // Damage Types v2 (off by default): record the real resolved damage
   // type for the injury roll instead of the hardcoded "physical" every
@@ -1810,7 +1827,12 @@ function rollToHitPlayerActor(actor, target, action, ctx) {
   // actually reachable here, the same "a rule works for whoever holds
   // it" promise the enemy-as-attacker branches (rollToHit) already keep.
   const attackerBonus = sumNumeric(runHook("rollToHit.attacker", state, "player", { creature, targetName: "enemy" }));
-  if (!attackConnects(effectivePlayerAccuracy(state) + attackerBonus, effectiveEnemyAgility(enemySlot))) {
+  // Formation spec v0.1 step 3 (18 Dec), §1.4: a covered unit's own
+  // attacks get +10 Accuracy -- no delivery gate (unlike the cover
+  // mitigation/back-row penalty above, this one only cares whether the
+  // ATTACKER itself is covered, not what delivery it's using).
+  const coverAcc = coverAccuracyBonus("player", state.combat.player.position, state);
+  if (!attackConnects(effectivePlayerAccuracy(state) + attackerBonus + coverAcc, effectiveEnemyAgility(enemySlot))) {
     const lines = action.missLine(state, creature);
     return { hit: false, result: { lines, damage: null } };
   }
@@ -1886,6 +1908,13 @@ function rollPlayerDamageCoreForPipeline(actor, target, ctx, activeElement, acti
   const state = ctx.state;
   const enemySlot = target.store;
   const creature = enemySlot.creatureObj;
+  // Formation spec v0.1 step 3 (18 Dec), §1.4: folded into the SAME
+  // inline `1 - dmgReduction` ratio below (both branches) via
+  // enemyCombinedDmgReductionRatio -- this function's own dmg math has
+  // never routed through calculateIncomingDamage (a pre-existing gap,
+  // see enemyIncomingDamage's own header), so cover shares its shape
+  // here rather than inventing a second mechanism just for this call.
+  const coverMit = coverIncomingMitigation(action && action.delivery, "enemy", enemySlot.position, state);
 
   const defPenalty = (state.combat && activeEnemySlot(state.combat).enemyDefPenalty) || 0;
   // 2d, increment 3b (19 Nov): dispatched via the registry's own
@@ -1946,7 +1975,7 @@ function rollPlayerDamageCoreForPipeline(actor, target, ctx, activeElement, acti
     const spellPower = base * multiplier;
     outgoing = calculateOutgoingMultiplier(state, "player", { state, holder: state, role: "player", creature, isSpell: true, defenderHp: activeEnemySlot(state.combat).hp, defenderMaxHp: activeEnemySlot(state.combat).maxHp, bucketTotals: action._bucketTotals || (action._bucketTotals = {}) });
     const preMitigation = Math.round(mitigate(spellPower, spellMitigateDef) * matchup * outgoing.total);
-    dmg = Math.max(1, Math.round(preMitigation * (1 - (creature.dmgReduction || 0)) * sangMit));
+    dmg = Math.max(1, Math.round(preMitigation * enemyCombinedDmgReductionRatio(creature.dmgReduction, coverMit) * sangMit));
     // A3 (off by default): Avatar of Knowledge shifts the TARGET's own
     // tag one step better for the attacker, read here instead of the
     // plain dmgTagMultiplier every other caller uses.
@@ -1972,12 +2001,18 @@ function rollPlayerDamageCoreForPipeline(actor, target, ctx, activeElement, acti
     const base = mitigate(randInt(Math.max(1, atk - 2), atk + 2), weaponMitigateDef);
     state.combat.player.weaponAttackCounter = (state.combat.player.weaponAttackCounter || 0) + 1;
     outgoing = calculateOutgoingMultiplier(state, "player", { state, holder: state, role: "player", creature, isSpell: false, atk, effDef, defenderHp: activeEnemySlot(state.combat).hp, defenderMaxHp: activeEnemySlot(state.combat).maxHp, bucketTotals: action._bucketTotals || (action._bucketTotals = {}) });
-    dmg = Math.max(1, Math.round(base * outgoing.total * (1 - (creature.dmgReduction || 0)) * sangMit));
+    dmg = Math.max(1, Math.round(base * outgoing.total * enemyCombinedDmgReductionRatio(creature.dmgReduction, coverMit) * sangMit));
     if (DAMAGE_TYPES_V2) dmg = Math.round(dmg * dmgTagMultiplier(creature, weaponDType));
     if (state.combat.player.avatarOfCreationTurns > 0) {
       state.combat.player.avatarOfCreationAtkStacks = (state.combat.player.avatarOfCreationAtkStacks || 0) + 2;
     }
   }
+  // Formation spec v0.1 step 3 (18 Dec), §1.5: the attacker's OWN back-
+  // row melee penalty -- independent of (and multiplied in after) the
+  // cover mitigation above, which is about the DEFENDER. A spell-
+  // delivery attack never reaches this (backRowMeleeOutgoingMultiplier
+  // returns 1 unless action.delivery === "melee").
+  dmg = Math.max(1, Math.round(dmg * backRowMeleeOutgoingMultiplier(action && action.delivery, "player", state.combat.player.position, state)));
   // M2 close-out (30 Nov): same by-key dispatch as combat.js's own
   // identical block (rollPlayerDamage) -- see that block's own comment.
   runHookEntry("effect:tempered_steel:growth", state, "player", { state, holder: state, role: "player" });
