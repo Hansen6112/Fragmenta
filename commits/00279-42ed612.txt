@@ -1,0 +1,30 @@
+range: 9d9744f73d13e7dea3663a8b1170160f97e5afdb..42ed6124d28d7de198f8b16b08d217d1d51751b6
+=== 42ed6124d28d7de198f8b16b08d217d1d51751b6 2026-12-18 03:45:19 +0000
+Tree-rules item 2: summons don't Fade
+No summon system exists in js/ yet, so this adds the flag and the
+rule to resolveAllyHitOutcome (the one real dispatcher every
+ally-damage call site already routes through), ahead of the ordinary
+Fading/death routing: a combatant flagged summon:true reaching 0
+Health is destroyed outright via a new destroySummon -- no Fading, no
+injury roll, no body-choice narrative, and a different event
+(summon.destroyed, not killAlly's own ally.died) so it can't reach
+any ally-loss tally (deathLog, gear-return, companionDeaths/
+mercenaryDeaths), all of which are wired to ally.died specifically.
+
+Test (stub summon objects, since no real one exists yet): destroyed-
+not-fading at 0 HP, no injury rolled, ally.died never fires, a second
+hit on a dead summon no-ops, a summon above 0 HP untouched, and an
+ordinary ally still Fades exactly as before (the check doesn't leak).
+
+Not marked live in the handoff -- no summon exists for any harness to
+measure. Suite 926/926, audit 0 errors.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/engine/combat.js                                | 27 +++++++
+ tools/tests/run_all.js                             |  1 +
+ .../treerules_item2_summons_dont_fade_ledger.js    | 94 ++++++++++++++++++++++
+ tools/tree_rules_engine_notes.md                   | 38 +++++++++
+ 4 files changed, 160 insertions(+)

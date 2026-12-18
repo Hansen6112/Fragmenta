@@ -1,0 +1,43 @@
+diff --git a/js/engine/combat.js b/js/engine/combat.js
+index 70318e1..7f7a955 100644
+--- a/js/engine/combat.js
++++ b/js/engine/combat.js
+@@ -4187,11 +4187,38 @@ function resolveFadingHit(state, ally, damageType) {
+ // ({ lines: [], died: false }) for an ordinary hit that didn't drop
+ // anyone to 0.
+ function resolveAllyHitOutcome(state, ally, damageType) {
++  // Ability-tree engine rules, item 2 (18 Dec): "summons don't Fade."
++  // A combatant flagged summon:true (construct/skeleton/familiar) is
++  // destroyed outright at 0 Health -- never enters Fading, never rolls
++  // an injury, and never counts toward the ally-loss limits. Checked
++  // first, ahead of the ordinary ally routing below, so a summon never
++  // falls into the Fading branch at all.
++  if (ally.summon) {
++    if (!ally.alive) return { lines: [], died: false }; // already destroyed -- a later hit on the same corpse no-ops, same guard ally.fading gives a real ally below
++    if (ally.health <= 0) return { lines: destroySummon(state, ally), died: true };
++    return { lines: [], died: false };
++  }
+   if (ally.fading) return resolveFadingHit(state, ally, damageType);
+   if (ally.health <= 0) return { lines: startAllyFading(state, ally, damageType), died: false };
+   return { lines: [], died: false };
+ }
+ 
++// Ability-tree engine rules, item 2 (18 Dec): a summon's own death --
++// no Fading, no injury roll, no body-choice narrative (Sanctuary/leave
++// is a companion/mercenary-only mechanic, killAlly's own domain), and
++// deliberately NOT killAlly's own "ally.died" event -- every ally-loss
++// tally (deathLog's recordDeath, the gear-return listener, and every
++// sim harness's own companionDeaths/mercenaryDeaths counters) is wired
++// to that one event, so emitting a DIFFERENT event here is exactly
++// what keeps a summon's death from counting toward any of them, per
++// the handoff's own "never counts toward the ally-loss limits."
++function destroySummon(state, summon) {
++  summon.alive = false;
++  summon.health = 0;
++  Events.emit("summon.destroyed", { summon, state });
++  return [`${summon.name} is destroyed.`];
++}
++
+ // Fight-end survival for every ally still fading when the fight ends in
+ // the party's favor (win, successful flee, or the Mugamiir dungeon
+ // rescue) — Phase 4 4a §1's own "the party carries them out" rule: 1 HP,
