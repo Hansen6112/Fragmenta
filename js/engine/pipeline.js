@@ -975,7 +975,27 @@ function rollToHitAllyActor(actor, target, action, ctx) {
   // rollToHitPlayerActor's own copy, just below.
   const allyAttackerBonus = sumNumeric(runHook("rollToHit.attacker", ally, "ally", { creature, targetName: "enemy" }));
   if (action.formula !== "allyPlain") {
-    if (!attackConnects(ally.accuracy + allyAttackerBonus, effectiveEnemyAgility(enemySlot), action.veteranPct)) {
+    // 18 Dec (Tyler approved): a kit-bearing ally's own to-hit roll
+    // used raw ally.accuracy, bypassing allyBuffStatTotal/
+    // allyStatusStatTotal entirely -- so Shocked/Chilled/Frozen/
+    // Pinned/Drowsy/Disoriented/... (every acc-debuffing status in
+    // js/data/enemyabilities.js) silently did nothing to a kit-bearing
+    // ally's own attack roll, while the SAME debuff already worked
+    // correctly for a plain ally (stat(state, actor, "acc") a few
+    // lines below) and for initiative (buildInitiativeOrder already
+    // calls effectiveAllySpeed for every ally, kit-bearing or not --
+    // confirmed by reading it directly, nothing to fix there). Routed
+    // through the SAME stat() dispatch the plain-ally branch already
+    // uses (combatant.js's ally "acc" case always calls
+    // effectiveAllyAcc regardless of kit status) rather than calling
+    // effectiveAllyAcc directly, so both branches read this stat
+    // through one call shape. Deliberately NOT touching ally.atk here
+    // (companion.js's effectiveAllyAtk/effectiveAllyAcc's own header
+    // comment: unifying the kit-bearing ally's ATTACK formula would be
+    // an undisclosed balance change) -- Tyler's own fix request was
+    // scoped to to-hit/initiative (Accuracy/Speed/Agility), not Attack.
+    const kitAllyAcc = stat(state, actor, "acc");
+    if (!attackConnects(kitAllyAcc + allyAttackerBonus, effectiveEnemyAgility(enemySlot), action.veteranPct)) {
       // basicCompanionAttackLegacy's miss line (no ability) vs
       // useHadrianActive's (a named active) — genuinely different text.
       // U3g (off by default, handoff §0): with it on, a miss here also

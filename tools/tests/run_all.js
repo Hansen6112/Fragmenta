@@ -111,6 +111,7 @@ const LEDGERS = [
   "phase4_build_c_ledger.js",
   "phase4_status_attribution_ledger.js",
   "phase4_level_range_loader_ledger.js",
+  "phase4_ally_debuff_effective_stats_ledger.js",
 ];
 
 function waitForServer(url, timeoutMs) {

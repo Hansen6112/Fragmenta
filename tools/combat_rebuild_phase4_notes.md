@@ -169,3 +169,59 @@ n=300, all 5 classes):
 own smoke test reported.** Still flagged, still no retune (the
 ability trees own the eventual fix, same as always) -- this corrects
 which number the flag is based on, not whether it fires.
+
+## Ally-debuff fix: boss_sweep before/after (18 Dec)
+
+**The bug:** `rollToHitAllyActor` (`js/engine/pipeline.js`) had two
+branches keyed on `action.formula !== "allyPlain"`. The plain-ally
+branch already read accuracy through `stat(state, actor, "acc")`
+(which dispatches to `effectiveAllyAcc`, folding in
+`allyBuffStatTotal`/`allyStatusStatTotal`). The kit-bearing-ally
+branch read raw `ally.accuracy` instead -- so an accuracy-debuffing
+status (Shocked, Restraining Strike's `acc:-8`, Tactical
+Suppression's `acc:-10`, and every other `acc`-debuffing entry in
+`js/data/enemyabilities.js`) silently did nothing to a kit-bearing
+ally's own to-hit roll, while already working correctly for a plain
+ally. Every one of Hadrian's attacks (actives and his own basic
+attack fallback) goes through the kit-bearing branch, since
+`basicCompanionAttack` always sets `action.formula` to the kit's own
+formula name, never literally `"allyPlain"`.
+
+Audited the two other places an ally-targeting debuff could leak: ally
+initiative (`buildInitiativeOrder` -> `effectiveAllySpeed`) and the
+generic `stat()` dispatch's `"agi"`/`"def"`/`"atk"` cases -- both were
+already correct for every ally, kit-bearing or not. The fix is scoped
+to `rollToHitAllyActor`'s kit-bearing branch only: it now reads
+`stat(state, actor, "acc")`, the same call shape the plain-ally branch
+already used. Ally Attack is untouched -- out of scope per Tyler's own
+instruction.
+
+**boss_sweep before/after** (`--rows existing`, `--n 200 --seed 42`,
+160 cells: the full named boss roster x 5 classes x 2 spawn modes,
+always `party: true`). 23 of 160 cells changed at all; the 19 with
+|delta| >= 1 point are both bosses in the roster whose kit inflicts an
+accuracy debuff:
+
+- **Watch Captain** (`sang_sec_restraining_strike`: `acc: -8, turns: 2`)
+- **Arbitarius Commander** (`tactical_suppression`: `acc: -10, turns: 3`)
+
+| cell | before | after | delta |
+|---|---|---|---|
+| boss:watch_captain:asSpawned:bruise | 30.5% | 21.5% | -9.0 |
+| boss:watch_captain:alone:apothecary | 91.5% | 83.0% | -8.5 |
+| boss:watch_captain:asSpawned:apothecary | 20.5% | 25.0% | +4.5 |
+| boss:arbitarius_commander:alone:warrior | 8.5% | 4.0% | -4.5 |
+| boss:watch_captain:alone:warrior | 95.5% | 91.0% | -4.5 |
+| boss:watch_captain:asSpawned:scout | 32.0% | 29.5% | -2.5 |
+| boss:arbitarius_commander:asSpawned:scout | 3.5% | 1.0% | -2.5 |
+| boss:arbitarius_commander:alone:bruise | 7.5% | 5.0% | -2.5 |
+| boss:watch_captain:alone:mage | 94.0% | 91.5% | -2.5 |
+
+No other named boss in the roster inflicts an acc/spd/agi debuff on
+the party, so every other cell is unchanged (within seeded-RNG noise
+-- most show exactly 0.0 delta). Win rates move in both directions
+(not uniformly down) because Hadrian missing more often changes fight
+length and round-to-round RNG draws, not just his own hit rate --
+consistent with a real mechanical change, not a one-directional
+balance shift. No creature retune; this only fixes the bug Tyler
+flagged.
