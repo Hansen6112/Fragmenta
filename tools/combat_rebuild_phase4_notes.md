@@ -148,3 +148,24 @@ before the ability trees land and the first real run happens):
 **Not decided here, flagged for Tyler:** whether to build #1 (the
 real lever) before the ability trees land and the first production
 run happens, or just budget the wall-clock time for it as-is.
+
+## Dragon's Build C ceiling, corrected (18 Dec) -- the real scale was 1.19, not 1.30
+
+Item 3's own original ceiling pass (2df8ff7) measured Dragon's Build C
+ceiling at scale **1.30** -- the solver's dry-run search result from a
+small (`--nSearch 15 --nConfirm 30`) smoke test, not the real
+expected-gear solve. The expected-gear solve itself settles at
+**1.19**. Remeasured `measureEncounter(..., 1.19, 300, ..., "buildC")`
+at that corrected scale, two independent seeds (both deterministic,
+n=300, all 5 classes):
+
+| seed | median | warrior | scout | apothecary | mage | bruise |
+|---|---|---|---|---|---|---|
+| 4242 | 98.7% | 99.0% | 96.7% | 99.3% | 98.7% | 98.0% |
+| 777 | 98.3% | 99.0% | 95.0% | 98.3% | 99.3% | 98.3% |
+
+**Dragon's own Build C ceiling flag DOES fire at the real scale --
+98.3-98.7% median, well above the 90% threshold, not 83% as item 3's
+own smoke test reported.** Still flagged, still no retune (the
+ability trees own the eventual fix, same as always) -- this corrects
+which number the flag is based on, not whether it fires.
