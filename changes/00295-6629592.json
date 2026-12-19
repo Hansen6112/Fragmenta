@@ -1,0 +1,2732 @@
+[
+ {
+  "reg": "BESTIARY",
+  "id": "stoneback_beetle",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "mirrorfish",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "spawnGroup",
+    "old": "solitary",
+    "new": "pack"
+   },
+   {
+    "f": "delivery",
+    "new": "melee"
+   },
+   {
+    "f": "faction",
+    "new": "wild"
+   },
+   {
+    "f": "group",
+    "new": "voreth_sael"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "gloomhawk",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "cave_scorpion",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "spawnGroup",
+    "old": "solitary",
+    "new": "pack"
+   },
+   {
+    "f": "delivery",
+    "new": "melee"
+   },
+   {
+    "f": "faction",
+    "new": "wild"
+   },
+   {
+    "f": "group",
+    "new": "dhulorvae"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "ridgeback_boar",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "thornhide",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "veilwing",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "ashwyrm",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "plainswolf",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "river_serpent",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "thunderbird",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "drake",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "dragon",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "vampire_turned",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "vampire_lesser",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "skeleton",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "zombie",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "animated_armor",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "golem_stone",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "elemental_fire",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "spell"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "elemental_ice",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "spell"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "banshee",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "spell"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "wraith",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "spell"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "stitched",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "diamond_tail",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "druith",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "maur_rau",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "vaelorn",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "kabal_enforcer",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "spell"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "dregnar_ashvein",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "street_bandit",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "hired_blade",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "watch_patrol",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "wildBoar",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "razorback",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "direBoar",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "ironTusk",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "tuskKing",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "blackBear",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "spawnGroup",
+    "old": "solitary",
+    "new": "pack"
+   },
+   {
+    "f": "delivery",
+    "new": "melee"
+   },
+   {
+    "f": "maxGroupSize",
+    "new": 2
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "brownBear",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "polarBear",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "caveBear",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "greatMatriarchBear",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "timberWolf",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "direWolf",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "duskWolf",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "frostWolf",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "ashWolf",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "emeraldWolf",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "duneWolf",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "crimsonWolf",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "alphaWolf",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "ancientWolf",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "giantRat",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "caveRat",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "direBeaver",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "giantPorcupine",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "burrowKing",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "wildcat",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "lynx",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "panther",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "mountainLion",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "lion",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "sabertooth",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "ancientSabertooth",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "baboon",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "chimpanzee",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "gorilla",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "greatApe",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "greatWhiteApe",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "terrorBird",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "duneOwl",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "shrike",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "boneRoc",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "marshCrocodile",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "riverCrocodile",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "giantCrocodile",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "theFirstScale",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "giantSerpent",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "elderSerpent",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "titanSerpent",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "worldSerpent",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "youngAkharu",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "akharu",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "greatAkharu",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "akharuMatriarch",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "greaterDhulorvae",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "elderDhulorvae",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "wildKethRhovael",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "kethRhovaelGuardian",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "kethRhovaelQueen",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "juvenileDravenDrak",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "adultDravenDrak",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "youngSkrelDrak",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "ancientSkrelDrak",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "valdrekKethLarva",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "valdrekKethHunter",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "valdrekKethBroodQueen",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "elderVorethMauth",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "elderVorethSael",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "elderLorvaunNauri",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "rauThaulnThaun",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "ancientRauThaulnThaun",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "rauThaulnMaur",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "elderRauThaulnMaur",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "ancientRauThaulnMaur",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "rauThaulnRavek",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "elderRauThaulnRavek",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "ancientRauThaulnRavek",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "rauThaulnVaelin",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "elderRauThaulnVaelin",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "rauThaulnVoreth",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "elderRauThaulnVoreth",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "dreadroot",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "lesserElemental",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "spell"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "elemental",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "spell"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "greaterElemental",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "spell"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "primalElemental",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "spell"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "rootSulDaun",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "mummifiedSulDaun",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "bloatedSulDaun",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "ancientSulDaun",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "armoredSulKeth",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "ancientSulKeth",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "runicSulKeth",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "boneSovereign",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "newSulRau",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "sulRau",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "rampagingSulRau",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "lesserVoranDaun",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "grandVoranDaun",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "mauvenSulei",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "spell"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "tormentedMauvenSulei",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "spell"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "mourningSpirit",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "spell"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "restlessDead",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "spell"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "orvuinBoss",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "spell"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "ancientOrvuin",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "spell"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "homunculus",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "runicServitor",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "arcaneAutomaton",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "runeSentinel",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "primeConstruct",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "lesserThuelnMaur",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "timberThuelnMaur",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "crystalThuelnMaur",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "elderThuelnMaur",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "tribal_initiate",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "desert_tribal_fighter",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "caravan_sellsword",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "tribal_hunter",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "ranged"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "veteran_caravan_escort",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "mercenary_veteran",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "tribal_warleader",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "mercenary_commander",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "junior_merchant_guard",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "caravan_guard",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "city_watchman",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "veteran_merchant_guard",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "caravan_warden",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "merchant_lord_enforcer",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "merchant_lord_guard_captain",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "merchant_lord_shieldmaster",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "fedahl_recruit",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "bahrun_sailor",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "farahl_scout",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "ramahsi_bowman",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "ranged"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "khandari_infantryman",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "veteran_fedahl",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "farahl_veteran",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "ramahsi_sharpshooter",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "ranged"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "khandari_veteran",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "naqari_section_leader",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "filhari_war_rider",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "akharul_sakharul",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "qahir_unit_commander",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "amahri_field_commander",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "sardarr_army_commander",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "street_ruffian",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "petty_cutpurse",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "roadside_bandit",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "bandit_lookout",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "ranged"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "bandit_cutthroat",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "bandit_enforcer",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "smuggler_veteran",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "bandit_captain",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "bandit_warlord",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "street_thug",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "market_cutpurse",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "imperial_road_bandit",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "roadside_lookout",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "ranged"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "highway_cutthroat",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "caravan_ambusher",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "border_smuggler",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "disgraced_ovum_fighter",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "outlaw_packmaster",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "highway_captain",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "roadlord",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "legion_recruit",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "ferratum_infantryman",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "ferratum_veteran",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "ingenum_field_engineer",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "ranged"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "ingenum_ballistarius",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "ranged"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "agilum_scout",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "ranged"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "impetum_war_rider",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "aqualis_sailor",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "aqualis_marine",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "gradus_veteran",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "ductus_section_commander",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "vigilis_unit_commander",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "arbitarius_commander",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "legion_houndmaster",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "legion_hound",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "junior_city_watchman",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "market_watchman",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "road_warden",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "harbor_watchman",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "veteran_city_guard",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "frontier_gatekeeper",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "imperial_investigator",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "watch_captain",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "ovum_veteran_guard",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "militia_volunteer",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "rural_militia_fighter",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "independent_scout",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "ranged"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "road_convoy_guard",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "contract_marksman",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "ranged"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "free_company_captain",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "ovum_prizefighter",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "ovum_champion",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "contract_blade",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "veiled_executor",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "arena_beastmaster",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "militia_warleader",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "melee"
+   }
+  ]
+ },
+ {
+  "reg": "ENEMY_ABILITIES",
+  "id": "stone_throw",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "ranged"
+   }
+  ]
+ },
+ {
+  "reg": "ENEMY_ABILITIES",
+  "id": "breath_weapon",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "ranged"
+   }
+  ]
+ },
+ {
+  "reg": "ENEMY_ABILITIES",
+  "id": "inherited_breath",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "ranged"
+   }
+  ]
+ },
+ {
+  "reg": "ENEMY_ABILITIES",
+  "id": "dust_cloud_aoe",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "spell"
+   }
+  ]
+ },
+ {
+  "reg": "ENEMY_ABILITIES",
+  "id": "dream_mist",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "spell"
+   }
+  ]
+ },
+ {
+  "reg": "ENEMY_ABILITIES",
+  "id": "rune_pulse",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "spell"
+   }
+  ]
+ },
+ {
+  "reg": "ENEMY_ABILITIES",
+  "id": "cataclysm_beam",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "spell"
+   }
+  ]
+ },
+ {
+  "reg": "ENEMY_ABILITIES",
+  "id": "crystal_lance",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "spell"
+   }
+  ]
+ },
+ {
+  "reg": "ENEMY_ABILITIES",
+  "id": "mana_pulse",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "spell"
+   }
+  ]
+ },
+ {
+  "reg": "ENEMY_ABILITIES",
+  "id": "precise_shot",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "ranged"
+   }
+  ]
+ },
+ {
+  "reg": "ENEMY_ABILITIES",
+  "id": "disrupting_javelin",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "ranged"
+   }
+  ]
+ },
+ {
+  "reg": "ENEMY_ABILITIES",
+  "id": "sang_iag_entangling_net",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "ranged"
+   }
+  ]
+ }
+]

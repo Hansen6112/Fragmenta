@@ -1,0 +1,46 @@
+range: b0a4ea41825643546a522e6f48c5f19781148de5..662959236674af142240474d42ce5cda4800e664
+=== 662959236674af142240474d42ce5cda4800e664 2026-12-19 05:28:02 +0000
+Load Enemies audit's reviewed delivery and spawn tags
+Enemies Design & Audit handoff (18 Dec, approved by Tyler):
+
+- All 233 BESTIARY entries now carry the audit-reviewed delivery
+  verdict (208 melee, 15 spell, 10 ranged), replacing the unloaded
+  candidate CSV.
+- resolveEnemyActiveAbility/resolveBossNamedAbility now pass an
+  ability's own delivery through to the attack; set on the 12
+  abilities whose delivery differs from their wielder's basic attack.
+- generateEnemyMage now sets delivery: "spell" instead of falling
+  through to melee.
+- mirrorfish/cave_scorpion move to spawnGroup "pack" with their
+  Codex faction/group; blackBear packs (max 2, via a new per-creature
+  maxGroupSize cap on rollEncounterGroup, audited in tools/audit.js).
+
+Also fixes six frozen-oracle pipeline-parity fixtures (delivery is
+new BESTIARY content their snapshot comparison needs to strip, same
+as spawnGroup/faction/group before it) and moves
+formation_item4_target_shapes_ledger.js off mirrorfish as a
+guaranteed-solo fixture (it now packs with itself) onto gloomhawk.
+
+Suite 1063/1063, audit 0 errors / 83 warnings. boss_sweep before/after
+(--rows existing --n 150 --seed 42): 12/160 cells moved, net +0.06pp
+-- see tools/enemies_audit_2026_12_18_notes.md.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/bestiary.js                                | 244 ++++++++++++++++++++-
+ js/data/creaturetags.js                            |   9 +-
+ js/data/enemyabilities.js                          |  24 +-
+ js/data/enemymages.js                              |   4 +
+ js/engine/combat.js                                |   8 +-
+ tools/audit.js                                     |  11 +
+ tools/enemies_audit_2026_12_18_notes.md            |  50 +++++
+ .../tests/formation_item4_target_shapes_ledger.js  |  21 +-
+ tools/tests/phase1_step1b_pipeline_parity.js       |   5 +-
+ tools/tests/phase1_step1c_ally_pipeline_parity.js  |   5 +-
+ .../phase1_step1d_ally_attack_pipeline_parity.js   |   5 +-
+ ...hase1_step1e_i_player_attack_pipeline_parity.js |   5 +-
+ .../phase1_step1e_ii_tactics_pipeline_parity.js    |   5 +-
+ .../phase1_step1e_iii_elements_pipeline_parity.js  |   5 +-
+ 14 files changed, 371 insertions(+), 30 deletions(-)

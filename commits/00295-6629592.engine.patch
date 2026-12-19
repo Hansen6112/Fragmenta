@@ -1,0 +1,26 @@
+diff --git a/js/engine/combat.js b/js/engine/combat.js
+index 110d76f..2e417ec 100644
+--- a/js/engine/combat.js
++++ b/js/engine/combat.js
+@@ -3169,7 +3169,7 @@ function resolveBossNamedAbility(state, e, creatureObj, kit, abilityId, atkSprea
+     const line = kit.selfBuffLines && kit.selfBuffLines[abilityId];
+     return { lines: line ? [kitLine(line, withThe(creatureObj.name, true))] : [], damage: null };
+   }
+-  const abilityCtx = { id: abilityId, name: ability.name, dmgMult: ability.dmgMult, inflict: ability.inflict };
++  const abilityCtx = { id: abilityId, name: ability.name, dmgMult: ability.dmgMult, inflict: ability.inflict, delivery: ability.delivery };
+   return resolveEnemySingleTargetAttempt(state, creatureObj, atkSpread, extraDef, abilityCtx, null);
+ }
+ 
+@@ -3832,6 +3832,12 @@ function resolveEnemyActiveAbility(state, creature) {
+     // read generically by resolveDamageType via the action object
+     // resolveEnemyAttackOnPlayer/OnAlly build from this abilityCtx.
+     damageType: ability.damageType,
++    // Formation spec v0.1 step 2/3 follow-up (Enemies audit, 18 Dec): the
++    // ability's own declared delivery, when it differs from the wielder's
++    // basic attack (e.g. Dragon's Breath Weapon is ranged on a melee-basic
++    // creature) -- read by enemyAttackDelivery (formation.js), which falls
++    // back to the creature's own `delivery` when an ability doesn't set one.
++    delivery: ability.delivery,
+     dmgMult,
+     accBonus: (ability.accBonus || 0) + firstAttackAccBonus + condAccBonus || undefined,
+     aoe: abilityOverride && abilityOverride.aoe != null ? abilityOverride.aoe : !!ability.aoe,
