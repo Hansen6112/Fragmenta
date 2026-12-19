@@ -123,6 +123,7 @@ const LEDGERS = [
   "formation_item3_cover_targeting_ledger.js",
   "formation_item4_target_shapes_ledger.js",
   "formation_item5_reposition_ledger.js",
+  "formation_item6_ambush_ledger.js",
 ];
 
 function waitForServer(url, timeoutMs) {

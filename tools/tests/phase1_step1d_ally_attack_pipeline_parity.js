@@ -96,6 +96,7 @@ const frozenIn = JSON.parse(fs.readFileSync(FIXTURE_PATH, 'utf8'));
       s.recomputeStats(false);
       const kessa = s.recruitAlly('kessa');
       const hadrian = s.recruitAlly('hadrian');
+      setForcedAmbushState('none'); // Formation/Ambush spec v0.2 step 6 -- this fixture is about the attack-resolution pipeline, not ambush; a LOW-forced seq (0.02) would otherwise satisfy the 5% enemy-ambush roll and run an extra, unintended surprise round
       startCombat(s, 'stoneback_beetle', 25);
       addSecondEnemy(s);
       ensureCompanionFields(hadrian);
@@ -272,6 +273,11 @@ const frozenIn = JSON.parse(fs.readFileSync(FIXTURE_PATH, 'utf8'));
         // the frozen one, same reasoning as the player/enemy-field
         // reconciliation just above.
         delete combat.position;
+        // Formation/Ambush spec v0.2 step 6: ambushState/partySurpriseRoundPending
+        // are new (engine/combat.js startCombat), same reasoning as the
+        // position strip just above.
+        delete combat.ambushState;
+        delete combat.partySurpriseRoundPending;
         if (Array.isArray(combat.enemies)) {
           combat.enemies = combat.enemies.map((e) => { const c = Object.assign({}, e); delete c.position; return c; });
         }
@@ -315,6 +321,7 @@ const frozenIn = JSON.parse(fs.readFileSync(FIXTURE_PATH, 'utf8'));
         return { result, snap: snapshot(s) };
       } finally {
         Math.random = origRandom;
+        setForcedAmbushState(null);
         window.hasEffect = origHasEffect;
         window.hasSetTier = origHasSetTier;
         Object.assign(COMBAT_UNIFY, origUnify);

@@ -117,6 +117,15 @@ function buildSandbox(switchOn) {
   }
   const G = (name) => vm.runInContext(name, ctx);
 
+  // ---- blanket ambush-roll protection for every sandbox this file builds.
+  // startCombat's step-6 ambush roll consumes Math.random() calls that
+  // pre-existing frozen/seeded fixtures (anywhere across tools/tests/*.js,
+  // not just runFight/runFightSensible callers) never accounted for. Every
+  // sandbox defaults to ambush "none" the moment it's built; a caller that
+  // wants the real roll opts back in explicitly (runFight/runFightSensible's
+  // own opts.ambush, or a test written for step 6 itself).
+  G("setForcedAmbushState")("none");
+
   // ---- harness-only variant-pin hook (lives only in this file, never
   // touches js/ -- the Step 4 handoff's own "audit or a test confirms
   // nothing in js/ passes it" is trivially true since nothing is added
@@ -625,8 +634,22 @@ function buildSandbox(switchOn) {
       if (afterParty) afterParty(s);
     }
     setForceVariant(forceVariant || null);
+    // Formation/Ambush spec v0.2 step 6: default every sim-driven fight
+    // to NO ambush roll (same "off unless a caller opts in" shape as
+    // forceVariant just above) -- every pre-existing seeded/frozen
+    // sim fixture predates this feature and has no way to account for
+    // the 1-2 extra Math.random() calls a live roll would consume.
+    // opts.ambush lets a caller force a specific state ("enemy"/
+    // "party") or pass null explicitly to let the real dice decide
+    // (boss_sweep.js's own step 6 measurement, balance_gate.js's
+    // informational cells) -- undefined (the default) means "none".
+    G("setForcedAmbushState")(opts.ambush !== undefined ? opts.ambush : "none");
     G("startCombat")(s, spawn, L);
-    setForceVariant(null);
+    // Back to the sandbox-wide default, not null/live -- a sandbox is
+    // reused across many fights (balance_gate.js cells, repeated test
+    // calls), so an opt-in here must not leave every later direct
+    // startCombat call in this same sandbox exposed to a live roll.
+    G("setForcedAmbushState")("none");
     if (!s.combat) return null;
     // Optional per-fight hook (R2 legal-enemy-loadout measurement, 29
     // Nov): runs right after THIS fight's own enemy roster exists --
@@ -832,7 +855,11 @@ function buildSandbox(switchOn) {
     const stock = opts.consumables || expectedConsumables(L);
     s.inventory = s.inventory.concat(stock.inventory);
     setForceVariant(forceVariant || null);
+    // Formation/Ambush spec v0.2 step 6: same "off unless a caller
+    // opts in" default as runFight's own identical block above.
+    G("setForcedAmbushState")(opts.ambush !== undefined ? opts.ambush : "none");
     G("startCombat")(s, spawn, L);
+    G("setForcedAmbushState")("none");
     setForceVariant(null);
     if (!s.combat) return null;
     if (afterCombatStart) afterCombatStart(s);
@@ -962,6 +989,11 @@ function runCell(sb, cls, L, cellSpec, key, masterSeed, n) {
       cls, L, spawn: spawnArg, party: cellSpec.party, spawnMode: cellSpec.spawnMode || "asSpawned",
       forceVariant: cellSpec.forceVariant || null,
       gearFn: cellSpec.gearMode === "expected" ? (lvl, primary) => sb.gearExpected(lvl, primary) : undefined,
+      // Formation/Ambush spec v0.2 step 6: undefined here falls through
+      // to runFight's own "none" default (every pre-existing sweep is
+      // unaffected unless a caller explicitly opts in via cellSpec.ambush
+      // -- boss_sweep.js's own --ambush on, for the step 6 before/after).
+      ambush: cellSpec.ambush,
     });
     if (!r) continue;
     cnt++;

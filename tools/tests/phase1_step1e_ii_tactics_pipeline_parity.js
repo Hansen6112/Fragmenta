@@ -82,6 +82,7 @@ const frozenIn = JSON.parse(fs.readFileSync(FIXTURE_PATH, 'utf8'));
       s.origin = Object.keys(ORIGINS)[0]; s.level = 25;
       s.recomputeStats(false);
       s.knowledge = 30; // clears every tactic's own knowledgeReq (Disarm's 18 is the highest)
+      setForcedAmbushState('none'); // Formation/Ambush spec v0.2 step 6 -- this fixture is about the attack-resolution pipeline, not ambush; a LOW-forced seq (0.02) would otherwise satisfy the 5% enemy-ambush roll and run an extra, unintended surprise round
       startCombat(s, 'stoneback_beetle', 25);
       return s;
     }
@@ -93,6 +94,7 @@ const frozenIn = JSON.parse(fs.readFileSync(FIXTURE_PATH, 'utf8'));
       s.flags.isMage = true;
       s.primaryElement = 'fire';
       s.knowledge = 30;
+      setForcedAmbushState('none'); // Formation/Ambush spec v0.2 step 6 -- this fixture is about the attack-resolution pipeline, not ambush; a LOW-forced seq (0.02) would otherwise satisfy the 5% enemy-ambush roll and run an extra, unintended surprise round
       startCombat(s, 'stoneback_beetle', 25);
       return s;
     }
@@ -237,6 +239,11 @@ const frozenIn = JSON.parse(fs.readFileSync(FIXTURE_PATH, 'utf8'));
         // the frozen one, same reasoning as the player/enemy-field
         // reconciliation just above.
         delete combat.position;
+        // Formation/Ambush spec v0.2 step 6: ambushState/partySurpriseRoundPending
+        // are new (engine/combat.js startCombat), same reasoning as the
+        // position strip just above.
+        delete combat.ambushState;
+        delete combat.partySurpriseRoundPending;
         if (Array.isArray(combat.enemies)) {
           combat.enemies = combat.enemies.map((e) => { const c = Object.assign({}, e); delete c.position; return c; });
         }
@@ -264,6 +271,7 @@ const frozenIn = JSON.parse(fs.readFileSync(FIXTURE_PATH, 'utf8'));
         return { result, snap: snapshot(s), s };
       } finally {
         Math.random = origRandom;
+        setForcedAmbushState(null);
         window.hasEffect = origHasEffect;
         window.hasSetTier = origHasSetTier;
       }

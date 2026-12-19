@@ -85,6 +85,13 @@ const {
   levelFor, eligibleAnchors, newBucket, foldFight, mergeBucketInto, summarizeBucket, gateVerdict,
 } = require("./balance_gate_core");
 
+// Formation/Ambush spec v0.2 step 6: the two ambush states the spec
+// asks the gate to report (not gate) for Normal and Elite dangerClass
+// anchors. "none" isn't here -- that's what every existing cell above
+// already measures (sim_common.js's own blanket default), so it needs
+// no extra pass.
+const AMBUSH_INFO_STATES = ["party", "enemy"];
+
 const args = process.argv.slice(2);
 const argVal = (flag, def) => { const i = args.indexOf(flag); return i >= 0 ? args[i + 1] : def; };
 const N = Number(argVal("--n", 150));
@@ -118,6 +125,15 @@ async function main() {
   // ceiling pass without a second lookup per task.
   const worldBossAnchors = new Set(anchors.filter((id) => sb.BESTIARY[id].dangerClass === "world_boss"));
   const heatedMistL = levelFor(sb, HEATED_MIST_ANCHOR);
+  // Formation/Ambush spec v0.2 step 6: "Normal and Elite" means these
+  // anchors' own STATIC dangerClass (the Codex field), same lookup
+  // worldBossAnchors above already uses -- not a per-fight measured
+  // encounterClass, which can vary fight to fight.
+  const ambushDangerClasses = { normal: [], elite: [] };
+  for (const id of anchors) {
+    const dc = sb.BESTIARY[id].dangerClass || "normal";
+    if (ambushDangerClasses[dc]) ambushDangerClasses[dc].push(id);
+  }
 
   // Task list, built in the exact anchor-major/class-minor order the
   // old sequential main() visited -- the one thing the final merge
@@ -133,6 +149,21 @@ async function main() {
   }
   for (const cls of classes) {
     tasks.push({ type: "heatedMist", key: `heatedMist:${cls}`, anchorId: HEATED_MIST_ANCHOR, cls, L: heatedMistL });
+  }
+  // Formation/Ambush spec v0.2 step 6: one task per (anchor, class,
+  // ambushState) for every Normal/Elite-dangerClass anchor -- folded
+  // below into 4 buckets (one per dangerClass x ambushState pair), not
+  // split further by anchor or class, matching the spec's own "cells
+  // for Normal and Elite" framing.
+  for (const dc of Object.keys(ambushDangerClasses)) {
+    for (const id of ambushDangerClasses[dc]) {
+      const L = levelFor(sb, id);
+      for (const cls of classes) {
+        for (const ambushState of AMBUSH_INFO_STATES) {
+          tasks.push({ type: "ambush", key: `ambush:${dc}:${ambushState}:${id}:${cls}`, anchorId: id, cls, L, dangerClass: dc, ambushState });
+        }
+      }
+    }
   }
 
   // One worker per core (capped to the number of tasks there actually
@@ -157,6 +188,12 @@ async function main() {
   for (const id of worldBossAnchors) worldBossCeilingByAnchor[id] = { L: levelFor(sb, id), perClass: {} };
 
   let heatedMistBurningSum = 0, heatedMistTotalSum = 0, heatedMistFights = 0, heatedMistKillingBlows = 0, heatedMistFades = 0;
+  // Formation/Ambush spec v0.2 step 6: "dangerClass:ambushState" -> bucket
+  // (e.g. "normal:party", "elite:enemy") -- report only, except the
+  // spec's own exception for "enemy ambushes", checked the same way
+  // floorViolations already checks runAnchorClassCell's partyWinRate.
+  const ambushInfoBuckets = {};
+  const ambushEnemyFloorViolations = [];
 
   // Reassemble by walking `tasks` in its ORIGINAL order (not completion
   // order, not Object.keys(merged) order) -- this is what actually
@@ -170,6 +207,15 @@ async function main() {
       heatedMistTotalSum += r.totalSum;
       heatedMistKillingBlows += r.killingBlows;
       heatedMistFades += r.fades;
+      continue;
+    }
+    if (t.type === "ambush") {
+      const key = `${t.dangerClass}:${t.ambushState}`;
+      (ambushInfoBuckets[key] = ambushInfoBuckets[key] || newBucket());
+      mergeBucketInto(ambushInfoBuckets[key], r.bucket);
+      if (t.ambushState === "enemy" && r.winRate != null && r.winRate < FLOOR_MIN_WIN) {
+        ambushEnemyFloorViolations.push({ anchor: t.anchorId, cls: t.cls, L: t.L, dangerClass: t.dangerClass, winRate: r.winRate });
+      }
       continue;
     }
     for (const [ec, b] of Object.entries(r.partyCellByClass)) {
@@ -215,10 +261,22 @@ async function main() {
     };
   }
 
+  // Formation/Ambush spec v0.2 step 6: summarizeBucket per
+  // (dangerClass, ambushState) pair, report only -- never passed
+  // through gateVerdict/GATE_TABLE, these aren't gated bands.
+  const ambushInfo = {};
+  for (const dc of Object.keys(ambushDangerClasses)) {
+    ambushInfo[dc] = {};
+    for (const ambushState of AMBUSH_INFO_STATES) {
+      ambushInfo[dc][ambushState] = summarizeBucket(ambushInfoBuckets[`${dc}:${ambushState}`]);
+    }
+  }
+
   const payload = {
     generatedAt: new Date().toISOString(), n: N, seed: SEED,
     anchorsConsidered: anchors.length, classes,
     summary, floorViolations, cells, worldBossCeiling: worldBossCeilingReport, heatedMist: heatedMistReport,
+    ambushInfo, ambushEnemyFloorViolations,
   };
 
   console.log(`anchors considered: ${anchors.length}, classes: ${classes.join(", ")}, n per cell: ${N}`);
@@ -266,6 +324,26 @@ async function main() {
   // paragraph and sim_common.js's own header comment.
   console.log("");
   console.log(`Heated Mist (${heatedMistReport.anchor}, L${heatedMistReport.L}, ${heatedMistReport.fights} fights, variant pinned, fought alone): damage share ${heatedMistReport.damageShare != null ? (heatedMistReport.damageShare * 100).toFixed(1) + "%" : "n/a"} of total incoming damage, killing blow in ${heatedMistReport.killingBlowRate != null ? (heatedMistReport.killingBlowRate * 100).toFixed(1) + "%" : "n/a"} of fights, fade in ${heatedMistReport.fadeRate != null ? (heatedMistReport.fadeRate * 100).toFixed(1) + "%" : "n/a"} of fights -- report only, no gate`);
+
+  // Formation/Ambush spec v0.2 step 6: "party ambushes"/"enemy ambushes"
+  // cells for Normal and Elite, report only -- except the "enemy
+  // ambushes" cell must still clear the P4-7 floor (the spec's own
+  // exception), checked separately below since it isn't part of the
+  // normal GATE_TABLE loop above.
+  console.log("");
+  for (const dc of Object.keys(ambushInfo)) {
+    for (const ambushState of AMBUSH_INFO_STATES) {
+      const s = ambushInfo[dc][ambushState];
+      const label = `${dc} ambush:${ambushState}`;
+      if (!s) { console.log(`${label.padEnd(24)}  (no fights spawned)`); continue; }
+      console.log(`${label.padEnd(24)}  win=${(s.winRate * 100).toFixed(1)}%  n=${s.n}  -- report only, no gate${ambushState === "enemy" ? ` (still must clear the ${(FLOOR_MIN_WIN * 100).toFixed(0)}% floor)` : ""}`);
+    }
+  }
+  console.log(`P4-7 floor, 'enemy ambushes' cells (must stay >= ${(FLOOR_MIN_WIN * 100).toFixed(0)}% per the spec's own exception): ${ambushEnemyFloorViolations.length} violation(s)`);
+  if (ambushEnemyFloorViolations.length) {
+    for (const v of ambushEnemyFloorViolations.slice(0, 20)) console.log(`  ${v.anchor} (${v.cls}, L${v.L}, ${v.dangerClass}): ${(v.winRate * 100).toFixed(1)}%`);
+    if (ambushEnemyFloorViolations.length > 20) console.log(`  ... and ${ambushEnemyFloorViolations.length - 20} more`);
+  }
 
   if (OUT) {
     fs.writeFileSync(OUT, JSON.stringify(payload, null, 2));

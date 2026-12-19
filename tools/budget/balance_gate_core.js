@@ -236,6 +236,37 @@ function runAnchorClassCell(sb, id, cls, L, isWorldBoss, n, seed) {
   return { partyCellByClass, soloCellByClass, cellEntry, partyWinRate, buildCCeilingWinRate };
 }
 
+// Formation/Ambush spec v0.2 step 6: "the solver and gate measure
+// 'neither surprised'" already holds for runAnchorClassCell above with
+// NO change needed -- it calls runFightSensible without an `ambush`
+// option, and sim_common.js's own buildSandbox now defaults every
+// sandbox to setForcedAmbushState("none") at construction (protecting
+// every pre-existing frozen/seeded ledger from this feature's
+// Math.random() consumption). This function is the spec's OTHER
+// requirement: "report 'party ambushes' and 'enemy ambushes' cells for
+// Normal and Elite as information" -- one bucket per (dangerClass,
+// ambushState) pair, folded across every anchor of that STATIC
+// dangerClass (known from the Codex, same as worldBossAnchors in
+// balance_gate.js) and every class. Never run through gateVerdict/
+// GATE_TABLE (these aren't gated bands) -- the one exception the spec
+// itself names, "the 'enemy ambushes' cell must still clear the 10%
+// floor," is FLOOR_MIN_WIN, checked by the caller against this
+// function's own winRate the same way floorViolations already checks
+// runAnchorClassCell's partyWinRate.
+function runAmbushInformationalCell(sb, id, cls, L, n, seed, ambushState) {
+  sb.seedRandom(cellSeed(seed, `${id}:${cls}:ambush:${ambushState}`));
+  const bucket = newBucket();
+  let wins = 0, fights = 0;
+  for (let i = 0; i < n; i++) {
+    const r = sb.runFightSensible({ cls, L, spawn: id, party: true, spawnMode: "asSpawned", maxRounds: 100, gearFn: (lvl, primary) => sb.gearExpected(lvl, primary), ambush: ambushState });
+    if (!r) continue;
+    fights++;
+    foldFight(bucket, r);
+    if (r.won) wins++;
+  }
+  return { bucket, winRate: fights ? wins / fights : null };
+}
+
 // 17 Dec handoff, item 4: Heated Mist's own damage share + killing-
 // blow/fade rate, one class's worth of fights -- byte-identical body to
 // main()'s own former inline per-class loop, just scoped to one class
@@ -259,5 +290,5 @@ function runHeatedMistCell(sb, anchorId, cls, L, n, seed) {
 module.exports = {
   GATE_TABLE, WIN_TOLERANCE, FLOOR_MIN_WIN, WORLD_BOSS_CEILING,
   levelFor, eligibleAnchors, newBucket, foldFight, mergeBucketInto, summarizeBucket, gateVerdict,
-  runAnchorClassCell, runHeatedMistCell,
+  runAnchorClassCell, runHeatedMistCell, runAmbushInformationalCell,
 };

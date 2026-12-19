@@ -4,7 +4,15 @@
  * sim_common.js's own header for why this file doesn't exist in git and
  * what "reconstruction" means here).
  *
- *   node boss_sweep.js --switch off|on --r1 off|on --gear tiers|expected --n 1000 --out <file.json> [--rows existing|new|all]
+ *   node boss_sweep.js --switch off|on --r1 off|on --gear tiers|expected --n 1000 --out <file.json> [--rows existing|new|all] [--ambush off|on]
+ *
+ * --ambush (Formation/Ambush spec v0.2 step 6, default off): off keeps
+ * every sweep's long-standing baseline, ambush forced off entirely
+ * (same as before step 6 existed) -- this is the "before" run. on lets
+ * the real roll decide per fight (the actual 5% enemy-ambush baseline,
+ * since no ambusher tag is loaded yet) -- the "after" run, diffed
+ * against an --ambush off run of the same --rows/--n/--seed to isolate
+ * step 6's own impact.
  *
  * R1 measurement re-do (28 Nov, Tyler's own request item 2): --r1 on|off
  * toggles COMBAT_UNIFY.R1 (default off) in every worker's own sandbox --
@@ -44,6 +52,15 @@ const SWITCH = argVal("--switch", "off");
 const R1 = argVal("--r1", "off");
 const R2 = argVal("--r2", "off");
 const R3 = argVal("--r3", "off");
+// Formation/Ambush spec v0.2 step 6: "off" (default) keeps every
+// existing sweep's baseline -- cellSpec.ambush stays undefined, which
+// sim_common.js's runCell/runFight already treat as "none" (no ambush
+// roll at all, same as before this feature existed). "on" passes
+// ambush: null through to the real roll, letting the actual 5%
+// enemy-ambush baseline (no ambusher tag loaded yet) affect outcomes --
+// the step 6 "after" measurement, diffed against an "off" run for
+// "before."
+const AMBUSH = argVal("--ambush", "off");
 const GEAR_MODE = argVal("--gear", "tiers");
 const N = Number(argVal("--n", 200));
 const OUT = argVal("--out", null);
@@ -108,6 +125,8 @@ function levelFor(sb, id) {
 // SPAWN_RARITIES lookups levelFor needs to plan the list -- no fight is
 // run against it; the real simulation sandboxes are each worker's own
 // (sweep_worker.js's own buildSandbox call), never this one.
+const AMBUSH_OPT = AMBUSH === "on" ? null : undefined;
+
 function buildTaskList(sb) {
   const tasks = [];
   if (ROWS === "existing" || ROWS === "all") {
@@ -116,7 +135,7 @@ function buildTaskList(sb) {
       for (const cls of sb.CLASS_IDS) {
         for (const mode of ["alone", "asSpawned"]) {
           const key = `boss:${id}:${mode}:${cls}`;
-          tasks.push({ key, kind: "run", cls, L, cellSpec: { spawn: id, party: true, spawnMode: mode, gearMode: GEAR_MODE } });
+          tasks.push({ key, kind: "run", cls, L, cellSpec: { spawn: id, party: true, spawnMode: mode, gearMode: GEAR_MODE, ambush: AMBUSH_OPT } });
         }
       }
     }
@@ -127,7 +146,7 @@ function buildTaskList(sb) {
       const party = row.tier !== "normal";
       for (const cls of sb.CLASS_IDS) {
         const key = `new:${row.key}:${cls}`;
-        tasks.push({ key, kind: "run", cls, L, tier: row.tier, cellSpec: { spawn: row.spawn, party, spawnMode: "alone", forceVariant: row.forceVariant, gearMode: GEAR_MODE } });
+        tasks.push({ key, kind: "run", cls, L, tier: row.tier, cellSpec: { spawn: row.spawn, party, spawnMode: "alone", forceVariant: row.forceVariant, gearMode: GEAR_MODE, ambush: AMBUSH_OPT } });
       }
     }
     for (const el of ENEMY_MAGE_ELEMENTS) {
@@ -147,7 +166,7 @@ function buildTaskList(sb) {
       const L = 20;
       for (const cls of sb.CLASS_IDS) {
         const key = `new:enemyMage_${el}:${cls}`;
-        tasks.push({ key, kind: "run", cls, L, tier: "normal", cellSpec: { spawn: null, party: false, spawnMode: "alone", enemyMageElement: el, gearMode: GEAR_MODE } });
+        tasks.push({ key, kind: "run", cls, L, tier: "normal", cellSpec: { spawn: null, party: false, spawnMode: "alone", enemyMageElement: el, gearMode: GEAR_MODE, ambush: AMBUSH_OPT } });
       }
     }
   }
@@ -197,7 +216,7 @@ async function main() {
     }
   }
 
-  const payload = { generatedAt: new Date().toISOString(), switch: SWITCH, r1: R1, r2: R2, r3: R3, gearMode: GEAR_MODE, n: N, rows: ROWS, seed: SEED, results };
+  const payload = { generatedAt: new Date().toISOString(), switch: SWITCH, r1: R1, r2: R2, r3: R3, ambush: AMBUSH, gearMode: GEAR_MODE, n: N, rows: ROWS, seed: SEED, results };
   const text = JSON.stringify(payload, null, 2);
   if (OUT) { fs.writeFileSync(OUT, text); console.log(`wrote ${OUT} (${Object.keys(results).length} cells)`); }
   else console.log(text);

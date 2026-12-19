@@ -58,6 +58,16 @@ async function seedPageRandom(page) {
       };
     }
     window.Math.random = mulberry32(s);
+    // Formation/Ambush spec v0.2 step 6: every one of these fixtures
+    // predates the ambush roll and has no way to account for the extra
+    // Math.random() draw(s) it consumes inside startCombat. Setting
+    // this BEFORE any of index.html's scripts run lets js/engine/
+    // ambush.js's own __forcedAmbushState initializer pick it up at
+    // load time (see that file), defaulting every Playwright-driven
+    // ledger to "no ambush roll" without editing each file -- a test
+    // that specifically wants a live roll calls
+    // window.setForcedAmbushState(null) itself after goto.
+    window.__forcedAmbushState = "none";
   }, seed);
   return seed;
 }

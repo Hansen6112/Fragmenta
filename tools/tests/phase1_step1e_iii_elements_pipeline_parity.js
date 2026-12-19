@@ -94,6 +94,7 @@ const frozenIn = JSON.parse(fs.readFileSync(FIXTURE_PATH, 'utf8'));
       s.primaryElement = primaryElement;
       if (secondaryElement) s.secondaryElement = secondaryElement;
       s.knowledge = 30;
+      setForcedAmbushState('none'); // Formation/Ambush spec v0.2 step 6 -- this fixture is about the attack-resolution pipeline, not ambush; a LOW-forced seq (0.02) would otherwise satisfy the 5% enemy-ambush roll and run an extra, unintended surprise round
       startCombat(s, 'stoneback_beetle', 25);
       addSecondEnemy(s);
       return s;
@@ -239,6 +240,11 @@ const frozenIn = JSON.parse(fs.readFileSync(FIXTURE_PATH, 'utf8'));
         // the frozen one, same reasoning as the player/enemy-field
         // reconciliation just above.
         delete combat.position;
+        // Formation/Ambush spec v0.2 step 6: ambushState/partySurpriseRoundPending
+        // are new (engine/combat.js startCombat), same reasoning as the
+        // position strip just above.
+        delete combat.ambushState;
+        delete combat.partySurpriseRoundPending;
         if (Array.isArray(combat.enemies)) {
           combat.enemies = combat.enemies.map((e) => { const c = Object.assign({}, e); delete c.position; return c; });
         }
@@ -267,6 +273,7 @@ const frozenIn = JSON.parse(fs.readFileSync(FIXTURE_PATH, 'utf8'));
         return { result, snap: snapshot(s), s };
       } finally {
         Math.random = origRandom;
+        setForcedAmbushState(null);
         window.hasEffect = origHasEffect;
         window.hasSetTier = origHasSetTier;
       }
@@ -375,6 +382,7 @@ const frozenIn = JSON.parse(fs.readFileSync(FIXTURE_PATH, 'utf8'));
         primaryDmg = hpBefore - e.hp;
       } finally {
         Math.random = origRandom;
+        setForcedAmbushState(null);
       }
       checkParity('P1E-III-SPELLECHO-ECHOKILL-01', "Spell Echo itself is the killing blow -- the primary hit alone survives (hp = primaryDmg + 1), the echo (0.5x) finishes it, and resolveKill still fires exactly once", useElementAbilityWrap, {
         element: 'fire', seq: LOW, effects: ['spell_echo'],

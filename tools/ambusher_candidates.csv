@@ -1,0 +1,234 @@
+id,name,archetype,faction,dangerClass,spawnGroup,candidate,reason
+stoneback_beetle,Stoneback Beetle,skirmisher,wild,normal,pack,true,archetype:skirmisher
+mirrorfish,Mirrorfish,support,,normal,solitary,false,
+gloomhawk,Gloomhawk,controller,,normal,solitary,false,
+cave_scorpion,Cave Scorpion,assassin,,normal,solitary,true,archetype:assassin
+ridgeback_boar,Ridgeback Boar,bruiser,wild,normal,pack,false,
+thornhide,Thornhide,tank,,normal,solitary,false,
+veilwing,Veilwing,controller,wild,normal,pack,false,
+ashwyrm,Ashwyrm,assassin,,elite,solitary,true,archetype:assassin
+plainswolf,Plainswolf,skirmisher,wild,normal,pack,true,archetype:skirmisher
+river_serpent,River Serpent,assassin,,normal,solitary,true,archetype:assassin
+thunderbird,Thunderbird,artillery,,elite,solitary,false,
+drake,Drake,bruiser,,elite,solitary,false,
+dragon,Dragon,juggernaut,,world_boss,solitary,false,
+vampire_turned,The Turned,skirmisher,undead,normal,pack,true,archetype:skirmisher
+vampire_lesser,A Lesser,bruiser,undead,normal,pack,false,
+skeleton,Skeleton,bruiser,undead,normal,squad,false,
+zombie,Zombie,bruiser,undead,normal,pack,false,
+animated_armor,Animated Armour,tank,,normal,solitary,false,
+golem_stone,Stone Golem,tank,,normal,solitary,false,
+elemental_fire,Fire Elemental,bruiser,,elite,solitary,false,
+elemental_ice,Ice Elemental,controller,,elite,solitary,false,
+banshee,Banshee,assassin,,elite,solitary,true,archetype:assassin
+wraith,Wraith,assassin,,elite,solitary,true,archetype:assassin
+stitched,The Stitched,juggernaut,,boss,solitary,false,
+diamond_tail,Diamond Tail,tank,,boss,solitary,false,
+druith,"Druith, the Ancient",tank,,world_boss,solitary,false,
+maur_rau,The Ancient Flyer,juggernaut,,boss,solitary,false,
+vaelorn,"Vaelorn, a Grove Warden",tank,,normal,,false,
+kabal_enforcer,A Kabal Enforcer Patrol,,,,,false,
+dregnar_ashvein,Dregnar Ashvein,,,world_boss,,false,
+street_bandit,Street Bandit,skirmisher,neutral,normal,squad,true,archetype:skirmisher
+hired_blade,Hired Blade,bruiser,neutral,normal,squad,false,
+watch_patrol,Watch Patrol,bruiser,neutral,elite,squad,false,
+wildBoar,Wild Boar,bruiser,wild,normal,pack,false,
+razorback,Razorback,bruiser,wild,normal,pack,false,
+direBoar,Dire Boar,tank,wild,elite,pack,false,
+ironTusk,Iron Tusk,tank,wild,boss,solitary,false,
+tuskKing,Tusk King,leader,wild,world_boss,solitary,false,
+blackBear,Black Bear,bruiser,wild,normal,solitary,false,
+brownBear,Brown Bear,tank,wild,normal,solitary,false,
+polarBear,Polar Bear,bruiser,wild,elite,solitary,false,
+caveBear,Cave Bear,tank,wild,boss,solitary,false,
+greatMatriarchBear,Great Matriarch Bear,leader,wild,world_boss,solitary,false,
+timberWolf,Timber Wolf,skirmisher,wild,normal,pack,true,archetype:skirmisher
+direWolf,Dire Wolf,bruiser,wild,normal,pack,false,
+duskWolf,Dusk Wolf,assassin,wild,normal,pack,true,archetype:assassin
+frostWolf,Frost Wolf,controller,wild,normal,pack,false,
+ashWolf,Ash Wolf,bruiser,wild,normal,pack,false,
+emeraldWolf,Emerald Wolf,skirmisher,wild,normal,pack,true,archetype:skirmisher
+duneWolf,Dune Wolf,skirmisher,wild,normal,pack,true,archetype:skirmisher
+crimsonWolf,Crimson Wolf,berserker,wild,elite,pack,false,
+alphaWolf,Alpha Wolf,leader,wild,elite,pack,false,
+ancientWolf,Ancient Wolf,leader,wild,boss,pack,false,
+giantRat,Giant Rat,skirmisher,wild,normal,pack,true,archetype:skirmisher
+caveRat,Cave Rat,skirmisher,wild,normal,pack,true,archetype:skirmisher
+direBeaver,Dire Beaver,bruiser,wild,elite,pack,false,
+giantPorcupine,Giant Porcupine,tank,wild,boss,solitary,false,
+burrowKing,Burrow King,leader,wild,world_boss,solitary,false,
+wildcat,Wildcat,assassin,wild,normal,pack,true,archetype:assassin
+lynx,Lynx,skirmisher,wild,normal,pack,true,archetype:skirmisher
+panther,Panther,assassin,wild,normal,solitary,true,archetype:assassin
+mountainLion,Mountain Lion,skirmisher,wild,elite,solitary,true,archetype:skirmisher
+lion,Lion,leader,wild,elite,pack,false,
+sabertooth,Sabertooth,bruiser,wild,boss,solitary,false,
+ancientSabertooth,Ancient Sabertooth,leader,wild,world_boss,solitary,false,
+baboon,Baboon,skirmisher,wild,normal,pack,true,archetype:skirmisher
+chimpanzee,Chimpanzee,skirmisher,wild,normal,pack,true,archetype:skirmisher
+gorilla,Gorilla,bruiser,wild,elite,pack,false,
+greatApe,Great Ape,tank,wild,boss,solitary,false,
+greatWhiteApe,Great White Ape,leader,wild,world_boss,solitary,false,
+terrorBird,Terror Bird,bruiser,wild,elite,pack,false,
+duneOwl,Dune Owl,assassin,wild,elite,solitary,true,archetype:assassin
+shrike,Shrike,skirmisher,wild,boss,pack,true,archetype:skirmisher
+boneRoc,Bone Roc,tank,wild,boss,solitary,false,
+marshCrocodile,Marsh Crocodile,tank,wild,normal,solitary,false,
+riverCrocodile,River Crocodile,bruiser,wild,normal,solitary,false,
+giantCrocodile,Giant Crocodile,tank,wild,elite,solitary,false,
+theFirstScale,The First Scale,bruiser,wild,boss,solitary,false,
+giantSerpent,Giant Serpent,assassin,wild,normal,solitary,true,archetype:assassin
+elderSerpent,Elder Serpent,bruiser,wild,elite,solitary,false,
+titanSerpent,Titan Serpent,tank,wild,boss,solitary,false,
+worldSerpent,World Serpent,leader,wild,world_boss,solitary,false,
+youngAkharu,Young Akharu,bruiser,wild,normal,solitary,false,
+akharu,Akharu,tank,wild,elite,solitary,false,
+greatAkharu,Great Akharu,tank,wild,boss,solitary,false,
+akharuMatriarch,Akharu Matriarch,leader,wild,world_boss,solitary,false,
+greaterDhulorvae,Greater Dhulorvae,bruiser,wild,elite,pack,false,
+elderDhulorvae,Elder Dhulorvae,tank,wild,boss,solitary,false,
+wildKethRhovael,Wild Keth-Rhovael,bruiser,wild,elite,pack,false,
+kethRhovaelGuardian,Keth-Rhovael Guardian,tank,wild,boss,pack,false,
+kethRhovaelQueen,Keth-Rhovael Queen,leader,wild,boss,solitary,false,
+juvenileDravenDrak,Juvenile Draven-Drak,juggernaut,wild,boss,solitary,false,
+adultDravenDrak,Adult Draven-Drak,juggernaut,wild,boss,solitary,false,
+youngSkrelDrak,Young Skrel-Drak,bruiser,wild,normal,solitary,false,
+ancientSkrelDrak,Ancient Skrel-Drak,leader,wild,boss,solitary,false,
+valdrekKethLarva,Valdrek-Keth Larva,assassin,wild,normal,pack,true,archetype:assassin
+valdrekKethHunter,Valdrek-Keth Hunter,bruiser,wild,elite,pack,false,
+valdrekKethBroodQueen,Valdrek-Keth Brood Queen,leader,wild,world_boss,solitary,false,
+elderVorethMauth,Elder Voreth-Mauth,controller,wild,elite,pack,false,
+elderVorethSael,Elder Voreth-Sael,controller,wild,elite,pack,false,
+elderLorvaunNauri,Elder Lorvaun-Nauri,bruiser,wild,elite,pack,false,
+rauThaulnThaun,Rau-Thauln Thaun,juggernaut,wild,elite,solitary,false,
+ancientRauThaulnThaun,Ancient Rau-Thauln Thaun,juggernaut,wild,boss,solitary,false,
+rauThaulnMaur,Rau-Thauln Maur,skirmisher,wild,normal,pack,true,archetype:skirmisher
+elderRauThaulnMaur,Elder Rau-Thauln Maur,assassin,wild,elite,pack,true,archetype:assassin
+ancientRauThaulnMaur,Ancient Rau-Thauln Maur,assassin,wild,boss,solitary,true,archetype:assassin
+rauThaulnRavek,Rau-Thauln Ravek,skirmisher,wild,normal,pack,true,archetype:skirmisher
+elderRauThaulnRavek,Elder Rau-Thauln Ravek,bruiser,wild,elite,pack,false,
+ancientRauThaulnRavek,Ancient Rau-Thauln Ravek,controller,wild,boss,pack,false,
+rauThaulnVaelin,Rau-Thauln Vaelin,assassin,wild,normal,pack,true,archetype:assassin
+elderRauThaulnVaelin,Elder Rau-Thauln Vaelin,assassin,wild,elite,solitary,true,archetype:assassin
+rauThaulnVoreth,Rau-Thauln Voreth,assassin,wild,normal,pack,true,archetype:assassin
+elderRauThaulnVoreth,Elder Rau-Thauln Voreth,assassin,wild,elite,solitary,true,archetype:assassin
+dreadroot,Dreadroot,summoner,wild,world_boss,solitary,false,
+lesserElemental,Lesser Elemental,skirmisher,wild,normal,pack,true,archetype:skirmisher
+elemental,Elemental,bruiser,wild,elite,pack,false,
+greaterElemental,Greater Elemental,tank,wild,boss,solitary,false,
+primalElemental,Primal Elemental,leader,wild,world_boss,solitary,false,
+rootSulDaun,Root Sul-Daun,controller,undead,normal,pack,false,
+mummifiedSulDaun,Mummified Sul-Daun,tank,undead,elite,pack,false,
+bloatedSulDaun,Bloated Sul-Daun,controller,undead,boss,pack,false,
+ancientSulDaun,Ancient Sul-Daun,leader,undead,world_boss,solitary,false,
+armoredSulKeth,Armored Sul-Keth,tank,undead,normal,pack,false,
+ancientSulKeth,Ancient Sul-Keth,bruiser,undead,elite,pack,false,
+runicSulKeth,Runic Sul-Keth,controller,undead,boss,pack,false,
+boneSovereign,Bone Sovereign,leader,undead,world_boss,solitary,false,
+newSulRau,New Sul-Rau,assassin,undead,elite,solitary,true,archetype:assassin
+sulRau,Sul-Rau,berserker,undead,boss,solitary,false,
+rampagingSulRau,Rampaging Sul-Rau,juggernaut,undead,world_boss,solitary,false,
+lesserVoranDaun,Lesser Voran-Daun,bruiser,undead,elite,pack,false,
+grandVoranDaun,Grand Voran-Daun,juggernaut,undead,world_boss,solitary,false,
+mauvenSulei,Mauven-Sulei,controller,undead,boss,solitary,false,
+tormentedMauvenSulei,Tormented Mauven-Sulei,controller,undead,world_boss,solitary,false,
+mourningSpirit,Mourning Spirit,controller,undead,normal,pack,false,
+restlessDead,Restless Dead,controller,undead,normal,pack,false,
+orvuinBoss,Orvuin,leader,undead,boss,solitary,false,
+ancientOrvuin,Ancient Orvuin,leader,undead,world_boss,solitary,false,
+homunculus,Homunculus,skirmisher,construct,normal,pack,true,archetype:skirmisher
+runicServitor,Runic Servitor,tank,construct,normal,pack,false,
+arcaneAutomaton,Arcane Automaton,bruiser,construct,elite,pack,false,
+runeSentinel,Rune Sentinel,controller,construct,boss,solitary,false,
+primeConstruct,Prime Construct,leader,construct,world_boss,solitary,false,
+lesserThuelnMaur,Lesser Thueln-Maur,bruiser,construct,normal,pack,false,
+timberThuelnMaur,Timber Thueln-Maur,controller,construct,normal,pack,false,
+crystalThuelnMaur,Crystal Thueln-Maur,controller,construct,boss,solitary,false,
+elderThuelnMaur,Elder Thueln-Maur,leader,construct,world_boss,solitary,false,
+tribal_initiate,Tribal Initiate,skirmisher,sahrimor,normal,squad,true,archetype:skirmisher
+desert_tribal_fighter,Desert Tribal Fighter,skirmisher,sahrimor,normal,squad,true,archetype:skirmisher
+caravan_sellsword,Caravan Sellsword,skirmisher,sahrimor,normal,squad,true,archetype:skirmisher
+tribal_hunter,Tribal Hunter,artillery,sahrimor,normal,squad,false,
+veteran_caravan_escort,Veteran Caravan Escort,tank,sahrimor,elite,squad,false,
+mercenary_veteran,Mercenary Veteran,bruiser,sahrimor,elite,squad,false,
+tribal_warleader,Tribal Warleader,leader,sahrimor,boss,squad,false,
+mercenary_commander,Mercenary Commander,leader,sahrimor,boss,squad,false,
+junior_merchant_guard,Junior Merchant Guard,tank,sahrimor,normal,squad,false,
+caravan_guard,Caravan Guard,tank,sahrimor,normal,squad,false,
+city_watchman,City Watchman,controller,sahrimor,normal,squad,false,
+veteran_merchant_guard,Veteran Merchant Guard,tank,sahrimor,normal,squad,false,
+caravan_warden,Caravan Warden,support,sahrimor,elite,squad,false,
+merchant_lord_enforcer,Merchant Lord Enforcer,controller,sahrimor,elite,squad,false,
+merchant_lord_guard_captain,Merchant Lord Guard Captain,leader,sahrimor,boss,squad,false,
+merchant_lord_shieldmaster,Merchant Lord Shieldmaster,tank,sahrimor,boss,squad,false,
+fedahl_recruit,Fedahl Recruit,skirmisher,sahrimor,normal,squad,true,archetype:skirmisher
+bahrun_sailor,Bahrun Sailor,bruiser,sahrimor,normal,squad,false,
+farahl_scout,Farahl Scout,skirmisher,sahrimor,normal,squad,true,archetype:skirmisher
+ramahsi_bowman,Ramahsi Bowman,artillery,sahrimor,normal,squad,false,
+khandari_infantryman,Khandari Infantryman,tank,sahrimor,normal,squad,false,
+veteran_fedahl,Veteran Fedahl,skirmisher,sahrimor,normal,squad,true,archetype:skirmisher
+farahl_veteran,Farahl Veteran,skirmisher,sahrimor,elite,squad,true,archetype:skirmisher
+ramahsi_sharpshooter,Ramahsi Sharpshooter,artillery,sahrimor,elite,squad,false,
+khandari_veteran,Khandari Veteran,tank,sahrimor,elite,squad,false,
+naqari_section_leader,Naqari Section Leader,leader,sahrimor,elite,squad,false,
+filhari_war_rider,Filhari War Rider,juggernaut,sahrimor,elite,squad,false,
+akharul_sakharul,Akharul Sakharul,bruiser,sahrimor,elite,squad,false,
+qahir_unit_commander,Qahir Unit Commander,leader,sahrimor,elite,squad,false,
+amahri_field_commander,Amahri Field Commander,leader,sahrimor,boss,squad,false,
+sardarr_army_commander,Sardarr Army Commander,leader,sahrimor,boss,squad,false,
+street_ruffian,Street Ruffian,bruiser,sahrimor,normal,squad,false,
+petty_cutpurse,Petty Cutpurse,assassin,sahrimor,normal,squad,true,archetype:assassin
+roadside_bandit,Roadside Bandit,skirmisher,sahrimor,normal,squad,true,archetype:skirmisher
+bandit_lookout,Bandit Lookout,support,sahrimor,normal,squad,false,
+bandit_cutthroat,Bandit Cutthroat,assassin,sahrimor,normal,squad,true,archetype:assassin
+bandit_enforcer,Bandit Enforcer,bruiser,sahrimor,elite,squad,false,
+smuggler_veteran,Smuggler Veteran,skirmisher,sahrimor,elite,squad,true,archetype:skirmisher
+bandit_captain,Bandit Captain,leader,sahrimor,boss,squad,false,
+bandit_warlord,Bandit Warlord,berserker,sahrimor,boss,squad,false,
+street_thug,Street Thug,bruiser,sanguivorum,normal,squad,false,
+market_cutpurse,Market Cutpurse,assassin,sanguivorum,normal,squad,true,archetype:assassin
+imperial_road_bandit,Imperial Road Bandit,skirmisher,sanguivorum,normal,squad,true,archetype:skirmisher
+roadside_lookout,Roadside Lookout,support,sanguivorum,normal,squad,false,
+highway_cutthroat,Highway Cutthroat,assassin,sanguivorum,normal,squad,true,archetype:assassin
+caravan_ambusher,Caravan Ambusher,berserker,sanguivorum,normal,squad,false,
+border_smuggler,Border Smuggler,tank,sanguivorum,elite,squad,false,
+disgraced_ovum_fighter,Disgraced Ovum Fighter,assassin,sanguivorum,elite,squad,true,archetype:assassin
+outlaw_packmaster,Outlaw Packmaster,summoner,sanguivorum,elite,squad,false,
+highway_captain,Highway Captain,leader,sanguivorum,boss,squad,false,
+roadlord,Roadlord,leader,sanguivorum,boss,squad,false,
+legion_recruit,Legion Recruit,skirmisher,sanguivorum,normal,squad,true,archetype:skirmisher
+ferratum_infantryman,Ferratum Infantryman,tank,sanguivorum,normal,squad,false,
+ferratum_veteran,Ferratum Veteran,tank,sanguivorum,normal,squad,false,
+ingenum_field_engineer,Ingenum Field Engineer,controller,sanguivorum,normal,squad,false,
+ingenum_ballistarius,Ingenum Ballistarius,artillery,sanguivorum,elite,squad,false,
+agilum_scout,Agilum Scout,skirmisher,sanguivorum,normal,squad,true,archetype:skirmisher
+impetum_war_rider,Impetum War Rider,berserker,sanguivorum,elite,squad,false,
+aqualis_sailor,Aqualis Sailor,bruiser,sanguivorum,normal,squad,false,
+aqualis_marine,Aqualis Marine,bruiser,sanguivorum,elite,squad,false,
+gradus_veteran,Gradus Veteran,tank,sanguivorum,normal,squad,false,
+ductus_section_commander,Ductus Section Commander,leader,sanguivorum,elite,squad,false,
+vigilis_unit_commander,Vigilis Unit Commander,leader,sanguivorum,boss,squad,false,
+arbitarius_commander,Arbitarius Commander,leader,sanguivorum,boss,squad,false,
+legion_houndmaster,Legion Houndmaster,summoner,sanguivorum,elite,squad,false,
+legion_hound,Legion Hound,skirmisher,sanguivorum,normal,squad,true,archetype:skirmisher
+junior_city_watchman,Junior City Watchman,tank,sanguivorum,normal,squad,false,
+market_watchman,Market Watchman,controller,sanguivorum,normal,squad,false,
+road_warden,Road Warden,tank,sanguivorum,normal,squad,false,
+harbor_watchman,Harbor Watchman,skirmisher,sanguivorum,normal,squad,true,archetype:skirmisher
+veteran_city_guard,Veteran City Guard,tank,sanguivorum,normal,squad,false,
+frontier_gatekeeper,Frontier Gatekeeper,tank,sanguivorum,elite,squad,false,
+imperial_investigator,Imperial Investigator,controller,sanguivorum,elite,squad,false,
+watch_captain,Watch Captain,leader,sanguivorum,boss,squad,false,
+ovum_veteran_guard,Ovum Veteran Guard,bruiser,sanguivorum,elite,squad,false,
+militia_volunteer,Militia Volunteer,skirmisher,sanguivorum,normal,squad,true,archetype:skirmisher
+rural_militia_fighter,Rural Militia Fighter,bruiser,sanguivorum,normal,squad,false,
+independent_scout,Independent Scout,skirmisher,sanguivorum,normal,squad,true,archetype:skirmisher
+road_convoy_guard,Road Convoy Guard,tank,sanguivorum,normal,squad,false,
+contract_marksman,Contract Marksman,artillery,sanguivorum,normal,squad,false,
+free_company_captain,Free Company Captain,leader,sanguivorum,boss,squad,false,
+ovum_prizefighter,Ovum Prizefighter,assassin,sanguivorum,elite,squad,true,archetype:assassin
+ovum_champion,Ovum Champion,bruiser,sanguivorum,boss,squad,false,
+contract_blade,Contract Blade,assassin,sanguivorum,normal,squad,true,archetype:assassin
+veiled_executor,Veiled Executor,assassin,sanguivorum,elite,squad,true,archetype:assassin
+arena_beastmaster,Arena Beastmaster,summoner,sanguivorum,elite,squad,false,
+militia_warleader,Militia Warleader,berserker,sanguivorum,boss,squad,false,

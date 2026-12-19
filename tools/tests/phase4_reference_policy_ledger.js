@@ -50,6 +50,7 @@ function runSweep(sb, cls, anchor, L, seed, rounds) {
   sb.seedRandom(seed);
   const s = sb.makePlayer(cls, L);
   sb.equipPlayer(s, L, sb.gearFor);
+  sb.G("setForcedAmbushState")("none"); // Formation/Ambush spec v0.2 step 6 -- this fixture is a frozen action-sequence sweep, not an ambush measurement; a live roll would shift the seeded stream
   sb.G("startCombat")(s, anchor, L);
   const keys = [];
   let n = 0;
@@ -81,6 +82,7 @@ record("P4RP-DUMMY-ROW-DRIVES-CHOICE-01", "a brand-new row, prepended to REFEREN
   sb.seedRandom(7);
   const s = sb.makePlayer("warrior", 12);
   sb.equipPlayer(s, 12, sb.gearFor);
+  sb.G("setForcedAmbushState")("none"); // same reasoning as runSweep above
   sb.G("startCombat")(s, "bandit_warlord", 12);
   if (!s.combat) return { pass: false, reason: "combat did not start" };
   // At L12 the player doesn't yet know decoy (knowledgeReq 12 > their

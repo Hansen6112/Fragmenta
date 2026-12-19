@@ -2777,6 +2777,13 @@ function resolveSpeedInitiative(state, creature) {
       lines.push(...resolveOneAllyAction(state, entry.ref));
       continue;
     }
+    // Formation/Ambush spec v0.2, step 6: the party's own surprise
+    // round -- the enemy side is surprised and does nothing, for
+    // exactly this one round (combat.partySurpriseRoundPending,
+    // cleared at the end of resolveRemainingInitiativeActions below).
+    // Unreachable in live play today (ambush.detectChance is always
+    // 0), but the check costs nothing on every other fight.
+    if (combat.partySurpriseRoundPending) continue;
     const e = combat.enemies[entry.index];
     if (!e.alive) continue;
     combat.enemyActedFirstThisRound = true;
@@ -3381,6 +3388,9 @@ function resolveRemainingInitiativeActions(state, creature, atkSpread, extraDef,
       lines.push(...resolveOneAllyAction(state, entry.ref));
       continue;
     }
+    // Same party-surprise-round suppression as resolveSpeedInitiative
+    // above -- the enemy side does nothing for exactly this one round.
+    if (combat.partySurpriseRoundPending) continue;
     const i = entry.index;
     const e = combat.enemies[i];
     if (!e.alive) continue;
@@ -3398,6 +3408,14 @@ function resolveRemainingInitiativeActions(state, creature, atkSpread, extraDef,
     lines.push(...result.lines);
     if (i === callerActiveIndex) activeDamage = result.damage;
   }
+  // The surprise round is exactly one round long -- this is the LAST
+  // of the two initiative passes each player action runs
+  // (resolveSpeedInitiative, then the player's own action, then this
+  // function), so clearing it here means round 2 onward sees enemies
+  // acting normally again, while this same round's own
+  // resolveSpeedInitiative call (already run before this one) still
+  // saw it set.
+  combat.partySurpriseRoundPending = false;
   return { lines, damage: activeDamage };
 }
 
@@ -6303,6 +6321,16 @@ function startCombat(holder, creatureIdOrObject, preRolledLevel) {
     enemies,
     activeIndex: 0,
     turnTaken: false, // flips true after any action; gates Ambush
+    // Formation/Ambush spec v0.2, step 6: the encounter's own surprise
+    // state ("none"/"party"/"enemy" -- engine/ambush.js's
+    // determineAmbushState, set just below the rest of startCombat's
+    // own body). partySurpriseRoundPending gates the ONE round the
+    // enemy side does nothing when the party ambushes (resolveSpeedInitiative/
+    // resolveRemainingInitiativeActions, combat.js) -- an enemy-ambush
+    // surprise round resolves synchronously before this object is ever
+    // returned, so it needs no per-round flag of its own.
+    ambushState: "none",
+    partySurpriseRoundPending: false,
     enemyActedFirstThisRound: false, // set by resolveSpeedInitiative when Speed wins any enemy the first move this round; Stone's Patience's next-attack bonus
     nextAttackBonus: false, // set by Feint, consumed by the next hit
     defBuffTurns: 0, // Stoneskin duration remaining
@@ -6582,9 +6610,32 @@ function startCombat(holder, creatureIdOrObject, preRolledLevel) {
   lines.push(...runHookEntry("effect:weavers_insight", state, "player", { state, holder: state, role: "player", creature }));
   lines.push(...runHookEntry("set:Regalia of the Endless Archive:2:insight_reveal", state, "player", { state, holder: state, role: "player", creature }));
   lines.push(...runHookEntry("effect:unsettling", state, "player", { state, holder: state, role: "player", creature }));
+  // Formation/Ambush spec v0.2, step 6: the three encounter states,
+  // rolled once per encounter (engine/ambush.js). Skipped for a
+  // friendly creature -- there's no fight to ambush into. A dungeon
+  // room's own override (resolveCombatRoom, engine/dungeon.js) is read
+  // and cleared here, right before the roll it's for.
+  if (!creature.friendly && state.combat) {
+    const roomAmbushOverride = state.__roomAmbushOverride;
+    state.__roomAmbushOverride = null;
+    const ambushState = determineAmbushState(state, enemies, roomAmbushOverride);
+    state.combat.ambushState = ambushState;
+    if (ambushState === "enemy") {
+      lines.push(...resolveEnemyAmbushSurpriseRound(state));
+    } else if (ambushState === "party") {
+      // Live only through Scouting/gear (ambush.detectChance is
+      // always 0 today -- see engine/ambush.js), so this branch is
+      // unreachable except via setForcedAmbushState. The party's own
+      // surprise round is just its next action with the enemy side
+      // suppressed -- resolveSpeedInitiative/resolveRemainingInitiativeActions
+      // check this flag directly, not resolved here.
+      state.combat.partySurpriseRoundPending = true;
+      lines.push("You catch them completely off guard!");
+    }
+  }
   if (creature.friendly) {
     lines.push(`It does not seem hostile. (try: talk, examine, or leave)`);
-  } else {
+  } else if (state.combat) {
     lines.push(tacticsLine(state) || "(fight / flee)");
   }
   return lines;
@@ -7461,6 +7512,13 @@ function resolveDownedRound(state) {
 
 function attemptFlee(state) {
   if (!state.combat) return ["There's nothing to flee from."];
+  // Formation/Ambush spec v0.2, step 6: "No fleeing during a surprise
+  // round." Only meaningful for the party's own surprise round (an
+  // enemy-ambush surprise round resolves synchronously in startCombat,
+  // before the player ever gets a turn to try fleeing from) --
+  // unreachable in live play today (ambush.detectChance is always 0),
+  // same as partySurpriseRoundPending's other two call sites.
+  if (state.combat.partySurpriseRoundPending) return ["You're already in the middle of springing this ambush — there's no fleeing a fight you started."];
   let creature = getCombatCreature(state);
 
   // Replaces the old flat tier-based penalty: harder to escape something

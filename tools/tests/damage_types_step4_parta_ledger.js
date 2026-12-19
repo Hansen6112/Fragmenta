@@ -212,7 +212,14 @@ record("S4-A5-ROLLPLAYERDAMAGE-RUNS-01", "rollPlayerDamage's spell branch still 
     s.origin = Object.keys(ORIGINS)[0]; s.level = 25; s.flags.isMage = true; s.primaryElement = "fire";
     s.recomputeStats(false);
     const startCombat = vm.runInContext("startCombat", ctx);
+    // Formation/Ambush spec v0.2 step 6: this sandbox's Math is the
+    // real unseeded Math (not a seeded copy like sim_common.js's), so
+    // without this, startCombat's ambush roll would make this test
+    // genuinely flaky (an enemy-ambush surprise round could damage/kill
+    // the enemy before rollPlayerDamage runs against it below).
+    vm.runInContext("setForcedAmbushState('none')", ctx);
     startCombat(s, "stoneback_beetle", 20);
+    vm.runInContext("setForcedAmbushState(null)", ctx);
     const creature = s.combat.enemies[0].creatureObj;
     const dmg = rollPlayerDamage(s, creature);
     if (!(dmg > 0)) throw new Error(`expected positive damage, got ${dmg}`);

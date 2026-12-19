@@ -145,6 +145,13 @@ function resolveCombatRoom(state, room) {
   // here. The escalated difficulty ceiling already governs which SPECIES
   // got picked (data/dungeons.js's pickDungeonCombatTarget); level
   // scaling is a different axis, handled the same way it always is.
+  // Formation/Ambush spec v0.2, step 6: "Dungeon rooms may set ambush:
+  // 'enemy' or ambush: 'none'." No room data sets this field yet --
+  // read-through only, same "wired for a future source" shape as the
+  // rest of step 6's own placeholder hooks. Set right before the
+  // startCombat call it's for; determineAmbushState (engine/ambush.js)
+  // reads and clears it immediately.
+  state.__roomAmbushOverride = room.ambush || null;
   lines.push(...startCombat(state, room.creatureId, null));
   return lines;
 }

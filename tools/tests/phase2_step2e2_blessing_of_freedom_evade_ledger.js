@@ -66,6 +66,7 @@ const { seedPageRandom } = require('./seed_rng');
       Math.random = () => seq[i++ % seq.length];
       try {
         const s = makeWarrior();
+        setForcedAmbushState('none'); // Formation/Ambush spec v0.2 step 6 -- a forced-low seq would otherwise satisfy the 5% enemy-ambush roll and run an extra, unintended surprise round before this scenario's own forced attack
         startCombat(s, 'stoneback_beetle', 25);
         const slot = s.combat.enemies[0];
         const creature = slot.creatureObj;
@@ -77,6 +78,7 @@ const { seedPageRandom } = require('./seed_rng');
         return { result, healthBefore, healthAfter: s.health, maxHealth: s.maxHealth };
       } finally {
         Math.random = origRandom;
+        setForcedAmbushState(null);
         window.hasEffect = origHasEffect;
         window.hasSetTier = origHasSetTier;
       }
