@@ -1,0 +1,20 @@
+range: 0aa65e5f4a15230eba0c4e144433aa7a709a30ac..b0a4ea41825643546a522e6f48c5f19781148de5
+=== b0a4ea41825643546a522e6f48c5f19781148de5 2026-12-19 02:33:37 +0000
+Route Hadrian's kit path through the same incoming-mitigation path as allyPlain
+kitAllyBasic and kitAllyAbility (his basic swing and named actives' primary
+hit) ignored creature.dmgReduction and Formation cover entirely, unlike
+allyPlain. Both already carry a working action.delivery field, so route them
+through coverIncomingMitigation/enemyCombinedDmgReductionRatio the same way.
+kitAllyAbilitySplash/allyRetaliate/riposteCounterAlly share the gap but have
+no delivery field on their action objects; left out of scope and flagged in
+the notes.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/actions.js                                 |  17 +-
+ tools/formation_ambush_notes.md                    |  18 ++
+ .../formation_hadrian_kit_mitigation_ledger.js     | 185 +++++++++++++++++++++
+ tools/tests/run_all.js                             |   1 +
+ 4 files changed, 219 insertions(+), 2 deletions(-)
