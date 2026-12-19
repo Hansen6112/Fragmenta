@@ -392,7 +392,14 @@ const PIPELINE_FORMULAS = {
     const basicDef = stat(state, target, "def") + bankedDefKit;
     const basicDType = DAMAGE_TYPES_V2 ? resolveDamageType(action, equipmentWeaponDamageType(ally), ally.attackType) : null;
     const basicMitigateDef = DAMAGE_TYPES_V2 ? resistingDefenseValue(basicDType, basicDef, creature.magic) : basicDef;
-    let edmg = Math.max(1, Math.round(mitigate(randInt(Math.round(atk * 0.85), Math.round(atk * 1.15)), basicMitigateDef) * sangMitKit));
+    // Formation spec v0.1 step 3, queued fix (Tyler, after step 6): this
+    // formula used to ignore the enemy's own creature.dmgReduction and
+    // cover entirely -- allyPlain (above) already applies both via
+    // enemyCombinedDmgReductionRatio/coverIncomingMitigation, so Hadrian's
+    // basic swing now routes through the exact same incoming-damage path.
+    const basicCoverMit = coverIncomingMitigation(action.delivery, "enemy", enemySlot.position, state);
+    const basicReduction = enemyCombinedDmgReductionRatio(creature.dmgReduction, basicCoverMit);
+    let edmg = Math.max(1, Math.round(mitigate(randInt(Math.round(atk * 0.85), Math.round(atk * 1.15)), basicMitigateDef) * basicReduction * sangMitKit));
     if (DAMAGE_TYPES_V2) edmg = Math.round(edmg * dmgTagMultiplier(creature, basicDType));
     return { edmg, extra: { bankedDefKit } };
   },
@@ -426,7 +433,13 @@ const PIPELINE_FORMULAS = {
     const abilityDef = (stat(state, target, "def") + bankedDefKit) * (1 - defIgnore);
     const abilityDType = DAMAGE_TYPES_V2 ? resolveDamageType(action, equipmentWeaponDamageType(ally), ally.attackType) : null;
     const abilityMitigateDef = DAMAGE_TYPES_V2 ? resistingDefenseValue(abilityDType, abilityDef, creature.magic) : abilityDef;
-    let edmg = Math.max(1, Math.round(mitigate(baseAtk * ability.atkMult, abilityMitigateDef) * sangMitKit));
+    // Formation spec v0.1 step 3, queued fix (Tyler, after step 6): same
+    // gap as kitAllyBasic above -- Crushing Blow/Groundbreaker's primary
+    // hit ignored the enemy's own dmgReduction and cover entirely. Now
+    // routed through the same incoming-damage path allyPlain uses.
+    const abilityCoverMit = coverIncomingMitigation(action.delivery, "enemy", enemySlot.position, state);
+    const abilityReduction = enemyCombinedDmgReductionRatio(creature.dmgReduction, abilityCoverMit);
+    let edmg = Math.max(1, Math.round(mitigate(baseAtk * ability.atkMult, abilityMitigateDef) * abilityReduction * sangMitKit));
     if (DAMAGE_TYPES_V2) edmg = Math.round(edmg * dmgTagMultiplier(creature, abilityDType));
     return { edmg, extra: { baseAtk, splashAtkMult, bankedDefKit } };
   },
