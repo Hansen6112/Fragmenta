@@ -5,6 +5,13 @@
 // sim_common.js's buildSandbox, same pattern as every other sim-backed
 // ledger this engagement has used. Tested against full, partial and
 // empty formations per the spec's own instruction.
+//
+// Enemies audit, 18 Dec: mirrorfish moved from spawnGroup "solitary" to
+// "pack" (it now pools with Elder Voreth-Sael), so it's no longer a safe
+// guaranteed-solo fixture -- every solo-enemy case here moved to
+// gloomhawk instead (spawnGroup "solitary", permanently immune), same
+// precedent tools/audit.js's own header comment documents for
+// test_ally_proof_ledger.js moving off stoneback_beetle.
 const { buildSandbox } = require("../sim/sim_common.js");
 
 const ledger = [];
@@ -101,7 +108,7 @@ record("FORM4-FRONTROW-BACKROW-INDEPENDENT-OF-ORIGIN-ROW-01", "frontRow/backRow 
 record("FORM4-BACKROW-EMPTY-WHEN-NOBODY-IN-BACK-01", "backRow resolves to an empty list against an all-front formation", () => {
   const sb = buildSandbox(true);
   const s = makeState(sb);
-  sb.G("startCombat")(s, "mirrorfish", 20); // solo enemy, front row (F2)
+  sb.G("startCombat")(s, "gloomhawk", 20); // solo enemy, front row (F2)
   const resolveTargetShape = sb.G("resolveTargetShape");
   const origin = { kind: "enemy", enemySlot: s.combat.enemies[0] };
   return { pass: resolveTargetShape("backRow", origin, s).length === 0 };
@@ -122,7 +129,7 @@ record("FORM4-COLUMN-FRONT-PLUS-BACK-01", "column from a front-row origin with t
 record("FORM4-COLUMN-JUST-ORIGIN-WHEN-NOBODY-BEHIND-01", "column from a front-row origin with an empty back slot behind it hits just the origin", () => {
   const sb = buildSandbox(true);
   const s = makeState(sb);
-  sb.G("startCombat")(s, "mirrorfish", 20); // solo, F2, nothing at B2
+  sb.G("startCombat")(s, "gloomhawk", 20); // solo, F2, nothing at B2
   const resolveTargetShape = sb.G("resolveTargetShape");
   const hit = describeEnemy(resolveTargetShape("column", { kind: "enemy", enemySlot: s.combat.enemies[0] }, s));
   return { pass: JSON.stringify(hit) === JSON.stringify(["F2"]), hit };
@@ -154,7 +161,7 @@ record("FORM4-ALL-FULL-FORMATION-ALL-5-IN-ORDER-01", "all against a full 5-membe
 record("FORM4-ALL-SOLO-JUST-ONE-01", "all against a lone enemy returns just that one", () => {
   const sb = buildSandbox(true);
   const s = makeState(sb);
-  sb.G("startCombat")(s, "mirrorfish", 20);
+  sb.G("startCombat")(s, "gloomhawk", 20);
   const resolveTargetShape = sb.G("resolveTargetShape");
   const hit = describeEnemy(resolveTargetShape("all", { kind: "enemy", enemySlot: s.combat.enemies[0] }, s));
   return { pass: JSON.stringify(hit) === JSON.stringify(["F2"]), hit };
@@ -168,7 +175,7 @@ record("FORM4-DEAD-SKIPPED-FADING-INCLUDED-01", "a dead ally is skipped; a Fadin
   const s = makeState(sb);
   const kessa = s.recruitAlly("kessa");
   const hadrian = s.recruitAlly("hadrian");
-  sb.G("startCombat")(s, "mirrorfish", 20);
+  sb.G("startCombat")(s, "gloomhawk", 20);
   s.combat.player.position = "F2";
   kessa.position = "F1";
   kessa.fading = true;
@@ -222,7 +229,7 @@ record("FORM4-RANDOM-ZERO-AND-OVER-REQUEST-CLAMP-01", "random:0 returns nothing;
 record("FORM4-MULTI-POSITION-ENTITY-RESOLVES-ONCE-01", "two roster slots sharing one creatureObj (a stand-in for a future multi-position entity) count as ONE hit under 'all' and 'column', not two", () => {
   const sb = buildSandbox(true);
   const s = makeState(sb);
-  sb.G("startCombat")(s, "mirrorfish", 20);
+  sb.G("startCombat")(s, "gloomhawk", 20);
   s.combat.enemies[0].alive = false;
   s.combat.enemies[0].position = null;
   const sharedCreature = { name: "Conjoined Twin", hp: 10 };
@@ -243,7 +250,7 @@ record("FORM4-PLAYER-SIDE-ROW-AND-COLUMN-FROM-AN-ALLY-ORIGIN-01", "row/column re
   const s = makeState(sb);
   const kessa = s.recruitAlly("kessa");
   const hadrian = s.recruitAlly("hadrian");
-  sb.G("startCombat")(s, "mirrorfish", 20);
+  sb.G("startCombat")(s, "gloomhawk", 20);
   s.combat.player.position = "F2";
   kessa.position = "F1";
   hadrian.position = "B1"; // same column as Kessa
@@ -269,7 +276,7 @@ record("FORM4-PARSE-SHAPE-SPEC-01", "parseTargetShapeSpec reads random:N's count
 record("FORM4-ISCONCEALED-DEFAULT-FALSE-01", "isConcealed is false for a plain enemy/ally/player reference with no .concealed flag set -- nothing sets this anywhere yet", () => {
   const sb = buildSandbox(true);
   const s = makeState(sb);
-  sb.G("startCombat")(s, "mirrorfish", 20);
+  sb.G("startCombat")(s, "gloomhawk", 20);
   const isConcealed = sb.G("isConcealed");
   return { pass: isConcealed(s.combat.enemies[0]) === false && isConcealed(s.combat.player) === false && isConcealed(null) === false };
 });

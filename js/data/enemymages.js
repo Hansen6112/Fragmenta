@@ -128,5 +128,9 @@ function generateEnemyMage(nationId, tier, playerLevel) {
     tags: ["mage_encounter"],
     statScaled: true, // already on the v0.11 scale via computeCreatureStats — see combat.js legacyScaledCreature
     friendly: false,
+    // Enemies audit, 18 Dec: this function sets no `delivery` of its own,
+    // so an Enemy Mage fell through enemyAttackDelivery's "|| melee"
+    // default like an unreviewed BESTIARY entry would.
+    delivery: "spell",
   };
 }

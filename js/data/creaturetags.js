@@ -237,7 +237,14 @@ function rollEncounterGroup(anchorId, level, playerLevel) {
     const dangerClass = (pick && pick.dangerClass) || DEFAULT_DANGER_CLASS;
     return { id: pickId, dangerClass };
   };
-  const cap = maxGroupSizeForLevel(playerLevel != null ? playerLevel : encounterLevel);
+  // Enemies audit, 18 Dec: a per-creature cap on top of the level-based
+  // one above — e.g. Black Bear's own packs max out at 2, regardless of
+  // how many a given level would otherwise allow. Scoped to the ANCHOR
+  // only (template === BESTIARY[anchorId], above); a mixed group capping
+  // how many of a capped creature join as escort is a follow-up, not
+  // needed for Black Bear today (it's the sole `pack` member of its own
+  // `bear` group, so nothing else could draw it as an escort pick).
+  const cap = Math.min(maxGroupSizeForLevel(playerLevel != null ? playerLevel : encounterLevel), template.maxGroupSize || Infinity);
   const effectiveLevel = playerLevel != null ? playerLevel : encounterLevel;
   const totalBudget = threatBudgetForLevel(effectiveLevel);
   const { fraction: fillFraction, isLight } = rollEncounterFillFraction();

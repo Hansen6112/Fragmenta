@@ -329,6 +329,17 @@ for (const [id, c] of Object.entries(BESTIARY)) {
   if (!c.faction || !c.group) err("spawn-group", `${id} is spawnGroup "${c.spawnGroup}" but has no ${!c.faction ? "faction" : "group"} -- poolmatesFor will never match it`);
 }
 
+// Enemies audit, 18 Dec: maxGroupSize (rollEncounterGroup's new
+// per-creature cap, js/data/creaturetags.js) only makes sense on a
+// creature that can ever have company, and a cap of 1 or less would
+// make `pack`/`squad` indistinguishable from `solitary` without saying
+// so -- so when set, it must be an integer >= 2 on a non-solitary creature.
+for (const [id, c] of Object.entries(BESTIARY)) {
+  if (c.maxGroupSize == null) continue;
+  if (!Number.isInteger(c.maxGroupSize) || c.maxGroupSize < 2) err("spawn-group", `${id}.maxGroupSize ${JSON.stringify(c.maxGroupSize)} must be an integer >= 2`);
+  if ((c.spawnGroup || "solitary") === "solitary") err("spawn-group", `${id} has maxGroupSize set but is spawnGroup "solitary" -- it can never have company for the cap to limit`);
+}
+
 // ---- items / effects / sets ----
 for (const [name, d] of Object.entries(ITEM_DEFS)) {
   for (const e of d.effects || []) if (!EFFECT_DEFS[e]) err("item", `"${name}" has unknown effect "${e}"`);

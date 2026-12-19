@@ -100,6 +100,7 @@ const ELEMENTAL_VARIANTS = [
 
 const BESTIARY = {
   stoneback_beetle: {
+    delivery: "melee",
     attackType: "piercing",
     name: "Stoneback Beetle",
     native: "Keth-Rhovael",
@@ -115,6 +116,7 @@ const BESTIARY = {
     spawnGroup: "pack",
   },
   mirrorfish: {
+    delivery: "melee",
     attackType: "piercing",
     name: "Mirrorfish",
     native: "Voreth-Sael",
@@ -125,9 +127,12 @@ const BESTIARY = {
     archetype: "support",
     dangerClass: "normal",
     spawnRarity: "common",
-    spawnGroup: "solitary",
+    faction: "wild",
+    group: "voreth_sael",
+    spawnGroup: "pack",
   },
   gloomhawk: {
+    delivery: "melee",
     attackType: "slashing",
     name: "Gloomhawk",
     native: "Rau-Nolveth",
@@ -141,6 +146,7 @@ const BESTIARY = {
     spawnGroup: "solitary",
   },
   cave_scorpion: {
+    delivery: "melee",
     attackType: "piercing",
     name: "Cave Scorpion",
     native: "Dhulorvae",
@@ -151,9 +157,12 @@ const BESTIARY = {
     archetype: "assassin",
     dangerClass: "normal",
     spawnRarity: "common",
-    spawnGroup: "solitary",
+    faction: "wild",
+    group: "dhulorvae",
+    spawnGroup: "pack",
   },
   ridgeback_boar: {
+    delivery: "melee",
     attackType: "piercing",
     name: "Ridgeback Boar",
     native: "Lorvaun-Nauri",
@@ -169,6 +178,7 @@ const BESTIARY = {
     spawnGroup: "pack",
   },
   thornhide: {
+    delivery: "melee",
     attackType: "piercing",
     name: "Thornhide",
     native: "Skrevak",
@@ -182,6 +192,7 @@ const BESTIARY = {
     spawnGroup: "solitary",
   },
   veilwing: {
+    delivery: "melee",
     attackType: "blunt",
     name: "Veilwing",
     native: "Voreth-Mauth",
@@ -197,6 +208,7 @@ const BESTIARY = {
     spawnGroup: "pack",
   },
   ashwyrm: {
+    delivery: "melee",
     attackType: "piercing",
     name: "Ashwyrm",
     native: "Velthrak",
@@ -210,6 +222,7 @@ const BESTIARY = {
     spawnGroup: "solitary",
   },
   plainswolf: {
+    delivery: "melee",
     attackType: "piercing",
     name: "Plainswolf",
     native: "Kaeven-Thauln",
@@ -225,6 +238,7 @@ const BESTIARY = {
     spawnRarity: "common",
   },
   river_serpent: {
+    delivery: "melee",
     attackType: "piercing",
     name: "River Serpent",
     native: "Kaluath",
@@ -238,6 +252,7 @@ const BESTIARY = {
     spawnGroup: "solitary",
   },
   thunderbird: {
+    delivery: "melee",
     attackType: "slashing",
     name: "Thunderbird",
     native: "Rhovael-Rau",
@@ -252,6 +267,7 @@ const BESTIARY = {
     spawnGroup: "solitary",
   },
   drake: {
+    delivery: "melee",
     attackType: "slashing",
     name: "Drake",
     native: "Skrel-Drak",
@@ -267,6 +283,7 @@ const BESTIARY = {
     spawnGroup: "solitary",
   },
   dragon: {
+    delivery: "melee",
     attackType: "slashing",
     name: "Dragon",
     native: "Draven-Drak",
@@ -282,6 +299,7 @@ const BESTIARY = {
     spawnGroup: "solitary",
   },
   vampire_turned: {
+    delivery: "melee",
     attackType: "blunt",
     name: "The Turned",
     native: "Sul-Voran",
@@ -297,6 +315,7 @@ const BESTIARY = {
     spawnGroup: "pack",
   },
   vampire_lesser: {
+    delivery: "melee",
     attackType: "slashing",
     name: "A Lesser",
     native: "Sul-Voran",
@@ -312,6 +331,7 @@ const BESTIARY = {
     spawnGroup: "pack",
   },
   skeleton: {
+    delivery: "melee",
     attackType: "slashing",
     dmgTags: { blunt: "weak" },
     name: "Skeleton",
@@ -328,6 +348,7 @@ const BESTIARY = {
     spawnGroup: "squad",
   },
   zombie: {
+    delivery: "melee",
     attackType: "blunt",
     name: "Zombie",
     native: "Sul-Daun",
@@ -343,6 +364,7 @@ const BESTIARY = {
     spawnGroup: "pack",
   },
   animated_armor: {
+    delivery: "melee",
     attackType: "blunt",
     name: "Animated Armour",
     native: "Skarr-Daun",
@@ -356,6 +378,7 @@ const BESTIARY = {
     spawnGroup: "solitary",
   },
   golem_stone: {
+    delivery: "melee",
     attackType: "blunt",
     dmgTags: { poison: "immune" },
     statusImmune: ["bleed", "fear"],
@@ -371,6 +394,7 @@ const BESTIARY = {
     spawnGroup: "solitary",
   },
   elemental_fire: {
+    delivery: "spell",
     attackType: "fire",
     dmgTags: { fire: "resist" },
     name: "Fire Elemental",
@@ -385,6 +409,7 @@ const BESTIARY = {
     spawnGroup: "solitary",
   },
   elemental_ice: {
+    delivery: "spell",
     attackType: "frost",
     dmgTags: { frost: "resist" },
     name: "Ice Elemental",
@@ -399,6 +424,7 @@ const BESTIARY = {
     spawnGroup: "solitary",
   },
   banshee: {
+    delivery: "spell",
     attackType: "spirit",
     name: "Banshee",
     native: "Orvuin",
@@ -413,6 +439,7 @@ const BESTIARY = {
     spawnGroup: "solitary",
   },
   wraith: {
+    delivery: "spell",
     attackType: "spirit",
     name: "Wraith",
     native: "Mauven-Sulei",
@@ -426,6 +453,7 @@ const BESTIARY = {
     spawnGroup: "solitary",
   },
   stitched: {
+    delivery: "melee",
     attackType: "blunt",
     name: "The Stitched",
     native: "Voran-Daun",
@@ -439,6 +467,7 @@ const BESTIARY = {
     spawnGroup: "solitary",
   },
   diamond_tail: {
+    delivery: "melee",
     attackType: "blunt",
     name: "Diamond Tail",
     native: "Valdrek-Keth",
@@ -452,6 +481,7 @@ const BESTIARY = {
     spawnGroup: "solitary",
   },
   druith: {
+    delivery: "melee",
     attackType: "piercing",
     name: "Druith, the Ancient",
     native: "Druith",
@@ -470,6 +500,7 @@ const BESTIARY = {
     spawnGroup: "solitary",
   },
   maur_rau: {
+    delivery: "melee",
     attackType: "slashing",
     name: "The Ancient Flyer",
     native: "Maur-Rau",
@@ -483,6 +514,7 @@ const BESTIARY = {
     spawnGroup: "solitary",
   },
   vaelorn: {
+    delivery: "melee",
     attackType: "blunt",
     name: "Vaelorn, a Grove Warden",
     native: "Vaelorn",
@@ -497,6 +529,7 @@ const BESTIARY = {
     spawnRarity: "unique",
   },
   kabal_enforcer: {
+    delivery: "spell",
     attackType: "force",
     name: "A Kabal Enforcer Patrol",
     native: "n/a — Kabal Martialum",
@@ -554,6 +587,7 @@ const BESTIARY = {
   // table exactly) -> 860/100/110/62/13/99/14 after the standard x2 on
   // hp/atk/def/magic only.
   dregnar_ashvein: {
+    delivery: "melee",
     name: "Dregnar Ashvein",
     native: "Gods' Hand Kabal / Veranthari — First Sword of the Tower",
     tags: ["dregnar_scripted"],
@@ -594,6 +628,7 @@ const BESTIARY = {
   // reaches this pool. Nation-agnostic on purpose — a mugging or a hired
   // blade isn't tied to one nation's soil the way a native beast is.
   street_bandit: {
+    delivery: "melee",
     attackType: "piercing",
     name: "Street Bandit",
     native: "wherever coin runs short",
@@ -609,6 +644,7 @@ const BESTIARY = {
     spawnGroup: "squad",
   },
   hired_blade: {
+    delivery: "melee",
     attackType: "slashing",
     name: "Hired Blade",
     native: "wherever the pay is good",
@@ -624,6 +660,7 @@ const BESTIARY = {
     spawnGroup: "squad",
   },
   watch_patrol: {
+    delivery: "melee",
     attackType: "blunt",
     name: "Watch Patrol",
     native: "the city's own garrison",
@@ -659,6 +696,7 @@ const BESTIARY = {
   // precedent set the first time this bestiary's creatures were retrofit.
   // ---- Suids ----
   wildBoar: {
+    delivery: "melee",
     attackType: "piercing",
     name: "Wild Boar",
     native: "Wild Boar",
@@ -676,6 +714,7 @@ const BESTIARY = {
     actives: ["bite", "gore"],
   },
   razorback: {
+    delivery: "melee",
     attackType: "piercing",
     name: "Razorback",
     native: "Razorback",
@@ -694,6 +733,7 @@ const BESTIARY = {
     actives: ["gore", "charge"],
   },
   direBoar: {
+    delivery: "melee",
     attackType: "piercing",
     name: "Dire Boar",
     native: "Dire Boar",
@@ -712,6 +752,7 @@ const BESTIARY = {
     actives: ["reckless_charge", "gore"],
   },
   ironTusk: {
+    delivery: "melee",
     attackType: "piercing",
     name: "Iron Tusk",
     native: "Iron Tusk",
@@ -729,6 +770,7 @@ const BESTIARY = {
     actives: ["gore", "reckless_charge"],
   },
   tuskKing: {
+    delivery: "melee",
     attackType: "piercing",
     name: "Tusk King",
     native: "Tusk King",
@@ -747,6 +789,7 @@ const BESTIARY = {
   },
   // ---- Ursines ----
   blackBear: {
+    delivery: "melee",
     attackType: "slashing",
     name: "Black Bear",
     native: "Black Bear",
@@ -760,11 +803,13 @@ const BESTIARY = {
     spawnRarity: "common",
     faction: "wild",
     group: "bear",
-    spawnGroup: "solitary",
+    spawnGroup: "pack",
+    maxGroupSize: 2,
     passives: ["thick_hide"],
     actives: ["bite", "maul"],
   },
   brownBear: {
+    delivery: "melee",
     attackType: "slashing",
     name: "Brown Bear",
     native: "Brown Bear",
@@ -783,6 +828,7 @@ const BESTIARY = {
     actives: ["maul", "overrun"],
   },
   polarBear: {
+    delivery: "melee",
     attackType: "slashing",
     name: "Polar Bear",
     native: "Polar Bear",
@@ -801,6 +847,7 @@ const BESTIARY = {
     actives: ["maul", "overrun"],
   },
   caveBear: {
+    delivery: "melee",
     attackType: "slashing",
     name: "Cave Bear",
     native: "Cave Bear",
@@ -819,6 +866,7 @@ const BESTIARY = {
     actives: ["maul", "overrun"],
   },
   greatMatriarchBear: {
+    delivery: "melee",
     attackType: "slashing",
     name: "Great Matriarch Bear",
     native: "Great Matriarch Bear",
@@ -837,6 +885,7 @@ const BESTIARY = {
   },
   // ---- Lupines ----
   timberWolf: {
+    delivery: "melee",
     attackType: "piercing",
     name: "Timber Wolf",
     native: "Timber Wolf",
@@ -854,6 +903,7 @@ const BESTIARY = {
     actives: ["bite", "pounce", "hamstring_bite"],
   },
   direWolf: {
+    delivery: "melee",
     attackType: "piercing",
     name: "Dire Wolf",
     native: "Dire Wolf",
@@ -871,6 +921,7 @@ const BESTIARY = {
     actives: ["bite", "maul", "howl"],
   },
   duskWolf: {
+    delivery: "melee",
     attackType: "piercing",
     name: "Dusk Wolf",
     native: "Dusk Wolf",
@@ -888,6 +939,7 @@ const BESTIARY = {
     actives: ["shadow_pounce", "hamstring_bite", "bite"],
   },
   frostWolf: {
+    delivery: "melee",
     attackType: "piercing",
     dmgTags: { frost: "resist" },
     statusImmune: ["chilled"],
@@ -907,6 +959,7 @@ const BESTIARY = {
     actives: ["frost_bite", "bite"],
   },
   ashWolf: {
+    delivery: "melee",
     attackType: "piercing",
     dmgTags: { fire: "resist" },
     statusImmune: ["burning"],
@@ -926,6 +979,7 @@ const BESTIARY = {
     actives: ["searing_bite", "maul"],
   },
   emeraldWolf: {
+    delivery: "melee",
     attackType: "piercing",
     name: "Emerald Wolf",
     native: "Emerald Wolf",
@@ -943,6 +997,7 @@ const BESTIARY = {
     actives: ["brush_stalk", "bite"],
   },
   duneWolf: {
+    delivery: "melee",
     attackType: "piercing",
     name: "Dune Wolf",
     native: "Dune Wolf",
@@ -960,6 +1015,7 @@ const BESTIARY = {
     actives: ["sand_rush", "bite"],
   },
   crimsonWolf: {
+    delivery: "melee",
     attackType: "piercing",
     name: "Crimson Wolf",
     native: "Crimson Wolf",
@@ -977,6 +1033,7 @@ const BESTIARY = {
     actives: ["rend", "bite"],
   },
   alphaWolf: {
+    delivery: "melee",
     attackType: "piercing",
     name: "Alpha Wolf",
     native: "Alpha Wolf",
@@ -994,6 +1051,7 @@ const BESTIARY = {
     actives: ["rallying_howl", "coordinated_strike"],
   },
   ancientWolf: {
+    delivery: "melee",
     attackType: "piercing",
     name: "Ancient Wolf",
     native: "Ancient Wolf",
@@ -1012,6 +1070,7 @@ const BESTIARY = {
   },
   // ---- Rodents ----
   giantRat: {
+    delivery: "melee",
     attackType: "piercing",
     name: "Giant Rat",
     native: "Giant Rat",
@@ -1029,6 +1088,7 @@ const BESTIARY = {
     actives: ["gnaw"],
   },
   caveRat: {
+    delivery: "melee",
     attackType: "piercing",
     name: "Cave Rat",
     native: "Cave Rat",
@@ -1046,6 +1106,7 @@ const BESTIARY = {
     actives: ["leap", "gnaw"],
   },
   direBeaver: {
+    delivery: "melee",
     attackType: "piercing",
     name: "Dire Beaver",
     native: "Dire Beaver",
@@ -1064,6 +1125,7 @@ const BESTIARY = {
     actives: ["crushing_bite"],
   },
   giantPorcupine: {
+    delivery: "melee",
     attackType: "piercing",
     name: "Giant Porcupine",
     native: "Giant Porcupine",
@@ -1082,6 +1144,7 @@ const BESTIARY = {
     actives: ["quill_burst"],
   },
   burrowKing: {
+    delivery: "melee",
     attackType: "piercing",
     name: "Burrow King",
     native: "Burrow King",
@@ -1100,6 +1163,7 @@ const BESTIARY = {
   },
   // ---- Felines ----
   wildcat: {
+    delivery: "melee",
     attackType: "slashing",
     name: "Wildcat",
     native: "Wildcat",
@@ -1118,6 +1182,7 @@ const BESTIARY = {
     actives: ["bite", "pounce"],
   },
   lynx: {
+    delivery: "melee",
     attackType: "slashing",
     name: "Lynx",
     native: "Lynx",
@@ -1136,6 +1201,7 @@ const BESTIARY = {
     actives: ["bite", "rend"],
   },
   panther: {
+    delivery: "melee",
     attackType: "slashing",
     name: "Panther",
     native: "Panther",
@@ -1154,6 +1220,7 @@ const BESTIARY = {
     actives: ["bite", "pounce", "rend"],
   },
   mountainLion: {
+    delivery: "melee",
     attackType: "slashing",
     name: "Mountain Lion",
     native: "Mountain Lion",
@@ -1172,6 +1239,7 @@ const BESTIARY = {
     actives: ["bite", "maul"],
   },
   lion: {
+    delivery: "melee",
     attackType: "slashing",
     name: "Lion",
     native: "Lion",
@@ -1190,6 +1258,7 @@ const BESTIARY = {
     actives: ["bite", "rallying_roar"],
   },
   sabertooth: {
+    delivery: "melee",
     attackType: "slashing",
     name: "Sabertooth",
     native: "Sabertooth",
@@ -1208,6 +1277,7 @@ const BESTIARY = {
     actives: ["maul", "crushing_bite"],
   },
   ancientSabertooth: {
+    delivery: "melee",
     attackType: "slashing",
     name: "Ancient Sabertooth",
     native: "Ancient Sabertooth",
@@ -1226,6 +1296,7 @@ const BESTIARY = {
   },
   // ---- Primates ----
   baboon: {
+    delivery: "melee",
     attackType: "blunt",
     name: "Baboon",
     native: "Baboon",
@@ -1244,6 +1315,7 @@ const BESTIARY = {
     actives: ["stone_throw", "bite"],
   },
   chimpanzee: {
+    delivery: "melee",
     attackType: "blunt",
     name: "Chimpanzee",
     native: "Chimpanzee",
@@ -1262,6 +1334,7 @@ const BESTIARY = {
     actives: ["disarm_swipe", "stone_throw"],
   },
   gorilla: {
+    delivery: "melee",
     attackType: "blunt",
     name: "Gorilla",
     native: "Gorilla",
@@ -1280,6 +1353,7 @@ const BESTIARY = {
     actives: ["ground_slam", "smash"],
   },
   greatApe: {
+    delivery: "melee",
     attackType: "blunt",
     name: "Great Ape",
     native: "Great Ape",
@@ -1297,6 +1371,7 @@ const BESTIARY = {
     actives: ["crushing_grab", "ground_slam"],
   },
   greatWhiteApe: {
+    delivery: "melee",
     attackType: "blunt",
     name: "Great White Ape",
     native: "Great White Ape",
@@ -1315,6 +1390,7 @@ const BESTIARY = {
   },
   // ---- Birds ----
   terrorBird: {
+    delivery: "melee",
     attackType: "piercing",
     name: "Terror Bird",
     native: "Terror Bird",
@@ -1333,6 +1409,7 @@ const BESTIARY = {
     actives: ["rending_peck", "talon_rush"],
   },
   duneOwl: {
+    delivery: "melee",
     attackType: "slashing",
     name: "Dune Owl",
     native: "Dune Owl",
@@ -1351,6 +1428,7 @@ const BESTIARY = {
     actives: ["dive_strike", "screech"],
   },
   shrike: {
+    delivery: "melee",
     attackType: "piercing",
     name: "Shrike",
     native: "Shrike",
@@ -1369,6 +1447,7 @@ const BESTIARY = {
     actives: ["impale", "rending_peck"],
   },
   boneRoc: {
+    delivery: "melee",
     attackType: "slashing",
     dmgTags: { blunt: "weak" },
     name: "Bone Roc",
@@ -1391,6 +1470,7 @@ const BESTIARY = {
   // Druith skipped — already exists as "Druith, the Ancient" above. ----
   // ---- Crocodilians ----
   marshCrocodile: {
+    delivery: "melee",
     attackType: "piercing",
     name: "Marsh Crocodile",
     native: "Marsh Crocodile",
@@ -1409,6 +1489,7 @@ const BESTIARY = {
     actives: ["crushing_bite", "tail_whip"],
   },
   riverCrocodile: {
+    delivery: "melee",
     attackType: "piercing",
     name: "River Crocodile",
     native: "River Crocodile",
@@ -1427,6 +1508,7 @@ const BESTIARY = {
     actives: ["crushing_bite", "death_roll"],
   },
   giantCrocodile: {
+    delivery: "melee",
     attackType: "piercing",
     name: "Giant Crocodile",
     native: "Giant Crocodile",
@@ -1445,6 +1527,7 @@ const BESTIARY = {
     actives: ["death_roll", "tail_slam"],
   },
   theFirstScale: {
+    delivery: "melee",
     attackType: "piercing",
     name: "The First Scale",
     native: "The First Scale",
@@ -1463,6 +1546,7 @@ const BESTIARY = {
   },
   // ---- Giant Serpents ----
   giantSerpent: {
+    delivery: "melee",
     attackType: "piercing",
     name: "Giant Serpent",
     native: "Giant Serpent",
@@ -1481,6 +1565,7 @@ const BESTIARY = {
     actives: ["venom_strike", "quick_coil"],
   },
   elderSerpent: {
+    delivery: "melee",
     attackType: "piercing",
     dmgTags: { blunt: "weak" },
     name: "Elder Serpent",
@@ -1499,6 +1584,7 @@ const BESTIARY = {
     actives: ["crushing_coil", "venom_strike"],
   },
   titanSerpent: {
+    delivery: "melee",
     attackType: "piercing",
     name: "Titan Serpent",
     native: "Titan Serpent",
@@ -1516,6 +1602,7 @@ const BESTIARY = {
     actives: ["crushing_coil", "devour"],
   },
   worldSerpent: {
+    delivery: "melee",
     attackType: "piercing",
     name: "World Serpent",
     native: "World Serpent",
@@ -1537,6 +1624,7 @@ const BESTIARY = {
   // already exist as "Cave Scorpion"/"Stoneback Beetle" above. ----
   // ---- Akharu ----
   youngAkharu: {
+    delivery: "melee",
     attackType: "piercing",
     name: "Young Akharu",
     native: "Young Akharu",
@@ -1555,6 +1643,7 @@ const BESTIARY = {
     actives: ["venomous_sting", "pincer_slam"],
   },
   akharu: {
+    delivery: "melee",
     attackType: "piercing",
     name: "Akharu",
     native: "Akharu",
@@ -1573,6 +1662,7 @@ const BESTIARY = {
     actives: ["venomous_sting", "pincer_crush", "sand_burrow"],
   },
   greatAkharu: {
+    delivery: "melee",
     attackType: "piercing",
     name: "Great Akharu",
     native: "Great Akharu",
@@ -1590,6 +1680,7 @@ const BESTIARY = {
     actives: ["venomous_sting", "impaling_strike", "sand_burrow"],
   },
   akharuMatriarch: {
+    delivery: "melee",
     attackType: "piercing",
     name: "Akharu Matriarch",
     native: "Akharu Matriarch",
@@ -1608,6 +1699,7 @@ const BESTIARY = {
   },
   // ---- Dhulorvae ----
   greaterDhulorvae: {
+    delivery: "melee",
     attackType: "piercing",
     name: "Greater Dhulorvae",
     native: "Greater Dhulorvae",
@@ -1625,6 +1717,7 @@ const BESTIARY = {
     actives: ["venomous_sting_dhulorvae", "pincer_crush_dhulorvae"],
   },
   elderDhulorvae: {
+    delivery: "melee",
     attackType: "piercing",
     name: "Elder Dhulorvae",
     native: "Elder Dhulorvae",
@@ -1643,6 +1736,7 @@ const BESTIARY = {
   },
   // ---- Keth-Rhovael Beetles ----
   wildKethRhovael: {
+    delivery: "melee",
     attackType: "piercing",
     name: "Wild Keth-Rhovael",
     native: "Wild Keth-Rhovael",
@@ -1660,6 +1754,7 @@ const BESTIARY = {
     actives: ["chitin_charge", "crushing_mandibles"],
   },
   kethRhovaelGuardian: {
+    delivery: "melee",
     attackType: "piercing",
     name: "Keth-Rhovael Guardian",
     native: "Keth-Rhovael Guardian",
@@ -1677,6 +1772,7 @@ const BESTIARY = {
     actives: ["chitin_charge", "crushing_mandibles"],
   },
   kethRhovaelQueen: {
+    delivery: "melee",
     attackType: "piercing",
     name: "Keth-Rhovael Queen",
     native: "Keth-Rhovael Queen",
@@ -1699,6 +1795,7 @@ const BESTIARY = {
   // Rau's whole family skipped — already exists as "Thunderbird". ----
   // ---- Draven-Drak ----
   juvenileDravenDrak: {
+    delivery: "melee",
     attackType: "slashing",
     name: "Juvenile Draven-Drak",
     native: "Juvenile Draven-Drak",
@@ -1719,6 +1816,7 @@ const BESTIARY = {
     elementVariants: DRAVEN_DRAK_VARIANTS,
   },
   adultDravenDrak: {
+    delivery: "melee",
     attackType: "slashing",
     name: "Adult Draven-Drak",
     native: "Adult Draven-Drak",
@@ -1740,6 +1838,7 @@ const BESTIARY = {
   },
   // ---- Skrel-Drak ----
   youngSkrelDrak: {
+    delivery: "melee",
     attackType: "slashing",
     name: "Young Skrel-Drak",
     native: "Young Skrel-Drak",
@@ -1761,6 +1860,7 @@ const BESTIARY = {
     elementVariants: SKREL_DRAK_VARIANTS,
   },
   ancientSkrelDrak: {
+    delivery: "melee",
     attackType: "slashing",
     name: "Ancient Skrel-Drak",
     native: "Ancient Skrel-Drak",
@@ -1797,6 +1897,7 @@ const BESTIARY = {
   // Summon Template earlier in this project. ----
   // ---- Valdrek-Keth ----
   valdrekKethLarva: {
+    delivery: "melee",
     attackType: "piercing",
     name: "Valdrek-Keth Larva",
     native: "Valdrek-Keth Larva",
@@ -1815,6 +1916,7 @@ const BESTIARY = {
     actives: ["skitter_assault", "crystal_bite"],
   },
   valdrekKethHunter: {
+    delivery: "melee",
     attackType: "piercing",
     name: "Valdrek-Keth Hunter",
     native: "Valdrek-Keth Hunter",
@@ -1833,6 +1935,7 @@ const BESTIARY = {
     actives: ["piercing_tail", "crystal_ram"],
   },
   valdrekKethBroodQueen: {
+    delivery: "melee",
     attackType: "piercing",
     name: "Valdrek-Keth Brood Queen",
     native: "Valdrek-Keth Brood Queen",
@@ -1852,6 +1955,7 @@ const BESTIARY = {
   },
   // ---- Voreth-Mauth ----
   elderVorethMauth: {
+    delivery: "melee",
     attackType: "blunt",
     name: "Elder Voreth-Mauth",
     native: "Elder Voreth-Mauth",
@@ -1871,6 +1975,7 @@ const BESTIARY = {
   },
   // ---- Voreth-Sael ----
   elderVorethSael: {
+    delivery: "melee",
     name: "Elder Voreth-Sael",
     native: "Elder Voreth-Sael",
     tags: ["lake", "cave"],
@@ -1890,6 +1995,7 @@ const BESTIARY = {
   },
   // ---- Lorvaun-Nauri ----
   elderLorvaunNauri: {
+    delivery: "melee",
     attackType: "piercing",
     dmgTags: { fire: "resist", frost: "resist", water: "resist", air: "resist", lightning: "resist", earth: "resist", acid: "resist", poison: "resist", force: "resist", spatial: "resist", spirit: "resist", necrotic: "resist", divine: "resist" },
     name: "Elder Lorvaun-Nauri",
@@ -1911,6 +2017,7 @@ const BESTIARY = {
   // Ravek/Vaelin/Voreth. No existing overlaps found for any sub-family. ----
   // ---- rau_thauln_thaun ----
   rauThaulnThaun: {
+    delivery: "melee",
     attackType: "slashing",
     name: "Rau-Thauln Thaun",
     native: "Rau-Thauln Thaun",
@@ -1929,6 +2036,7 @@ const BESTIARY = {
     actives: ["crushing_maul", "dread_roar"],
   },
   ancientRauThaulnThaun: {
+    delivery: "melee",
     attackType: "slashing",
     name: "Ancient Rau-Thauln Thaun",
     native: "Ancient Rau-Thauln Thaun",
@@ -1948,6 +2056,7 @@ const BESTIARY = {
   },
   // ---- rau_thauln_maur ----
   rauThaulnMaur: {
+    delivery: "melee",
     attackType: "slashing",
     name: "Rau-Thauln Maur",
     native: "Rau-Thauln Maur",
@@ -1966,6 +2075,7 @@ const BESTIARY = {
     actives: ["blink_strike", "phase_shift"],
   },
   elderRauThaulnMaur: {
+    delivery: "melee",
     attackType: "slashing",
     name: "Elder Rau-Thauln Maur",
     native: "Elder Rau-Thauln Maur",
@@ -1984,6 +2094,7 @@ const BESTIARY = {
     actives: ["blink_strike", "phase_shift", "rift_rend"],
   },
   ancientRauThaulnMaur: {
+    delivery: "melee",
     attackType: "slashing",
     name: "Ancient Rau-Thauln Maur",
     native: "Ancient Rau-Thauln Maur",
@@ -2003,6 +2114,7 @@ const BESTIARY = {
   },
   // ---- rau_thauln_ravek ----
   rauThaulnRavek: {
+    delivery: "melee",
     attackType: "slashing",
     name: "Rau-Thauln Ravek",
     native: "Rau-Thauln Ravek",
@@ -2021,6 +2133,7 @@ const BESTIARY = {
     actives: ["burrow_assault", "tunnel_shift"],
   },
   elderRauThaulnRavek: {
+    delivery: "melee",
     attackType: "slashing",
     name: "Elder Rau-Thauln Ravek",
     native: "Elder Rau-Thauln Ravek",
@@ -2039,6 +2152,7 @@ const BESTIARY = {
     actives: ["burrow_assault", "tunnel_shift", "cavebreaker"],
   },
   ancientRauThaulnRavek: {
+    delivery: "melee",
     attackType: "slashing",
     name: "Ancient Rau-Thauln Ravek",
     native: "Ancient Rau-Thauln Ravek",
@@ -2058,6 +2172,7 @@ const BESTIARY = {
   },
   // ---- rau_thauln_vaelin ----
   rauThaulnVaelin: {
+    delivery: "melee",
     attackType: "slashing",
     name: "Rau-Thauln Vaelin",
     native: "Rau-Thauln Vaelin",
@@ -2076,6 +2191,7 @@ const BESTIARY = {
     actives: ["diving_pounce", "branchbound_retreat"],
   },
   elderRauThaulnVaelin: {
+    delivery: "melee",
     attackType: "slashing",
     name: "Elder Rau-Thauln Vaelin",
     native: "Elder Rau-Thauln Vaelin",
@@ -2095,6 +2211,7 @@ const BESTIARY = {
   },
   // ---- rau_thauln_voreth ----
   rauThaulnVoreth: {
+    delivery: "melee",
     name: "Rau-Thauln Voreth",
     native: "Rau-Thauln Voreth",
     tags: ["forest", "tundra"],
@@ -2114,6 +2231,7 @@ const BESTIARY = {
     actives: ["phantom_strike", "veilstep"],
   },
   elderRauThaulnVoreth: {
+    delivery: "melee",
     name: "Elder Rau-Thauln Voreth",
     native: "Elder Rau-Thauln Voreth",
     tags: ["forest", "tundra"],
@@ -2138,6 +2256,7 @@ const BESTIARY = {
   // (a deliberately friendly, non-combat unique NPC of the same name and
   // grove), so only Dreadroot — its corrupted counterpart — is added. ----
   dreadroot: {
+    delivery: "melee",
     attackType: "blunt",
     name: "Dreadroot",
     native: "Dreadroot",
@@ -2157,6 +2276,7 @@ const BESTIARY = {
   },
   // ---- Elementals ----
   lesserElemental: {
+    delivery: "spell",
     attackType: "fromCreature",
     name: "Lesser Elemental",
     native: "Lesser Elemental",
@@ -2175,6 +2295,7 @@ const BESTIARY = {
     elementVariants: ELEMENTAL_VARIANTS,
   },
   elemental: {
+    delivery: "spell",
     attackType: "fromCreature",
     name: "Elemental",
     native: "Elemental",
@@ -2193,6 +2314,7 @@ const BESTIARY = {
     elementVariants: ELEMENTAL_VARIANTS,
   },
   greaterElemental: {
+    delivery: "spell",
     attackType: "fromCreature",
     name: "Greater Elemental",
     native: "Greater Elemental",
@@ -2211,6 +2333,7 @@ const BESTIARY = {
     elementVariants: ELEMENTAL_VARIANTS,
   },
   primalElemental: {
+    delivery: "spell",
     attackType: "fromCreature",
     name: "Primal Elemental",
     native: "Primal Elemental",
@@ -2238,6 +2361,7 @@ const BESTIARY = {
   // Zombie's weak baseline, not transcribed from the codex. ----
   // ---- Sul-Daun ----
   rootSulDaun: {
+    delivery: "melee",
     attackType: "blunt",
     name: "Root Sul-Daun",
     native: "Root Sul-Daun",
@@ -2256,6 +2380,7 @@ const BESTIARY = {
     actives: ["root_snare", "putrid_bite"],
   },
   mummifiedSulDaun: {
+    delivery: "melee",
     attackType: "blunt",
     name: "Mummified Sul-Daun",
     native: "Mummified Sul-Daun",
@@ -2278,6 +2403,7 @@ const BESTIARY = {
     actives: ["crushing_grip"],
   },
   bloatedSulDaun: {
+    delivery: "melee",
     attackType: "blunt",
     name: "Bloated Sul-Daun",
     native: "Bloated Sul-Daun",
@@ -2295,6 +2421,7 @@ const BESTIARY = {
     actives: ["putrid_burst", "grasping_dead"],
   },
   ancientSulDaun: {
+    delivery: "melee",
     attackType: "blunt",
     name: "Ancient Sul-Daun",
     native: "Ancient Sul-Daun",
@@ -2313,6 +2440,7 @@ const BESTIARY = {
   },
   // ---- Sul-Keth ----
   armoredSulKeth: {
+    delivery: "melee",
     attackType: "slashing",
     dmgTags: { blunt: "weak" },
     name: "Armored Sul-Keth",
@@ -2331,6 +2459,7 @@ const BESTIARY = {
     actives: ["shield_crush", "bone_slash"],
   },
   ancientSulKeth: {
+    delivery: "melee",
     attackType: "blunt",
     dmgTags: { blunt: "weak" },
     name: "Ancient Sul-Keth",
@@ -2349,6 +2478,7 @@ const BESTIARY = {
     actives: ["crushing_bones", "bone_prison"],
   },
   runicSulKeth: {
+    delivery: "melee",
     attackType: "slashing",
     dmgTags: { blunt: "weak" },
     name: "Runic Sul-Keth",
@@ -2367,6 +2497,7 @@ const BESTIARY = {
     actives: ["bone_prison", "bone_storm"],
   },
   boneSovereign: {
+    delivery: "melee",
     attackType: "slashing",
     dmgTags: { blunt: "weak" },
     name: "Bone Sovereign",
@@ -2391,6 +2522,7 @@ const BESTIARY = {
   // Orvuin (matches "Banshee") are skipped. ----
   // ---- Sul-Rau ----
   newSulRau: {
+    delivery: "melee",
     attackType: "slashing",
     name: "New Sul-Rau",
     native: "New Sul-Rau",
@@ -2408,6 +2540,7 @@ const BESTIARY = {
     actives: ["sever_the_heart", "relentless_assault"],
   },
   sulRau: {
+    delivery: "melee",
     attackType: "slashing",
     name: "Sul-Rau",
     native: "Sul-Rau",
@@ -2425,6 +2558,7 @@ const BESTIARY = {
     actives: ["soul_rend", "execute_the_guilty"],
   },
   rampagingSulRau: {
+    delivery: "melee",
     attackType: "slashing",
     name: "Rampaging Sul-Rau",
     native: "Rampaging Sul-Rau",
@@ -2443,6 +2577,7 @@ const BESTIARY = {
   },
   // ---- Voran-Daun ----
   lesserVoranDaun: {
+    delivery: "melee",
     attackType: "blunt",
     name: "Lesser Voran-Daun",
     native: "Lesser Voran-Daun",
@@ -2460,6 +2595,7 @@ const BESTIARY = {
     actives: ["flesh_hammer", "rending_claw"],
   },
   grandVoranDaun: {
+    delivery: "melee",
     attackType: "blunt",
     name: "Grand Voran-Daun",
     native: "Grand Voran-Daun",
@@ -2478,6 +2614,7 @@ const BESTIARY = {
   },
   // ---- Mauven-Sulei ----
   mauvenSulei: {
+    delivery: "spell",
     attackType: "spirit",
     name: "Mauven-Sulei",
     native: "Mauven-Sulei",
@@ -2495,6 +2632,7 @@ const BESTIARY = {
     actives: ["soul_drain", "wail_beyond_death", "spirit_rend"],
   },
   tormentedMauvenSulei: {
+    delivery: "spell",
     attackType: "spirit",
     name: "Tormented Mauven-Sulei",
     native: "Tormented Mauven-Sulei",
@@ -2513,6 +2651,7 @@ const BESTIARY = {
   },
   // ---- Orvuin ----
   mourningSpirit: {
+    delivery: "spell",
     attackType: "spirit",
     name: "Mourning Spirit",
     native: "Mourning Spirit",
@@ -2530,6 +2669,7 @@ const BESTIARY = {
     actives: ["spectral_touch"],
   },
   restlessDead: {
+    delivery: "spell",
     attackType: "spirit",
     name: "Restless Dead",
     native: "Restless Dead",
@@ -2547,6 +2687,7 @@ const BESTIARY = {
     actives: ["soul_chill", "spectral_touch"],
   },
   orvuinBoss: {
+    delivery: "spell",
     attackType: "spirit",
     name: "Orvuin",
     native: "Orvuin",
@@ -2564,6 +2705,7 @@ const BESTIARY = {
     actives: ["wail_of_the_forgotten", "deathly_lament", "soul_rend_orvuin"],
   },
   ancientOrvuin: {
+    delivery: "spell",
     attackType: "spirit",
     name: "Ancient Orvuin",
     native: "Ancient Orvuin",
@@ -2584,6 +2726,7 @@ const BESTIARY = {
   // Stone Thueln-Maur skipped — already exists as "Stone Golem". ----
   // ---- Homunculus family ----
   homunculus: {
+    delivery: "melee",
     attackType: "blunt",
     dmgTags: { poison: "immune", blunt: "weak" },
     statusImmune: ["bleed", "fear"],
@@ -2603,6 +2746,7 @@ const BESTIARY = {
     actives: ["arcane_jab"],
   },
   runicServitor: {
+    delivery: "melee",
     attackType: "blunt",
     name: "Runic Servitor",
     native: "Runic Servitor",
@@ -2620,6 +2764,7 @@ const BESTIARY = {
     actives: ["shield_bash", "guard_protocol"],
   },
   arcaneAutomaton: {
+    delivery: "melee",
     attackType: "blunt",
     dmgTags: { poison: "immune" },
     statusImmune: ["bleed", "fear"],
@@ -2639,6 +2784,7 @@ const BESTIARY = {
     actives: ["overclock", "arcane_strike"],
   },
   runeSentinel: {
+    delivery: "melee",
     attackType: "blunt",
     name: "Rune Sentinel",
     native: "Rune Sentinel",
@@ -2656,6 +2802,7 @@ const BESTIARY = {
     actives: ["rune_pulse", "arcane_barrier"],
   },
   primeConstruct: {
+    delivery: "melee",
     attackType: "blunt",
     dmgTags: { poison: "immune" },
     statusImmune: ["bleed", "fear"],
@@ -2676,6 +2823,7 @@ const BESTIARY = {
   },
   // ---- Thueln-Maur ----
   lesserThuelnMaur: {
+    delivery: "melee",
     attackType: "blunt",
     dmgTags: { blunt: "weak" },
     name: "Lesser Thueln-Maur",
@@ -2694,6 +2842,7 @@ const BESTIARY = {
     actives: ["stone_fist"],
   },
   timberThuelnMaur: {
+    delivery: "melee",
     attackType: "blunt",
     name: "Timber Thueln-Maur",
     native: "Timber Thueln-Maur",
@@ -2711,6 +2860,7 @@ const BESTIARY = {
     actives: ["root_snare", "branch_slam"],
   },
   crystalThuelnMaur: {
+    delivery: "melee",
     attackType: "blunt",
     name: "Crystal Thueln-Maur",
     native: "Crystal Thueln-Maur",
@@ -2728,6 +2878,7 @@ const BESTIARY = {
     actives: ["crystal_lance", "mana_pulse"],
   },
   elderThuelnMaur: {
+    delivery: "melee",
     attackType: "blunt",
     name: "Elder Thueln-Maur",
     native: "Elder Thueln-Maur",
@@ -2793,6 +2944,7 @@ const BESTIARY = {
   // 40 are in any RANDOM wild-encounter pool yet (spawn weight/location
   // placement), and reward tuning for a multi-member fight is untouched.
   tribal_initiate: {
+    delivery: "melee",
     name: "Tribal Initiate",
     native: "Independent tribal settlements, Sahrimor",
     tags: ["desert", "plains"],
@@ -2812,6 +2964,7 @@ const BESTIARY = {
     actives: ["stone_throw"],
   },
   desert_tribal_fighter: {
+    delivery: "melee",
     name: "Desert Tribal Fighter",
     native: "Desert/oasis tribal areas, Sahrimor",
     tags: ["desert"],
@@ -2837,6 +2990,7 @@ const BESTIARY = {
   // actives) stays constant across all three; only the gear (and, through
   // it, effective Attack/Defense) changes.
   caravan_sellsword: {
+    delivery: "melee",
     name: "Caravan Sellsword",
     native: "Caravan roads and private contracts, Sahrimor",
     tags: ["desert", "plains"],
@@ -2860,6 +3014,7 @@ const BESTIARY = {
     actives: ["committed_assault", "disarm_swipe"],
   },
   tribal_hunter: {
+    delivery: "ranged",
     name: "Tribal Hunter",
     native: "Oases and rural/desert terrain, Sahrimor",
     tags: ["desert", "plains"],
@@ -2880,6 +3035,7 @@ const BESTIARY = {
     actives: ["precise_shot", "opportunistic_strike"],
   },
   veteran_caravan_escort: {
+    delivery: "melee",
     name: "Veteran Caravan Escort",
     native: "Merchant trails and escorted caravans, Sahrimor",
     tags: ["desert", "plains"],
@@ -2900,6 +3056,7 @@ const BESTIARY = {
     actives: ["protective_cover", "guarded_stance", "exposed_weakness"],
   },
   mercenary_veteran: {
+    delivery: "melee",
     name: "Mercenary Veteran",
     native: "Contracts and caravan security, Sahrimor",
     tags: ["desert", "plains"],
@@ -2920,6 +3077,7 @@ const BESTIARY = {
     actives: ["committed_assault", "guarded_stance", "disarm_swipe"],
   },
   tribal_warleader: {
+    delivery: "melee",
     name: "Tribal Warleader",
     native: "Tribal strongholds and organized groups, Sahrimor",
     tags: ["desert", "plains"],
@@ -2940,6 +3098,7 @@ const BESTIARY = {
     actives: ["focused_rally", "protective_cover", "coordinated_assault"],
   },
   mercenary_commander: {
+    delivery: "melee",
     name: "Mercenary Commander",
     native: "Mercenary companies, Sahrimor",
     tags: ["desert", "plains"],
@@ -2969,6 +3128,7 @@ const BESTIARY = {
   // summons a Veteran Merchant Guard at whatever level-band its own
   // generated level resolves to.
   junior_merchant_guard: {
+    delivery: "melee",
     name: "Junior Merchant Guard",
     native: "Sahrimor markets and merchant posts",
     tags: ["urban", "desert"],
@@ -2988,6 +3148,7 @@ const BESTIARY = {
     actives: ["guarded_stance"],
   },
   caravan_guard: {
+    delivery: "melee",
     name: "Caravan Guard",
     native: "Sahrimor caravan roads",
     tags: ["desert", "plains"],
@@ -3007,6 +3168,7 @@ const BESTIARY = {
     actives: ["opportunistic_strike", "guarded_stance"],
   },
   city_watchman: {
+    delivery: "melee",
     name: "City Watchman",
     native: "Sahrimor city watch",
     tags: ["urban"],
@@ -3031,6 +3193,7 @@ const BESTIARY = {
   // resolveEnemyEquipment. Also H23's summon target (Merchant Lord Guard
   // Captain, below).
   veteran_merchant_guard: {
+    delivery: "melee",
     name: "Veteran Merchant Guard",
     native: "Sahrimor merchant houses",
     tags: ["urban", "desert"],
@@ -3055,6 +3218,7 @@ const BESTIARY = {
     actives: ["guarded_stance", "exposed_weakness"],
   },
   caravan_warden: {
+    delivery: "melee",
     name: "Caravan Warden",
     native: "Sahrimor merchant trails",
     tags: ["desert", "plains"],
@@ -3075,6 +3239,7 @@ const BESTIARY = {
     actives: ["protective_cover", "guarded_stance", "suppressing_strike"],
   },
   merchant_lord_enforcer: {
+    delivery: "melee",
     name: "Merchant Lord Enforcer",
     native: "Sahrimor merchant-lord households",
     tags: ["urban", "desert"],
@@ -3095,6 +3260,7 @@ const BESTIARY = {
     actives: ["suppressing_strike", "exposed_weakness", "disarm_swipe"],
   },
   merchant_lord_guard_captain: {
+    delivery: "melee",
     name: "Merchant Lord Guard Captain",
     native: "Sahrimor merchant-lord guard",
     tags: ["urban", "desert"],
@@ -3115,6 +3281,7 @@ const BESTIARY = {
     actives: ["defensive_command", "protective_cover", "exposed_weakness", "guard_reinforcements"],
   },
   merchant_lord_shieldmaster: {
+    delivery: "melee",
     name: "Merchant Lord Shieldmaster",
     native: "Sahrimor merchant-lord household, elite guard",
     tags: ["urban", "desert"],
@@ -3143,6 +3310,7 @@ const BESTIARY = {
   // represent ONE combat entity" rule — no separate mount actor/Health
   // pool/positional movement exists or is implied.
   fedahl_recruit: {
+    delivery: "melee",
     name: "Fedahl Recruit",
     native: "Sahrimor military training grounds",
     tags: ["desert", "plains"],
@@ -3162,6 +3330,7 @@ const BESTIARY = {
     actives: ["opportunistic_strike"],
   },
   bahrun_sailor: {
+    delivery: "melee",
     name: "Bahrun Sailor",
     native: "Sahrimor ports and armed merchant vessels",
     tags: ["coast", "ocean"],
@@ -3181,6 +3350,7 @@ const BESTIARY = {
     actives: ["committed_assault", "disarm_swipe"],
   },
   farahl_scout: {
+    delivery: "melee",
     name: "Farahl Scout",
     native: "Sahrimor open desert and roads",
     tags: ["desert", "plains"],
@@ -3201,6 +3371,7 @@ const BESTIARY = {
     actives: ["opportunistic_strike", "savage_rush"],
   },
   ramahsi_bowman: {
+    delivery: "ranged",
     name: "Ramahsi Bowman",
     native: "Sahrimor desert patrols and archery posts",
     tags: ["desert"],
@@ -3220,6 +3391,7 @@ const BESTIARY = {
     actives: ["precise_shot"],
   },
   khandari_infantryman: {
+    delivery: "melee",
     name: "Khandari Infantryman",
     native: "Sahrimor canyons, infantry detachments",
     tags: ["mountains", "desert"],
@@ -3242,6 +3414,7 @@ const BESTIARY = {
   // Veteran Fedahl: one identity, three level-banded loadouts (V1 9-15,
   // V2 16-23, V3 24-30) via equipmentBands.
   veteran_fedahl: {
+    delivery: "melee",
     name: "Veteran Fedahl",
     native: "Sahrimor general military presence",
     tags: ["desert", "plains"],
@@ -3266,6 +3439,7 @@ const BESTIARY = {
     actives: ["opportunistic_strike", "guarded_stance"],
   },
   farahl_veteran: {
+    delivery: "melee",
     name: "Farahl Veteran",
     native: "Sahrimor desert patrols, elite riders",
     tags: ["desert", "plains"],
@@ -3286,6 +3460,7 @@ const BESTIARY = {
     actives: ["committed_assault", "savage_rush", "guarded_stance"],
   },
   ramahsi_sharpshooter: {
+    delivery: "ranged",
     name: "Ramahsi Sharpshooter",
     native: "Sahrimor specialist detachments",
     tags: ["desert"],
@@ -3306,6 +3481,7 @@ const BESTIARY = {
     actives: ["precise_shot", "calculated_volley", "suppressing_strike"],
   },
   khandari_veteran: {
+    delivery: "melee",
     name: "Khandari Veteran",
     native: "Sahrimor canyons, defended positions",
     tags: ["mountains", "desert"],
@@ -3326,6 +3502,7 @@ const BESTIARY = {
     actives: ["guarded_stance", "exposed_weakness", "shield_crush"],
   },
   naqari_section_leader: {
+    delivery: "melee",
     name: "Naqari Section Leader",
     native: "Sahrimor military sections, patrols",
     tags: ["desert", "plains"],
@@ -3346,6 +3523,7 @@ const BESTIARY = {
     actives: ["focused_rally", "coordinated_assault", "opportunistic_strike"],
   },
   filhari_war_rider: {
+    delivery: "melee",
     name: "Filhari War Rider",
     native: "Sahrimor special military operations",
     tags: ["desert", "plains"],
@@ -3366,6 +3544,7 @@ const BESTIARY = {
     actives: ["heavy_impact", "heavy_commitment", "guarded_stance"],
   },
   akharul_sakharul: {
+    delivery: "melee",
     name: "Akharul Sakharul",
     native: "Rare Akharul deployments, Sahrimor",
     tags: ["desert"],
@@ -3386,6 +3565,7 @@ const BESTIARY = {
     actives: ["committed_assault", "scorpion_lunge", "exposed_weakness"],
   },
   qahir_unit_commander: {
+    delivery: "melee",
     name: "Qahir Unit Commander",
     native: "Sahrimor military command units",
     tags: ["desert", "plains"],
@@ -3406,6 +3586,7 @@ const BESTIARY = {
     actives: ["focused_rally", "coordinated_assault", "defensive_command"],
   },
   amahri_field_commander: {
+    delivery: "melee",
     name: "Amahri Field Commander",
     native: "Sahrimor major military operations",
     tags: ["desert", "plains"],
@@ -3426,6 +3607,7 @@ const BESTIARY = {
     actives: ["adaptive_orders", "defensive_command", "coordinated_assault", "exposed_weakness"],
   },
   sardarr_army_commander: {
+    delivery: "melee",
     name: "Sardarr Army Commander",
     native: "Merchant Lord army leadership, Sahrimor",
     tags: ["desert", "plains"],
@@ -3456,6 +3638,7 @@ const BESTIARY = {
   // resolving whichever of its V1/V2/V3 equipment bands matches the
   // summon's level.
   street_ruffian: {
+    delivery: "melee",
     name: "Street Ruffian",
     native: "Sahurim streets, markets",
     tags: ["urban"],
@@ -3475,6 +3658,7 @@ const BESTIARY = {
     actives: ["stone_throw"],
   },
   petty_cutpurse: {
+    delivery: "melee",
     name: "Petty Cutpurse",
     native: "Urban markets, alleys, Sahrimor",
     tags: ["urban"],
@@ -3495,6 +3679,7 @@ const BESTIARY = {
     actives: ["opportunistic_strike"],
   },
   roadside_bandit: {
+    delivery: "melee",
     name: "Roadside Bandit",
     native: "Trade roads, desert approaches, Sahrimor",
     tags: ["desert", "plains"],
@@ -3514,6 +3699,7 @@ const BESTIARY = {
     actives: ["committed_assault", "stone_throw"],
   },
   bandit_lookout: {
+    delivery: "ranged",
     name: "Bandit Lookout",
     native: "Caravan routes, lookout posts, Sahrimor",
     tags: ["desert", "plains"],
@@ -3536,6 +3722,7 @@ const BESTIARY = {
   // 9-15, V2 16-23, V3 24-30) via equipmentBands. Also H22's summon
   // target (Bandit Captain, below).
   bandit_cutthroat: {
+    delivery: "melee",
     name: "Bandit Cutthroat",
     native: "Roads, hideouts, criminal enclaves, Sahrimor",
     tags: ["desert", "plains", "ruins"],
@@ -3560,6 +3747,7 @@ const BESTIARY = {
     actives: ["opportunistic_strike", "rend"],
   },
   bandit_enforcer: {
+    delivery: "melee",
     name: "Bandit Enforcer",
     native: "Hideouts, organized-bandit camps, Sahrimor",
     tags: ["desert", "ruins"],
@@ -3580,6 +3768,7 @@ const BESTIARY = {
     actives: ["committed_assault", "exposed_weakness"],
   },
   smuggler_veteran: {
+    delivery: "melee",
     name: "Smuggler Veteran",
     native: "Nerivon coastal trade",
     tags: ["coast", "desert"],
@@ -3600,6 +3789,7 @@ const BESTIARY = {
     actives: ["guarded_stance", "precise_shot", "disarm_swipe"],
   },
   bandit_captain: {
+    delivery: "melee",
     name: "Bandit Captain",
     native: "Bandit camps, caravan raids, Sahrimor",
     tags: ["desert", "plains"],
@@ -3620,6 +3810,7 @@ const BESTIARY = {
     actives: ["focused_rally", "coordinated_assault", "exposed_weakness", "call_the_crew"],
   },
   bandit_warlord: {
+    delivery: "melee",
     name: "Bandit Warlord",
     native: "Major bandit strongholds, Sahrimor",
     tags: ["desert", "mountains"],
@@ -3670,6 +3861,7 @@ const BESTIARY = {
   // rounded summary rather than an override. Flagged, not silently
   // assumed — see this division's implementation report.
   street_thug: {
+    delivery: "melee",
     name: "Street Thug",
     native: "Sanguivorum back alleys and city streets",
     tags: ["urban"],
@@ -3689,6 +3881,7 @@ const BESTIARY = {
     actives: ["club_smash"],
   },
   market_cutpurse: {
+    delivery: "melee",
     name: "Market Cutpurse",
     native: "Sanguivorum market districts",
     tags: ["urban"],
@@ -3709,6 +3902,7 @@ const BESTIARY = {
     actives: ["quick_stab"],
   },
   imperial_road_bandit: {
+    delivery: "melee",
     name: "Imperial Road Bandit",
     native: "Sanguivorum imperial highways",
     tags: ["plains"],
@@ -3728,6 +3922,7 @@ const BESTIARY = {
     actives: ["committed_slash", "shield_bash"],
   },
   roadside_lookout: {
+    delivery: "ranged",
     name: "Roadside Lookout",
     native: "Sanguivorum imperial highways",
     tags: ["plains"],
@@ -3747,6 +3942,7 @@ const BESTIARY = {
     actives: ["spotters_signal", "crossbow_volley"],
   },
   highway_cutthroat: {
+    delivery: "melee",
     name: "Highway Cutthroat",
     native: "Sanguivorum imperial highways",
     tags: ["plains"],
@@ -3771,6 +3967,7 @@ const BESTIARY = {
     actives: ["rend", "dirty_cut"],
   },
   caravan_ambusher: {
+    delivery: "melee",
     name: "Caravan Ambusher",
     native: "Sanguivorum trade roads",
     tags: ["plains"],
@@ -3791,6 +3988,7 @@ const BESTIARY = {
     actives: ["ambush_blow", "reckless_charge"],
   },
   border_smuggler: {
+    delivery: "melee",
     name: "Border Smuggler",
     native: "Sanguivorum border crossings",
     tags: ["plains"],
@@ -3811,6 +4009,7 @@ const BESTIARY = {
     actives: ["disarm_swipe", "guarded_exchange", "precision_riposte"],
   },
   disgraced_ovum_fighter: {
+    delivery: "melee",
     name: "Disgraced Ovum Fighter",
     native: "Sanguivorum arena circuits, fallen from grace",
     tags: ["urban"],
@@ -3831,6 +4030,7 @@ const BESTIARY = {
     actives: ["twin_blade_rush", "dirty_cut", "feinting_slash"],
   },
   outlaw_packmaster: {
+    delivery: "melee",
     name: "Outlaw Packmaster",
     native: "Sanguivorum frontier roads and forests",
     tags: ["forest", "plains"],
@@ -3851,6 +4051,7 @@ const BESTIARY = {
     actives: ["call_outlaw_hounds", "handlers_strike", "pack_signal"],
   },
   highway_captain: {
+    delivery: "melee",
     name: "Highway Captain",
     native: "Sanguivorum imperial highways, criminal command",
     tags: ["plains"],
@@ -3871,6 +4072,7 @@ const BESTIARY = {
     actives: ["raid_order", "officers_cut", "shield_bash", "press_the_advantage"],
   },
   roadlord: {
+    delivery: "melee",
     name: "Roadlord",
     native: "Sanguivorum imperial highways, criminal command",
     tags: ["plains"],
@@ -3930,6 +4132,7 @@ const BESTIARY = {
   // (Aqualis Sailor/Marine), leader (Ductus Section Commander, Vigilis
   // Unit Commander, Arbitarius Commander), summoner (Legion Houndmaster).
   legion_recruit: {
+    delivery: "melee",
     name: "Legion Recruit",
     native: "Sanguivorum legion garrisons",
     tags: ["plains", "urban"],
@@ -3951,6 +4154,7 @@ const BESTIARY = {
     actives: ["measured_strike", "readied_guard"],
   },
   ferratum_infantryman: {
+    delivery: "melee",
     name: "Ferratum Infantryman",
     native: "Sanguivorum legion garrisons",
     tags: ["plains", "urban"],
@@ -3972,6 +4176,7 @@ const BESTIARY = {
     actives: ["ferratum_brace", "shielded_thrust"],
   },
   ferratum_veteran: {
+    delivery: "melee",
     name: "Ferratum Veteran",
     native: "Sanguivorum legion garrisons",
     tags: ["plains", "urban"],
@@ -3998,6 +4203,7 @@ const BESTIARY = {
     actives: ["mil_veterans_guard", "disciplined_riposte"],
   },
   ingenum_field_engineer: {
+    delivery: "ranged",
     name: "Ingenum Field Engineer",
     native: "Sanguivorum legion garrisons",
     tags: ["plains", "urban"],
@@ -4019,6 +4225,7 @@ const BESTIARY = {
     actives: ["calculated_preparation", "sabotaging_bolt"],
   },
   ingenum_ballistarius: {
+    delivery: "ranged",
     name: "Ingenum Ballistarius",
     native: "Sanguivorum legion garrisons",
     tags: ["plains", "urban"],
@@ -4041,6 +4248,7 @@ const BESTIARY = {
     actives: ["prepare_ballista", "ballista_discharge", "ballista_scattershot"],
   },
   agilum_scout: {
+    delivery: "ranged",
     name: "Agilum Scout",
     native: "Sanguivorum legion garrisons",
     tags: ["plains", "forest"],
@@ -4063,6 +4271,7 @@ const BESTIARY = {
     actives: ["disrupting_javelin", "scouts_strike"],
   },
   impetum_war_rider: {
+    delivery: "melee",
     name: "Impetum War Rider",
     native: "Sanguivorum legion garrisons",
     tags: ["plains"],
@@ -4085,6 +4294,7 @@ const BESTIARY = {
     actives: ["impetum_lance_strike", "recovery_guard"],
   },
   aqualis_sailor: {
+    delivery: "melee",
     name: "Aqualis Sailor",
     native: "Sanguivorum naval garrisons",
     tags: ["coast"],
@@ -4106,6 +4316,7 @@ const BESTIARY = {
     actives: ["boarding_slash", "weapon_hook"],
   },
   aqualis_marine: {
+    delivery: "melee",
     name: "Aqualis Marine",
     native: "Sanguivorum naval garrisons",
     tags: ["coast"],
@@ -4131,6 +4342,7 @@ const BESTIARY = {
     actives: ["boarding_assault", "mil_coordinated_strike", "naval_guard", "call_boarding_party"],
   },
   gradus_veteran: {
+    delivery: "melee",
     name: "Gradus Veteran",
     native: "Sanguivorum legion garrisons",
     tags: ["plains", "urban"],
@@ -4157,6 +4369,7 @@ const BESTIARY = {
     actives: ["veterans_cut", "steady_the_line"],
   },
   ductus_section_commander: {
+    delivery: "melee",
     name: "Ductus Section Commander",
     native: "Sanguivorum legion garrisons, command cadre",
     tags: ["plains", "urban"],
@@ -4182,6 +4395,7 @@ const BESTIARY = {
     actives: ["coordinated_order", "officers_strike", "defensive_instruction"],
   },
   vigilis_unit_commander: {
+    delivery: "melee",
     name: "Vigilis Unit Commander",
     native: "Sanguivorum legion garrisons, command cadre",
     tags: ["plains", "urban"],
@@ -4204,6 +4418,7 @@ const BESTIARY = {
     actives: ["hold_the_line", "commanders_sword", "measured_counteroffensive"],
   },
   arbitarius_commander: {
+    delivery: "melee",
     name: "Arbitarius Commander",
     native: "Sanguivorum legion garrisons, high command",
     tags: ["plains", "urban"],
@@ -4226,6 +4441,7 @@ const BESTIARY = {
     actives: ["combined_arms_order", "arbitarius_assault", "tactical_suppression", "final_directive"],
   },
   legion_houndmaster: {
+    delivery: "melee",
     name: "Legion Houndmaster",
     native: "Sanguivorum legion garrisons, military animal support",
     tags: ["plains", "forest"],
@@ -4261,6 +4477,7 @@ const BESTIARY = {
   // Coordination reaches it instead via groupOverride/groupKey (see
   // Legion Houndmaster's own passives/actives above and engine/combat.js).
   legion_hound: {
+    delivery: "melee",
     attackType: "piercing",
     name: "Legion Hound",
     native: "Sanguivorum legion garrisons, military animal support",
@@ -4312,6 +4529,7 @@ const BESTIARY = {
   // (Harbor Watchman), leader (Watch Captain), bruiser (Ovum Veteran
   // Guard).
   junior_city_watchman: {
+    delivery: "melee",
     name: "Junior City Watchman",
     native: "Sanguivorum city watch garrisons",
     tags: ["urban"],
@@ -4332,6 +4550,7 @@ const BESTIARY = {
     actives: ["sang_sec_watchmans_strike", "sang_sec_readied_watch"],
   },
   market_watchman: {
+    delivery: "melee",
     name: "Market Watchman",
     native: "Sanguivorum market districts",
     tags: ["urban"],
@@ -4352,6 +4571,7 @@ const BESTIARY = {
     actives: ["sang_sec_enforcement_baton", "sang_sec_crowd_control"],
   },
   road_warden: {
+    delivery: "melee",
     name: "Road Warden",
     native: "Sanguivorum trade roads",
     tags: ["plains"],
@@ -4372,6 +4592,7 @@ const BESTIARY = {
     actives: ["sang_sec_wardens_thrust", "sang_sec_roadside_brace"],
   },
   harbor_watchman: {
+    delivery: "melee",
     name: "Harbor Watchman",
     native: "Sanguivorum port districts",
     tags: ["coast"],
@@ -4396,6 +4617,7 @@ const BESTIARY = {
   // (17/24/30), the same approach as Ferratum Veteran/Gradus Veteran
   // (Sanguivorum Imperial Military).
   veteran_city_guard: {
+    delivery: "melee",
     name: "Veteran City Guard",
     native: "Sanguivorum city watch garrisons",
     tags: ["urban"],
@@ -4421,6 +4643,7 @@ const BESTIARY = {
     actives: ["sang_sec_veteran_guard", "sang_sec_disciplined_counterstrike"],
   },
   frontier_gatekeeper: {
+    delivery: "melee",
     name: "Frontier Gatekeeper",
     native: "Sanguivorum frontier checkpoints",
     tags: ["plains", "urban"],
@@ -4442,6 +4665,7 @@ const BESTIARY = {
     actives: ["sang_sec_fortified_guard", "sang_sec_gatekeepers_spear", "sang_sec_checkpoint_suppression"],
   },
   imperial_investigator: {
+    delivery: "melee",
     name: "Imperial Investigator",
     native: "Sanguivorum civic investigation bureaus",
     tags: ["urban"],
@@ -4463,6 +4687,7 @@ const BESTIARY = {
     actives: ["sang_sec_identify_weakness", "sang_sec_precision_interrogation", "sang_sec_restraining_strike"],
   },
   watch_captain: {
+    delivery: "melee",
     name: "Watch Captain",
     native: "Sanguivorum city watch garrisons",
     tags: ["urban"],
@@ -4484,6 +4709,7 @@ const BESTIARY = {
     actives: ["sang_sec_protective_orders", "sang_sec_captains_sword", "sang_sec_coordinated_detainment", "sang_sec_stand_firm"],
   },
   ovum_veteran_guard: {
+    delivery: "melee",
     name: "Ovum Veteran Guard",
     native: "Sanguivorum ovum fighting arenas",
     tags: ["urban"],
@@ -4544,6 +4770,7 @@ const BESTIARY = {
   // Blade, Veiled Executor), summoner (Arena Beastmaster), berserker
   // (Militia Warleader).
   militia_volunteer: {
+    delivery: "melee",
     name: "Militia Volunteer",
     native: "Sanguivorum rural militia musters",
     tags: ["plains", "urban"],
@@ -4565,6 +4792,7 @@ const BESTIARY = {
     actives: ["sang_iag_militia_thrust", "sang_iag_desperate_guard", "sang_iag_call_for_help"],
   },
   rural_militia_fighter: {
+    delivery: "melee",
     name: "Rural Militia Fighter",
     native: "Sanguivorum rural militia musters",
     tags: ["plains", "urban"],
@@ -4590,6 +4818,7 @@ const BESTIARY = {
     actives: ["sang_iag_heavy_axe_swing", "sang_iag_reckless_blow", "sang_iag_rally_the_locals"],
   },
   independent_scout: {
+    delivery: "ranged",
     name: "Independent Scout",
     native: "Sanguivorum frontier trade roads",
     tags: ["plains", "forest"],
@@ -4612,6 +4841,7 @@ const BESTIARY = {
     actives: ["sang_iag_disrupting_arrow", "sang_iag_hunters_shot"],
   },
   road_convoy_guard: {
+    delivery: "melee",
     name: "Road Convoy Guard",
     native: "Sanguivorum mercenary contract companies",
     tags: ["plains", "urban"],
@@ -4638,6 +4868,7 @@ const BESTIARY = {
     actives: ["sang_iag_measured_sword_strike", "sang_iag_contractors_guard"],
   },
   contract_marksman: {
+    delivery: "ranged",
     name: "Contract Marksman",
     native: "Sanguivorum mercenary contract companies",
     tags: ["plains", "urban"],
@@ -4659,6 +4890,7 @@ const BESTIARY = {
     actives: ["sang_iag_take_aim", "sang_iag_contract_bolt"],
   },
   free_company_captain: {
+    delivery: "melee",
     name: "Free Company Captain",
     native: "Sanguivorum mercenary contract companies",
     tags: ["plains", "urban"],
@@ -4681,6 +4913,7 @@ const BESTIARY = {
     actives: ["sang_iag_company_assault_order", "sang_iag_captains_sword", "sang_iag_defensive_contract", "sang_iag_call_company_reinforcements"],
   },
   ovum_prizefighter: {
+    delivery: "melee",
     name: "Ovum Prizefighter",
     native: "Sanguivorum ovum fighting arenas",
     tags: ["urban"],
@@ -4703,6 +4936,7 @@ const BESTIARY = {
     actives: ["sang_iag_trident_combination", "sang_iag_entangling_net", "sang_iag_duelists_guard"],
   },
   ovum_champion: {
+    delivery: "melee",
     name: "Ovum Champion",
     native: "Sanguivorum ovum fighting arenas",
     tags: ["urban"],
@@ -4725,6 +4959,7 @@ const BESTIARY = {
     actives: ["sang_iag_champions_guard", "sang_iag_masterful_cut", "sang_iag_final_exchange"],
   },
   contract_blade: {
+    delivery: "melee",
     name: "Contract Blade",
     native: "Sanguivorum contract assassins' circles",
     tags: ["urban"],
@@ -4747,6 +4982,7 @@ const BESTIARY = {
     actives: ["sang_iag_assassins_cut", "sang_iag_opportunistic_strike", "sang_iag_bleeding_cut"],
   },
   veiled_executor: {
+    delivery: "melee",
     name: "Veiled Executor",
     native: "Sanguivorum contract assassins' circles",
     tags: ["urban"],
@@ -4769,6 +5005,7 @@ const BESTIARY = {
     actives: ["sang_iag_silent_preparation", "sang_iag_veiled_precision", "sang_iag_disabling_slice", "sang_iag_poisoned_edge"],
   },
   arena_beastmaster: {
+    delivery: "melee",
     name: "Arena Beastmaster",
     native: "Sanguivorum ovum fighting arenas",
     tags: ["urban", "plains"],
@@ -4791,6 +5028,7 @@ const BESTIARY = {
     actives: ["sang_iag_release_the_beasts", "handlers_spear", "sang_iag_arena_pack_command"],
   },
   militia_warleader: {
+    delivery: "melee",
     name: "Militia Warleader",
     native: "Sanguivorum rural militia musters",
     tags: ["plains", "urban"],

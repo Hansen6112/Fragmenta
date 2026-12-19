@@ -150,7 +150,10 @@ const frozenIn = FREEZE ? {} : JSON.parse(fs.readFileSync(FIXTURE_PATH, 'utf8'))
     // ['enemy:calculatedAim'].used, onto creature.calculatedAimUsed
     // BEFORE this function runs, so calculatedAimUsed itself is no longer
     // in this list: it's now actually compared, not skipped.
-    const CONTENT_ONLY_CREATURE_FIELDS = ['attackType', 'dmgTags', 'statusImmune', 'modifierState', 'spawnGroup', 'faction', 'group'];
+    // 'delivery' added (Enemies audit, 18 Dec): same reasoning as spawnGroup/
+    // faction/group just above -- static BESTIARY content the frozen oracle
+    // predates and resolveEnemyAttackOnPlayer/OnAlly never mutate.
+    const CONTENT_ONLY_CREATURE_FIELDS = ['attackType', 'dmgTags', 'statusImmune', 'modifierState', 'spawnGroup', 'faction', 'group', 'delivery'];
     // Phase 4 4a (11 Dec): fading/resolve/fadeDamageType/allyType/injuries
     // are new infrastructure on the ally object (state.js's recruitAlly
     // and startCombat's per-fight reset) this fixture, frozen long before

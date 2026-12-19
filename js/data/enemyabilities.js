@@ -192,7 +192,7 @@ const ENEMY_ABILITIES = {
   crushing_bite: { damageType: "piercing", name: "Crushing Bite", type: "active", cooldown: 3, dmgMult: 1.5 },
   quill_burst: { damageType: "piercing", name: "Quill Burst", type: "active", cooldown: 5, dmgMult: 1.2, aoe: true },
   earth_tunnel: { damageType: "inherit", name: "Earth Tunnel", type: "active", cooldown: 5, dmgMult: 0, selfHealPct: 0.08, selfBuff: { agi: 10, turns: 2 } },
-  stone_throw: { damageType: "earth", name: "Stone Throw", type: "active", cooldown: 2, dmgMult: 0.9 },
+  stone_throw: { delivery: "ranged", damageType: "earth", name: "Stone Throw", type: "active", cooldown: 2, dmgMult: 0.9 },
   disarm_swipe: { damageType: "inherit", name: "Disarm", type: "active", cooldown: 3, dmgMult: 1.1, inflict: { custom: { atk: -10, turns: 2, pctOfSelf: true }, chance: 1 } },
   ground_slam: { damageType: "blunt", name: "Ground Slam", type: "active", cooldown: 4, dmgMult: 1.4, aoe: true, inflict: { custom: { spd: -10, turns: 1 }, chance: 1 } },
   crushing_grab: { damageType: "blunt", name: "Crushing Grab", type: "active", cooldown: 4, dmgMult: 1.7, inflict: { custom: { agi: -10, turns: 2 }, chance: 1 } },
@@ -384,7 +384,7 @@ const ENEMY_ABILITIES = {
   // variants), but once the switch is on, resolveEnemyActiveAbility
   // (js/engine/combat.js) overrides it with the creature's own variant
   // status, same simplification as Inherited Breath below.
-  breath_weapon: { name: "Breath Weapon", type: "active", cooldown: 5, dmgMult: 2.1, damageType: "fromCreature", inflict: { status: "burning", chance: 1 } },
+  breath_weapon: { delivery: "ranged", name: "Breath Weapon", type: "active", cooldown: 5, dmgMult: 2.1, damageType: "fromCreature", inflict: { status: "burning", chance: 1 } },
   catastrophic_breath: { name: "Catastrophic Breath", type: "active", cooldown: 6, dmgMult: 2.6, aoe: true, damageType: "fromCreature", inflict: { status: "burning", chance: 1 } },
   // Not yet wired — needs per-ability damage-history tracking the engine
   // doesn't keep (matches Ancient Instinct above).
@@ -394,7 +394,7 @@ const ENEMY_ABILITIES = {
   // Not yet wired — triggers off the player being inflicted with an
   // elemental status, which has no dispatch hook here.
   sovereign_territory: { name: "Sovereign Territory", type: "passive", trigger: "onPlayerElementalStatusInflicted", healPctMaxHp: 0.03 },
-  inherited_breath: { name: "Inherited Breath", type: "active", cooldown: 4, dmgMult: 1.8, damageType: "fromCreature", inflict: { status: "burning", chance: 1 } },
+  inherited_breath: { delivery: "ranged", name: "Inherited Breath", type: "active", cooldown: 4, dmgMult: 1.8, damageType: "fromCreature", inflict: { status: "burning", chance: 1 } },
   dragons_challenge: { damageType: "inherit", name: "Dragon's Challenge", type: "active", cooldown: 6, dmgMult: 2.4, bonusVsStatus: { status: "burning", mult: 1.5 } },
 
   // ---- Valdrek-Keth / Voreth-Mauth / Voreth-Sael / Lorvaun-Nauri
@@ -420,9 +420,9 @@ const ENEMY_ABILITIES = {
   // Thick Dust's whole effect ("Dust Cloud hits everyone instead") is
   // represented by giving Elder Voreth-Mauth this AoE variant directly,
   // rather than a separate passive that does nothing on its own.
-  dust_cloud_aoe: { damageType: "poison", name: "Dust Cloud", type: "active", cooldown: 3, dmgMult: 0.8, aoe: true, inflict: { status: "drowsy", chance: 1 } },
+  dust_cloud_aoe: { delivery: "spell", damageType: "poison", name: "Dust Cloud", type: "active", cooldown: 3, dmgMult: 0.8, aoe: true, inflict: { status: "drowsy", chance: 1 } },
   startled_flight: { damageType: "air", name: "Startled Flight", type: "active", cooldown: 4, dmgMult: 1.0, selfBuff: { agi: 20, spd: 10, turns: 1 } },
-  dream_mist: { damageType: "poison", name: "Dream Mist", type: "active", cooldown: 5, dmgMult: 1.0, aoe: true, inflict: { status: "drowsy", chance: 1 } },
+  dream_mist: { delivery: "spell", damageType: "poison", name: "Dream Mist", type: "active", cooldown: 5, dmgMult: 1.0, aoe: true, inflict: { status: "drowsy", chance: 1 } },
   // Not yet wired — an independent post-Accuracy-check miss chance has no
   // hook in the player's own attackConnects roll.
   mirror_scales: { name: "Mirror Scales", type: "passive", trigger: "independentMissChance", chance: 0.2 },
@@ -672,14 +672,14 @@ const ENEMY_ABILITIES = {
   // Not yet wired — matches Royal Pheromones/Ossified Commander's own
   // leaderAura trigger above, also declared but never dispatched.
   guardian_directive: { name: "Guardian Directive", type: "passive", trigger: "leaderAura", buff: { def: 5, acc: 5 } },
-  rune_pulse: { damageType: "force", name: "Rune Pulse", type: "active", cooldown: 5, dmgMult: 1.5, aoe: true, inflict: { status: "stagger", chance: 1 } },
+  rune_pulse: { delivery: "spell", damageType: "force", name: "Rune Pulse", type: "active", cooldown: 5, dmgMult: 1.5, aoe: true, inflict: { status: "stagger", chance: 1 } },
   // Approximates "a barrier equal to 25% max Health for 3 turns" as an
   // equivalent instant self-heal — no temporary-damage-absorption shield
   // mechanic exists for enemies (only healSelfPct's flat heal, just
   // introduced above for Flesh Reconstruction).
   arcane_barrier: { damageType: "inherit", name: "Arcane Barrier", type: "active", cooldown: 6, dmgMult: 0, healSelfPct: 0.25 },
   perfect_construction: { name: "Perfect Construction", type: "passive", trigger: "healthBelowPct", threshold: 0.5, selfBuff: { atk: 10, def: 10 }, oncePerCombat: true },
-  cataclysm_beam: { damageType: "force", name: "Cataclysm Beam", type: "active", cooldown: 6, dmgMult: 2.2, aoe: true, bonusVsStatus: { status: "stagger", mult: 1.25 } },
+  cataclysm_beam: { delivery: "spell", damageType: "force", name: "Cataclysm Beam", type: "active", cooldown: 6, dmgMult: 2.2, aoe: true, bonusVsStatus: { status: "stagger", mult: 1.25 } },
 
   // ---- Thueln-Maur (Constructs) ----
   // Stone Fist/Branch Slam/Crystal Lance/Mana Pulse/Cataclysmic Slam/
@@ -699,8 +699,8 @@ const ENEMY_ABILITIES = {
   // Not yet wired — a per-ROUND (not per-fight) first-hit reduction has
   // no matching trigger; firstAttack above only ever fires once per fight.
   arcane_reflection: { name: "Arcane Reflection", type: "passive", trigger: "firstMagicalHitPerRoundReduction", pct: 0.5, reflectPctOfPrevented: 0.25 },
-  crystal_lance: { damageType: "piercing", name: "Crystal Lance", type: "active", cooldown: 4, dmgMult: 1.8 },
-  mana_pulse: { damageType: "force", name: "Mana Pulse", type: "active", cooldown: 5, dmgMult: 1.6, aoe: true },
+  crystal_lance: { delivery: "spell", damageType: "piercing", name: "Crystal Lance", type: "active", cooldown: 4, dmgMult: 1.8 },
+  mana_pulse: { delivery: "spell", damageType: "force", name: "Mana Pulse", type: "active", cooldown: 5, dmgMult: 1.6, aoe: true },
   // Perfect Harmony ("gain the benefits of Earth, Nature, and Crystal
   // Cores simultaneously") isn't its own separate ability — Elder
   // Thueln-Maur's passives list below just includes Earthen Form and
@@ -746,7 +746,7 @@ const ENEMY_ABILITIES = {
   // attack roll only, unlike selfBuff/selfDebuff (which apply after the
   // roll and last into next round) — "for this attack" has no other way
   // to land before the roll it's meant to affect.
-  precise_shot: { damageType: "piercing", name: "Precise Shot", type: "active", cooldown: 3, dmgMult: 1.4, accBonus: 10 }, // H04
+  precise_shot: { delivery: "ranged", damageType: "piercing", name: "Precise Shot", type: "active", cooldown: 3, dmgMult: 1.4, accBonus: 10 }, // H04
   suppressing_strike: { damageType: "inherit", name: "Suppressing Strike", type: "active", cooldown: 4, dmgMult: 1.1, inflict: { custom: { acc: -8, turns: 2 }, chance: 1 } }, // H05
   // bonusVsAllyAlive (engine/combat.js's resolveEnemyActiveAbility): "145%
   // when another human ally is alive" — any other alive, non-friendly
@@ -1023,7 +1023,7 @@ const ENEMY_ABILITIES = {
   // Caution's own combatStartSelfBuff trigger (Criminal Underworld) — a
   // 1-turn window, not permanent.
   rapid_reconnaissance: { name: "Rapid Reconnaissance", type: "passive", trigger: "combatStartSelfBuff", selfBuff: { spd: 8, turns: 1 } },
-  disrupting_javelin: { damageType: "piercing", name: "Disrupting Javelin", type: "active", cooldown: 3, dmgMult: 1.2, inflict: { custom: { acc: -8, turns: 2 }, chance: 1 } },
+  disrupting_javelin: { delivery: "ranged", damageType: "piercing", name: "Disrupting Javelin", type: "active", cooldown: 3, dmgMult: 1.2, inflict: { custom: { acc: -8, turns: 2 }, chance: 1 } },
   scouts_strike: { damageType: "inherit", name: "Scout's Strike", type: "active", cooldown: 3, dmgMult: 1.5 },
   impact_discipline: { name: "Impact Discipline", type: "passive", trigger: "firstAttack", dmgMultBonus: 1.15 },
   impetum_lance_strike: { damageType: "piercing", name: "Impetum Lance Strike", type: "active", cooldown: 3, dmgMult: 1.8 },
@@ -1365,7 +1365,7 @@ const ENEMY_ABILITIES = {
   // multi-key `custom` debuff object applyAbilityInflict already supports
   // (Grasping Dead/Checkpoint Suppression precedent) — zero new engine
   // code.
-  sang_iag_entangling_net: { damageType: "blunt", name: "Entangling Net", type: "active", cooldown: 4, dmgMult: 0.8, inflict: { custom: { acc: -10, atk: -5, turns: 2 }, chance: 1 } },
+  sang_iag_entangling_net: { delivery: "ranged", damageType: "blunt", name: "Entangling Net", type: "active", cooldown: 4, dmgMult: 0.8, inflict: { custom: { acc: -10, atk: -5, turns: 2 }, chance: 1 } },
   sang_iag_duelists_guard: { damageType: "inherit", name: "Duelist's Guard", type: "active", cooldown: 4, dmgMult: 0, selfBuff: { def: 10, turns: 2 } },
   // Ovum Champion (Master duelist -> bruiser, family "arena"):
   sang_iag_champions_discipline: { name: "Champion's Discipline", type: "passive", trigger: "flatStatBonus", stat: "acc", amount: 8 },
