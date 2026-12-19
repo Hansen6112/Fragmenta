@@ -1,0 +1,58 @@
+range: 9810aba2e6c02979f686a86a3cd8ef0d71039315..0aa65e5f4a15230eba0c4e144433aa7a709a30ac
+=== 0aa65e5f4a15230eba0c4e144433aa7a709a30ac 2026-12-19 02:17:33 +0000
+Formation/Ambush step 6: the three encounter states (§ Part 2)
+Enemy-ambush is live (5% baseline, no ambusher tag loaded yet): rolled
+once per encounter in startCombat, resolves a surprise round via the
+same low-level enemy dispatch the early-strike loop already uses (so
+"no reactions for the surprised side" and "first attack of the fight
+counts" fall out of the engine's existing shape for free). Party-ambush
+is real, tested infrastructure but unreachable in live play until
+SKL-009 Scouting exists (ambush.detectChance is permanently 0 today).
+World bosses are excluded; a dungeon room can override to "enemy" or
+"none".
+
+The ambush roll's Math.random() consumption broke a wide swath of
+pre-existing frozen/seeded regression tests across the suite. Fixed at
+two levels instead of file-by-file: sim_common.js's buildSandbox now
+defaults every sandbox it builds to ambush "none", and seed_rng.js's
+seedPageRandom does the same for every Playwright-driven ledger via a
+window flag ambush.js's own initializer reads at load time. Confirmed
+exhaustively that every tools/tests/*.js file calling startCombat falls
+into one of these two protected paths, or was fixed directly.
+
+Added: the ambusher-tag candidate CSV (generated, not loaded); a
+boss_sweep --ambush off|on flag and before/after sweep; balance_gate.js
+informational "party ambushes"/"enemy ambushes" cells for Normal/Elite,
+including the spec's own 10%-floor exception on the enemy-ambush cell.
+
+Suite 1054/1054 (+28), audit 0 errors / 83 warnings (unchanged).
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ index.html                                         |   1 +
+ js/engine/ambush.js                                | 155 ++++++++++
+ js/engine/combat.js                                |  60 +++-
+ js/engine/dungeon.js                               |   7 +
+ tools/ambusher_candidates.csv                      | 234 ++++++++++++++
+ tools/budget/balance_gate.js                       |  78 +++++
+ tools/budget/balance_gate_core.js                  |  33 +-
+ tools/budget/balance_gate_worker.js                |  11 +-
+ tools/formation_ambush_notes.md                    |  42 +++
+ tools/generate_ambusher_candidates.js              |  89 ++++++
+ tools/sim/boss_sweep.js                            |  29 +-
+ tools/sim/sim_common.js                            |  34 ++-
+ tools/tests/damage_types_step4_parta_ledger.js     |   7 +
+ tools/tests/formation_item6_ambush_ledger.js       | 335 +++++++++++++++++++++
+ tools/tests/phase1_step1b_pipeline_parity.js       |   7 +
+ tools/tests/phase1_step1c_ally_pipeline_parity.js  |   7 +
+ .../phase1_step1d_ally_attack_pipeline_parity.js   |   7 +
+ ...hase1_step1e_i_player_attack_pipeline_parity.js |   8 +
+ .../phase1_step1e_ii_tactics_pipeline_parity.js    |   8 +
+ .../phase1_step1e_iii_elements_pipeline_parity.js  |   8 +
+ ...se2_step2e2_blessing_of_freedom_evade_ledger.js |   2 +
+ tools/tests/phase4_reference_policy_ledger.js      |   2 +
+ tools/tests/run_all.js                             |   1 +
+ tools/tests/seed_rng.js                            |  10 +
+ 24 files changed, 1164 insertions(+), 11 deletions(-)

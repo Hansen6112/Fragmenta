@@ -1,0 +1,299 @@
+diff --git a/index.html b/index.html
+index 230483c..e5e0988 100644
+--- a/index.html
++++ b/index.html
+@@ -86,6 +86,7 @@
+   <script src="js/engine/travel.js"></script>
+   <script src="js/engine/combatant.js"></script>
+   <script src="js/engine/formation.js"></script>
++  <script src="js/engine/ambush.js"></script>
+   <script src="js/engine/combat.js"></script>
+   <script src="js/engine/pipeline.js"></script>
+   <script src="js/engine/resolver.js"></script>
+diff --git a/js/engine/ambush.js b/js/engine/ambush.js
+new file mode 100644
+index 0000000..d1b9375
+--- /dev/null
++++ b/js/engine/ambush.js
+@@ -0,0 +1,155 @@
++/*
++ * FRAGMENTA — Formation/Ambush spec v0.2, step 6 (Part 2): the three
++ * encounter states (neither surprised, party ambushes, enemy
++ * ambushes), the surprise round, and the three placeholder hooks
++ * (ambush.beAmbushedChance/detectChance/slipCaughtChance) SKL-009
++ * Scouting and gear register to later. Loaded (index.html) right
++ * after formation.js, before combat.js -- combat.js's own startCombat
++ * calls into this file; this file never calls back into combat.js at
++ * load time (only resolveEnemyAmbushSurpriseRound, called FROM
++ * startCombat, reaches into combat.js's own helpers, all plain
++ * function declarations so load order among these three files doesn't
++ * matter — same reasoning formation.js's header already documents for
++ * its own combat.js references).
++ */
++
++// ---- the ambusher tag: a plain boolean field on a BESTIARY creature,
++// same "wired for a future source, nothing sets it yet" shape as
++// isConcealed/isMultiPositionEntity (engine/formation.js). The
++// candidate CSV (tools/generate_ambusher_candidates.js) is generated,
++// not loaded -- the spec's own instruction ("don't load it until
++// confirmed"), same precedent as the enemy delivery CSV in step 2. ----
++function isAmbusher(creature) {
++  return !!(creature && creature.ambusher);
++}
++function enemyGroupHasAmbusher(enemies) {
++  return (enemies || []).some((e) => isAmbusher(e.creatureObj));
++}
++
++// ---- the three placeholder hooks. All percentages are placeholders
++// per the spec's own words; SKL-009 Scouting and gear register to
++// detectChance/slipCaughtChance later -- nothing does today, so
++// detectChance is always 0 (party ambush is unreachable in live play
++// until Scouting exists) and slipCaughtChance's value is never
++// actually rolled outside a direct test of resolvePartyAmbushChoice
++// below. ----
++function ambushBeAmbushedChance(enemies) {
++  return enemyGroupHasAmbusher(enemies) ? 0.15 : 0.05;
++}
++function ambushDetectChance(state) {
++  return 0; // no Scouting rank, no gear effect exists yet
++}
++function ambushSlipCaughtChance() {
++  return 0.25;
++}
++
++// ---- harness/test-only forced-state override, read by
++// determineAmbushState below. Lives here (not sim_common.js) because,
++// unlike sim_common's own VM-sandbox-only hooks (pickElementVariant's
++// __forceVariantId), formation_item6's own direct unit tests need the
++// exact same override to drive "party ambushes"/"enemy ambushes"
++// deterministically without fishing for a lucky seed -- same
++// "nothing sets this yet, something can force it" shape as
++// isConcealed/isMultiPositionEntity, just a per-encounter override
++// instead of a per-unit flag. sim_common.js's balance-gate callers
++// reach it the same way they reach any other sandboxed global:
++// sb.G("setForcedAmbushState")(...). ----
++// Playwright fixtures (tools/tests/seed_rng.js's seedPageRandom) set
++// window.__forcedAmbushState = "none" via an addInitScript, BEFORE this
++// script runs, to protect every pre-existing frozen/seeded ledger from
++// the ambush roll's Math.random() consumption without touching each
++// test file individually -- same blanket-default spirit as
++// sim_common.js's own buildSandbox fix. Real gameplay never sets that
++// window property, so this is a no-op there (falls through to null,
++// meaning "roll normally").
++let __forcedAmbushState = (typeof window !== "undefined" && window.__forcedAmbushState !== undefined) ? window.__forcedAmbushState : null;
++function setForcedAmbushState(v) {
++  __forcedAmbushState = v || null;
++}
++
++// ---- the three-state roll itself, called once per encounter from
++// startCombat. Limits (§ the spec's own words):
++// - World bosses never ambush or get ambushed unless scripted -- no
++//   scripted override exists today, so a world_boss roster always
++//   resolves to "none".
++// - Bosses CAN be ambushed; a boss that's surprised simply takes no
++//   action during the surprise round (same as every other surprised
++//   unit), so its own round-1 kit opening fires exactly as if there
++//   had been no ambush at all -- automatic, nothing to special-case.
++// - Dungeon rooms may force "enemy" or "none" via roomAmbushOverride
++//   (engine/dungeon.js's resolveCombatRoom, reading an optional
++//   room.ambush field; every other startCombat call site passes
++//   `undefined`, which this function treats as "no override, roll
++//   normally"). ----
++function determineAmbushState(state, enemies, roomAmbushOverride) {
++  if (__forcedAmbushState) return __forcedAmbushState;
++  if (roomAmbushOverride === "none") return "none";
++  const isWorldBoss = (enemies || []).some((e) => e.creatureObj && e.creatureObj.dangerClass === "world_boss");
++  if (isWorldBoss) return "none";
++  if (roomAmbushOverride === "enemy") return "enemy";
++  if (Math.random() < ambushBeAmbushedChance(enemies)) return "enemy";
++  if (Math.random() < ambushDetectChance(state)) {
++    // Detected the group -- the spec's own next step is a 3-way player
++    // choice (ambush/engage/slip away), with slip's own slipCaughtChance
++    // roll. No command surfaces that choice yet (detectChance is always
++    // 0 today, so this branch is unreachable in live play) -- defaults
++    // to the ambush choice rather than guessing at a UI that doesn't
++    // exist. See resolvePartyAmbushChoice below for the real decision
++    // logic, tested directly ahead of whatever command wires it in.
++    return "party";
++  }
++  return "none";
++}
++
++// Pure decision helper for the detected-the-group branch above --
++// not called from determineAmbushState or anywhere live; the spec's
++// own 3-way choice is real logic worth having right and tested, ahead
++// of whatever future command actually presents it to the player.
++// "escaped" (slip away, not caught) means the encounter never starts
++// at all -- that's a bigger flow change (startCombat deciding not to
++// spawn a fight) than this unreachable branch needs today; the caller
++// that eventually wires this in decides what "escaped" does.
++function resolvePartyAmbushChoice(choice, slipRoll) {
++  if (choice === "ambush") return "party";
++  if (choice === "engage") return "none";
++  if (choice === "slip") return slipRoll < ambushSlipCaughtChance() ? "none" : "escaped";
++  return "none";
++}
++
++// ---- the surprise round itself, enemy-ambush only (party-ambush's
++// own "surprise round" is just the party's own next action with the
++// enemy side suppressed for one round -- see combat.js's
++// resolveSpeedInitiative/resolveRemainingInitiativeActions, which
++// check combat.partySurpriseRoundPending directly; nothing here
++// resolves it). Each living enemy acts once, in Speed order --
++// buildInitiativeOrder's own enemy entries, same order
++// resolveSpeedInitiative already uses for an ordinary early strike.
++// The player/allies do nothing and get no reactions: this calls
++// resolveEnemyActionWithFlurry directly, the same low-level dispatch
++// resolveSpeedInitiative's own early-strike loop uses, which never
++// reaches maybeRiposte at all (that only fires from inside a PLAYER
++// action function, after its own resolveRemainingInitiativeActions
++// call -- not reachable from here). Countercut/Interpose/Set the
++// Spear are the spec's own named future reactions, same "named but
++// unbuilt" status as step 5's Slip/Wheel and Strike/Passing Strike --
++// nothing to suppress because nothing exists yet. No fleeing during a
++// surprise round is enforced in attemptFlee itself, gated on
++// combat.partySurpriseRoundPending -- not relevant here either, since
++// the player isn't taking any action at all during an enemy-ambush
++// surprise round until round 1 begins.
++function resolveEnemyAmbushSurpriseRound(state) {
++  const combat = state.combat;
++  const lines = ["Out of nowhere, your enemies strike first!"];
++  const order = buildInitiativeOrder(state).filter((entry) => entry.kind === "enemy");
++  for (const entry of order) {
++    if (!combatOngoing(state)) break;
++    const e = combat.enemies[entry.index];
++    if (!e.alive) continue;
++    const prevActive = combat.activeIndex;
++    combat.activeIndex = entry.index;
++    const result = resolveEnemyActionWithFlurry(state, e.creatureObj, 2, 0);
++    combat.activeIndex = prevActive;
++    lines.push(...result.lines);
++  }
++  return lines;
++}
+diff --git a/js/engine/combat.js b/js/engine/combat.js
+index 05bdf14..110d76f 100644
+--- a/js/engine/combat.js
++++ b/js/engine/combat.js
+@@ -2777,6 +2777,13 @@ function resolveSpeedInitiative(state, creature) {
+       lines.push(...resolveOneAllyAction(state, entry.ref));
+       continue;
+     }
++    // Formation/Ambush spec v0.2, step 6: the party's own surprise
++    // round -- the enemy side is surprised and does nothing, for
++    // exactly this one round (combat.partySurpriseRoundPending,
++    // cleared at the end of resolveRemainingInitiativeActions below).
++    // Unreachable in live play today (ambush.detectChance is always
++    // 0), but the check costs nothing on every other fight.
++    if (combat.partySurpriseRoundPending) continue;
+     const e = combat.enemies[entry.index];
+     if (!e.alive) continue;
+     combat.enemyActedFirstThisRound = true;
+@@ -3381,6 +3388,9 @@ function resolveRemainingInitiativeActions(state, creature, atkSpread, extraDef,
+       lines.push(...resolveOneAllyAction(state, entry.ref));
+       continue;
+     }
++    // Same party-surprise-round suppression as resolveSpeedInitiative
++    // above -- the enemy side does nothing for exactly this one round.
++    if (combat.partySurpriseRoundPending) continue;
+     const i = entry.index;
+     const e = combat.enemies[i];
+     if (!e.alive) continue;
+@@ -3398,6 +3408,14 @@ function resolveRemainingInitiativeActions(state, creature, atkSpread, extraDef,
+     lines.push(...result.lines);
+     if (i === callerActiveIndex) activeDamage = result.damage;
+   }
++  // The surprise round is exactly one round long -- this is the LAST
++  // of the two initiative passes each player action runs
++  // (resolveSpeedInitiative, then the player's own action, then this
++  // function), so clearing it here means round 2 onward sees enemies
++  // acting normally again, while this same round's own
++  // resolveSpeedInitiative call (already run before this one) still
++  // saw it set.
++  combat.partySurpriseRoundPending = false;
+   return { lines, damage: activeDamage };
+ }
+ 
+@@ -6303,6 +6321,16 @@ function startCombat(holder, creatureIdOrObject, preRolledLevel) {
+     enemies,
+     activeIndex: 0,
+     turnTaken: false, // flips true after any action; gates Ambush
++    // Formation/Ambush spec v0.2, step 6: the encounter's own surprise
++    // state ("none"/"party"/"enemy" -- engine/ambush.js's
++    // determineAmbushState, set just below the rest of startCombat's
++    // own body). partySurpriseRoundPending gates the ONE round the
++    // enemy side does nothing when the party ambushes (resolveSpeedInitiative/
++    // resolveRemainingInitiativeActions, combat.js) -- an enemy-ambush
++    // surprise round resolves synchronously before this object is ever
++    // returned, so it needs no per-round flag of its own.
++    ambushState: "none",
++    partySurpriseRoundPending: false,
+     enemyActedFirstThisRound: false, // set by resolveSpeedInitiative when Speed wins any enemy the first move this round; Stone's Patience's next-attack bonus
+     nextAttackBonus: false, // set by Feint, consumed by the next hit
+     defBuffTurns: 0, // Stoneskin duration remaining
+@@ -6582,9 +6610,32 @@ function startCombat(holder, creatureIdOrObject, preRolledLevel) {
+   lines.push(...runHookEntry("effect:weavers_insight", state, "player", { state, holder: state, role: "player", creature }));
+   lines.push(...runHookEntry("set:Regalia of the Endless Archive:2:insight_reveal", state, "player", { state, holder: state, role: "player", creature }));
+   lines.push(...runHookEntry("effect:unsettling", state, "player", { state, holder: state, role: "player", creature }));
++  // Formation/Ambush spec v0.2, step 6: the three encounter states,
++  // rolled once per encounter (engine/ambush.js). Skipped for a
++  // friendly creature -- there's no fight to ambush into. A dungeon
++  // room's own override (resolveCombatRoom, engine/dungeon.js) is read
++  // and cleared here, right before the roll it's for.
++  if (!creature.friendly && state.combat) {
++    const roomAmbushOverride = state.__roomAmbushOverride;
++    state.__roomAmbushOverride = null;
++    const ambushState = determineAmbushState(state, enemies, roomAmbushOverride);
++    state.combat.ambushState = ambushState;
++    if (ambushState === "enemy") {
++      lines.push(...resolveEnemyAmbushSurpriseRound(state));
++    } else if (ambushState === "party") {
++      // Live only through Scouting/gear (ambush.detectChance is
++      // always 0 today -- see engine/ambush.js), so this branch is
++      // unreachable except via setForcedAmbushState. The party's own
++      // surprise round is just its next action with the enemy side
++      // suppressed -- resolveSpeedInitiative/resolveRemainingInitiativeActions
++      // check this flag directly, not resolved here.
++      state.combat.partySurpriseRoundPending = true;
++      lines.push("You catch them completely off guard!");
++    }
++  }
+   if (creature.friendly) {
+     lines.push(`It does not seem hostile. (try: talk, examine, or leave)`);
+-  } else {
++  } else if (state.combat) {
+     lines.push(tacticsLine(state) || "(fight / flee)");
+   }
+   return lines;
+@@ -7461,6 +7512,13 @@ function resolveDownedRound(state) {
+ 
+ function attemptFlee(state) {
+   if (!state.combat) return ["There's nothing to flee from."];
++  // Formation/Ambush spec v0.2, step 6: "No fleeing during a surprise
++  // round." Only meaningful for the party's own surprise round (an
++  // enemy-ambush surprise round resolves synchronously in startCombat,
++  // before the player ever gets a turn to try fleeing from) --
++  // unreachable in live play today (ambush.detectChance is always 0),
++  // same as partySurpriseRoundPending's other two call sites.
++  if (state.combat.partySurpriseRoundPending) return ["You're already in the middle of springing this ambush — there's no fleeing a fight you started."];
+   let creature = getCombatCreature(state);
+ 
+   // Replaces the old flat tier-based penalty: harder to escape something
+diff --git a/js/engine/dungeon.js b/js/engine/dungeon.js
+index 7452b9c..cc2f407 100644
+--- a/js/engine/dungeon.js
++++ b/js/engine/dungeon.js
+@@ -145,6 +145,13 @@ function resolveCombatRoom(state, room) {
+   // here. The escalated difficulty ceiling already governs which SPECIES
+   // got picked (data/dungeons.js's pickDungeonCombatTarget); level
+   // scaling is a different axis, handled the same way it always is.
++  // Formation/Ambush spec v0.2, step 6: "Dungeon rooms may set ambush:
++  // 'enemy' or ambush: 'none'." No room data sets this field yet --
++  // read-through only, same "wired for a future source" shape as the
++  // rest of step 6's own placeholder hooks. Set right before the
++  // startCombat call it's for; determineAmbushState (engine/ambush.js)
++  // reads and clears it immediately.
++  state.__roomAmbushOverride = room.ambush || null;
+   lines.push(...startCombat(state, room.creatureId, null));
+   return lines;
+ }
