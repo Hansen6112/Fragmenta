@@ -1,0 +1,54 @@
+range: 2615397b171f1591469e6c7d94c237f89bf96005..ad01f253fd3595efcad645a66d31ab3421dfc785
+=== ad01f253fd3595efcad645a66d31ab3421dfc785 2026-12-22 21:47:22 +0000
+Summons and traps spec v0.2, Part 3 step 5: sim support
+Builds both halves of step 5: the reference policy can cast a summon
+or set a trap from a policy row, and balance_gate's own world-boss
+ceiling pass (scenario d) can run named builds (Twin Sentinels,
+Ossuary) once the Mage Summoner/Bruise Necromancer trees exist. Pure
+plumbing -- no real tree exists, so nothing dispatches through either
+path during an ordinary sim run today.
+
+referenceAbilityFn (sim_common.js) checks, ahead of its three existing
+table-specific dispatches, whether the resolved ability def carries a
+.summon or .trap field, dispatching to createSummon/setTrap instead.
+No real TACTICS/APOTHECARY_ABILITIES/ELEMENT_ABILITIES entry has
+either field yet, so this is dead code today -- proven with the same
+temporarily-mutate-and-restore technique
+phase4_reference_policy_ledger.js already established for the
+evaluator.
+
+New BUILD_VARIANTS registry (buildC, twinSentinels, ossuary) and a
+buildVariant opt on runFightSensible, superseding the older boolean
+useBuildC (kept as its exact shorthand, confirmed byte-identical under
+the same seed). twinSentinels/ossuary both delegate to buildC
+unchanged today -- no real summon/corpse-raising gear exists to
+differentiate them with -- but are independently selectable now.
+
+balance_gate_core.js's runAnchorClassCell takes an optional
+buildVariants param (default ["buildC"], same seed suffix as before,
+byte-identical for that default), returning buildCeilingWinRateByVariant
+alongside the pre-existing buildCCeilingWinRate. balance_gate.js/
+balance_gate_worker.js thread an optional --buildVariants CLI flag
+through, reported in worldBossCeiling[].perClassByVariant alongside
+the existing perClass field. Smoke-tested against the real dragon
+world-boss anchor both with and without the flag.
+
+New tools/tests/summons_item5_sim_support_ledger.js (11 tests). Suite
+1146/1146, audit 0 errors/83 warnings (unchanged). No boss_sweep: every
+new branch is a no-op/pass-through unless something opts in, which
+nothing does today.
+
+This completes Part 3 steps 1-5 of the summons and traps spec v0.2.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ tools/budget/balance_gate.js                    |  24 +++-
+ tools/budget/balance_gate_core.js               |  49 +++++--
+ tools/budget/balance_gate_worker.js             |   9 +-
+ tools/sim/sim_common.js                         |  46 ++++++-
+ tools/summons_traps_notes.md                    |  16 +++
+ tools/tests/run_all.js                          |   1 +
+ tools/tests/summons_item5_sim_support_ledger.js | 173 ++++++++++++++++++++++++
+ 7 files changed, 300 insertions(+), 18 deletions(-)
