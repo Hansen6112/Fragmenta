@@ -117,11 +117,30 @@ record("P2-2D-COMBINATOR-DELTA-01", "A conditional/stacking/burst entry's resolv
   finally { ctx.window.hasEffect = origHasEffect; }
   return { pass: Math.abs(v - 0.2) < 1e-9, v };
 });
-record("P2-2D-COMBINATOR-RAW-01", "A crit/variance entry's resolved number is used AS the multiplier, not (1+value) -- loaded_dice inactive returns exactly 1 both ways", () => {
+record("P2-2D-COMBINATOR-RAW-01", "A crit/variance entry's resolved number is used AS the multiplier, not (1+value) -- loaded_dice's own 20% proc roll missing returns exactly 1", () => {
   const entry = MODIFIERS["effect:loaded_dice"];
   const s = makeWarrior();
   const behaviorFn = vm.runInContext("MODIFIER_BEHAVIORS", ctx)[entry.behavior];
-  const v = behaviorFn({ state: s }, entry, {});
+  // Bugfix (flake, Tyler): loadedDiceMultiplier (combat.js) is "already
+  // gated on source presence" by its OWN header comment -- it assumes
+  // its caller (calculateOutgoingMultiplier, via sourceActiveOn) already
+  // confirmed loaded_dice is equipped, and unconditionally rolls its own
+  // real 20% proc chance every time it's called, gating or no. Calling
+  // the raw behavior directly, as this test does to isolate the
+  // combinator's own raw-vs-delta semantics, bypasses that gating and
+  // hits the genuine Math.random() roll -- a real ~20% chance per run to
+  // return 0.5/2.0 instead of 1, which is exactly the flake (confirmed:
+  // ~13% failure rate over 30 standalone runs before this fix). This
+  // test's own intent is the "variance" bucket's RAW semantics (a
+  // resolved 1 is read as 1, not 1+1), not loaded_dice's real proc odds
+  // -- so the roll is forced to miss, the same Math.random stub-and-
+  // restore idiom this suite already uses elsewhere (e.g.
+  // test_strike_proof_ledger.js) for a direct, bypassed-gating call.
+  const origRandom = Math.random;
+  Math.random = () => 0.99; // >= 0.2 -- guarantees the proc roll misses
+  let v;
+  try { v = behaviorFn({ state: s }, entry, {}); }
+  finally { Math.random = origRandom; }
   return { pass: v === 1, v };
 });
 record("P2-2D-COMBINATOR-TOTAL-01", "calculateOutgoingMultiplier with nothing active returns total 1 -- crit's 'always' source still contributes its own no-crit factor of 1 (an always-present, never-skipped entry, by design)", () => {
