@@ -146,6 +146,15 @@ function startArenaFight(state, fightType) {
   let lines;
   let opponentTierIndex = rankInfo.tierIndex;
   let uneven = false;
+  // 18 Dec ruling: no ambush roll for an arena bout, win or lose -- the
+  // Game Master calls the match, nobody gets jumped. state.combat
+  // doesn't exist yet (isArenaFight itself is only set AFTER
+  // startCombat returns, below), so startCombat's own scriptedOnly
+  // check can't see this is an arena fight -- the existing
+  // roomAmbushOverride mechanism (read and cleared inside startCombat,
+  // right before the roll it's for) is how a caller decides this
+  // ahead of time instead.
+  state.__roomAmbushOverride = "none";
   if (fightType === "beast") {
     const beast = pickArenaBeast(state);
     if (!beast) return [`The Game Master shrugs. "Nothing worth billing as a beast fight right now. Try something else."`];
@@ -217,6 +226,7 @@ function buildHadrianDuelCreature(state) {
 // Match: beating him earns his respect and an offer to join you, not his
 // life.
 function startHadrianDuel(state) {
+  state.__roomAmbushOverride = "none"; // 18 Dec ruling -- arena bout, same reasoning as startArenaFight above
   const lines = startCombat(state, buildHadrianDuelCreature(state));
   state.combat.isArenaFight = true;
   state.combat.arenaFightType = "champion";
@@ -533,6 +543,12 @@ function checkHadrianAmbush(state, locId) {
     `Thalvora is quiet in the way a well-run city usually is — right up until the horse paddocks outside the wall erupt into shouting. Five fighters have someone backed against the fence rail — a big man with a two-handed maul, bleeding from more than one place, still on his feet.`,
     `One of the five is Akharu, chitin catching the light between the others' blades. This wasn't a fair fight before you arrived, and it's yours now too.`,
   ];
+  // 18 Dec ruling: no ambush roll for a story encounter -- this fight is
+  // already staged by its own prose above, not a random roll's job to
+  // restage. Set to "none" rather than "enemy": the prose already reads
+  // as an ambush, but authoring the mechanical surprise round to match
+  // is a separate call this ruling didn't make either way.
+  state.__roomAmbushOverride = "none";
   lines.push(...startCombat(state, "akharu"));
   const squadTitles = ["Sahrimor Blade-for-Hire", "Sahrimor Blade-for-Hire", "Sahrimor Blade-for-Hire", "Sahrimor Enforcer"];
   for (const title of squadTitles) {

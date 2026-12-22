@@ -42,6 +42,9 @@ function checkBlackSandsConfrontation(state, locId) {
   const hadrian = state.party.find((p) => p.defId === "hadrian" && p.alive);
   if (!hadrian) return null; // his own quest's climax needs him along
   const lines = [...HADRIAN_QUEST.confrontationIntro];
+  // 18 Dec ruling: no ambush roll for a story encounter -- same
+  // reasoning as checkHadrianAmbush (engine/arena.js).
+  state.__roomAmbushOverride = "none";
   lines.push(...startCombat(state, ASTRA_SALAHRU_REVENANT));
   state.combat.enemies.push(buildSummonedEnemyRecord(BRUISED_MAGE.id, BRUISED_MAGE, "hadrian_quest", true));
   state.combat.isHadrianQuestFinale = true;

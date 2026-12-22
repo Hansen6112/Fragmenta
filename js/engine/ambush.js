@@ -68,7 +68,8 @@ function setForcedAmbushState(v) {
 }
 
 // ---- the three-state roll itself, called once per encounter from
-// startCombat. Limits (§ the spec's own words):
+// startCombat. Limits (§ the spec's own words, plus the 18 Dec ruling
+// on arena/scripted/story encounters below):
 // - World bosses never ambush or get ambushed unless scripted -- no
 //   scripted override exists today, so a world_boss roster always
 //   resolves to "none".
@@ -76,11 +77,22 @@ function setForcedAmbushState(v) {
 //   action during the surprise round (same as every other surprised
 //   unit), so its own round-1 kit opening fires exactly as if there
 //   had been no ambush at all -- automatic, nothing to special-case.
-// - Dungeon rooms may force "enemy" or "none" via roomAmbushOverride
-//   (engine/dungeon.js's resolveCombatRoom, reading an optional
-//   room.ambush field; every other startCombat call site passes
+// - A scriptedOnly BESTIARY entry (e.g. kabal_enforcer) never rolls --
+//   startCombat (engine/combat.js) skips calling this function at all
+//   for one, so this function never even sees that case.
+// - Arena bouts and other story-triggered fights (an ordinary creature
+//   id used in a scripted/quest context -- Akharu/Thalvora, Hadrian's
+//   quest finale, the arena's own duels) force "none" via
+//   roomAmbushOverride from their own caller, for the same "no roll
+//   unless the encounter authors one" reason -- their own isArenaFight/
+//   isHadrianQuestFinale-style flags aren't set until AFTER startCombat
+//   returns, too late for this function to read directly.
+// - A dungeon room may force "enemy" or "none" via roomAmbushOverride
+//   too (engine/dungeon.js's resolveCombatRoom, reading an optional
+//   room.ambush field); every other startCombat call site (the ordinary
+//   random-wander encounter, a Hunt/Track job's tracked target) passes
 //   `undefined`, which this function treats as "no override, roll
-//   normally"). ----
+//   normally". ----
 function determineAmbushState(state, enemies, roomAmbushOverride) {
   if (__forcedAmbushState) return __forcedAmbushState;
   if (roomAmbushOverride === "none") return "none";

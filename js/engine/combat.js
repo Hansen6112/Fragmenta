@@ -6621,9 +6621,16 @@ function startCombat(holder, creatureIdOrObject, preRolledLevel) {
   // friendly creature -- there's no fight to ambush into. A dungeon
   // room's own override (resolveCombatRoom, engine/dungeon.js) is read
   // and cleared here, right before the roll it's for.
-  if (!creature.friendly && state.combat) {
-    const roomAmbushOverride = state.__roomAmbushOverride;
-    state.__roomAmbushOverride = null;
+  // 18 Dec ruling: also skipped outright for a scriptedOnly BESTIARY
+  // entry (e.g. kabal_enforcer) -- "no roll unless the encounter
+  // authors one." Arena bouts and other story-triggered fights (a
+  // normal creature id used in a scripted/quest context, so this flag
+  // can't see it) use the SAME roomAmbushOverride mechanism from their
+  // own caller instead, since isArenaFight/etc. aren't set until AFTER
+  // startCombat returns -- see arena.js/hadrianquest.js's own callers.
+  const roomAmbushOverride = state.__roomAmbushOverride;
+  state.__roomAmbushOverride = null;
+  if (!creature.friendly && !template.scriptedOnly && state.combat) {
     const ambushState = determineAmbushState(state, enemies, roomAmbushOverride);
     state.combat.ambushState = ambushState;
     if (ambushState === "enemy") {

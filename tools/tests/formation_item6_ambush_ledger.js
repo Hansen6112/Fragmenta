@@ -264,6 +264,36 @@ record("FORM6-WORLD-BOSS-STARTCOMBAT-NEVER-AMBUSHES-LIVE-01", "starting combat a
   return { pass: s.combat.ambushState === "none" };
 });
 
+// ---- 18 Dec ruling: arena bouts and scriptedOnly/story encounters
+// never roll an ambush either, "no roll unless the encounter authors
+// one" -- the scriptedOnly half is checked by startCombat itself
+// (engine/combat.js) before it ever calls determineAmbushState, same
+// live roll-site reasoning as the world-boss test just above; the
+// arena/story half is each caller (engine/arena.js,
+// engine/hadrianquest.js) setting the SAME roomAmbushOverride field
+// dungeon rooms already use, tested directly here since neither
+// caller's own setup (arena rank state, quest flags) is worth standing
+// up just to prove this one field is read correctly. ----
+
+record("FORM6-SCRIPTEDONLY-NEVER-AMBUSHES-LIVE-01", "starting combat against a scriptedOnly BESTIARY entry (the Kabal Enforcer patrol) never rolls an ambush, even forced low -- this is the roll SITE, not just the pure function", () => {
+  const sb = buildSandbox(true);
+  const s = makeState(sb);
+  sb.G("setForcedAmbushState")(null);
+  sb.seedRandom(SEED_BELOW_5PCT); // would otherwise roll "enemy" for an ordinary creature
+  sb.G("startCombat")(s, "kabal_enforcer");
+  return { pass: s.combat.ambushState === "none" };
+});
+
+record("FORM6-CALLER-ROOMOVERRIDE-NONE-LIVE-01", "a caller setting state.__roomAmbushOverride = 'none' BEFORE calling startCombat wins over a real roll that would otherwise land 'enemy' -- the exact mechanism arena.js/hadrianquest.js now use for arena bouts and story encounters", () => {
+  const sb = buildSandbox(true);
+  const s = makeState(sb);
+  sb.G("setForcedAmbushState")(null);
+  sb.seedRandom(SEED_BELOW_5PCT);
+  s.__roomAmbushOverride = "none";
+  sb.G("startCombat")(s, "stoneback_beetle", 20);
+  return { pass: s.combat.ambushState === "none" };
+});
+
 // ---- party-ambush: no live roll path, but the round-suppression
 // machinery (resolveSpeedInitiative/resolveRemainingInitiativeActions
 // checking combat.partySurpriseRoundPending) is real and tested
