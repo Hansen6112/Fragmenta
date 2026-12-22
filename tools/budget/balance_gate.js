@@ -109,6 +109,14 @@ const ANCHORS_FILTER = argVal("--anchors", null); // comma list, for a quick smo
 const CLASSES_FILTER = argVal("--classes", null); // comma list
 const SEED = argVal("--seed", null) != null ? Number(argVal("--seed", null)) >>> 0 : pickSeed();
 const COVER_MITIGATION = argVal("--coverMitigation", null) != null ? Number(argVal("--coverMitigation", null)) : null;
+// Summons and traps spec v0.2 (22 Dec), Part 3 step 5: "balance_gate
+// ceiling scenario (d) runs Twin Sentinels and Ossuary builds once
+// the trees exist." Comma list of sim_common.js's own BUILD_VARIANTS
+// names; omitted, runAnchorClassCell's own default keeps today's
+// exact single-"buildC" ceiling check -- same "off unless a caller
+// opts in" shape as --coverMitigation just above.
+const BUILD_VARIANTS_ARG = argVal("--buildVariants", null);
+const BUILD_VARIANTS = BUILD_VARIANTS_ARG ? BUILD_VARIANTS_ARG.split(",").map((s) => s.trim()) : null;
 console.error(`seed: ${SEED}`);
 
 const HEATED_MIST_ANCHOR = "ancientSkrelDrak";
@@ -116,7 +124,7 @@ const HEATED_MIST_ANCHOR = "ancientSkrelDrak";
 function runWorker(tasks) {
   return new Promise((resolve, reject) => {
     const worker = new Worker(path.join(__dirname, "balance_gate_worker.js"), {
-      workerData: { tasks, n: N, seed: SEED, coverMitigation: COVER_MITIGATION },
+      workerData: { tasks, n: N, seed: SEED, coverMitigation: COVER_MITIGATION, buildVariants: BUILD_VARIANTS },
     });
     worker.on("message", resolve);
     worker.on("error", reject);
@@ -195,7 +203,7 @@ async function main() {
   // 17 Dec handoff, item 3: id -> { L, perClass: {cls: winRate} } for
   // every world_boss-dangerClass anchor.
   const worldBossCeilingByAnchor = {};
-  for (const id of worldBossAnchors) worldBossCeilingByAnchor[id] = { L: levelFor(sb, id), perClass: {} };
+  for (const id of worldBossAnchors) worldBossCeilingByAnchor[id] = { L: levelFor(sb, id), perClass: {}, perClassByVariant: {} };
 
   let heatedMistBurningSum = 0, heatedMistTotalSum = 0, heatedMistFights = 0, heatedMistKillingBlows = 0, heatedMistFades = 0;
   // Formation/Ambush spec v0.2 step 6: "dangerClass:ambushState" -> bucket
@@ -242,13 +250,21 @@ async function main() {
     }
     if (t.isWorldBoss) {
       worldBossCeilingByAnchor[t.anchorId].perClass[t.cls] = r.buildCCeilingWinRate;
+      // Step 5: always carries at least {buildC: <rate>} (the same
+      // number perClass[cls] already holds, under its own name) and,
+      // with --buildVariants naming more, each extra variant's own
+      // rate too -- reported ALONGSIDE perClass, never replacing it,
+      // so every existing consumer of perClass (the median/ceilingFlag
+      // below included) sees the exact same buildC-only numbers as
+      // before this change.
+      if (r.buildCeilingWinRateByVariant) worldBossCeilingByAnchor[t.anchorId].perClassByVariant[t.cls] = r.buildCeilingWinRateByVariant;
     }
   }
 
-  const worldBossCeilingReport = Object.entries(worldBossCeilingByAnchor).map(([id, { L, perClass }]) => {
+  const worldBossCeilingReport = Object.entries(worldBossCeilingByAnchor).map(([id, { L, perClass, perClassByVariant }]) => {
     const rates = Object.values(perClass).filter((v) => v != null).sort((a, b) => a - b);
     const med = rates.length ? rates[Math.floor((rates.length - 1) / 2)] : null;
-    return { anchor: id, L, perClass, median: med, ceilingFlag: med != null && med >= WORLD_BOSS_CEILING };
+    return { anchor: id, L, perClass, perClassByVariant, median: med, ceilingFlag: med != null && med >= WORLD_BOSS_CEILING };
   });
 
   // 17 Dec handoff, item 4: Heated Mist's own damage share + killing-

@@ -590,6 +590,25 @@ function buildSandbox(switchOn) {
     G("recomputeAllyStats")(kessa, L);
   }
 
+  // Summons and traps spec v0.2 (22 Dec), Part 3 step 5: named ceiling
+  // builds for balance_gate's own world-boss ceiling pass (scenario
+  // d), once the Mage Summoner/Bruise Necromancer trees exist --
+  // "Twin Sentinels" (two permanent construct summons) and "Ossuary"
+  // (corpse-raising skeletons). Both stubs delegate to buildC
+  // unchanged today -- there's no real summon-granting or corpse-
+  // raising gear/ability to build them around yet -- but they're
+  // already selectable by name (BUILD_VARIANTS, runFightSensible's own
+  // buildVariant opt, balance_gate_core.js's runAnchorClassCell), so
+  // swapping in each one's real loadout once its tree lands is a
+  // change to just this one function, not new plumbing.
+  function buildTwinSentinels(s, L) {
+    buildC(s, L);
+  }
+  function buildOssuary(s, L) {
+    buildC(s, L);
+  }
+  const BUILD_VARIANTS = { buildC, twinSentinels: buildTwinSentinels, ossuary: buildOssuary };
+
   function injuryGroupsOf(s) {
     const out = {};
     for (const inj of s.injuries || []) {
@@ -799,6 +818,21 @@ function buildSandbox(switchOn) {
   // (runFightSensible calls picked.fn() with no argument, same as the
   // old hand-coded sensibleClassAction's own fn closures did).
   function referenceAbilityFn(s, abilityId) {
+    // Summons and traps spec v0.2 (22 Dec), Part 3 step 5: "the
+    // reference policy can cast a summon or set a trap from a policy
+    // row" -- infrastructure only, since no real TACTICS/APOTHECARY_
+    // ABILITIES/ELEMENT_ABILITIES entry carries a .summon/.trap field
+    // yet (no Mage Summoner/Scout Trapper/Bruise Necromancer tree is
+    // built). Checked first, ahead of the three table-specific
+    // dispatches below, so whichever table a future summon/trap-
+    // granting ability ends up living in, this one check recognizes
+    // it -- adding that ability later is just its own row in
+    // REFERENCE_POLICY naming a real id (same "no sim code change"
+    // promise this file's header already makes for every other row),
+    // not a change here.
+    const def = abilityDefForId(abilityId);
+    if (def && def.summon) return () => G("createSummon")(s, Object.assign({ ownerRole: "player" }, def.summon));
+    if (def && def.trap) return () => G("setTrap")(s, Object.assign({ ownerRole: "player" }, def.trap));
     if (TACTICS_T[abilityId]) {
       const callName = { ambush: "useAmbush", feint: "useFeint", disarm: "useDisarm", decoy: "useDecoy" }[abilityId];
       return () => G(callName)(s);
@@ -842,8 +876,15 @@ function buildSandbox(switchOn) {
     // legal party itself (buildC above) -- opts.gearFn/opts.party are
     // meaningless combined with Build C (Build C defines its own gear
     // for everyone) and are ignored when this is set.
-    if (useBuildC) {
-      buildC(s, L);
+    // Step 5: buildVariant (a BUILD_VARIANTS name) supersedes the
+    // older boolean useBuildC -- "useBuildC: true" is kept as its
+    // exact shorthand ("buildC" variant) for every existing caller,
+    // byte-identical behavior.
+    const buildVariantName = opts.buildVariant || (useBuildC ? "buildC" : null);
+    if (buildVariantName) {
+      const buildVariantFn = BUILD_VARIANTS[buildVariantName];
+      if (!buildVariantFn) throw new Error(`runFightSensible: unknown buildVariant "${buildVariantName}"`);
+      buildVariantFn(s, L);
       if (afterParty) afterParty(s);
     } else {
       equipPlayer(s, L, opts.gearFn || gearFor);
@@ -948,6 +989,7 @@ function buildSandbox(switchOn) {
     getLastEncounterWasLight,
     sensibleClassAction, referenceKnows, referenceConditionHolds,
     buildC,
+    BUILD_VARIANTS,
     getStatusCounters, resetStatusCounters,
   };
 }

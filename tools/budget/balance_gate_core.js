@@ -207,7 +207,19 @@ function gateVerdict(encounterClass, summary) {
 // caller (balance_gate.js's own main(), or balance_gate_worker.js)
 // folds partyCellByClass/soloCellByClass into the real global buckets
 // via mergeBucketInto, per encounterClass.
-function runAnchorClassCell(sb, id, cls, L, isWorldBoss, n, seed) {
+// Summons and traps spec v0.2 (22 Dec), Part 3 step 5: "balance_gate
+// ceiling scenario (d) runs Twin Sentinels and Ossuary builds once
+// the trees exist" -- infrastructure only. buildVariants defaults to
+// the exact single-variant behavior this function always had
+// (["buildC"]), so every existing caller/report is byte-identical
+// unless it opts in. sim_common.js's BUILD_VARIANTS registry already
+// has "twinSentinels"/"ossuary" entries (both delegating to buildC
+// today, since there's no real Mage Summoner/Bruise Necromancer gear
+// to differentiate them with yet) -- passing buildVariants:
+// ["buildC", "twinSentinels", "ossuary"] here is already enough to run
+// all three ceiling checks; swapping in each one's real loadout once
+// its tree lands is a change to just that one build function.
+function runAnchorClassCell(sb, id, cls, L, isWorldBoss, n, seed, buildVariants) {
   sb.seedRandom(cellSeed(seed, `${id}:${cls}`));
   const partyCellByClass = {}, soloCellByClass = {};
   let partyWins = 0;
@@ -233,18 +245,35 @@ function runAnchorClassCell(sb, id, cls, L, isWorldBoss, n, seed) {
     solo: Object.fromEntries(Object.entries(soloCellByClass).map(([ec, b]) => [ec, summarizeBucket(b)])),
   };
   let buildCCeilingWinRate = null;
+  let buildCeilingWinRateByVariant = null;
   if (isWorldBoss) {
-    sb.seedRandom(cellSeed(seed, `${id}:${cls}:buildc-ceiling`));
-    let buildCWins = 0, buildCTotal = 0;
-    for (let i = 0; i < n; i++) {
-      const r = sb.runFightSensible({ cls, L, spawn: id, spawnMode: "asSpawned", maxRounds: 100, useBuildC: true });
-      if (!r) continue;
-      buildCTotal++;
-      if (r.won) buildCWins++;
+    const variants = buildVariants && buildVariants.length ? buildVariants : ["buildC"];
+    buildCeilingWinRateByVariant = {};
+    for (const variant of variants) {
+      // "buildc-ceiling" (lowercase) is the exact pre-existing seed
+      // suffix for the buildC variant -- preserved verbatim so the
+      // default single-variant call (no buildVariants passed) reruns
+      // the identical seed stream, byte-identical numbers, as before
+      // this change. Only a NEW variant name gets a new suffix.
+      const seedSuffix = variant === "buildC" ? "buildc-ceiling" : `${variant}-ceiling`;
+      sb.seedRandom(cellSeed(seed, `${id}:${cls}:${seedSuffix}`));
+      let wins = 0, total = 0;
+      for (let i = 0; i < n; i++) {
+        const r = sb.runFightSensible({ cls, L, spawn: id, spawnMode: "asSpawned", maxRounds: 100, buildVariant: variant });
+        if (!r) continue;
+        total++;
+        if (r.won) wins++;
+      }
+      buildCeilingWinRateByVariant[variant] = total ? wins / total : null;
     }
-    buildCCeilingWinRate = buildCTotal ? buildCWins / buildCTotal : null;
+    // buildCCeilingWinRate stays the "buildC" variant's own number,
+    // under its original name, for every existing caller/report that
+    // reads this field and expects exactly today's single-variant
+    // result (same seed stream as before too, since "buildc-ceiling"
+    // is still the cellSeed suffix the buildC variant gets above).
+    buildCCeilingWinRate = buildCeilingWinRateByVariant.buildC != null ? buildCeilingWinRateByVariant.buildC : null;
   }
-  return { partyCellByClass, soloCellByClass, cellEntry, partyWinRate, buildCCeilingWinRate };
+  return { partyCellByClass, soloCellByClass, cellEntry, partyWinRate, buildCCeilingWinRate, buildCeilingWinRateByVariant };
 }
 
 // Formation/Ambush spec v0.2 step 6: "the solver and gate measure

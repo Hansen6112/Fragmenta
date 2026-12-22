@@ -130,6 +130,7 @@ const LEDGERS = [
   "summons_item2_targeting_attribution_ledger.js",
   "summons_item3_corpses_ledger.js",
   "summons_item4_traps_ledger.js",
+  "summons_item5_sim_support_ledger.js",
 ];
 
 function waitForServer(url, timeoutMs) {

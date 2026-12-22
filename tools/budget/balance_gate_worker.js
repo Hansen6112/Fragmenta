@@ -30,13 +30,18 @@ const { parentPort, workerData } = require("worker_threads");
 const { buildSandbox } = require("../sim/sim_common");
 const { runAnchorClassCell, runHeatedMistCell, runAmbushInformationalCell } = require("./balance_gate_core");
 
-const { tasks, n, seed, coverMitigation } = workerData;
+const { tasks, n, seed, coverMitigation, buildVariants } = workerData;
 const sb = buildSandbox(true);
 if (coverMitigation != null) sb.G("setCoverIncomingMitigationOverride")(coverMitigation);
 const out = {};
 for (const t of tasks) {
   if (t.type === "cell") {
-    out[t.key] = runAnchorClassCell(sb, t.anchorId, t.cls, t.L, t.isWorldBoss, n, seed);
+    // Summons and traps spec v0.2 (22 Dec), Part 3 step 5: an optional
+    // workerData.buildVariants (array of sim_common.js's own
+    // BUILD_VARIANTS names) runs the world-boss ceiling check against
+    // each named build -- omitted (undefined), runAnchorClassCell's
+    // own default keeps today's exact single-"buildC" behavior.
+    out[t.key] = runAnchorClassCell(sb, t.anchorId, t.cls, t.L, t.isWorldBoss, n, seed, buildVariants);
   } else if (t.type === "heatedMist") {
     out[t.key] = runHeatedMistCell(sb, t.anchorId, t.cls, t.L, n, seed);
   } else if (t.type === "ambush") {
