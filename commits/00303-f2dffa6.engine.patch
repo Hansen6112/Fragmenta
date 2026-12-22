@@ -1,0 +1,77 @@
+diff --git a/js/engine/combat.js b/js/engine/combat.js
+index 1aa4b60..a27ebed 100644
+--- a/js/engine/combat.js
++++ b/js/engine/combat.js
+@@ -7383,6 +7383,12 @@ function resolveKill(state, creature) {
+   // activeIndex at it first. Captured now, before anything below could
+   // move it.
+   const diedIndex = state.combat.activeIndex;
++  // Summons and traps spec v0.2 (22 Dec), §1.7: "each enemy that dies
++  // this fight leaves a corpse record: its id, its position at death,
++  // and whether it's been used." Recorded here, right alongside
++  // enemyDiedThisFight above, using the SAME diedIndex this function
++  // already captures for every other purpose below.
++  recordCorpse(state, creature, state.combat.enemies[diedIndex].position);
+   // Hunt/Track bounties (engine/jobs.js's checkJobProgressOnKill): which
+   // job (if any) this combat instance is the tracked encounter for —
+   // captured now, before the end-of-fight cleanup further down can null
+diff --git a/js/engine/summons.js b/js/engine/summons.js
+index be85507..ae52cfe 100644
+--- a/js/engine/summons.js
++++ b/js/engine/summons.js
+@@ -277,3 +277,55 @@ function clearAllSummons(state) {
+   state.party = (state.party || []).filter((a) => !a.summon);
+   return lines;
+ }
++
++// §1.7 (Necromancer): called from combat.js's resolveKill for every
++// enemy death -- "each enemy that dies this fight leaves a corpse
++// record: its id, its position at death, and whether it's been used."
++// A `creature.noCorpse` entry (the Codex-confirmed candidate CSV, see
++// tools/generate_nocorpse_candidates.js -- generated, not loaded yet)
++// leaves none: "constructs, spirits and other bodiless creatures (no
++// flesh or bone)." Until the Codex confirms real noCorpse tags, no
++// BESTIARY entry has one, so every death leaves a corpse today -- a
++// dormant check, same as the ambusher tag before IT was confirmed.
++function recordCorpse(state, creature, position) {
++  if (creature.noCorpse) return;
++  state.combat.corpses = state.combat.corpses || [];
++  state.combat.corpses.push({ id: creature.bestiaryKey || creature.id || creature.name, position, used: false });
++}
++
++function unusedCorpses(state) {
++  return (state.combat.corpses || []).filter((c) => !c.used);
++}
++
++// §1.7: "Raise Sul-Keth uses one unused corpse; it does nothing if
++// there are none." Raises the oldest unused corpse as a skeleton
++// summon (createSummon handles placement/failure itself -- §1.3's
++// "front row first, then back", one free position). The corpse is only
++// marked used once the summon is ACTUALLY placed: a failed placement
++// (no room) leaves it available for a later attempt, the same
++// "failure doesn't spend a limited resource" rule createSummon's own
++// position check already follows for an ability's cooldown.
++function raiseCorpseAsSkeleton(state, opts) {
++  const corpse = unusedCorpses(state)[0];
++  if (!corpse) return { created: false, lines: [`There's no body left to raise.`] };
++  const result = createSummon(state, Object.assign({ kind: "skeleton" }, opts));
++  if (result.created) corpse.used = true;
++  return result;
++}
++
++// §1.7: "Ossuary uses up to 3 unused corpses, one skeleton each, each
++// needing a free position." Stops at the first failure -- out of
++// unused corpses, or out of room -- rather than scanning past it;
++// raiseCorpseAsSkeleton's own created:false already covers both cases
++// uniformly (and either way, no further corpse is consumed that round).
++function raiseCorpsesAsSkeletons(state, maxCount, opts) {
++  const lines = [];
++  const summons = [];
++  for (let i = 0; i < maxCount; i++) {
++    const result = raiseCorpseAsSkeleton(state, opts);
++    lines.push(...result.lines);
++    if (!result.created) break;
++    summons.push(result.summon);
++  }
++  return { summons, lines };
++}
