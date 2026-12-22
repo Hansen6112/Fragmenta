@@ -45,6 +45,19 @@ Added `delivery: ability.delivery` to both places that build an enemy abilityCtx
 - **`bandit_captain`** traced and confirmed (isolated by reverting only `enemyabilities.js`, which reproduced exactly these 4 cells and no others): its escort `bandit_lookout` (`desert_bandits` pool) carries `precise_shot`, now correctly `delivery: "ranged"` instead of falling through to melee. A covered ally used to get a cover discount against `precise_shot` it was never supposed to get; losing that discount is a real mechanical change, small and mixed-direction across classes (consistent with a close-fight RNG-reshuffle, not a one-way swing — matches the same "roughly symmetric" shape step 6's own ambush-roll sweep had).
 - **`free_company_captain`** isolated the same way (reverting only `bestiary.js` reproduces exactly these 8 cells, including `alone` mode — no escort involved at all). `free_company_captain`'s own audit verdict is `melee`, matching its old implicit default exactly, and nothing else in its entry changed (diffed against HEAD: the only line added is `delivery: "melee",`). Not traced to a specific mechanism beyond that — `enemyAttackDelivery`/`enemyBasicAttackDelivery` are the only two places that read `creature.delivery` anywhere in the engine, and both treat an explicit `"melee"` identically to the previous `undefined`, so this is a downstream RNG-stream reshuffle from somewhere else touching the object, not a cover/mitigation effect. Bounded and small (max single-cell move 6.67pp, on a cell already at 88%), well within the noise this engagement has repeatedly accepted for similar-sized live changes (e.g. step 6's own 85/160-cell ambush-roll sweep).
 
+Per-class table (mean win rate across that class's 32 cells):
+
+| class | before | after | delta |
+|---|---|---|---|
+| warrior | 69.54% | 69.81% | +0.27pp |
+| scout | 68.85% | 68.96% | +0.10pp |
+| apothecary | 68.79% | 68.88% | +0.08pp |
+| bruise | 79.98% | 79.94% | -0.04pp |
+| mage | 82.17% | 82.06% | -0.10pp |
+| **all** | **73.87%** | **73.93%** | **+0.06pp** |
+
+Every class's own mean moves by well under half a point in either direction — `bandit_captain`'s and `free_company_captain`'s cell movements don't cluster onto any one class (both bosses' 12 moved cells spread across all 5), so nothing here reads as a class-specific effect of this load.
+
 Suite 1063/1063, audit 0 errors / 83 warnings.
 
 **Flagged for Tyler**: the `free_company_captain` movement's exact mechanism wasn't pinned down (see above) — isolated to `bestiary.js`'s load in general, not to any specific field read differently, and small enough that chasing it further didn't seem worth it against this engagement's own established noise tolerance. Worth a second look only if a future audit load shows the same unexplained pattern at a larger scale.
