@@ -1,0 +1,14 @@
+range: 52e3718a1a66b6bdbff5895b88e6209cd34b21b5..980ef3d468ac977fd1734210caa6a0dd52777453
+=== 980ef3d468ac977fd1734210caa6a0dd52777453 2026-12-22 16:32:09 +0000
+Add the boss_sweep per-class table for the enemies-audit tag load
+Tyler asked for this breakdown specifically after the tag-load commit
+(6629592) had already landed and been swept -- this adds the per-class
+(warrior/scout/apothecary/bruise/mage) aggregation of that same
+before/after data to the existing notes, no new sweep run needed.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ tools/enemies_audit_2026_12_18_notes.md | 13 +++++++++++++
+ 1 file changed, 13 insertions(+)
