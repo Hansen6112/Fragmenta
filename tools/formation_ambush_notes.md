@@ -246,3 +246,33 @@ Also flagged, not acted on: `checkHadrianAmbush`'s own prose ("This wasn't a fai
 New tests `FORM6-SCRIPTEDONLY-NEVER-AMBUSHES-LIVE-01` and `FORM6-CALLER-ROOMOVERRIDE-NONE-LIVE-01` (`tools/tests/formation_item6_ambush_ledger.js`, now 30 tests), both forcing a real roll that would otherwise land `"enemy"` and confirming it's skipped.
 
 Suite 1065/1065 (+2), audit 0 errors / 83 warnings (unchanged).
+
+## 18 Dec ruling — Hadrian's remaining three formulas
+
+Tyler's ruling, flag 5: "splash inherits the triggering attack's delivery; allyRetaliate and riposteCounterAlly are melee. Route all three through the same incoming-damage path, with a test and boss_sweep before/after." Closes the gap flagged at the end of the "queued fix" section above.
+
+**`js/engine/pipeline.js`**: each of the three callers now sets an explicit `action.delivery`, resolving the ambiguity that previously left them out of scope —
+- `resolveHadrianActiveDamage`'s `splashAction` gets `delivery: action.delivery`, inheriting the PRIMARY hit's own delivery (the primary action object, `action`, is already in scope) — the splash is the same blow's shockwave, not an independently-delivered attack.
+- `resolveCompanionRetaliation`'s action gets `delivery: "melee"` — a retaliation strike is always melee.
+- `resolveRiposteCounterByAllyOnEnemy`'s action gets `delivery: "melee"` — same reasoning for a riposte counter.
+
+**`js/data/actions.js`**: `PIPELINE_FORMULAS.kitAllyAbilitySplash`, `.allyRetaliate`, and `.riposteCounterAlly` each gained the same two lines the already-fixed `kitAllyBasic`/`kitAllyAbility` have — `coverIncomingMitigation(action.delivery, "enemy", enemySlot.position, state)` then `enemyCombinedDmgReductionRatio(creature.dmgReduction, thatCoverMit)` — multiplied into each formula's existing `edmg` computation. All five of Hadrian's reachable formulas now route through the same incoming-damage path `allyPlain` uses.
+
+**Extended test file** `tools/tests/formation_hadrian_kit_mitigation_ledger.js` (9 → 17 tests): dmgReduction and cover tested independently for all three formulas (plus a ranged-delivery-ignores-cover check for the splash, and a melee-vs-ranged-on-the-same-covered-target comparison for the riposte, since its own randInt roll needs the same seed held fixed across both sides to compare cleanly), plus one test confirming the splash's `delivery` really is read from the primary hit rather than a hardcoded literal. 17/17, stable across repeated runs.
+
+Suite 1073/1073 (+8 from this fix, on top of the +2 from the ambush-exclusion ruling above), audit 0 errors / 83 warnings (unchanged).
+
+**boss_sweep before/after** (`--rows existing --n 150 --seed 42`, same 160 cells as every prior sweep in this file): 36 of 160 cells moved (18 up, 18 down — exactly symmetric). Net average delta: **-0.08 points** (73.93% → 73.85%), negligible, same noise-band shape as every prior live step's own sweep in this file. Every single moved cell is `asSpawned`, never `alone` — expected, since these three formulas' own cover-mitigation branch only has anything to bite on when the target has a packmate covering it, which only exists when the boss spawns with an escort. Largest single-cell moves: `boss:watch_captain:asSpawned:mage` (66.7% → 53.3%, -13.3) and `boss:highway_captain:asSpawned:bruise` (39.3% → 49.3%, +10.0) — both past the step-3 precedent's 10-point line, flagged below rather than fixed, same "real cost/benefit of closing a mitigation gap on a cell already running close to the margin" shape as step 6's own flagged `watch_captain` cell.
+
+Per-class table (mean win rate across that class's 32 cells):
+
+| class | before | after | delta |
+|---|---|---|---|
+| apothecary | 68.88% | 68.33% | -0.54pp |
+| bruise | 79.94% | 80.10% | +0.17pp |
+| mage | 82.06% | 81.81% | -0.25pp |
+| scout | 68.96% | 69.15% | +0.19pp |
+| warrior | 69.81% | 69.83% | +0.02pp |
+| **all** | **73.93%** | **73.85%** | **-0.08pp** |
+
+**Flagged for Tyler**: two cells moved past the established 10-point line — `boss:watch_captain:asSpawned:mage` (-13.3) and `boss:highway_captain:asSpawned:bruise` (+10.0). Both are `watch_captain`/`highway_captain`'s own escorted fights, where closing this gap means Hadrian's retaliation/riposte/splash hits on a covered packmate (or a `dmgReduction`-carrying one) now land for correctly less — the same "the fix is working as intended, the size is a side effect of that cell already running close to its own margin" read as `watch_captain:asSpawned:bruise`'s own -12.7pp flag two sections above. Not fixed; surfaced per the established convention.

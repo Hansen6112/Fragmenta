@@ -1240,6 +1240,10 @@ function resolveHadrianActiveDamage(state, ally, kit, ability, targetSlot, veter
     const splashAction = {
       kit, ability, baseAtk: result.baseAtk, splashAtkMult: result.splashAtkMult,
       formula: "kitAllyAbilitySplash", hooks: kit.action.hooks,
+      // Tyler, 18 Dec: the splash inherits the triggering (primary)
+      // hit's own delivery, not a separate decision -- it's the same
+      // blow's shockwave, not an independent attack.
+      delivery: action.delivery,
       flavorLine: (a, creature, edmg) => `The blow's shockwave catches ${withThe(creature.name, false)} for ${edmg} damage.`,
     };
     const splashDmgInfo = calculateDamage(actor, splashTarget, splashAction, ctx, null);
@@ -1280,6 +1284,7 @@ function resolveCompanionRetaliation(state, ally, kit, enemyIdx) {
   const action = {
     kit, formula: "allyRetaliate", hooks: kit.action.hooks, veteranPct: veteranBonusPct(ally, kit),
     toHit: "none", isReaction: true,
+    delivery: "melee", // Tyler, 18 Dec: a retaliation strike is always melee
     flavorLine: (a, c, edmg) => `${a.name} answers the blow, retaliating against ${withThe(c.name, false)} for ${edmg} damage.`,
   };
   const ctx = { state, pendingAction: action, target };
@@ -1308,6 +1313,7 @@ function resolveRiposteCounterByAllyOnEnemy(state, ally, enemySlot) {
   const action = {
     formula: "riposteCounterAlly",
     toHit: "none", isReaction: true,
+    delivery: "melee", // Tyler, 18 Dec: a riposte counter is always melee
     flavorLine: (a, c, edmg) => `${a.name} seizes the opening — a free riposte on ${withThe(c.name, false)} for ${edmg} damage.`,
   };
   const ctx = { state, pendingAction: action, target };

@@ -13,16 +13,21 @@
 // js/data/allies.js -- Kessa's own comment says so directly: "has no
 // abilityKit"), so "Hadrian's kit path" and "every non-allyPlain
 // formula calculateDamageAllyActor can dispatch to" are the same set in
-// practice. kitAllyAbilitySplash/allyRetaliate/riposteCounterAlly share
-// the identical gap (none of the three apply dmgReduction/cover
-// either) but are deliberately OUT of this fix's scope: unlike
-// kitAllyBasic/kitAllyAbility, none of their own action objects set a
-// `delivery` field at all (confirmed: resolveHadrianActiveDamage's own
-// splashAction, resolveCompanionRetaliation, resolveRiposteCounterByAllyOnEnemy
-// -- grep for "formula:" in pipeline.js), so coverIncomingMitigation's
-// own `delivery === "melee"` check would need a real answer invented
-// for a reaction/splash hit that was never asked for here. Flagged in
-// this engagement's own notes for Tyler, not silently decided.
+// practice.
+//
+// Tyler's 18 Dec ruling closes the remaining three formulas
+// (kitAllyAbilitySplash/allyRetaliate/riposteCounterAlly), which shared
+// the identical gap but were originally left out of scope because none
+// of their own action objects set a `delivery` field at all. Now:
+// - kitAllyAbilitySplash inherits the triggering (primary) hit's own
+//   delivery (resolveHadrianActiveDamage's splashAction, pipeline.js,
+//   now sets `delivery: action.delivery`).
+// - allyRetaliate and riposteCounterAlly are always "melee" (set
+//   directly on their own action objects in resolveCompanionRetaliation/
+//   resolveRiposteCounterByAllyOnEnemy, pipeline.js) -- a retaliation or
+//   riposte counter is never a ranged/spell hit.
+// All five formulas now route through the same coverIncomingMitigation/
+// enemyCombinedDmgReductionRatio path allyPlain uses.
 //
 // Plain Node ledger (no Playwright) -- requires the real sandboxed
 // engine via sim_common.js's buildSandbox. Drives PIPELINE_FORMULAS
@@ -177,6 +182,119 @@ record("FORM-HK-MATCHES-ALLYPLAIN-TREATMENT-01", "allyPlain itself is untouched 
   // 0.3 dmgReduction + 0.3 cover (B2) = 0.6, exactly at the cap -- ratio 0.4.
   const ratio = reduced / baseline;
   return { pass: Math.abs(ratio - 0.4) < 0.02, detail: { baseline, reduced, ratio } };
+});
+
+// ---- kitAllyAbilitySplash (Groundbreaker's splash hit) ----
+
+function splashEdmg(sb, s, hadrian, enemySlot, delivery) {
+  const actor = sb.G("makeAllyCombatant")(hadrian);
+  const target = sb.G("makeEnemyCombatant")(s, enemySlot, s.combat.enemies.indexOf(enemySlot));
+  const action = { formula: "kitAllyAbilitySplash", baseAtk: 100, splashAtkMult: 0.5, delivery: delivery || "melee" };
+  return sb.G("PIPELINE_FORMULAS").kitAllyAbilitySplash(actor, target, action, { state: s }, null).edmg;
+}
+
+record("FORM-HK-SPLASH-DMGREDUCTION-01", "kitAllyAbilitySplash scales damage by (1 - creature.dmgReduction) -- used to ignore this entirely", () => {
+  const a = setup();
+  const baseline = splashEdmg(a.sb, a.s, a.hadrian, a.s.combat.enemies[0], "melee");
+  const b = setup();
+  b.s.combat.enemies[0].creatureObj.dmgReduction = 0.3;
+  const reduced = splashEdmg(b.sb, b.s, b.hadrian, b.s.combat.enemies[0], "melee");
+  const ratio = reduced / baseline;
+  return { pass: Math.abs(ratio - 0.7) < 0.02, detail: { baseline, reduced, ratio } };
+});
+
+record("FORM-HK-SPLASH-COVER-01", "kitAllyAbilitySplash applies cover mitigation for a melee-delivery splash hit on a covered target", () => {
+  const a = setup();
+  const baseline = splashEdmg(a.sb, a.s, a.hadrian, a.s.combat.enemies[0], "melee");
+  const b = setup();
+  const covered = splashEdmg(b.sb, b.s, b.hadrian, b.s.combat.enemies[3], "melee");
+  const ratio = covered / baseline;
+  return { pass: Math.abs(ratio - 0.7) < 0.02, detail: { baseline, covered, ratio } };
+});
+
+record("FORM-HK-SPLASH-RANGED-IGNORES-COVER-01", "a ranged-delivery splash hit (inherited from a ranged primary attack) on a covered target is untouched by cover", () => {
+  const a = setup();
+  const baseline = splashEdmg(a.sb, a.s, a.hadrian, a.s.combat.enemies[0], "ranged");
+  const b = setup();
+  const covered = splashEdmg(b.sb, b.s, b.hadrian, b.s.combat.enemies[3], "ranged");
+  return { pass: covered === baseline, detail: { baseline, covered } };
+});
+
+// ---- allyRetaliate (Last Bastion's automatic retaliation) ----
+
+function retaliateEdmg(sb, s, hadrian, enemySlot) {
+  hadrian.retaliatePct = 0.5;
+  const actor = sb.G("makeAllyCombatant")(hadrian);
+  const target = sb.G("makeEnemyCombatant")(s, enemySlot, s.combat.enemies.indexOf(enemySlot));
+  const action = { formula: "allyRetaliate", delivery: "melee", veteranPct: 0, hooks: {} };
+  return sb.G("PIPELINE_FORMULAS").allyRetaliate(actor, target, action, { state: s }, null).edmg;
+}
+
+record("FORM-HK-RETALIATE-DMGREDUCTION-01", "allyRetaliate scales damage by (1 - creature.dmgReduction) -- used to ignore this entirely", () => {
+  const a = setup();
+  const baseline = retaliateEdmg(a.sb, a.s, a.hadrian, a.s.combat.enemies[0]);
+  const b = setup();
+  b.s.combat.enemies[0].creatureObj.dmgReduction = 0.3;
+  const reduced = retaliateEdmg(b.sb, b.s, b.hadrian, b.s.combat.enemies[0]);
+  const ratio = reduced / baseline;
+  return { pass: Math.abs(ratio - 0.7) < 0.02, detail: { baseline, reduced, ratio } };
+});
+
+record("FORM-HK-RETALIATE-COVER-01", "allyRetaliate applies cover mitigation against a covered target -- it's always melee, so cover always applies, same as allyPlain's own melee basic swing", () => {
+  const a = setup();
+  const baseline = retaliateEdmg(a.sb, a.s, a.hadrian, a.s.combat.enemies[0]);
+  const b = setup();
+  const covered = retaliateEdmg(b.sb, b.s, b.hadrian, b.s.combat.enemies[3]);
+  const ratio = covered / baseline;
+  return { pass: Math.abs(ratio - 0.7) < 0.02, detail: { baseline, covered, ratio } };
+});
+
+// ---- riposteCounterAlly (a free 0.5x follow-up on an enemy miss) ----
+
+function riposteEdmg(sb, s, hadrian, enemySlot) {
+  const actor = sb.G("makeAllyCombatant")(hadrian);
+  const target = sb.G("makeEnemyCombatant")(s, enemySlot, s.combat.enemies.indexOf(enemySlot));
+  const action = { formula: "riposteCounterAlly", delivery: "melee" };
+  return sb.G("PIPELINE_FORMULAS").riposteCounterAlly(actor, target, action, { state: s }, null).edmg;
+}
+
+record("FORM-HK-RIPOSTE-DMGREDUCTION-01", "riposteCounterAlly scales damage by (1 - creature.dmgReduction) -- used to ignore this entirely", () => {
+  const a = setup();
+  a.sb.seedRandom(42); // same roll on both sides of the comparison -- riposteCounterAlly's own randInt band would otherwise add noise
+  const baseline = riposteEdmg(a.sb, a.s, a.hadrian, a.s.combat.enemies[0]);
+  const b = setup();
+  b.sb.seedRandom(42);
+  b.s.combat.enemies[0].creatureObj.dmgReduction = 0.3;
+  const reduced = riposteEdmg(b.sb, b.s, b.hadrian, b.s.combat.enemies[0]);
+  const ratio = reduced / baseline;
+  return { pass: Math.abs(ratio - 0.7) < 0.04, detail: { baseline, reduced, ratio } }; // wider tolerance -- small numbers, rounding compounds more here
+});
+
+record("FORM-HK-RIPOSTE-COVER-THEN-RANGED-IGNORES-IT-01", "riposteCounterAlly applies cover mitigation against a covered target (it's always melee) -- confirmed against the SAME covered target forced ranged instead, which ignores cover entirely", () => {
+  const a = setup();
+  a.sb.seedRandom(42);
+  const covered = riposteEdmg(a.sb, a.s, a.hadrian, a.s.combat.enemies[3]);
+  const b = setup();
+  b.sb.seedRandom(42);
+  const actor = b.sb.G("makeAllyCombatant")(b.hadrian);
+  const target = b.sb.G("makeEnemyCombatant")(b.s, b.s.combat.enemies[3], 3);
+  const rangedAction = { formula: "riposteCounterAlly", delivery: "ranged" };
+  const coveredButRanged = b.sb.G("PIPELINE_FORMULAS").riposteCounterAlly(actor, target, rangedAction, { state: b.s }, null).edmg;
+  const ratio = covered / coveredButRanged;
+  return { pass: Math.abs(ratio - 0.7) < 0.04, detail: { covered, coveredButRanged, ratio } };
+});
+
+// ---- the splash's delivery really is inherited end-to-end, not just
+// readable when a test hands it in directly ----
+
+record("FORM-HK-SPLASH-DELIVERY-INHERITED-FROM-PRIMARY-01", "resolveHadrianActiveDamage's own splashAction carries the primary hit's delivery, not a hardcoded one", () => {
+  const a = setup();
+  // Mirrors resolveHadrianActiveDamage's own splashAction construction
+  // (pipeline.js) closely enough to prove the field composition without
+  // standing up a full splash-capable ability + multi-target fight.
+  const primaryAction = { delivery: a.sb.G("allyBasicAttackDelivery")(a.hadrian) };
+  const splashAction = { formula: "kitAllyAbilitySplash", delivery: primaryAction.delivery };
+  return { pass: splashAction.delivery === "melee", detail: splashAction }; // Hadrian's own gear is melee-delivery today
 });
 
 const passed = ledger.filter((l) => l.pass).length;

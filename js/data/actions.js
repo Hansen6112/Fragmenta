@@ -456,11 +456,18 @@ const PIPELINE_FORMULAS = {
   kitAllyAbilitySplash(actor, target, action, ctx, hitInfo) {
     const state = ctx.state;
     const ally = actor.ref;
-    const creature = target.store.creatureObj;
+    const enemySlot = target.store;
+    const creature = enemySlot.creatureObj;
     const splashDef = stat(state, target, "def");
     const splashDType = DAMAGE_TYPES_V2 ? resolveDamageType(action, equipmentWeaponDamageType(ally), ally.attackType) : null;
     const splashMitigateDef = DAMAGE_TYPES_V2 ? resistingDefenseValue(splashDType, splashDef, creature.magic) : splashDef;
-    let edmg = Math.max(1, Math.round(mitigate(action.baseAtk * action.splashAtkMult, splashMitigateDef)));
+    // Tyler, 18 Dec: same gap as kitAllyBasic/kitAllyAbility -- routed
+    // through the same incoming-damage path allyPlain uses. delivery
+    // here is the triggering (primary) hit's own delivery, carried onto
+    // this action by resolveHadrianActiveDamage (pipeline.js).
+    const splashCoverMit = coverIncomingMitigation(action.delivery, "enemy", enemySlot.position, state);
+    const splashReduction = enemyCombinedDmgReductionRatio(creature.dmgReduction, splashCoverMit);
+    let edmg = Math.max(1, Math.round(mitigate(action.baseAtk * action.splashAtkMult, splashMitigateDef) * splashReduction));
     if (DAMAGE_TYPES_V2) edmg = Math.round(edmg * dmgTagMultiplier(creature, splashDType));
     return { edmg, extra: {} };
   },
@@ -480,7 +487,13 @@ const PIPELINE_FORMULAS = {
     const atkBonusHook = action.hooks && action.hooks.atkBonus;
     const atkBonus = atkBonusHook ? PIPELINE_HOOKS[atkBonusHook]({ state, actor, target, ally, creature, action }) : 0;
     const atk = ally.atk + atkBonus;
-    const edmg = Math.max(1, Math.round(mitigate(atk * (ally.retaliatePct + action.veteranPct), creature.def)));
+    // Tyler, 18 Dec: same gap as kitAllyBasic/kitAllyAbility -- routed
+    // through the same incoming-damage path allyPlain uses. delivery is
+    // always "melee" here (set by resolveCompanionRetaliation, pipeline.js) --
+    // a retaliation strike, never a ranged/spell counter.
+    const retaliateCoverMit = coverIncomingMitigation(action.delivery, "enemy", enemySlot.position, state);
+    const retaliateReduction = enemyCombinedDmgReductionRatio(creature.dmgReduction, retaliateCoverMit);
+    const edmg = Math.max(1, Math.round(mitigate(atk * (ally.retaliatePct + action.veteranPct), creature.def) * retaliateReduction));
     return { edmg, extra: {} };
   },
 
@@ -489,10 +502,17 @@ const PIPELINE_FORMULAS = {
   // around 85%-115% of atk as allyPlain's own basic swing, times 0.5),
   // moved verbatim out of combat.js's riposteCounterByAllyOnEnemy.
   riposteCounterAlly(actor, target, action, ctx, hitInfo) {
+    const state = ctx.state;
     const ally = actor.ref;
     const enemySlot = target.store;
     const creature = enemySlot.creatureObj;
-    const edmg = Math.max(1, Math.round(mitigate(randInt(Math.max(1, Math.round(ally.atk * 0.85)), Math.round(ally.atk * 1.15)), creature.def) * 0.5));
+    // Tyler, 18 Dec: same gap as kitAllyBasic/kitAllyAbility -- routed
+    // through the same incoming-damage path allyPlain uses. delivery is
+    // always "melee" here (set by resolveRiposteCounterByAllyOnEnemy,
+    // pipeline.js) -- a riposte counter, never a ranged/spell one.
+    const riposteCoverMit = coverIncomingMitigation(action.delivery, "enemy", enemySlot.position, state);
+    const riposteReduction = enemyCombinedDmgReductionRatio(creature.dmgReduction, riposteCoverMit);
+    const edmg = Math.max(1, Math.round(mitigate(randInt(Math.max(1, Math.round(ally.atk * 0.85)), Math.round(ally.atk * 1.15)), creature.def) * 0.5 * riposteReduction));
     return { edmg, extra: {} };
   },
 
