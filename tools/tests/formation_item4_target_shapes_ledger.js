@@ -97,6 +97,7 @@ record("FORM4-ROW-BACK-PARTIAL-01", "row from a back-row origin, only 2 of 3 bac
 record("FORM4-FRONTROW-BACKROW-INDEPENDENT-OF-ORIGIN-ROW-01", "frontRow/backRow always hit that row, even when the origin itself sits in the other one", () => {
   const sb = buildSandbox(true);
   const s = makeState(sb);
+  sb.seedRandom(1); // unseeded here let startCombat's own ambush roll vary run-to-run -- same fix as every sibling stoneback_beetle spawn in this file
   sb.G("startCombat")(s, "stoneback_beetle", 20);
   const resolveTargetShape = sb.G("resolveTargetShape");
   const originBack = { kind: "enemy", enemySlot: s.combat.enemies[3] }; // B2
