@@ -1,0 +1,58 @@
+range: e378f9e793b094406f06bdafc722e7c08157b82e..6ea47fc2c2d4aba4b3fdc12f75fac18bc32233bd
+=== 6ea47fc2c2d4aba4b3fdc12f75fac18bc32233bd 2026-12-22 21:18:02 +0000
+Summons and traps spec v0.2, Part 3 step 2: targeting and attribution
+Builds §1.5's incoming half (summons as pickEnemyAttackTarget
+candidates, with the familiar group's split weight), §1.4's
+attribution rule (the owner's own "when you hit" effects don't fire on
+a summon's hit), and the "an enemy has died" vs "when you kill" split.
+
+Most of §1.5 needed no code change: a living summon already sits in
+aliveAllies(state) (step 1), so it was already an ordinary targeting
+candidate with the normal ally weight/position factors. The one real
+gap was familiar weight-splitting -- without it, N familiars sharing
+one position would each roll full weight, drawing N times the attacks
+the spec calls for. New allyTargetCandidates/expandFamiliarCandidate
+(combat.js) collapse the group into one representative for the
+weighted draw, then expand back to a specific, evenly-chosen living
+familiar once that slot is hit. A no-op with 0 or 1 familiars.
+
+Attribution needed no new mechanism, only confirmation: every
+registered effect gates on holders.includes(holderRole), and a
+summon's attack always dispatches as holderRole "ally" (step 1), so a
+future player-only on-hit effect structurally can't reach it.
+
+Kill counting: resolveKill now sets state.combat.enemyDiedThisFight
+unconditionally (the one thing Raise Sul-Keth/Spreading Sickness-style
+abilities need, satisfied for free by any summon kill). "When you
+kill" (Predator's Way, Breaking Point) is deliberately not built --
+nothing in this engine tracks killer identity today, for any actor, so
+there's nothing for a summon's kill to incorrectly count toward yet.
+
+enemyDiedThisFight being new on state.combat broke all 6
+phase1_step1*_pipeline_parity.js frozen-oracle fixtures the instant any
+scenario landed a kill (resultMatch:true, snapMatch:false) -- same
+shape issue the Formation spec already solved for position/
+ambushState, fixed the same way (stripped from each fixture's own
+snapshot reconciliation).
+
+New tools/tests/summons_item2_targeting_attribution_ledger.js (8
+tests). Suite 1109/1109, audit 0 errors/83 warnings (unchanged). No
+boss_sweep: the now-passing frozen-oracle fixtures themselves confirm
+resultMatch was already true throughout, i.e. zero behavior change for
+any non-summon content.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/engine/combat.js                                |  54 +++++-
+ tools/summons_traps_notes.md                       |  22 +++
+ tools/tests/phase1_step1b_pipeline_parity.js       |   4 +
+ tools/tests/phase1_step1c_ally_pipeline_parity.js  |   4 +
+ .../phase1_step1d_ally_attack_pipeline_parity.js   |   4 +
+ ...hase1_step1e_i_player_attack_pipeline_parity.js |   4 +
+ .../phase1_step1e_ii_tactics_pipeline_parity.js    |   4 +
+ .../phase1_step1e_iii_elements_pipeline_parity.js  |   4 +
+ tools/tests/run_all.js                             |   1 +
+ .../summons_item2_targeting_attribution_ledger.js  | 196 +++++++++++++++++++++
+ 10 files changed, 294 insertions(+), 3 deletions(-)
