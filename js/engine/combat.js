@@ -6709,6 +6709,17 @@ function startCombat(holder, creatureIdOrObject, preRolledLevel) {
       lines.push("You catch them completely off guard!");
     }
   }
+  // Summons and traps spec v0.2 (22 Dec), §2's Tripwire subsection:
+  // "start every fight with a Bear Trap set... unless the enemy
+  // ambushes the party." Checked after ambushState reaches its final
+  // value above -- a scriptedOnly fight never rolls ambush at all, so
+  // its ambushState stays "none" (set when state.combat was built),
+  // which Tripwire reads the same as any other normal start, not as a
+  // reason to skip (nothing in the spec ties Tripwire to the ambush
+  // roll itself, only to whether the ENEMY actually ambushed).
+  if (!creature.friendly && state.combat) {
+    lines.push(...maybeSetTripwireAtFightStart(state));
+  }
   if (creature.friendly) {
     lines.push(`It does not seem hostile. (try: talk, examine, or leave)`);
   } else if (state.combat) {

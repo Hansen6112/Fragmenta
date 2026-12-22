@@ -839,22 +839,35 @@ function resolveEnemyAttackOnPlayer(state, creature, atkSpread, extraDef, abilit
   const action = { atkSpread, extraDef, abilityCtx, basicFirstBonus, formula: (abilityCtx && abilityCtx.formula) || ENEMY_BASIC_ATTACK_DEF.formula, damageType: abilityCtx && abilityCtx.damageType, delivery: enemyAttackDelivery(creature, abilityCtx) };
   const ctx = { state, pendingAction: action, target };
 
+  // Summons and traps spec v0.2 (22 Dec), §2.1: a melee attack (basic or
+  // ability) against a trapped row triggers that row's trap, before the
+  // hit roll below -- ranged/spell deliveries never trigger one. "The
+  // attack then continues as normal, unless the trap killed the
+  // attacker," so a kill here short-circuits the rest of this function.
+  let trapLines = [];
+  if (action.delivery === "melee") {
+    const trapResult = triggerRowTrap(state, rowOfPosition(state.combat.player.position), actor.ref);
+    trapLines = trapResult.lines;
+    if (trapResult.killed) return { lines: trapLines, damage: 0 };
+  }
+
   // chooseAction never actually returns null for an enemy actor any more
   // (the stun check that used to live there moved out to
   // resolveEnemyAction, combat.js, per D1 — see chooseAction's own
   // comment) — this guard is kept as defensive dead code, in case a later
   // step gives chooseAction a real reason to decline an action again.
   const chosen = chooseAction(actor, ctx);
-  if (!chosen) return { lines: [`${withThe(creature.name, true)} is still reeling and doesn't attack.`], damage: 0 };
+  if (!chosen) return { lines: [...trapLines, `${withThe(creature.name, true)} is still reeling and doesn't attack.`], damage: 0 };
 
   const targets = chooseTargets(actor, chosen, ctx);
   const hitInfo = rollToHit(actor, targets[0], chosen, ctx);
-  if (!hitInfo.hit) return hitInfo.result;
+  if (!hitInfo.hit) return { lines: [...trapLines, ...hitInfo.result.lines], damage: hitInfo.result.damage };
 
   const dmgInfo = calculateDamage(actor, targets[0], chosen, ctx, hitInfo);
-  if (dmgInfo.shortCircuit) return dmgInfo.result;
+  if (dmgInfo.shortCircuit) return { lines: [...trapLines, ...dmgInfo.result.lines], damage: dmgInfo.result.damage };
 
-  return applyAndReact(actor, targets[0], dmgInfo, ctx, chosen);
+  const result = applyAndReact(actor, targets[0], dmgInfo, ctx, chosen);
+  return trapLines.length ? { lines: [...trapLines, ...result.lines], damage: result.damage } : result;
 }
 
 // ---- Orchestrator: same signature/return shape as the old
@@ -869,14 +882,27 @@ function resolveEnemyAttackOnAlly(state, creature, ally, abilityCtx, basicFirstB
   const action = { abilityCtx, basicFirstBonus, formula: (abilityCtx && abilityCtx.formula) || ENEMY_BASIC_ATTACK_DEF.formula, damageType: abilityCtx && abilityCtx.damageType, delivery: enemyAttackDelivery(creature, abilityCtx) };
   const ctx = { state, pendingAction: action, target };
 
+  // Summons and traps spec v0.2 (22 Dec), §2.1: same row-trap trigger as
+  // resolveEnemyAttackOnPlayer's own copy just above -- see its comment.
+  // A summon's own row counts here too (rowOfPosition only looks at the
+  // position letter, which every ally/summon combatant carries the same
+  // way).
+  let trapLines = [];
+  if (action.delivery === "melee") {
+    const trapResult = triggerRowTrap(state, rowOfPosition(ally.position), actor.ref);
+    trapLines = trapResult.lines;
+    if (trapResult.killed) return { lines: trapLines, damage: 0 };
+  }
+
   // Same dead-code note as resolveEnemyAttackOnPlayer above: chooseAction
   // can't return null for an enemy actor since the stun gate moved out.
   const chosen = chooseAction(actor, ctx);
-  if (!chosen) return { lines: [`${withThe(creature.name, true)} is still reeling and doesn't attack.`], damage: 0 };
+  if (!chosen) return { lines: [...trapLines, `${withThe(creature.name, true)} is still reeling and doesn't attack.`], damage: 0 };
 
   const targets = chooseTargets(actor, chosen, ctx);
   const hitInfo = rollToHit(actor, targets[0], chosen, ctx);
   if (!hitInfo.hit) {
+    if (trapLines.length) hitInfo.result.lines.unshift(...trapLines);
     // R1b (28 Nov, slice 10): a miss is the ally-side "retaliation dealt
     // 0 damage" case -- the player's own equivalent check
     // (retaliation.damage === 0, combat.js's 5 call sites) fires
@@ -895,7 +921,10 @@ function resolveEnemyAttackOnAlly(state, creature, ally, abilityCtx, basicFirstB
   }
 
   const dmgInfo = calculateDamage(actor, targets[0], chosen, ctx, hitInfo);
-  if (dmgInfo.shortCircuit) return dmgInfo.result;
+  if (dmgInfo.shortCircuit) {
+    if (trapLines.length) dmgInfo.result.lines.unshift(...trapLines);
+    return dmgInfo.result;
+  }
 
   const result = applyAndReact(actor, targets[0], dmgInfo, ctx, chosen);
   // R1b (27 Nov): the applyAndReact.onLowHealth hook (Avatar of X and
@@ -911,6 +940,7 @@ function resolveEnemyAttackOnAlly(state, creature, ally, abilityCtx, basicFirstB
   // `ally.alive` guards the already-dead case the same way `killAlly`
   // just above already left it (dead allies don't get a second kick).
   if (ally.alive && ally.health > 0) result.lines.push(...lowHealthTriggerChecksForAlly(state, ally));
+  if (trapLines.length) result.lines.unshift(...trapLines);
   return result;
 }
 
