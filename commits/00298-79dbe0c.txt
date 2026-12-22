@@ -1,0 +1,24 @@
+range: 980ef3d468ac977fd1734210caa6a0dd52777453..79dbe0c6ce47b9eaf51051accc0cfb9f93e3c503
+=== 79dbe0c6ce47b9eaf51051accc0cfb9f93e3c503 2026-12-22 17:30:20 +0000
+Fix phase2_step2d_outgoing_ledger.js's real flake (P2-2D-COMBINATOR-RAW-01)
+Root cause (confirmed by 30 standalone runs, ~13% failure rate before
+this fix): the test calls MODIFIER_BEHAVIORS["loadedDiceMultiplier"]
+directly to check the "variance" bucket's raw-vs-delta semantics, but
+loadedDiceMultiplier (combat.js) is "already gated on source presence"
+per its own header -- it assumes the registry already confirmed
+loaded_dice is equipped before calling it, and unconditionally rolls
+its own real 20% proc chance regardless. Calling it directly bypasses
+that gating and hits the genuine Math.random() roll every time, with a
+~20% chance per run of returning 0.5/2.0 instead of 1.
+
+Stubs Math.random to force the proc roll to miss, the same idiom this
+suite already uses elsewhere for a direct, bypassed-gating behavior
+call. 60/60 standalone runs clean after the fix; full suite 1073/1073
+stable across 4 consecutive runs.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ tools/tests/phase2_step2d_outgoing_ledger.js | 23 +++++++++++++++++++++--
+ 1 file changed, 21 insertions(+), 2 deletions(-)
