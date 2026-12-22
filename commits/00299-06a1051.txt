@@ -1,0 +1,41 @@
+range: 79dbe0c6ce47b9eaf51051accc0cfb9f93e3c503..06a10516e1c5672d0d7e8b4eab5107eb56c855bb
+=== 06a10516e1c5672d0d7e8b4eab5107eb56c855bb 2026-12-22 17:42:10 +0000
+Add a --coverMitigation override to boss_sweep/balance_gate for the milestone run
+Tyler's request: with real enemy delivery now loaded, Mage/Bruise sit
+~11 points above the other classes in boss_sweep, driven by cover. The
+milestone run needs to compare the real 0.30 COVER_INCOMING_MITIGATION
+value against 0.20 and 0.15 side by side. No default change today --
+every existing invocation that doesn't pass the new flag behaves
+byte-identically to before.
+
+js/engine/formation.js: COVER_INCOMING_MITIGATION is now a `let` with a
+setCoverIncomingMitigationOverride(v) setter (null/undefined resets to
+the real 0.30 default) -- same shape as ambush.js's own
+setForcedAmbushState. Real gameplay never calls this setter.
+
+boss_sweep.js/sweep_worker.js and balance_gate.js/balance_gate_worker.js
+both gain a --coverMitigation <value> flag, threaded through
+workerData to each worker (same precedent as --r1/--r2/--r3), and
+record the value used in their own output JSON.
+
+Smoke-tested end-to-end on both tools. Flagged, not fixed (pre-existing,
+reproduces identically with no new flag at all): balance_gate.js
+crashes on a narrow --anchors/--classes filter that leaves some
+GATE_TABLE encounterClass bucket completely untouched -- out of scope
+for this request.
+
+3 new tests (formation_item3_cover_targeting_ledger.js, 23 -> 26).
+Suite 1076/1076, audit 0 errors / 83 warnings.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/engine/formation.js                             | 13 ++++-
+ tools/budget/balance_gate.js                       | 16 +++++--
+ tools/budget/balance_gate_worker.js                |  9 +++-
+ tools/formation_ambush_notes.md                    | 18 +++++++
+ tools/sim/boss_sweep.js                            | 17 +++++--
+ tools/sim/sweep_worker.js                          |  8 +++-
+ .../formation_item3_cover_targeting_ledger.js      | 56 ++++++++++++++++++++++
+ 7 files changed, 128 insertions(+), 9 deletions(-)
