@@ -1,0 +1,221 @@
+/*
+ * FRAGMENTA — Enemy status system, spec v0.2 (approved by Tyler, 22 Dec)
+ * The real status bag for enemies — PER_ENEMY_FIELDS.statuses (combat.js)
+ * — replacing the scattered one-off fields (burn, bleed, chill,
+ * enemyStunCharges, disarmed/enemyAtkPenalty, corroded/enemyDefPenalty,
+ * hamstringApplied) with one table-driven mechanism shared with the
+ * party/ally side's own STATUS_EFFECTS (js/data/enemyabilities.js).
+ *
+ * Step 1 (this file's first commit): the bag, applyEnemyStatus, ticking,
+ * queries and display. Nothing populates the bag yet, so every existing
+ * fight is unaffected — the old fields above still do all the real work
+ * until step 2 (byte-identical migration of the first four) and step 3
+ * (the live Disarm/Corrode/Hamstring conversion to timed statuses).
+ *
+ * Entry shape, per enemy, per status id: { turnsLeft, stacks, appliedBy,
+ * source, dotPerTurn, appliedThisTurn }. appliedBy is "player", an ally's
+ * own id, or a summon's id -- the "your statuses" rules contract. source
+ * is a human-readable string for display/logging (e.g. "Rooted by your
+ * traps"). dotPerTurn is a DoT's flat per-stack damage, set by whichever
+ * ability/rider/item applied it -- table's own dot.pctMaxHp is party-only
+ * (see tickEnemyStatusBag below), never read for an enemy.
+ */
+
+function enemyStatusBag(slot) {
+  if (!slot.statuses) slot.statuses = {};
+  return slot.statuses;
+}
+
+function enemyHasStatus(slot, statusId) {
+  const bag = slot && slot.statuses;
+  return !!(bag && bag[statusId]);
+}
+
+function enemyStatusOwnedBy(slot, statusId, who) {
+  const bag = slot && slot.statuses;
+  const entry = bag && bag[statusId];
+  return !!entry && entry.appliedBy === who;
+}
+
+// Same shape as playerStatusStatTotal/playerStatusStatPctTotal (combat.js)
+// -- every effectiveEnemy* function below sums this in alongside whatever
+// raw per-slot penalty field it already read (enemyAtkPenalty/
+// enemyDefPenalty stay alive for Unsettling/synergy.js's own unrelated,
+// still-permanent writes; this is the NEW table-driven half of the total).
+function enemyStatusStatTotalImpl(slot, statKey, pct) {
+  const bag = slot && slot.statuses;
+  let total = 0;
+  if (!bag) return total;
+  for (const [id, entry] of Object.entries(bag)) {
+    const def = getStatusEffect(id);
+    if (!def || !def.debuff) continue;
+    const val = def.debuff[statKey];
+    if (typeof val !== "number") continue;
+    total += pct ? val : val * (entry.stacks || 1);
+  }
+  return total;
+}
+function enemyStatusFlatStatTotal(slot, statKey) {
+  return enemyStatusStatTotalImpl(slot, statKey, false);
+}
+function enemyStatusPctStatTotal(slot, statKey) {
+  return enemyStatusStatTotalImpl(slot, statKey, true);
+}
+
+// §1.3: the one function every enemy-side status application goes
+// through, in order -- immunity, boss control resistance, refresh-vs-
+// stack-vs-escalate, then the write. No new one-off fields: moving/
+// copying a status onto an enemy (Bitter Cure, Pandemic, ...) calls this
+// same function with the mover as appliedBy.
+function applyEnemyStatus(slot, statusId, opts) {
+  opts = opts || {};
+  const creature = slot.creatureObj;
+  // 1. Immunity -- same holder.statusImmune array frostOnHit already
+  // checks for Chilled; an immune creature never gets an entry at all.
+  if (isStatusImmune(creature, statusId)) return { applied: false, reason: "immune" };
+  const requestedDef = getStatusEffect(statusId);
+  if (!requestedDef) return { applied: false, reason: "unknownStatus" };
+  const bag = enemyStatusBag(slot);
+  const existing = bag[statusId];
+  // 3/4. Already present? Refresh (stat debuffs/control) or stack (DoTs
+  // flagged stackable) up to maxStacks -- never both. Escalation (Chilled
+  // -> Frozen, Drowsy -> Asleep, Blight Seed -> Blight) takes priority
+  // over a plain refresh/stack, same precedence the party side's own
+  // escalatedStatusOnReapply already uses.
+  let landingId = statusId;
+  let landingDef = requestedDef;
+  let escalated = false;
+  if (existing && requestedDef.escalatesTo) {
+    if (!requestedDef.stackable) {
+      escalated = true;
+    } else if (requestedDef.escalatesAt && (existing.stacks || 0) + 1 >= requestedDef.escalatesAt) {
+      escalated = true;
+    }
+    if (escalated) {
+      landingId = requestedDef.escalatesTo;
+      landingDef = getStatusEffect(landingId) || requestedDef;
+    }
+  }
+  // 2. Boss control resistance -- caps duration and substitutes the id
+  // (Asleep -> Drowsy) for whichever id is actually about to be WRITTEN,
+  // i.e. the escalation target above if there is one, not necessarily
+  // what the caller named -- a boss reapplying Drowsy into Asleep must
+  // still land as (capped) Drowsy, not slip past the cap via escalation.
+  const finalId = controlResistStatusId(creature, landingId);
+  const finalDef = finalId === landingId ? landingDef : (getStatusEffect(finalId) || landingDef);
+  const requestedTurns = opts.turns != null ? opts.turns : (finalDef.turns != null ? finalDef.turns : 2);
+  const turns = controlResistStatusTurns(creature, requestedTurns, finalId);
+  if (escalated && finalId !== statusId) delete bag[statusId];
+  const finalExisting = bag[finalId];
+  let stacks = 1;
+  if (finalDef.stackable) {
+    const nextStacks = (finalExisting ? finalExisting.stacks : 0) + (escalated ? 0 : 1);
+    stacks = Math.min(finalDef.maxStacks || 1, opts.stacks != null ? opts.stacks : Math.max(1, nextStacks));
+  }
+  const turnsLeft = finalExisting && !escalated ? Math.max(finalExisting.turnsLeft, turns) : turns;
+  bag[finalId] = {
+    turnsLeft,
+    stacks,
+    appliedBy: opts.appliedBy,
+    source: opts.source,
+    dotPerTurn: opts.dotPerTurn,
+    // §1.4 first-turn rule: a status applied during this enemy's own turn
+    // isn't counted down at the end of that same turn -- consumed (and
+    // cleared) by the next tickEnemyStatusBag call for this slot.
+    appliedThisTurn: true,
+  };
+  return { applied: true, statusId: finalId, escalated, stacks };
+}
+
+// Statuses whose "duration" is really a lose-next-action charge count,
+// consumed one at a time by an actual action attempt (today's
+// enemyStunCharges, migrating in step 2) rather than by round-based
+// ticking -- turnsLeft is a safety-net expiry only, never decremented
+// here. Flagged on the table entry itself (consumedByAction: true) so a
+// future status can opt into the same semantics with no engine change.
+function enemyStatusTicksByAction(def) {
+  return !!(def && def.consumedByAction);
+}
+
+// Per-status DoT tick formula/flavor, for the two migrating in step 2 --
+// kept under their OWN existing formula names (tickBurnEnemy/
+// tickBleedEnemy) so every registry hook keyed on those names (Ashward's
+// own 0.75x) keeps working unchanged. Anything else (a future tree DoT)
+// falls through to the generic tickStatusEnemy formula below, the same
+// one-formula-per-side convention resolvePlayerDotTick/resolveAllyDotTick
+// already use.
+const ENEMY_DOT_TICK_SPEC = {
+  burning: { formula: "tickBurnEnemy", flavorLine: (creature, edmg) => `The flames still burn ${withThe(creature.name, false)} for ${edmg} damage.` },
+  bleed: { formula: "tickBleedEnemy", flavorLine: (creature, edmg) => `${withThe(creature.name, true)} is still bleeding for ${edmg} damage.` },
+};
+function enemyDotTickSpec(statusId, label) {
+  return ENEMY_DOT_TICK_SPEC[statusId] || {
+    formula: "tickStatusEnemy",
+    flavorLine: (creature, edmg) => `${label} saps ${withThe(creature.name, false)} for ${edmg} damage.`,
+  };
+}
+
+// §1.4: ticks every bag entry for one enemy by one (round-based) turn --
+// called from the same per-round point combat.js's own burn/bleed/chill
+// loop already runs at, so existing fights don't move. Burn/bleed/chill's
+// own legacy fields still tick separately until step 2 migrates them;
+// until then this always walks an empty bag and returns a pure no-op.
+function tickEnemyStatusBag(state, enemySlot, index, playerTargetIndex) {
+  const lines = [];
+  const bag = enemySlot.statuses;
+  if (!bag) return { lines, comboEnded: false, killed: false };
+  // Fixed order for the legacy ids (burning, then bleed, then chilled/
+  // frozen) so step 2's migration ticks them in EXACTLY today's hardcoded
+  // sequence regardless of which was applied first -- everything else
+  // (no real content yet) follows in whatever order Object.entries gives.
+  const ids = Object.keys(bag);
+  const legacyOrder = ["burning", "bleed", "chilled", "frozen", "stunned"];
+  ids.sort((a, b) => {
+    const ia = legacyOrder.indexOf(a), ib = legacyOrder.indexOf(b);
+    if (ia === -1 && ib === -1) return 0;
+    if (ia === -1) return 1;
+    if (ib === -1) return -1;
+    return ia - ib;
+  });
+  for (const id of ids) {
+    const entry = bag[id];
+    if (!entry) continue;
+    const def = getStatusEffect(id);
+    if (entry.dotPerTurn > 0) {
+      const spec = enemyDotTickSpec(id, (def && def.name) || id);
+      const result = resolveEnemyDotTick(state, enemySlot, index, spec.formula, spec.flavorLine, playerTargetIndex, entry.dotPerTurn, id);
+      lines.push(...result.lines);
+      if (result.comboEnded) return { lines, comboEnded: true, killed: !!result.killed };
+      if (result.killed) { delete bag[id]; continue; }
+    }
+    if (!enemySlot.alive) continue;
+    if (enemyStatusTicksByAction(def)) continue; // charge-consumed, not round-ticked
+    if (entry.appliedThisTurn) {
+      entry.appliedThisTurn = false;
+      continue;
+    }
+    entry.turnsLeft -= 1;
+    if (entry.turnsLeft <= 0) {
+      if (def && def.name) lines.push(`${withThe(enemySlot.creatureObj.name, true)}'s ${def.name} fades.`);
+      delete bag[id];
+    }
+  }
+  return { lines, comboEnded: false, killed: false };
+}
+
+// §1.6/1.7: effective-stat routing and display -- every combat read of an
+// enemy's own Attack/Agility/Speed/Accuracy/Defense should go through the
+// effectiveEnemy* functions (combat.js), which sum this bag's own debuff
+// contribution alongside whatever raw penalty field each already reads.
+function enemyStatusDisplayLine(slot) {
+  const bag = slot && slot.statuses;
+  if (!bag) return "";
+  const parts = [];
+  for (const [id, entry] of Object.entries(bag)) {
+    const def = getStatusEffect(id);
+    const label = (def && def.name) || id;
+    const stackSuffix = entry.stacks > 1 ? ` \u00d7${entry.stacks}` : "";
+    parts.push(`${label}${stackSuffix} ${entry.turnsLeft}`);
+  }
+  return parts.length ? ` [${parts.join(", ")}]` : "";
+}

@@ -138,8 +138,13 @@ const frozenIn = FREEZE ? {} : JSON.parse(fs.readFileSync(FIXTURE_PATH, 'utf8'))
         // Part 3 step 3: corpses is new (engine/combat.js's resolveKill),
         // same reasoning as enemyDiedThisFight just above.
         delete combat.corpses;
+        // Enemy status system spec v0.2 step 1: statuses is new
+        // (PER_ENEMY_FIELDS), same reasoning as position/corpses above --
+        // always {} until step 2/3 populate it, so stripping it keeps
+        // this snapshot DATA-equivalent to the frozen one.
+        delete combat.statuses;
         if (Array.isArray(combat.enemies)) {
-          combat.enemies = combat.enemies.map((e) => { const c = Object.assign({}, e); delete c.position; return c; });
+          combat.enemies = combat.enemies.map((e) => { const c = Object.assign({}, e); delete c.position; delete c.statuses; return c; });
         }
       }
       return JSON.stringify({

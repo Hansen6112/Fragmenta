@@ -64,6 +64,13 @@ const PER_ENEMY_FIELDS = [
   // have no status bag the way player/ally do (playerStatuses/statuses),
   // so this is its own per-enemy field, same shape as burn/bleed above.
   "chill",
+  // Enemy status system, spec v0.2, step 1: the real status bag — keyed by
+  // status id, each entry { turnsLeft, stacks, appliedBy, source,
+  // dotPerTurn, appliedThisTurn } — see js/engine/enemystatus.js. Nothing
+  // writes into this yet (burn/bleed/chill/enemyStunCharges above migrate
+  // in step 2; Disarm/Corrode/Hamstring in step 3), so it's always {} for
+  // now and changes nothing about any existing fight.
+  "statuses",
   // Enemy Ability Engine (data/enemyabilities.js) — per-enemy so a pack of
   // several creatures each track their own cooldowns/stacks independently.
   "abilityCooldowns", "selfBuffs", "passiveOnceFlags", "firstActiveUsed",
@@ -299,7 +306,34 @@ function effectiveEnemyAtk(state, creature) {
   // preserved per-turn output). A no-op for every other creature
   // (nothing else registers on "stat.atk" today).
   const bonus = calculateStatBonus(creature, "enemy", "atk", { holder: creature, role: "enemy", creature });
-  return Math.max(1, base - (activeEnemySlot(state.combat).enemyAtkPenalty || 0) + bonus);
+  const slot = activeEnemySlot(state.combat);
+  const statusPenalty = enemyStatusFlatStatTotal(slot, "atk");
+  return Math.max(1, base - (slot.enemyAtkPenalty || 0) + statusPenalty + bonus);
+}
+
+// Enemy status system, spec v0.2, step 1 -- the enemyDefPenalty sibling of
+// effectiveEnemyAtk above. No existing call reads creature.def directly
+// for an enemy without ALSO reading enemyDefPenalty inline (rollPlayerDamage,
+// pipeline.js's own physical/magic branches) -- both route through this
+// instead, same "a NEW effectiveEnemyDefense" the spec calls for. Raw
+// enemyDefPenalty stays alive (Corrode's own write migrates to the status
+// bag in step 3; Unsettling/synergy.js's unrelated writes to this same
+// field are untouched either way) -- this sums both halves.
+function effectiveEnemyDefense(state, creature) {
+  // "Whoever happens to be active" isn't guaranteed to be the one being
+  // hit (AOE, a reaction against a non-active pack member, ...) -- same
+  // reasoning applyEnemySelfModifier's own lookup-by-creature-object
+  // already documents, so this finds the creature's own slot rather than
+  // assuming activeEnemySlot the way effectiveEnemyAtk's pre-existing
+  // convention does (a narrower assumption that already held for Disarm,
+  // since the player can only ever Disarm their current target).
+  const slot = state.combat && state.combat.enemies.find((e) => e.creatureObj === creature);
+  if (!slot) return creature.def || 0;
+  // enemyStatusFlatStatTotal's own debuff values are already negative
+  // (a status's def: -8 IS the signed delta), so it's added, same
+  // convention as playerStatusStatTotal's own callers.
+  const statusPenalty = enemyStatusFlatStatTotal(slot, "def");
+  return (creature.def || 0) - (slot.enemyDefPenalty || 0) + statusPenalty;
 }
 
 // A3 (Tyler 13 Nov, approved): Chilled/Frozen's own debuff on an enemy --
@@ -330,13 +364,13 @@ function enemyChillPenalty(enemySlot, stat) {
 // already set for Disarm's own attack penalty. Takes the enemy's own
 // PER_ENEMY_FIELDS wrapper (NOT creatureObj) -- see the comment above.
 function effectiveEnemyAgility(enemySlot) {
-  return Math.max(0, (enemySlot.creatureObj.agi || 0) - enemyChillPenalty(enemySlot, "agi"));
+  return Math.max(0, (enemySlot.creatureObj.agi || 0) - enemyChillPenalty(enemySlot, "agi") + enemyStatusFlatStatTotal(enemySlot, "agi"));
 }
 function effectiveEnemySpeed(enemySlot) {
-  return Math.max(0, (enemySlot.creatureObj.spd || 0) - enemyChillPenalty(enemySlot, "spd"));
+  return Math.max(0, (enemySlot.creatureObj.spd || 0) - enemyChillPenalty(enemySlot, "spd") + enemyStatusFlatStatTotal(enemySlot, "spd"));
 }
 function effectiveEnemyAccuracy(enemySlot) {
-  return Math.max(0, (enemySlot.creatureObj.acc || 0) - enemyChillPenalty(enemySlot, "acc"));
+  return Math.max(0, (enemySlot.creatureObj.acc || 0) - enemyChillPenalty(enemySlot, "acc") + enemyStatusFlatStatTotal(enemySlot, "acc"));
 }
 
 // Whether an attack connects at all, before any damage math or special
@@ -2266,7 +2300,6 @@ function enemyCombinedDmgReductionRatio(dmgReduction, coverMit) {
 }
 
 function rollPlayerDamage(state, creature, activeElement) {
-  const defPenalty = (state.combat && activeEnemySlot(state.combat).enemyDefPenalty) || 0;
   // Smuggler's Guard / Commander's Poise (Sanguivorum Criminal
   // Underworld) and Hardened Formation / Officer's Bearing (Sanguivorum
   // Imperial Military, above) — all consumed once here regardless of
@@ -2350,7 +2383,7 @@ function rollPlayerDamage(state, creature, activeElement) {
     // calling pickElement there would burn an extra Math.random() draw
     // those fixtures never budgeted for.
     const matchup = DAMAGE_TYPES_V2 ? 1 : avatarOfKnowledgeMatchupOverride(state, elementMultiplier(state, activeElement, creature.element));
-    const effDef = Math.max(0, creature.def + bankedDefBonus - defPenalty) * defIgnore.total;
+    const effDef = Math.max(0, effectiveEnemyDefense(state, creature) + bankedDefBonus) * defIgnore.total;
     const spellDType = DAMAGE_TYPES_V2 ? elementKeyToDamageType(activeElement || pickElement(state)) : null;
     const spellMitigateDef = DAMAGE_TYPES_V2 ? resistingDefenseValue(spellDType, effDef, creature.magic) : effDef;
     // v0.11: spell power is mitigated by the target's FULL Defense through
@@ -2382,7 +2415,7 @@ function rollPlayerDamage(state, creature, activeElement) {
     }
   } else {
     const armorCrack = armorCrackAmount(state);
-    const effDef = Math.max(0, creature.def + bankedDefBonus + sureFoundationDef - defPenalty - armorCrack) * defIgnore.total;
+    const effDef = Math.max(0, effectiveEnemyDefense(state, creature) + bankedDefBonus + sureFoundationDef - armorCrack) * defIgnore.total;
     // effectivePlayerAtk (above): the same formula this line used to
     // compute inline, now shared with anything else that needs the
     // player's effective Attack (Dungeon Delve's rationless debuff).
@@ -3931,6 +3964,7 @@ function buildSummonedEnemyRecord(id, creature, sourceKey, dynamicCreature, arri
     lastDamageType: null,
     hamstringApplied: false,
     reinforcedAttackCount: 0,
+    statuses: {},
     abilityCooldowns: {},
     selfBuffs: [],
     passiveOnceFlags: {},
@@ -4676,6 +4710,16 @@ function beginTurn(holder) {
         lines.push(`${withThe(e.creatureObj.name, true)} ${e.chill.tier === "frozen" ? "thaws out" : "shakes off the cold"}.`);
         e.chill = null;
       }
+    }
+    // Enemy status system, spec v0.2, step 1: the new bag's own ticking,
+    // same per-round cadence as burn/bleed/chill above. Nothing populates
+    // the bag yet (burn/bleed/chill/stun migrate in step 2, Disarm/
+    // Corrode/Hamstring in step 3), so e.statuses is always {} here and
+    // this is a pure no-op in every existing fight.
+    if (e.alive) {
+      const statusResult = tickEnemyStatusBag(state, e, i, playerTargetIndex);
+      lines.push(...statusResult.lines);
+      if (statusResult.comboEnded) return lines;
     }
     // Enemy Ability Engine: this creature's own self-buff countdown and
     // recurring Health-based/regen passives — same per-enemy, every-round
@@ -5935,7 +5979,7 @@ function useTarget(state, arg) {
   const alive = state.combat.enemies.map((e, i) => ({ e, i })).filter(({ e }) => e.alive);
   if (alive.length <= 1) return ["There's only one thing to fight here."];
   if (!arg) {
-    return alive.map(({ e, i }) => `${i === state.combat.activeIndex ? "-> " : "   "}${e.creatureObj.name} (${e.hp}/${e.maxHp} HP)`);
+    return alive.map(({ e, i }) => `${i === state.combat.activeIndex ? "-> " : "   "}${e.creatureObj.name} (${e.hp}/${e.maxHp} HP)${enemyStatusDisplayLine(e)}`);
   }
   const needle = arg.toLowerCase();
   const match = alive.find(({ e }) => e.creatureObj.name.toLowerCase().includes(needle));
@@ -5993,7 +6037,7 @@ function buildCombatMenu(state, stage) {
   if (stage === "target") {
     aliveEnemies(state).forEach((e) => {
       options.push({
-        label: `${e.creatureObj.name} (${e.hp}/${e.maxHp} HP)`,
+        label: `${e.creatureObj.name} (${e.hp}/${e.maxHp} HP)${enemyStatusDisplayLine(e)}`,
         command: `target ${e.creatureObj.name}`,
         nextStage: "attack",
       });
@@ -6369,6 +6413,7 @@ function startCombat(holder, creatureIdOrObject, preRolledLevel) {
     lastDamageType: null, // "physical"/"bleed"/an element key — whatever last hit this creature, for resolveKill's damage-type-flavored death line
     hamstringApplied: false, // gates Hamstring (once per target per fight)
     reinforcedAttackCount: 0, // Reinforced's (Divine Regalia) every-3rd-enemy-attack counter
+    statuses: {}, // Enemy status system, spec v0.2 — see js/engine/enemystatus.js; empty until step 2/3 migrate the fields above into it
     // Enemy Ability Engine (data/enemyabilities.js) — every field below is
     // scoped per-enemy so a pack of several creatures each track their own
     // cooldowns/stacks/history independently, same reasoning as everything

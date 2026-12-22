@@ -931,6 +931,21 @@ const PIPELINE_FORMULAS = {
     if (DAMAGE_TYPES_V2) edmg = Math.round(edmg * dmgTagMultiplier(creature, "slashing"));
     return { shortCircuit: false, edmg, kind: "bleed" };
   },
+  // Enemy status system, spec v0.2, step 1: the generic enemy-side DoT
+  // tick for anything beyond burning/bleed above (which keep their own
+  // named formulas so Ashward's own hook stays keyed correctly) -- same
+  // one-formula-per-side shape as tickStatusPlayer/tickStatusAlly. Not
+  // reachable yet: no ability applies a bag DoT other than burning/bleed
+  // until a future tree status does.
+  tickStatusEnemy(actor, target, action, ctx, hitInfo) {
+    const creature = target.ref.creatureObj;
+    let edmg = action.rawDmg;
+    if (DAMAGE_TYPES_V2) {
+      const dType = resolveStatusDamageType(action.key, STATUS_EFFECTS[action.key]);
+      edmg = Math.round(edmg * dmgTagMultiplier(creature, dType));
+    }
+    return { shortCircuit: false, edmg, kind: "physical" };
+  },
   // Heatproof (halves Burning specifically) is the player-side status
   // tick's only final-number adjustment, moved verbatim out of
   // tickPlayerStatuses. `kind` is a flat placeholder, not a damage type

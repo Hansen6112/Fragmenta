@@ -1571,9 +1571,9 @@ function applyAndReactTickOnAlly(actor, target, dmgInfo, ctx, action) {
 // (beginTurn/tickPlayerStatuses/tickAllyStatuses) keeps owning whether
 // the tick runs at all, decrementing turnsLeft, and deleting an expired
 // status -- exactly where those already lived.
-function resolveEnemyDotTick(state, enemySlot, index, formula, flavorLine, playerTargetIndex, rawDmg) {
+function resolveEnemyDotTick(state, enemySlot, index, formula, flavorLine, playerTargetIndex, rawDmg, key) {
   const combatant = makeEnemyCombatant(state, enemySlot, index);
-  const action = { isTick: true, toHit: "none", formula, flavorLine, playerTargetIndex, rawDmg };
+  const action = { isTick: true, toHit: "none", formula, flavorLine, playerTargetIndex, rawDmg, key };
   const ctx = { state };
   const dmgInfo = calculateDamage(combatant, combatant, action, ctx, null);
   return applyAndReact(combatant, combatant, dmgInfo, ctx, action);
@@ -1952,7 +1952,6 @@ function rollPlayerDamageCoreForPipeline(actor, target, ctx, activeElement, acti
   // here rather than inventing a second mechanism just for this call.
   const coverMit = coverIncomingMitigation(action && action.delivery, "enemy", enemySlot.position, state);
 
-  const defPenalty = (state.combat && activeEnemySlot(state.combat).enemyDefPenalty) || 0;
   // 2d, increment 3b (19 Nov): dispatched via the registry's own
   // calculateDamage.incoming entries for the enemy holder, instead of
   // the four hand-written calls -- see calculateEnemyIncomingMultiplier's
@@ -1994,7 +1993,7 @@ function rollPlayerDamageCoreForPipeline(actor, target, ctx, activeElement, acti
     // (matchup forced to 1) -- it's re-targeted at the tag system
     // instead, below, per the Decisions Addendum's A3.
     const matchup = DAMAGE_TYPES_V2 ? 1 : avatarOfKnowledgeMatchupOverride(state, elementMultiplier(state, activeElement, creature.element));
-    const effDef = Math.max(0, stat(state, target, "def") + bankedDefBonus - defPenalty) * defIgnore.total;
+    const effDef = Math.max(0, effectiveEnemyDefense(state, creature) + bankedDefBonus) * defIgnore.total;
     // Damage Types v2 (spec §3 steps 2-3): resist-by-family defense value
     // in place of the flat effDef above, then the enemy's own tag
     // multiplier on the final number below. A spell's own damage type
@@ -2023,7 +2022,7 @@ function rollPlayerDamageCoreForPipeline(actor, target, ctx, activeElement, acti
     }
   } else {
     const armorCrack = armorCrackAmount(state);
-    const effDef = Math.max(0, stat(state, target, "def") + bankedDefBonus + sureFoundationDef - defPenalty - armorCrack) * defIgnore.total;
+    const effDef = Math.max(0, effectiveEnemyDefense(state, creature) + bankedDefBonus + sureFoundationDef - armorCrack) * defIgnore.total;
     // Damage Types v2 (off by default) — see the spell branch's own
     // comment, above, for the full reasoning. A basic/weapon attack's
     // damageType falls back to the player's own mainhand weapon (resolved
