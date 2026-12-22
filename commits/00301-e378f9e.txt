@@ -1,0 +1,50 @@
+range: 08dd8c1801df68701e0b2f4a01e19ab303824eb3..e378f9e793b094406f06bdafc722e7c08157b82e
+=== e378f9e793b094406f06bdafc722e7c08157b82e 2026-12-22 21:05:41 +0000
+Summons and traps spec v0.2, Part 3 step 1: the summon combatant
+Builds the summon combatant model (§1.1-1.2), placement and failure
+(§1.3), automatic turns right after the owner (§1.4's outgoing half),
+and ending (§1.6), all through the existing destroySummon. Not live:
+no ability creates a summon until the Mage Summoner/Bruise Necromancer
+trees are built, so every path is exercised with stub abilities.
+
+New js/engine/summons.js. Summons live on state.party (flagged
+summon:true), per the ability-tree engine rules handoff's own existing
+"summons are just allies with holder.summon:true" framing, so they
+reuse position tracking, the ally-hit pipeline, and buff/heal/
+protection hooks for free -- the only exclusion needed is the party
+cap (state.js/parser.js/arena.js's MAX_PARTY_ALLIES checks, now
+`&& !a.summon`). A summon's own turn is NOT the existing speed-ordered
+ally initiative slot -- it's dispatched directly from playerAttack
+right after the player's own attack resolves, matching "right after
+your owner's turn" rather than Speed order. Fight-end cleanup
+(clearAllSummons) is wired into all 7 of this engine's state.combat =
+null sites; a downed-but-fighting-on player (the one ending that
+doesn't null state.combat) calls fallOwnerSummons directly.
+destroySummon itself gained an optional opts (reason/silent/line) so
+every ending path shares one event rather than inventing parallel
+ones, satisfying the spec's own Bone Burst footnote for free.
+
+New tools/tests/summons_item1_model_ledger.js (20 tests). Suite
+1101/1101, audit 0 errors/83 warnings (unchanged). No boss_sweep: every
+new path is gated behind a .summon-flagged party entry, which no live
+content can produce yet -- provably zero behavior change.
+
+Also notes (tools/summons_traps_notes.md) that the balance_gate.js
+narrow-filter crash flagged as "still open" was already fixed and
+pushed last round (08dd8c1); no new change was needed for it here.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ index.html                                |   1 +
+ js/engine/arena.js                        |   7 +-
+ js/engine/combat.js                       |  43 +++-
+ js/engine/parser.js                       |   8 +-
+ js/engine/pipeline.js                     |  17 +-
+ js/engine/state.js                        |   6 +-
+ js/engine/summons.js                      | 279 ++++++++++++++++++++++++++
+ tools/summons_traps_notes.md              |  30 +++
+ tools/tests/run_all.js                    |   1 +
+ tools/tests/summons_item1_model_ledger.js | 322 ++++++++++++++++++++++++++++++
+ 10 files changed, 707 insertions(+), 7 deletions(-)
