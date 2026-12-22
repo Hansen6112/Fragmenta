@@ -1,0 +1,19 @@
+range: ad01f253fd3595efcad645a66d31ab3421dfc785..3b1cbc5d8bf2ca1c428c43417b65ecaa91024a32
+=== 3b1cbc5d8bf2ca1c428c43417b65ecaa91024a32 2026-12-22 22:13:46 +0000
+Fix FORM4-FRONTROW-BACKROW-INDEPENDENT-OF-ORIGIN-ROW-01 flake
+stoneback_beetle's own pack size is randomized (3-5 members) --
+every other stoneback_beetle spawn in this file seeds the RNG first
+(sb.seedRandom(1)) to pin that roll to a full 5-member pack, but this
+one test omitted it. An occasional 3- or 4-member roll leaves B1
+empty, so backRow returns ["B2"] instead of the test's expected
+["B1","B2"], an intermittent failure unrelated to this session's
+summons/traps work. Isolated by direct repro (300 unseeded startCombat
+calls, 12 mismatches, all explained by pack size != 5) before fixing,
+confirmed clean across 60+ reruns afterward.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ tools/tests/formation_item4_target_shapes_ledger.js | 1 +
+ 1 file changed, 1 insertion(+)
