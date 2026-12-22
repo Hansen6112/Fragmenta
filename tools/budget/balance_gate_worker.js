@@ -19,13 +19,20 @@
  * is a pure function of the task's own key, same guarantee boss_sweep.js's
  * and solve.js's own worker splits already rely on), so which worker
  * runs which task, and in what order, never changes any task's result.
+ *
+ * coverMitigation (18 Dec, Tyler's own milestone-run request) -- a
+ * number (or null, meaning "don't touch it"), same postMessage-safe
+ * reasoning sweep_worker.js's own copy of this comment gives -- calls
+ * setCoverIncomingMitigationOverride on THIS worker's own sandbox
+ * before any task runs.
  */
 const { parentPort, workerData } = require("worker_threads");
 const { buildSandbox } = require("../sim/sim_common");
 const { runAnchorClassCell, runHeatedMistCell, runAmbushInformationalCell } = require("./balance_gate_core");
 
-const { tasks, n, seed } = workerData;
+const { tasks, n, seed, coverMitigation } = workerData;
 const sb = buildSandbox(true);
+if (coverMitigation != null) sb.G("setCoverIncomingMitigationOverride")(coverMitigation);
 const out = {};
 for (const t of tasks) {
   if (t.type === "cell") {

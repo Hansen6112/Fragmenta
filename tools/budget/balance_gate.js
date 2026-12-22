@@ -3,7 +3,16 @@
  * FRAGMENTA -- balance_gate.js (Phase 4 Step 4b: the gate harness, P4-4 +
  * P4-7, per fragmenta-combat-phase4-spec_1.md v0.4 §3 step 4b).
  *
- *   node tools/budget/balance_gate.js --n 150 [--out <file.json>] [--anchors id1,id2] [--classes warrior,scout] [--seed 4242]
+ *   node tools/budget/balance_gate.js --n 150 [--out <file.json>] [--anchors id1,id2] [--classes warrior,scout] [--seed 4242] [--coverMitigation 0.30]
+ *
+ * --coverMitigation (18 Dec, Tyler's own milestone-run request): sets
+ * COVER_INCOMING_MITIGATION (engine/formation.js) in every worker's own
+ * sandbox via setCoverIncomingMitigationOverride, mirroring
+ * boss_sweep.js's own flag of the same name -- so the milestone run can
+ * compare the real 0.30 value against 0.20/0.15 side by side on the
+ * gate's own cells too. Default unset -- the setter is never called,
+ * so the gate keeps today's real 0.30 behavior unless this flag is
+ * passed explicitly.
  *
  * "The gate measures encounters as they spawn at each level, per P4-1."
  * -- P4-1's win-rate/death targets are keyed by ENCOUNTER CLASS (the
@@ -99,6 +108,7 @@ const OUT = argVal("--out", null);
 const ANCHORS_FILTER = argVal("--anchors", null); // comma list, for a quick smoke run
 const CLASSES_FILTER = argVal("--classes", null); // comma list
 const SEED = argVal("--seed", null) != null ? Number(argVal("--seed", null)) >>> 0 : pickSeed();
+const COVER_MITIGATION = argVal("--coverMitigation", null) != null ? Number(argVal("--coverMitigation", null)) : null;
 console.error(`seed: ${SEED}`);
 
 const HEATED_MIST_ANCHOR = "ancientSkrelDrak";
@@ -106,7 +116,7 @@ const HEATED_MIST_ANCHOR = "ancientSkrelDrak";
 function runWorker(tasks) {
   return new Promise((resolve, reject) => {
     const worker = new Worker(path.join(__dirname, "balance_gate_worker.js"), {
-      workerData: { tasks, n: N, seed: SEED },
+      workerData: { tasks, n: N, seed: SEED, coverMitigation: COVER_MITIGATION },
     });
     worker.on("message", resolve);
     worker.on("error", reject);
@@ -273,7 +283,7 @@ async function main() {
   }
 
   const payload = {
-    generatedAt: new Date().toISOString(), n: N, seed: SEED,
+    generatedAt: new Date().toISOString(), n: N, seed: SEED, coverMitigation: COVER_MITIGATION,
     anchorsConsidered: anchors.length, classes,
     summary, floorViolations, cells, worldBossCeiling: worldBossCeilingReport, heatedMist: heatedMistReport,
     ambushInfo, ambushEnemyFloorViolations,

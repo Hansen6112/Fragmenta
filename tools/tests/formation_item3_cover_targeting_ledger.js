@@ -143,6 +143,62 @@ record("FORM3-INCOMING-MIT-UNCOVERED-AND-FRONT-ARE-ZERO-01", "an uncovered back-
   return { pass: coverIncomingMitigation("melee", "player", "B2", s) === 0 && coverIncomingMitigation("melee", "player", "F1", s) === 0 };
 });
 
+// ---- setCoverIncomingMitigationOverride (18 Dec, Tyler's own
+// milestone-run request): a harness-only override for boss_sweep.js's/
+// balance_gate's own --coverMitigation flag. Real gameplay never calls
+// this setter, so the DEFAULT (0.30) must hold unless a test calls it
+// -- every test above already proves that, implicitly, by never
+// calling the setter and still getting 0.30. These three prove the
+// setter itself: it changes the value, a null/undefined argument
+// resets to the real default, and it survives past the fight it was
+// set before (the value lives on the formation.js module scope, not on
+// `state` -- nothing resets it between fights automatically, same as
+// setForcedAmbushState's own documented shape, engine/ambush.js). ----
+
+record("FORM3-COVER-MIT-OVERRIDE-CHANGES-VALUE-01", "setCoverIncomingMitigationOverride(0.15) makes coverIncomingMitigation return 0.15 instead of the real 0.30", () => {
+  const sb = buildSandbox(true);
+  const s = makeState(sb);
+  sb.seedRandom(1);
+  sb.G("startCombat")(s, "stoneback_beetle", 20);
+  const kessa = s.recruitAlly("kessa");
+  s.combat.player.position = "F2";
+  kessa.position = "B2";
+  try {
+    sb.G("setCoverIncomingMitigationOverride")(0.15);
+    return { pass: sb.G("coverIncomingMitigation")("melee", "player", "B2", s) === 0.15 };
+  } finally {
+    sb.G("setCoverIncomingMitigationOverride")(null); // leave this sandbox clean for any later use
+  }
+});
+
+record("FORM3-COVER-MIT-OVERRIDE-NULL-RESETS-TO-DEFAULT-01", "calling the override with null/undefined resets to the real 0.30 default, not 0 or NaN", () => {
+  const sb = buildSandbox(true);
+  const s = makeState(sb);
+  sb.seedRandom(1);
+  sb.G("startCombat")(s, "stoneback_beetle", 20);
+  const kessa = s.recruitAlly("kessa");
+  s.combat.player.position = "F2";
+  kessa.position = "B2";
+  sb.G("setCoverIncomingMitigationOverride")(0.20);
+  sb.G("setCoverIncomingMitigationOverride")(null);
+  const afterNull = sb.G("coverIncomingMitigation")("melee", "player", "B2", s);
+  sb.G("setCoverIncomingMitigationOverride")(0.20);
+  sb.G("setCoverIncomingMitigationOverride")(undefined);
+  const afterUndefined = sb.G("coverIncomingMitigation")("melee", "player", "B2", s);
+  return { pass: afterNull === 0.3 && afterUndefined === 0.3, afterNull, afterUndefined };
+});
+
+record("FORM3-COVER-MIT-OVERRIDE-UNUSED-STAYS-DEFAULT-01", "a sandbox that never calls the override still gets the real 0.30 -- the setter is opt-in only, same shape as setForcedAmbushState", () => {
+  const sb = buildSandbox(true);
+  const s = makeState(sb);
+  sb.seedRandom(1);
+  sb.G("startCombat")(s, "stoneback_beetle", 20);
+  const kessa = s.recruitAlly("kessa");
+  s.combat.player.position = "F2";
+  kessa.position = "B2";
+  return { pass: sb.G("coverIncomingMitigation")("melee", "player", "B2", s) === 0.3 };
+});
+
 // ---- coverAccuracyBonus (§1.4): +10, no delivery gate on the attack ----
 
 record("FORM3-ACCURACY-BONUS-COVERED-IS-10-REGARDLESS-OF-DELIVERY-01", "a covered unit's own +10 Accuracy applies with no delivery argument at all -- it's about the unit's OWN cover status, not what it's attacking with", () => {

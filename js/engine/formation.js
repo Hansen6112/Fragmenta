@@ -152,7 +152,18 @@ function assignEnemyFormationPositions(enemies) {
 // position is a DEFENDER (cover applies) or an ATTACKER (the back-row
 // melee penalty applies). `side` is "player" (the player's own side —
 // player + allies) or "enemy".
-const COVER_INCOMING_MITIGATION = 0.30;
+// Milestone-run comparison override (18 Dec, Tyler): boss_sweep.js's and
+// balance_gate's own --coverMitigation flag, so the milestone run can
+// compare this engagement's real 0.30 value against 0.20/0.15 side by
+// side on the same seeded cells. Real gameplay never calls the setter,
+// so this stays at COVER_INCOMING_MITIGATION_DEFAULT (0.30, unchanged)
+// everywhere outside those two sim harnesses -- same "setter, default
+// untouched elsewhere" shape as ambush.js's own setForcedAmbushState.
+const COVER_INCOMING_MITIGATION_DEFAULT = 0.30;
+let COVER_INCOMING_MITIGATION = COVER_INCOMING_MITIGATION_DEFAULT;
+function setCoverIncomingMitigationOverride(v) {
+  COVER_INCOMING_MITIGATION = v == null ? COVER_INCOMING_MITIGATION_DEFAULT : v;
+}
 const COVER_ACCURACY_BONUS = 10;
 const BACK_ROW_MELEE_PENALTY = 0.30;
 function frontPositionForColumn(col) {

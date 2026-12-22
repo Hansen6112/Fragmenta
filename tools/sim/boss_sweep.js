@@ -4,7 +4,17 @@
  * sim_common.js's own header for why this file doesn't exist in git and
  * what "reconstruction" means here).
  *
- *   node boss_sweep.js --switch off|on --r1 off|on --gear tiers|expected --n 1000 --out <file.json> [--rows existing|new|all] [--ambush off|on]
+ *   node boss_sweep.js --switch off|on --r1 off|on --gear tiers|expected --n 1000 --out <file.json> [--rows existing|new|all] [--ambush off|on] [--coverMitigation 0.30]
+ *
+ * --coverMitigation (18 Dec, Tyler's own milestone-run request): sets
+ * COVER_INCOMING_MITIGATION (engine/formation.js) in every worker's own
+ * sandbox via setCoverIncomingMitigationOverride, so the milestone run
+ * can compare the real 0.30 value against 0.20/0.15 side by side on the
+ * same seeded cells. Default unset -- the setter is never called, so
+ * every sweep keeps today's real 0.30 behavior unless this flag is
+ * passed explicitly. Same workerData-threading reasoning as --r1/--r2/
+ * --r3 just below (a number survives postMessage fine; only a function
+ * reference couldn't).
  *
  * --ambush (Formation/Ambush spec v0.2 step 6, default off): off keeps
  * every sweep's long-standing baseline, ambush forced off entirely
@@ -61,6 +71,7 @@ const R3 = argVal("--r3", "off");
 // the step 6 "after" measurement, diffed against an "off" run for
 // "before."
 const AMBUSH = argVal("--ambush", "off");
+const COVER_MITIGATION = argVal("--coverMitigation", null) != null ? Number(argVal("--coverMitigation", null)) : null;
 const GEAR_MODE = argVal("--gear", "tiers");
 const N = Number(argVal("--n", 200));
 const OUT = argVal("--out", null);
@@ -176,7 +187,7 @@ function buildTaskList(sb) {
 function runWorker(chunk) {
   return new Promise((resolve, reject) => {
     const worker = new Worker(path.join(__dirname, "sweep_worker.js"), {
-      workerData: { switchOn: SWITCH === "on", r1On: R1 === "on", r2On: R2 === "on", r3On: R3 === "on", seed: SEED, n: N, tasks: chunk },
+      workerData: { switchOn: SWITCH === "on", r1On: R1 === "on", r2On: R2 === "on", r3On: R3 === "on", coverMitigation: COVER_MITIGATION, seed: SEED, n: N, tasks: chunk },
     });
     worker.on("message", resolve);
     worker.on("error", reject);
@@ -216,7 +227,7 @@ async function main() {
     }
   }
 
-  const payload = { generatedAt: new Date().toISOString(), switch: SWITCH, r1: R1, r2: R2, r3: R3, ambush: AMBUSH, gearMode: GEAR_MODE, n: N, rows: ROWS, seed: SEED, results };
+  const payload = { generatedAt: new Date().toISOString(), switch: SWITCH, r1: R1, r2: R2, r3: R3, ambush: AMBUSH, coverMitigation: COVER_MITIGATION, gearMode: GEAR_MODE, n: N, rows: ROWS, seed: SEED, results };
   const text = JSON.stringify(payload, null, 2);
   if (OUT) { fs.writeFileSync(OUT, text); console.log(`wrote ${OUT} (${Object.keys(results).length} cells)`); }
   else console.log(text);
