@@ -1,0 +1,44 @@
+range: 1eedc61c6a108518f331a490d6b2e1c9b0fbb074..e84f8444fcfa5a5f0a613f020a1a6c3a7d4c985f
+=== e84f8444fcfa5a5f0a613f020a1a6c3a7d4c985f 2026-12-22 23:41:20 +0000
+Enemy status system spec v0.2, step 2: migrate burn, bleed, chill and stun
+Byte-identical migration of the first four one-off enemy fields into the
+new status bag: burn/bleed become direct bag writes under "burning"/
+"bleed" (bypassing applyEnemyStatus to preserve their historical lack of
+immunity checks and no first-turn grace period), chill/frozen become
+direct bag writes preserving frostOnHit's tier-swap quirk, and
+enemyStunCharges becomes the "stunned" status routed through
+applyEnemyStatus (no immunity/quirk conflicts). enemyChillPenalty is now
+dead code (its field no longer exists) and is removed along with its
+redundant term in the three effective-stat functions, which already sum
+the same debuff from the bag.
+
+Preserves the old burn-kill-skips-bleed/chill/tickEnemyPassives
+`continue` semantics exactly, including its asymmetry with bleed (whose
+kill never skipped tickEnemyPassives) -- tickEnemyStatusBag only signals
+a full skip when Burning itself was the killer.
+
+Test suite: 1167/1167, audit: 0 errors/83 warnings.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/actions.js                                 |  32 ++++-
+ js/data/enemyabilities.js                          |   9 ++
+ js/data/modifiers.js                               |  12 +-
+ js/data/synergy.js                                 |  16 ++-
+ js/engine/combat.js                                | 139 ++++++++-------------
+ js/engine/enemystatus.js                           |  66 ++++++++--
+ tools/tests/d1_stun_fix_ledger.js                  |  36 +++---
+ tools/tests/dregnar_stage_b_ledger.js              |  28 ++---
+ tools/tests/phase1_step1b_pipeline_parity.js       |   8 +-
+ tools/tests/phase1_step1c_ally_pipeline_parity.js  |   8 +-
+ .../phase1_step1d_ally_attack_pipeline_parity.js   |   8 +-
+ ...hase1_step1e_i_player_attack_pipeline_parity.js |   8 +-
+ .../phase1_step1e_ii_tactics_pipeline_parity.js    |   8 +-
+ .../phase1_step1e_iii_elements_pipeline_parity.js  |   8 +-
+ .../phase1_step1f_iv_ticks_pipeline_parity.js      |  24 ++--
+ ...scurrent_timelessguard_overflow_proof_ledger.js |   6 +-
+ tools/tests/phase3_3e_test_boss_kit_proof.js       |   4 +-
+ tools/tests/phase3_boss_kit_parity.js              |  12 +-
+ 18 files changed, 267 insertions(+), 165 deletions(-)

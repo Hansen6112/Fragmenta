@@ -1,0 +1,322 @@
+diff --git a/js/engine/combat.js b/js/engine/combat.js
+index 16887ac..1fa83df 100644
+--- a/js/engine/combat.js
++++ b/js/engine/combat.js
+@@ -56,20 +56,18 @@ function getCombatCreature(state) {
+ const PER_ENEMY_FIELDS = [
+   "creatureId", "creatureObj", "dynamicCreature", "name",
+   "hp", "maxHp",
+-  "corroded", "disarmed", "enemyAtkPenalty", "enemyDefPenalty", "enemyStunCharges",
+-  "hamstringApplied", "burn", "bleed", "reinforcedAttackCount", "lastDamageType",
++  "corroded", "disarmed", "enemyAtkPenalty", "enemyDefPenalty",
++  "hamstringApplied", "reinforcedAttackCount", "lastDamageType",
+   "actedEarlyThisRound",
+-  // Damage Types Step 4 follow-up, A3 (Tyler 13 Nov, approved): Chilled/
+-  // Frozen on an enemy -- { tier: "chilled"|"frozen", turnsLeft }. Enemies
+-  // have no status bag the way player/ally do (playerStatuses/statuses),
+-  // so this is its own per-enemy field, same shape as burn/bleed above.
+-  "chill",
+-  // Enemy status system, spec v0.2, step 1: the real status bag — keyed by
+-  // status id, each entry { turnsLeft, stacks, appliedBy, source,
+-  // dotPerTurn, appliedThisTurn } — see js/engine/enemystatus.js. Nothing
+-  // writes into this yet (burn/bleed/chill/enemyStunCharges above migrate
+-  // in step 2; Disarm/Corrode/Hamstring in step 3), so it's always {} for
+-  // now and changes nothing about any existing fight.
++  // Enemy status system, spec v0.2: the real status bag — keyed by status
++  // id, each entry { turnsLeft, stacks, appliedBy, source, dotPerTurn,
++  // appliedThisTurn } — see js/engine/enemystatus.js. Step 2 migrated
++  // burn/bleed/chill/enemyStunCharges here (burning/bleed/chilled-frozen/
++  // stunned); Disarm/Corrode/Hamstring migrate in step 3. corroded/
++  // disarmed/enemyAtkPenalty/enemyDefPenalty/hamstringApplied above stay
++  // alive until then (and enemyAtkPenalty/enemyDefPenalty stay alive
++  // permanently either way, for Unsettling/synergy.js's own unrelated
++  // writes).
+   "statuses",
+   // Enemy Ability Engine (data/enemyabilities.js) — per-enemy so a pack of
+   // several creatures each track their own cooldowns/stacks independently.
+@@ -339,38 +337,26 @@ function effectiveEnemyDefense(state, creature) {
+ // A3 (Tyler 13 Nov, approved): Chilled/Frozen's own debuff on an enemy --
+ // Agility -10 for either tier, plus Speed -10/Accuracy -5 once it's
+ // escalated to Frozen (A1's own "strictly worse than Chilled" values).
+-// Immunity (Winter Coat/statusImmune) is checked once, at application
+-// (PIPELINE_HOOKS.frostOnHit) -- an immune creature never has `chill` set
+-// at all, so every read site below needs no immunity check of its own.
+-// `chill` lives on the PER_ENEMY_FIELDS wrapper (state.combat.enemies[i]),
+-// never on creatureObj (the shared BESTIARY template) -- these three take
+-// that wrapper, not the template, same as effectiveEnemyAtk's own
+-// enemyAtkPenalty read just above (a slot field, read via activeEnemySlot
+-// there only because Disarm's penalty is always against the active
+-// target; here every call site already holds its own specific wrapper
+-// directly, so that's passed in instead of assuming "active").
+-function enemyChillPenalty(enemySlot, stat) {
+-  const chill = enemySlot && enemySlot.chill;
+-  if (!chill) return 0;
+-  if (stat === "agi") return 10;
+-  if (chill.tier !== "frozen") return 0;
+-  if (stat === "spd") return 10;
+-  if (stat === "acc") return 5;
+-  return 0;
+-}
++// Enemy status system spec v0.2 step 2: chilled/frozen now live in the
++// bag (frostOnHit, enemystatus.js), each with its own STATUS_EFFECTS
++// debuff entry matching these exact numbers -- enemyStatusFlatStatTotal
++// below already sums them with no separate chill-specific helper needed
++// (the old enemyChillPenalty, which read the now-removed `chill` field,
++// is deleted). Immunity (Winter Coat/statusImmune) is still checked once
++// at application (PIPELINE_HOOKS.frostOnHit), unchanged.
+ // Everything that reads an enemy's own Agility/Speed/Accuracy for combat
+ // math (hit chance, initiative order) should go through these instead of
+ // creature.agi/.spd/.acc directly, same convention effectiveEnemyAtk
+ // already set for Disarm's own attack penalty. Takes the enemy's own
+ // PER_ENEMY_FIELDS wrapper (NOT creatureObj) -- see the comment above.
+ function effectiveEnemyAgility(enemySlot) {
+-  return Math.max(0, (enemySlot.creatureObj.agi || 0) - enemyChillPenalty(enemySlot, "agi") + enemyStatusFlatStatTotal(enemySlot, "agi"));
++  return Math.max(0, (enemySlot.creatureObj.agi || 0) + enemyStatusFlatStatTotal(enemySlot, "agi"));
+ }
+ function effectiveEnemySpeed(enemySlot) {
+-  return Math.max(0, (enemySlot.creatureObj.spd || 0) - enemyChillPenalty(enemySlot, "spd") + enemyStatusFlatStatTotal(enemySlot, "spd"));
++  return Math.max(0, (enemySlot.creatureObj.spd || 0) + enemyStatusFlatStatTotal(enemySlot, "spd"));
+ }
+ function effectiveEnemyAccuracy(enemySlot) {
+-  return Math.max(0, (enemySlot.creatureObj.acc || 0) - enemyChillPenalty(enemySlot, "acc") + enemyStatusFlatStatTotal(enemySlot, "acc"));
++  return Math.max(0, (enemySlot.creatureObj.acc || 0) + enemyStatusFlatStatTotal(enemySlot, "acc"));
+ }
+ 
+ // Whether an attack connects at all, before any damage math or special
+@@ -1583,7 +1569,7 @@ function dragonslayerMultiplier(state, creature) {
+ // currently bleeding (state.combat.bleed is the Deep Cut DoT the player
+ // already inflicted on it).
+ function bleedExploitationMultiplier(state) {
+-  if (!state.combat || !activeEnemySlot(state.combat).bleed) return 1;
++  if (!state.combat || !activeEnemySlot(state.combat).statuses.bleed) return 1;
+   // 2g: see applyShieldWall's own note above -- only called from
+   // modifiers.js's own value fn for set:Bonecaller:6, already gated on
+   // source presence before this ever runs.
+@@ -2981,8 +2967,7 @@ function resolveEnemyAction(state, creatureObj, atkSpread, extraDef) {
+   // fix doesn't touch either way (out of scope for D1; flagged in the
+   // asymmetry register as its own row).
+   const stunSlot = state.combat.enemies.find((slot) => slot.creatureObj === creatureObj);
+-  if (stunSlot && (stunSlot.enemyStunCharges || 0) > 0) {
+-    stunSlot.enemyStunCharges -= 1;
++  if (stunSlot && consumeEnemyStunCharge(stunSlot)) {
+     return { lines: [`${withThe(creatureObj.name, true)} is still reeling and doesn't attack.`], damage: 0 };
+   }
+   const abilityCtx = resolveEnemyActiveAbility(state, creatureObj);
+@@ -3287,8 +3272,7 @@ function resolveBossTurn(state, creatureObj, kit, atkSpread, extraDef) {
+     // acting this turn).
+     if (slotDef.guardOngoing && !(state.combat && (state.health > 0 || state.playerDowned))) continue;
+     let slotResult;
+-    if ((e.enemyStunCharges || 0) > 0) {
+-      e.enemyStunCharges -= 1;
++    if (consumeEnemyStunCharge(e)) {
+       const pendingWindup = e.bossState.pendingWindup && kit.windups[e.bossState.pendingWindup];
+       // If this slot would have resolved the pending wind-up, that's an
+       // explicit cancellation (the doc's own rule), not left pending.
+@@ -3958,9 +3942,6 @@ function buildSummonedEnemyRecord(id, creature, sourceKey, dynamicCreature, arri
+     corroded: false,
+     enemyAtkPenalty: 0,
+     enemyDefPenalty: 0,
+-    enemyStunCharges: 0,
+-    burn: null,
+-    bleed: null,
+     lastDamageType: null,
+     hamstringApplied: false,
+     reinforcedAttackCount: 0,
+@@ -4681,46 +4662,24 @@ function beginTurn(holder) {
+   for (let i = 0; i < combat.enemies.length; i++) {
+     const e = combat.enemies[i];
+     if (!e.alive) continue;
+-    if (e.burn && e.burn.turnsLeft > 0) {
+-      // Ashward (DRA-E08): every eligible Burning tick against the wearer
+-      // deals 0.75x — Burning still applies/expires on its own schedule
+-      // otherwise, only the per-tick damage is reduced (now the
+-      // tickBurnEnemy formula's own job, step 1f-iv §5).
+-      const burnResult = resolveEnemyDotTick(state, e, i, "tickBurnEnemy", (creature, edmg) => `The flames still burn ${withThe(creature.name, false)} for ${edmg} damage.`, playerTargetIndex, e.burn.dmgPerTurn);
+-      lines.push(...burnResult.lines);
+-      e.burn.turnsLeft -= 1;
+-      if (e.burn.turnsLeft <= 0) e.burn = null;
+-      if (burnResult.comboEnded) return lines;
+-      if (burnResult.killed) continue;
+-    }
+-    if (e.alive && e.bleed && e.bleed.turnsLeft > 0) {
+-      const bleedResult = resolveEnemyDotTick(state, e, i, "tickBleedEnemy", (creature, edmg) => `${withThe(creature.name, true)} is still bleeding for ${edmg} damage.`, playerTargetIndex, e.bleed.dmgPerTurn);
+-      lines.push(...bleedResult.lines);
+-      e.bleed.turnsLeft -= 1;
+-      if (e.bleed.turnsLeft <= 0) e.bleed = null;
+-      if (bleedResult.comboEnded) return lines;
+-    }
+-    // A3 (Tyler 13 Nov, approved): Chilled/Frozen on an enemy -- no
+-    // damage of its own (it's a pure debuff, read via
+-    // effectiveEnemyAgility/Speed/Accuracy below), so this is just a
+-    // countdown, same cadence as burn/bleed above, no DOT tick call.
+-    if (e.alive && e.chill && e.chill.turnsLeft > 0) {
+-      e.chill.turnsLeft -= 1;
+-      if (e.chill.turnsLeft <= 0) {
+-        lines.push(`${withThe(e.creatureObj.name, true)} ${e.chill.tier === "frozen" ? "thaws out" : "shakes off the cold"}.`);
+-        e.chill = null;
+-      }
+-    }
+-    // Enemy status system, spec v0.2, step 1: the new bag's own ticking,
+-    // same per-round cadence as burn/bleed/chill above. Nothing populates
+-    // the bag yet (burn/bleed/chill/stun migrate in step 2, Disarm/
+-    // Corrode/Hamstring in step 3), so e.statuses is always {} here and
+-    // this is a pure no-op in every existing fight.
+-    if (e.alive) {
+-      const statusResult = tickEnemyStatusBag(state, e, i, playerTargetIndex);
+-      lines.push(...statusResult.lines);
+-      if (statusResult.comboEnded) return lines;
+-    }
++    // Enemy status system, spec v0.2, step 2: burn/bleed/chill/stun now
++    // live in e.statuses (applied by fireOnHit/deepCutApply/frostOnHit/
++    // tryApplyEnemyStun and synergy.js's own burn amplifiers), ticked here
++    // at exactly the same per-round point the four separate blocks this
++    // replaced used to run at -- same formula names (tickBurnEnemy/
++    // tickBleedEnemy), same fixed burn-then-bleed-then-chill order, same
++    // silent burn/bleed expiry and exact Chilled/Frozen thaw wording (see
++    // ENEMY_STATUS_EXPIRY_LINE, enemystatus.js). `killed` is true ONLY
++    // when Burning itself finished the enemy off -- the old burn block's
++    // own `if (burnResult.killed) continue;` skipped bleed/chill AND
++    // tickEnemyPassives/the hp<=0 dispatch below, but the old bleed block
++    // had no such continue (a bleed kill still let tickEnemyPassives run
++    // on the now-dead creature). tickEnemyStatusBag reproduces that exact
++    // asymmetry -- see its own comment.
++    const statusResult = tickEnemyStatusBag(state, e, i, playerTargetIndex);
++    lines.push(...statusResult.lines);
++    if (statusResult.comboEnded) return lines;
++    if (statusResult.killed) continue;
+     // Enemy Ability Engine: this creature's own self-buff countdown and
+     // recurring Health-based/regen passives — same per-enemy, every-round
+     // cadence as burn/bleed above.
+@@ -5437,7 +5396,15 @@ function tryApplyEnemyStun(state, creature) {
+   // "immune to lose-next-action" and "boss-kit abilities can't be
+   // cancelled" for Concuss, the only real stun source today.
+   if (isControlResistant(creature)) return [`${withThe(creature.name, true)} is too steady to be stunned.`];
+-  activeEnemySlot(state.combat).enemyStunCharges = (activeEnemySlot(state.combat).enemyStunCharges || 0) + 1;
++  // Enemy status system spec v0.2 step 2: enemyStunCharges's own write
++  // side -- applyEnemyStatus's stacking branch reproduces the old
++  // counter's unbounded accumulate-one-per-cast behavior (stunned is
++  // stackable with a generous maxStacks, see enemyabilities.js); its own
++  // immunity/control-resistance checks are harmless no-ops here since
++  // nothing declares statusImmune:["stunned"] and "stunned" isn't one of
++  // the short-control-capped ids -- the real boss gate is the explicit
++  // isControlResistant check just above, unchanged.
++  applyEnemyStatus(activeEnemySlot(state.combat), "stunned", { turns: 1, appliedBy: "player" });
+   return [];
+ }
+ 
+@@ -6406,10 +6373,6 @@ function startCombat(holder, creatureIdOrObject, preRolledLevel) {
+     corroded: false, // whether Corrode has already landed on this target
+     enemyAtkPenalty: 0, // lasting attack reduction from Disarm
+     enemyDefPenalty: 0, // lasting defense reduction from Corrode
+-    enemyStunCharges: 0, // set (incremented) by Concuss, consumed one at a time per eligible action — see resolveEnemyAttackOnPlayer and resolveBossTurn
+-    burn: null, // Ignite's damage-over-time: { turnsLeft, dmgPerTurn }
+-    bleed: null, // Deep Cut's damage-over-time: { turnsLeft, dmgPerTurn }
+-    chill: null, // Rime's (ELEMENT_ABILITIES.frost) own build-up debuff: { tier: "chilled"|"frozen", turnsLeft } -- A3, Step 4 follow-up (Tyler 13 Nov)
+     lastDamageType: null, // "physical"/"bleed"/an element key — whatever last hit this creature, for resolveKill's damage-type-flavored death line
+     hamstringApplied: false, // gates Hamstring (once per target per fight)
+     reinforcedAttackCount: 0, // Reinforced's (Divine Regalia) every-3rd-enemy-attack counter
+diff --git a/js/engine/enemystatus.js b/js/engine/enemystatus.js
+index 5db129c..a472514 100644
+--- a/js/engine/enemystatus.js
++++ b/js/engine/enemystatus.js
+@@ -155,11 +155,37 @@ function enemyDotTickSpec(statusId, label) {
+   };
+ }
+ 
++// Step 2 migration: the two legacy ticks (burn/bleed) never pushed a line
++// of their own on natural expiry (today's code just nulls the field,
++// silently); Chilled/Frozen's own thaw lines are specific wording
++// (frostOnHit's own sibling, same file) this must keep verbatim. Anything
++// NOT in this map (no real content yet) falls through to a generic line
++// below -- a null entry here means "stay silent," not "no override."
++const ENEMY_STATUS_EXPIRY_LINE = {
++  burning: () => null,
++  bleed: () => null,
++  chilled: (name) => `${withThe(name, true)} shakes off the cold.`,
++  frozen: (name) => `${withThe(name, true)} thaws out.`,
++};
++
+ // §1.4: ticks every bag entry for one enemy by one (round-based) turn --
+ // called from the same per-round point combat.js's own burn/bleed/chill
+-// loop already runs at, so existing fights don't move. Burn/bleed/chill's
+-// own legacy fields still tick separately until step 2 migrates them;
+-// until then this always walks an empty bag and returns a pure no-op.
++// loop already ran at, so existing fights don't move.
++//
++// The old inline code's two DoT blocks were NOT symmetric: a Burning kill
++// had its own `if (burnResult.killed) continue;` that skipped bleed,
++// chill AND the caller's own tickEnemyPassives/hp<=0 dispatch for that
++// enemy entirely; a Bleed kill had no such continue -- it only left the
++// chill block's own `e.alive &&` guard to skip chill, while
++// tickEnemyPassives (unconditional in the original) and the harmless-by-
++// then `if (e.hp<=0 && e.alive)` dispatch still ran normally. The
++// returned `killed` flag here preserves exactly that asymmetry: true
++// ONLY when "burning" was the entry that finished the enemy off, which
++// is the caller's cue to `continue` its own per-enemy loop the same way
++// the old inline `continue` did. Any other kill (bleed, or a future
++// non-legacy DoT with no such precedent to match) still stops this
++// function from ticking the enemy's remaining bag entries, but reports
++// killed:false so the caller's tickEnemyPassives/dispatch run as before.
+ function tickEnemyStatusBag(state, enemySlot, index, playerTargetIndex) {
+   const lines = [];
+   const bag = enemySlot.statuses;
+@@ -177,7 +203,9 @@ function tickEnemyStatusBag(state, enemySlot, index, playerTargetIndex) {
+     if (ib === -1) return -1;
+     return ia - ib;
+   });
++  let burnKilled = false;
+   for (const id of ids) {
++    if (!enemySlot.alive) break;
+     const entry = bag[id];
+     if (!entry) continue;
+     const def = getStatusEffect(id);
+@@ -185,10 +213,13 @@ function tickEnemyStatusBag(state, enemySlot, index, playerTargetIndex) {
+       const spec = enemyDotTickSpec(id, (def && def.name) || id);
+       const result = resolveEnemyDotTick(state, enemySlot, index, spec.formula, spec.flavorLine, playerTargetIndex, entry.dotPerTurn, id);
+       lines.push(...result.lines);
+-      if (result.comboEnded) return { lines, comboEnded: true, killed: !!result.killed };
+-      if (result.killed) { delete bag[id]; continue; }
++      if (result.comboEnded) return { lines, comboEnded: true, killed: id === "burning" && !!result.killed };
++      if (result.killed) {
++        delete bag[id];
++        if (id === "burning") burnKilled = true;
++        break;
++      }
+     }
+-    if (!enemySlot.alive) continue;
+     if (enemyStatusTicksByAction(def)) continue; // charge-consumed, not round-ticked
+     if (entry.appliedThisTurn) {
+       entry.appliedThisTurn = false;
+@@ -196,11 +227,30 @@ function tickEnemyStatusBag(state, enemySlot, index, playerTargetIndex) {
+     }
+     entry.turnsLeft -= 1;
+     if (entry.turnsLeft <= 0) {
+-      if (def && def.name) lines.push(`${withThe(enemySlot.creatureObj.name, true)}'s ${def.name} fades.`);
++      const override = Object.prototype.hasOwnProperty.call(ENEMY_STATUS_EXPIRY_LINE, id) ? ENEMY_STATUS_EXPIRY_LINE[id] : null;
++      if (override) {
++        const line = override(enemySlot.creatureObj.name);
++        if (line) lines.push(line);
++      } else if (def && def.name) {
++        lines.push(`${withThe(enemySlot.creatureObj.name, true)}'s ${def.name} fades.`);
++      }
+       delete bag[id];
+     }
+   }
+-  return { lines, comboEnded: false, killed: false };
++  return { lines, comboEnded: false, killed: burnKilled };
++}
++
++// Enemy status system spec v0.2 step 2: enemyStunCharges's own
++// consumption side -- resolveEnemyAttackOnPlayer/resolveBossTurn each
++// used to check `(stunSlot.enemyStunCharges||0) > 0` then decrement by
++// one; this is the same "one charge, one skipped action" shape, reading
++// the stunned status's own stacks count as the charge counter instead.
++function consumeEnemyStunCharge(slot) {
++  const entry = slot && slot.statuses && slot.statuses.stunned;
++  if (!entry || (entry.stacks || 0) <= 0) return false;
++  entry.stacks -= 1;
++  if (entry.stacks <= 0) delete slot.statuses.stunned;
++  return true;
+ }
+ 
+ // §1.6/1.7: effective-stat routing and display -- every combat read of an

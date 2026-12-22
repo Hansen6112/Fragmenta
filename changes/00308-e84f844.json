@@ -1,0 +1,7 @@
+[
+ {
+  "reg": "STATUS_EFFECTS",
+  "id": "stunned",
+  "type": "added"
+ }
+]
