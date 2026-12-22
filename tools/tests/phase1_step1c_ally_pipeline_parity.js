@@ -183,7 +183,13 @@ const frozenIn = FREEZE ? {} : JSON.parse(fs.readFileSync(FIXTURE_PATH, 'utf8'))
     // modifierState value back onto its pre-Amendment-1 flat name before
     // this function runs, and they're no longer in this list: the frozen
     // fixture's own value at that flat name is genuinely compared again.
-    const PHASE2_AMENDMENT1_OMIT_KEYS = ['chill', 'modifierState'];
+    // Enemy status system spec v0.2 step 2: burn/bleed/enemyStunCharges
+    // moved into the statuses bag (chill too, already handled above) --
+    // this frozen-era fixture still has their old flat values on the OLD
+    // side, the live run no longer produces them on the NEW side, so
+    // they get the exact same "only one side can ever have it" omit
+    // treatment chill already has, for the same reason.
+    const PHASE2_AMENDMENT1_OMIT_KEYS = ['chill', 'modifierState', 'burn', 'bleed', 'enemyStunCharges'];
     // Maps a Phase 2 Amendment 1 registry entry's live modifierState
     // value back onto the flat field name it replaced, so normalizeSnap
     // actually compares it against the frozen oracle's own value at that

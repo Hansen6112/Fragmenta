@@ -109,26 +109,26 @@ const { seedPageRandom } = require('./seed_rng');
     record('DRA-B-STUN-01', 'Ordinary creature: a single stun charge still skips exactly its one action, bit-for-bit as the old boolean', () => {
       const s = makeChar(10);
       startCombat(s, 'bandit_cutthroat', 10);
-      activeEnemySlot(s.combat).enemyStunCharges = 1;
+      activeEnemySlot(s.combat).statuses.stunned = { turnsLeft: 1, stacks: 1, appliedBy: 'player' };
       const before = s.health;
       withForcedMiss(() => resolveEnemyAction(s, activeEnemySlot(s.combat).creatureObj, 2, 0));
-      return { pass: s.health === before && (activeEnemySlot(s.combat).enemyStunCharges || 0) === 0, healthUnchanged: s.health === before, chargesLeft: activeEnemySlot(s.combat).enemyStunCharges };
+      return { pass: s.health === before && (activeEnemySlot(s.combat).statuses.stunned ? activeEnemySlot(s.combat).statuses.stunned.stacks : 0) === 0, healthUnchanged: s.health === before, chargesLeft: (activeEnemySlot(s.combat).statuses.stunned ? activeEnemySlot(s.combat).statuses.stunned.stacks : 0) };
     });
     record('DRA-B-STUN-02', 'Ordinary creature with 2 charges: first turn stunned+consumes 1, charge carries to next turn', () => {
       const s = makeChar(10);
       startCombat(s, 'bandit_cutthroat', 10);
-      activeEnemySlot(s.combat).enemyStunCharges = 2;
+      activeEnemySlot(s.combat).statuses.stunned = { turnsLeft: 1, stacks: 2, appliedBy: 'player' };
       const r1 = withForcedMiss(() => resolveEnemyAction(s, activeEnemySlot(s.combat).creatureObj, 2, 0));
-      const midCharges = activeEnemySlot(s.combat).enemyStunCharges;
+      const midCharges = (activeEnemySlot(s.combat).statuses.stunned ? activeEnemySlot(s.combat).statuses.stunned.stacks : 0);
       const r2 = withForcedMiss(() => resolveEnemyAction(s, activeEnemySlot(s.combat).creatureObj, 2, 0));
-      return { pass: r1.damage === 0 && midCharges === 1 && r2.damage === 0 && (activeEnemySlot(s.combat).enemyStunCharges || 0) === 0, r1damage: r1.damage, midCharges, r2damage: r2.damage };
+      return { pass: r1.damage === 0 && midCharges === 1 && r2.damage === 0 && (activeEnemySlot(s.combat).statuses.stunned ? activeEnemySlot(s.combat).statuses.stunned.stacks : 0) === 0, r1damage: r1.damage, midCharges, r2damage: r2.damage };
     });
     record('DRA-B-STUN-03', 'Dregnar: a charge consumed on the normal slot skips only that slot (bonus action, in Unbound, still fires)', () => {
       const s = freshBareDregnar();
       const c = activeEnemySlot(s.combat).creatureObj;
       const e = s.combat.enemies[0];
       e.bossState = e.bossState || {}; e.bossState.state = 'ashquench_unbound'; e.bossState.turnsInState = 0; e.bossState.pendingWindup = null;
-      e.enemyStunCharges = 1;
+      e.statuses.stunned = { turnsLeft: 1, stacks: 1, appliedBy: 'player' };
       const r = withForcedMiss(() => resolveEnemyAction(s, c, 2, 0));
       return { pass: /reeling and doesn't act/.test(r.lines.join(' ')) && /moves again/.test(r.lines.join(' ')), lines: r.lines };
     });
@@ -137,20 +137,20 @@ const { seedPageRandom } = require('./seed_rng');
       const c = activeEnemySlot(s.combat).creatureObj;
       const e = s.combat.enemies[0];
       e.bossState = e.bossState || {}; e.bossState.state = 'water_guard'; e.bossState.turnsInState = 0; e.bossState.pendingWindup = null;
-      e.enemyStunCharges = 1;
+      e.statuses.stunned = { turnsLeft: 1, stacks: 1, appliedBy: 'player' };
       const r = withForcedMiss(() => resolveEnemyAction(s, c, 2, 0));
-      return { pass: r.damage === null && /reeling and doesn't act/.test(r.lines.join(' ')) && (e.enemyStunCharges || 0) === 0, lines: r.lines, damage: r.damage, chargesLeft: e.enemyStunCharges };
+      return { pass: r.damage === null && /reeling and doesn't act/.test(r.lines.join(' ')) && (e.statuses.stunned ? e.statuses.stunned.stacks : 0) === 0, lines: r.lines, damage: r.damage, chargesLeft: (e.statuses.stunned ? e.statuses.stunned.stacks : 0) };
     });
     record('DRA-B-STUN-05', '2 simultaneous charges in Unbound: both normal and bonus slots are stunned', () => {
       const s = freshBareDregnar();
       const c = activeEnemySlot(s.combat).creatureObj;
       const e = s.combat.enemies[0];
       e.bossState = e.bossState || {}; e.bossState.state = 'ashquench_unbound'; e.bossState.turnsInState = 0; e.bossState.pendingWindup = null;
-      e.enemyStunCharges = 2;
+      e.statuses.stunned = { turnsLeft: 1, stacks: 2, appliedBy: 'player' };
       const r = withForcedMiss(() => resolveEnemyAction(s, c, 2, 0));
       const text = r.lines.join(' ');
       const reelingCount = (text.match(/reeling/g) || []).length;
-      return { pass: reelingCount === 1 && /stun holds it fast/.test(text) && (e.enemyStunCharges || 0) === 0, text, reelingCount };
+      return { pass: reelingCount === 1 && /stun holds it fast/.test(text) && (e.statuses.stunned ? e.statuses.stunned.stacks : 0) === 0, text, reelingCount };
     });
     record('DRA-B-STUN-06', 'A stun consuming the normal slot that would have resolved pending Judgment cancels it (not left pending) and starts its cooldown', () => {
       const s = freshBareDregnar();
@@ -158,7 +158,7 @@ const { seedPageRandom } = require('./seed_rng');
       const e = s.combat.enemies[0];
       e.bossState = e.bossState || {}; e.bossState.state = 'ashquench_unbound'; e.bossState.turnsInState = 1; e.bossState.pendingWindup = 'dra_judgment';
       e.abilityCooldowns = {};
-      e.enemyStunCharges = 1;
+      e.statuses.stunned = { turnsLeft: 1, stacks: 1, appliedBy: 'player' };
       const r = withForcedMiss(() => resolveEnemyAction(s, c, 2, 0));
       return { pass: e.bossState.pendingWindup == null && e.abilityCooldowns.dra_judgment === 5 && /Judgment is denied/.test(r.lines.join(' ')), pendingWindup: e.bossState.pendingWindup, cooldown: e.abilityCooldowns.dra_judgment };
     });
@@ -177,9 +177,9 @@ const { seedPageRandom } = require('./seed_rng');
       const creature = getCombatCreature(s);
       const l1 = tryApplyEnemyStun(s, creature);
       const l2 = tryApplyEnemyStun(s, creature);
-      const chargesAfterTwo = activeEnemySlot(s.combat).enemyStunCharges || 0;
+      const chargesAfterTwo = (activeEnemySlot(s.combat).statuses.stunned ? activeEnemySlot(s.combat).statuses.stunned.stacks : 0);
       const l3 = tryApplyEnemyStun(s, creature);
-      const chargesAfterThree = activeEnemySlot(s.combat).enemyStunCharges || 0;
+      const chargesAfterThree = (activeEnemySlot(s.combat).statuses.stunned ? activeEnemySlot(s.combat).statuses.stunned.stacks : 0);
       return {
         pass: /Unshaken Command/.test(l1[0]) && /Unshaken Command/.test(l2[0]) && chargesAfterTwo === 0 && l3.length === 1 && !/Unshaken Command/.test(l3[0]) && chargesAfterThree === 0,
         l1, l2, l3, chargesAfterTwo, chargesAfterThree,
@@ -281,7 +281,7 @@ const { seedPageRandom } = require('./seed_rng');
     record('DRA-B-E08-01', 'Ashward: a Burning tick against the wearer is reduced to 0.75x', () => {
       const s = freshDregnar();
       const e = s.combat.enemies[0];
-      e.burn = { turnsLeft: 2, dmgPerTurn: 20 };
+      e.statuses.burning = { turnsLeft: 2, stacks: 1, dotPerTurn: 20, appliedBy: 'player' };
       const hpBefore = e.hp;
       beginTurn(s); // the normal once-per-round tick point burn/bleed already use
       const dealt = hpBefore - e.hp;

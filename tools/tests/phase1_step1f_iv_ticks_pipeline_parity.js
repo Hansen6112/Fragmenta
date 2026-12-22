@@ -61,18 +61,18 @@ const { seedPageRandom } = require('./seed_rng');
     record('P1F4-BURN-01', 'Enemy burn tick: deals exactly dmgPerTurn, decrements turnsLeft, clears at 0', () => {
       const s = makeWarrior();
       const e = s.combat.enemies[0];
-      e.burn = { turnsLeft: 2, dmgPerTurn: 12 };
+      e.statuses.burning = { turnsLeft: 2, stacks: 1, dotPerTurn: 12, appliedBy: 'player' };
       const hpBefore = e.hp;
       beginTurn(s);
       const dealt = hpBefore - e.hp;
-      return { pass: dealt === 12 && e.burn.turnsLeft === 1 && e.lastDamageType === 'fire', dealt, turnsLeft: e.burn.turnsLeft };
+      return { pass: dealt === 12 && e.statuses.burning.turnsLeft === 1 && e.lastDamageType === 'fire', dealt, turnsLeft: e.statuses.burning.turnsLeft };
     });
     record('P1F4-BURN-EXPIRE-01', 'Enemy burn tick: clears the status entirely once turnsLeft hits 0', () => {
       const s = makeWarrior();
       const e = s.combat.enemies[0];
-      e.burn = { turnsLeft: 1, dmgPerTurn: 5 };
+      e.statuses.burning = { turnsLeft: 1, stacks: 1, dotPerTurn: 5, appliedBy: 'player' };
       beginTurn(s);
-      return { pass: e.burn === null, burn: e.burn };
+      return { pass: !e.statuses.burning, burn: e.statuses.burning };
     });
     record('P1F4-BURN-ASHWARD-01', 'Enemy burn tick: Ashward (dra_e08_ashward) reduces it to 0.75x, via tickBurnEnemy\'s own formula', () => {
       const origHasEffect = window.hasEffect;
@@ -81,7 +81,7 @@ const { seedPageRandom } = require('./seed_rng');
       try {
         const s = makeWarrior();
         const e = s.combat.enemies[0];
-        e.burn = { turnsLeft: 2, dmgPerTurn: 20 };
+        e.statuses.burning = { turnsLeft: 2, stacks: 1, dotPerTurn: 20, appliedBy: 'player' };
         const hpBefore = e.hp;
         beginTurn(s);
         dealt = hpBefore - e.hp;
@@ -95,11 +95,11 @@ const { seedPageRandom } = require('./seed_rng');
     record('P1F4-BLEED-01', 'Enemy bleed tick: deals exactly dmgPerTurn, decrements turnsLeft, clears at 0, no Ashward-style reduction', () => {
       const s = makeWarrior();
       const e = s.combat.enemies[0];
-      e.bleed = { turnsLeft: 2, dmgPerTurn: 7 };
+      e.statuses.bleed = { turnsLeft: 2, stacks: 1, dotPerTurn: 7, appliedBy: 'player' };
       const hpBefore = e.hp;
       beginTurn(s);
       const dealt = hpBefore - e.hp;
-      return { pass: dealt === 7 && e.bleed.turnsLeft === 1 && e.lastDamageType === 'bleed', dealt, turnsLeft: e.bleed.turnsLeft };
+      return { pass: dealt === 7 && e.statuses.bleed.turnsLeft === 1 && e.lastDamageType === 'bleed', dealt, turnsLeft: e.statuses.bleed.turnsLeft };
     });
 
     // ---- Control flow: burn's own `continue`, bleed's lack of one ----
@@ -108,19 +108,19 @@ const { seedPageRandom } = require('./seed_rng');
       addSecondEnemy(s);
       const e = s.combat.enemies[1]; // not the active enemy
       e.hp = 1;
-      e.burn = { turnsLeft: 2, dmgPerTurn: 5 }; // lethal
-      e.bleed = { turnsLeft: 3, dmgPerTurn: 2 };
+      e.statuses.burning = { turnsLeft: 2, stacks: 1, dotPerTurn: 5, appliedBy: 'player' }; // lethal
+      e.statuses.bleed = { turnsLeft: 3, stacks: 1, dotPerTurn: 2, appliedBy: 'player' };
       beginTurn(s);
       // If burn's `continue` fired, bleed's own block never ran this
       // round -- its turnsLeft is untouched.
-      return { pass: e.alive === false && e.bleed && e.bleed.turnsLeft === 3, alive: e.alive, bleedTurnsLeft: e.bleed && e.bleed.turnsLeft };
+      return { pass: e.alive === false && e.statuses.bleed && e.statuses.bleed.turnsLeft === 3, alive: e.alive, bleedTurnsLeft: e.statuses.bleed && e.statuses.bleed.turnsLeft };
     });
     record('P1F4-BLEED-NO-CONTINUE-01', 'A bleed kill does NOT skip the rest of that enemy\'s own per-enemy block this round (no `continue`, preserved) -- tickEnemyPassives still runs on it, same as the original', () => {
       const s = makeWarrior();
       addSecondEnemy(s);
       const e = s.combat.enemies[1];
       e.hp = 1;
-      e.bleed = { turnsLeft: 2, dmgPerTurn: 5 }; // lethal
+      e.statuses.bleed = { turnsLeft: 2, stacks: 1, dotPerTurn: 5, appliedBy: 'player' }; // lethal
       e.selfBuffs = [{ stat: 'atk', amount: 3, turnsLeft: 1 }]; // tickEnemyPassives decrements this
       let threw = false;
       try { beginTurn(s); } catch (err) { threw = true; }
@@ -134,7 +134,7 @@ const { seedPageRandom } = require('./seed_rng');
       const playerTargetIndex = s.combat.activeIndex; // 0, the enemy the player is fighting
       const e = s.combat.enemies[1];
       e.hp = 1;
-      e.bleed = { turnsLeft: 2, dmgPerTurn: 5 };
+      e.statuses.bleed = { turnsLeft: 2, stacks: 1, dotPerTurn: 5, appliedBy: 'player' };
       beginTurn(s);
       return { pass: e.alive === false && s.combat.activeIndex === playerTargetIndex, activeIndex: s.combat.activeIndex, playerTargetIndex };
     });

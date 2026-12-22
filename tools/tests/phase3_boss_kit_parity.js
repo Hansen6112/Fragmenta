@@ -150,7 +150,11 @@ const frozenIn = FREEZE ? {} : JSON.parse(fs.readFileSync(FIXTURE_PATH, 'utf8'))
     }
     function snapshot(s, e, c, mode) {
       return {
-        hp: e.hp, maxHp: e.maxHp, stun: e.enemyStunCharges || 0,
+        // Enemy status system spec v0.2 step 2: enemyStunCharges moved
+        // into e.statuses.stunned.stacks (same counter, new home) -- read
+        // it there so this stays DATA-equivalent to the frozen fixture's
+        // own recorded charge counts.
+        hp: e.hp, maxHp: e.maxHp, stun: (e.statuses && e.statuses.stunned && e.statuses.stunned.stacks) || 0,
         cooldowns: Object.assign({}, e.abilityCooldowns),
         dmgReduction: c.dmgReduction || 0, atk: c.atk,
         playerHealth: s.health,
@@ -258,15 +262,15 @@ const frozenIn = FREEZE ? {} : JSON.parse(fs.readFileSync(FIXTURE_PATH, 'utf8'))
 
     // ============ Stun interactions (3 of the handoff's own required cases) ============
     runParity('P3-PAR-STUN-NORMAL-01', 'A stun on the normal slot in Unbound skips only that slot -- the bonus slot, same turn, still fires', {
-      setup: (s, e, c, mode) => { forceBossState(e, mode, { state: 'ashquench_unbound', turnsInState: 0, pendingWindup: null }); e.enemyStunCharges = 1; },
+      setup: (s, e, c, mode) => { forceBossState(e, mode, { state: 'ashquench_unbound', turnsInState: 0, pendingWindup: null }); e.statuses.stunned = { turnsLeft: 1, stacks: 1, appliedBy: 'player' }; },
       turns: [{ hit: true }],
     });
     runParity('P3-PAR-STUN-BONUS-01', 'A stun on the bonus slot specifically (normal unaffected, 2 charges so both slots are stunned this turn) -- the handoff\'s own required "stun on the bonus slot" case', {
-      setup: (s, e, c, mode) => { forceBossState(e, mode, { state: 'ashquench_unbound', turnsInState: 0, pendingWindup: null }); e.enemyStunCharges = 2; },
+      setup: (s, e, c, mode) => { forceBossState(e, mode, { state: 'ashquench_unbound', turnsInState: 0, pendingWindup: null }); e.statuses.stunned = { turnsLeft: 1, stacks: 2, appliedBy: 'player' }; },
       turns: [{ hit: true }],
     });
     runParity('P3-PAR-STUN-CANCELS-JUDGMENT-01', 'A stun consuming the normal slot that would have resolved a pending Judgment cancels it outright (cooldown started, not left pending) -- the handoff\'s own required "stun during a pending wind-up" case', {
-      setup: (s, e, c, mode) => { forceBossState(e, mode, { state: 'ashquench_unbound', turnsInState: 1, pendingWindup: 'dra_judgment' }); e.abilityCooldowns = {}; e.enemyStunCharges = 1; },
+      setup: (s, e, c, mode) => { forceBossState(e, mode, { state: 'ashquench_unbound', turnsInState: 1, pendingWindup: 'dra_judgment' }); e.abilityCooldowns = {}; e.statuses.stunned = { turnsLeft: 1, stacks: 1, appliedBy: 'player' }; },
       turns: [{ hit: false }],
     });
 

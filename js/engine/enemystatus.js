@@ -155,11 +155,37 @@ function enemyDotTickSpec(statusId, label) {
   };
 }
 
+// Step 2 migration: the two legacy ticks (burn/bleed) never pushed a line
+// of their own on natural expiry (today's code just nulls the field,
+// silently); Chilled/Frozen's own thaw lines are specific wording
+// (frostOnHit's own sibling, same file) this must keep verbatim. Anything
+// NOT in this map (no real content yet) falls through to a generic line
+// below -- a null entry here means "stay silent," not "no override."
+const ENEMY_STATUS_EXPIRY_LINE = {
+  burning: () => null,
+  bleed: () => null,
+  chilled: (name) => `${withThe(name, true)} shakes off the cold.`,
+  frozen: (name) => `${withThe(name, true)} thaws out.`,
+};
+
 // §1.4: ticks every bag entry for one enemy by one (round-based) turn --
 // called from the same per-round point combat.js's own burn/bleed/chill
-// loop already runs at, so existing fights don't move. Burn/bleed/chill's
-// own legacy fields still tick separately until step 2 migrates them;
-// until then this always walks an empty bag and returns a pure no-op.
+// loop already ran at, so existing fights don't move.
+//
+// The old inline code's two DoT blocks were NOT symmetric: a Burning kill
+// had its own `if (burnResult.killed) continue;` that skipped bleed,
+// chill AND the caller's own tickEnemyPassives/hp<=0 dispatch for that
+// enemy entirely; a Bleed kill had no such continue -- it only left the
+// chill block's own `e.alive &&` guard to skip chill, while
+// tickEnemyPassives (unconditional in the original) and the harmless-by-
+// then `if (e.hp<=0 && e.alive)` dispatch still ran normally. The
+// returned `killed` flag here preserves exactly that asymmetry: true
+// ONLY when "burning" was the entry that finished the enemy off, which
+// is the caller's cue to `continue` its own per-enemy loop the same way
+// the old inline `continue` did. Any other kill (bleed, or a future
+// non-legacy DoT with no such precedent to match) still stops this
+// function from ticking the enemy's remaining bag entries, but reports
+// killed:false so the caller's tickEnemyPassives/dispatch run as before.
 function tickEnemyStatusBag(state, enemySlot, index, playerTargetIndex) {
   const lines = [];
   const bag = enemySlot.statuses;
@@ -177,7 +203,9 @@ function tickEnemyStatusBag(state, enemySlot, index, playerTargetIndex) {
     if (ib === -1) return -1;
     return ia - ib;
   });
+  let burnKilled = false;
   for (const id of ids) {
+    if (!enemySlot.alive) break;
     const entry = bag[id];
     if (!entry) continue;
     const def = getStatusEffect(id);
@@ -185,10 +213,13 @@ function tickEnemyStatusBag(state, enemySlot, index, playerTargetIndex) {
       const spec = enemyDotTickSpec(id, (def && def.name) || id);
       const result = resolveEnemyDotTick(state, enemySlot, index, spec.formula, spec.flavorLine, playerTargetIndex, entry.dotPerTurn, id);
       lines.push(...result.lines);
-      if (result.comboEnded) return { lines, comboEnded: true, killed: !!result.killed };
-      if (result.killed) { delete bag[id]; continue; }
+      if (result.comboEnded) return { lines, comboEnded: true, killed: id === "burning" && !!result.killed };
+      if (result.killed) {
+        delete bag[id];
+        if (id === "burning") burnKilled = true;
+        break;
+      }
     }
-    if (!enemySlot.alive) continue;
     if (enemyStatusTicksByAction(def)) continue; // charge-consumed, not round-ticked
     if (entry.appliedThisTurn) {
       entry.appliedThisTurn = false;
@@ -196,11 +227,30 @@ function tickEnemyStatusBag(state, enemySlot, index, playerTargetIndex) {
     }
     entry.turnsLeft -= 1;
     if (entry.turnsLeft <= 0) {
-      if (def && def.name) lines.push(`${withThe(enemySlot.creatureObj.name, true)}'s ${def.name} fades.`);
+      const override = Object.prototype.hasOwnProperty.call(ENEMY_STATUS_EXPIRY_LINE, id) ? ENEMY_STATUS_EXPIRY_LINE[id] : null;
+      if (override) {
+        const line = override(enemySlot.creatureObj.name);
+        if (line) lines.push(line);
+      } else if (def && def.name) {
+        lines.push(`${withThe(enemySlot.creatureObj.name, true)}'s ${def.name} fades.`);
+      }
       delete bag[id];
     }
   }
-  return { lines, comboEnded: false, killed: false };
+  return { lines, comboEnded: false, killed: burnKilled };
+}
+
+// Enemy status system spec v0.2 step 2: enemyStunCharges's own
+// consumption side -- resolveEnemyAttackOnPlayer/resolveBossTurn each
+// used to check `(stunSlot.enemyStunCharges||0) > 0` then decrement by
+// one; this is the same "one charge, one skipped action" shape, reading
+// the stunned status's own stacks count as the charge counter instead.
+function consumeEnemyStunCharge(slot) {
+  const entry = slot && slot.statuses && slot.statuses.stunned;
+  if (!entry || (entry.stacks || 0) <= 0) return false;
+  entry.stacks -= 1;
+  if (entry.stacks <= 0) delete slot.statuses.stunned;
+  return true;
 }
 
 // §1.6/1.7: effective-stat routing and display -- every combat read of an

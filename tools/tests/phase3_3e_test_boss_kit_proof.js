@@ -172,7 +172,9 @@ const { seedPageRandom } = require('./seed_rng');
       const e = s.combat.enemies[0];
       e.bossState = { state: 'enraged', turnsInState: 1, announcePending: false, pendingWindup: 'test_enrage_slam', pendingEnterLine: null };
       e.abilityCooldowns = {};
-      e.enemyStunCharges = 1;
+      // Enemy status system spec v0.2 step 2: enemyStunCharges moved into
+      // e.statuses.stunned (same shape consumeEnemyStunCharge expects).
+      e.statuses.stunned = { turnsLeft: 1, stacks: 1, appliedBy: 'player' };
       const r = withForcedMiss(() => resolveEnemyAction(s, c, 2, 0));
       const cancelled = e.bossState.pendingWindup == null && r.lines.some((l) => l.includes('Enraged Slam never lands'));
       const cooldownStarted = (e.abilityCooldowns.test_enrage_slam || 0) > 0;

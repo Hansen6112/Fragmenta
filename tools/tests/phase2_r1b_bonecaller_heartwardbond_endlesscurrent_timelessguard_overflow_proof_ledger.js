@@ -78,7 +78,7 @@ const { seedPageRandom } = require('./seed_rng');
       COMBAT_UNIFY.R1 = false;
       try {
         const { s, kessa, creature } = freshPartyVsStoneback();
-        s.combat.enemies[0].bleed = { turnsLeft: 3, dmgPerTurn: 1 };
+        s.combat.enemies[0].statuses.bleed = { turnsLeft: 3, stacks: 1, dotPerTurn: 1, appliedBy: 'player' };
         const outgoing = withSetTier('Bonecaller', 6, () => calculateOutgoingMultiplier(kessa, 'ally', { holder: kessa, role: 'ally', state: s, creature, defenderHp: creature.hp, defenderMaxHp: creature.maxHp, isSpell: false }));
         return { pass: Math.abs(outgoing.total - 1) < 1e-9, outgoingTotal: outgoing.total };
       } finally { COMBAT_UNIFY.R1 = origR1; }
@@ -89,7 +89,7 @@ const { seedPageRandom } = require('./seed_rng');
       COMBAT_UNIFY.R1 = true;
       try {
         const { s, kessa, creature } = freshPartyVsStoneback();
-        s.combat.enemies[0].bleed = { turnsLeft: 3, dmgPerTurn: 1 };
+        s.combat.enemies[0].statuses.bleed = { turnsLeft: 3, stacks: 1, dotPerTurn: 1, appliedBy: 'player' };
         const outgoing = withSetTier('Bonecaller', 6, () => calculateOutgoingMultiplier(kessa, 'ally', { holder: kessa, role: 'ally', state: s, creature, defenderHp: creature.hp, defenderMaxHp: creature.maxHp, isSpell: false }));
         return { pass: Math.abs(outgoing.total - 1.2) < 1e-9, outgoingTotal: outgoing.total };
       } finally { COMBAT_UNIFY.R1 = origR1; }
@@ -234,7 +234,7 @@ const { seedPageRandom } = require('./seed_rng');
       startCombat(s, 'stoneback_beetle', 25);
       const creature = s.combat.enemies[0].creatureObj;
 
-      s.combat.enemies[0].bleed = { turnsLeft: 3, dmgPerTurn: 1 };
+      s.combat.enemies[0].statuses.bleed = { turnsLeft: 3, stacks: 1, dotPerTurn: 1, appliedBy: 'player' };
       const bonecallerOutgoing = withSetTier('Bonecaller', 6, () => calculateOutgoingMultiplier(s, 'player', { state: s, holder: s, role: 'player', creature, defenderHp: creature.hp, defenderMaxHp: creature.maxHp, isSpell: false }));
 
       const hwbDur = withSetTier('Regalia of the Eternal Heart', 4, () => applyBeneficialEffectBonuses(s, 'player', 3));

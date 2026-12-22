@@ -34,11 +34,15 @@ const SYNERGY_COMBOS = {
     message: () => `The wind catches the flame and it roars up into a wildfire.`,
     dmgMultiplier: 1.1,
     extraEffect: (state) => {
-      if (activeEnemySlot(state.combat).burn) {
-        activeEnemySlot(state.combat).burn.dmgPerTurn = Math.round(activeEnemySlot(state.combat).burn.dmgPerTurn * 1.5);
-        activeEnemySlot(state.combat).burn.turnsLeft = Math.max(activeEnemySlot(state.combat).burn.turnsLeft, 2) + 1;
+      // Enemy status system spec v0.2 step 2: burning now lives in the
+      // status bag -- same direct-write convention as fireOnHit (not
+      // applyEnemyStatus), same exact amplify-or-create math as before.
+      const burning = activeEnemySlot(state.combat).statuses.burning;
+      if (burning) {
+        burning.dotPerTurn = Math.round(burning.dotPerTurn * 1.5);
+        burning.turnsLeft = Math.max(burning.turnsLeft, 2) + 1;
       } else {
-        activeEnemySlot(state.combat).burn = { turnsLeft: 3, dmgPerTurn: Math.max(1, Math.round(state.magic / 5)) };
+        activeEnemySlot(state.combat).statuses.burning = { turnsLeft: 3, stacks: 1, dotPerTurn: Math.max(1, Math.round(state.magic / 5)), appliedBy: "player" };
       }
     },
   },
@@ -47,7 +51,7 @@ const SYNERGY_COMBOS = {
     message: (target) => `Flame and acid fuse — ${target} burns and dissolves at once.`,
     dmgMultiplier: 1.15,
     extraEffect: (state) => {
-      if (!activeEnemySlot(state.combat).burn) activeEnemySlot(state.combat).burn = { turnsLeft: 2, dmgPerTurn: Math.max(1, Math.round(state.magic / 5)) };
+      if (!activeEnemySlot(state.combat).statuses.burning) activeEnemySlot(state.combat).statuses.burning = { turnsLeft: 2, stacks: 1, dotPerTurn: Math.max(1, Math.round(state.magic / 5)), appliedBy: "player" };
       activeEnemySlot(state.combat).enemyDefPenalty = (activeEnemySlot(state.combat).enemyDefPenalty || 0) + 3; // stacks even if Corrode's own lock is already spent
     },
   },
@@ -56,7 +60,7 @@ const SYNERGY_COMBOS = {
     message: () => `Molten rock sheathes you as it sheathes them — armor and injury from the same casting.`,
     dmgMultiplier: 1.1,
     extraEffect: (state) => {
-      if (!activeEnemySlot(state.combat).burn) activeEnemySlot(state.combat).burn = { turnsLeft: 2, dmgPerTurn: Math.max(1, Math.round(state.magic / 5)) };
+      if (!activeEnemySlot(state.combat).statuses.burning) activeEnemySlot(state.combat).statuses.burning = { turnsLeft: 2, stacks: 1, dotPerTurn: Math.max(1, Math.round(state.magic / 5)), appliedBy: "player" };
       state.combat.player.defBuffTurns = Math.max(state.combat.player.defBuffTurns, 2);
       state.combat.player.defBuffAmount = Math.max(state.combat.player.defBuffAmount, Math.max(2, Math.round(state.magic / 4)));
     },

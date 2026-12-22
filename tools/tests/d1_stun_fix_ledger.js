@@ -77,38 +77,38 @@ const { seedPageRandom } = require('./seed_rng');
     record('D1-ALLY-01', 'A stunned enemy forced to target an ally skips its action entirely: the ally takes no damage, the charge decrements, and pickEnemyAttackTarget is never even called (the fix runs before target selection)', () => {
       const { s, ally } = makeWarriorWithAlly();
       const creature = s.combat.enemies[0].creatureObj;
-      s.combat.enemies[0].enemyStunCharges = 1;
+      s.combat.enemies[0].statuses.stunned = { turnsLeft: 1, stacks: 1, appliedBy: 'player' };
       const hpBefore = ally.health;
       const { result, calls } = withStubbedTarget({ kind: 'ally', ally }, () =>
         withForcedHit(() => resolveEnemyAction(s, creature, 2, 0)));
       return {
-        pass: ally.health === hpBefore && s.combat.enemies[0].enemyStunCharges === 0 && calls === 0 && result.damage === 0,
-        hpBefore, hpAfter: ally.health, charges: s.combat.enemies[0].enemyStunCharges, pickTargetCalls: calls, result,
+        pass: ally.health === hpBefore && (s.combat.enemies[0].statuses.stunned ? s.combat.enemies[0].statuses.stunned.stacks : 0) === 0 && calls === 0 && result.damage === 0,
+        hpBefore, hpAfter: ally.health, charges: (s.combat.enemies[0].statuses.stunned ? s.combat.enemies[0].statuses.stunned.stacks : 0), pickTargetCalls: calls, result,
       };
     });
 
     record('D1-PLAYER-01', 'A stunned enemy forced to target the player ALSO skips its action (preserved) -- same fix, same guard, regardless of which target it would have rolled', () => {
       const { s } = makeWarriorWithAlly();
       const creature = s.combat.enemies[0].creatureObj;
-      s.combat.enemies[0].enemyStunCharges = 1;
+      s.combat.enemies[0].statuses.stunned = { turnsLeft: 1, stacks: 1, appliedBy: 'player' };
       const hpBefore = s.health;
       const { result, calls } = withStubbedTarget({ kind: 'player' }, () =>
         withForcedHit(() => resolveEnemyAction(s, creature, 2, 0)));
       return {
-        pass: s.health === hpBefore && s.combat.enemies[0].enemyStunCharges === 0 && calls === 0 && result.damage === 0,
-        hpBefore, hpAfter: s.health, charges: s.combat.enemies[0].enemyStunCharges, pickTargetCalls: calls, result,
+        pass: s.health === hpBefore && (s.combat.enemies[0].statuses.stunned ? s.combat.enemies[0].statuses.stunned.stacks : 0) === 0 && calls === 0 && result.damage === 0,
+        hpBefore, hpAfter: s.health, charges: (s.combat.enemies[0].statuses.stunned ? s.combat.enemies[0].statuses.stunned.stacks : 0), pickTargetCalls: calls, result,
       };
     });
 
     record('D1-ABILITY-01', 'A stunned enemy with an active ability pending (e.g. a summon) never even gets as far as choosing that ability -- resolveEnemyActiveAbility is never called', () => {
       const { s } = makeWarriorWithAlly();
       const creature = s.combat.enemies[0].creatureObj;
-      s.combat.enemies[0].enemyStunCharges = 1;
+      s.combat.enemies[0].statuses.stunned = { turnsLeft: 1, stacks: 1, appliedBy: 'player' };
       const { result, calls } = withStubbedAbility({ id: 'fake_summon', summon: { creatureId: 'stoneback_beetle', count: 1 } }, () =>
         resolveEnemyAction(s, creature, 2, 0));
       return {
-        pass: calls === 0 && s.combat.enemies[0].enemyStunCharges === 0 && result.damage === 0,
-        abilityCalls: calls, charges: s.combat.enemies[0].enemyStunCharges, result,
+        pass: calls === 0 && (s.combat.enemies[0].statuses.stunned ? s.combat.enemies[0].statuses.stunned.stacks : 0) === 0 && result.damage === 0,
+        abilityCalls: calls, charges: (s.combat.enemies[0].statuses.stunned ? s.combat.enemies[0].statuses.stunned.stacks : 0), result,
       };
     });
 
@@ -153,13 +153,13 @@ const { seedPageRandom } = require('./seed_rng');
       const { s, ally } = makeWarriorWithAlly();
       const creature = s.combat.enemies[0].creatureObj;
       creature.flurry = true;
-      s.combat.enemies[0].enemyStunCharges = 1;
+      s.combat.enemies[0].statuses.stunned = { turnsLeft: 1, stacks: 1, appliedBy: 'player' };
       const hpBefore = ally.health;
       const { result } = withStubbedTarget({ kind: 'ally', ally }, () =>
         withForcedHit(() => resolveEnemyActionWithFlurry(s, creature, 2, 0)));
       return {
-        pass: ally.health < hpBefore && s.combat.enemies[0].enemyStunCharges === 0,
-        hpBefore, hpAfter: ally.health, charges: s.combat.enemies[0].enemyStunCharges, result,
+        pass: ally.health < hpBefore && (s.combat.enemies[0].statuses.stunned ? s.combat.enemies[0].statuses.stunned.stacks : 0) === 0,
+        hpBefore, hpAfter: ally.health, charges: (s.combat.enemies[0].statuses.stunned ? s.combat.enemies[0].statuses.stunned.stacks : 0), result,
       };
     });
 
@@ -167,13 +167,13 @@ const { seedPageRandom } = require('./seed_rng');
       const { s, ally } = makeWarriorWithAlly();
       const creature = s.combat.enemies[0].creatureObj;
       creature.flurry = true;
-      s.combat.enemies[0].enemyStunCharges = 2;
+      s.combat.enemies[0].statuses.stunned = { turnsLeft: 1, stacks: 2, appliedBy: 'player' };
       const hpBefore = ally.health;
       const { result } = withStubbedTarget({ kind: 'ally', ally }, () =>
         withForcedHit(() => resolveEnemyActionWithFlurry(s, creature, 2, 0)));
       return {
-        pass: ally.health === hpBefore && s.combat.enemies[0].enemyStunCharges === 0 && result.damage === 0,
-        hpBefore, hpAfter: ally.health, charges: s.combat.enemies[0].enemyStunCharges, result,
+        pass: ally.health === hpBefore && (s.combat.enemies[0].statuses.stunned ? s.combat.enemies[0].statuses.stunned.stacks : 0) === 0 && result.damage === 0,
+        hpBefore, hpAfter: ally.health, charges: (s.combat.enemies[0].statuses.stunned ? s.combat.enemies[0].statuses.stunned.stacks : 0), result,
       };
     });
 
@@ -187,11 +187,11 @@ const { seedPageRandom } = require('./seed_rng');
       s.health = s.maxHealth * 1000; s.maxHealth = s.maxHealth * 1000;
       startCombat(s, 'dregnar_ashvein', 30);
       const creature = activeEnemySlot(s.combat).creatureObj;
-      activeEnemySlot(s.combat).enemyStunCharges = 1; // PER_ENEMY_FIELDS proxy -> the active (only) enemy slot
+      activeEnemySlot(s.combat).statuses.stunned = { turnsLeft: 1, stacks: 1, appliedBy: 'player' }; // PER_ENEMY_FIELDS proxy -> the active (only) enemy slot
       const result = withForcedHit(() => resolveEnemyAction(s, creature, 2, 0));
       return {
-        pass: activeEnemySlot(s.combat).enemyStunCharges === 0 && result.damage == null,
-        charges: activeEnemySlot(s.combat).enemyStunCharges, result,
+        pass: (activeEnemySlot(s.combat).statuses.stunned ? activeEnemySlot(s.combat).statuses.stunned.stacks : 0) === 0 && result.damage == null,
+        charges: (activeEnemySlot(s.combat).statuses.stunned ? activeEnemySlot(s.combat).statuses.stunned.stacks : 0), result,
       };
     });
 

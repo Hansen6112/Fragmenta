@@ -149,6 +149,15 @@ const STATUS_EFFECTS = {
   // way effectivePlayerAgility already reads every other *Pct key off
   // playerStatusStatPctTotal, so any future status can reuse it too.
   ashen_lungs: { name: "Ashen Lungs", debuff: { acc: -5, healingReceivedPct: -0.25 }, stackable: false, turns: 2, damageType: "fire" },
+  // Enemy status system spec v0.2 step 2: enemyStunCharges's own
+  // migration -- a lose-next-action charge, consumed one at a time by an
+  // actual action attempt (resolveEnemyAttackOnPlayer/resolveBossTurn),
+  // not by round-based ticking (consumedByAction, read by
+  // enemyStatusTicksByAction in js/engine/enemystatus.js). stackable so
+  // multiple charges (today's uncapped enemyStunCharges counter) can
+  // coexist; maxStacks is a generous ceiling, not a real design cap --
+  // nothing capped the old counter either.
+  stunned: { name: "Stunned", debuff: {}, stackable: true, maxStacks: 99, turns: 1, consumedByAction: true },
 };
 
 // Elemental-resistance flags a creature can carry (Winter Coat/Ash Hide-

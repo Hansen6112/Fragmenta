@@ -3397,7 +3397,17 @@ registerModifier("effect:adaptive_ward", {
 // byte-identical.
 registerBehavior("deepCutApply", (ctx) => {
   if (Math.random() >= deepCutChance(ctx.holder)) return undefined;
-  activeEnemySlot(ctx.holder.combat).bleed = { turnsLeft: 3, dmgPerTurn: Math.max(1, Math.round(ctx.holder.atk / 6)) };
+  // Enemy status system spec v0.2 step 2: bleed now lives in the status
+  // bag -- a direct write (not applyEnemyStatus), same unconditional
+  // overwrite-not-stack shape the old e.bleed field had (today's own
+  // Deep Cut never stacked; STATUS_EFFECTS.bleed's stackable:true is the
+  // PLAYER-side convention, irrelevant here since this bypasses the
+  // generic apply function entirely), and no immunity check (statusImmune
+  // "bleed" exists on several BESTIARY entries but was never consulted
+  // for Deep Cut before this -- wiring that up now would be an
+  // undisclosed behavior change, out of step 2's own "no behaviour
+  // change" scope).
+  activeEnemySlot(ctx.holder.combat).statuses.bleed = { turnsLeft: 3, stacks: 1, dotPerTurn: Math.max(1, Math.round(ctx.holder.atk / 6)), appliedBy: "player" };
   return `${withThe(ctx.creature.name, true)} is left bleeding.`;
 });
 registerModifier("effect:deep_cut", {

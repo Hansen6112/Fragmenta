@@ -150,7 +150,18 @@ function getActionDef(id) {
 // via a field like `elementOnHit`) ----
 const PIPELINE_HOOKS = {
   fireOnHit(h) {
-    activeEnemySlot(h.state.combat).burn = { turnsLeft: 3, dmgPerTurn: Math.max(1, Math.round(h.state.magic / 4)) };
+    // Enemy status system spec v0.2 step 2: burning now lives in the
+    // status bag (enemystatus.js), same shape (turnsLeft/dotPerTurn) as
+    // the old e.burn field, written directly -- NOT through
+    // applyEnemyStatus, which would newly enforce statusImmune (Ash Wolf
+    // carries statusImmune:["burning"] today, never actually checked for
+    // Ignite; wiring that up now would be an undisclosed behavior change,
+    // out of step 2's own "no behaviour change" scope).
+    // appliedThisTurn deliberately omitted -- the old e.burn field had no
+    // "skip the first tick's countdown" grace period at all (it decremented
+    // on the very next round-loop tick regardless of when this turn set
+    // it), so this must not trigger tickEnemyStatusBag's first-turn rule.
+    activeEnemySlot(h.state.combat).statuses.burning = { turnsLeft: 3, stacks: 1, dotPerTurn: Math.max(1, Math.round(h.state.magic / 4)), appliedBy: "player" };
     return { lines: [`${ELEMENTS.fire.verb(withThe(h.creature.name, false))} for ${h.edmg} damage, and the flame catches.`], castDamageDealt: h.edmg };
   },
   waterOnHit(h) {
@@ -207,11 +218,24 @@ const PIPELINE_HOOKS = {
       return { lines: [lines[0] + " -- the cold slides off its hide."], castDamageDealt: h.edmg };
     }
     const slot = activeEnemySlot(h.state.combat);
-    if (slot.chill && slot.chill.tier === "chilled") {
-      slot.chill = { tier: "frozen", turnsLeft: 2 };
+    // Enemy status system spec v0.2 step 2: chilled/frozen now live in the
+    // status bag -- direct writes (not applyEnemyStatus), to preserve this
+    // exact tier-swap quirk byte-for-byte: hitting an ALREADY-Frozen enemy
+    // with frost again falls to the "else" branch below exactly like the
+    // old single e.chill field did (there's no third tier to escalate to,
+    // so a second hit while Frozen resets it back down to Chilled rather
+    // than refreshing Frozen) -- applyEnemyStatus's own generic escalation
+    // only checks for a "chilled" entry, which wouldn't be there once
+    // already escalated to "frozen", and would incorrectly leave a stale
+    // frozen entry alongside a fresh chilled one.
+    const bag = slot.statuses;
+    if (bag.chilled) {
+      delete bag.chilled;
+      bag.frozen = { turnsLeft: 2, stacks: 1, appliedBy: "player" };
       lines.push("-- already numbed through, it locks up completely, frozen solid.");
     } else {
-      slot.chill = { tier: "chilled", turnsLeft: 2 };
+      delete bag.frozen;
+      bag.chilled = { turnsLeft: 2, stacks: 1, appliedBy: "player" };
       lines.push("-- and the cold sinks in, chilling it.");
     }
     return { lines, castDamageDealt: h.edmg };
