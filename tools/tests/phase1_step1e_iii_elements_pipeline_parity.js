@@ -248,6 +248,10 @@ const frozenIn = JSON.parse(fs.readFileSync(FIXTURE_PATH, 'utf8'));
         // position strip just above.
         delete combat.ambushState;
         delete combat.partySurpriseRoundPending;
+        // Summons and traps spec v0.2 (22 Dec), Part 3 step 2: enemyDiedThisFight
+        // is new (engine/combat.js's resolveKill), same reasoning as the
+        // ambushState/partySurpriseRoundPending strip just above.
+        delete combat.enemyDiedThisFight;
         if (Array.isArray(combat.enemies)) {
           combat.enemies = combat.enemies.map((e) => { const c = Object.assign({}, e); delete c.position; return c; });
         }

@@ -3478,6 +3478,30 @@ function weightedAllyAt(allies, positionInWeight, delivery, state) {
   }
   return allies[allies.length - 1];
 }
+// Summons and traps spec v0.2 (22 Dec), §1.5: "a familiar group counts
+// as one candidate's weight, split evenly between its living
+// familiars." Every familiar shares one position (engine/summons.js's
+// own placeSummonPosition), so collapsing them into a single
+// representative — the first living one — before weighting reproduces
+// that position's own factor exactly once, not once per body; without
+// this, N familiars at the same spot would each roll full weight and
+// draw N times the attacks the spec calls for.
+function allyTargetCandidates(state) {
+  const allies = aliveAllies(state);
+  const familiars = allies.filter((a) => a.summon && a.summonKind === "familiar");
+  if (familiars.length <= 1) return allies;
+  return allies.filter((a) => !(a.summon && a.summonKind === "familiar")).concat([familiars[0]]);
+}
+// Swaps the weighted draw's own familiar REPRESENTATIVE (allyTargetCandidates'
+// stand-in) back out for a specific, evenly-chosen living familiar —
+// "split evenly between its living familiars" is a plain uniform pick
+// here, independent of position factors (those already did their job
+// deciding THAT the familiar slot was hit at all).
+function expandFamiliarCandidate(state, chosen) {
+  if (!chosen || !chosen.summon || chosen.summonKind !== "familiar") return chosen;
+  const familiars = aliveAllies(state).filter((a) => a.summon && a.summonKind === "familiar");
+  return familiars[randInt(0, familiars.length - 1)];
+}
 // `delivery` (added step 3, 18 Dec) is the ATTACKING enemy's own
 // resolved delivery (enemyAttackDelivery, engine/formation.js) — every
 // existing caller either passes it explicitly or, for the few that
@@ -3493,7 +3517,17 @@ function pickEnemyAttackTarget(state, delivery) {
   const forcedAlly = getForcedAllyTarget(state);
   if (forcedAlly) return { kind: "ally", ally: forcedAlly };
   const dlv = delivery || "melee";
-  const allies = aliveAllies(state);
+  // Summons and traps spec v0.2 (22 Dec), §1.5: summons are candidates
+  // here like any other ally -- no code change needed for that, a
+  // living summon already sits in aliveAllies(state) with fading always
+  // false. The one exception: "a familiar group counts as one
+  // candidate's weight, split evenly between its living familiars" --
+  // allyTargetCandidates collapses every living familiar (they all
+  // share one position anyway) into a single representative for the
+  // weighted draw below, and expandFamiliarCandidate swaps the
+  // representative back out for a specific, evenly-chosen living
+  // familiar once that draw has already picked "the familiar slot."
+  const allies = allyTargetCandidates(state);
   const standingCount = allies.filter((a) => !a.fading).length;
   const fadingCount = allies.length - standingCount;
   const totalWeight = standingCount + fadingCount * FADING_TARGET_WEIGHT;
@@ -3507,7 +3541,7 @@ function pickEnemyAttackTarget(state, delivery) {
   // invariant is ever broken.
   if (state.playerDowned) {
     if (!allies.length) return { kind: "player" };
-    return { kind: "ally", ally: weightedAllyAt(allies, Math.random() * alliesWeightFactored, dlv, state) };
+    return { kind: "ally", ally: expandFamiliarCandidate(state, weightedAllyAt(allies, Math.random() * alliesWeightFactored, dlv, state)) };
   }
   if (!allies.length) return { kind: "player" };
   // §1.6: the player's own base weight, chosen algebraically so that
@@ -3525,7 +3559,7 @@ function pickEnemyAttackTarget(state, delivery) {
   // an absolute weight instead of a [0,1) fraction compared to a share.
   const roll = Math.random() * totalCandidateWeight;
   if (roll < playerWeight) return { kind: "player" };
-  return { kind: "ally", ally: weightedAllyAt(allies, roll - playerWeight, dlv, state) };
+  return { kind: "ally", ally: expandFamiliarCandidate(state, weightedAllyAt(allies, roll - playerWeight, dlv, state)) };
 }
 
 // H08 Prepared Opening ("First damaging attack attempt gains +10 Accuracy
@@ -7329,6 +7363,20 @@ function deathFlavorLine(creature, damageType) {
 
 // Shared victory handling — gold, loot, XP, job progress, ending combat.
 function resolveKill(state, creature) {
+  // Summons and traps spec v0.2 (22 Dec), §1.7/§1.4: "an enemy has died
+  // this fight" (Raise Sul-Keth, Spreading Sickness) -- set here,
+  // unconditionally, regardless of who or what landed the killing blow
+  // (player, a real ally, or a summon), since resolveKill is the one
+  // function every one of those paths already funnels through. This is
+  // deliberately the ONLY new kill-attribution state added by this
+  // step: "when you kill" (Predator's Way, Breaking Point) has no
+  // tracking mechanism anywhere in this engine yet, for ANY actor, not
+  // just summons -- "a summon's kill doesn't count toward it" is
+  // already true today, vacuously, with nothing to build. Threading a
+  // real killer-identity check through resolveKill's own ~20 call
+  // sites belongs to whichever future step actually builds Predator's
+  // Way/Breaking Point, not this one.
+  if (state.combat) state.combat.enemyDiedThisFight = true;
   // The enemy that died is always whichever one is currently "active" —
   // every call site either has it as the caller's own target already, or
   // (beginTurn's DOT tick, for a non-active pack member) explicitly points
