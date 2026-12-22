@@ -1,0 +1,71 @@
+range: 662959236674af142240474d42ce5cda4800e664..52e3718a1a66b6bdbff5895b88e6209cd34b21b5
+=== 52e3718a1a66b6bdbff5895b88e6209cd34b21b5 2026-12-22 16:31:35 +0000
+Hadrian's kit path: route splash/retaliate/riposte through incoming mitigation
+18 Dec ruling (flag 5): closes the gap flagged at the end of the
+earlier kitAllyBasic/kitAllyAbility fix. kitAllyAbilitySplash inherits
+the triggering (primary) attack's own delivery; allyRetaliate and
+riposteCounterAlly are always melee. All three now route through the
+same coverIncomingMitigation/enemyCombinedDmgReductionRatio path
+allyPlain/kitAllyBasic/kitAllyAbility already use.
+
+pipeline.js: resolveHadrianActiveDamage's splashAction now carries
+delivery: action.delivery (the primary hit's own value);
+resolveCompanionRetaliation and resolveRiposteCounterByAllyOnEnemy set
+delivery: "melee" directly.
+
+actions.js: kitAllyAbilitySplash/allyRetaliate/riposteCounterAlly each
+apply cover + dmgReduction mitigation to their damage, same two lines
+the other two formulas already have.
+
+8 new tests (formation_hadrian_kit_mitigation_ledger.js, 9 -> 17).
+Suite 1073/1073, audit 0 errors / 83 warnings.
+
+boss_sweep before/after (--rows existing --n 150 --seed 42): 36/160
+cells moved (18 up, 18 down, exactly symmetric), net -0.08pp
+(73.93% -> 73.85%) -- same noise band as every prior live step's own
+sweep. Two cells past the established 10-point line (watch_captain
+asSpawned mage -13.3, highway_captain asSpawned bruise +10.0), both
+the expected cost of closing a mitigation gap on an already-tight
+escorted-fight cell; flagged in formation_ambush_notes.md, not fixed.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/actions.js                                 |  28 ++++-
+ js/engine/pipeline.js                              |   6 +
+ tools/formation_ambush_notes.md                    |  30 +++++
+ .../formation_hadrian_kit_mitigation_ledger.js     | 138 +++++++++++++++++++--
+ 4 files changed, 188 insertions(+), 14 deletions(-)
+=== 6cf989e2d789be96a4086aee9d76a3bdc146b636 2026-12-22 16:30:02 +0000
+Ambush/Formation ruling: exclude arena bouts, scriptedOnly and story encounters
+18 Dec ruling (flag 1): the ambush roll should never fire for an arena
+bout, a scriptedOnly BESTIARY entry, or a story-triggered fight --- "no
+roll unless the encounter authors one." World bosses stay excluded as
+before; ordinary bosses stay ambushable.
+
+startCombat (combat.js) now also skips the roll for a scriptedOnly
+creature. Arena bouts (startArenaFight, startHadrianDuel) and story
+encounters (checkHadrianAmbush, checkBlackSandsConfrontation) can't use
+that same check -- their own isArenaFight/isHadrianQuestFinale-style
+flags aren't set until after startCombat returns -- so each now sets
+state.__roomAmbushOverride = "none" before its own startCombat call,
+reusing the override dungeon rooms already use.
+
+No boss_sweep needed: confirmed no overlap with boss_sweep's own
+160-cell roster (neither scriptedOnly creature is a swept boss, and
+every sim-driven fight already forces ambush off by default).
+
+Suite 1065/1065 (+2 new tests), audit 0 errors / 83 warnings.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/engine/ambush.js                          | 22 +++++++++++++++-----
+ js/engine/arena.js                           | 16 +++++++++++++++
+ js/engine/combat.js                          | 13 +++++++++---
+ js/engine/hadrianquest.js                    |  3 +++
+ tools/formation_ambush_notes.md              | 22 ++++++++++++++++++++
+ tools/tests/formation_item6_ambush_ledger.js | 30 ++++++++++++++++++++++++++++
+ 6 files changed, 98 insertions(+), 8 deletions(-)

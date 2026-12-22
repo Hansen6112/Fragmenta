@@ -1,0 +1,151 @@
+diff --git a/js/engine/ambush.js b/js/engine/ambush.js
+index d1b9375..62b6d1a 100644
+--- a/js/engine/ambush.js
++++ b/js/engine/ambush.js
+@@ -68,7 +68,8 @@ function setForcedAmbushState(v) {
+ }
+ 
+ // ---- the three-state roll itself, called once per encounter from
+-// startCombat. Limits (§ the spec's own words):
++// startCombat. Limits (§ the spec's own words, plus the 18 Dec ruling
++// on arena/scripted/story encounters below):
+ // - World bosses never ambush or get ambushed unless scripted -- no
+ //   scripted override exists today, so a world_boss roster always
+ //   resolves to "none".
+@@ -76,11 +77,22 @@ function setForcedAmbushState(v) {
+ //   action during the surprise round (same as every other surprised
+ //   unit), so its own round-1 kit opening fires exactly as if there
+ //   had been no ambush at all -- automatic, nothing to special-case.
+-// - Dungeon rooms may force "enemy" or "none" via roomAmbushOverride
+-//   (engine/dungeon.js's resolveCombatRoom, reading an optional
+-//   room.ambush field; every other startCombat call site passes
++// - A scriptedOnly BESTIARY entry (e.g. kabal_enforcer) never rolls --
++//   startCombat (engine/combat.js) skips calling this function at all
++//   for one, so this function never even sees that case.
++// - Arena bouts and other story-triggered fights (an ordinary creature
++//   id used in a scripted/quest context -- Akharu/Thalvora, Hadrian's
++//   quest finale, the arena's own duels) force "none" via
++//   roomAmbushOverride from their own caller, for the same "no roll
++//   unless the encounter authors one" reason -- their own isArenaFight/
++//   isHadrianQuestFinale-style flags aren't set until AFTER startCombat
++//   returns, too late for this function to read directly.
++// - A dungeon room may force "enemy" or "none" via roomAmbushOverride
++//   too (engine/dungeon.js's resolveCombatRoom, reading an optional
++//   room.ambush field); every other startCombat call site (the ordinary
++//   random-wander encounter, a Hunt/Track job's tracked target) passes
+ //   `undefined`, which this function treats as "no override, roll
+-//   normally"). ----
++//   normally". ----
+ function determineAmbushState(state, enemies, roomAmbushOverride) {
+   if (__forcedAmbushState) return __forcedAmbushState;
+   if (roomAmbushOverride === "none") return "none";
+diff --git a/js/engine/arena.js b/js/engine/arena.js
+index 72bdb54..b58c560 100644
+--- a/js/engine/arena.js
++++ b/js/engine/arena.js
+@@ -146,6 +146,15 @@ function startArenaFight(state, fightType) {
+   let lines;
+   let opponentTierIndex = rankInfo.tierIndex;
+   let uneven = false;
++  // 18 Dec ruling: no ambush roll for an arena bout, win or lose -- the
++  // Game Master calls the match, nobody gets jumped. state.combat
++  // doesn't exist yet (isArenaFight itself is only set AFTER
++  // startCombat returns, below), so startCombat's own scriptedOnly
++  // check can't see this is an arena fight -- the existing
++  // roomAmbushOverride mechanism (read and cleared inside startCombat,
++  // right before the roll it's for) is how a caller decides this
++  // ahead of time instead.
++  state.__roomAmbushOverride = "none";
+   if (fightType === "beast") {
+     const beast = pickArenaBeast(state);
+     if (!beast) return [`The Game Master shrugs. "Nothing worth billing as a beast fight right now. Try something else."`];
+@@ -217,6 +226,7 @@ function buildHadrianDuelCreature(state) {
+ // Match: beating him earns his respect and an offer to join you, not his
+ // life.
+ function startHadrianDuel(state) {
++  state.__roomAmbushOverride = "none"; // 18 Dec ruling -- arena bout, same reasoning as startArenaFight above
+   const lines = startCombat(state, buildHadrianDuelCreature(state));
+   state.combat.isArenaFight = true;
+   state.combat.arenaFightType = "champion";
+@@ -533,6 +543,12 @@ function checkHadrianAmbush(state, locId) {
+     `Thalvora is quiet in the way a well-run city usually is — right up until the horse paddocks outside the wall erupt into shouting. Five fighters have someone backed against the fence rail — a big man with a two-handed maul, bleeding from more than one place, still on his feet.`,
+     `One of the five is Akharu, chitin catching the light between the others' blades. This wasn't a fair fight before you arrived, and it's yours now too.`,
+   ];
++  // 18 Dec ruling: no ambush roll for a story encounter -- this fight is
++  // already staged by its own prose above, not a random roll's job to
++  // restage. Set to "none" rather than "enemy": the prose already reads
++  // as an ambush, but authoring the mechanical surprise round to match
++  // is a separate call this ruling didn't make either way.
++  state.__roomAmbushOverride = "none";
+   lines.push(...startCombat(state, "akharu"));
+   const squadTitles = ["Sahrimor Blade-for-Hire", "Sahrimor Blade-for-Hire", "Sahrimor Blade-for-Hire", "Sahrimor Enforcer"];
+   for (const title of squadTitles) {
+diff --git a/js/engine/combat.js b/js/engine/combat.js
+index 2e417ec..15d5b38 100644
+--- a/js/engine/combat.js
++++ b/js/engine/combat.js
+@@ -6621,9 +6621,16 @@ function startCombat(holder, creatureIdOrObject, preRolledLevel) {
+   // friendly creature -- there's no fight to ambush into. A dungeon
+   // room's own override (resolveCombatRoom, engine/dungeon.js) is read
+   // and cleared here, right before the roll it's for.
+-  if (!creature.friendly && state.combat) {
+-    const roomAmbushOverride = state.__roomAmbushOverride;
+-    state.__roomAmbushOverride = null;
++  // 18 Dec ruling: also skipped outright for a scriptedOnly BESTIARY
++  // entry (e.g. kabal_enforcer) -- "no roll unless the encounter
++  // authors one." Arena bouts and other story-triggered fights (a
++  // normal creature id used in a scripted/quest context, so this flag
++  // can't see it) use the SAME roomAmbushOverride mechanism from their
++  // own caller instead, since isArenaFight/etc. aren't set until AFTER
++  // startCombat returns -- see arena.js/hadrianquest.js's own callers.
++  const roomAmbushOverride = state.__roomAmbushOverride;
++  state.__roomAmbushOverride = null;
++  if (!creature.friendly && !template.scriptedOnly && state.combat) {
+     const ambushState = determineAmbushState(state, enemies, roomAmbushOverride);
+     state.combat.ambushState = ambushState;
+     if (ambushState === "enemy") {
+diff --git a/js/engine/hadrianquest.js b/js/engine/hadrianquest.js
+index b0743a3..24a1fb3 100644
+--- a/js/engine/hadrianquest.js
++++ b/js/engine/hadrianquest.js
+@@ -42,6 +42,9 @@ function checkBlackSandsConfrontation(state, locId) {
+   const hadrian = state.party.find((p) => p.defId === "hadrian" && p.alive);
+   if (!hadrian) return null; // his own quest's climax needs him along
+   const lines = [...HADRIAN_QUEST.confrontationIntro];
++  // 18 Dec ruling: no ambush roll for a story encounter -- same
++  // reasoning as checkHadrianAmbush (engine/arena.js).
++  state.__roomAmbushOverride = "none";
+   lines.push(...startCombat(state, ASTRA_SALAHRU_REVENANT));
+   state.combat.enemies.push(buildSummonedEnemyRecord(BRUISED_MAGE.id, BRUISED_MAGE, "hadrian_quest", true));
+   state.combat.isHadrianQuestFinale = true;
+diff --git a/js/engine/pipeline.js b/js/engine/pipeline.js
+index 432a4f1..80c410b 100644
+--- a/js/engine/pipeline.js
++++ b/js/engine/pipeline.js
+@@ -1240,6 +1240,10 @@ function resolveHadrianActiveDamage(state, ally, kit, ability, targetSlot, veter
+     const splashAction = {
+       kit, ability, baseAtk: result.baseAtk, splashAtkMult: result.splashAtkMult,
+       formula: "kitAllyAbilitySplash", hooks: kit.action.hooks,
++      // Tyler, 18 Dec: the splash inherits the triggering (primary)
++      // hit's own delivery, not a separate decision -- it's the same
++      // blow's shockwave, not an independent attack.
++      delivery: action.delivery,
+       flavorLine: (a, creature, edmg) => `The blow's shockwave catches ${withThe(creature.name, false)} for ${edmg} damage.`,
+     };
+     const splashDmgInfo = calculateDamage(actor, splashTarget, splashAction, ctx, null);
+@@ -1280,6 +1284,7 @@ function resolveCompanionRetaliation(state, ally, kit, enemyIdx) {
+   const action = {
+     kit, formula: "allyRetaliate", hooks: kit.action.hooks, veteranPct: veteranBonusPct(ally, kit),
+     toHit: "none", isReaction: true,
++    delivery: "melee", // Tyler, 18 Dec: a retaliation strike is always melee
+     flavorLine: (a, c, edmg) => `${a.name} answers the blow, retaliating against ${withThe(c.name, false)} for ${edmg} damage.`,
+   };
+   const ctx = { state, pendingAction: action, target };
+@@ -1308,6 +1313,7 @@ function resolveRiposteCounterByAllyOnEnemy(state, ally, enemySlot) {
+   const action = {
+     formula: "riposteCounterAlly",
+     toHit: "none", isReaction: true,
++    delivery: "melee", // Tyler, 18 Dec: a riposte counter is always melee
+     flavorLine: (a, c, edmg) => `${a.name} seizes the opening — a free riposte on ${withThe(c.name, false)} for ${edmg} damage.`,
+   };
+   const ctx = { state, pendingAction: action, target };
