@@ -1,0 +1,258 @@
+diff --git a/index.html b/index.html
+index 8c7707c..2e205f6 100644
+--- a/index.html
++++ b/index.html
+@@ -87,6 +87,7 @@
+   <script src="js/engine/combatant.js"></script>
+   <script src="js/engine/formation.js"></script>
+   <script src="js/engine/summons.js"></script>
++  <script src="js/engine/traps.js"></script>
+   <script src="js/engine/ambush.js"></script>
+   <script src="js/engine/combat.js"></script>
+   <script src="js/engine/pipeline.js"></script>
+diff --git a/js/engine/combat.js b/js/engine/combat.js
+index a27ebed..e37146f 100644
+--- a/js/engine/combat.js
++++ b/js/engine/combat.js
+@@ -6709,6 +6709,17 @@ function startCombat(holder, creatureIdOrObject, preRolledLevel) {
+       lines.push("You catch them completely off guard!");
+     }
+   }
++  // Summons and traps spec v0.2 (22 Dec), §2's Tripwire subsection:
++  // "start every fight with a Bear Trap set... unless the enemy
++  // ambushes the party." Checked after ambushState reaches its final
++  // value above -- a scriptedOnly fight never rolls ambush at all, so
++  // its ambushState stays "none" (set when state.combat was built),
++  // which Tripwire reads the same as any other normal start, not as a
++  // reason to skip (nothing in the spec ties Tripwire to the ambush
++  // roll itself, only to whether the ENEMY actually ambushed).
++  if (!creature.friendly && state.combat) {
++    lines.push(...maybeSetTripwireAtFightStart(state));
++  }
+   if (creature.friendly) {
+     lines.push(`It does not seem hostile. (try: talk, examine, or leave)`);
+   } else if (state.combat) {
+diff --git a/js/engine/pipeline.js b/js/engine/pipeline.js
+index a12d231..89c1802 100644
+--- a/js/engine/pipeline.js
++++ b/js/engine/pipeline.js
+@@ -839,22 +839,35 @@ function resolveEnemyAttackOnPlayer(state, creature, atkSpread, extraDef, abilit
+   const action = { atkSpread, extraDef, abilityCtx, basicFirstBonus, formula: (abilityCtx && abilityCtx.formula) || ENEMY_BASIC_ATTACK_DEF.formula, damageType: abilityCtx && abilityCtx.damageType, delivery: enemyAttackDelivery(creature, abilityCtx) };
+   const ctx = { state, pendingAction: action, target };
+ 
++  // Summons and traps spec v0.2 (22 Dec), §2.1: a melee attack (basic or
++  // ability) against a trapped row triggers that row's trap, before the
++  // hit roll below -- ranged/spell deliveries never trigger one. "The
++  // attack then continues as normal, unless the trap killed the
++  // attacker," so a kill here short-circuits the rest of this function.
++  let trapLines = [];
++  if (action.delivery === "melee") {
++    const trapResult = triggerRowTrap(state, rowOfPosition(state.combat.player.position), actor.ref);
++    trapLines = trapResult.lines;
++    if (trapResult.killed) return { lines: trapLines, damage: 0 };
++  }
++
+   // chooseAction never actually returns null for an enemy actor any more
+   // (the stun check that used to live there moved out to
+   // resolveEnemyAction, combat.js, per D1 — see chooseAction's own
+   // comment) — this guard is kept as defensive dead code, in case a later
+   // step gives chooseAction a real reason to decline an action again.
+   const chosen = chooseAction(actor, ctx);
+-  if (!chosen) return { lines: [`${withThe(creature.name, true)} is still reeling and doesn't attack.`], damage: 0 };
++  if (!chosen) return { lines: [...trapLines, `${withThe(creature.name, true)} is still reeling and doesn't attack.`], damage: 0 };
+ 
+   const targets = chooseTargets(actor, chosen, ctx);
+   const hitInfo = rollToHit(actor, targets[0], chosen, ctx);
+-  if (!hitInfo.hit) return hitInfo.result;
++  if (!hitInfo.hit) return { lines: [...trapLines, ...hitInfo.result.lines], damage: hitInfo.result.damage };
+ 
+   const dmgInfo = calculateDamage(actor, targets[0], chosen, ctx, hitInfo);
+-  if (dmgInfo.shortCircuit) return dmgInfo.result;
++  if (dmgInfo.shortCircuit) return { lines: [...trapLines, ...dmgInfo.result.lines], damage: dmgInfo.result.damage };
+ 
+-  return applyAndReact(actor, targets[0], dmgInfo, ctx, chosen);
++  const result = applyAndReact(actor, targets[0], dmgInfo, ctx, chosen);
++  return trapLines.length ? { lines: [...trapLines, ...result.lines], damage: result.damage } : result;
+ }
+ 
+ // ---- Orchestrator: same signature/return shape as the old
+@@ -869,14 +882,27 @@ function resolveEnemyAttackOnAlly(state, creature, ally, abilityCtx, basicFirstB
+   const action = { abilityCtx, basicFirstBonus, formula: (abilityCtx && abilityCtx.formula) || ENEMY_BASIC_ATTACK_DEF.formula, damageType: abilityCtx && abilityCtx.damageType, delivery: enemyAttackDelivery(creature, abilityCtx) };
+   const ctx = { state, pendingAction: action, target };
+ 
++  // Summons and traps spec v0.2 (22 Dec), §2.1: same row-trap trigger as
++  // resolveEnemyAttackOnPlayer's own copy just above -- see its comment.
++  // A summon's own row counts here too (rowOfPosition only looks at the
++  // position letter, which every ally/summon combatant carries the same
++  // way).
++  let trapLines = [];
++  if (action.delivery === "melee") {
++    const trapResult = triggerRowTrap(state, rowOfPosition(ally.position), actor.ref);
++    trapLines = trapResult.lines;
++    if (trapResult.killed) return { lines: trapLines, damage: 0 };
++  }
++
+   // Same dead-code note as resolveEnemyAttackOnPlayer above: chooseAction
+   // can't return null for an enemy actor since the stun gate moved out.
+   const chosen = chooseAction(actor, ctx);
+-  if (!chosen) return { lines: [`${withThe(creature.name, true)} is still reeling and doesn't attack.`], damage: 0 };
++  if (!chosen) return { lines: [...trapLines, `${withThe(creature.name, true)} is still reeling and doesn't attack.`], damage: 0 };
+ 
+   const targets = chooseTargets(actor, chosen, ctx);
+   const hitInfo = rollToHit(actor, targets[0], chosen, ctx);
+   if (!hitInfo.hit) {
++    if (trapLines.length) hitInfo.result.lines.unshift(...trapLines);
+     // R1b (28 Nov, slice 10): a miss is the ally-side "retaliation dealt
+     // 0 damage" case -- the player's own equivalent check
+     // (retaliation.damage === 0, combat.js's 5 call sites) fires
+@@ -895,7 +921,10 @@ function resolveEnemyAttackOnAlly(state, creature, ally, abilityCtx, basicFirstB
+   }
+ 
+   const dmgInfo = calculateDamage(actor, targets[0], chosen, ctx, hitInfo);
+-  if (dmgInfo.shortCircuit) return dmgInfo.result;
++  if (dmgInfo.shortCircuit) {
++    if (trapLines.length) dmgInfo.result.lines.unshift(...trapLines);
++    return dmgInfo.result;
++  }
+ 
+   const result = applyAndReact(actor, targets[0], dmgInfo, ctx, chosen);
+   // R1b (27 Nov): the applyAndReact.onLowHealth hook (Avatar of X and
+@@ -911,6 +940,7 @@ function resolveEnemyAttackOnAlly(state, creature, ally, abilityCtx, basicFirstB
+   // `ally.alive` guards the already-dead case the same way `killAlly`
+   // just above already left it (dead allies don't get a second kick).
+   if (ally.alive && ally.health > 0) result.lines.push(...lowHealthTriggerChecksForAlly(state, ally));
++  if (trapLines.length) result.lines.unshift(...trapLines);
+   return result;
+ }
+ 
+diff --git a/js/engine/traps.js b/js/engine/traps.js
+new file mode 100644
+index 0000000..cce2370
+--- /dev/null
++++ b/js/engine/traps.js
+@@ -0,0 +1,125 @@
++/*
++ * FRAGMENTA — Traps
++ * Summons and traps spec v0.2 (22 Dec, Tyler-approved), Part 3 step 4:
++ * the row marker, trigger, resolution, per-row limit (§2.1), and the
++ * Tripwire start-of-fight rule (§2's own Tripwire subsection).
++ *
++ * Nothing here is live: no ability sets a trap yet (the Scout's Hunt
++ * Master tree, Trapper fork, isn't built). Every function below is
++ * exercised by tools/tests/summons_item4_traps_ledger.js with stub
++ * trap opts, same "test everything with stub abilities" instruction
++ * step 1-3 already followed.
++ */
++
++// §2.1: a trap is a marker on ONE ROW ("front"/"back") of the party's
++// side, not a position -- state.combat.traps is a flat array (not one
++// slot per row) so Killing Ground's "two traps per row" needs no
++// separate shape, just a higher maxPerRow at set time.
++function trapsInRow(state, row) {
++  return (state.combat.traps || []).filter((t) => t.row === row);
++}
++
++// §2.1: "setting a trap on a full row fails without spending the
++// cooldown" -- same created:false-on-failure shape as createSummon's
++// own position check (step 1) and raiseCorpseAsSkeleton's own corpse
++// check (step 3): no real ability exists yet to own the cooldown a
++// failed set must not spend, so this only reports the failure.
++// `opts.maxPerRow` defaults to 1 (Bear Trap); Killing Ground passes 2.
++function setTrap(state, opts) {
++  const row = opts.row;
++  const maxPerRow = opts.maxPerRow || 1;
++  if (trapsInRow(state, row).length >= maxPerRow) {
++    return { created: false, lines: [`There's no room for another trap in your ${row} row.`] };
++  }
++  state.combat.traps = state.combat.traps || [];
++  const trap = {
++    owner: opts.ownerRole || "player",
++    row,
++    dmgPct: opts.dmgPct,
++    damageType: opts.damageType || "piercing",
++    status: opts.status || null,
++    statusTurns: opts.statusTurns || 0,
++  };
++  state.combat.traps.push(trap);
++  return { created: true, trap, lines: [`A trap is set in your ${row} row.`] };
++}
++
++// The row ("front"/"back") a position belongs to -- a position-less
++// target (shouldn't happen once formation is assigned, but written
++// defensively) never has a trap to trigger.
++function rowOfPosition(position) {
++  if (!position) return null;
++  return position[0] === "F" ? "front" : "back";
++}
++
++// §2.1: a minimal enemy-status write -- "Rooted for 1 round," capped by
++// the existing boss control-resistance filters (Ability-tree engine
++// rules item 5, 18 Dec: controlResistStatusId/controlResistStatusTurns,
++// built as "the hook point a future one checks before applying to any
++// target," never called by anything until now since no enemy-status
++// mechanism existed at all). Deliberately NOT wired into any per-round
++// tick loop -- nothing reads an enemy status for ANY mechanical effect
++// yet either (confirmed: no creature.statuses reference anywhere in
++// js/ before this file), so a decay mechanism would be pure guesswork.
++// Whichever future step gives an enemy status a real consumer should
++// add the tick-down then, not here.
++function applyStatusToEnemyCreature(creature, statusId, turns) {
++  if (!statusId || !(turns > 0)) return;
++  const resistedId = controlResistStatusId(creature, statusId);
++  const resistedTurns = controlResistStatusTurns(creature, turns, resistedId);
++  creature.statuses = creature.statuses || {};
++  creature.statuses[resistedId] = { turnsLeft: resistedTurns };
++}
++
++// §2.1: "when it resolves... the trap deals its damage and applies its
++// status to the attacker. The attack then continues as normal, unless
++// the trap killed the attacker." "Damage: from the owner's Attack at
++// the moment the trap triggers... Not a 'hit': it doesn't trigger the
++// owner's on-hit effects (rules contract: like reflection)" -- so this
++// deals damage DIRECTLY (mitigate + subtract hp), the same shape
++// reflection-style effects elsewhere use, rather than going through
++// calculateDamage/applyAndReact (which would dispatch onHitDealt hooks
++// this trap must never fire). Returns { lines, killed } -- `killed`
++// lets the two call sites (resolveEnemyAttackOnPlayer/OnAlly) know to
++// stop before rolling a hit for an attacker that's already dead.
++function triggerRowTrap(state, row, enemySlot) {
++  if (!row) return { lines: [], killed: false };
++  const trap = trapsInRow(state, row)[0];
++  if (!trap) return { lines: [], killed: false };
++  // Consumed on trigger regardless of outcome -- "lasts until
++  // triggered" (§2.1's own lifetime row), not until it successfully
++  // damages something.
++  state.combat.traps.splice(state.combat.traps.indexOf(trap), 1);
++  const ownerCombatant = trap.owner === "player" ? makePlayerCombatant(state) : null;
++  const ownerAtk = stat(state, ownerCombatant, "atk");
++  const creature = enemySlot.creatureObj;
++  const rawDmg = Math.round(ownerAtk * (trap.dmgPct || 0));
++  const dmg = Math.round(mitigate(rawDmg, creature.def || 0));
++  enemySlot.hp -= dmg;
++  const lines = [`A hidden trap springs on ${withThe(creature.name, false)} for ${dmg} damage!`];
++  applyStatusToEnemyCreature(creature, trap.status, trap.statusTurns);
++  let killed = false;
++  if (enemySlot.hp <= 0 && enemySlot.alive) {
++    lines.push(...resolveKill(state, creature));
++    killed = true;
++  }
++  return { lines, killed };
++}
++
++// §2's own Tripwire subsection: "start every fight with a Bear Trap
++// set... on your front row... unless the enemy ambushes the party."
++// Gated on state.flags.hasTripwire -- a placeholder name for whatever
++// field the real Trapper tree sets once built; always false/unset
++// today, so this is a no-op in every live fight, same as every other
++// not-yet-earned ability this engagement has stubbed (dodgeChance,
++// noCorpse, the ambusher tag before its own confirmation). Called from
++// startCombat right after state.combat.ambushState reaches its final
++// value for this fight (combat.js), so "unless the enemy ambushes" can
++// read it directly rather than guessing at timing.
++const TRIPWIRE_BEAR_TRAP_OPTS = { row: "front", dmgPct: 1.2, damageType: "piercing", status: "rooted", statusTurns: 1 };
++function maybeSetTripwireAtFightStart(state) {
++  if (!state.flags.hasTripwire) return [];
++  if (state.combat.ambushState === "enemy") return [];
++  const result = setTrap(state, TRIPWIRE_BEAR_TRAP_OPTS);
++  return result.created ? [`Tripwire snaps a trap into place before the fight even starts.`] : [];
++}

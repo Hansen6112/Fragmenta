@@ -1,0 +1,64 @@
+range: f2dffa683223e3dff55c36b379a723dc216bc815..2615397b171f1591469e6c7d94c237f89bf96005
+=== 2615397b171f1591469e6c7d94c237f89bf96005 2026-12-22 21:37:42 +0000
+Summons and traps spec v0.2, Part 3 step 4: traps
+Builds Part 2 §2.1: the row marker, trigger, resolution, per-row
+limit, the melee-area-attack once-per-row interaction, and the
+Tripwire start-of-fight rule. Not live -- no ability sets a trap yet.
+
+New js/engine/traps.js. state.combat.traps is a flat array of
+{owner, row, dmgPct, damageType, status, statusTurns} records, not one
+slot per row, so Killing Ground's "two traps per row" is just a higher
+setTrap maxPerRow rather than a different shape; a full row fails
+without spending the cooldown, same convention as createSummon's own
+placement failure.
+
+Hooked into the one real injection point: resolveEnemyAttackOnPlayer/
+resolveEnemyAttackOnAlly (pipeline.js) are the entire single-target
+enemy-attack surface, both already computing action.delivery before
+anything else. triggerRowTrap checks there, before the hit roll,
+gated on delivery==="melee" (ranged/spell never trigger). Resolution
+is direct damage (mitigate(ownerAtk*dmgPct, def), subtracted from the
+attacker's hp by hand) rather than a dispatched hit, since "not a hit:
+doesn't trigger the owner's on-hit effects" means it must never reach
+calculateDamage/applyAndReact. A lethal trap short-circuits the rest
+of the attack.
+
+The status side exposed a real gap: nothing in the engine writes a
+status onto an ENEMY creature today (every existing status function
+targets the player or an ally). applyStatusToEnemyCreature is the
+first one, filtered through the existing (previously-unused) boss
+control-resistance functions controlResistStatusId/
+controlResistStatusTurns -- built 18 Dec explicitly as "the hook point
+a future one checks before applying to any target." Not wired to any
+decay loop, since nothing reads an enemy status for a mechanical
+effect yet either.
+
+Area-attack "once per row" needed no extra bookkeeping: combat.js's
+own abilityCtx.aoe branch already calls resolveEnemyAttackOnPlayer
+once then resolveEnemyAttackOnAlly once per ally, and triggerRowTrap
+removes the trap on its first call, so a second victim in the same row
+simply finds nothing left.
+
+Tripwire (maybeSetTripwireAtFightStart) is called from startCombat
+right after ambushState reaches its final value, gated on
+state.flags.hasTripwire -- a placeholder for whatever the real Trapper
+tree sets, always false today, same stub convention as dodgeChance/
+noCorpse.
+
+New tools/tests/summons_item4_traps_ledger.js (16 tests). Suite
+1135/1135, audit 0 errors/83 warnings (unchanged). No boss_sweep: the
+new code is a no-op whenever state.combat.traps is empty, true for
+every existing scenario.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ index.html                                |   1 +
+ js/engine/combat.js                       |  11 ++
+ js/engine/pipeline.js                     |  42 ++++-
+ js/engine/traps.js                        | 125 +++++++++++++++
+ tools/summons_traps_notes.md              |  22 +++
+ tools/tests/run_all.js                    |   1 +
+ tools/tests/summons_item4_traps_ledger.js | 247 ++++++++++++++++++++++++++++++
+ 7 files changed, 443 insertions(+), 6 deletions(-)
