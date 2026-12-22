@@ -154,7 +154,18 @@ function mergeBucketInto(target, source) {
 }
 
 function summarizeBucket(b) {
-  if (!b.n) return null;
+  // Bugfix (Tyler, 18 Dec): a narrow --anchors/--classes filter --
+  // exactly what a routine rerun of only the changed creatures looks
+  // like -- can leave some GATE_TABLE encounterClass (or ambushInfo
+  // dangerClass/ambushState) bucket completely untouched: partyBuckets[ec]/
+  // soloBuckets[ec]/ambushInfoBuckets[key] are only created lazily, as
+  // fights actually land in them (mergeBucketInto's own callers, below),
+  // so an ec no filtered fight ever reaches stays `undefined`, not an
+  // empty newBucket(). `!b.n` alone crashed on that `undefined` case --
+  // `!b` first treats "never touched" the same as "touched but empty,"
+  // which are the same thing for reporting purposes (zero fights
+  // either way).
+  if (!b || !b.n) return null;
   return {
     n: b.n,
     winRate: b.wins / b.n,

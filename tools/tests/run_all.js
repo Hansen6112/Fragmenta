@@ -125,6 +125,7 @@ const LEDGERS = [
   "formation_item5_reposition_ledger.js",
   "formation_item6_ambush_ledger.js",
   "formation_hadrian_kit_mitigation_ledger.js",
+  "balance_gate_narrow_filter_ledger.js",
 ];
 
 function waitForServer(url, timeoutMs) {
