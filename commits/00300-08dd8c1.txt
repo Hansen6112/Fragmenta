@@ -1,0 +1,37 @@
+range: 06a10516e1c5672d0d7e8b4eab5107eb56c855bb..08dd8c1801df68701e0b2f4a01e19ab303824eb3
+=== 08dd8c1801df68701e0b2f4a01e19ab303824eb3 2026-12-22 17:59:46 +0000
+Fix balance_gate.js's crash on a narrow --anchors/--classes filter
+A routine rerun of only the changed creatures is exactly this filtered
+usage, so it wasn't acceptable to leave flagged. summarizeBucket
+(balance_gate_core.js) already handled "touched but empty" correctly
+(if (!b.n) return null) but never guarded against the bucket itself
+being undefined -- partyBuckets[ec]/soloBuckets[ec]/ambushInfoBuckets[key]
+(balance_gate.js) are only created lazily, as fights actually land in
+them, so a narrow filter that never produces a fight of some
+GATE_TABLE encounterClass leaves that bucket undefined rather than an
+empty newBucket(), and undefined.n threw.
+
+Fix: if (!b.n) return null -> if (!b || !b.n) return null, in
+summarizeBucket itself -- covers both balance_gate.js's own summary[ec]
+loop and its ambushInfo[dc][ambushState] loop with one change. Every
+downstream reader already handled a null summary gracefully; they just
+never got the chance to run.
+
+New test file balance_gate_narrow_filter_ledger.js (5 tests, spawns
+the real CLI as a child process with a single-anchor/single-class
+filter): confirms exit 0, the untouched encounterClasses report "(no
+fights spawned this class)" instead of crashing, and the --out JSON's
+own summary/ambushInfo entries are null (not missing) for every
+untouched bucket.
+
+Suite 1081/1081, audit 0 errors / 83 warnings.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ tools/budget/balance_gate_core.js                | 13 +++-
+ tools/formation_ambush_notes.md                  | 14 +++-
+ tools/tests/balance_gate_narrow_filter_ledger.js | 92 ++++++++++++++++++++++++
+ tools/tests/run_all.js                           |  1 +
+ 4 files changed, 118 insertions(+), 2 deletions(-)
