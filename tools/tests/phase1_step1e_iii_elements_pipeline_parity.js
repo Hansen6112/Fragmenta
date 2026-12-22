@@ -252,6 +252,9 @@ const frozenIn = JSON.parse(fs.readFileSync(FIXTURE_PATH, 'utf8'));
         // is new (engine/combat.js's resolveKill), same reasoning as the
         // ambushState/partySurpriseRoundPending strip just above.
         delete combat.enemyDiedThisFight;
+        // Part 3 step 3: corpses is new (engine/combat.js's resolveKill),
+        // same reasoning as enemyDiedThisFight just above.
+        delete combat.corpses;
         if (Array.isArray(combat.enemies)) {
           combat.enemies = combat.enemies.map((e) => { const c = Object.assign({}, e); delete c.position; return c; });
         }

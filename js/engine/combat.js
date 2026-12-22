@@ -7383,6 +7383,12 @@ function resolveKill(state, creature) {
   // activeIndex at it first. Captured now, before anything below could
   // move it.
   const diedIndex = state.combat.activeIndex;
+  // Summons and traps spec v0.2 (22 Dec), §1.7: "each enemy that dies
+  // this fight leaves a corpse record: its id, its position at death,
+  // and whether it's been used." Recorded here, right alongside
+  // enemyDiedThisFight above, using the SAME diedIndex this function
+  // already captures for every other purpose below.
+  recordCorpse(state, creature, state.combat.enemies[diedIndex].position);
   // Hunt/Track bounties (engine/jobs.js's checkJobProgressOnKill): which
   // job (if any) this combat instance is the tracked encounter for —
   // captured now, before the end-of-fight cleanup further down can null

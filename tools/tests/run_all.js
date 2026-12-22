@@ -128,6 +128,7 @@ const LEDGERS = [
   "balance_gate_narrow_filter_ledger.js",
   "summons_item1_model_ledger.js",
   "summons_item2_targeting_attribution_ledger.js",
+  "summons_item3_corpses_ledger.js",
 ];
 
 function waitForServer(url, timeoutMs) {
