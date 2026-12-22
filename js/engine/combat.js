@@ -4219,6 +4219,9 @@ function checkPartyWipeOnLastAllyDown(state) {
     return [...injuryLines, ...fadingLines, rescueMsg];
   }
   state.flags.pendingDeathCause = "combat";
+  // Summons and traps spec v0.2 (22 Dec), §1.6: "the fight ends -- all
+  // summons removed."
+  clearAllSummons(state);
   state.combat = null;
   return [`Through the haze, you watch the last of them go down. There's no one left to carry you out of this, and nothing left in you to carry yourself.`];
 }
@@ -4301,11 +4304,24 @@ function resolveAllyHitOutcome(state, ally, damageType) {
 // to that one event, so emitting a DIFFERENT event here is exactly
 // what keeps a summon's death from counting toward any of them, per
 // the handoff's own "never counts toward the ally-loss limits."
-function destroySummon(state, summon) {
+// Summons and traps spec v0.2, Part 3 step 1 (22 Dec): widened with an
+// optional `opts` so every later ending path (owner falls, a timed
+// summon's expiry, fight end) can reuse this SAME function/event rather
+// than inventing a parallel one -- the spec's own Bone Burst footnote
+// ("a skeleton falling for any reason -- including expiry, or its
+// owner falling -- counts as 'falls'") needs exactly one event a future
+// ability can listen to, not three. `opts.reason` labels why (default
+// "health", the original 0-HP case); `opts.silent` suppresses the
+// narrative line for a quiet bulk cleanup (fight end) that shouldn't
+// print one per summon; `opts.line` overrides the line for an ending
+// that isn't "destroyed" (a timed expiry reads oddly with that word).
+// Every existing 2-arg call site is untouched -- opts defaults to {}.
+function destroySummon(state, summon, opts = {}) {
   summon.alive = false;
   summon.health = 0;
-  Events.emit("summon.destroyed", { summon, state });
-  return [`${summon.name} is destroyed.`];
+  Events.emit("summon.destroyed", { summon, state, reason: opts.reason || "health" });
+  if (opts.silent) return [];
+  return [opts.line || `${summon.name} is destroyed.`];
 }
 
 // Fight-end survival for every ally still fading when the fight ends in
@@ -4983,6 +4999,16 @@ function resolvePlayerDefeatOrDowned(state) {
       combat.downs = combat.downs || [];
       combat.downs.push(combat.player.playerLastHitType || "physical");
     }
+    // Summons and traps spec v0.2 (22 Dec), §1.6: "the owner falls
+    // (death or defeat) -- all the owner's summons fall." A down is the
+    // one case that DOESN'T go on to null state.combat (the fight
+    // continues with the player's allies carrying it), so this is the
+    // one spot clearAllSummons' own fight-end cleanup below would never
+    // reach -- fallOwnerSummons is called here for its side effect only;
+    // this function's return is a single string everywhere it's called
+    // (6 call sites across combat.js/pipeline.js), so the summons' own
+    // narrative lines are intentionally not folded in here.
+    fallOwnerSummons(state, "player");
     return `The hit takes everything out of you — you go down hard, the world swimming, and there's nothing left in you to answer it with. Your allies close ranks and keep fighting; whatever happens next isn't yours to decide.`;
   }
   // §2 step 4: party wipe — no ally STANDING to carry the fight, whether
@@ -5092,6 +5118,9 @@ function dungeonRescue(state) {
   // already checks `!state.combat` as its stop condition for exactly this
   // reason (see resolveRemainingInitiativeActions, resolveSpeedInitiative,
   // tickPlayerStatuses, beginTurn).
+  // Summons and traps spec v0.2 (22 Dec), §1.6: "the fight ends -- all
+  // summons removed."
+  clearAllSummons(state);
   state.combat = null;
   state.health = state.maxHealth;
   advanceTime(state, 480, "dungeon rescue");
@@ -7381,6 +7410,11 @@ function resolveKill(state, creature) {
     // fight rather than leaving it null — only null out the ORIGINAL
     // combat object, so that replacement survives.
     const combatBeforeConclusion = state.combat;
+    // Summons and traps spec v0.2 (22 Dec), §1.6: "the fight ends -- all
+    // summons removed." Cleared here, before a won Tournament round (if
+    // any) replaces state.combat with its next fight below, so the new
+    // fight never inherits the old one's summons.
+    clearAllSummons(state);
     if (state.combat.isArenaFight) out.push(...concludeArenaFightWon(state));
     // Thalvora ambush (engine/arena.js, Hadrian's alternate recruitment
     // path) — the same "last enemy of five falls" moment as any other
@@ -7552,6 +7586,9 @@ function attemptFlee(state) {
     const injuryLines = applyInjuriesFromDowns(state, state, state.combat.downs);
     // Phase 4 4a §1: a successful flee survives fading allies too.
     const fadingLines = resolveFadingAlliesAtFightEnd(state);
+    // Summons and traps spec v0.2 (22 Dec), §1.6: "the fight ends -- all
+    // summons removed."
+    clearAllSummons(state);
     state.combat = null;
     return [`You break away from ${withThe(creature.name, false)} and put distance between you.`, ...ambushLoss, ...injuryLines, ...fadingLines, ...applyRegrowth(state), ...advanceTime(state, randInt(10, 30), "combat")];
   }

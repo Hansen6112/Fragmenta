@@ -161,10 +161,14 @@ async function handleInput(rawInput, state) {
     if (verb === "rally") return rallyAlly(state, arg);
     if (verb === "leave" && getCombatCreature(state).friendly) {
       const name = state.combat.name;
+      // Summons and traps spec v0.2 (22 Dec), §1.6: "the fight ends --
+      // all summons removed."
+      clearAllSummons(state);
       state.combat = null;
       return [`You leave ${withThe(name, false)} in peace.`];
     }
     if (verb === "talk" && getCombatCreature(state).friendly) {
+      clearAllSummons(state);
       state.combat = null;
       const { healed } = applyHeal(state, flatStat(6)); // v0.11 PLAYER_STAT_SCALE
       return [
@@ -1395,7 +1399,9 @@ function cmdRevive(arg, state) {
   // reasoning as the pre-check right above — recruitAlly's own null
   // return happens AFTER this function would already have spent the
   // item/favor below, so this has to pre-empt it the same way.
-  if (state.party.filter((a) => a.alive).length >= MAX_PARTY_ALLIES) {
+  // Summons and traps spec v0.2 (22 Dec), §1.1: summons don't count
+  // toward the party cap -- excluded here same as state.js's own check.
+  if (state.party.filter((a) => a.alive && !a.summon).length >= MAX_PARTY_ALLIES) {
     return [`Your party is already full. Nothing was spent.`];
   }
   const ally = state.recruitAlly(fallen.defId, { revived: true, relationship: fallen.relationship });

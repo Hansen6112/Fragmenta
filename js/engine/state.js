@@ -421,7 +421,11 @@ class GameState {
     // cmdLeaveAlly), so counting every entry regardless of alive would
     // block a new recruit during that brief unresolved window even
     // though a slot is, functionally, already free.
-    if (this.party.filter((a) => a.alive).length >= MAX_PARTY_ALLIES) return null;
+    // Summons and traps spec v0.2 (22 Dec), §1.1: "a summon... doesn't
+    // count toward player + 3" -- summons live on this SAME array
+    // (engine/summons.js's own header explains why), so every cap check
+    // against it must exclude them explicitly.
+    if (this.party.filter((a) => a.alive && !a.summon).length >= MAX_PARTY_ALLIES) return null;
     const ally = {
       defId,
       name: ALLY_DEFS[defId].name,

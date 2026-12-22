@@ -355,6 +355,9 @@ function maybeArenaNonLethalLoss(state) {
   }
   const wasChampion = combat.arenaFightType === "champion";
   const { healed } = applyHeal(state, state.maxHealth);
+  // Summons and traps spec v0.2 (22 Dec), §1.6: "the fight ends -- all
+  // summons removed."
+  clearAllSummons(state);
   state.combat = null;
   // The Champion speaks for himself on a loss (Section 6's "Failure /
   // Postponement" line) rather than the Game Master's usual generic one
@@ -500,7 +503,9 @@ function acceptHadrianOffer(state) {
   // non-repeatable event once its flag clears, so the fix here has to
   // leave the flag untouched on a full-party refusal, not just report
   // one, for the player to actually be able to come back and retry.
-  if (state.party.filter((a) => a.alive).length >= MAX_PARTY_ALLIES) {
+  // Summons and traps spec v0.2 (22 Dec), §1.1: summons don't count
+  // toward the party cap -- excluded here same as state.js's own check.
+  if (state.party.filter((a) => a.alive && !a.summon).length >= MAX_PARTY_ALLIES) {
     return [`Your party is already full. Make room, then come find him again.`];
   }
   if (state.flags.hadrianOfferPending) state.flags.hadrianOfferPending = false;

@@ -2316,14 +2316,29 @@ function playerAttack(state) {
     }
   }
 
+  // Summons and traps spec v0.2 (22 Dec), §1.4: "summons act
+  // automatically, right after their owner's turn" -- the player's own
+  // attack (hit or miss) has just resolved above, so this is that exact
+  // moment, ahead of resolveRemainingInitiativeActions (which still
+  // handles the SLOWER-than-player enemies and any real ally's own
+  // speed-ordered turn -- a summon's timing is NOT speed-based, see
+  // engine/summons.js's own header). Guarded the same way every other
+  // mid-round loop in this engine is: a summon's own kill can end the
+  // fight, same as the player's attack just above.
+  if (state.combat && combatOngoing(state)) out.push(...resolveSummonActions(state, "player"));
+
   const guardBonus = isPhysicalHit ? sumNumeric(runHook("applyAndReact.onPhysicalHitLanded", state, "player", { state, holder: state, role: "player" })) : 0;
-  const retaliation = resolveRemainingInitiativeActions(state, creature, 2, guardBonus);
+  const retaliation = state.combat ? resolveRemainingInitiativeActions(state, creature, 2, guardBonus) : { lines: [], damage: 0 };
   out.push(...retaliation.lines);
   if (state.health > 0) out.push(...lowHealthTriggerChecks(state));
   if (retaliation.damage === 0 && state.combat) out.push(...applyDodgeBlockNegateBonuses(state), ...applyLaughingGaleMissBonuses(state), ...applyEndlessHorizonEvasionBonuses(state));
   if ((retaliation.damage === 0 || (state.combat && state.combat.player.avatarOfWarTurns > 0)) && state.combat) out.push(...maybeRiposte(state, creature));
   const tl = tacticsLine(state);
   if (tl) out.push(tl);
+  // §1.6 row 3: a timed summon (Ossuary skeletons) expires at the END
+  // of the owner's turn -- after its own final action above, not
+  // before. No-ops for a summon with no expiresInRounds set.
+  if (state.combat) out.push(...tickSummonExpiries(state, "player"));
   return checkReflectDeath(state, out);
 }
 
