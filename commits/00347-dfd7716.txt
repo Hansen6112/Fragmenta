@@ -1,0 +1,30 @@
+range: 4c9eb23184e15c222cca3759a5d662a249d42e75..dfd77163765124df5a2267f6f17ab5aa410234ca
+=== dfd77163765124df5a2267f6f17ab5aa410234ca 2026-12-23 17:44:09 +0000
+Wire Scout reference ability builds into balance_gate
+Scout's three visible trees are all in (Marksman, Skirmisher, Lancer)
+-- adds their actives to REFERENCE_POLICY.scout so a marksman/
+skirmisher/lancer-primary reference build actually uses them, the same
+wiring Warrior's trees got.
+
+Fixes a real id collision the policy table would otherwise have hit
+silently: Skirmisher's tree Feint and Lancer's tree Disarm reuse the
+SAME ability id as a pre-existing legacy tactic, but track their own
+pending-buff/debuff state under different field/status names
+(pendingNextAttackBuff vs nextAttackBonus; lancer_disarm_r1/r2 vs
+disarmed). Generalized referenceConditionHolds' noPendingBuff/
+enemyNotDebuffed conditions to take a plural fields/tags list (checked
+across any path), keeping the original singular field/tag form working
+unchanged for rows that only ever run the legacy path. New tests prove
+both the dual-path correctness and that the singular form is
+untouched.
+
+All three builds run clean end-to-end through balance_gate; boss_sweep
+is unaffected (basic-attack-only harness, as established for every
+prior tree). Audit 0 errors, suite 1404/1559 (only the pre-existing
+phase1_step1b-e flake family beyond the new tests).
+
+
+ tools/sim/reference_policy.js                 | 32 +++++++++++++++++++++--
+ tools/sim/sim_common.js                       | 27 +++++++++++++++++--
+ tools/tests/phase4_reference_policy_ledger.js | 37 +++++++++++++++++++++++++++
+ 3 files changed, 92 insertions(+), 4 deletions(-)
