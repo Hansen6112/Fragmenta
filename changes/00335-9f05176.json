@@ -1,0 +1,186 @@
+[
+ {
+  "reg": "CLASS_TREES",
+  "id": "stub_class",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "1",
+    "old": {
+     "id": "stub_advanced_tree",
+     "name": "Stub Advanced Tree",
+     "classId": "stub_class",
+     "kind": "advanced",
+     "unlock": {
+      "type": "advanced",
+      "storyFlag": "stub_advanced_flag",
+      "baseTree": "stub_tree",
+      "basePoints": 8
+     },
+     "nodes": [
+      {
+       "id": "stub_adv_root",
+       "name": "Stub Advanced Root Node",
+       "tier": 1,
+       "maxRank": 1,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null
+      },
+      {
+       "id": "stub_fork_a1",
+       "name": "Stub Fork A Node 1",
+       "tier": 1,
+       "maxRank": 1,
+       "prereq": "stub_adv_root",
+       "exclusiveWith": null,
+       "fork": "a",
+       "modifiers": null,
+       "ability": null
+      },
+      {
+       "id": "stub_fork_a2",
+       "name": "Stub Fork A Node 2",
+       "tier": 1,
+       "maxRank": 1,
+       "prereq": "stub_fork_a1",
+       "exclusiveWith": null,
+       "fork": "a",
+       "modifiers": null,
+       "ability": null
+      },
+      {
+       "id": "stub_fork_b1",
+       "name": "Stub Fork B Node 1",
+       "tier": 1,
+       "maxRank": 1,
+       "prereq": "stub_adv_root",
+       "exclusiveWith": null,
+       "fork": "b",
+       "modifiers": null,
+       "ability": null
+      },
+      {
+       "id": "stub_fork_b2",
+       "name": "Stub Fork B Node 2",
+       "tier": 1,
+       "maxRank": 1,
+       "prereq": "stub_fork_b1",
+       "exclusiveWith": null,
+       "fork": "b",
+       "modifiers": null,
+       "ability": null
+      }
+     ]
+    },
+    "new": {
+     "id": "stub_tree_2",
+     "name": "Stub Tree 2",
+     "classId": "stub_class",
+     "kind": "visible",
+     "unlock": null,
+     "nodes": [
+      {
+       "id": "stub2_root",
+       "name": "Stub2 Root Node",
+       "tier": 1,
+       "maxRank": 1,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 2
+       }
+      },
+      {
+       "id": "stub2_follow",
+       "name": "Stub2 Follow Node",
+       "tier": 1,
+       "maxRank": 2,
+       "prereq": "stub2_root",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null
+      }
+     ]
+    }
+   },
+   {
+    "f": "2",
+    "new": {
+     "id": "stub_advanced_tree",
+     "name": "Stub Advanced Tree",
+     "classId": "stub_class",
+     "kind": "advanced",
+     "unlock": {
+      "type": "advanced",
+      "storyFlag": "stub_advanced_flag",
+      "baseTree": "stub_tree",
+      "basePoints": 8
+     },
+     "nodes": [
+      {
+       "id": "stub_adv_root",
+       "name": "Stub Advanced Root Node",
+       "tier": 1,
+       "maxRank": 1,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null
+      },
+      {
+       "id": "stub_fork_a1",
+       "name": "Stub Fork A Node 1",
+       "tier": 1,
+       "maxRank": 1,
+       "prereq": "stub_adv_root",
+       "exclusiveWith": null,
+       "fork": "a",
+       "modifiers": null,
+       "ability": null
+      },
+      {
+       "id": "stub_fork_a2",
+       "name": "Stub Fork A Node 2",
+       "tier": 1,
+       "maxRank": 1,
+       "prereq": "stub_fork_a1",
+       "exclusiveWith": null,
+       "fork": "a",
+       "modifiers": null,
+       "ability": null
+      },
+      {
+       "id": "stub_fork_b1",
+       "name": "Stub Fork B Node 1",
+       "tier": 1,
+       "maxRank": 1,
+       "prereq": "stub_adv_root",
+       "exclusiveWith": null,
+       "fork": "b",
+       "modifiers": null,
+       "ability": null
+      },
+      {
+       "id": "stub_fork_b2",
+       "name": "Stub Fork B Node 2",
+       "tier": 1,
+       "maxRank": 1,
+       "prereq": "stub_fork_b1",
+       "exclusiveWith": null,
+       "fork": "b",
+       "modifiers": null,
+       "ability": null
+      }
+     ]
+    }
+   }
+  ]
+ }
+]

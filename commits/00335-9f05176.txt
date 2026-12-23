@@ -1,0 +1,54 @@
+range: c78cd74686dfc37dea0f3f14a7247fd16907434e..9f051760ced11533d3e6a807483b1f618b9cb972
+=== 9f051760ced11533d3e6a807483b1f618b9cb972 2026-12-23 06:47:53 +0000
+Ability Tree Framework step 6: sim support (reference builds)
+Tree Rules handoff (23 Dec), tree review Section 4: "reference build
+becomes a list of nodes to learn by level -- each visible tree as
+primary, next tree's tier-1 nodes with leftover points; balance_gate
+builds the 15 reference builds from that list." This is the last of
+the framework's own 6 build steps -- real class tree content (the six
+class documents) is separate, future work.
+
+- js/data/abilitytrees.js: a second VISIBLE stub tree, stub_tree_2
+  (tier 1 only), so stub_class has the minimum (2) needed to exercise
+  "primary tree, then the OTHER visible tree's tier-1 nodes" -- a real
+  class always has 3.
+- tools/sim/sim_common.js: buildReferenceAbilityBuild(classId,
+  primaryTreeId) -- a level-agnostic ordered {treeId, nodeId} list,
+  built by actually driving the real canLearnNode/learnNode against a
+  throwaway scratch state (never a hand-authored guess), so tier
+  gates, prereqs, max rank, and exclusive-pair/fork locking all come
+  from the real engine rules. referenceAbilityBuildSpecs() enumerates
+  one (classId, primaryTreeId) pair per visible tree across every
+  class CLASS_TREES has data for -- 5 classes x 3 visible trees = 15
+  once the six class tree documents land; today, only stub_class
+  exists, so this returns 2, not 15, and the count is never hardcoded
+  anywhere to make that true. applyReferenceAbilityBuild(s, classId,
+  order) grants the level's own earned ability points
+  (abilityPointsEarnedAtLevel) and spends them through the real
+  learnNode in order, so referenceKnows sees exactly what a real
+  character at that level would have learned.
+
+9 new tests. Suite 1402/1402, audit unchanged (0 errors, 83
+warnings). No boss_sweep -- nothing in boss_sweep.js/balance_gate.js's
+own default cell loop calls any of this (CLASS_TREES has no entry for
+any of the 5 real playable classes yet), and nothing in js/ changed at
+all this step; wiring balance_gate's own cell loop to actually iterate
+these specs is deferred until the six real class trees exist to
+iterate over -- there's nothing for it to gate on yet, and
+balance_gate.js is complex, load-bearing production tooling not worth
+touching speculatively against zero real data.
+
+This completes the Ability Tree Framework (steps 1-6). No real
+abilities are loaded until the six class tree documents (Warrior,
+Scout, Apothecary, Mage, Bruise, Rider) land as data, one per commit,
+per the handoff's own "Then:" section.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/abilitytrees.js                            |  16 +++
+ tools/sim/sim_common.js                            |  97 ++++++++++++++++++
+ ...tframework_step6_sim_reference_builds_ledger.js | 111 +++++++++++++++++++++
+ tools/tests/run_all.js                             |   1 +
+ 4 files changed, 225 insertions(+)
