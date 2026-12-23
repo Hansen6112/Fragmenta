@@ -1,0 +1,20 @@
+range: b9b60ebb3337ada51c8502cd6c227e2a65b8bbf9..68d41804a057f3cb8c6ea873802425b084a41726
+=== 68d41804a057f3cb8c6ea873802425b084a41726 2026-12-23 00:19:17 +0000
+Enemy status system spec v0.2, step 4: absorb trap statuses into the bag
+Traps' own one-off applyStatusToEnemyCreature wrote into a dead
+creature.statuses field nothing else ever read, with its own inline
+boss control-resistance capping. Routes through applyEnemyStatus
+instead (same control-resistance call, now inside applyEnemyStatus for
+every enemy-status application, not just this one) writing into the
+real slot.statuses bag, so a future trap/trapper ability's Rooted
+status is live, displayed, and ticked like every other enemy status.
+
+Test suite: 1168/1168, audit: 0 errors/83 warnings.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/engine/traps.js                        | 28 ++++++++--------------------
+ tools/tests/summons_item4_traps_ledger.js | 12 ++++++++++++
+ 2 files changed, 20 insertions(+), 20 deletions(-)
