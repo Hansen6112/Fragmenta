@@ -1,0 +1,242 @@
+[
+ {
+  "reg": "PIPELINE_FORMULAS",
+  "id": "countercutCounterPlayer",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "tree:skirmisher:light_step_agi",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "tree:skirmisher:light_step_spd",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "tree:skirmisher:sidestep_dodge",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "tree:skirmisher:dodge_chance_buff",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "tree:skirmisher:unseen_opening",
+  "type": "added"
+ },
+ {
+  "reg": "CLASS_TREES",
+  "id": "scout",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "1",
+    "new": {
+     "id": "skirmisher",
+     "name": "Skirmisher",
+     "classId": "scout",
+     "kind": "visible",
+     "unlock": null,
+     "nodes": [
+      {
+       "id": "light_step",
+       "name": "Light Step",
+       "tier": 1,
+       "maxRank": 3,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null
+      },
+      {
+       "id": "feint",
+       "name": "Feint",
+       "tier": 1,
+       "maxRank": 2,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 2,
+        "nextAttackBuff": {
+         "pctByRank": [
+          0.6,
+          0.75
+         ]
+        }
+       },
+       "immuneTo": null
+      },
+      {
+       "id": "decoy",
+       "name": "Decoy",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "feint",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldownByRank": [
+         3,
+         2
+        ],
+        "action": {
+         "name": "Decoy",
+         "actorKinds": [
+          "player"
+         ],
+         "actionType": "attack",
+         "targeting": "singleEnemy",
+         "toHit": "roll",
+         "formula": "playerCore",
+         "damageType": "inherit",
+         "atkPctByRank": [
+          1,
+          1
+         ],
+         "excludesTargetFromRetaliation": true,
+         "missLine": "[fn]",
+         "missProvokesRiposte": true,
+         "flavorLine": "[fn]",
+         "onHitEffectsForm": "gated",
+         "arenaRiposte": true,
+         "runsLowHealthChecks": true,
+         "followupForm": "gated"
+        }
+       },
+       "immuneTo": null
+      },
+      {
+       "id": "sidestep",
+       "name": "Sidestep",
+       "tier": 2,
+       "maxRank": 3,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null
+      },
+      {
+       "id": "countercut",
+       "name": "Countercut",
+       "tier": 3,
+       "maxRank": 3,
+       "prereq": "sidestep",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null
+      },
+      {
+       "id": "unseen_opening",
+       "name": "Unseen Opening",
+       "tier": 3,
+       "maxRank": 1,
+       "prereq": "countercut",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null
+      },
+      {
+       "id": "blade_dance",
+       "name": "Blade Dance",
+       "tier": 3,
+       "maxRank": 2,
+       "prereq": "decoy",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 4,
+        "action": {
+         "name": "Blade Dance",
+         "actorKinds": [
+          "player"
+         ],
+         "actionType": "attack",
+         "targeting": "singleEnemy",
+         "toHit": "roll",
+         "formula": "playerCore",
+         "atkPctByRank": [
+          0.6,
+          0.7
+         ],
+         "extraHits": [
+          {
+           "atkPctByRank": [
+            0.6,
+            0.7
+           ]
+          },
+          {
+           "atkPctByRank": [
+            0.6,
+            0.7
+           ]
+          }
+         ],
+         "selfDebuffOnCast": {
+          "key": "dodgeChanceBuff",
+          "amountByRank": [
+           0.1,
+           0.1
+          ],
+          "turns": 1
+         },
+         "missLine": "[fn]",
+         "missProvokesRiposte": true,
+         "flavorLine": "[fn]",
+         "onHitEffectsForm": "gated",
+         "arenaRiposte": true,
+         "runsLowHealthChecks": true,
+         "followupForm": "gated"
+        }
+       },
+       "immuneTo": null
+      },
+      {
+       "id": "untouchable",
+       "name": "Untouchable",
+       "tier": 4,
+       "maxRank": 2,
+       "prereq": "blade_dance",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 6,
+        "selfTimedField": {
+         "field": "untouchableTurnsLeft",
+         "turnsByRank": [
+          2,
+          3
+         ],
+         "message": "[fn]"
+        },
+        "dodgeChanceBuffPctByRank": [
+         0.4,
+         0.4
+        ]
+       },
+       "immuneTo": null
+      }
+     ]
+    }
+   }
+  ]
+ }
+]

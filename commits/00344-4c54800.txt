@@ -1,0 +1,87 @@
+range: 8e6703dd8be39741c36bd8ac442b81d24fa4d17d..4c5480047cca7ebab36822284d4e0fdc0494f666
+=== 4c5480047cca7ebab36822284d4e0fdc0494f666 2026-12-23 16:51:21 +0000
+Scout class trees: Skirmisher
+Scout's 2nd visible tree -- light blades and evasion: not getting hit,
+misdirection, punishing misses. 8 nodes, 18 points: Light Step, Feint,
+Decoy, Sidestep, Countercut, Unseen Opening, Blade Dance, Untouchable
+(capstone).
+
+New generic engine primitives:
+- isWieldingLightWeapon/isWearingLightArmor (equipment.js). Light
+  weapon reuses the existing OFFHAND_WEAPON_CATEGORIES list on the
+  mainhand rather than a new taxonomy. Light armor is a real gate with
+  nothing to match yet -- no chest item declares armorWeight anywhere
+  in items.js today, so Light Step and Sidestep are correctly built
+  but inert until Items tags real gear, same "dormant until loaded"
+  shape weaponCategory itself originally used. Flagging this to Tyler
+  rather than guessing at real armor data.
+- effectiveDodgeChance's cap raised 0.50 -> 0.75 (modifiers.js), per
+  the Scout doc's own "never exceeds 75%" rule. Provable zero-diff
+  change before today since Sidestep/Blade Dance/Untouchable are the
+  first real dodge sources to exist.
+- selfTimedField gained an optional turnsByRank (Untouchable's own
+  2/3-round duration scaling, combat.js) and a dodgeChanceBuffPctByRank
+  sibling to the existing atkBuffPctByRank, both generalizing the
+  pattern Kar'Mhal's Chosen already established.
+- A new nextAttackBuff ability-effect block (Feint) reusing the
+  existing pendingNextAttackBuff slot Red Tithe already consumes,
+  without touching Red Tithe's own block.
+- excludesTargetFromRetaliation (Decoy) and cooldownByRank (Decoy's
+  rank-dependent cooldown) are new generic, declared action fields
+  read once each at resolver.js's own single call sites -- extracted
+  from the legacy useDecoy's excludeIndex mechanism rather than reusing
+  that function directly, since it's deeply entangled with
+  legacy-only state.
+- maybeRiposte (combat.js) rewritten to compose the gear Riposte
+  effect with Countercut, dispatching to whichever has the higher
+  effective percentage ("stronger wins" per the doc), via a new
+  resolveCountercutCounterPlayer/countercutCounterPlayer formula
+  (pipeline.js/actions.js) that deliberately skips Riposte-gear-only
+  synergies (Clash of Steel, White Watch). Zero changes needed at any
+  of maybeRiposte's 12 existing call sites.
+- rollToHit's enemy-vs-player ctx widened with state/holder/role
+  (pipeline.js, mirroring the precedent already used for the
+  player-as-attacker direction) for Unseen Opening's own
+  firstEnemyAttackResolved tracking.
+
+Naming collision found and flagged: the tree node ids "feint" and
+"decoy" collide with the pre-existing universal Knowledge-gated
+Tactics of the same names. Per the doc's own wording ("absorbs the
+legacy Feint and Decoy"), fixed the dispatch priority (getActionDef,
+actions.js; referenceKnows/referenceAbilityFn, sim_common.js) so the
+tree node wins once a Scout has actually learned it, and the legacy
+Tactic still works unchanged for a Scout who hasn't -- not a rename,
+per the standing naming-collision policy.
+
+Fixed a real regression this surfaced: the reference-policy sim
+evaluator's "does the reference build know this ability" check matched
+tree-node existence before Knowledge-gating, so adding Skirmisher's
+feint/decoy nodes silently broke the frozen scout policy sweep
+(P4RP-FROZEN-SWEEP-SCOUT-01) even for a reference build that hasn't
+learned Skirmisher -- fixed alongside the engine-side collision above.
+
+Tests: tools/tests/scout_skirmisher_ledger.js (18/18, stable across 5
+runs), registered in run_all.js. Updated treerules_item3_dodge_chance_ledger.js's
+pre-existing 0.50-cap test to the new, intentional 0.75 cap. Full suite:
+1387/1541, only the pre-existing phase1_step1b-e pipeline-parity flake
+family failing (confirmed unrelated). Audit: 0 errors/83 warnings.
+boss_sweep and balance_gate --abilityBuild scout:skirmisher both ran
+clean (crash-only check; full before/after numbers held until Lancer,
+Scout's 3rd visible tree, is also in, per standing instruction).
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/abilitytrees.js                            | 121 +++++++++
+ js/data/actions.js                                 |  48 +++-
+ js/data/equipment.js                               |  27 ++
+ js/data/modifiers.js                               |  71 ++++-
+ js/engine/combat.js                                |  77 +++++-
+ js/engine/pipeline.js                              |  44 ++-
+ js/engine/resolver.js                              |  30 ++-
+ tools/sim/sim_common.js                            |  22 +-
+ tools/tests/run_all.js                             |   1 +
+ tools/tests/scout_skirmisher_ledger.js             | 296 +++++++++++++++++++++
+ tools/tests/treerules_item3_dodge_chance_ledger.js |  15 +-
+ 11 files changed, 722 insertions(+), 30 deletions(-)
