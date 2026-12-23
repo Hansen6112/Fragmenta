@@ -119,28 +119,67 @@ function usePlayerAction(holder, actionId) {
   // action -- same as resolveHadrianActiveDamage's own identical field.
   const ctx = { state, pendingAction: def, target, allEnemies: state.combat.enemies };
   const chosen = chooseAction(actor, ctx);
-  const targets = chooseTargets(actor, chosen, ctx);
-  const hitInfo = rollToHit(actor, targets[0], chosen, ctx);
 
   let isPhysicalHit = false;
-  if (!hitInfo.hit) {
-    out.push(...hitInfo.result.lines);
-  } else {
-    const dmgInfo = calculateDamage(actor, targets[0], chosen, ctx, hitInfo);
-    const result = applyAndReact(actor, targets[0], dmgInfo, ctx, chosen);
-    out.push(...result.lines);
-    isPhysicalHit = result.isPhysicalHit;
-    // Breaker's Cleave (23 Dec): the player-side splash tail --
-    // mirrors resolveHadrianActiveDamage's own loop (pipeline.js) over
-    // targets[1..], each hit unconditional (no separate accuracy roll,
-    // "the blow's shockwave") once the primary connects. Only ever
-    // non-empty for a packSplash-targeting action.
-    if (state.combat && targets.length > 1) {
-      out.push(...resolvePlayerSplashTargets(state, actor, chosen, ctx, targets.slice(1)));
-    }
-    if (result.killed) {
+  // Onslaught's Storm of Steel (23 Dec): a genuinely different shape
+  // from everything else here (see resolveRandomSpreadAttack's own
+  // header) -- replaces the whole single-primary-target flow below,
+  // never combined with it.
+  if (def.randomSpreadHits) {
+    const rank = (state.learnedNodes && state.learnedNodes[actionId]) || 1;
+    const hitCount = def.randomSpreadHits.countByRank[Math.min(rank, def.randomSpreadHits.countByRank.length) - 1];
+    const spread = resolveRandomSpreadAttack(state, actor, chosen, ctx, hitCount, def.randomSpreadHits.atkPct);
+    out.push(...spread.lines);
+    isPhysicalHit = spread.isPhysicalHit;
+    if (spread.killedAny) {
       if (!state.combat || state.health <= 0) return out;
       creature = getCombatCreature(state);
+    }
+  } else {
+    const targets = chooseTargets(actor, chosen, ctx);
+    const hitInfo = rollToHit(actor, targets[0], chosen, ctx);
+    if (!hitInfo.hit) {
+      out.push(...hitInfo.result.lines);
+    } else {
+      const dmgInfo = calculateDamage(actor, targets[0], chosen, ctx, hitInfo);
+      const result = applyAndReact(actor, targets[0], dmgInfo, ctx, chosen);
+      out.push(...result.lines);
+      isPhysicalHit = result.isPhysicalHit;
+      // Breaker's Cleave (23 Dec): the player-side splash tail --
+      // mirrors resolveHadrianActiveDamage's own loop (pipeline.js) over
+      // targets[1..], each hit unconditional (no separate accuracy roll,
+      // "the blow's shockwave") once the primary connects. Only ever
+      // non-empty for a packSplash-targeting action.
+      if (state.combat && targets.length > 1) {
+        out.push(...resolvePlayerSplashTargets(state, actor, chosen, ctx, targets.slice(1)));
+      } else if (state.combat && def.extraHits) {
+        // Onslaught's Twin Strike (23 Dec): the same-target sibling --
+        // mutually exclusive with packSplash on any one action.
+        const extra = resolvePlayerExtraHits(state, actor, chosen, ctx, targets[0], def.extraHits);
+        out.push(...extra.lines);
+        if (extra.isPhysicalHit) isPhysicalHit = true;
+      } else if (state.combat && state.combat.player.unendingOnslaughtTurnsLeft > 0) {
+        // Onslaught's Unending Onslaught (23 Dec): "every attack
+        // strikes twice" for its own 3-round window -- confirmed with
+        // Tyler this does NOT stack with an action that already
+        // declares its own extra hits (Twin Strike above) or splash
+        // (Cleave above, already excluded by the else-if chain) or
+        // Storm of Steel's own random spread (excluded by this whole
+        // branch living in the non-randomSpreadHits half of the
+        // function). The bonus strike's own 50%/70% is read off
+        // unending_onslaught's OWN rank, same reasoning Heavy
+        // Mastery's chance is read off its own node rather than the
+        // triggering action's.
+        const uoRank = (state.learnedNodes && state.learnedNodes.unending_onslaught) || 1;
+        const pct = [0.5, 0.7][Math.min(uoRank, 2) - 1];
+        const extra = resolvePlayerExtraHits(state, actor, chosen, ctx, targets[0], [{ atkPctByRank: [pct, pct] }]);
+        out.push(...extra.lines);
+        if (extra.isPhysicalHit) isPhysicalHit = true;
+      }
+      if (result.killed) {
+        if (!state.combat || state.health <= 0) return out;
+        creature = getCombatCreature(state);
+      }
     }
   }
 
@@ -183,4 +222,69 @@ function resolvePlayerSplashTargets(state, actor, action, ctx, splashTargets) {
     if (!state.combat || state.health <= 0) break;
   }
   return lines;
+}
+
+// Onslaught's Twin Strike/Dual-Wield Training/Unending Onslaught (23
+// Dec): the SAME-target sibling of resolvePlayerSplashTargets above --
+// one or more extra hits on the already-connected primary target,
+// each its own calculateDamage/applyAndReact pass, unconditional (no
+// separate accuracy roll -- same "once you're already swinging"
+// precedent Cleave's splash established). `extra.useOffhandType`
+// (Twin Strike/Dual-Wield Training's own follow-up, dual-wielding
+// only) swaps in the offhand weapon's damage type for just this hit;
+// omitted, it falls back to the primary's own weapon exactly like any
+// other playerCore hit. Returns killed/isPhysicalHit too, since
+// usePlayerAction's own caller needs both the same way it does for
+// the primary hit.
+function resolvePlayerExtraHits(state, actor, action, ctx, target, extraHits) {
+  const lines = [];
+  let isPhysicalHit = false;
+  let killed = false;
+  for (const extra of extraHits) {
+    if (!state.combat || target.store.hp <= 0) break;
+    const extraAction = Object.assign({}, action, {
+      atkPctByRank: extra.atkPctByRank,
+      damageType: extra.useOffhandType ? (equipmentOffhandWeaponDamageType(state) || undefined) : action.damageType,
+      flavorLine: extra.flavorLine || ((s, creature, edmg) => [`A follow-up blow catches ${withThe(creature.name, false)} for ${edmg} damage.`]),
+    });
+    const dmgInfo = calculateDamage(actor, target, extraAction, ctx, null);
+    const result = applyAndReact(actor, target, dmgInfo, ctx, extraAction);
+    lines.push(...result.lines);
+    if (result.isPhysicalHit) isPhysicalHit = true;
+    if (result.killed) { killed = true; break; }
+    if (!state.combat || state.health <= 0) break;
+  }
+  return { lines, isPhysicalHit, killed };
+}
+
+// Onslaught's Storm of Steel (23 Dec): count/2 hits, each independently
+// rolled (a genuinely different shape from the two helpers above --
+// "4/5 hits... spread randomly across enemies" reads as discrete
+// strikes that can each miss, not one swing's unconditional follow-
+// through) against an independently-random LIVING enemy every time
+// (repeats allowed -- confirmed with Tyler; in a 1-enemy fight every
+// hit lands on that same enemy). Each hit runs the real step1-5
+// pipeline (chooseAction/rollToHit/calculateDamage/applyAndReact), not
+// the splash/extra-hit shortcut, since each one needs its own
+// accuracy roll and its own miss line.
+function resolveRandomSpreadAttack(state, actor, action, ctx, hitCount, atkPct) {
+  const lines = [];
+  let isPhysicalHit = false;
+  let killedAny = false;
+  const spreadAction = Object.assign({}, action, { atkPctByRank: [atkPct, atkPct] });
+  for (let i = 0; i < hitCount; i++) {
+    if (!state.combat || state.health <= 0) break;
+    const living = state.combat.enemies.filter((e) => e.alive);
+    if (!living.length) break;
+    const slot = living[Math.floor(Math.random() * living.length)];
+    const target = makeEnemyCombatant(state, slot, state.combat.enemies.indexOf(slot));
+    const hitInfo = rollToHit(actor, target, spreadAction, ctx);
+    if (!hitInfo.hit) { lines.push(...hitInfo.result.lines); continue; }
+    const dmgInfo = calculateDamage(actor, target, spreadAction, ctx, hitInfo);
+    const result = applyAndReact(actor, target, dmgInfo, ctx, spreadAction);
+    lines.push(...result.lines);
+    if (result.isPhysicalHit) isPhysicalHit = true;
+    if (result.killed) killedAny = true;
+  }
+  return { lines, isPhysicalHit, killedAny };
 }

@@ -207,6 +207,9 @@ const PLAYER_FIELDS = [
   // Bulwark's Interpose/The Last Wall (23 Dec): see combat.player's own
   // field comments above.
   "interposeUsedThisRound", "lastWallUsesThisCombat",
+  // Onslaught's Pressing Advance/Unending Onslaught (23 Dec): see
+  // combat.player's own init-literal comments below.
+  "pressingAdvanceStacks", "unendingOnslaughtTurnsLeft",
 ];
 
 // Step 1h-iii: the explicit player combat store. Captures each
@@ -2052,6 +2055,27 @@ function applyActionTypeTracking(holder, actionType) {
   }
   combat.player.lastActionType = actionType;
   combat.player.actionTypeHistory = [...(combat.player.actionTypeHistory || []), actionType].slice(-3);
+  // Onslaught's Pressing Advance (23 Dec): "each consecutive turn you
+  // attack adds +3/4/5% damage, up to 5 stacks; lost after a turn
+  // spent not attacking" -- same shape as Momentum Unbound just above
+  // (a stack counter fed by this exact tracking function), gated on
+  // the node's own learned rank rather than an effect/hasEffect check.
+  // Reads the JUST-UPDATED stack count later in the SAME attack's own
+  // damage calc (the registered modifier below), so the hit that
+  // extends the streak to a new stack also benefits from it --
+  // matching Momentum Unbound's own established precedent exactly.
+  // Unending Onslaught's active window (confirmed with Tyler: doesn't
+  // also double Twin Strike's own hits, but DOES suspend losing this
+  // streak) sets unendingOnslaughtTurnsLeft, checked here so a tactic
+  // or non-attack turn during that window doesn't reset the stacks.
+  const pressingAdvanceRank = (holder.learnedNodes && holder.learnedNodes.pressing_advance) || 0;
+  if (pressingAdvanceRank > 0) {
+    if (actionType === "attack") {
+      combat.player.pressingAdvanceStacks = Math.min(5, (combat.player.pressingAdvanceStacks || 0) + 1);
+    } else if (!(combat.player.unendingOnslaughtTurnsLeft > 0)) {
+      combat.player.pressingAdvanceStacks = 0;
+    }
+  }
   // Ever Forward: migrated (task 40, 24 Nov) -- see modifiers.js's own
   // set:Regalia of the Endless Horizon:4/everForwardGrant, dispatched BY
   // KEY at this function's own 8 real call sites (unchanged). Momentum
@@ -2915,7 +2939,10 @@ function buildInitiativeOrder(state) {
 function resolveSpeedInitiative(state, creature) {
   const combat = state.combat;
   combat.enemyActedFirstThisRound = false;
-  combat.enemies.forEach((e) => { e.actedEarlyThisRound = false; e.counterGuardUsedThisRound = false; e.creatureObj.riposteUsedThisRound = false; });
+  // Onslaught's Press the Gap (23 Dec): per-enemy-slot "an ally hit
+  // this target this round" counter, reset alongside every other
+  // per-round-per-enemy flag here.
+  combat.enemies.forEach((e) => { e.actedEarlyThisRound = false; e.counterGuardUsedThisRound = false; e.creatureObj.riposteUsedThisRound = false; e.alliesHitCountThisRound = 0; });
   aliveAllies(state).forEach((a) => { a.actedEarlyThisRound = false; a.riposteUsedThisRound = false; });
   // Bulwark's Interpose (23 Dec): "once per round" -- reset here, same
   // per-round cadence as riposteUsedThisRound just above.
@@ -4963,6 +4990,10 @@ function beginTurn(holder) {
     combat.player.singleTauntTurnsLeft -= 1;
     if (combat.player.singleTauntTurnsLeft === 0) combat.player.singleTauntCreature = null;
   }
+  // Onslaught's Unending Onslaught (23 Dec): ticked the same
+  // unconditional, every-round way as every other timed combat.player
+  // window above.
+  if (combat.player.unendingOnslaughtTurnsLeft > 0) combat.player.unendingOnslaughtTurnsLeft -= 1;
   aliveAllies(state).forEach((ally) => {
     tickAllyBuffs(ally);
     // R1b: an ally's own actionCounter -- the direct parallel of
@@ -7111,6 +7142,8 @@ function startCombat(holder, creatureIdOrObject, preRolledLevel) {
     punishingBlockStacks: 0, // Bulwark's Punishing Block (23 Dec): Tier 2 item 6's per-fight counter primitive, gained while Challenge is active, consumed by the player's own next outgoing hit
     interposeUsedThisRound: false, // Bulwark's Interpose (23 Dec): once per round, reset in resolveSpeedInitiative
     lastWallUsesThisCombat: 0, // Bulwark's The Last Wall (23 Dec): once (rank 2: twice) per fight
+    pressingAdvanceStacks: 0, // Onslaught's Pressing Advance (23 Dec): built/cleared in applyActionTypeTracking, capped at 5
+    unendingOnslaughtTurnsLeft: 0, // Onslaught's Unending Onslaught (23 Dec): ticked alongside tauntTurnsLeft above
     lastStandUsed: false, // gates Last Stand's (Legendary) 1-HP cheat-death
     lastStandAtkBonus: 0, // Last Stand's +5 Attack, granted once triggered
     momentumStacks: 0, // Momentum's (Legendary) stacking damage bonus, capped at 5
@@ -8667,7 +8700,7 @@ function useApothecaryAbility(holder, key, targetArg) {
 function useTreeUtilityAbility(holder, nodeId) {
   const state = holder;
   const node = findAnyClassTreeNode(nodeId);
-  if (!node || !node.ability || (!node.ability.taunt && !node.ability.partyBuff)) return ["Nothing to use."];
+  if (!node || !node.ability || (!node.ability.taunt && !node.ability.partyBuff && !node.ability.selfTimedField)) return ["Nothing to use."];
   if (!state.combat) return ["There's nothing here to use that on."];
   const rank = state.learnedNodes[nodeId] || 0;
   if (rank < 1) return ["You haven't learned that yet."];
@@ -8728,6 +8761,18 @@ function applyTreeUtilityAbilityEffect(state, node, rank, creature) {
       grantTaunt(state.combat.player, turns);
       lines.push(`Every enemy's attention locks onto you -- ${node.name} forces the whole pack to target you for ${turns} round(s).`);
     }
+  }
+  // Onslaught's Unending Onslaught (23 Dec): a THIRD generic
+  // ability-effect shape, alongside taunt/partyBuff above -- a flat
+  // timed window on one named combat.player field, set by key rather
+  // than inline per-node code. Its own two real effects (every attack
+  // strikes twice; Pressing Advance can't be lost) both just READ
+  // unendingOnslaughtTurnsLeft directly (usePlayerAction/playerAttack,
+  // applyActionTypeTracking) rather than needing a second declared
+  // field here.
+  if (a.selfTimedField) {
+    state.combat.player[a.selfTimedField.field] = a.selfTimedField.turns;
+    lines.push(`${node.name} surges through you -- for ${a.selfTimedField.turns} round(s), every attack strikes twice.`);
   }
   if (a.partyBuff) {
     const idx = Math.min(rank, a.partyBuff.selfPctByRank.length) - 1;

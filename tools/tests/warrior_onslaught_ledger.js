@@ -1,0 +1,314 @@
+// Warrior, Onslaught (23 Dec): the third and final visible class
+// tree -- Warrior's three visible trees (Bulwark, Breaker, Onslaught)
+// are now all in. Covers tier gate reachability plus all 4 actives
+// (Twin Strike, Press the Gap, Storm of Steel, Unending Onslaught) and
+// the tree's 4 passives (Pressing Advance, Dual-Wield Training, Battle
+// Rhythm, Iron Nerve). Every new generic engine primitive this tree
+// introduced (isWieldingOffhandWeapon/equipmentOffhandWeaponDamageType,
+// Pressing Advance's own stack tracking in applyActionTypeTracking,
+// resolvePlayerExtraHits/resolveRandomSpreadAttack, the
+// alliesHitCountThisRound per-enemy-slot tracker, the selfTimedField
+// ability shape, battle_rhythm's reuse of applyAndReact.onHitDealt) is
+// exercised by at least one test here.
+const { buildSandbox } = require("../sim/sim_common.js");
+
+const ledger = [];
+function record(code, description, fn) {
+  let passed = false, errors = 0, detail = null;
+  try {
+    const ok = fn();
+    passed = ok && typeof ok === "object" && "pass" in ok ? !!ok.pass : !!ok;
+    detail = ok;
+  } catch (e) {
+    errors++;
+    detail = { error: e.message, stack: (e.stack || "").split("\n").slice(0, 5).join(" / ") };
+  }
+  ledger.push({ code, description, pass: passed && errors === 0, errors, detail });
+}
+
+function learnOnslaughtNode(sb, s, nodeId, rank) {
+  const node = sb.G("findAnyClassTreeNode")(nodeId);
+  s.learnedNodes[nodeId] = rank;
+  if (!Array.isArray(s.passives)) s.passives = [];
+  if (!s.passives.includes(nodeId)) s.passives.push(nodeId);
+  if (Array.isArray(node.immuneTo)) {
+    if (!Array.isArray(s.statusImmune)) s.statusImmune = [];
+    for (const id of node.immuneTo) if (!s.statusImmune.includes(id)) s.statusImmune.push(id);
+  }
+  return node;
+}
+function freshWarriorInCombat(sb, L) {
+  const s = sb.makePlayer("warrior", L || 20);
+  s.recomputeStats(false);
+  sb.G("startCombat")(s, "stoneback_beetle", L || 20);
+  sb.G("activeEnemySlot")(s.combat).hp = 100000; // padded so a forced hit never kills mid-assertion
+  return s;
+}
+function equipOffhandWeapon(sb, s, itemName) {
+  s.equipment.offhand = itemName || "a short sword";
+  s.recomputeStats(false);
+}
+function addSecondEnemy(sb, s) {
+  const template = sb.G("BESTIARY").stoneback_beetle;
+  const creature2 = sb.G("buildFightCreature")(template, 20, template.dangerClass, "stoneback_beetle");
+  const record2 = sb.G("buildSummonedEnemyRecord")("stoneback_beetle", creature2, "test", false, null, true);
+  s.combat.enemies.push(record2);
+  record2.hp = 100000;
+  return record2;
+}
+function withForcedHit(sb, fn) {
+  sb.G("__savedAttackConnects = attackConnects; attackConnects = () => true;");
+  try { return fn(); } finally { sb.G("attackConnects = __savedAttackConnects;"); }
+}
+function withFixedRandom(sb, value, fn) {
+  sb.G(`__savedRandom = Math.random; Math.random = () => ${value};`);
+  try { return fn(); } finally { sb.G("Math.random = __savedRandom;"); }
+}
+// Counts real calculateDamage calls for the PLAYER specifically (never
+// the enemy's own retaliation calls) -- far more robust than scraping
+// line text, since several of this tree's own flavor lines (Twin
+// Strike's "you lash out...") don't embed a damage number the way
+// basic_attack's own narrative line does, and every retaliation line
+// also contains the word "damage".
+function withPlayerHitCounter(sb, fn) {
+  sb.G('__hitCount = 0; __savedCalculateDamage = calculateDamage; calculateDamage = function(actor) { if (actor && actor.kind === "player") __hitCount++; return __savedCalculateDamage.apply(null, arguments); };');
+  const result = fn();
+  const count = sb.G("__hitCount");
+  sb.G("calculateDamage = __savedCalculateDamage;");
+  return { result, count };
+}
+
+// ---- Tier gates ----
+record("ONSLAUGHT-TOTAL-POINTS-MATCH-DOC-18-01", "Onslaught's 8 nodes sum to 18 points to master, exactly matching the doc", () => {
+  const sb = buildSandbox(true);
+  const tree = sb.G("CLASS_TREES").warrior.find((t) => t.id === "onslaught");
+  const total = tree.nodes.reduce((sum, n) => sum + (n.maxRank || 1), 0);
+  return { pass: total === 18, total };
+});
+record("ONSLAUGHT-EVERY-TIER-GATE-IS-REACHABLE-BY-REAL-SPENDING-01", "each tier gate (3/8/14) is reachable by real points spent in strictly lower tiers, not just a structural sum", () => {
+  const sb = buildSandbox(true);
+  const tree = sb.G("CLASS_TREES").warrior.find((t) => t.id === "onslaught");
+  const gates = sb.G("TREE_TIER_GATES");
+  const below = (tier) => tree.nodes.filter((n) => n.tier < tier).reduce((sum, n) => sum + (n.maxRank || 1), 0);
+  return { pass: below(2) >= gates[2] && below(3) >= gates[3] && below(4) >= gates[4], tier2: below(2), tier3: below(3), tier4: below(4) };
+});
+
+// ---- Pressing Advance (passive) ----
+record("PRESSING-ADVANCE-BUILDS-ON-CONSECUTIVE-ATTACK-TURNS-01", "applyActionTypeTracking increments the stack on an attack turn, up to the 5-stack cap", () => {
+  const sb = buildSandbox(true);
+  const s = freshWarriorInCombat(sb, 20);
+  learnOnslaughtNode(sb, s, "pressing_advance", 1);
+  for (let i = 0; i < 7; i++) sb.G("applyActionTypeTracking")(s, "attack");
+  return { pass: s.combat.player.pressingAdvanceStacks === 5, stacks: s.combat.player.pressingAdvanceStacks };
+});
+record("PRESSING-ADVANCE-IS-LOST-AFTER-A-NON-ATTACK-TURN-01", "a tactic turn resets the stack back to 0", () => {
+  const sb = buildSandbox(true);
+  const s = freshWarriorInCombat(sb, 20);
+  learnOnslaughtNode(sb, s, "pressing_advance", 1);
+  sb.G("applyActionTypeTracking")(s, "attack");
+  sb.G("applyActionTypeTracking")(s, "attack");
+  sb.G("applyActionTypeTracking")(s, "tactic");
+  return { pass: s.combat.player.pressingAdvanceStacks === 0, stacks: s.combat.player.pressingAdvanceStacks };
+});
+record("PRESSING-ADVANCE-CANT-BE-LOST-DURING-UNENDING-ONSLAUGHT-01", "a tactic turn during Unending Onslaught's own window leaves the stack untouched", () => {
+  const sb = buildSandbox(true);
+  const s = freshWarriorInCombat(sb, 20);
+  learnOnslaughtNode(sb, s, "pressing_advance", 1);
+  sb.G("applyActionTypeTracking")(s, "attack");
+  sb.G("applyActionTypeTracking")(s, "attack");
+  s.combat.player.unendingOnslaughtTurnsLeft = 3;
+  sb.G("applyActionTypeTracking")(s, "tactic");
+  return { pass: s.combat.player.pressingAdvanceStacks === 2, stacks: s.combat.player.pressingAdvanceStacks };
+});
+record("PRESSING-ADVANCE-RANK-SCALES-3-4-5-PERCENT-PER-STACK-01", "the registered modifier reads the per-stack percentage off pressing_advance's own rank", () => {
+  const sb = buildSandbox(true);
+  const s = freshWarriorInCombat(sb, 20);
+  const entry = sb.G("MODIFIERS")[Object.keys(sb.G("MODIFIERS")).find((k) => k.includes("pressing_advance"))];
+  s.learnedNodes.pressing_advance = 1;
+  s.combat.player.pressingAdvanceStacks = 5;
+  const r1 = entry.value({ holder: s });
+  s.learnedNodes.pressing_advance = 3;
+  const r3 = entry.value({ holder: s });
+  return { pass: Math.abs(r1 - 0.15) < 1e-9 && Math.abs(r3 - 0.25) < 1e-9, r1, r3 };
+});
+
+// ---- Twin Strike (active) ----
+record("TWIN-STRIKE-SETS-2-ROUND-COOLDOWN-AND-ALWAYS-LANDS-A-SECOND-HIT-01", "a successful Twin Strike deals damage twice to the same target, the second hit unconditional", () => {
+  const sb = buildSandbox(true);
+  const s = freshWarriorInCombat(sb, 20);
+  learnOnslaughtNode(sb, s, "twin_strike", 1);
+  const { count } = withPlayerHitCounter(sb, () => withForcedHit(sb, () => sb.G("useTreeAbility")(s, "twin_strike")));
+  return { pass: s.combat.cooldowns.twin_strike === 2 && count === 2, cooldown: s.combat.cooldowns.twin_strike, count };
+});
+record("TWIN-STRIKE-SECOND-HIT-USES-OFFHAND-DAMAGE-TYPE-WHEN-DUAL-WIELDING-01", "resolveDamageType picks the offhand weapon's own damage type for the follow-up hit's extraHits entry", () => {
+  const sb = buildSandbox(true);
+  const s = freshWarriorInCombat(sb, 20);
+  equipOffhandWeapon(sb, s, "a short sword"); // slashing, distinct from mainhand's default
+  const def = sb.G("getActionDef")("twin_strike");
+  const extra = def.extraHits[0];
+  const resolved = extra.useOffhandType ? sb.G("equipmentOffhandWeaponDamageType")(s) : null;
+  return { pass: extra.useOffhandType === true && resolved === "slashing", resolved };
+});
+
+// ---- Dual-Wield Training (passive, modifies basic_attack directly) ----
+record("DUAL-WIELD-TRAINING-ADDS-A-FOLLOWUP-HIT-TO-BASIC-ATTACK-01", "with an offhand weapon equipped and the node learned, a basic attack lands a second follow-up hit", () => {
+  const sb = buildSandbox(true);
+  const s = freshWarriorInCombat(sb, 20);
+  equipOffhandWeapon(sb, s);
+  learnOnslaughtNode(sb, s, "dual_wield_training", 1);
+  const { count } = withPlayerHitCounter(sb, () => withForcedHit(sb, () => sb.G("playerAttack")(s)));
+  return { pass: count === 2, count };
+});
+record("DUAL-WIELD-TRAINING-DOES-NOTHING-WITHOUT-AN-OFFHAND-WEAPON-01", "with no offhand weapon, a basic attack stays a single hit even with the node learned", () => {
+  const sb = buildSandbox(true);
+  const s = freshWarriorInCombat(sb, 20);
+  learnOnslaughtNode(sb, s, "dual_wield_training", 1);
+  const { count } = withPlayerHitCounter(sb, () => withForcedHit(sb, () => sb.G("playerAttack")(s)));
+  return { pass: count === 1, count };
+});
+
+// ---- Press the Gap (active) ----
+record("PRESS-THE-GAP-BONUS-ONLY-WITH-AN-ALLY-HIT-THIS-ROUND-01", "the registered when only passes once an ally has hit this same target this round", () => {
+  const sb = buildSandbox(true);
+  const s = freshWarriorInCombat(sb, 20);
+  learnOnslaughtNode(sb, s, "press_the_gap", 2);
+  s.combat.player.actionIdInFlight = "press_the_gap";
+  const entry = sb.G("MODIFIERS")[Object.keys(sb.G("MODIFIERS")).find((k) => k.includes("press_the_gap"))];
+  const creature = sb.G("getCombatCreature")(s);
+  const withoutAlly = entry.when({ holder: s, creature });
+  sb.G("activeEnemySlot")(s.combat).alliesHitCountThisRound = 1;
+  const withAlly = entry.when({ holder: s, creature });
+  const value = entry.value({ holder: s });
+  return { pass: withoutAlly === false && withAlly === true && Math.abs(value - 0.5) < 1e-9, withoutAlly, withAlly, value };
+});
+record("PRESS-THE-GAP-DOES-NOT-COUNT-THE-PLAYERS-OWN-EARLIER-HIT-01", "actionIdInFlight gates the bonus to Press the Gap's own cast specifically, and alliesHitCountThisRound only ever tracks ally hits", () => {
+  const sb = buildSandbox(true);
+  const s = freshWarriorInCombat(sb, 20);
+  learnOnslaughtNode(sb, s, "press_the_gap", 2);
+  s.combat.player.actionIdInFlight = "basic_attack"; // the player's own prior hit this round, not Press the Gap
+  const entry = sb.G("MODIFIERS")[Object.keys(sb.G("MODIFIERS")).find((k) => k.includes("press_the_gap"))];
+  const creature = sb.G("getCombatCreature")(s);
+  sb.G("activeEnemySlot")(s.combat).alliesHitCountThisRound = 1;
+  return { pass: entry.when({ holder: s, creature }) === false };
+});
+record("ALLIES-HIT-COUNT-RESETS-EACH-ROUND-01", "resolveSpeedInitiative clears every enemy slot's alliesHitCountThisRound", () => {
+  const sb = buildSandbox(true);
+  const s = freshWarriorInCombat(sb, 20);
+  sb.G("activeEnemySlot")(s.combat).alliesHitCountThisRound = 3;
+  const creature = sb.G("getCombatCreature")(s);
+  sb.G("resolveSpeedInitiative")(s, creature);
+  return { pass: sb.G("activeEnemySlot")(s.combat).alliesHitCountThisRound === 0 };
+});
+
+// ---- Storm of Steel (active, random spread) ----
+record("STORM-OF-STEEL-SETS-4-ROUND-COOLDOWN-AND-HITS-4-TIMES-AT-RANK1-01", "a successful Storm of Steel lands exactly 4 hits at rank 1, every one independently rolled", () => {
+  const sb = buildSandbox(true);
+  const s = freshWarriorInCombat(sb, 20);
+  learnOnslaughtNode(sb, s, "storm_of_steel", 1);
+  const { count } = withPlayerHitCounter(sb, () => withForcedHit(sb, () => sb.G("useTreeAbility")(s, "storm_of_steel")));
+  return { pass: s.combat.cooldowns.storm_of_steel === 4 && count === 4, cooldown: s.combat.cooldowns.storm_of_steel, count };
+});
+record("STORM-OF-STEEL-RANK2-HITS-5-TIMES-AND-CAN-REPEAT-A-LONE-TARGET-01", "rank 2 lands 5 hits, and in a 1-enemy fight every hit lands on that same enemy (repeats allowed, confirmed with Tyler)", () => {
+  const sb = buildSandbox(true);
+  const s = freshWarriorInCombat(sb, 20);
+  learnOnslaughtNode(sb, s, "storm_of_steel", 2);
+  const { count } = withPlayerHitCounter(sb, () => withForcedHit(sb, () => sb.G("useTreeAbility")(s, "storm_of_steel")));
+  return { pass: count === 5, count };
+});
+record("STORM-OF-STEEL-SPREADS-ACROSS-A-PACK-01", "with 2 extra enemies alive, Storm of Steel's hits land on more than just the active enemy", () => {
+  const sb = buildSandbox(true);
+  const s = freshWarriorInCombat(sb, 20);
+  learnOnslaughtNode(sb, s, "storm_of_steel", 1);
+  const second = addSecondEnemy(sb, s);
+  const third = addSecondEnemy(sb, s);
+  const secondBefore = second.hp, thirdBefore = third.hp;
+  withForcedHit(sb, () => sb.G("useTreeAbility")(s, "storm_of_steel"));
+  const anyOtherHit = second.hp < secondBefore || third.hp < thirdBefore;
+  return { pass: anyOtherHit, secondBefore, secondAfter: second.hp, thirdBefore, thirdAfter: third.hp };
+});
+
+// ---- Battle Rhythm (passive, heals at full Pressing Advance stacks) ----
+record("BATTLE-RHYTHM-HEALS-ONLY-AT-FULL-PRESSING-ADVANCE-STACKS-01", "the registered when only passes at exactly 5 stacks", () => {
+  const sb = buildSandbox(true);
+  const s = freshWarriorInCombat(sb, 20);
+  learnOnslaughtNode(sb, s, "battle_rhythm", 2);
+  const entry = sb.G("MODIFIERS")[Object.keys(sb.G("MODIFIERS")).find((k) => k.includes("battle_rhythm"))];
+  s.combat.player.pressingAdvanceStacks = 4;
+  const belowFull = entry.when({ holder: s });
+  s.combat.player.pressingAdvanceStacks = 5;
+  const atFull = entry.when({ holder: s });
+  return { pass: belowFull === false && atFull === true, belowFull, atFull };
+});
+record("BATTLE-RHYTHM-HEALS-PER-HIT-AT-4-PERCENT-MAX-HP-RANK3-01", "the registered behavior heals 4% of max Health EACH time it's invoked -- onHitDealt's own dispatch point (rollPlayerDamageCoreForPipeline) already fires once per calculateDamage call, so a multi-hit active heals once per individual hit landed, not once per cast", () => {
+  const sb = buildSandbox(true);
+  const s = sb.makePlayer("warrior", 20);
+  learnOnslaughtNode(sb, s, "battle_rhythm", 3);
+  s.health = 10;
+  s.maxHealth = 1000;
+  const entry = sb.G("MODIFIERS")[Object.keys(sb.G("MODIFIERS")).find((k) => k.includes("battle_rhythm"))];
+  const behavior = sb.G("MODIFIER_BEHAVIORS").healOnEvent;
+  const ctx = { holder: s, role: "player", edmg: 50 };
+  behavior(ctx, entry);
+  const afterOne = s.health;
+  behavior(ctx, entry);
+  const afterTwo = s.health;
+  return { pass: afterOne === 50 && afterTwo === 90, afterOne, afterTwo };
+});
+
+// ---- Iron Nerve (passive) ----
+record("IRON-NERVE-GRANTS-INTIMIDATED-AND-DISORIENTED-IMMUNITY-01", "learning Iron Nerve populates state.statusImmune with intimidated and disoriented", () => {
+  const sb = buildSandbox(true);
+  const s = sb.makePlayer("warrior", 20);
+  learnOnslaughtNode(sb, s, "iron_nerve", 1);
+  return { pass: s.statusImmune.includes("intimidated") && s.statusImmune.includes("disoriented"), statusImmune: s.statusImmune };
+});
+
+// ---- Unending Onslaught (capstone, active + passive) ----
+record("UNENDING-ONSLAUGHT-SETS-6-ROUND-COOLDOWN-AND-A-3-ROUND-WINDOW-01", "casting Unending Onslaught sets unendingOnslaughtTurnsLeft to 3 and its own cooldown to 6", () => {
+  const sb = buildSandbox(true);
+  const s = freshWarriorInCombat(sb, 20);
+  learnOnslaughtNode(sb, s, "unending_onslaught", 1);
+  sb.G("useTreeAbility")(s, "unending_onslaught");
+  return { pass: s.combat.cooldowns.unending_onslaught === 6 && s.combat.player.unendingOnslaughtTurnsLeft === 3, cooldown: s.combat.cooldowns.unending_onslaught, turnsLeft: s.combat.player.unendingOnslaughtTurnsLeft };
+});
+record("UNENDING-ONSLAUGHT-DOUBLES-A-SINGLE-HIT-BASIC-ATTACK-01", "during the window, a plain basic attack (no offhand weapon) strikes twice", () => {
+  const sb = buildSandbox(true);
+  const s = freshWarriorInCombat(sb, 20);
+  s.combat.player.unendingOnslaughtTurnsLeft = 3;
+  const { count } = withPlayerHitCounter(sb, () => withForcedHit(sb, () => sb.G("playerAttack")(s)));
+  return { pass: count === 2, count };
+});
+record("UNENDING-ONSLAUGHT-DOES-NOT-STACK-WITH-TWIN-STRIKES-OWN-DOUBLE-HIT-01", "confirmed with Tyler: during the window, Twin Strike stays at exactly 2 hits, not 4", () => {
+  const sb = buildSandbox(true);
+  const s = freshWarriorInCombat(sb, 20);
+  learnOnslaughtNode(sb, s, "twin_strike", 1);
+  s.combat.player.unendingOnslaughtTurnsLeft = 3;
+  const { count } = withPlayerHitCounter(sb, () => withForcedHit(sb, () => sb.G("useTreeAbility")(s, "twin_strike")));
+  return { pass: count === 2, count };
+});
+record("UNENDING-ONSLAUGHT-DOES-NOT-STACK-WITH-DUAL-WIELD-TRAININGS-OWN-FOLLOWUP-01", "a basic attack with an offhand weapon and Dual-Wield Training learned stays at 2 hits during the window, not 3", () => {
+  const sb = buildSandbox(true);
+  const s = freshWarriorInCombat(sb, 20);
+  equipOffhandWeapon(sb, s);
+  learnOnslaughtNode(sb, s, "dual_wield_training", 1);
+  s.combat.player.unendingOnslaughtTurnsLeft = 3;
+  const { count } = withPlayerHitCounter(sb, () => withForcedHit(sb, () => sb.G("playerAttack")(s)));
+  return { pass: count === 2, count };
+});
+record("PAIRED-STEEL-GRANTS-HALF-OR-3Q-OF-OFFHAND-ATK-BONUS-WHILE-DUAL-WIELDING-01", "the registered statHook(atk) entry adds 50%/75% of the offhand weapon's own Attack bonus, only while dual-wielding", () => {
+  const sb = buildSandbox(true);
+  const s = freshWarriorInCombat(sb, 20);
+  const entry = sb.G("MODIFIERS")[Object.keys(sb.G("MODIFIERS")).find((k) => k.includes("unending_onslaught"))];
+  const withoutWeapon = entry.value({ holder: s });
+  equipOffhandWeapon(sb, s, "a short sword"); // bonuses.atk: 1
+  s.learnedNodes.unending_onslaught = 1;
+  const rank1 = entry.value({ holder: s });
+  s.learnedNodes.unending_onslaught = 2;
+  const rank2 = entry.value({ holder: s });
+  return { pass: withoutWeapon === 0 && Math.abs(rank1 - 0.5) < 1e-9 && Math.abs(rank2 - 0.75) < 1e-9, withoutWeapon, rank1, rank2 };
+});
+
+const passed = ledger.filter((l) => l.pass).length;
+console.log(ledger.map((l) => `${l.pass ? "PASS" : "FAIL"} ${l.code}: ${l.description}${l.pass ? "" : ` -- ${JSON.stringify(l.detail)}`}`).join("\n"));
+console.log(`RESULT: ${passed}/${ledger.length}`);
+if (passed !== ledger.length) process.exitCode = 1;

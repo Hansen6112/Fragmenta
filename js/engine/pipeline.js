@@ -1136,6 +1136,11 @@ function applyAndReactAllyActor(actor, target, dmgInfo, ctx, action) {
     }
     enemySlot.hp -= edmg;
     enemySlot.lastDamageType = "physical";
+    // Onslaught's Press the Gap (23 Dec): any real ally hit (kit or
+    // plain -- the other branch below does the same) marks this slot
+    // for the rest of the round, read generically by that node's own
+    // registered modifier.
+    if (edmg > 0) enemySlot.alliesHitCountThisRound = (enemySlot.alliesHitCountThisRound || 0) + 1;
     // R2b (30 Nov, item 1): the enemy-as-defender onZeroDamage dispatch
     // -- mirrors applyAndReact's own ally-target branch (R1b, 28 Nov,
     // "the landed-but-zeroed half"), just for the enemy taking the hit
@@ -1190,6 +1195,7 @@ function applyAndReactAllyActor(actor, target, dmgInfo, ctx, action) {
   grantSureFoundationCharge(creature, "enemy", { state, holder: creature, role: "enemy" });
   enemySlot.hp -= edmg;
   enemySlot.lastDamageType = "physical";
+  if (edmg > 0) enemySlot.alliesHitCountThisRound = (enemySlot.alliesHitCountThisRound || 0) + 1;
   // R2b (30 Nov, item 1): same enemy-as-defender onZeroDamage dispatch
   // as the kit branch above -- see that branch's own comment. (Here
   // grantSureFoundationCharge just above runs unconditionally, so
@@ -2381,6 +2387,38 @@ function playerAttack(state) {
     const result = applyAndReact(actor, targets[0], dmgInfo, ctx, chosen);
     out.push(...result.lines);
     isPhysicalHit = result.isPhysicalHit;
+    // Onslaught's Dual-Wield Training (23 Dec): basic_attack has its
+    // own dedicated orchestrator (this function), never routed through
+    // usePlayerAction, so its follow-up hit is read here directly off
+    // the learned node rather than a declared action field the way
+    // Twin Strike's own extraHits is -- same reasoning Heavy Mastery's
+    // chance is read off its own node inside its hook rather than
+    // declared per-action. isPhysical-gated: a spellcaster's basic
+    // attack has no weapon follow-up to speak of.
+    let dualWieldFired = false;
+    if (state.combat && isPhysical && isWieldingOffhandWeapon(state)) {
+      const dwRank = (state.learnedNodes && state.learnedNodes.dual_wield_training) || 0;
+      if (dwRank > 0) {
+        dualWieldFired = true;
+        const pct = [0.15, 0.25, 0.35][Math.min(dwRank, 3) - 1];
+        const extra = resolvePlayerExtraHits(state, actor, chosen, ctx, targets[0], [{ atkPctByRank: [pct, pct], useOffhandType: true }]);
+        out.push(...extra.lines);
+        if (extra.isPhysicalHit) isPhysicalHit = true;
+      }
+    }
+    // Onslaught's Unending Onslaught (23 Dec): same bonus-strike rule
+    // as usePlayerAction's own copy (resolver.js) -- see that one's
+    // header for the full reasoning, including why it's skipped here
+    // when Dual-Wield Training's own follow-up already fired this turn
+    // (confirmed with Tyler: doesn't stack with an attack that already
+    // strikes more than once).
+    if (state.combat && !dualWieldFired && state.combat.player.unendingOnslaughtTurnsLeft > 0) {
+      const uoRank = (state.learnedNodes && state.learnedNodes.unending_onslaught) || 1;
+      const pct = [0.5, 0.7][Math.min(uoRank, 2) - 1];
+      const extra = resolvePlayerExtraHits(state, actor, chosen, ctx, targets[0], [{ atkPctByRank: [pct, pct] }]);
+      out.push(...extra.lines);
+      if (extra.isPhysicalHit) isPhysicalHit = true;
+    }
     if (result.killed) {
       if (!state.combat || state.health <= 0) return out;
       creature = getCombatCreature(state);

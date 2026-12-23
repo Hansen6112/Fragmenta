@@ -406,6 +406,152 @@ const CLASS_TREES = {
         }),
       ],
     }),
+    makeTree({
+      id: "onslaught",
+      name: "Onslaught",
+      classId: "warrior",
+      kind: "visible",
+      nodes: [
+        makeNode({
+          id: "pressing_advance", name: "Pressing Advance", tier: 1, maxRank: 3,
+          modifiers: [{
+            hook: "calculateDamage.outgoing", order: 52, bucket: "stacking",
+            value: (ctx) => {
+              const rank = ctx.holder.learnedNodes.pressing_advance || 0;
+              const perStack = [0, 0.03, 0.04, 0.05][Math.min(rank, 3)];
+              return (ctx.holder.combat.player.pressingAdvanceStacks || 0) * perStack;
+            },
+            notes: "Pressing Advance: +3/4/5% damage per stack (built/cleared in applyActionTypeTracking, combat.js), up to 5 stacks.",
+          }],
+        }),
+        makeNode({
+          id: "twin_strike", name: "Twin Strike", tier: 1, maxRank: 2,
+          ability: {
+            cooldown: 2,
+            action: {
+              name: "Twin Strike", actorKinds: ["player"], actionType: "attack", targeting: "singleEnemy",
+              toHit: "roll", formula: "playerCore",
+              atkPctByRank: [0.65, 0.75],
+              // Confirmed with Tyler (23 Dec): the second hit lands
+              // unconditionally once the first connects (same "one
+              // flurry" precedent Cleave's splash already established),
+              // not a second independent accuracy roll.
+              extraHits: [{ atkPctByRank: [0.65, 0.75], useOffhandType: true }],
+              missLine: (state, creature) => [`Your flurry of blows goes wide -- ${withThe(creature.name, false)} isn't where you expected.`, ...riposteCounterOnPlayer(state, creature)],
+              missProvokesRiposte: true,
+              flavorLine: (state, creature) => [`You lash out in a rapid one-two against ${withThe(creature.name, false)}.`],
+              onHitEffectsForm: "gated",
+              arenaRiposte: true,
+              runsLowHealthChecks: true,
+              followupForm: "gated",
+            },
+          },
+        }),
+        // Dual-Wield Training: a pure data marker, like Heavy Mastery --
+        // its own 15/25/35% follow-up lives directly in playerAttack
+        // (pipeline.js), read off this node's learned rank, since
+        // basic_attack has its own dedicated orchestrator rather than
+        // going through usePlayerAction's declared-field path.
+        makeNode({ id: "dual_wield_training", name: "Dual-Wield Training", tier: 2, maxRank: 3, prereq: "pressing_advance" }),
+        makeNode({
+          id: "press_the_gap", name: "Press the Gap", tier: 2, maxRank: 2, prereq: "twin_strike",
+          ability: {
+            cooldown: 3,
+            action: {
+              name: "Press the Gap", actorKinds: ["player"], actionType: "attack", targeting: "singleEnemy",
+              toHit: "roll", formula: "playerCore",
+              missLine: (state, creature) => [`You press for an opening that isn't there -- ${withThe(creature.name, false)} isn't where you expected.`, ...riposteCounterOnPlayer(state, creature)],
+              missProvokesRiposte: true,
+              flavorLine: (state, creature) => [`You drive in on ${withThe(creature.name, false)}, pressing every gap in its guard.`],
+              onHitEffectsForm: "gated",
+              arenaRiposte: true,
+              runsLowHealthChecks: true,
+              followupForm: "gated",
+            },
+          },
+          modifiers: [{
+            hook: "calculateDamage.outgoing", order: 53, bucket: "conditional",
+            value: (ctx) => {
+              const rank = ctx.holder.learnedNodes.press_the_gap || 1;
+              return rank >= 2 ? 0.5 : 0.3;
+            },
+            // Confirmed with Tyler (23 Dec): only an ALLY/companion hit
+            // on this same target this round qualifies -- not the
+            // player's own earlier hit this round (possible via a free
+            // action/Perfect Timing). actionIdInFlight scopes the bonus
+            // to Press the Gap's own cast, not every attack.
+            when: (ctx) => {
+              if (ctx.holder.combat.player.actionIdInFlight !== "press_the_gap") return false;
+              const slot = enemySlotForCreature(ctx.holder, ctx.creature);
+              return !!slot && (slot.alliesHitCountThisRound || 0) > 0;
+            },
+            notes: "Press the Gap: +30/50% damage if an ally hit the same target this round.",
+          }],
+        }),
+        makeNode({
+          id: "storm_of_steel", name: "Storm of Steel", tier: 3, maxRank: 2, prereq: "press_the_gap",
+          ability: {
+            cooldown: 4,
+            action: {
+              name: "Storm of Steel", actorKinds: ["player"], actionType: "attack", targeting: "randomSpread",
+              toHit: "roll", formula: "playerCore",
+              // Confirmed with Tyler (23 Dec): each of the 4/5 hits
+              // independently picks any living enemy (repeats allowed --
+              // a 1-enemy fight takes every hit), and each rolls its
+              // own accuracy check (resolveRandomSpreadAttack,
+              // resolver.js) -- a genuinely different shape from Twin
+              // Strike/Cleave's own unconditional follow-through.
+              randomSpreadHits: { countByRank: [4, 5], atkPct: 0.5 },
+              missLine: (state, creature) => [`One strike in the storm goes wide.`],
+              flavorLine: (state, creature) => [`You wade in, blades whirling through everything in reach.`],
+              onHitEffectsForm: "gated",
+              runsLowHealthChecks: true,
+              followupForm: "gated",
+            },
+          },
+        }),
+        makeNode({
+          id: "battle_rhythm", name: "Battle Rhythm", tier: 3, maxRank: 3, prereq: "pressing_advance",
+          modifiers: [{
+            hook: "applyAndReact.onHitDealt", order: 50, bucket: null, behavior: "healOnEvent",
+            params: {
+              basis: "maxHp",
+              pct: (ctx) => [0.02, 0.03, 0.04][Math.min(ctx.holder.learnedNodes.battle_rhythm || 1, 3) - 1],
+            },
+            // onHitDealt fires once per individual landed hit (it's
+            // dispatched from inside rollPlayerDamageCoreForPipeline,
+            // called once per calculateDamage -- primary, every extra
+            // hit, every splash/spread hit alike), so "every hit you
+            // land" at full stacks is exact, not an approximation.
+            when: (ctx) => (ctx.holder.combat.player.pressingAdvanceStacks || 0) >= 5,
+            notes: "Battle Rhythm: at full Pressing Advance stacks, every hit you land heals 2/3/4% of max Health.",
+          }],
+        }),
+        makeNode({ id: "iron_nerve", name: "Iron Nerve", tier: 3, maxRank: 1, prereq: "dual_wield_training", immuneTo: ["intimidated", "disoriented"] }),
+        makeNode({
+          id: "unending_onslaught", name: "Unending Onslaught", tier: 4, maxRank: 2, prereq: "storm_of_steel",
+          ability: { cooldown: 6, selfTimedField: { field: "unendingOnslaughtTurnsLeft", turns: 3 } },
+          modifiers: [{
+            // Paired Steel: a flat Attack add (statHook, not a
+            // multiplier), scaled off the offhand weapon's own atk
+            // bonus -- "the offhand weapon's Attack bonus already
+            // counts toward your Attack, so this effectively makes it
+            // count 1.5x/1.75x" (doc's own words: this is the EXTRA
+            // half/three-quarters on top of what it already grants).
+            hook: statHook("atk"), order: 60, bucket: null,
+            value: (ctx) => {
+              if (!isWieldingOffhandWeapon(ctx.holder)) return 0;
+              const offhandName = ctx.holder.equipment && ctx.holder.equipment.offhand;
+              const def = offhandName && ITEM_DEFS[offhandName];
+              const offhandAtk = (def && def.bonuses && def.bonuses.atk) || 0;
+              const rank = ctx.holder.learnedNodes.unending_onslaught || 0;
+              return offhandAtk * (rank >= 2 ? 0.75 : 0.5);
+            },
+            notes: "Paired Steel (passive half of Unending Onslaught): while dual-wielding, Attack gains 50/75% of the offhand weapon's own Attack bonus, on top of what it already grants.",
+          }],
+        }),
+      ],
+    }),
   ],
 };
 

@@ -113,3 +113,20 @@ function isWieldingTwoHanded(holder) {
   const mainhandName = holder && holder.equipment && holder.equipment.mainhand;
   return isTwoHandedWeapon(mainhandName && ITEM_DEFS[mainhandName]);
 }
+
+// Onslaught (23 Dec): a real second weapon in the offhand, as opposed
+// to a shield (isWieldingShield above) or nothing -- "dual-wielding"
+// for Twin Strike/Dual-Wield Training/Paired Steel. one_handed/dagger
+// are the only two melee one-handed weaponCategory values (items.js);
+// staff/wand_focus are caster offhand foci, not a second weapon.
+const OFFHAND_WEAPON_CATEGORIES = ["one_handed", "dagger"];
+function isWieldingOffhandWeapon(holder) {
+  const offhandName = holder && holder.equipment && holder.equipment.offhand;
+  const def = offhandName && ITEM_DEFS[offhandName];
+  return !!(def && OFFHAND_WEAPON_CATEGORIES.includes(def.weaponCategory));
+}
+function equipmentOffhandWeaponDamageType(holder) {
+  const offhandName = holder && holder.equipment && holder.equipment.offhand;
+  const def = offhandName && ITEM_DEFS[offhandName];
+  return (def && def.damageType) || null;
+}
