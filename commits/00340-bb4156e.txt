@@ -1,0 +1,42 @@
+range: 2ba09359fe3682dbbe7abdc885bfc02fdfa9ebd4..bb4156ed667157202596ae4353df4ff8eb1c101f
+=== bb4156ed667157202596ae4353df4ff8eb1c101f 2026-12-23 15:08:34 +0000
+Wire Warrior reference ability builds into balance_gate
+Warrior now has all 3 visible trees in (Bulwark, Breaker, Onslaught),
+so this plugs sim_common.js's own AT Framework step 6 reference-build
+machinery (buildReferenceAbilityBuild/applyReferenceAbilityBuild),
+built but never consumed by any real caller until now, into the
+P4-9 "sensible reference player" balance_gate.js uses:
+
+- referenceAbilityFn (sim_common.js) gains a branch for real class-tree
+  node ids, dispatching through the same generic useTreeAbility a
+  player's own combat menu uses.
+- runFightSensible takes an optional abilityBuildPrimaryTree, applying
+  that tree's reference build (via buildReferenceAbilityBuild) right
+  after makePlayer. Omitted (every existing caller), behavior is
+  unchanged.
+- REFERENCE_POLICY.warrior gains rows for the 11 real tree actives
+  across all 3 trees, ordered as a simple "sensible player" priority,
+  ahead of the existing ambush/feint/disarm/decoy fallback rows.
+  referenceKnows already skips any row whose node wasn't learned by a
+  given fight's own build, so listing every tree active is safe
+  whether or not an ability build is applied.
+- balance_gate.js/_core.js/_worker.js: new --abilityBuild
+  classId:treeId[,...] CLI flag, threaded through to
+  runAnchorClassCell so a class's fights in every cell use that
+  reference build.
+
+boss_sweep.js is untouched (it's basic-attack-only by design) and
+confirmed byte-identical against the pre-Onslaught commit at the same
+seed. Full suite and audit clean (0 errors/83 warnings, unchanged
+baseline).
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ tools/budget/balance_gate.js        | 15 ++++++++++++++-
+ tools/budget/balance_gate_core.js   | 17 ++++++++++++++---
+ tools/budget/balance_gate_worker.js |  4 ++--
+ tools/sim/reference_policy.js       | 31 +++++++++++++++++++++++++++++++
+ tools/sim/sim_common.js             | 28 ++++++++++++++++++++++++++++
+ 5 files changed, 89 insertions(+), 6 deletions(-)
