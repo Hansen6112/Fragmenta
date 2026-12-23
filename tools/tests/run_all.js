@@ -143,6 +143,7 @@ const LEDGERS = [
   "tier2_item6_per_fight_counters_ledger.js",
   "tier2_item7_free_actions_ledger.js",
   "tier2_item8_on_kill_hooks_ledger.js",
+  "tier2_item10_damage_reflection_ledger.js",
 ];
 
 function waitForServer(url, timeoutMs) {
