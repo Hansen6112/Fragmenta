@@ -1,0 +1,51 @@
+range: a9637c645c3170942dc6f4cc9eb6f5af67094de0..21c6b1a4e16009c72ea890457facef980f04f6a2
+=== 21c6b1a4e16009c72ea890457facef980f04f6a2 2026-12-23 02:56:18 +0000
+Player Abilities Engine Build List item 4: element riders + active element
+state.activeElement starts as primaryElement (set alongside it in
+beginCharacter and the sim's makePlayer) and is switched by the new
+switchActiveElement(state, elementId): a free action, never random, that
+doesn't call beginTurn (no turn cost, no cooldown decrement) and is capped
+at most once per round via combat.player.lastElementSwitchRound, per the
+tree-rules handoff's closing note. That same field is the signal a future
+Patchwork Casting ability reads to know whether the player just switched
+for this cast; its own "once every 3 rounds" cap is an ordinary ability
+cooldown, built when Patchwork Casting itself is.
+
+applyActiveElementRider (via activeElementOnHitHookName) resolves the
+caster's current active element to its existing PIPELINE_HOOKS entry
+(fireOnHit, acidOnHit, ...) dynamically, instead of the fixed element each
+of the 9 old signature abilities bakes into their own static
+action.elementOnHit -- the primitive a future tree ability marked
+"applies rider" will call.
+
+Nothing live calls any of this yet (no tree ability exists to): pickElement
+and the 9 existing elemental abilities are untouched, so boss_sweep is
+unaffected -- not reported, per "only where today's results move."
+
+Tests: new playerabilities_item4_element_riders_ledger.js (11/11),
+covering the primary-element default, known/unknown/same-element switches,
+the once-per-round gate and its reset on the next real action, the
+free-action no-turn-cost guarantee, hook-name resolution per element
+(including earth's null), and an end-to-end dispatch through the real
+acidOnHit hook. The six pipeline-parity ledgers' own frozen-fixture
+comparisons needed activeElement/lastElementSwitchRound added to their
+PHASE2_AMENDMENT1_OMIT_KEYS list (both are brand-new fields the frozen
+side never had). Suite 1181/1181, audit 0 errors/83 warnings (unchanged).
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/engine/combat.js                                |  63 +++++++++
+ js/engine/state.js                                 |  15 ++
+ js/main.js                                         |   2 +-
+ tools/sim/sim_common.js                            |   1 +
+ tools/tests/phase1_step1b_pipeline_parity.js       |   6 +-
+ tools/tests/phase1_step1c_ally_pipeline_parity.js  |   6 +-
+ .../phase1_step1d_ally_attack_pipeline_parity.js   |   6 +-
+ ...hase1_step1e_i_player_attack_pipeline_parity.js |   6 +-
+ .../phase1_step1e_ii_tactics_pipeline_parity.js    |   6 +-
+ .../phase1_step1e_iii_elements_pipeline_parity.js  |   6 +-
+ .../playerabilities_item4_element_riders_ledger.js | 152 +++++++++++++++++++++
+ tools/tests/run_all.js                             |   1 +
+ 12 files changed, 263 insertions(+), 7 deletions(-)

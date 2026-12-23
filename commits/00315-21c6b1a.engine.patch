@@ -1,0 +1,141 @@
+diff --git a/js/engine/combat.js b/js/engine/combat.js
+index 46cb5a1..76269af 100644
+--- a/js/engine/combat.js
++++ b/js/engine/combat.js
+@@ -186,6 +186,9 @@ const PLAYER_FIELDS = [
+   // siegeCorpsAtkCharge moved off this list under the 2e §3 follow-up
+   // (20 Nov) -- see "set:Siege Corps:6"'s own registry entry.
+   "momentumStacks", "momentumUnboundStacks",
++  // Player Abilities Engine Build List item 4 (23 Dec): switchActiveElement's
++  // own once-per-round gate and the signal a future Patchwork Casting reads.
++  "lastElementSwitchRound",
+ ];
+ 
+ // Step 1h-iii: the explicit player combat store. Captures each
+@@ -2554,12 +2557,71 @@ function applyEnemyOnHitTakenPassives(state, creature, dmgDealt) {
+ 
+ // Picks which element flavors this particular hit — alternates between
+ // primary/secondary once a second element is unlocked at level 15.
++// Player Abilities Engine Build List item 4 (23 Dec): the Mage/Bruise
++// trees' own active element ("never random") is a DIFFERENT, separate
++// mechanism -- state.activeElement, switched by switchActiveElement below.
++// This function stays exactly as it was: nothing live calls activeElement
++// yet (no tree ability exists to), so the 9 old signature abilities'
++// basic-attack flavoring is untouched by this item.
+ function pickElement(state) {
+   const known = [state.primaryElement, state.secondaryElement, state.tertiaryElement].filter(Boolean);
+   if (known.length <= 1) return state.primaryElement;
+   return known[Math.floor(Math.random() * known.length)];
+ }
+ 
++// Player Abilities Engine Build List item 4: a free action that doesn't
++// call beginTurn (no cooldown decrement, no turnTaken write) and costs
++// nothing -- at most once per round, per the tree-rules handoff's closing
++// note ("the switch is a free action, once per turn"). The once-per-round
++// gate compares against the round the NEXT real action will land in
++// (combat.player.actionCounter + 1, since beginTurn increments
++// actionCounter when that action actually resolves) rather than a boolean
++// that would need a separate per-round reset -- self-resetting, and it
++// doubles as the exact signal a future Patchwork Casting reads ("did the
++// player switch for THIS cast?": lastElementSwitchRound === actionCounter,
++// checked from inside the action that just incremented it). Outside combat
++// there's no "round" to gate on, so switching there is always free.
++function switchActiveElement(state, elementId) {
++  const def = ELEMENTS[elementId];
++  if (!def) return { ok: false, lines: [`There's no such element.`] };
++  const known = [state.primaryElement, state.secondaryElement, state.tertiaryElement].filter(Boolean);
++  if (!known.includes(elementId)) return { ok: false, lines: [`You haven't opened yourself to ${def.name}.`] };
++  if (elementId === state.activeElement) return { ok: false, lines: [`${def.name} is already your active element.`] };
++  const combat = state.combat;
++  if (combat) {
++    const nextRound = combat.player.actionCounter + 1;
++    if (combat.player.lastElementSwitchRound === nextRound) return { ok: false, lines: [`You've already changed your active element this turn.`] };
++    combat.player.lastElementSwitchRound = nextRound;
++  }
++  state.activeElement = elementId;
++  return { ok: true, lines: [`Your active element shifts to ${def.name}.`] };
++}
++
++// Player Abilities Engine Build List item 4: "element riders... reuse the
++// existing per-element on-hit hooks (fireOnHit, frostOnHit and so on)"
++// (Mage Ability Trees doc, Evocation's own header). Resolves state's
++// CURRENT active element to its PIPELINE_HOOKS entry name -- the same
++// `<element>OnHit` naming ELEMENT_ABILITIES' own static elementOnHit
++// fields already use, just looked up dynamically instead of baked into
++// one fixed ability. Earth has no onHit hook (Stoneskin/Elemental Skin's
++// self-buff shape, no rider to apply) -- callers get null and skip.
++// Nothing calls this yet (no tree ability exists to apply a rider); the 9
++// old signature abilities keep using their own static action.elementOnHit.
++function activeElementOnHitHookName(state) {
++  const el = state.activeElement;
++  return el && el !== "earth" ? `${el}OnHit` : null;
++}
++
++// Invokes activeElementOnHitHookName's hook with the same ctx shape the
++// pipeline's own PIPELINE_HOOKS[action.elementOnHit] call already uses
++// (pipeline.js, action resolution) -- the ready-to-call primitive a future
++// tree ability marked "applies rider" dispatches to.
++function applyActiveElementRider(ctx) {
++  const hookName = activeElementOnHitHookName(ctx.state);
++  if (!hookName || !PIPELINE_HOOKS[hookName]) return { lines: [] };
++  return PIPELINE_HOOKS[hookName](ctx);
++}
++
+ // Opening Reach: the FIRST normal physical attack of the fight hits
+ // harder. The flag is consumed by the first qualifying attack regardless
+ // of whether the effect is equipped (it's a fact about the fight, not the
+@@ -6434,6 +6496,7 @@ function startCombat(holder, creatureIdOrObject, preRolledLevel) {
+     elderBarkSaveUsed: false, // gates Elder Bark 6pc's 1-HP cheat-death
+     forestGuardianBonus: 0, // Vaeloris 6pc — consumed charge from a prior fight's Regrowth
+     actionCounter: 0, // Heartwood Vitality's every-third-action counter
++    lastElementSwitchRound: -1, // Player Abilities Engine Build List item 4 (23 Dec): the actionCounter value switchActiveElement reserved its switch for; -1 means "never switched this fight"
+     lastStandUsed: false, // gates Last Stand's (Legendary) 1-HP cheat-death
+     lastStandAtkBonus: 0, // Last Stand's +5 Attack, granted once triggered
+     momentumStacks: 0, // Momentum's (Legendary) stacking damage bonus, capped at 5
+diff --git a/js/engine/state.js b/js/engine/state.js
+index 31c676e..0c8cac4 100644
+--- a/js/engine/state.js
++++ b/js/engine/state.js
+@@ -294,6 +294,13 @@ class GameState {
+     this.primaryElement = null;
+     this.secondaryElement = null;
+     this.tertiaryElement = null; // Conduit Ascendant's (Artifact) additional element, beyond the normal two
++    // Player Abilities Engine Build List item 4 (element riders / active
++    // element, 23 Dec): starts as primaryElement (set alongside it in
++    // beginCharacter); switchActiveElement (engine/combat.js) is the only
++    // other writer. Never random -- replaces pickElement's own random
++    // alternation only once a real ability calls the new dispatcher; pickElement
++    // itself is untouched by this item, so nothing live changes yet.
++    this.activeElement = null;
+     this.battleScholarBonus = 0; // Battle Scholar's (Artifact) permanent post-combat Knowledge, capped +50
+     this.livingLegacyBonus = 0; // Living Legacy's (Artifact) permanent post-Elite-kill max Health, capped +100
+     this.soulLedgerCount = 0; // Soul Ledger's (Divine Regalia) whole-game, uncapped kill counter
+@@ -498,6 +505,7 @@ class GameState {
+     this.primaryElement = null;
+     this.secondaryElement = null;
+     this.tertiaryElement = null;
++    this.activeElement = null;
+     this.battleScholarBonus = 0;
+     this.livingLegacyBonus = 0;
+     this.soulLedgerCount = 0;
+@@ -760,6 +768,7 @@ class GameState {
+       primaryElement: this.primaryElement,
+       secondaryElement: this.secondaryElement,
+       tertiaryElement: this.tertiaryElement,
++      activeElement: this.activeElement,
+       // Permanent Artifact/Divine Regalia progression — recomputeStats folds
+       // these into atk/def/maxHealth/magic/knowledge, so leaving them out of
+       // the save wiped them on the first recompute after every load.
+@@ -826,6 +835,12 @@ class GameState {
+     // it at the constructor's empty default, same as a brand-new
+     // character -- there's no rank to have paid for retroactively.
+     if (data.skillPoints == null) s.skillPoints = skillPointsEarnedAtLevel(s.level);
++    // Player Abilities Engine Build List item 4: a save from before
++    // activeElement existed has no opinion recorded -- default it to the
++    // same element every pre-existing mage/bruise has always effectively
++    // led with (primaryElement), rather than leaving it null for a
++    // character who already has one.
++    if (data.activeElement == null && s.primaryElement) s.activeElement = s.primaryElement;
+     // Saves from before the Injury System existed have no `injuries` at
+     // all — Object.assign above leaves the constructor's `[]` default in
+     // that case already, but guard against a corrupted non-array value
