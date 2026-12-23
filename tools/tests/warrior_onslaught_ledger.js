@@ -215,16 +215,33 @@ record("STORM-OF-STEEL-RANK2-HITS-5-TIMES-AND-CAN-REPEAT-A-LONE-TARGET-01", "ran
   const { count } = withPlayerHitCounter(sb, () => withForcedHit(sb, () => sb.G("useTreeAbility")(s, "storm_of_steel")));
   return { pass: count === 5, count };
 });
-record("STORM-OF-STEEL-SPREADS-ACROSS-A-PACK-01", "with 2 extra enemies alive, Storm of Steel's hits land on more than just the active enemy", () => {
+record("STORM-OF-STEEL-SPREADS-ACROSS-A-PACK-01", "with extra enemies alive, Storm of Steel's hits land on more than just the active enemy", () => {
+  // Real random target selection (resolveRandomSpreadAttack's own
+  // Math.random() pick) left unseeded here would be genuinely flaky
+  // -- "every hit happens to land on the active enemy" has real,
+  // non-negligible odds. stoneback_beetle itself turns out to spawn
+  // as a natural pack (startCombat's own swarm behavior), so the
+  // exact living.length at call time isn't a number this test should
+  // hardcode -- computed here instead, right before the ability
+  // fires, so whatever the pack size actually is, fixedRandom always
+  // resolves to a REAL non-active index deterministically (floor(fixedRandom * livingCount) === targetIdx),
+  // proving the mechanism can and does reach a non-active target
+  // without leaving this test's pass/fail up to chance.
   const sb = buildSandbox(true);
   const s = freshWarriorInCombat(sb, 20);
   learnOnslaughtNode(sb, s, "storm_of_steel", 1);
-  const second = addSecondEnemy(sb, s);
-  const third = addSecondEnemy(sb, s);
-  const secondBefore = second.hp, thirdBefore = third.hp;
-  withForcedHit(sb, () => sb.G("useTreeAbility")(s, "storm_of_steel"));
-  const anyOtherHit = second.hp < secondBefore || third.hp < thirdBefore;
-  return { pass: anyOtherHit, secondBefore, secondAfter: second.hp, thirdBefore, thirdAfter: third.hp };
+  addSecondEnemy(sb, s);
+  for (const e of s.combat.enemies) e.hp = 100000; // pad every enemy (natural pack included) so none die early and skew the remaining pool
+  const activeSlot = sb.G("activeEnemySlot")(s.combat);
+  const livingCount = s.combat.enemies.length;
+  const activeIdx = s.combat.enemies.indexOf(activeSlot);
+  const targetIdx = activeIdx === 0 ? 1 : 0;
+  const fixedRandom = targetIdx / livingCount + 0.001;
+  const others = s.combat.enemies.filter((e) => e !== activeSlot);
+  const beforeHps = others.map((e) => e.hp);
+  withFixedRandom(sb, fixedRandom, () => withForcedHit(sb, () => sb.G("useTreeAbility")(s, "storm_of_steel")));
+  const anyOtherHit = others.some((e, i) => e.hp < beforeHps[i]);
+  return { pass: anyOtherHit, livingCount, activeIdx, targetIdx, afterHps: others.map((e) => e.hp) };
 });
 
 // ---- Battle Rhythm (passive, heals at full Pressing Advance stacks) ----

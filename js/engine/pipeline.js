@@ -2387,6 +2387,12 @@ function playerAttack(state) {
     const result = applyAndReact(actor, targets[0], dmgInfo, ctx, chosen);
     out.push(...result.lines);
     isPhysicalHit = result.isPhysicalHit;
+    // Either the primary hit above or one of the follow-up hits below
+    // can be the one that actually kills -- same killedAnywhere
+    // reasoning as usePlayerAction's own identical fix (resolver.js),
+    // so the reassignment just below can't miss a kill that happened
+    // on a follow-up hit instead of the primary.
+    let killedAnywhere = result.killed;
     // Onslaught's Dual-Wield Training (23 Dec): basic_attack has its
     // own dedicated orchestrator (this function), never routed through
     // usePlayerAction, so its follow-up hit is read here directly off
@@ -2404,6 +2410,7 @@ function playerAttack(state) {
         const extra = resolvePlayerExtraHits(state, actor, chosen, ctx, targets[0], [{ atkPctByRank: [pct, pct], useOffhandType: true }]);
         out.push(...extra.lines);
         if (extra.isPhysicalHit) isPhysicalHit = true;
+        if (extra.killed) killedAnywhere = true;
       }
     }
     // Onslaught's Unending Onslaught (23 Dec): same bonus-strike rule
@@ -2418,8 +2425,9 @@ function playerAttack(state) {
       const extra = resolvePlayerExtraHits(state, actor, chosen, ctx, targets[0], [{ atkPctByRank: [pct, pct] }]);
       out.push(...extra.lines);
       if (extra.isPhysicalHit) isPhysicalHit = true;
+      if (extra.killed) killedAnywhere = true;
     }
-    if (result.killed) {
+    if (killedAnywhere) {
       if (!state.combat || state.health <= 0) return out;
       creature = getCombatCreature(state);
     }
