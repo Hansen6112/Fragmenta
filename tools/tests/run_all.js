@@ -152,6 +152,7 @@ const LEDGERS = [
   "atframework_step3_secret_and_advanced_unlocks_ledger.js",
   "atframework_step4_respec_ledger.js",
   "atframework_step5_combat_ability_menu_ledger.js",
+  "atframework_step6_sim_reference_builds_ledger.js",
 ];
 
 function waitForServer(url, timeoutMs) {

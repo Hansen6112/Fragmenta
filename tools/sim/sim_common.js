@@ -830,6 +830,102 @@ function buildSandbox(switchOn) {
       default: return false;
     }
   }
+
+  // Ability Tree Framework step 6 (23 Dec), "sim support": tree review
+  // Section 4's own reference-build recipe -- "each visible tree as
+  // primary, next tree's tier-1 nodes with leftover points" -- as a
+  // level-agnostic ORDERED LIST of {treeId, nodeId} entries: the Nth
+  // entry is the Nth point a reference build of this kind would spend,
+  // however many points a given level actually grants (leveling.js's
+  // abilityPointsEarnedAtLevel). Built by actually calling the real
+  // canLearnNode/learnNode against a throwaway scratch state (never a
+  // hand-authored guess) so tier gates, prereqs, max rank, and
+  // exclusive-pair/fork locking are all respected exactly as real play
+  // would enforce them -- the scratch state's own abilityPoints is
+  // left at Infinity (this function answers "what order", never "how
+  // many of these are affordable"; applyReferenceAbilityBuild below is
+  // what actually spends a real, level-limited pool against this
+  // order). tierFilter null walks every tier in the tree (the primary
+  // tree's own full climb); tierFilter 1 only ever touches tier-1
+  // nodes (a non-primary tree's "leftover points" allotment, per the
+  // handoff). Repeats the full node list pass-to-pass until one pass
+  // learns nothing new, so a tier-3 node that isn't legal yet on pass
+  // 1 (not enough points spent below it) becomes legal once an earlier
+  // pass clears its own gate -- no node order needs to be hand-sorted
+  // by tier for this to work.
+  function greedySpendInTree(scratch, classId, treeId, tierFilter) {
+    const tree = G("getTreeById")(classId, treeId);
+    if (!tree) return [];
+    const order = [];
+    let progressed = true;
+    while (progressed) {
+      progressed = false;
+      for (const node of tree.nodes) {
+        if (tierFilter != null && node.tier !== tierFilter) continue;
+        while (G("canLearnNode")(scratch, classId, treeId, node.id).ok) {
+          scratch.learnedNodes[node.id] = (scratch.learnedNodes[node.id] || 0) + 1;
+          order.push({ treeId, nodeId: node.id });
+          progressed = true;
+        }
+      }
+    }
+    return order;
+  }
+  function freshAbilityScratchState() {
+    // Only the fields canLearnNode/isTreeAvailable actually read --
+    // abilityPoints: Infinity means "every gate but the point-cost
+    // itself", exactly what a level-agnostic order needs.
+    return { abilityPoints: Infinity, learnedNodes: {}, unlockedAdvanced: {}, discoveredTrees: {} };
+  }
+  // One reference build: primaryTreeId's own tree, climbed in full,
+  // followed by every OTHER visible tree's tier-1 nodes (in
+  // getClassTrees' own declared order) -- same shared scratch state
+  // throughout, so a later tree's own gate checks see the primary
+  // tree's points already spent (irrelevant to any of today's stub
+  // trees, whose tier-1 gate is always 0, but correct regardless of
+  // what a real tree's own tier-1 ever turns out to need).
+  function buildReferenceAbilityBuild(classId, primaryTreeId) {
+    const scratch = freshAbilityScratchState();
+    const order = greedySpendInTree(scratch, classId, primaryTreeId, null);
+    const visible = G("getClassTrees")(classId).filter((t) => t.kind === "visible" && t.id !== primaryTreeId);
+    for (const tree of visible) order.push(...greedySpendInTree(scratch, classId, tree.id, 1));
+    return order;
+  }
+  // "balance_gate builds the 15 reference builds from that list" --
+  // one per (class, visible tree chosen as primary) pair, across every
+  // class CLASS_TREES actually has data for. 5 real classes x 3
+  // visible trees each = 15, once the six class tree documents land;
+  // today only stub_class has any entry (2 visible trees), so this
+  // returns 2, not 15 -- the count is never hardcoded anywhere, so it
+  // grows to 15 on its own the moment real content lands, with no
+  // change needed here.
+  function referenceAbilityBuildSpecs() {
+    const specs = [];
+    for (const classId of Object.keys(G("CLASS_TREES"))) {
+      for (const tree of G("getClassTrees")(classId).filter((t) => t.kind === "visible")) {
+        specs.push({ classId, primaryTreeId: tree.id, label: `${classId}:${tree.id}` });
+      }
+    }
+    return specs;
+  }
+  // Applies one reference build to a real player state: grants the
+  // level's own earned ability points (leveling.js's
+  // abilityPointsEarnedAtLevel -- makePlayer sets s.level directly
+  // without calling gainXp, so abilityPoints stays at its constructor
+  // default of 0 until this runs, the same pre-existing sim-harness
+  // gap skillPoints has always had), then spends them through the
+  // REAL learnNode, in order, stopping the moment a point can't be
+  // spent (out of points, or -- defensively, since the order was built
+  // to always be legal in sequence -- a gate that somehow doesn't
+  // hold). Mutates `s` in place; returns nothing.
+  function applyReferenceAbilityBuild(s, classId, order) {
+    s.abilityPoints = G("abilityPointsEarnedAtLevel")(s.level);
+    for (const { treeId, nodeId } of order) {
+      if (s.abilityPoints <= 0) break;
+      const result = G("learnNode")(s, classId, treeId, nodeId);
+      if (!result.ok) break;
+    }
+  }
   // Zero-arg closures over s, matching the call site's own convention
   // (runFightSensible calls picked.fn() with no argument, same as the
   // old hand-coded sensibleClassAction's own fn closures did).
@@ -1014,6 +1110,7 @@ function buildSandbox(switchOn) {
     buildC,
     BUILD_VARIANTS,
     getStatusCounters, resetStatusCounters,
+    buildReferenceAbilityBuild, referenceAbilityBuildSpecs, applyReferenceAbilityBuild,
   };
 }
 

@@ -136,6 +136,22 @@ const CLASS_TREES = {
         makeNode({ id: "stub_capstone", name: "Stub Capstone Node", tier: 4, maxRank: 3, prereq: "stub_modifier_node", ability: { cooldown: 6 } }),
       ],
     }),
+    // Ability Tree Framework step 6 (23 Dec): a second VISIBLE stub
+    // tree, small (tier 1 only, no gates to climb), purely so
+    // stub_class has more than one visible tree -- the minimum needed
+    // to exercise "each visible tree as primary, next tree's tier-1
+    // nodes with leftover points" (tools/sim/sim_common.js's
+    // buildReferenceAbilityBuild). A real class always has 3.
+    makeTree({
+      id: "stub_tree_2",
+      name: "Stub Tree 2",
+      classId: "stub_class",
+      kind: "visible",
+      nodes: [
+        makeNode({ id: "stub2_root", name: "Stub2 Root Node", tier: 1, ability: { cooldown: 2 } }),
+        makeNode({ id: "stub2_follow", name: "Stub2 Follow Node", tier: 1, maxRank: 2, prereq: "stub2_root" }),
+      ],
+    }),
     // Ability Tree Framework step 2 (23 Dec): a second stub tree,
     // "advanced" kind, purely to exercise fork-locking (canLearnNode,
     // engine/abilitytrees.js) and later step 3's own advanced-unlock
