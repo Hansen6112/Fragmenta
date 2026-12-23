@@ -349,7 +349,14 @@ function chooseTargets(actor, action, ctx) {
     // being unconditional; absent (every pre-existing packSplash
     // action) means always-on, byte-identical to before this field existed.
     const splashGate = action.splashConditionBelowHealthPct;
-    if (action.targeting === "packSplash" && ctx.allEnemies && (!splashGate || ctx.state.health / ctx.state.maxHealth < splashGate)) {
+    // Deepfire Alchemy's Packed Powder (23 Dec): action.packedPowderSplashEligible
+    // (Velth Charge only) widens this SAME check to also act as
+    // packSplash once combat.player.packedPowderFraction is non-zero
+    // (stashed by useTreeAbility right before this cast) -- every other
+    // singleEnemy action never sets that field to anything truthy, so
+    // this stays byte-identical for them.
+    const actsAsPackSplash = action.targeting === "packSplash" || (action.packedPowderSplashEligible && (ctx.state.combat.player.packedPowderFraction || 0) > 0);
+    if (actsAsPackSplash && ctx.allEnemies && (!splashGate || ctx.state.health / ctx.state.maxHealth < splashGate)) {
       const state = ctx.state;
       // Lancer's Sweep (23 Dec): "hits every FRONT-ROW enemy" -- a new,
       // optional action.splashFrontRowOnly field restricting the splash
@@ -849,7 +856,19 @@ function applyAndReact(actor, target, dmgInfo, ctx, action) {
     return { lines, damage: null };
   }
 
-  const hitResult = mitigateAndApplyHitOnPlayer(state, edmg, dmgInfo.kind, action.delivery);
+  // Skrel (Deepfire Alchemy, 23 Dec): the real resolved damage type for
+  // this hit, re-derived the SAME way playerLastHitType's own
+  // DAMAGE_TYPES_V2 branch already computes it a few lines below
+  // (resolveDamageType is pure, so re-deriving from the same inputs
+  // before mitigation is safe) -- "magic" kind hits resolve to
+  // creature.element when V2 is off (the only elemental type this
+  // engine tracks pre-V2), "physical" kind hits have no elemental type
+  // under V1 and stay the literal string "physical", same as every
+  // other V1 fallback in this file.
+  const incomingDamageType = DAMAGE_TYPES_V2
+    ? resolveDamageType(action, equipmentWeaponDamageType(creature), creature.attackType, creature.elementType)
+    : (dmgInfo.kind === "magic" ? creature.element : "physical");
+  const hitResult = mitigateAndApplyHitOnPlayer(state, edmg, dmgInfo.kind, action.delivery, incomingDamageType);
   edmg = hitResult.edmg;
   const absorbLines = hitResult.absorbLines;
 
@@ -1486,7 +1505,7 @@ function applyAndReactReactionOnPlayer(actor, target, dmgInfo, ctx, action) {
   // counters by definition (step 2 already gated them to never fire off
   // a spell-delivery hit) -- "melee" here isn't a guess, it's the one
   // delivery this reaction can ever carry.
-  const hitResult = mitigateAndApplyHitOnPlayer(state, dmgInfo.edmg, dmgInfo.kind, "melee");
+  const hitResult = mitigateAndApplyHitOnPlayer(state, dmgInfo.edmg, dmgInfo.kind, "melee", "physical"); // Skrel (23 Dec): every riposte/arena-riposte formula is a flat physical counter by definition (this function's own header), never Fire
   const edmg = hitResult.edmg;
   // Damage Types v2 (off by default): record the real resolved damage
   // type for the injury roll instead of the hardcoded "physical" every

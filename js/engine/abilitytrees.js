@@ -20,10 +20,11 @@ function pointsSpentInTree(state, classId, treeId) {
 }
 
 function treeTiersOpen(state, classId, treeId) {
+  const tree = getTreeById(classId, treeId);
   const spent = pointsSpentInTree(state, classId, treeId);
   return Object.keys(TREE_TIER_GATES)
     .map(Number)
-    .filter((tier) => treeTierUnlocked(spent, tier))
+    .filter((tier) => treeTierUnlocked(spent, tier, tree && tree.tierGates))
     .sort((a, b) => a - b);
 }
 
@@ -117,8 +118,9 @@ function canLearnNode(state, classId, treeId, nodeId) {
   const currentRank = state.learnedNodes[node.id] || 0;
   if (currentRank >= node.maxRank) return { ok: false, reason: `${node.name} is already at its maximum rank.` };
   const spent = pointsSpentInTree(state, classId, treeId);
-  if (!treeTierUnlocked(spent, node.tier)) {
-    return { ok: false, reason: `${node.name} needs ${TREE_TIER_GATES[node.tier]} point(s) spent in ${tree.name} first (you have ${spent}).` };
+  if (!treeTierUnlocked(spent, node.tier, tree.tierGates)) {
+    const gate = (tree.tierGates && tree.tierGates[node.tier] != null) ? tree.tierGates[node.tier] : TREE_TIER_GATES[node.tier];
+    return { ok: false, reason: `${node.name} needs ${gate} point(s) spent in ${tree.name} first (you have ${spent}).` };
   }
   if (node.prereq && !(state.learnedNodes[node.prereq] > 0)) {
     const prereqNode = tree.nodes.find((n) => n.id === node.prereq);

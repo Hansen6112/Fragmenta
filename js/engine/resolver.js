@@ -250,15 +250,31 @@ function usePlayerAction(holder, actionId) {
 function resolvePlayerSplashTargets(state, actor, action, ctx, splashTargets) {
   const lines = [];
   let killed = false;
+  // Deepfire Alchemy's Packed Powder (23 Dec): action.packedPowderSplashEligible
+  // actions (Velth Charge only) have no AUTHORED splashAtkPctByRank/
+  // splashMagicPctByRank of their own (they're normally single-target)
+  // -- when Packed Powder is actually learned, combat.player.packedPowderFraction
+  // (stashed by useTreeAbility, 0 otherwise) derives one on the fly
+  // from the primary's own base pct array times that fraction, instead
+  // of a statically-authored splash array, since the fraction depends
+  // on a rank the player chooses at build time. A no-op (undefined,
+  // same as before this existed) for every action that already
+  // declares its own splash array, or that doesn't declare
+  // packedPowderSplashEligible at all.
+  const packedPowderFrac = (state.combat && state.combat.player.packedPowderFraction) || 0;
+  const derivedSplashAtk = !action.splashAtkPctByRank && action.packedPowderSplashEligible && packedPowderFrac > 0 && action.atkPctByRank
+    ? action.atkPctByRank.map((p) => p * packedPowderFrac) : action.splashAtkPctByRank;
+  const derivedSplashMagic = !action.splashMagicPctByRank && action.packedPowderSplashEligible && packedPowderFrac > 0 && action.magicPctByRank
+    ? action.magicPctByRank.map((p) => p * packedPowderFrac) : action.splashMagicPctByRank;
   const splashAction = Object.assign({}, action, {
-    atkPctByRank: action.splashAtkPctByRank,
+    atkPctByRank: derivedSplashAtk,
     // Plague Draught (23 Dec): magicPctByRank's own splash sibling --
     // same reasoning as atkPctByRank just above. undefined on every
     // pre-existing packSplash action (Sweep/Volley/Pyre of Valor, none
     // of which declare forcesSpellBranch), so magicPctByRank falls back
     // to its own default (1) there, and isSpell is false for them
     // anyway -- byte-identical.
-    magicPctByRank: action.splashMagicPctByRank,
+    magicPctByRank: derivedSplashMagic,
     flavorLine: (s, creature, edmg) => [`The blow's force catches ${withThe(creature.name, false)} for ${edmg} damage.`],
   });
   for (const splashTarget of splashTargets) {

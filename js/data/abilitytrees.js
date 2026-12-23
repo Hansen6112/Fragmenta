@@ -49,8 +49,21 @@
 // spent IN THIS TREE before a node at that tier can be learned.
 const TREE_TIER_GATES = { 1: 0, 2: 3, 3: 8, 4: 14 };
 
-function treeTierUnlocked(pointsSpentInTree, tier) {
-  return (pointsSpentInTree || 0) >= (TREE_TIER_GATES[tier] || 0);
+// Deepfire Alchemy (23 Dec): a per-tree override, flagged to Tyler
+// rather than guessed -- its own doc tiers (16 points, not 18, "the
+// fuse ability was removed") give only 7 points across tiers 1-2
+// (Velth Charge 2 + Volatility 3 + Athek Pot 2), one short of this
+// shared table's own tier-3 gate (8), so its tier-3 nodes (Valdrek
+// Charge/Packed Powder/Skrel) would otherwise be permanently
+// unreachable even fully maxed out. Tyler chose a small, generic
+// per-tree override over re-tiering the nodes themselves. `overrideGates`
+// is optional and sparse (only the tiers a tree actually needs to
+// differ on; every other tier still falls back to TREE_TIER_GATES) --
+// every pre-existing tree passes none, so this stays byte-identical
+// for them.
+function treeTierUnlocked(pointsSpentInTree, tier, overrideGates) {
+  const gate = (overrideGates && overrideGates[tier] != null) ? overrideGates[tier] : TREE_TIER_GATES[tier];
+  return (pointsSpentInTree || 0) >= (gate || 0);
 }
 
 // Node shape -- see the file header for what each field means.
@@ -89,6 +102,10 @@ function makeTree(spec) {
     kind: spec.kind,
     unlock: spec.unlock || null,
     nodes: spec.nodes,
+    // Deepfire Alchemy (23 Dec): see treeTierUnlocked's own header note.
+    // null for every other tree -- treeTierUnlocked falls back to the
+    // shared TREE_TIER_GATES table whenever this is null/sparse.
+    tierGates: spec.tierGates || null,
   };
 }
 
@@ -1666,6 +1683,233 @@ const CLASS_TREES = {
         }),
       ],
     },
+    // Deepfire Alchemy (23 Dec): Apothecary's secret 4th tree -- bombs
+    // that build Volatility and spend it in one blast. Same
+    // kind:"secret"/unlock:{type:"discovery"} convention as Warrior's
+    // Kar'Mhal's Rite and Scout's The Predator's Way (js/engine/
+    // abilitytrees.js already handles the rest generically, step 3) --
+    // no new engine code for this tree's OWN secrecy. The doc's own
+    // row table has 7 entries, not 8 (confirmed by counting it
+    // directly): Velth Charge, Volatility, Athek Pot, Valdrek Charge,
+    // Packed Powder, Skrel, Gethak Unbound. maxRank sums to exactly 16
+    // (2+3+2+2+3+2+2), matching "16 points to master, not 18" exactly;
+    // tiers 1-3 alone sum to exactly 14 (2+3+2+2+3+2), matching "the
+    // capstone is reachable at exactly 14" exactly -- both fall out of
+    // TREE_TIER_GATES' own generic tier-4-needs-14 rule, this file's
+    // header, once the nodes below are declared with these tiers/
+    // maxRanks; nothing hardcodes "14" or "16" anywhere. Discovery
+    // itself (the Deepfire Order, per the doc) is "Narrative to
+    // author" -- not yet written anywhere, so nothing calls
+    // markTreeDiscovered for this tree id yet; flagged to Tyler rather
+    // than guessed at, same as Kar'Mhal's Rite's own discovery gap.
+    //
+    // New generic engine primitives this tree needed (all declared-
+    // field or narrowly-scoped, byte-identical for every action/hook
+    // that doesn't opt in):
+    //  - action.bomb (useTreeAbility, combat.js) -- "each bomb you
+    //    throw adds a Volatility stack" (gainCounter, Tier 2 item 6's
+    //    own per-fight-counter primitive, built with this tree
+    //    explicitly in mind -- see its own header comment). Velth
+    //    Charge/Athek Pot/Valdrek Charge only; Gethak Unbound is
+    //    deliberately excluded (see its own spendsVolatility note
+    //    below) so it doesn't also gain (then immediately spend) a
+    //    stack from its own cast.
+    //  - action.packedPowderSplashEligible (Velth Charge only) +
+    //    combat.player.packedPowderFraction (useTreeAbility stash) +
+    //    pipeline.js's chooseTargets widened packSplash gate +
+    //    resolver.js's resolvePlayerSplashTargets derived splash pct --
+    //    Packed Powder's own "each bomb also hits the other enemies in
+    //    the target's row" passive. Athek Pot/Valdrek Charge/Gethak
+    //    Unbound already hit a row or the whole field, so this flag is
+    //    never declared on them -- there's no "other enemies" left for
+    //    it to add.
+    //  - action.spendsVolatility (Gethak Unbound only) +
+    //    combat.player.pendingGethakUnboundBonusPct -- "spends all
+    //    Volatility: every enemy takes 80% plus 15%/20% per stack
+    //    spent", spent ONCE before the cast (not re-read per packSplash
+    //    target) into a frozen one-shot multiplier, same shape as
+    //    Marksman's own pendingCritChanceMultiplier.
+    //  - mitigateAndApplyHitOnPlayer's new, optional damageType param
+    //    (combat.js) + calculateIncomingDamage's ctx (now carries
+    //    damageType, where before only the OUTGOING hook did) -- Skrel
+    //    needs "15/30% less Fire damage" from REAL enemy attacks, not
+    //    just its own Volatility self-burn (handled separately, inline,
+    //    below); flagged to Tyler via AskUserQuestion before touching
+    //    this shared pipeline (3 call sites: pipeline.js's main
+    //    enemy-attack path, re-deriving the real type the same way
+    //    playerLastHitType's own DAMAGE_TYPES_V2 branch already does a
+    //    few lines later; pipeline.js's riposte reaction and combat.js's
+    //    flee free-hit, both always "physical" by definition, no
+    //    re-derivation needed) -- he chose to add it generically rather
+    //    than scope Skrel to the self-burn alone.
+    makeTree({
+      id: "deepfire_alchemy",
+      name: "Deepfire Alchemy",
+      classId: "apothecary",
+      kind: "secret",
+      unlock: { type: "discovery" },
+      // Tyler's call (AskUserQuestion, 23 Dec): only tier 3 needs
+      // overriding -- tier 2's own gate (3) is already satisfied by
+      // tier 1 alone (5 points), and tier 4's gate (14) matches this
+      // tree's own tiers 1-3 total exactly, no override needed there.
+      tierGates: { 3: 7 },
+      nodes: [
+        makeNode({
+          id: "velth_charge", name: "Velth Charge", tier: 1, maxRank: 2,
+          ability: {
+            cooldown: 2,
+            action: {
+              name: "Velth Charge", actorKinds: ["player"], actionType: "attack", targeting: "singleEnemy",
+              toHit: "roll", formula: "playerCore", forcesSpellBranch: true, damageType: "fire",
+              bomb: true, packedPowderSplashEligible: true,
+              magicPctByRank: [1.00, 1.20],
+              onHitChanceEffect: { chance: 1, hookName: "inflictStatusOnHit", statusId: "burning" },
+              missLine: (state, creature) => [`Your charge flares out wide -- ${withThe(creature.name, false)} isn't where you expected.`, ...riposteCounterOnPlayer(state, creature)],
+              missProvokesRiposte: true,
+              flavorLine: (state, creature) => [`You hurl a velth charge at ${withThe(creature.name, false)}, fire blooming on impact.`],
+              onHitEffectsForm: "gated",
+              arenaRiposte: true,
+              runsLowHealthChecks: true,
+              followupForm: "gated",
+            },
+          },
+        }),
+        makeNode({
+          id: "volatility", name: "Volatility", tier: 1, maxRank: 3,
+          modifiers: [{
+            hook: "calculateDamage.outgoing", order: 46, bucket: "stacking", holders: ["player"],
+            value: (ctx) => {
+              const rank = ctx.holder.learnedNodes.volatility || 0;
+              if (!rank) return 0;
+              const bombActionIds = ["velth_charge", "athek_pot", "valdrek_charge"];
+              if (!bombActionIds.includes(ctx.holder.combat.player.actionIdInFlight)) return 0;
+              const stacks = ctx.holder.combat.player.deepfireVolatilityStacks || 0;
+              return stacks * [0.02, 0.03, 0.04][Math.min(rank, 3) - 1];
+            },
+            notes: "Volatility: +2/3/4% bomb damage per stack (by rank), scoped to this tree's own bomb actives (actionIdInFlight) -- Gethak Unbound deliberately excluded (its own, separate per-stack-spent bonus lives on its own node; stacking both would double-dip the same resource on the same cast). The stack itself is gained (and the at-5 self-burn applied) in useTreeAbility, before this hook ever runs.",
+          }],
+        }),
+        makeNode({
+          id: "athek_pot", name: "Athek Pot", tier: 2, maxRank: 2, prereq: "velth_charge",
+          ability: {
+            cooldown: 4,
+            action: {
+              name: "Athek Pot", actorKinds: ["player"], actionType: "attack", targeting: "packSplash",
+              toHit: "roll", formula: "playerCore",
+              bomb: true,
+              // No damage number in the doc (pure control, like
+              // Toxins' own Binding Resin/Sleeping Draught/Tainted
+              // Cloud) -- the universal 1-damage floor is the entire,
+              // incidental output. "Every enemy in a row" reuses
+              // Tainted Cloud's own precedent for that exact doc
+              // phrasing: splashFrontRowOnly (the only "a row" concept
+              // this engine implements), not "every enemy" unrestricted.
+              atkPctByRank: [0, 0],
+              splashAtkPctByRank: [0, 0],
+              splashFrontRowOnly: true,
+              onHitChanceEffect: { chance: 1, hookName: "inflictStatusOnHit", statusId: "obscured", turnsByRank: [1, 2] },
+              missLine: (state, creature) => [`Your smoke pot shatters wide -- ${withThe(creature.name, false)} isn't where you expected.`, ...riposteCounterOnPlayer(state, creature)],
+              missProvokesRiposte: true,
+              flavorLine: (state, creature) => [`You lob a smoke pot into the enemy line, a choking haze rolling outward.`],
+              onHitEffectsForm: "gated",
+              arenaRiposte: true,
+              runsLowHealthChecks: true,
+              followupForm: "gated",
+            },
+          },
+        }),
+        makeNode({
+          id: "valdrek_charge", name: "Valdrek Charge", tier: 3, maxRank: 2, prereq: "athek_pot",
+          ability: {
+            cooldown: 5,
+            action: {
+              name: "Valdrek Charge", actorKinds: ["player"], actionType: "attack", targeting: "packSplash",
+              toHit: "roll", formula: "playerCore", forcesSpellBranch: true, damageType: "fire",
+              bomb: true,
+              // Unrestricted packSplash -- no splashFrontRowOnly, same
+              // "every enemy, same % for primary and splash" shape as
+              // Volley (doc: "every enemy takes 70%/85%", not a reduced
+              // splash amount).
+              magicPctByRank: [0.70, 0.85],
+              splashMagicPctByRank: [0.70, 0.85],
+              onHitChanceEffect: { chance: 1, hookName: "inflictStatusOnHit", statusId: "burning" },
+              missLine: (state, creature) => [`Your charge flares out wide -- ${withThe(creature.name, false)} isn't where you expected.`, ...riposteCounterOnPlayer(state, creature)],
+              missProvokesRiposte: true,
+              flavorLine: (state, creature) => [`You hurl a valdrek charge into the enemy line, molten fire spreading outward.`],
+              onHitEffectsForm: "gated",
+              arenaRiposte: true,
+              runsLowHealthChecks: true,
+              followupForm: "gated",
+            },
+          },
+        }),
+        makeNode({
+          id: "packed_powder", name: "Packed Powder", tier: 3, maxRank: 3, prereq: "volatility",
+          // Packed Powder: no modifiers/ability of its own -- its entire
+          // effect lives on Velth Charge's own packedPowderSplashEligible
+          // field, read generically by pipeline.js's chooseTargets and
+          // resolver.js's resolvePlayerSplashTargets (see this tree's
+          // own header note). Bare-node convention, same as Remedies'
+          // Quick Hands/Tonics' Double Dose.
+        }),
+        makeNode({
+          id: "skrel", name: "Skrel", tier: 3, maxRank: 2, prereq: "volatility",
+          modifiers: [{
+            hook: "calculateDamage.incoming", order: 57, bucket: "incomingMitigation", holders: ["player"],
+            value: (ctx) => {
+              const rank = ctx.holder.learnedNodes.skrel || 0;
+              if (!rank || ctx.damageType !== "fire") return 1;
+              return 1 - [0.15, 0.30][Math.min(rank, 2) - 1];
+            },
+            notes: "Skrel: 15/30% less Fire damage taken, by rank -- real enemy Fire attacks only (ctx.damageType, new plumbing this tree needed, see this tree's own header note). The 'including your own Volatility burn' half of the doc is handled separately, inline in useTreeAbility's own self-burn code -- a self-inflicted cost (Red Tithe's own Health cost is the precedent) that no OTHER incoming-mitigation effect here is meant to touch, so it bypasses this generic chain entirely rather than risk Shield Wall/Hold Fast/etc. also reducing it.",
+          }],
+        }),
+        makeNode({
+          id: "gethak_unbound", name: "Gethak Unbound", tier: 4, maxRank: 2, prereq: "valdrek_charge",
+          ability: {
+            cooldown: 6,
+            action: {
+              name: "Gethak Unbound", actorKinds: ["player"], actionType: "attack", targeting: "packSplash",
+              toHit: "roll", formula: "playerCore", forcesSpellBranch: true, damageType: "fire",
+              spendsVolatility: true,
+              // Base 80% for every enemy; the "+15/20% per stack spent"
+              // half is this node's own calculateDamage.outgoing entry
+              // below, reading the frozen pendingGethakUnboundBonusPct
+              // useTreeAbility stashes right before this cast.
+              magicPctByRank: [0.80, 0.80],
+              splashMagicPctByRank: [0.80, 0.80],
+              onHitChanceEffect: { chance: 1, hookName: "inflictStatusOnHit", statusId: "stagger" },
+              missLine: (state, creature) => [`Your blast goes wide -- ${withThe(creature.name, false)} isn't where you expected.`, ...riposteCounterOnPlayer(state, creature)],
+              missProvokesRiposte: true,
+              flavorLine: (state, creature) => [`You unleash everything at once -- a roaring blast of unbound fire tearing through the enemy line.`],
+              onHitEffectsForm: "gated",
+              arenaRiposte: true,
+              runsLowHealthChecks: true,
+              followupForm: "gated",
+            },
+          },
+          modifiers: [{
+            // Tyler's call (AskUserQuestion, 23 Dec): "burst", not
+            // "stacking" -- the "stacking" bucket's shared cap (0.75)
+            // would silently clip rank 2's own max (100% at 5 stacks)
+            // down to 75%, erasing the doc's own stated 155%/180%
+            // split at 5 stacks (both ranks would cap out at 155%).
+            // "burst" (cap 1.50) comfortably covers the full 100% with
+            // room to spare, and fits a capstone's own "dump everything
+            // into one big hit" shape better than "stacking" (several
+            // SMALLER compounding sources, like Volatility's own
+            // +2/3/4%-per-stack entry, which stays well under 75% even
+            // at its own max).
+            hook: "calculateDamage.outgoing", order: 47, bucket: "burst", holders: ["player"],
+            value: (ctx) => {
+              if (ctx.holder.combat.player.actionIdInFlight !== "gethak_unbound") return 0;
+              return ctx.holder.combat.player.pendingGethakUnboundBonusPct || 0;
+            },
+            notes: "Gethak Unbound: +15/20% per stack of Volatility spent (by rank), read from the frozen one-shot pendingGethakUnboundBonusPct useTreeAbility stashes right before this cast (spending Volatility ONCE, not re-read per packSplash target). Bucket: burst, not stacking -- see this entry's own inline note on why.",
+          }],
+        }),
+      ],
+    }),
   ],
 };
 

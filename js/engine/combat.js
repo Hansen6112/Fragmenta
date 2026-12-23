@@ -222,6 +222,9 @@ const PLAYER_FIELDS = [
   // Skirmisher's Countercut/Unseen Opening/Untouchable (23 Dec): see
   // combat.player's own init-literal comments below.
   "countercutUsedThisRound", "firstEnemyAttackResolved", "untouchableTurnsLeft",
+  // Deepfire Alchemy's Volatility/Packed Powder/Gethak Unbound (23 Dec):
+  // see combat.player's own init-literal comments below.
+  "deepfireVolatilityStacks", "packedPowderFraction", "pendingGethakUnboundBonusPct",
 ];
 
 // Step 1h-iii: the explicit player combat store. Captures each
@@ -6823,7 +6826,69 @@ function useTreeAbility(state, nodeId, targetArg) {
       state.combat.player.pendingElementChoiceStatusId = entry.statusId;
       state.combat.player.pendingElementChoiceDamageType = entry.damageType;
     }
-    return usePlayerAction(state, nodeId);
+    // Deepfire Alchemy's Volatility (23 Dec): "each bomb you throw adds
+    // a Volatility stack" -- action.bomb is a new, generic, declared
+    // flag (Velth Charge/Athek Pot/Valdrek Charge; Gethak Unbound is
+    // deliberately excluded, see its own spendsVolatility branch below)
+    // gated on the player having actually learned Volatility (rank 0:
+    // no stacking at all, same as every other passive-gated mechanic in
+    // this series). Unconditional on cast, not on hit -- "throw", not
+    // "land". gainCounter is Tier 2 item 6's own per-fight-counter
+    // primitive, built with this tree's own Volatility explicitly in
+    // mind (see its own header comment). The stack is added BEFORE
+    // usePlayerAction resolves this hit, so the bomb that pushes the
+    // count up also benefits from its own new stack in Volatility's own
+    // calculateDamage.outgoing entry (modifiers.js) -- a judgment call
+    // (the doc doesn't say either way), not an ambiguity worth
+    // escalating. At 5 stacks (cap), every bomb ALSO burns the caster
+    // for 5% of max Health -- Skrel (if learned) reduces that burn the
+    // same way it reduces any other incoming Fire damage, applied
+    // inline here rather than through the full calculateDamage.incoming
+    // chain, since this is a self-inflicted cost (Red Tithe's own
+    // Health cost is the precedent) that no OTHER incoming-mitigation
+    // effect is meant to touch -- only Skrel's own stated exception.
+    const preLines = [];
+    if (node.ability.action.bomb && (state.learnedNodes.volatility || 0) > 0) {
+      const gain = gainCounter(state.combat.player, "deepfireVolatilityStacks", 1, 5);
+      if (gain.atCap) {
+        const skrelRank = state.learnedNodes.skrel || 0;
+        const skrelMult = skrelRank ? 1 - [0.15, 0.30][Math.min(skrelRank, 2) - 1] : 1;
+        const burn = Math.ceil(state.maxHealth * 0.05 * skrelMult);
+        preLines.push(`Volatility surges past its limit -- the blaze licks back at you.`, ...applySelfHealthCost(state, burn));
+        if (!state.combat) return preLines;
+      }
+    }
+    // Deepfire Alchemy's Packed Powder (23 Dec): "each bomb also hits
+    // the other enemies in the target's row, for 10/15/20% of its own
+    // damage" -- only meaningful for a bomb that's still single-target
+    // (action.packedPowderSplashEligible; Athek Pot/Valdrek Charge/
+    // Gethak Unbound already hit a row or the whole field, so there's
+    // no "other enemies" left for this to add). Stashed as a transient
+    // fraction on combat.player (same shape as every other one-shot
+    // cast-time stash in this series) rather than cloning the action
+    // object -- pipeline.js's chooseTargets/resolver.js's
+    // resolvePlayerSplashTargets read it generically from there,
+    // computing that cast's own splash pct on the fly from the
+    // primary's base pct array, since the fraction depends on a rank
+    // the player chose at build time, not on anything the action's own
+    // authored fields could carry statically.
+    state.combat.player.packedPowderFraction = node.ability.action.packedPowderSplashEligible && (state.learnedNodes.packed_powder || 0) > 0
+      ? [0.10, 0.15, 0.20][Math.min(state.learnedNodes.packed_powder, 3) - 1] : 0;
+    // Deepfire Alchemy's Gethak Unbound (23 Dec): "spends all Volatility:
+    // every enemy takes 80% plus 15%/20% per stack spent" -- the stack
+    // count is read and spent ONCE here, before the hit resolves, into
+    // a frozen one-shot multiplier (pendingGethakUnboundBonusPct) so
+    // every packSplash target in this SAME cast gets the identical
+    // bonus, rather than each of packSplash's independent per-target
+    // damage calcs re-reading (and re-spending) a live counter the
+    // first target's own calc would already have zeroed.
+    if (node.ability.action.spendsVolatility) {
+      const stacksSpent = spendAllCounter(state.combat.player, "deepfireVolatilityStacks").spent;
+      const rank = state.learnedNodes[nodeId] || 1;
+      const pctPerStack = [0.15, 0.20][Math.min(rank, 2) - 1];
+      state.combat.player.pendingGethakUnboundBonusPct = stacksSpent * pctPerStack;
+    }
+    return [...preLines, ...usePlayerAction(state, nodeId)];
   }
   return useTreeUtilityAbility(state, nodeId, targetArg);
 }
@@ -7420,6 +7485,9 @@ function startCombat(holder, creatureIdOrObject, preRolledLevel) {
     countercutUsedThisRound: false, // Skirmisher's Countercut (23 Dec): "once per round" -- reset in resolveSpeedInitiative alongside interposeUsedThisRound/bloodiedResolveUsedThisRound; read/set by maybeRiposte's own Riposte-vs-Countercut composition
     firstEnemyAttackResolved: false, // Skirmisher's Unseen Opening (23 Dec): per-FIGHT (not per-round) -- set true the first time rollToHit resolves an enemy's attack against the player, read by tree:skirmisher:unseen_opening's own rollToHit.attacker entry
     untouchableTurnsLeft: 0, // Skirmisher's Untouchable (23 Dec): the same selfTimedField/decrement shape as karMhalChosenTurnsLeft/unendingOnslaughtTurnsLeft -- while > 0, Countercut (via maybeRiposte) fires on every dodge, uncapped, at full damage instead of its own rank% once-per-round
+    deepfireVolatilityStacks: 0, // Deepfire Alchemy's Volatility (23 Dec): Tier 2 item 6's own per-fight counter primitive (gainCounter/spendAllCounter), +1 per bomb thrown (useTreeAbility), capped at 5, read by this tree's own calculateDamage.outgoing entry and by Gethak Unbound's pre-cast spend
+    packedPowderFraction: 0, // Deepfire Alchemy's Packed Powder (23 Dec): stashed by useTreeAbility right before a packedPowderSplashEligible cast (Velth Charge only) -- 0 (no splash) unless Packed Powder is learned, read by resolvePlayerSplashTargets to derive that cast's own splash pct; left set between casts, harmless, same as actionIdInFlight
+    pendingGethakUnboundBonusPct: 0, // Deepfire Alchemy's Gethak Unbound (23 Dec): the capstone's own one-shot "+15/20% per stack spent" bonus, computed and frozen by useTreeAbility right before the cast (spending Volatility ONCE) so every packSplash target in that same cast reads the identical value instead of each independently re-spending a live counter
     lastStandUsed: false, // gates Last Stand's (Legendary) 1-HP cheat-death
     lastStandAtkBonus: 0, // Last Stand's +5 Attack, granted once triggered
     momentumStacks: 0, // Momentum's (Legendary) stacking damage bonus, capped at 5
@@ -7798,7 +7866,14 @@ function lowHealthTriggerChecksForAlly(state, ally) {
 // incoming-mitigation bucket via calculateIncomingDamage's existing
 // extraMitigation parameter. Returns { edmg, absorbLines } — edmg after
 // mitigation, absorbLines from applyPlayerDamage's Temporary Health.
-function mitigateAndApplyHitOnPlayer(state, edmg, kind, delivery) {
+// Skrel (Deepfire Alchemy, 23 Dec): a new, optional 5th param --
+// calculateDamage.incoming's own ctx had no damageType at all before
+// this (only the OUTGOING hook had one, added for Ash and Ember's
+// "Fire damage you deal" bonus); undefined at every pre-existing call
+// site below that doesn't pass one, which is byte-identical to before
+// this param existed for every incoming-mitigation entry that doesn't
+// check ctx.damageType (every one of them, until Skrel's own entry).
+function mitigateAndApplyHitOnPlayer(state, edmg, kind, delivery, damageType) {
   const combat = state.combat;
   // Marksman's Patient Draw (23 Dec): every real call site of this
   // function is an actual attack landing on the player (not a self-
@@ -7831,7 +7906,7 @@ function mitigateAndApplyHitOnPlayer(state, edmg, kind, delivery) {
   // a damage-value cap, outside the buckets, applied after this chain
   // and after the damage-type tag system) -- applyDamageCap is called
   // separately, right where applyUnyieldingWall used to sit.
-  edmg = calculateIncomingDamage(state, "player", { state, holder: state, role: "player", kind, edmg, bucketTotals }, coverMitigation).edmg;
+  edmg = calculateIncomingDamage(state, "player", { state, holder: state, role: "player", kind, edmg, bucketTotals, damageType }, coverMitigation).edmg;
   // Ability-tree engine rules, item 1 (18 Dec): step 2 of the lethal-hit
   // resolution order -- a friendly intercepting this hit (the future
   // The Last Wall / Interpose), ahead of the per-hit cap and Temporary
@@ -8739,7 +8814,7 @@ function attemptFlee(state) {
     const ratio = runHookEntryValue("always:stonewarden_first_hit", state, "player", { state, holder: state, role: "player", edmg });
     if (typeof ratio === "number") edmg = Math.round(edmg * ratio);
   }
-  const fleeHit = mitigateAndApplyHitOnPlayer(state, edmg, "physical", enemyAttackDelivery(creature, null));
+  const fleeHit = mitigateAndApplyHitOnPlayer(state, edmg, "physical", enemyAttackDelivery(creature, null), "physical"); // Skrel (23 Dec): the flee free-hit is always physical (playerLastHitType below confirms, unconditionally, same as every other flee-hit call)
   edmg = fleeHit.edmg;
   const absorbLines = fleeHit.absorbLines;
   if (edmg > 0) combat.player.playerLastHitType = "physical"; // Injury System v0.2

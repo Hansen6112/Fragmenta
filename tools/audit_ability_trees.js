@@ -46,8 +46,15 @@ function auditClassTreeNodes(classTrees, tierGates, nameOwners) {
   const errors = [];
   for (const classId of Object.keys(classTrees || {})) {
     for (const tree of classTrees[classId]) {
+      // Deepfire Alchemy (23 Dec): a tree's own, optional tierGates
+      // (sparse -- only the tiers it overrides) takes priority over the
+      // shared tierGates table, per-tier, same fallback js/data/
+      // abilitytrees.js's own treeTierUnlocked uses at runtime -- so
+      // this static reachability check stays consistent with the real
+      // gate a player actually hits in-game.
+      const effectiveGates = Object.assign({}, tierGates, tree.tierGates || {});
       const tierBudget = {}; // tier -> sum of maxRank for nodes AT a LOWER tier than the key
-      for (const gateTier of Object.keys(tierGates || {}).map(Number)) {
+      for (const gateTier of Object.keys(effectiveGates).map(Number)) {
         tierBudget[gateTier] = tree.nodes.filter((n) => n.tier < gateTier).reduce((sum, n) => sum + (n.maxRank || 1), 0);
       }
       const byId = {};
@@ -55,11 +62,11 @@ function auditClassTreeNodes(classTrees, tierGates, nameOwners) {
 
       for (const node of tree.nodes) {
         const label = `CLASS_TREES.${classId}.${tree.id}.${node.id}`;
-        if (!(node.tier in tierGates)) {
+        if (!(node.tier in effectiveGates)) {
           errors.push(`${label} has tier ${node.tier}, not one of TREE_TIER_GATES' own keys (M8)`);
           continue;
         }
-        const gate = tierGates[node.tier];
+        const gate = effectiveGates[node.tier];
         if (gate > 0 && tierBudget[node.tier] < gate) {
           errors.push(`${label} sits at tier ${node.tier} (needs ${gate} points spent in ${tree.id}), but every lower-tier node in this tree only has ${tierBudget[node.tier]} point(s) to offer -- unreachable (M8)`);
         }
