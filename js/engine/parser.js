@@ -1258,7 +1258,14 @@ function cmdTrain(arg, state) {
     if (!node) continue;
     const result = learnNode(state, state.class, tree.id, node.id);
     if (!result.ok) return [result.reason];
-    return [`${node.name} advances to rank ${result.rank}/${node.maxRank}. (Ability points remaining: ${state.abilityPoints})`];
+    const lines = [`${node.name} advances to rank ${result.rank}/${node.maxRank}. (Ability points remaining: ${state.abilityPoints})`];
+    // Twin Attunement (23 Dec): learnNode just set the flag -- surface
+    // the one-time choice prompt right here, the same way cmdTrain is
+    // the single real call site for learnNode.
+    if (state.flags.pendingTwinAttunementChoice) {
+      lines.push(`Twin Attunement opens a second discipline -- choose one (type 'choose <element>'), beyond your ${ELEMENTS[state.primaryElement].name}: ${elementList().join(", ")}.`);
+    }
+    return lines;
   }
   return [`No ability matches "${arg}".`];
 }
@@ -2153,30 +2160,23 @@ function cmdChoose(arg, state) {
     }
     return ["Choose one of the listed options."];
   }
-  if (!state.flags.pendingLevel15Choice) {
+  // Kabal Discipline (23 Dec): replaces the old pendingLevel15Choice
+  // block here -- Twin Attunement's own tree-granted second-element
+  // pick, not a level-up choice. "Boost" is gone entirely (Kabal
+  // Training's own +Magic ranks replace it).
+  if (!state.flags.pendingTwinAttunementChoice) {
     return ["There's nothing to choose right now."];
   }
-  const a = (arg || "").toLowerCase().trim();
-  if (a === "boost" || a === "primary" || a === "deepen") {
-    state.magicBoost = (state.magicBoost || 0) + 6;
-    state.recomputeStats(true);
-    state.flags.pendingLevel15Choice = false;
-    state.flags.level15ChoiceMade = true;
-    // v0.11 PLAYER_STAT_SCALE: magicBoost is a raw stat-point grant,
-    // folded into recomputeStats' own scaledStat()'d magic total.
-    return [`You turn everything inward. Your command of ${ELEMENTS[state.primaryElement].name} deepens permanently. (+${flatStat(6)} Magic)`];
-  }
-  const key = findElement(a);
+  const key = findElement((arg || "").toLowerCase().trim());
   if (!key) {
-    return [`Choose 'boost' to deepen your primary element, or a second element: ${elementList().join(", ")}.`];
+    return [`Choose a second element, beyond ${ELEMENTS[state.primaryElement].name}: ${elementList().join(", ")}.`];
   }
   if (key === state.primaryElement) {
-    return ["That's already your primary element. Choose a different one, or 'boost'."];
+    return ["That's already your primary element. Choose a different one."];
   }
   state.secondaryElement = key;
-  state.flags.pendingLevel15Choice = false;
-  state.flags.level15ChoiceMade = true;
-  return [`You've bent your will to a second discipline: ${ELEMENTS[key].name}. Your strikes will now draw from both, unpredictably.`];
+  state.flags.pendingTwinAttunementChoice = false;
+  return [`Twin Attunement opens a second discipline: ${ELEMENTS[key].name}. Your spells can now draw from either, each carrying its own rider.`];
 }
 
 // Structured {label, command} pairs (plus {heading} dividers) for every
@@ -2240,11 +2240,8 @@ function buildChoiceMenu(state) {
     });
     return options;
   }
-  if (state.flags.pendingLevel15Choice) {
-    const options = [
-      { heading: "A turning point — choose your path" },
-      { label: `Deepen ${ELEMENTS[state.primaryElement].name} (+${flatStat(6)} Magic permanently)`, command: "choose boost" },
-    ];
+  if (state.flags.pendingTwinAttunementChoice) {
+    const options = [{ heading: "Twin Attunement — open a second discipline" }];
     Object.keys(ELEMENTS).forEach((key) => {
       if (key !== state.primaryElement) {
         options.push({ label: `Open ${ELEMENTS[key].name}`, command: `choose ${key}` });
@@ -2677,11 +2674,10 @@ function cmdHelp() {
     "hours — closed by evening.",
     "Tactics: skills (list what Knowledge has unlocked). Warriors/Scouts use",
     "feint/decoy/ambush/disarm alongside fight/flee once unlocked. Mages",
-    "fight through their chosen element instead, and get their own signature",
-    "ability in place of those tactics (ignite/torrent/stoneskin/flurry/",
-    "corrode/concuss/blink/windcut — whichever matches your element).",
-    "At level 15, mages use 'choose boost' for permanent +Magic, or",
-    "'choose <element>' to open a second element and its ability.",
+    "fight through their chosen element instead — every spell carries that",
+    "element's rider. Train Kabal Discipline's Twin Attunement to open a",
+    "second element ('choose <element>' once it's learned); switching your",
+    "active element between them is always a free action.",
     "Party: party (view allies), stance <name> aggressive|defensive|support,",
     "give <item> to <name>, reclaim <item> from <name>. Allies act",
     "automatically each round of a fight based on their stance, and death",

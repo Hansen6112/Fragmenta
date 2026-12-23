@@ -147,6 +147,21 @@ function usePlayerAction(holder, actionId) {
       if (!state.combat || state.health <= 0) return out;
       creature = getCombatCreature(state);
     }
+  } else if (def.twinElementAttack) {
+    // Kabal Discipline's Twinned Cast (23 Dec): "two hits... one in
+    // each element, each with its own rider" -- another genuinely
+    // different shape from the single-primary-target flow below, same
+    // reasoning as randomSpreadHits just above. Needs Twin Attunement
+    // (state.secondaryElement set), enforced by canLearnNode's own
+    // prereq chain, not re-checked here.
+    const rank = (state.learnedNodes && state.learnedNodes[actionId]) || 1;
+    const magicPct = def.twinElementAttack.magicPctByRank[Math.min(rank, def.twinElementAttack.magicPctByRank.length) - 1];
+    const twin = resolveTwinElementAttack(state, actor, chosen, ctx, magicPct);
+    out.push(...twin.lines);
+    if (twin.killedAny) {
+      if (!state.combat || state.health <= 0) return out;
+      creature = getCombatCreature(state);
+    }
   } else {
     const targets = chooseTargets(actor, chosen, ctx);
     const hitInfo = rollToHit(actor, targets[0], chosen, ctx);
@@ -351,4 +366,37 @@ function resolveRandomSpreadAttack(state, actor, action, ctx, hitCount, atkPct) 
     if (result.killed) killedAny = true;
   }
   return { lines, isPhysicalHit, killedAny };
+}
+
+// Kabal Discipline's Twinned Cast (23 Dec): "two hits at 90%/110%
+// Magic, one in each element, each with its own rider." Both hits
+// land on the SAME target (ctx.target, already resolved before this
+// is called) -- unlike Storm of Steel's independently-random retarget
+// each hit above, this is one spell striking twice, not two separate
+// strikes "spread across enemies." Each hit temporarily swaps
+// state.activeElement so the existing damageType: "fromActiveElement"
+// sentinel and appliesRiderChance machinery (pipeline.js/combat.js)
+// resolve that hit's own element and rider completely unchanged -- no
+// new damage-type plumbing needed. canLearnNode's own prereq chain
+// requires Twin Attunement (state.secondaryElement set) before this
+// node is ever learnable; the secondaryElement fallback below only
+// guards a stale cast surviving a respec.
+function resolveTwinElementAttack(state, actor, action, ctx, magicPct) {
+  const lines = [];
+  let killedAny = false;
+  const savedElement = state.activeElement;
+  const elements = [state.primaryElement, state.secondaryElement || state.primaryElement];
+  const twinAction = Object.assign({}, action, { magicPctByRank: [magicPct, magicPct] });
+  for (const element of elements) {
+    if (!state.combat || state.health <= 0 || ctx.target.store.hp <= 0) break;
+    state.activeElement = element;
+    const hitInfo = rollToHit(actor, ctx.target, twinAction, ctx);
+    if (!hitInfo.hit) { lines.push(...hitInfo.result.lines); continue; }
+    const dmgInfo = calculateDamage(actor, ctx.target, twinAction, ctx, hitInfo);
+    const result = applyAndReact(actor, ctx.target, dmgInfo, ctx, twinAction);
+    lines.push(...result.lines);
+    if (result.killed) killedAny = true;
+  }
+  state.activeElement = savedElement;
+  return { lines, killedAny };
 }

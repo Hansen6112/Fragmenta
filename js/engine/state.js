@@ -47,6 +47,26 @@ function scaledStat(statKey, value) {
 function flatStat(value) {
   return Math.round(value * PLAYER_STAT_SCALE);
 }
+// Kabal Discipline's Kabal Training (23 Dec): a node can declare
+// flatStatBonusByRank ({ stat, amountByRank }) for a flat raw-stat
+// bonus that scales with its own learned rank, read generically here
+// rather than naming any one node by id -- same "effect lives on a
+// generic node field" convention as immuneTo/grantsSecondaryElementChoice
+// (abilitytrees.js). Only Kabal Training declares it today; recomputeStats
+// below is the only caller, same spot every other flat-addend
+// (magicBoost, soulLedgerMagicBonus, ...) already lives.
+function treeFlatStatBonus(state, statKey) {
+  let total = 0;
+  for (const nodeId of Object.keys(state.learnedNodes || {})) {
+    const rank = state.learnedNodes[nodeId];
+    if (!(rank > 0)) continue;
+    const node = findAnyClassTreeNode(nodeId);
+    const cfg = node && node.flatStatBonusByRank;
+    if (!cfg || cfg.stat !== statKey) continue;
+    total += cfg.amountByRank[Math.min(rank, cfg.amountByRank.length) - 1];
+  }
+  return total;
+}
 
 // Fatigue: how many days without a full sleep before each debuff kicks
 // in. Checked from most-severe down so the worst applicable tier wins.
@@ -603,7 +623,7 @@ class GameState {
     this.atk = scaledStat("atk", BASE_ATK + (race.atkMod || 0) + (pb.atk || 0) + Math.round(PLAYER_GROWTH_BASE.atk * cls.growthMult.atk * om("atk") * n) + equipmentBonus(this, "atk") + setStatBonus(this, "atk") + (this.flags.victorsMomentumStacks || 0));
     this.def = scaledStat("def", BASE_DEF + (race.defMod || 0) + (pb.def || 0) + Math.round(PLAYER_GROWTH_BASE.def * cls.growthMult.def * om("def") * n) + equipmentBonus(this, "def") + setStatBonus(this, "def") + (this.soulLedgerDefBonus || 0));
     this.maxHealth = scaledStat("health", BASE_HEALTH + (race.healthMod || 0) + (pb.health || 0) + Math.round(PLAYER_GROWTH_BASE.health * cls.growthMult.health * om("health") * n) + equipmentBonus(this, "health") + setStatBonus(this, "health") + (this.livingLegacyBonus || 0) + (this.soulLedgerHealthBonus || 0));
-    this.magic = scaledStat("magic", BASE_MAGIC + (race.magicMod || 0) + (pb.magic || 0) + Math.round(PLAYER_GROWTH_BASE.magic * cls.growthMult.magic * om("magic") * n) + (this.magicBoost || 0) + equipmentBonus(this, "magic") + setStatBonus(this, "magic") + (this.flags.passingWhisperStacks || 0) + (this.soulLedgerMagicBonus || 0));
+    this.magic = scaledStat("magic", BASE_MAGIC + (race.magicMod || 0) + (pb.magic || 0) + Math.round(PLAYER_GROWTH_BASE.magic * cls.growthMult.magic * om("magic") * n) + (this.magicBoost || 0) + equipmentBonus(this, "magic") + setStatBonus(this, "magic") + (this.flags.passingWhisperStacks || 0) + (this.soulLedgerMagicBonus || 0) + treeFlatStatBonus(this, "magic"));
     this.knowledge = BASE_KNOWLEDGE + (race.knowledgeMod || 0) + (pb.knowledge || 0) + Math.round(PLAYER_GROWTH_BASE.knowledge * cls.growthMult.knowledge * om("knowledge") * n) + equipmentBonus(this, "knowledge") + setStatBonus(this, "knowledge") + (this.battleScholarBonus || 0) + (this.archiveEternalKnowledgeBonus || 0);
     this.speed = BASE_SPEED + (race.speedMod || 0) + (pb.speed || 0) + Math.round(PLAYER_SECONDARY_GROWTH_RATE * cls.secondaryMult.speed * om("speed") * n) + (this.scoutDeepenBonus || 0) + equipmentBonus(this, "speed") + setStatBonus(this, "speed");
     this.accuracy = BASE_ACCURACY + (race.accuracyMod || 0) + (pb.accuracy || 0) + Math.round(PLAYER_SECONDARY_GROWTH_RATE * cls.secondaryMult.accuracy * om("accuracy") * n) + (this.scoutDeepenBonus || 0) + equipmentBonus(this, "accuracy") + setStatBonus(this, "accuracy");
@@ -701,13 +721,14 @@ class GameState {
       this.recomputeStats(true);
       Events.emit("player.leveledUp", { newLevel: this.level, state: this });
       lines.push(`*** Level up! You are now level ${this.level}. ***`);
-      if (this.level === 15 && this.flags.isMage && this.primaryElement && !this.flags.level15ChoiceMade) {
-        this.flags.pendingLevel15Choice = true;
-        lines.push(
-          `You've reached a threshold few mages ever feel coming. Deepen your mastery of ${ELEMENTS[this.primaryElement].name} ` +
-            `(type 'choose boost'), or open yourself to a second element (type 'choose <element>': ${elementList().join(", ")}).`
-        );
-      }
+      // Kabal Discipline (23 Dec): the old level-15 Mage choice (deepen
+      // primary / open a second element) is retired, not added
+      // alongside -- Kabal Training's own +6 Magic at max rank replaces
+      // "boost", and Twin Attunement (a tree point, ~level 9) replaces
+      // "open a second element," earlier than this used to fire. No
+      // trigger here means a new Mage is never offered the old choice;
+      // see learnNode's own grantsSecondaryElementChoice read
+      // (abilitytrees.js) for Twin Attunement's own replacement trigger.
       if (this.level === 15 && this.class === "scout" && !this.flags.scoutLevel15ChoiceMade) {
         this.flags.pendingScoutLevel15Choice = true;
         lines.push(

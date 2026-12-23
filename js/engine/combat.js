@@ -3418,6 +3418,31 @@ function resolveEnemySingleTargetAttempt(state, creatureObj, atkSpread, extraDef
   // even a miss" rule. A no-op for every other creature -- nothing else
   // is registered on either hook today.
   runReactionHook("attempt.start", creatureObj, "enemy", { state, holder: creatureObj, role: "enemy", creature: creatureObj });
+  // Kabal Discipline's Counterspell (23 Dec): "the next enemy ability
+  // aimed at your party is cancelled (basic attacks aren't)." This
+  // shared step is the one choke point every real enemy ability --
+  // ordinary (resolveEnemyActiveAbility) AND boss-named
+  // (resolveBossNamedAbility) alike -- already funnels through before
+  // either target-kind resolver runs below, so one check here covers
+  // both the player-target and ally-target halves of "your party" at
+  // once. A basic attack never builds an abilityCtx, so this never
+  // touches one, matching the doc's own carve-out. Boss flag: a boss's
+  // own pending signature/windup ability is protected, same inline
+  // isControlResistant + slot.bossState.pendingWindup check
+  // raiseEnemyAbilityCooldown's own header documents as the real
+  // convention (isBossKitAbilityProtected's own contract expects a
+  // shape no real creatureObj/slot has, so it's left untouched here
+  // too) -- an ORDINARY boss ability is still cancellable, same as
+  // Dispel's own "ordinary boss self-buff IS dispellable" reading of
+  // the identical doc language for Warding.
+  if (abilityCtx && state.combat.player.counterspellArmed) {
+    const slot = enemySlotForCreature(state, creatureObj);
+    const protectedWindup = isControlResistant(creatureObj) && slot && slot.bossState && slot.bossState.pendingWindup === abilityCtx.id;
+    if (!protectedWindup) {
+      state.combat.player.counterspellArmed = false;
+      return { lines: [`Counterspell unravels ${withThe(creatureObj.name, false)}'s ${abilityCtx.name} before it ever takes shape.`], damage: null };
+    }
+  }
   const target = pickEnemyAttackTarget(state, enemyAttackDelivery(creatureObj, abilityCtx), creatureObj);
   const result = target.kind === "ally"
     ? resolveEnemyAttackOnAlly(state, creatureObj, target.ally, abilityCtx, basicFirstBonus)
@@ -4953,10 +4978,35 @@ function allySupportAction(state, ally) {
 // happened, and the caller must check state.combat.hp afterward — burn or
 // bleed alone can finish a creature off before the player's own action
 // resolves. Burn and Bleed tick independently and don't interact.
+// Kabal Discipline's Practiced Forms (23 Dec): "+1 round faster
+// recharge" for any of YOUR OWN tree abilities (keyed by nodeId, same
+// as every other key in combat.cooldowns) whose own BASE cooldown
+// clears this rank's threshold (5+ at rank 1, 4+ at rank 2); capstones
+// (tier 4) are excluded per the doc. Reads the node's OWN declared
+// cooldown/cooldownByRank[0] (the ability's rank-1 base, never the
+// rank the player actually has it trained to) -- Counterspell's own
+// 5/4 CD-by-rank still reads its rank-1 base of 5 here, consistently.
+// Harmless/0 for every key that isn't a learned tree node (every other
+// class, companion/tactic cooldowns, etc.).
+function practicedFormsExtraDecrement(state, nodeId) {
+  const rank = (state.learnedNodes && state.learnedNodes.practiced_forms) || 0;
+  if (!rank) return 0;
+  const node = findAnyClassTreeNode(nodeId);
+  if (!node || node.tier >= 4 || !node.ability) return 0;
+  const baseCooldown = node.ability.cooldown || (node.ability.cooldownByRank && node.ability.cooldownByRank[0]);
+  if (!baseCooldown) return 0;
+  const threshold = rank >= 2 ? 4 : 5;
+  return baseCooldown >= threshold ? 1 : 0;
+}
 function beginTurn(holder) {
   const state = holder;
   const combat = state.combat;
   const lines = [];
+  // Kabal Discipline's Counterspell (23 Dec): "this round" -- an armed-
+  // but-unconsumed Counterspell fizzles at the start of the player's
+  // own next turn, rather than lingering into a later round. Harmless
+  // when it's false already (every other class).
+  combat.player.counterspellArmed = false;
   // M2 close-out (30 Nov): param renamed state -> holder -- genuinely
   // player-only (this function never touches an ally/enemy; those have
   // their own separate tick functions). `const state = holder` alias
@@ -4982,7 +5032,7 @@ function beginTurn(holder) {
   for (const key of Object.keys(combat.cooldowns)) {
     const before = combat.cooldowns[key];
     if (before > 0) {
-      combat.cooldowns[key] = Math.max(0, before - cooldownDecrement);
+      combat.cooldowns[key] = Math.max(0, before - cooldownDecrement - practicedFormsExtraDecrement(state, key));
       if (livingForgeActive && combat.cooldowns[key] === 0) livingForgeCompletions += 1;
     }
   }
@@ -5171,6 +5221,12 @@ function beginTurn(holder) {
   // directly (tree:skirmisher:dodge_chance_buff, maybeRiposte), so no
   // second field is needed here.
   if (combat.player.untouchableTurnsLeft > 0) combat.player.untouchableTurnsLeft -= 1;
+  // Kabal Discipline's Hand of the Kabal (23 Dec): ticked the same way
+  // -- both of its own effects (the +15/25% spell-damage modifier,
+  // calculateDamage.outgoing; the guaranteed second-element rider,
+  // pipeline.js's appliesRiderChance dispatch) just READ
+  // handOfTheKabalTurnsLeft directly.
+  if (combat.player.handOfTheKabalTurnsLeft > 0) combat.player.handOfTheKabalTurnsLeft -= 1;
   aliveAllies(state).forEach((ally) => {
     lines.push(...tickAllyBuffs(ally, state));
     // R1b: an ally's own actionCounter -- the direct parallel of
@@ -9089,10 +9145,21 @@ function useApothecaryAbility(holder, key, targetArg) {
 // reaches this function -- it goes through usePlayerAction/getActionDef
 // instead (js/engine/resolver.js, js/data/actions.js), which already
 // handles "roll against an enemy" generically.
+// Counterspell (23 Dec): "5-round cooldown at rank 1 / 4-round at rank
+// 2" -- the ability's own BASE cooldown scales with its own rank, same
+// generic cooldownByRank convention resolver.js's usePlayerAction
+// already established for a roll-based action, ported here for a
+// utility one. Falls back to the flat ability.cooldown for every
+// pre-existing utility active (none of which declare cooldownByRank).
+function resolveTreeUtilityAbilityCooldown(state, node, nodeId) {
+  if (!node.ability.cooldownByRank) return node.ability.cooldown;
+  const rank = (state.learnedNodes && state.learnedNodes[nodeId]) || 1;
+  return node.ability.cooldownByRank[Math.min(rank, node.ability.cooldownByRank.length) - 1];
+}
 function useTreeUtilityAbility(holder, nodeId, targetArg) {
   const state = holder;
   const node = findAnyClassTreeNode(nodeId);
-  if (!node || !node.ability || (!node.ability.taunt && !node.ability.partyBuff && !node.ability.selfTimedField && !node.ability.freeAction && !node.ability.oncePerFight && !node.ability.selfHealthCostThenNextAttackBuff && !node.ability.nextAttackBuff && !node.ability.oathOfConviction && !node.ability.healFriendly && !node.ability.cleanseFriendly && !node.ability.buffFriendly && !node.ability.tempHealthFriendly && !node.ability.tempHealthParty && !node.ability.elementalWardFriendly && !node.ability.dispelEnemy)) return ["Nothing to use."];
+  if (!node || !node.ability || (!node.ability.taunt && !node.ability.partyBuff && !node.ability.selfTimedField && !node.ability.freeAction && !node.ability.oncePerFight && !node.ability.selfHealthCostThenNextAttackBuff && !node.ability.nextAttackBuff && !node.ability.oathOfConviction && !node.ability.healFriendly && !node.ability.cleanseFriendly && !node.ability.buffFriendly && !node.ability.tempHealthFriendly && !node.ability.tempHealthParty && !node.ability.elementalWardFriendly && !node.ability.dispelEnemy && !node.ability.counterspellArm)) return ["Nothing to use."];
   if (!state.combat) return ["There's nothing here to use that on."];
   const rank = state.learnedNodes[nodeId] || 0;
   if (rank < 1) return ["You haven't learned that yet."];
@@ -9144,7 +9211,7 @@ function useTreeUtilityAbility(holder, nodeId, targetArg) {
   const waiverNodeId = node.ability.waivesActionCostIfLearned;
   if (waiverNodeId && (state.learnedNodes[waiverNodeId] || 0) > 0 && canUseFreeAction(state.combat.player, waiverNodeId)) {
     markFreeActionUsed(state.combat.player, waiverNodeId);
-    if (node.ability.cooldown) state.combat.cooldowns[nodeId] = node.ability.cooldown;
+    if (node.ability.cooldown || node.ability.cooldownByRank) state.combat.cooldowns[nodeId] = resolveTreeUtilityAbilityCooldown(state, node, nodeId);
     return applyTreeUtilityAbilityEffect(state, node, rank, getCombatCreature(state), ally);
   }
 
@@ -9161,7 +9228,7 @@ function useTreeUtilityAbility(holder, nodeId, targetArg) {
   if (!state.combat || state.health <= 0) return out;
   out.push(...applyEndlessStudy(state, nodeId), ...applyWanderersReward(state, nodeId), ...applyActionTypeTracking(state, "tactic"));
   consumeTrailblazer(state);
-  if (node.ability.cooldown) state.combat.cooldowns[nodeId] = node.ability.cooldown;
+  if (node.ability.cooldown || node.ability.cooldownByRank) state.combat.cooldowns[nodeId] = resolveTreeUtilityAbilityCooldown(state, node, nodeId);
   if (node.ability.oncePerFight) markFreeActionUsed(state.combat.player, nodeId);
   out.push(...applyTreeUtilityAbilityEffect(state, node, rank, creature, ally));
 
@@ -9502,6 +9569,19 @@ function applyTreeUtilityAbilityEffect(state, node, rank, creature, ally) {
         ? `${node.name} tears every active self-buff from ${withThe(creature.name, false)}.`
         : `${node.name} strips a self-buff from ${withThe(creature.name, false)}.`);
     }
+  }
+  // Kabal Discipline's Counterspell (23 Dec): arms a plain boolean
+  // reaction flag, consumed the next time resolveEnemySingleTargetAttempt
+  // sees a real enemy abilityCtx (combat.js, that function's own
+  // header). A dedicated field rather than selfTimedField -- this is
+  // consumed on the triggering event, not decayed by round count, the
+  // same "one-off boolean flag" shape pendingConduitAscendantChoice/
+  // tempHealthPlacedByMage already use. Cleared unconsumed at the start
+  // of the player's own next turn (beginTurn) if no qualifying enemy
+  // ability came first, matching "this round" in the doc.
+  if (a.counterspellArm) {
+    state.combat.player.counterspellArmed = true;
+    lines.push(`${node.name} wreathes your senses -- the next enemy ability aimed at your party will be unraveled before it lands.`);
   }
   return lines;
 }

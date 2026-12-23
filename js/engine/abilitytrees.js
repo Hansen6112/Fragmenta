@@ -90,6 +90,12 @@ function isTreeAvailable(state, classId, tree) {
 // cmdRespec) -- this only performs the reset once payment is settled.
 function respecAbilityTrees(state) {
   const refund = Object.values(state.learnedNodes).reduce((sum, rank) => sum + (rank || 0), 0);
+  // Twin Attunement (23 Dec): the second element it opens is tree-
+  // granted, not a permanent one-time pick (unlike the old level-15
+  // choice it replaces) -- a respec un-learns it too, same wholesale
+  // treatment as statusImmune below. Checked BEFORE learnedNodes is
+  // wiped so this never touches a secondaryElement set any other way.
+  if (state.learnedNodes.twin_attunement > 0) state.secondaryElement = null;
   state.abilityPoints += refund;
   state.learnedNodes = {};
   state.passives = [];
@@ -174,6 +180,15 @@ function learnNode(state, classId, treeId, nodeId) {
       for (const statusId of node.immuneTo) {
         if (!state.statusImmune.includes(statusId)) state.statusImmune.push(statusId);
       }
+    }
+    // Twin Attunement (23 Dec): opens the one-time secondary-element
+    // choice the instant it's first learned -- cmdTrain (parser.js)
+    // surfaces the prompt right after this returns; cmdChoose's own
+    // pendingTwinAttunementChoice branch resolves it. Guarded on
+    // !state.secondaryElement so re-learning after a respec (or a
+    // redundant call) never re-prompts someone who already has one.
+    if (node.grantsSecondaryElementChoice && state.primaryElement && !state.secondaryElement) {
+      state.flags.pendingTwinAttunementChoice = true;
     }
   }
   return { ok: true, reason: null, node, rank: currentRank + 1 };

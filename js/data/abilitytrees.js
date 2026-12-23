@@ -87,6 +87,18 @@ function makeNode(spec) {
     // keep state.statusImmune in sync, the same way `modifiers`/
     // `ability` are read generically rather than by node identity.
     immuneTo: spec.immuneTo || null,
+    // Kabal Discipline's Twin Attunement (23 Dec): a node can declare
+    // this to open a one-time permanent secondary-element choice the
+    // instant it's first learned -- read generically by learnNode
+    // (engine/abilitytrees.js), the same "effect lives on a generic
+    // node field, not a per-node special case" convention immuneTo
+    // established. Only Twin Attunement declares it.
+    grantsSecondaryElementChoice: spec.grantsSecondaryElementChoice || false,
+    // Kabal Training (23 Dec): a flat raw-stat bonus that scales with
+    // this node's own rank -- { stat, amountByRank } -- read generically
+    // by treeFlatStatBonus (engine/state.js), the player's recomputeStats'
+    // own caller. Only Kabal Training declares it today.
+    flatStatBonusByRank: spec.flatStatBonusByRank || null,
   };
 }
 
@@ -2173,6 +2185,152 @@ const CLASS_TREES = {
             // existing 60% mitigation cap per the doc.
             partyBuff: { selfPctByRank: [0.10, 0.10], allyPctByRank: [0.10, 0.10], turns: 2 },
           },
+        }),
+      ],
+    }),
+    makeTree({
+      id: "kabal_discipline",
+      name: "Kabal Discipline",
+      classId: "mage",
+      kind: "visible",
+      nodes: [
+        makeNode({
+          id: "kabal_training", name: "Kabal Training", tier: 1, maxRank: 3,
+          // Replaces the OLD level-15 Mage "boost" choice (+6 Magic at
+          // max rank) entirely, not alongside it -- see state.js's own
+          // retirement comment on the removed pendingLevel15Choice
+          // trigger. flatStatBonusByRank is read generically by
+          // treeFlatStatBonus (state.js's recomputeStats).
+          flatStatBonusByRank: { stat: "magic", amountByRank: [2, 4, 6] },
+        }),
+        makeNode({
+          id: "focused_mind", name: "Focused Mind", tier: 1, maxRank: 1,
+          modifiers: [{
+            hook: "rollToHit.attacker", order: 10, bucket: "conditional", holders: ["player"],
+            value: (ctx) => (ctx.holder.learnedNodes.focused_mind && ctx.holder.flags.isMage && ctx.holder.primaryElement) ? 10 : 0,
+            notes: "Focused Mind: +10 Accuracy with spells. Gated on isMage+primaryElement -- the same condition calculateDamagePlayerActor's own isSpell variable reaches the native Magic-scaling branch through -- since rollToHit.attacker's own ctx (pipeline.js's rollToHitPlayerActor) doesn't carry a per-action isSpell flag to read instead. In practice this never fires for a non-Mage, and only for a Mage who's chosen an element.",
+          }],
+        }),
+        makeNode({
+          id: "practiced_forms", name: "Practiced Forms", tier: 2, maxRank: 2, prereq: "kabal_training",
+          // Bare node: "spells with cooldown 5+ (rank 1) or 4+ (rank 2)
+          // recharge 1 round faster, capstones excluded" lives in
+          // practicedFormsExtraDecrement (combat.js), read generically
+          // inside beginTurn's own per-key cooldown-decrement loop --
+          // harmless/0 for every key that isn't one of this player's
+          // own learned tree nodes.
+        }),
+        makeNode({
+          id: "counterspell", name: "Counterspell", tier: 2, maxRank: 2, prereq: "focused_mind",
+          ability: {
+            // "5-round cooldown at rank 1 / 4-round at rank 2" -- the
+            // same cooldownByRank convention resolver.js's
+            // usePlayerAction already used for a roll-based action,
+            // ported to a utility one via resolveTreeUtilityAbilityCooldown
+            // (combat.js).
+            cooldownByRank: [5, 4],
+            // "This round, the next enemy ability aimed at your party
+            // is cancelled; basic attacks aren't." Arms
+            // combat.player.counterspellArmed (applyTreeUtilityAbilityEffect,
+            // combat.js), consumed by resolveEnemySingleTargetAttempt's
+            // own check (combat.js) -- the single shared choke point
+            // every enemy ability, ordinary AND boss-named alike,
+            // already funnels through before either target-kind
+            // resolver runs, same reaction-hook reuse as Lancer's Set
+            // the Spear (resolveEnemyAttackOnPlayer, pipeline.js) the
+            // doc points at. Boss flag: a boss's own pending
+            // signature/windup ability is protected from cancellation
+            // (same isControlResistant + bossState.pendingWindup check
+            // raiseEnemyAbilityCooldown's own header documents as the
+            // real convention); an ordinary boss ability still isn't.
+            counterspellArm: true,
+          },
+        }),
+        makeNode({
+          id: "trained_penetration", name: "Trained Penetration", tier: 2, maxRank: 2, prereq: "kabal_training",
+          modifiers: [{
+            hook: "calculateDamage.tags", order: 50, bucket: "conditional", holders: ["player"],
+            value: (ctx) => {
+              const rank = ctx.holder.learnedNodes.trained_penetration || 0;
+              if (!rank || ctx.tag !== "resist") return null;
+              const lessPct = [0.25, 0.50][Math.min(rank, 2) - 1];
+              return 0.5 + 0.5 * lessPct;
+            },
+            notes: "Trained Penetration: enemies resistant to your element resist 25/50% less (0.625/0.75 instead of the base 0.5 'resist' multiplier from DAMAGE_TAG_MULTIPLIER). calculateDamage.tags is a direct-override hook (dmgTagMultiplierForAttacker reads the first entry whose result is a number), not summed through a bucket cap -- bucket here is a label only, same convention as the Fragmenta 6pc set's own tagValueOverride entry.",
+          }],
+        }),
+        makeNode({
+          id: "twin_attunement", name: "Twin Attunement", tier: 3, maxRank: 1, prereq: "counterspell",
+          // Bare node: "opens a second element with no new attunement
+          // weakness" is grantsSecondaryElementChoice (read by
+          // learnNode, engine/abilitytrees.js), which only sets
+          // state.secondaryElement -- it never touches primaryElement
+          // or the weakness/attunement tables that key off it alone,
+          // the one mechanically load-bearing part of this node per
+          // the doc's own footnote. cmdTrain/cmdChoose (parser.js)
+          // surface and resolve the one-time element pick.
+          grantsSecondaryElementChoice: true,
+        }),
+        makeNode({
+          id: "twinned_cast", name: "Twinned Cast", tier: 3, maxRank: 2, prereq: "twin_attunement",
+          ability: {
+            cooldown: 5,
+            action: {
+              name: "Twinned Cast", actorKinds: ["player"], actionType: "attack", targeting: "singleEnemy",
+              toHit: "roll", formula: "playerCore", damageType: "fromActiveElement",
+              // "Two hits at 90/110% Magic, one in each element, each
+              // with its own rider" -- a genuinely different shape
+              // from the single-roll flow below (resolveTwinElementAttack,
+              // resolver.js), same "early special branch" precedent as
+              // Storm of Steel's own randomSpreadHits, just always on
+              // the SAME target rather than independently re-random.
+              twinElementAttack: { magicPctByRank: [0.90, 1.10] },
+              appliesRiderChance: 1,
+              missLine: (state, creature) => [`Your twin bolts go wide — ${withThe(creature.name, false)} isn't where you expected.`],
+              flavorLine: (state, creature) => [`Bolts of ${ELEMENTS[state.primaryElement].name} and ${ELEMENTS[state.secondaryElement].name} converge on ${withThe(creature.name, false)}.`],
+              onHitEffectsForm: "gated",
+              runsLowHealthChecks: true,
+              followupForm: "gated",
+            },
+          },
+        }),
+        makeNode({
+          id: "kabal_composure", name: "Kabal Composure", tier: 3, maxRank: 3, prereq: "trained_penetration",
+          modifiers: [{
+            hook: "calculateDamage.outgoing", order: 47, bucket: "conditional", holders: ["player"],
+            value: (ctx) => {
+              const rank = ctx.holder.learnedNodes.kabal_composure || 0;
+              if (!rank || !ctx.isSpell || !(ctx.holder.health > ctx.holder.maxHealth * 0.5)) return 0;
+              return [0, 0.04, 0.07, 0.10][Math.min(rank, 3)];
+            },
+            notes: "Kabal Composure: +4/7/10% spell damage while above 50% Health. Gated on ctx.isSpell, same convention as Channeling (Evocation).",
+          }],
+        }),
+        makeNode({
+          id: "hand_of_the_kabal", name: "Hand of the Kabal", tier: 4, maxRank: 2, prereq: "twinned_cast",
+          ability: {
+            cooldown: 6,
+            // "For 3 rounds your spells apply both elements' riders and
+            // deal +15/25% more." The timed window itself (3 rounds,
+            // flat regardless of rank) is the same selfTimedField
+            // convention Unending Onslaught/Untouchable already use;
+            // the guaranteed-second-rider half lives in pipeline.js's
+            // appliesRiderChance dispatch, reading handOfTheKabalTurnsLeft
+            // directly, same as the +damage modifier below.
+            selfTimedField: {
+              field: "handOfTheKabalTurnsLeft", turns: 3,
+              message: (turns, rank) => `Both elements blaze through your hands — for ${turns} round(s), every spell carries both riders and deals ${[15, 25][Math.min(rank, 2) - 1]}% more damage.`,
+            },
+          },
+          modifiers: [{
+            hook: "calculateDamage.outgoing", order: 48, bucket: "conditional", holders: ["player"],
+            value: (ctx) => {
+              const rank = ctx.holder.learnedNodes.hand_of_the_kabal || 0;
+              if (!rank || !ctx.isSpell || !(ctx.holder.combat.player.handOfTheKabalTurnsLeft > 0)) return 0;
+              return [0, 0.15, 0.25][Math.min(rank, 2)];
+            },
+            notes: "Hand of the Kabal: for 3 rounds, your spells deal +15/25% more damage.",
+          }],
         }),
       ],
     }),

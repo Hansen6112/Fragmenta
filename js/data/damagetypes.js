@@ -125,7 +125,13 @@ function dmgTagMultiplierForAttacker(attacker, role, target, damageType) {
   let tag = (target && target.dmgTags && target.dmgTags[damageType]) || "normal";
   const avatarOfKnowledgeActive = role === "player" && !!(attacker && attacker.combat && attacker.combat.player.avatarOfKnowledgeTurns > 0);
   if (avatarOfKnowledgeActive && AVATAR_OF_KNOWLEDGE_SHIFT[tag]) tag = AVATAR_OF_KNOWLEDGE_SHIFT[tag];
-  const results = runHook("calculateDamage.tags", attacker, role, { damageType, tag });
+  // Trained Penetration (23 Dec): ctx now also carries holder/role, the
+  // same minimal widening every other value-consuming hook's own ctx
+  // already has (e.g. calculateOutgoingMultiplier's holder: state) --
+  // needed so a rank-dependent entry (reading ctx.holder.learnedNodes)
+  // can resolve its own holder's rank; tagValueOverride's own entry
+  // never reads either field, so this is additive, not a behavior change.
+  const results = runHook("calculateDamage.tags", attacker, role, { damageType, tag, holder: attacker, role });
   for (const r of results) if (typeof r.result === "number") return r.result;
   return DAMAGE_TAG_MULTIPLIER[tag] != null ? DAMAGE_TAG_MULTIPLIER[tag] : 1;
 }

@@ -2732,6 +2732,19 @@ function applyAndReactPlayerActor(actor, target, dmgInfo, ctx, action) {
     if (Math.random() < chance) {
       lines.push(...applyActiveElementRider({ state, actor, target, enemySlot, creature, edmg, action, dmgInfo, pipelineCtx: ctx }).lines);
     }
+    // Kabal Discipline's Hand of the Kabal (23 Dec): "for 3 rounds your
+    // spells apply both elements' riders" -- the OTHER element's rider
+    // (whichever of primary/secondary isn't currently active) applies
+    // too, guaranteed, reusing applyActiveElementRider with a
+    // temporary state.activeElement swap rather than a second rider
+    // mechanic. No-op without a secondaryElement (every non-Mage, and
+    // a Mage without Twin Attunement).
+    if (state.combat.player.handOfTheKabalTurnsLeft > 0 && state.secondaryElement) {
+      const savedElement = state.activeElement;
+      state.activeElement = savedElement === state.primaryElement ? state.secondaryElement : state.primaryElement;
+      lines.push(...applyActiveElementRider({ state, actor, target, enemySlot, creature, edmg, action, dmgInfo, pipelineCtx: ctx }).lines);
+      state.activeElement = savedElement;
+    }
   }
   return { lines, damage: edmg, killed: false, isPhysicalHit: isPhysical };
 }
