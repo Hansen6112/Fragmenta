@@ -828,8 +828,13 @@ function applyAndReact(actor, target, dmgInfo, ctx, action) {
     // absorbing right after Companion Ability Engine mitigation, before
     // the Health write below -- lethal-hit resolution order step 4. A
     // no-op today (ally.tempHealth is always 0; nothing grants one yet).
+    const tempBeforeAlly = ally.tempHealth || 0;
     const tempResult = consumeTempHealthBuffer(ally, edmg, `${ally.name}'s`);
     edmg = tempResult.remaining;
+    // Warding's Retaliating Ward (23 Dec): see that function's own
+    // header (combat.js) for scope -- actor.ref is this hit's own
+    // attacking enemy slot, already in scope here.
+    tempResult.lines.push(...triggerRetaliatingWardIfBarrierBroke(state, ally, tempBeforeAlly, actor.ref));
     const arenaFloor = combat && combat.isArenaFight && !combat.arenaLethal ? 1 : 0;
     ally.health = Math.max(arenaFloor, ally.health - edmg);
     // R1b (28 Nov): the ally-side onHitTaken dispatch -- combat.js's
@@ -908,9 +913,14 @@ function applyAndReact(actor, target, dmgInfo, ctx, action) {
   const incomingDamageType = DAMAGE_TYPES_V2
     ? resolveDamageType(action, equipmentWeaponDamageType(creature), creature.attackType, creature.elementType)
     : (dmgInfo.kind === "magic" ? creature.element : "physical");
+  const tempBeforePlayer = combat.player.tempHealth || 0;
   const hitResult = mitigateAndApplyHitOnPlayer(state, edmg, dmgInfo.kind, action.delivery, incomingDamageType);
   edmg = hitResult.edmg;
   const absorbLines = hitResult.absorbLines;
+  // Warding's Retaliating Ward (23 Dec): see that function's own header
+  // (combat.js) for scope -- actor.ref is this hit's own attacking
+  // enemy slot, already in scope here.
+  absorbLines.push(...triggerRetaliatingWardIfBarrierBroke(state, combat.player, tempBeforePlayer, actor.ref));
 
   if (dmgInfo.kind === "magic") {
     // Damage Types v2 (off by default): record the real resolved

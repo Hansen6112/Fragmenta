@@ -9092,7 +9092,7 @@ function useApothecaryAbility(holder, key, targetArg) {
 function useTreeUtilityAbility(holder, nodeId, targetArg) {
   const state = holder;
   const node = findAnyClassTreeNode(nodeId);
-  if (!node || !node.ability || (!node.ability.taunt && !node.ability.partyBuff && !node.ability.selfTimedField && !node.ability.freeAction && !node.ability.oncePerFight && !node.ability.selfHealthCostThenNextAttackBuff && !node.ability.nextAttackBuff && !node.ability.oathOfConviction && !node.ability.healFriendly && !node.ability.cleanseFriendly && !node.ability.buffFriendly && !node.ability.tempHealthFriendly)) return ["Nothing to use."];
+  if (!node || !node.ability || (!node.ability.taunt && !node.ability.partyBuff && !node.ability.selfTimedField && !node.ability.freeAction && !node.ability.oncePerFight && !node.ability.selfHealthCostThenNextAttackBuff && !node.ability.nextAttackBuff && !node.ability.oathOfConviction && !node.ability.healFriendly && !node.ability.cleanseFriendly && !node.ability.buffFriendly && !node.ability.tempHealthFriendly && !node.ability.tempHealthParty && !node.ability.elementalWardFriendly && !node.ability.dispelEnemy)) return ["Nothing to use."];
   if (!state.combat) return ["There's nothing here to use that on."];
   const rank = state.learnedNodes[nodeId] || 0;
   if (rank < 1) return ["You haven't learned that yet."];
@@ -9118,7 +9118,7 @@ function useTreeUtilityAbility(holder, nodeId, targetArg) {
   // does -- an empty/no "on ..." arg means self, a match means that
   // ally, no match is a real error (never silently falls back to self).
   let ally = null;
-  if (node.ability.healFriendly || node.ability.cleanseFriendly || node.ability.buffFriendly || node.ability.tempHealthFriendly) {
+  if (node.ability.healFriendly || node.ability.cleanseFriendly || node.ability.buffFriendly || node.ability.tempHealthFriendly || node.ability.elementalWardFriendly) {
     const onMatch = (targetArg || "").trim().match(/^on\s+(.+)$/i);
     if (onMatch) {
       ally = findAlly(state, onMatch[1]);
@@ -9428,14 +9428,120 @@ function applyTreeUtilityAbilityEffect(state, node, rank, creature, ally) {
     // directly either way (combat.player has no maxHealth of its own).
     const maxHealthSource = ally || state;
     const grantHolder = ally || state.combat.player;
-    const amount = Math.max(1, Math.round(maxHealthSource.maxHealth * pct));
+    const amount = Math.max(1, Math.round(maxHealthSource.maxHealth * pct * barrierStrengthMultiplier(state)));
     grantTempHealthBuffer(grantHolder, amount);
+    // Warding's Retaliating Ward (23 Dec): marks this barrier as
+    // Mage-placed -- read by triggerRetaliatingWardIfBarrierBroke,
+    // which fires ONLY for a barrier this flag is true on, never for
+    // Overflowing Life's own direct tempHealth write (that path never
+    // sets this) or a non-Mage source.
+    grantHolder.tempHealthPlacedByMage = true;
     lines.push(isSelf ? `${node.name} wraps you in a shimmering ward of ${amount} Temporary Health.` : `${node.name} wraps ${ally.name} in a shimmering ward of ${amount} Temporary Health.`);
     const turns = 3 + tonicTurnsBonus(state);
     const bag = isSelf ? state.combat.player.playerBuffs : (ally.buffs || (ally.buffs = {}));
     bag.tonicActiveMarker = { amount: 0, turns, tonic: true };
   }
+  // Warding's Sanctum (23 Dec): tempHealthFriendly's own "every friendly"
+  // sibling -- same grantTempHealthBuffer/barrierStrengthMultiplier
+  // treatment, looped over the player plus every living ally, mirroring
+  // applyPartyBuffKey's own self+every-ally shape (just above, for a
+  // flat buff-bag key) rather than a bespoke second loop.
+  if (a.tempHealthParty) {
+    const cfg = a.tempHealthParty;
+    const pct = cfg.pctByRank[Math.min(rank, cfg.pctByRank.length) - 1];
+    const selfAmount = Math.max(1, Math.round(state.maxHealth * pct * barrierStrengthMultiplier(state)));
+    grantTempHealthBuffer(state.combat.player, selfAmount);
+    state.combat.player.tempHealthPlacedByMage = true;
+    aliveAllies(state).forEach((a2) => {
+      const amount = Math.max(1, Math.round(a2.maxHealth * pct * barrierStrengthMultiplier(state)));
+      grantTempHealthBuffer(a2, amount);
+      a2.tempHealthPlacedByMage = true;
+    });
+    lines.push(`${node.name} wraps the whole party in shimmering wards of Temporary Health.`);
+  }
+  // Warding's Elemental Skin (23 Dec): the "-25% damage taken from your
+  // element" half -- buffFriendly's own defPctBuff key (above) already
+  // covers the Defense half unchanged. This half is genuinely new: the
+  // damage type it wards against is the CASTER's own activeElement at
+  // cast time, not a fixed string, and the holder being warded (self or
+  // an ally) has no activeElement of its own -- so the resolved
+  // damageType is stashed directly on the buff entry (same one-shot-
+  // stash convention as pendingGethakUnboundBonusPct/packedPowderFraction
+  // elsewhere in this file), read generically by
+  // tree:evocation-style calculateDamage.incoming entry
+  // (modifiers.js's own tree:warding:elemental_skin_ward) rather than
+  // re-reading state.activeElement live from inside the modifier.
+  if (a.elementalWardFriendly) {
+    const cfg = a.elementalWardFriendly;
+    const pct = cfg.pctByRank[Math.min(rank, cfg.pctByRank.length) - 1];
+    const isSelf = !ally;
+    const bag = isSelf ? state.combat.player.playerBuffs : (ally.buffs || (ally.buffs = {}));
+    const existing = bag.elementalWardPct;
+    bag.elementalWardPct = { amount: Math.max(existing ? existing.amount : 0, pct), turns: cfg.turns, damageType: elementKeyToDamageType(state.activeElement) };
+    lines.push(isSelf ? `A ward of ${ELEMENTS[state.activeElement].name} settles over you, for ${cfg.turns} round(s).` : `A ward of ${ELEMENTS[state.activeElement].name} settles over ${ally.name}, for ${cfg.turns} round(s).`);
+  }
+  // Warding's Dispel (23 Dec): removes one ("which" omitted -- the most
+  // recently applied, removeEnemySelfBuff's own documented default) or
+  // every (rank 2) active self-buff from the active enemy -- reuses
+  // removeEnemySelfBuff/removeAllEnemySelfBuffs (Tier 2 item 1,
+  // combat.js, built with this exact ability in mind: "Boss flags:
+  // ...Dispel on boss buffs" means an ordinary boss self-buff IS
+  // removable, confirmed via isBossKitAbilityProtected's own header --
+  // nothing here special-cases a boss). `creature` here is already
+  // getCombatCreature(state)'s own creatureObj; selfBuffs lives on the
+  // SLOT, not creatureObj, so this reads activeEnemySlot(state.combat)
+  // directly rather than the passed-in `creature` param.
+  if (a.dispelEnemy) {
+    const enemySlot = activeEnemySlot(state.combat);
+    const removeAll = rank >= 2;
+    const removed = removeAll ? removeAllEnemySelfBuffs(enemySlot) : [removeEnemySelfBuff(enemySlot)].filter(Boolean);
+    if (!removed.length) {
+      lines.push(`${withThe(creature.name, true)} has no active self-buff to strip away.`);
+    } else {
+      lines.push(removeAll
+        ? `${node.name} tears every active self-buff from ${withThe(creature.name, false)}.`
+        : `${node.name} strips a self-buff from ${withThe(creature.name, false)}.`);
+    }
+  }
   return lines;
+}
+// Warding's Steady Will (23 Dec): "your barriers are 10/20/30%
+// stronger" -- read by name, directly, inside the shared
+// tempHealthFriendly/tempHealthParty branches above (same established
+// convention as Strong Brew's own actionIdInFlight read inside a shared
+// calculateDamage.outgoing dispatch, or Skrel's read inside
+// mitigateAndApplyHitOnPlayer): harmless/no-op for every other class's
+// own barrier-granting ability (Tonics' Bracing Salve), since no
+// Apothecary player ever has a node literally named steady_will (M8's
+// own naming audit guarantees node ids are globally unique).
+function barrierStrengthMultiplier(state) {
+  const rank = (state.learnedNodes && state.learnedNodes.steady_will) || 0;
+  return 1 + [0, 0.10, 0.20, 0.30][Math.min(rank, 3)];
+}
+// Warding's Retaliating Ward (23 Dec): "when a barrier you placed
+// breaks, the attacker takes 40/60/80% Magic damage in your element."
+// Scoped to applyAndReact's own enemy-actor branch (both the player-
+// target and ally-target halves) -- the main, overwhelming-majority
+// path for "an enemy hits the player/an ally" -- NOT the flee-hit
+// (combat.js) or riposte-counter-hit (pipeline.js) edge cases, both of
+// which call mitigateAndApplyHitOnPlayer/consumeTempHealthBuffer from a
+// context this function can't reach without threading an attacker
+// reference through several more call sites for a genuinely rare case.
+// Flagged in this tree's own commit as a deliberate, narrow scope
+// decision, not a silent gap. "Broke" = tempBefore was a real,
+// Mage-placed barrier (tempHealthPlacedByMage) and it's fully gone
+// after this hit's own absorption.
+function triggerRetaliatingWardIfBarrierBroke(state, holder, tempBefore, attackerSlot) {
+  if (!(tempBefore > 0) || (holder.tempHealth || 0) > 0 || !holder.tempHealthPlacedByMage) return [];
+  const rank = state.learnedNodes && state.learnedNodes.retaliating_ward;
+  if (!rank) return [];
+  holder.tempHealthPlacedByMage = false;
+  const enemyIndex = state.combat.enemies.indexOf(attackerSlot);
+  if (enemyIndex < 0) return [];
+  const pct = [0.40, 0.60, 0.80][Math.min(rank, 3) - 1];
+  const amount = Math.max(1, Math.round(state.magic * pct));
+  const attackerName = attackerSlot.creatureObj.name;
+  return reflectDamageToAttacker(state, attackerSlot, enemyIndex, amount, (creatureArg, edmg) => `Your shattered ward lashes back at ${withThe(attackerName, false)} for ${edmg} damage.`).lines;
 }
 
 // Remedies (23 Dec): clears every active combat status off a

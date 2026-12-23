@@ -2059,6 +2059,123 @@ const CLASS_TREES = {
         }),
       ],
     }),
+    // Warding (23 Dec): 18 points, 8 nodes, 5 actives. Barriers are
+    // temporary Health buffers (Tier 2 item 5's own tempHealthFriendly,
+    // Tonics' Bracing Salve precedent) -- "one per friendly, larger
+    // applies" is grantTempHealthBuffer's own Math.max-merge, already
+    // correct unchanged. Boss flags for Binding Glyph's Root and
+    // Dispel: confirmed NEITHER needs a new check here --
+    // applyEnemyStatus (enemystatus.js) already caps "rooted" to 1
+    // round against a boss/world_boss generically (CONTROL_RESIST_
+    // SHORT_STATUSES), and isBossKitAbilityProtected's own header
+    // comment (combat.js) states an ORDINARY boss self-buff IS
+    // dispellable -- nothing here special-cases a boss either way.
+    makeTree({
+      id: "warding",
+      name: "Warding",
+      classId: "mage",
+      kind: "visible",
+      nodes: [
+        makeNode({
+          id: "ward", name: "Ward", tier: 1, maxRank: 3,
+          ability: {
+            cooldown: 3,
+            tempHealthFriendly: { pctByRank: [0.12, 0.15, 0.18] },
+          },
+        }),
+        makeNode({
+          id: "steady_will", name: "Steady Will", tier: 1, maxRank: 3,
+          // Bare node: "your barriers are 10/20/30% stronger" lives in
+          // barrierStrengthMultiplier (combat.js), read by name inside
+          // the shared tempHealthFriendly/tempHealthParty branches --
+          // same "effect lives elsewhere, node stays bare" convention
+          // as Deepened Element/Quick Hands.
+        }),
+        makeNode({
+          id: "elemental_skin", name: "Elemental Skin", tier: 2, maxRank: 2, prereq: "ward",
+          ability: {
+            cooldown: 4,
+            buffFriendly: { buffKey: "defPctBuff", amountByRank: [0.15, 0.25], turns: 3 },
+            elementalWardFriendly: { pctByRank: [0.25, 0.25], turns: 3 },
+          },
+          // The OLD Stoneskin self-buff, moved here per the doc. Defense
+          // half reuses defPctBuff's own shared reader (modifiers.js,
+          // Fortify's precedent) -- doesn't stack with other +% Defense
+          // for free, via that key's existing Math.max-merge in
+          // buffFriendly's own dispatch (combat.js). Elemental half is
+          // genuinely new: gated on the buff-bag's own stashed
+          // damageType (set at cast time from the caster's
+          // activeElement), not source.kind:"passive" -- same "is the
+          // buff currently active" gate as Hold Fast's own entry.
+          modifiers: [{
+            source: { kind: "always" },
+            hook: "calculateDamage.incoming", order: 58, bucket: "incomingMitigation", holders: ["player", "ally"],
+            value: (ctx) => {
+              const bag = ctx.role === "ally" ? (ctx.holder.buffs || {}) : ((ctx.holder.combat && ctx.holder.combat.player.playerBuffs) || {});
+              const entry = bag.elementalWardPct;
+              if (!entry || ctx.damageType !== entry.damageType) return 1;
+              return 1 - entry.amount;
+            },
+            notes: "Elemental Skin: the warded friendly takes 25% less damage from the caster's active element while the buff is up.",
+          }],
+        }),
+        makeNode({
+          id: "binding_glyph", name: "Binding Glyph", tier: 2, maxRank: 2, prereq: "steady_will",
+          ability: {
+            cooldown: 4,
+            action: {
+              name: "Binding Glyph", actorKinds: ["player"], actionType: "attack", targeting: "singleEnemy",
+              toHit: "roll", formula: "playerCore", damageType: "fromActiveElement",
+              magicPctByRank: [0.60, 0.60],
+              appliesRiderChance: 1,
+              onHitChanceEffect: { chance: 1, hookName: "inflictStatusOnHit", statusId: "rooted", turnsByRank: [1, 2] },
+              missLine: (state, creature) => [`Your glyph fizzles — ${withThe(creature.name, false)} isn't where you expected.`, ...riposteCounterOnPlayer(state, creature)],
+              missProvokesRiposte: true,
+              flavorLine: (state, creature) => [`A binding glyph of ${ELEMENTS[state.activeElement].name} locks around ${withThe(creature.name, false)}.`],
+              onHitEffectsForm: "gated",
+              arenaRiposte: true,
+              runsLowHealthChecks: true,
+              followupForm: "gated",
+            },
+          },
+        }),
+        makeNode({
+          id: "retaliating_ward", name: "Retaliating Ward", tier: 3, maxRank: 3, prereq: "elemental_skin",
+          // Bare node: "when a barrier you placed breaks, the attacker
+          // takes 40/60/80% Magic damage in your element" lives in
+          // triggerRetaliatingWardIfBarrierBroke (combat.js), called
+          // from applyAndReact's own enemy-actor branch (pipeline.js) --
+          // see that function's own header for its deliberate, narrow
+          // scope (the two main enemy-attack paths only, not the flee-
+          // hit/riposte-counter edge cases).
+        }),
+        makeNode({
+          id: "dispel", name: "Dispel", tier: 3, maxRank: 2, prereq: "binding_glyph",
+          ability: {
+            cooldown: 5,
+            dispelEnemy: true,
+          },
+        }),
+        makeNode({
+          id: "warded_mind", name: "Warded Mind", tier: 3, maxRank: 1, prereq: "binding_glyph",
+          immuneTo: ["disoriented", "intimidated"],
+        }),
+        makeNode({
+          id: "sanctum", name: "Sanctum", tier: 4, maxRank: 2, prereq: "retaliating_ward",
+          ability: {
+            cooldown: 6,
+            tempHealthParty: { pctByRank: [0.15, 0.20] },
+            // "takes 10% less damage for 2 rounds" reuses
+            // incomingDmgReductionPct (modifiers.js, Hold Fast's own
+            // entry) unchanged -- that key's own comment explicitly
+            // invites this reuse, and it's already calculateDamage.
+            // incoming/bucket:incomingMitigation, so it lands in the
+            // existing 60% mitigation cap per the doc.
+            partyBuff: { selfPctByRank: [0.10, 0.10], allyPctByRank: [0.10, 0.10], turns: 2 },
+          },
+        }),
+      ],
+    }),
   ],
 };
 

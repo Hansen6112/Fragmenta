@@ -155,7 +155,7 @@ function matchTreeAbilityVerb(lower, state) {
     const node = findAnyClassTreeNode(nodeId);
     if (!node || !node.ability) continue;
     const phrase = node.name.toLowerCase();
-    const friendlyTargeted = node.ability.healFriendly || node.ability.cleanseFriendly || node.ability.buffFriendly || node.ability.tempHealthFriendly;
+    const friendlyTargeted = node.ability.healFriendly || node.ability.cleanseFriendly || node.ability.buffFriendly || node.ability.tempHealthFriendly || node.ability.elementalWardFriendly;
     // Toxins' Reagent Flask (23 Dec): a roll-based action can ALSO take
     // a rest tail now, for action.elementChoice's own "as <element>"
     // (useTreeAbility, combat.js) -- same two-shape match, widened
