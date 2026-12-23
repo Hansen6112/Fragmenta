@@ -1,0 +1,33 @@
+range: e84f8444fcfa5a5f0a613f020a1a6c3a7d4c985f..fdd74142bdfb82d44cb5c0c117112621a1d40773
+=== fdd74142bdfb82d44cb5c0c117112621a1d40773 2026-12-23 00:02:38 +0000
+Enemy status system spec v0.2, step 3 (LIVE): timed Disarm/Corrode/Hamstring
+Disarm, Corrode and Hamstring no longer leave a permanent debuff: each
+now applies a timed status (disarmed -3 atk/2 turns, corrosion -8 def/3
+turns reusing the existing Acid-rider table entry, hamstrung -1 atk/3
+turns) through applyEnemyStatus instead of writing enemyAtkPenalty/
+enemyDefPenalty directly. Per Tyler's own decision, the old "can only
+ever land once per fight" lock is removed along with the permanent
+field it guarded -- each can be reapplied once its status expires,
+refreshing the timer the same way every other debuff in the bag does.
+enemyAtkPenalty/enemyDefPenalty stay alive for Unsettling/synergy.js/
+allyDefensiveAction's own unrelated permanent writes, which effectiveEnemyAtk/
+effectiveEnemyDefense already sum alongside the bag.
+
+Test suite: 1167/1167, audit: 0 errors/83 warnings.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/actions.js                                 |  9 +++--
+ js/data/enemyabilities.js                          |  9 +++++
+ js/data/modifiers.js                               | 11 +++--
+ js/engine/combat.js                                | 36 ++++++++---------
+ js/engine/pipeline.js                              | 18 ++++++---
+ tools/tests/phase1_step1b_pipeline_parity.js       | 10 ++++-
+ tools/tests/phase1_step1c_ally_pipeline_parity.js  | 10 ++++-
+ .../phase1_step1d_ally_attack_pipeline_parity.js   | 10 ++++-
+ ...hase1_step1e_i_player_attack_pipeline_parity.js | 20 ++++++++-
+ .../phase1_step1e_ii_tactics_pipeline_parity.js    | 20 ++++++++-
+ .../phase1_step1e_iii_elements_pipeline_parity.js  | 47 +++++++++++++++++++---
+ 11 files changed, 158 insertions(+), 42 deletions(-)

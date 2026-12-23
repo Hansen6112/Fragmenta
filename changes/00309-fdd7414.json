@@ -1,0 +1,12 @@
+[
+ {
+  "reg": "STATUS_EFFECTS",
+  "id": "disarmed",
+  "type": "added"
+ },
+ {
+  "reg": "STATUS_EFFECTS",
+  "id": "hamstrung",
+  "type": "added"
+ }
+]

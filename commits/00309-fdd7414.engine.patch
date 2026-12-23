@@ -1,0 +1,129 @@
+diff --git a/js/engine/combat.js b/js/engine/combat.js
+index 1fa83df..46cb5a1 100644
+--- a/js/engine/combat.js
++++ b/js/engine/combat.js
+@@ -56,18 +56,19 @@ function getCombatCreature(state) {
+ const PER_ENEMY_FIELDS = [
+   "creatureId", "creatureObj", "dynamicCreature", "name",
+   "hp", "maxHp",
+-  "corroded", "disarmed", "enemyAtkPenalty", "enemyDefPenalty",
+-  "hamstringApplied", "reinforcedAttackCount", "lastDamageType",
++  "enemyAtkPenalty", "enemyDefPenalty",
++  "reinforcedAttackCount", "lastDamageType",
+   "actedEarlyThisRound",
+   // Enemy status system, spec v0.2: the real status bag — keyed by status
+   // id, each entry { turnsLeft, stacks, appliedBy, source, dotPerTurn,
+   // appliedThisTurn } — see js/engine/enemystatus.js. Step 2 migrated
+   // burn/bleed/chill/enemyStunCharges here (burning/bleed/chilled-frozen/
+-  // stunned); Disarm/Corrode/Hamstring migrate in step 3. corroded/
+-  // disarmed/enemyAtkPenalty/enemyDefPenalty/hamstringApplied above stay
+-  // alive until then (and enemyAtkPenalty/enemyDefPenalty stay alive
+-  // permanently either way, for Unsettling/synergy.js's own unrelated
+-  // writes).
++  // stunned); step 3 (LIVE) migrated Disarm/Corrode/Hamstring the same
++  // way (disarmed/corrosion/hamstrung), removing their own corroded/
++  // disarmed/hamstringApplied once-per-fight lock fields entirely —
++  // reapplying any of the three now just refreshes the bag entry.
++  // enemyAtkPenalty/enemyDefPenalty stay alive permanently above, for
++  // Unsettling/synergy.js/allyDefensiveAction's own unrelated writes.
+   "statuses",
+   // Enemy Ability Engine (data/enemyabilities.js) — per-enemy so a pack of
+   // several creatures each track their own cooldowns/stacks independently.
+@@ -3938,12 +3939,9 @@ function buildSummonedEnemyRecord(id, creature, sourceKey, dynamicCreature, arri
+     alive: true,
+     actedEarlyThisRound: !!noArrivalAttack,
+     counterGuardUsedThisRound: false,
+-    disarmed: false,
+-    corroded: false,
+     enemyAtkPenalty: 0,
+     enemyDefPenalty: 0,
+     lastDamageType: null,
+-    hamstringApplied: false,
+     reinforcedAttackCount: 0,
+     statuses: {},
+     abilityCooldowns: {},
+@@ -5890,7 +5888,10 @@ function tacticAvailable(state, tacticId) {
+   const bypass = activationRestrictionsBypassed(state);
+   if (state.knowledge < t.knowledgeReq && !bypass) return false;
+   if (tacticId === "ambush") return bypass || !state.combat.turnTaken;
+-  if (tacticId === "disarm" && activeEnemySlot(state.combat).disarmed && !bypass) return false;
++  // Enemy status system spec v0.2 step 3 (LIVE): the "disarmed" status is
++  // reapplicable once it expires -- this now gates on it being currently
++  // active, not on Disarm ever having landed at all.
++  if (tacticId === "disarm" && enemyHasStatus(activeEnemySlot(state.combat), "disarmed") && !bypass) return false;
+   return (state.combat.cooldowns[tacticId] || 0) <= 0;
+ }
+ 
+@@ -5919,7 +5920,9 @@ function elementAbilityAvailable(state, elementKey) {
+   const a = ELEMENT_ABILITIES[elementKey];
+   const bypass = activationRestrictionsBypassed(state);
+   if (state.knowledge < a.knowledgeReq && !bypass) return false;
+-  if (elementKey === "acid" && activeEnemySlot(state.combat).corroded && !bypass) return false;
++  // Enemy status system spec v0.2 step 3 (LIVE): same "currently active,
++  // not ever-applied" gate as Disarm above.
++  if (elementKey === "acid" && enemyHasStatus(activeEnemySlot(state.combat), "corrosion") && !bypass) return false;
+   return (state.combat.cooldowns[elementKey] || 0) <= 0;
+ }
+ 
+@@ -6369,14 +6372,11 @@ function startCombat(holder, creatureIdOrObject, preRolledLevel) {
+     alive: true,
+     actedEarlyThisRound: false, // set by resolveSpeedInitiative; cleared (and read) by resolveRemainingInitiativeActions so this creature doesn't get a second slot this round
+     counterGuardUsedThisRound: false, // H06 Countering Guard's own once-per-round gate — see checkCounteringGuard
+-    disarmed: false, // whether Disarm has already landed on this target
+-    corroded: false, // whether Corrode has already landed on this target
+-    enemyAtkPenalty: 0, // lasting attack reduction from Disarm
+-    enemyDefPenalty: 0, // lasting defense reduction from Corrode
++    enemyAtkPenalty: 0, // lasting attack reduction -- Unsettling/synergy.js's own permanent writes only, since step 3 (LIVE); Disarm/Hamstring moved into the status bag
++    enemyDefPenalty: 0, // lasting defense reduction -- Unsettling/synergy.js's own permanent writes only, since step 3 (LIVE); Corrode moved into the status bag
+     lastDamageType: null, // "physical"/"bleed"/an element key — whatever last hit this creature, for resolveKill's damage-type-flavored death line
+-    hamstringApplied: false, // gates Hamstring (once per target per fight)
+     reinforcedAttackCount: 0, // Reinforced's (Divine Regalia) every-3rd-enemy-attack counter
+-    statuses: {}, // Enemy status system, spec v0.2 — see js/engine/enemystatus.js; empty until step 2/3 migrate the fields above into it
++    statuses: {}, // Enemy status system, spec v0.2 — see js/engine/enemystatus.js
+     // Enemy Ability Engine (data/enemyabilities.js) — every field below is
+     // scoped per-enemy so a pack of several creatures each track their own
+     // cooldowns/stacks/history independently, same reasoning as everything
+diff --git a/js/engine/pipeline.js b/js/engine/pipeline.js
+index 30afcfb..aaf60d8 100644
+--- a/js/engine/pipeline.js
++++ b/js/engine/pipeline.js
+@@ -2570,7 +2570,12 @@ function useDisarm(holder) {
+   const t = TACTICS.disarm;
+   const disarmBypass = activationRestrictionsBypassed(state);
+   if (state.knowledge < t.knowledgeReq && !disarmBypass) return [`You don't know that tactic yet. (needs Knowledge ${t.knowledgeReq}+)`];
+-  if (activeEnemySlot(state.combat).disarmed && !disarmBypass) return [`It's already lost whatever you could have disarmed.`];
++  // Enemy status system spec v0.2 step 3 (LIVE, Tyler 22 Dec): Disarm is
++  // no longer a permanent once-per-fight lock -- it's blocked only while
++  // the "disarmed" status is still active on the enemy, and reapplying
++  // it (once that status expires) is allowed, refreshing the timer via
++  // applyEnemyStatus's own refresh-to-larger rule.
++  if (enemyHasStatus(activeEnemySlot(state.combat), "disarmed") && !disarmBypass) return [`It's already disarmed.`];
+   if ((state.combat.cooldowns.disarm || 0) > 0 && !hasModifier(holder, "player", "effect:perfect_recall")) return [`Disarm is still recovering — ${state.combat.cooldowns.disarm} more turn(s).`];
+ 
+   const out = beginTurn(state);
+@@ -2605,10 +2610,9 @@ function useDisarm(holder) {
+     disarmMemory.cooldown = Math.round(disarmMemory.cooldown / 2);
+   }
+   state.combat.cooldowns.disarm = disarmMemory.cooldown;
+-  activeEnemySlot(state.combat).disarmed = true;
+-  activeEnemySlot(state.combat).enemyAtkPenalty = (activeEnemySlot(state.combat).enemyAtkPenalty || 0) + 3;
++  applyEnemyStatus(activeEnemySlot(state.combat), "disarmed", { turns: 2, appliedBy: "player" });
+ 
+-  out.push(`You disarm ${withThe(creature.name, false)} — its attacks will be noticeably weaker for the rest of this fight.`);
++  out.push(`You disarm ${withThe(creature.name, false)} — its attacks will be noticeably weaker for a while.`);
+   if (disarmMemory.cooldown === 0 && !disarmMemory.fired) out.push(`Perfect Timing — this move cost nothing.`);
+   if (disarmMemory.fired) out.push(`Old instincts kick in — Disarm recovers faster this time.`);
+ 
+@@ -2693,7 +2697,11 @@ function useElementAbility(holder, elementKey) {
+     return [`You haven't opened yourself to ${ELEMENTS[elementKey].name}.`];
+   }
+   if (state.knowledge < a.knowledgeReq && !elementalBypass) return [`You don't have the Knowledge for that yet. (needs Knowledge ${a.knowledgeReq}+)`];
+-  if (elementKey === "acid" && activeEnemySlot(state.combat).corroded && !elementalBypass) return [`It's already lost whatever defenses you could corrode.`];
++  // Enemy status system spec v0.2 step 3 (LIVE, Tyler 22 Dec): blocked
++  // only while "corrosion" is currently active -- reapplying once it
++  // expires is allowed (see combat.js's elementAbilityAvailable, the
++  // same gate the menu display uses).
++  if (elementKey === "acid" && enemyHasStatus(activeEnemySlot(state.combat), "corrosion") && !elementalBypass) return [`It's already lost whatever defenses you could corrode.`];
+   if ((state.combat.cooldowns[elementKey] || 0) > 0) return [`${a.name} is still recovering — ${state.combat.cooldowns[elementKey]} more turn(s).`];
+ 
+   const out = beginTurn(state);
