@@ -189,6 +189,10 @@ const PLAYER_FIELDS = [
   // Player Abilities Engine Build List item 4 (23 Dec): switchActiveElement's
   // own once-per-round gate and the signal a future Patchwork Casting reads.
   "lastElementSwitchRound",
+  // Engine Build List Tier 2 item 2 (23 Dec): isConcealed's own flag for
+  // the player side (Nightblade, Predator's Way's Aunel, Slipstream's
+  // Gone in the Mist, Riftwalker's Exodus).
+  "concealed",
 ];
 
 // Step 1h-iii: the explicit player combat store. Captures each
@@ -3517,6 +3521,52 @@ function aliveAllies(state) {
   return (state.party || []).filter((a) => a.alive);
 }
 
+// Tier 2 item 2 (23 Dec): Concealed state -- a flag on the player
+// (combat.player.concealed) or an ally (ally.concealed), serving
+// Nightblade, Predator's Way's Aunel, Slipstream's Gone in the Mist and
+// Riftwalker's Exodus. isConcealed itself already exists (js/engine/
+// formation.js, an earlier §1.6 formation/targeting spec's own step 4 --
+// "Concealed units aren't candidates for single-target attacks," wired
+// so far only into resolveTargetShape's "single" case, which is the
+// PLAYER's own offensive shape resolution against a concealed ENEMY,
+// not this file's own pickEnemyAttackTarget below, the enemy's reverse
+// choice of player/ally); reused here rather than redeclared, since
+// combat.js and formation.js already share one global scope and a
+// second top-level declaration is exactly what tools/audit.js's own
+// [dup-function] check exists to catch. Set by nothing yet -- no tree
+// ability exists -- so every call below is a no-op for every existing
+// fight.
+// "Using a taunt ends your Concealment" (decided, tree-rules handoff).
+// A plain clear, for whichever future taunt-activation point grants a
+// taunt to a Concealed holder to call. Not wired into today's one real
+// taunt-activation call site (companion.js's Hadrian-kit resolver,
+// `ally.tauntTurnsLeft = ability.tauntTurns`) since no ally has
+// Concealment to break; Tier 2 item 4's own generalized player/summon
+// taunt will need this too, once it and a Concealment-granting ability
+// both exist.
+function endConcealmentOnTaunt(holder) {
+  if (holder) holder.concealed = false;
+}
+// Single-target selection's own exclusion rule, called from
+// pickEnemyAttackTarget only (never from whatever gathers an area
+// attack's targets -- "area attacks still hit it" is satisfied simply
+// by never calling this there, leaving aliveAllies/allyTargetCandidates'
+// own unfiltered list as every AoE target-gatherer already sees it). A
+// Concealed unit (player or ally) is excluded from the candidate pool
+// UNLESS excluding every Concealed one would leave no living friendly
+// at all -- the "alone" case, where the sole survivor(s) are candidates
+// after all, flagged so the caller's own hit roll can apply the -25
+// Accuracy penalty the handoff specifies instead.
+function concealmentAdjustedCandidates(state, allies, playerIsCandidate) {
+  const playerConcealed = playerIsCandidate && isConcealed(state.combat.player);
+  const nonConcealedAllies = allies.filter((a) => !isConcealed(a));
+  const nonConcealedPlayer = playerIsCandidate && !playerConcealed;
+  if (nonConcealedPlayer || nonConcealedAllies.length > 0) {
+    return { allies: nonConcealedAllies, playerIsCandidate: nonConcealedPlayer, alone: false };
+  }
+  return { allies, playerIsCandidate, alone: playerConcealed || allies.some(isConcealed) };
+}
+
 // The player still draws the plurality of enemy attention (they're the
 // one actually swinging a weapon at it, after all), but allies standing
 // in a fight aren't safe just for existing — the remainder is split
@@ -3607,7 +3657,16 @@ function pickEnemyAttackTarget(state, delivery) {
   // weighted draw below, and expandFamiliarCandidate swaps the
   // representative back out for a specific, evenly-chosen living
   // familiar once that draw has already picked "the familiar slot."
-  const allies = allyTargetCandidates(state);
+  // Tier 2 item 2 (23 Dec): Concealed state's own exclusion, applied
+  // before any of the existing weight math below ever runs -- with
+  // nothing Concealed (true for every existing fight: no tree ability
+  // sets the flag yet), concealmentAdjustedCandidates returns `allies`
+  // and `playerIsCandidate` unchanged and `alone: false`, so every line
+  // below reduces to exactly its pre-existing behavior, same
+  // Math.random() call count and all.
+  const adjusted = concealmentAdjustedCandidates(state, allyTargetCandidates(state), !state.playerDowned);
+  const allies = adjusted.allies;
+  const concealedAccuracyPenalty = adjusted.alone ? 25 : 0;
   const standingCount = allies.filter((a) => !a.fading).length;
   const fadingCount = allies.length - standingCount;
   const totalWeight = standingCount + fadingCount * FADING_TARGET_WEIGHT;
@@ -3620,10 +3679,10 @@ function pickEnemyAttackTarget(state, delivery) {
   // regardless, falling back to the player rather than crashing if that
   // invariant is ever broken.
   if (state.playerDowned) {
-    if (!allies.length) return { kind: "player" };
-    return { kind: "ally", ally: expandFamiliarCandidate(state, weightedAllyAt(allies, Math.random() * alliesWeightFactored, dlv, state)) };
+    if (!allies.length) return { kind: "player", concealedAccuracyPenalty };
+    return { kind: "ally", ally: expandFamiliarCandidate(state, weightedAllyAt(allies, Math.random() * alliesWeightFactored, dlv, state)), concealedAccuracyPenalty };
   }
-  if (!allies.length) return { kind: "player" };
+  if (!allies.length) return { kind: "player", concealedAccuracyPenalty };
   // §1.6: the player's own base weight, chosen algebraically so that
   // with EVERY position factor at 1.0 (the pre-step-3 baseline, and
   // still every case where nobody's covered), the player's realized
@@ -3631,15 +3690,20 @@ function pickEnemyAttackTarget(state, delivery) {
   // tools/formation_ambush_notes.md's own step 3 section for the proof.
   // playerShare < 1 is guaranteed here (totalWeight > 0, since
   // allies.length > 0 past the guard above), so this never divides by 0.
+  // Concealed and not alone: adjusted.playerIsCandidate is false, so
+  // playerWeight is forced to 0 -- the roll below can never land on the
+  // player, with no extra Math.random() call to do it.
   const playerShare = playerTargetShare(totalWeight);
-  const playerWeight = ((totalWeight * playerShare) / (1 - playerShare)) * targetPositionFactor(dlv, "player", state.combat.player.position, state);
+  const playerWeight = adjusted.playerIsCandidate
+    ? ((totalWeight * playerShare) / (1 - playerShare)) * targetPositionFactor(dlv, "player", state.combat.player.position, state)
+    : 0;
   const totalCandidateWeight = playerWeight + alliesWeightFactored;
   // Exactly one Math.random() call, same invariant every forced-roll
   // parity test in this engagement already depends on -- just scaled to
   // an absolute weight instead of a [0,1) fraction compared to a share.
   const roll = Math.random() * totalCandidateWeight;
-  if (roll < playerWeight) return { kind: "player" };
-  return { kind: "ally", ally: expandFamiliarCandidate(state, weightedAllyAt(allies, roll - playerWeight, dlv, state)) };
+  if (roll < playerWeight) return { kind: "player", concealedAccuracyPenalty };
+  return { kind: "ally", ally: expandFamiliarCandidate(state, weightedAllyAt(allies, roll - playerWeight, dlv, state)), concealedAccuracyPenalty };
 }
 
 // H08 Prepared Opening ("First damaging attack attempt gains +10 Accuracy
@@ -6593,6 +6657,7 @@ function startCombat(holder, creatureIdOrObject, preRolledLevel) {
     forestGuardianBonus: 0, // Vaeloris 6pc — consumed charge from a prior fight's Regrowth
     actionCounter: 0, // Heartwood Vitality's every-third-action counter
     lastElementSwitchRound: -1, // Player Abilities Engine Build List item 4 (23 Dec): the actionCounter value switchActiveElement reserved its switch for; -1 means "never switched this fight"
+    concealed: false, // Tier 2 item 2 (23 Dec): isConcealed's own flag for the player side
     lastStandUsed: false, // gates Last Stand's (Legendary) 1-HP cheat-death
     lastStandAtkBonus: 0, // Last Stand's +5 Attack, granted once triggered
     momentumStacks: 0, // Momentum's (Legendary) stacking damage bonus, capped at 5
