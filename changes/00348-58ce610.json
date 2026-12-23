@@ -1,0 +1,214 @@
+[
+ {
+  "reg": "MODIFIER_BEHAVIORS",
+  "id": "aunelOnKill",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIER_BEHAVIORS",
+  "id": "kaevenBreakerOnKill",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "tree:predators_way:stalkers_patience",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "tree:predators_way:scent_of_blood",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "tree:predators_way:wraelu",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "tree:predators_way:aunel",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "tree:predators_way:kaeven_breaker",
+  "type": "added"
+ },
+ {
+  "reg": "CLASS_TREES",
+  "id": "scout",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "3",
+    "new": {
+     "id": "predators_way",
+     "name": "The Predator's Way",
+     "classId": "scout",
+     "kind": "secret",
+     "unlock": {
+      "type": "discovery"
+     },
+     "nodes": [
+      {
+       "id": "thauns_shadow",
+       "name": "Thaun's Shadow",
+       "tier": 1,
+       "maxRank": 3,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null
+      },
+      {
+       "id": "thoren",
+       "name": "Thoren",
+       "tier": 1,
+       "maxRank": 2,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 2,
+        "action": {
+         "name": "Thoren",
+         "actorKinds": [
+          "player"
+         ],
+         "actionType": "attack",
+         "targeting": "singleEnemy",
+         "toHit": "roll",
+         "damageType": "slashing",
+         "formula": "playerCore",
+         "atkPctByRank": [
+          1.1,
+          1.3
+         ],
+         "onHitChanceEffect": {
+          "chance": 1,
+          "hookName": "inflictStatusOnHit",
+          "statusId": "bleed",
+          "extraStatusId": "slowed"
+         },
+         "missLine": "[fn]",
+         "missProvokesRiposte": true,
+         "flavorLine": "[fn]",
+         "onHitEffectsForm": "gated",
+         "arenaRiposte": true,
+         "runsLowHealthChecks": true,
+         "followupForm": "gated"
+        }
+       },
+       "immuneTo": null
+      },
+      {
+       "id": "wraelu",
+       "name": "Wraelu",
+       "tier": 2,
+       "maxRank": 3,
+       "prereq": "thoren",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null
+      },
+      {
+       "id": "aunel",
+       "name": "Aunel",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "thauns_shadow",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null
+      },
+      {
+       "id": "kaeven_breaker",
+       "name": "Kaeven Breaker",
+       "tier": 3,
+       "maxRank": 2,
+       "prereq": "aunel",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null
+      },
+      {
+       "id": "stalkers_patience",
+       "name": "Stalker's Patience",
+       "tier": 3,
+       "maxRank": 3,
+       "prereq": "wraelu",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null
+      },
+      {
+       "id": "scent_of_blood",
+       "name": "Scent of Blood",
+       "tier": 3,
+       "maxRank": 1,
+       "prereq": "wraelu",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null
+      },
+      {
+       "id": "rau_mael",
+       "name": "Rau-Mael",
+       "tier": 4,
+       "maxRank": 2,
+       "prereq": "kaeven_breaker",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 6,
+        "action": {
+         "name": "Rau-Mael",
+         "actorKinds": [
+          "player"
+         ],
+         "actionType": "attack",
+         "targeting": "singleEnemy",
+         "toHit": "roll",
+         "damageType": "piercing",
+         "formula": "playerCore",
+         "atkPctByRank": [
+          2.5,
+          2.5
+         ],
+         "executeFallback": {
+          "thresholdPctByRank": [
+           0.25,
+           0.3
+          ]
+         },
+         "missLine": "[fn]",
+         "missProvokesRiposte": true,
+         "flavorLine": "[fn]",
+         "onHitEffectsForm": "gated",
+         "arenaRiposte": true,
+         "runsLowHealthChecks": true,
+         "followupForm": "gated"
+        }
+       },
+       "immuneTo": null
+      }
+     ]
+    }
+   }
+  ]
+ }
+]

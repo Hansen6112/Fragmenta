@@ -1,0 +1,55 @@
+range: dfd77163765124df5a2267f6f17ab5aa410234ca..58ce610bf37127e0dfdab4520331aa9d55b4023f
+=== 58ce610bf37127e0dfdab4520331aa9d55b4023f 2026-12-23 18:18:17 +0000
+Scout class trees: The Predator's Way (secret 4th tree).
+Completes Scout: all 3 visible trees plus this secret one. 8 nodes, 18
+points -- Thaun's Shadow, Thoren, Wraelu, Aunel, Kaeven Breaker,
+Stalker's Patience, Scent of Blood, Rau-Mael.
+
+New generic primitives: maybeApplyThaunsShadowAtFightStart (fight-start
+Intimidate, same hook-point shape as Tripwire); inflictStatusOnHit's
+extraStatusId (a second status from one hit, for Thoren's Bleed+Slow);
+pendingNextAttackBuff.cannotBeCountered, read by both
+riposteCounterOnPlayer and arenaRiposteCounterOnPlayer (this engine's
+only two counter-on-player mechanisms), plus combat.player.concealed
+set alongside it for Aunel's "strikes from Concealment"; actionCounter
+=== 1 as the real "first attack this fight" signal for Stalker's
+Patience (turnTaken is already true by the point this hook fires for
+the player's own first action); action.executeFallback, read as the
+LAST step of rollPlayerDamageCoreForPipeline (after every other
+reduction) for Rau-Mael's execute-with-boss-exemption.
+
+Two bug fixes surfaced by this tree, both narrow and flagged: (1)
+CONTROL_RESIST_SHORT_STATUSES held "feared" instead of the real status
+id "fear", so Fear was never actually capped to 1 round against a
+boss/world_boss -- fixed, with the pre-existing test's own fixture
+list updated to match. (2) buildReferenceAbilityBuild/
+applyReferenceAbilityBuild never marked a SECRET primary tree
+discovered, so a reference build centered on one would silently spend
+zero points in it (and, in applyReferenceAbilityBuild's case, cut off
+every later legal spend too) -- fixed generically for any secret
+primary, not just this tree.
+
+Added REFERENCE_POLICY.scout rows for Thoren/Rau-Mael. New ledger
+tools/tests/scout_predators_way_ledger.js (21/21), registered in
+run_all.js. Full suite: 1427/1582, only the known phase1 pipeline-
+parity flake family (pre-existing, webserver connection-refused,
+unrelated to this change) failing beyond it. Audit: 0 errors.
+boss_sweep/balance_gate --abilityBuild scout:predators_way both run
+clean as crash/checkpoint sanity passes.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/abilitytrees.js                            | 117 +++++++
+ js/data/actions.js                                 |   9 +
+ js/data/modifiers.js                               |  82 +++++
+ js/engine/combat.js                                |  43 ++-
+ js/engine/pipeline.js                              |  30 ++
+ tools/sim/reference_policy.js                      |  10 +
+ tools/sim/sim_common.js                            |  25 ++
+ ...tframework_step6_sim_reference_builds_ledger.js |  26 ++
+ tools/tests/run_all.js                             |   1 +
+ tools/tests/scout_predators_way_ledger.js          | 345 +++++++++++++++++++++
+ .../treerules_item5_boss_control_resist_ledger.js  |   9 +-
+ 11 files changed, 695 insertions(+), 2 deletions(-)
