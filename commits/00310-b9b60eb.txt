@@ -1,0 +1,19 @@
+range: fdd74142bdfb82d44cb5c0c117112621a1d40773..b9b60ebb3337ada51c8502cd6c227e2a65b8bbf9
+=== b9b60ebb3337ada51c8502cd6c227e2a65b8bbf9 2026-12-23 00:11:47 +0000
+Fix reference-policy sim's Disarm availability check after step 3
+The "enemyNotDebuffed" condition (warrior/bruise Disarm rows) read the
+now-removed activeEnemySlot(...).disarmed slot field directly, silently
+always false since step 3's migration removed it -- the simulated
+reference player would never recognize Disarm as already active. Routes
+through enemyHasStatus instead, matching the real engine's own updated
+gate.
+
+Test suite: 1167/1167, audit: 0 errors/83 warnings.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ tools/sim/reference_policy.js | 6 ++++--
+ tools/sim/sim_common.js       | 7 ++++++-
+ 2 files changed, 10 insertions(+), 3 deletions(-)
