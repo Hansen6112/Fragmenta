@@ -329,7 +329,14 @@ function chooseTargets(actor, action, ctx) {
     // Breaker's Cleave (23 Dec): the player-side half of the SAME
     // packSplash check the ally branch above already has (Groundbreaker) --
     // identical shape, never branching on action identity.
-    if (action.targeting === "packSplash" && ctx.allEnemies) {
+    // Kar'Mhal's Rite's Pyre of Valor (23 Dec): "below 50% Health it
+    // hits every enemy" -- action.splashConditionBelowHealthPct (a
+    // brand new, declared, optional field) gates the SAME packSplash
+    // targeting on the player's own current Health ratio instead of
+    // being unconditional; absent (every pre-existing packSplash
+    // action) means always-on, byte-identical to before this field existed.
+    const splashGate = action.splashConditionBelowHealthPct;
+    if (action.targeting === "packSplash" && ctx.allEnemies && (!splashGate || ctx.state.health / ctx.state.maxHealth < splashGate)) {
       const state = ctx.state;
       const splashTargets = ctx.allEnemies
         .filter((e) => e.alive && e !== ctx.target.store)
@@ -2010,6 +2017,17 @@ function rollPlayerDamageCoreForPipeline(actor, target, ctx, activeElement, acti
   // crit entry's own resolved factor is read again after the roll
   // (Blessing of Fortune/Avatar of Chaos's own stack growth, below).
   let outgoing;
+  // Kar'Mhal's Rite's Red Tithe (23 Dec): a generic one-shot "pending
+  // next attack" buff, consumed by whichever hit reaches this shared
+  // core first (basic attack or any tree active) -- NOT a round-ticked
+  // playerBuffs entry (those decay by round; this decays by use), and
+  // NOT Feint's own nextAttackBonus (that's a hardcoded boolean + its
+  // own basic_attack-only consumesFeintBonus gate). resolvedDamageType
+  // is read by applyAndReact.onHitDealt below (Ash and Ember's own new
+  // chance-to-Burn entry) -- declared here, not inside either branch,
+  // since spellDType/weaponDType are each block-scoped to their own branch.
+  const pendingNextAttackBuff = state.combat.player.pendingNextAttackBuff;
+  let resolvedDamageType;
   if (isSpell) {
     const magic = effectiveMagic(state);
     let base = randInt(magic - 2, magic + 2);
@@ -2037,7 +2055,7 @@ function rollPlayerDamageCoreForPipeline(actor, target, ctx, activeElement, acti
     const spellDType = DAMAGE_TYPES_V2 ? (action && action.damageType && action.damageType !== "inherit" ? action.damageType : elementKeyToDamageType(activeElement)) : null;
     const spellMitigateDef = DAMAGE_TYPES_V2 ? resistingDefenseValue(spellDType, effDef, creature.magic) : effDef;
     const spellPower = base * multiplier;
-    outgoing = calculateOutgoingMultiplier(state, "player", { state, holder: state, role: "player", creature, isSpell: true, defenderHp: activeEnemySlot(state.combat).hp, defenderMaxHp: activeEnemySlot(state.combat).maxHp, bucketTotals: action._bucketTotals || (action._bucketTotals = {}) });
+    outgoing = calculateOutgoingMultiplier(state, "player", { state, holder: state, role: "player", creature, isSpell: true, damageType: spellDType, defenderHp: activeEnemySlot(state.combat).hp, defenderMaxHp: activeEnemySlot(state.combat).maxHp, bucketTotals: action._bucketTotals || (action._bucketTotals = {}) });
     const preMitigation = Math.round(mitigate(spellPower, spellMitigateDef) * matchup * outgoing.total);
     dmg = Math.max(1, Math.round(preMitigation * enemyCombinedDmgReductionRatio(creature.dmgReduction, coverMit) * sangMit));
     // A3 (off by default): Avatar of Knowledge shifts the TARGET's own
@@ -2049,6 +2067,7 @@ function rollPlayerDamageCoreForPipeline(actor, target, ctx, activeElement, acti
     if (state.combat.player.avatarOfCreationTurns > 0) {
       state.combat.player.avatarOfCreationMagicStacks = (state.combat.player.avatarOfCreationMagicStacks || 0) + 2;
     }
+    resolvedDamageType = spellDType;
   } else {
     const armorCrack = armorCrackAmount(state);
     // Breaker's Breaking Point (23 Dec): the same generic, declared-
@@ -2065,7 +2084,12 @@ function rollPlayerDamageCoreForPipeline(actor, target, ctx, activeElement, acti
     // comment, above, for the full reasoning. A basic/weapon attack's
     // damageType falls back to the player's own mainhand weapon (resolved
     // before any action-declared type, per resolveDamageType's priority).
-    const weaponDType = DAMAGE_TYPES_V2 ? resolveDamageType(action, equipmentWeaponDamageType(state), null) : null;
+    // Red Tithe (23 Dec): "becomes Fire damage" overrides the weapon's
+    // own resolved type unconditionally, not just as a fallback -- an
+    // action that already declares its own damageType (none in
+    // Warrior's kit today) would still be forced to Fire while the
+    // pending buff is live.
+    const weaponDType = DAMAGE_TYPES_V2 ? (pendingNextAttackBuff && pendingNextAttackBuff.forceDamageType ? pendingNextAttackBuff.forceDamageType : resolveDamageType(action, equipmentWeaponDamageType(state), null)) : null;
     const weaponMitigateDef = DAMAGE_TYPES_V2 ? resistingDefenseValue(weaponDType, effDef, creature.magic) : effDef;
     // atk: peeked via stat() (pure) -- see this section's header on the
     // Siege Corps purity fix. Produces the identical number as
@@ -2083,12 +2107,22 @@ function rollPlayerDamageCoreForPipeline(actor, target, ctx, activeElement, acti
     const atk = Math.round(stat(state, actor, "atk") * atkPct);
     const base = mitigate(randInt(Math.max(1, atk - 2), atk + 2), weaponMitigateDef);
     state.combat.player.weaponAttackCounter = (state.combat.player.weaponAttackCounter || 0) + 1;
-    outgoing = calculateOutgoingMultiplier(state, "player", { state, holder: state, role: "player", creature, isSpell: false, atk, effDef, defenderHp: activeEnemySlot(state.combat).hp, defenderMaxHp: activeEnemySlot(state.combat).maxHp, bucketTotals: action._bucketTotals || (action._bucketTotals = {}) });
+    outgoing = calculateOutgoingMultiplier(state, "player", { state, holder: state, role: "player", creature, isSpell: false, atk, effDef, damageType: weaponDType, defenderHp: activeEnemySlot(state.combat).hp, defenderMaxHp: activeEnemySlot(state.combat).maxHp, bucketTotals: action._bucketTotals || (action._bucketTotals = {}) });
     dmg = Math.max(1, Math.round(base * outgoing.total * enemyCombinedDmgReductionRatio(creature.dmgReduction, coverMit) * sangMit));
     if (DAMAGE_TYPES_V2) dmg = Math.round(dmg * dmgTagMultiplier(creature, weaponDType));
     if (state.combat.player.avatarOfCreationTurns > 0) {
       state.combat.player.avatarOfCreationAtkStacks = (state.combat.player.avatarOfCreationAtkStacks || 0) + 2;
     }
+    // Red Tithe: the "+50%/70%" half of the pending buff, applied as a
+    // flat post-multiply (it's a one-shot consumed buff, not a standing
+    // passive, so it doesn't need its own outgoing bucket) and consumed
+    // here -- whichever hit reaches this branch first, basic attack or
+    // any tree active.
+    if (pendingNextAttackBuff) {
+      dmg = Math.max(1, Math.round(dmg * (1 + pendingNextAttackBuff.pct)));
+      state.combat.player.pendingNextAttackBuff = null;
+    }
+    resolvedDamageType = weaponDType;
   }
   // Formation spec v0.1 step 3 (18 Dec), §1.5: the attacker's OWN back-
   // row melee penalty -- independent of (and multiplied in after) the
@@ -2117,7 +2151,11 @@ function rollPlayerDamageCoreForPipeline(actor, target, ctx, activeElement, acti
   // Avatar of War / Soul Leech / Avatar of Passing: applyAndReact.onHitDealt
   // -- see combat.js's own rollPlayerDamage (the byte-identical sibling
   // call site) for the full comment; both replaced the same way.
-  runReactionHook("applyAndReact.onHitDealt", state, "player", { state, holder: state, role: "player", edmg: dmg });
+  // Ash and Ember (23 Dec): creature/damageType added to this ctx so a
+  // passive onHitDealt entry can key off "was this hit Fire" (and find
+  // the target to apply a status to) -- every pre-existing entry on
+  // this hook (healOnEvent, etc.) just ignores the two new fields.
+  runReactionHook("applyAndReact.onHitDealt", state, "player", { state, holder: state, role: "player", edmg: dmg, creature, damageType: resolvedDamageType });
   if (state.combat && creature.passives && creature.passives.length) {
     // applyEnemyFlatDamageReduction is passive armor (Crystal Hide's
     // own -15%, etc.) -- applies regardless of delivery, same as any

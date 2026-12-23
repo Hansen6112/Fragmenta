@@ -149,7 +149,15 @@ record("P2-2D-COMBINATOR-TOTAL-01", "calculateOutgoingMultiplier with nothing ac
   creature.hp = 100; creature.maxHp = 100;
   s.combat.enemies = [{ hp: 100, maxHp: 100 }];
   const out = calculateOutgoingMultiplier(s, "player", { state: s, holder: s, role: "player", creature, isSpell: false, atk: 10, effDef: 5 });
-  const onlyCrit = Object.keys(out.byKey).length === 1 && out.byKey[CRIT_MODIFIER_KEY] === 1;
+  // Kar'Mhal's Rite (23 Dec) added 3 more "always" outgoing entries
+  // (The Blooding/Oath of Conviction/Ash and Ember, all gated on
+  // unlearned-node/not-sworn state that isn't set up here) alongside
+  // crit's own -- this test's real intent is "every always-present
+  // entry contributes its own neutral factor when nothing is active,"
+  // not "crit is the only one that will ever exist," so any future
+  // always-sourced outgoing entry is covered by the same check rather
+  // than needing its own key added here.
+  const onlyCrit = out.byKey[CRIT_MODIFIER_KEY] === 1 && Object.values(out.byKey).every((v) => v === 1);
   return { pass: out.total === 1 && onlyCrit, out };
 });
 

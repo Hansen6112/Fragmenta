@@ -2352,6 +2352,127 @@ registerModifier("tree:breaker:heavy_swing_penalty", {
   behavior: null, params: null, when: null, holders: ["player"], state: null,
   notes: "Heavy Swing: take +10% damage until your next turn, player-only (the cost is self-inflicted, never shared with allies the way Hold Fast's own benefit is).",
 });
+// Kar'Mhal's Rite's The Blooding (23 Dec): "+2/3/4% damage for every
+// 10% of max Health missing" -- a live, continuously-recomputed read of
+// the player's own current Health ratio (rounded DOWN to the nearest
+// 10%, same convention a "tenths missing" scale reads most naturally),
+// same shape as Pressing Advance/Momentum's own stacking entries
+// (bucket "stacking") but driven by live Health instead of a stored
+// stack counter.
+registerModifier("tree:karmhals_rite:the_blooding", {
+  source: { kind: "always" },
+  hook: "calculateDamage.outgoing", order: 45, bucket: "stacking",
+  value: (ctx) => {
+    const rank = (ctx.holder.learnedNodes && ctx.holder.learnedNodes.the_blooding) || 0;
+    if (rank < 1) return 0;
+    const perTenth = [0, 0.02, 0.03, 0.04][Math.min(rank, 3)];
+    const missingPct = Math.max(0, 1 - ctx.holder.health / ctx.holder.maxHealth);
+    const tenths = Math.floor(missingPct * 10);
+    return tenths * perTenth;
+  },
+  behavior: null, params: null, when: null, holders: ["player"], state: null,
+  notes: "The Blooding: growing stronger the closer you are to death, recomputed live every hit off state.health/state.maxHealth -- never a stored stack.",
+});
+// Kar'Mhal's Rite's War-Chant/Kar'Mhal's Chosen (23 Dec): a generic
+// reader of the "atkPctBuff" key in playerBuffs/ally.buffs, the exact
+// same shape Hold Fast's own hold_fast_mitigation entry established
+// for incomingDmgReductionPct -- any future tree active that grants a
+// timed self/ally Attack-% buff reuses this one entry by key. War-Chant
+// writes the SAME key for both the player and its allies (10/15%); Kar'Mhal's
+// Chosen writes only the player's own share (40/60%) -- Math.max-merged
+// with War-Chant's own write, same same-direction-stacking rule Hold
+// Fast's entry already uses, if a build somehow has both active at once.
+registerModifier("tree:karmhals_rite:atk_pct_buff", {
+  source: { kind: "always" },
+  hook: statHook("atk"), order: 30, bucket: null,
+  value: (ctx) => 1 + (ctx.role === "ally" ? allyBuffStatTotal(ctx.holder, "atkPctBuff") : playerBuffStatTotal(ctx.holder, "atkPctBuff")),
+  behavior: null, params: null, when: null, holders: ["player", "ally"], state: null, statMultiplier: true,
+  notes: "War-Chant/Kar'Mhal's Chosen: a timed +Attack% buff, read generically off the atkPctBuff key.",
+});
+// Kar'Mhal's Rite's Oath of Conviction (23 Dec): "+15% damage for the
+// rest of the fight" once sworn -- a flat, unconditional bonus for the
+// remainder of THIS fight (oathOfConvictionSworn never resets mid-fight),
+// bucket "conditional" since it's gated on a boolean, not a live stack.
+registerModifier("tree:karmhals_rite:oath_of_conviction_dmg", {
+  source: { kind: "always" },
+  hook: "calculateDamage.outgoing", order: 46, bucket: "conditional",
+  value: (ctx) => (ctx.holder.combat && ctx.holder.combat.player.oathOfConvictionSworn ? 0.15 : 0),
+  behavior: null, params: null, when: null, holders: ["player"], state: null,
+  notes: "Oath of Conviction: sworn once per fight (useTreeUtilityAbility's free-action branch), lasts the rest of that fight.",
+});
+// Kar'Mhal's Rite's Ash and Ember (23 Dec): "+10/15/20% Fire damage" --
+// reads the hit's own resolved damage type off ctx.damageType (added to
+// calculateOutgoingMultiplier's ctx alongside this tree's own Red Tithe
+// work, pipeline.js), the same field Heavy Mastery resolves on demand
+// rather than from any persisted "last hit type."
+registerModifier("tree:karmhals_rite:ash_and_ember_fire_dmg", {
+  source: { kind: "always" },
+  hook: "calculateDamage.outgoing", order: 47, bucket: "conditional",
+  value: (ctx) => {
+    if (ctx.damageType !== "fire") return 0;
+    const rank = (ctx.holder.learnedNodes && ctx.holder.learnedNodes.ash_and_ember) || 0;
+    return rank < 1 ? 0 : [0, 0.1, 0.15, 0.2][Math.min(rank, 3)];
+  },
+  behavior: null, params: null, when: null, holders: ["player"], state: null,
+  notes: "Ash and Ember, Fire-damage half.",
+});
+// Ash and Ember's own second half: "Fire hits have a 20% chance to
+// Burn" -- a flat 20% at every rank (only the Fire-damage% above scales
+// by rank), dispatched off applyAndReact.onHitDealt (every landed hit,
+// basic attack or any tree active) rather than a per-action
+// onHitChanceEffect, since this needs to fire regardless of WHICH
+// action produced the Fire hit (Red Tithe's forced override included).
+// Reuses the real "burning" status (STATUS_EFFECTS, enemyabilities.js)
+// via applyEnemyStatus, the same generic applier Shield Slam/Sunder
+// Armor's own inflictStatusOnHit hook already calls.
+registerBehavior("chanceInflictStatusOnDamageType", (ctx, entry) => {
+  const p = entry.params;
+  if (ctx.damageType !== p.damageType) return undefined;
+  if (!(ctx.holder.learnedNodes && ctx.holder.learnedNodes[p.gateNode] >= 1)) return undefined;
+  if (Math.random() >= p.chance) return undefined;
+  if (!ctx.state.combat || !ctx.creature) return undefined;
+  const slot = enemySlotForCreature(ctx.state, ctx.creature);
+  const result = applyEnemyStatus(slot, p.statusId, { turns: p.turns, appliedBy: "player" });
+  if (!result.applied) return undefined;
+  const label = (getStatusEffect(p.statusId) || {}).name || p.statusId;
+  return [`${withThe(ctx.creature.name, true)} catches fire -- ${label} takes hold.`];
+});
+registerModifier("tree:karmhals_rite:ash_and_ember_burn", {
+  source: { kind: "always" },
+  hook: "applyAndReact.onHitDealt", order: 20, bucket: null, value: null,
+  behavior: "chanceInflictStatusOnDamageType",
+  params: { damageType: "fire", chance: 0.2, statusId: "burning", turns: 2, gateNode: "ash_and_ember" },
+  when: null, holders: ["player"], state: null,
+  notes: "Ash and Ember, Burn-chance half.",
+});
+// Kar'Mhal's Rite's Bloodied Resolve (23 Dec): "When hit below 30%
+// Health, heal 3/4/5% of max Health (once per round)" -- dispatched off
+// applyAndReact.onHitTaken (fired from applyPlayerDamage AFTER
+// state.health is already reduced, so ctx.holder.health here is the
+// POST-hit value the 30% check needs), gated by the same per-round
+// cadence Interpose established (bloodiedResolveUsedThisRound, reset in
+// resolveSpeedInitiative).
+registerBehavior("bloodiedResolveHeal", (ctx, entry) => {
+  const p = entry.params;
+  const holder = ctx.holder;
+  const rank = (holder.learnedNodes && holder.learnedNodes.bloodied_resolve) || 0;
+  if (rank < 1) return undefined;
+  if (!holder.combat || holder.combat.player.bloodiedResolveUsedThisRound) return undefined;
+  if (!(holder.health / holder.maxHealth < p.belowPct)) return undefined;
+  holder.combat.player.bloodiedResolveUsedThisRound = true;
+  const pct = p.pctByRank[Math.min(rank, p.pctByRank.length) - 1];
+  const amount = Math.round(holder.maxHealth * pct);
+  const { healed, lines } = healFighter(holder, ctx.role, amount, "bloodiedResolveHeal", ctx);
+  if (healed <= 0) return lines.length ? lines : undefined;
+  return [`Blood answers the wound -- Bloodied Resolve mends ${healed} Health.`, ...lines];
+});
+registerModifier("tree:karmhals_rite:bloodied_resolve", {
+  source: { kind: "always" },
+  hook: "applyAndReact.onHitTaken", order: 20, bucket: null, value: null,
+  behavior: "bloodiedResolveHeal", params: { belowPct: 0.3, pctByRank: [0.03, 0.04, 0.05] },
+  when: null, holders: ["player"], state: null,
+  notes: "Bloodied Resolve.",
+});
 registerModifier("set:Regalia of the Eternal Heart:6", {
   source: { kind: "set", id: "Regalia of the Eternal Heart:6", setName: "Regalia of the Eternal Heart", tier: 6 },
   hook: "calculateDamage.incoming", order: 60, bucket: "incomingMitigation",
@@ -3792,6 +3913,21 @@ registerBehavior("healOnEvent", (ctx, entry) => {
   if (healed <= 0 && !p.unconditionalMessage) return overflowLines.length ? overflowLines : undefined;
   const line = p.message ? p.message(healed, ctx) : undefined;
   return line ? [line, ...overflowLines] : (overflowLines.length ? overflowLines : undefined);
+});
+// Kar'Mhal's Rite's Kar'Mhal's Chosen (23 Dec): "heal 25% of damage
+// dealt" for its own 4-round window -- reuses healOnEvent verbatim
+// (same basis:"damageDealt" shape as Avatar of War's own lifesteal
+// entry below), gated on karMhalChosenTurnsLeft > 0 instead of a
+// hasEffect/hasSetTier check. Placed here, after healOnEvent's own
+// registration, not back with this tree's other entries -- registerModifier
+// validates a declared `behavior` name against MODIFIER_BEHAVIORS at
+// call time, so a forward reference to a not-yet-registered behavior throws.
+registerModifier("tree:karmhals_rite:kar_mhals_chosen_heal", {
+  source: { kind: "always" },
+  hook: "applyAndReact.onHitDealt", order: 15, bucket: null, value: null,
+  behavior: "healOnEvent", params: { basis: "damageDealt", pct: 0.25, round: "round" },
+  when: (ctx) => ctx.holder.combat && ctx.holder.combat.player.karMhalChosenTurnsLeft > 0, holders: ["player"], state: null,
+  notes: "Kar'Mhal's Chosen, heal-on-hit half.",
 });
 
 // ---- applyAndReact.onHitDealt (2e-1): three lifesteal sources, same

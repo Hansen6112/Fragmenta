@@ -157,6 +157,7 @@ const LEDGERS = [
   "warrior_bulwark_ledger.js",
   "warrior_breaker_ledger.js",
   "warrior_onslaught_ledger.js",
+  "warrior_karmhals_rite_ledger.js",
 ];
 
 function waitForServer(url, timeoutMs) {

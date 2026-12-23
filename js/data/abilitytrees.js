@@ -552,6 +552,138 @@ const CLASS_TREES = {
         }),
       ],
     }),
+    // Kar'Mhal's Rite (23 Dec): Warrior's secret tree -- "war-frenzy at
+    // a price: you pay in your own blood for power, growing stronger
+    // the closer you are to death." kind: "secret"/unlock:
+    // {type:"discovery"} are the only two fields that make this
+    // different from a visible tree -- isTreeDiscovered/isTreeAvailable/
+    // the menu-hiding branch (js/engine/abilitytrees.js) already handle
+    // the rest generically (AT Framework step 3), so this tree needs no
+    // new engine code for its OWN secrecy. Discovery itself (the
+    // Blooding rite or a Kar'Mhal devotion beat, per the doc) is
+    // "Narrative to author" -- not yet written anywhere, so nothing
+    // calls markTreeDiscovered for this tree id yet; flagged to Tyler
+    // rather than guessed at.
+    makeTree({
+      id: "karmhals_rite",
+      name: "Kar'Mhal's Rite",
+      classId: "warrior",
+      kind: "secret",
+      unlock: { type: "discovery" },
+      nodes: [
+        // The Blooding: a live, continuously-recomputed read of the
+        // player's own current Health ratio -- see modifiers.js's own
+        // tree:karmhals_rite:the_blooding entry. Bare passive (no
+        // ability/modifiers field here), same convention Heavy
+        // Mastery/Interpose use for an effect that lives in a
+        // standalone, "always"-sourced registry entry instead of an
+        // inline one.
+        makeNode({ id: "the_blooding", name: "The Blooding", tier: 1, maxRank: 3 }),
+        makeNode({
+          id: "red_tithe", name: "Red Tithe", tier: 1, maxRank: 2,
+          ability: {
+            cooldown: 3,
+            // Pays 10% of CURRENT Health (applySelfHealthCost,
+            // combat.js -- NOT applyPlayerDamage: a cost you chose to
+            // pay isn't "damage taken," so it skips Temporary Health
+            // absorption and the onHitTaken reaction fan-out, but still
+            // runs through resolvePlayerDefeatOrDowned exactly like any
+            // other source that can drop Health to 0). The buff itself
+            // is consumed by whichever hit reaches
+            // rollPlayerDamageCoreForPipeline first (pipeline.js) --
+            // basic attack or any tree active, not just this tree's own.
+            selfHealthCostThenNextAttackBuff: { costPct: 0.10, pctByRank: [0.5, 0.7], forceDamageType: "fire" },
+          },
+        }),
+        makeNode({
+          id: "war_chant", name: "War-Chant", tier: 2, maxRank: 2, prereq: "red_tithe",
+          ability: {
+            cooldown: 5,
+            // buffKey: "atkPctBuff" -- Hold Fast's own partyBuff always
+            // writes incomingDmgReductionPct; this generalizes that
+            // dispatch (applyTreeUtilityAbilityEffect, combat.js) to a
+            // DIFFERENT key, read by modifiers.js's own
+            // tree:karmhals_rite:atk_pct_buff entry. selfDrainMaxHpPctPerTurn
+            // is tickPlayerBuffs' own new generic per-round self-cost
+            // read (combat.js) -- "you lose 5% max Health each round
+            // it's active," including its own final round.
+            partyBuff: {
+              turns: 3, selfPctByRank: [0.10, 0.15], allyPctByRank: [0.10, 0.15],
+              buffKey: "atkPctBuff", selfDrainMaxHpPctPerTurn: 0.05,
+              message: (selfPct, allyPct, turns) => `War-Chant surges through the party -- everyone's Attack rises ${Math.round(selfPct * 100)}% for ${turns} round(s), paid for in your own blood.`,
+            },
+          },
+        }),
+        makeNode({
+          id: "oath_of_conviction", name: "Oath of Conviction", tier: 2, maxRank: 1, prereq: "the_blooding",
+          // Free action (doesn't consume the turn -- Tier 2 item 7's
+          // own contract) AND once per fight (canUseFreeAction/
+          // markFreeActionUsed, combat.player, reset fresh every
+          // fight). "Fleeing becomes impossible" is attemptFlee's own
+          // new oathOfConvictionSworn check (combat.js); the doc's own
+          // note -- Systems' "fleeing is always possible" default still
+          // holds until the player chooses this -- is exactly why it's
+          // opt-in per fight rather than a standing passive.
+          ability: { freeAction: true, oncePerFight: true, oathOfConviction: true },
+        }),
+        makeNode({
+          id: "pyre_of_valor", name: "Pyre of Valor", tier: 3, maxRank: 2, prereq: "war_chant",
+          ability: {
+            cooldown: 5,
+            action: {
+              name: "Pyre of Valor", actorKinds: ["player"], actionType: "attack", targeting: "packSplash",
+              toHit: "roll", damageType: "fire", formula: "playerCore",
+              atkPctByRank: [1.3, 1.6],
+              splashAtkPctByRank: [1.3, 1.6],
+              // splashConditionBelowHealthPct: chooseTargets' own new
+              // gate (pipeline.js) on the SAME packSplash targeting
+              // Cleave/Groundbreaker use -- "below 50% Health it hits
+              // every enemy," unconditional for every pre-existing
+              // packSplash action (the field is absent there).
+              splashConditionBelowHealthPct: 0.5,
+              missLine: (state, creature) => [`Your pyre gutters out before it catches -- ${withThe(creature.name, false)} isn't where you expected.`, ...riposteCounterOnPlayer(state, creature)],
+              missProvokesRiposte: true,
+              flavorLine: (state, creature) => [`Fire wreathes your weapon as you strike ${withThe(creature.name, false)} down in a pillar of flame.`],
+              onHitEffectsForm: "gated",
+              arenaRiposte: true,
+              runsLowHealthChecks: true,
+              followupForm: "gated",
+            },
+          },
+        }),
+        // Ash and Ember: a pure data marker, same convention Heavy
+        // Mastery uses -- both halves (the Fire-damage% and the
+        // Burn-chance) live in modifiers.js's own
+        // tree:karmhals_rite:ash_and_ember_fire_dmg/_burn entries,
+        // reading state.learnedNodes.ash_and_ember directly.
+        makeNode({ id: "ash_and_ember", name: "Ash and Ember", tier: 3, maxRank: 3, prereq: "red_tithe" }),
+        // Bloodied Resolve: same convention -- modifiers.js's own
+        // tree:karmhals_rite:bloodied_resolve entry.
+        makeNode({ id: "bloodied_resolve", name: "Bloodied Resolve", tier: 3, maxRank: 3, prereq: "the_blooding" }),
+        makeNode({
+          id: "kar_mhals_chosen", name: "Kar'Mhal's Chosen", tier: 4, maxRank: 2, prereq: "pyre_of_valor",
+          ability: {
+            // No cooldown field -- oncePerFight is its only gate
+            // (useTreeUtilityAbility skips the cooldowns[] write
+            // entirely when ability.cooldown is falsy).
+            oncePerFight: true,
+            selfTimedField: {
+              field: "karMhalChosenTurnsLeft", turns: 4,
+              message: (turns) => `Kar'Mhal's Chosen answers -- for ${turns} round(s) you fight like a cornered beast, healing on every blow you land.`,
+            },
+            // atkBuffPctByRank rides the SAME selfTimedField window
+            // (applyTreeUtilityAbilityEffect, combat.js), writing into
+            // the same atkPctBuff key War-Chant's own partyBuff uses.
+            // The heal-25%-of-damage-dealt half is modifiers.js's own
+            // tree:karmhals_rite:kar_mhals_chosen_heal entry (reuses
+            // healOnEvent verbatim); the 20%-max-Health-loss-on-end
+            // half is the karMhalChosenTurnsLeft decrement block
+            // (combat.js's own per-round tick), both gated on this same field.
+            atkBuffPctByRank: [0.4, 0.6],
+          },
+        }),
+      ],
+    }),
   ],
 };
 
