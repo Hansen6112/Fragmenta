@@ -1560,6 +1560,12 @@ function applyAndReactTickOnPlayer(actor, target, dmgInfo, ctx, action) {
   const state = ctx.state;
   const combat = state.combat;
   const edmg = dmgInfo.edmg;
+  // Marksman's Patient Draw (23 Dec): a status tick (Burning/Poison/...)
+  // counts as "being hit" too, same as mitigateAndApplyHitOnPlayer's own
+  // identical write -- this function only ever runs from tickPlayerStatuses'
+  // own "if (dmg > 0)" block (see this function's own header comment), so
+  // no extra edmg>0 guard is needed here.
+  combat.player.tookDamageThisRound = true;
   applyPlayerDamage(state, edmg);
   // Damage Types v2 (off by default): the status's own resolved damage
   // type (new roster), not dmgInfo.kind's old-roster statusDamageType
@@ -1892,13 +1898,28 @@ function rollToHitPlayerActor(actor, target, action, ctx) {
   const state = ctx.state;
   const enemySlot = target.store;
   const creature = enemySlot.creatureObj;
+  // Marksman's Deadeye (23 Dec): "Cannot miss" -- the generic
+  // toHit: "none" convention the enemy-as-attacker half of rollToHit
+  // already has (that branch's own identical check, above in this
+  // file), ported here since no player OFFENSIVE action had ever
+  // needed it before Deadeye (the isReaction-gated toHit:"none" check
+  // at the top of rollToHit only covers a reaction, not a normal
+  // action). No existing player action declares toHit: "none", so this
+  // is a pure no-op for everything but Deadeye.
+  if (action.toHit === "none") return { hit: true };
   // Amendment 1: dispatches rollToHit.attacker for the player-as-attacker
   // side too -- no registry entry's holders include "player" today, so
   // this is always 0, byte-identical. Wired so a future entry (or a
   // test widening an existing one's holders, e.g. Calculated Aim) is
   // actually reachable here, the same "a rule works for whoever holds
   // it" promise the enemy-as-attacker branches (rollToHit) already keep.
-  const attackerBonus = sumNumeric(runHook("rollToHit.attacker", state, "player", { creature, targetName: "enemy" }));
+  // Marksman's Aimed Shot (23 Dec): state/holder/role added to this ctx
+  // (previously just {creature, targetName}) so a registry entry can
+  // read ctx.holder.combat.player.actionIdInFlight -- purely additive,
+  // no existing registry entry's holders include "player" for this hook
+  // yet (per this call site's own original comment), so nothing else
+  // changes behavior.
+  const attackerBonus = sumNumeric(runHook("rollToHit.attacker", state, "player", { state, holder: state, role: "player", creature, targetName: "enemy" }));
   // Formation spec v0.1 step 3 (18 Dec), §1.4: a covered unit's own
   // attacks get +10 Accuracy -- no delivery gate (unlike the cover
   // mitigation/back-row penalty above, this one only cares whether the
@@ -2000,6 +2021,25 @@ function rollPlayerDamageCoreForPipeline(actor, target, ctx, activeElement, acti
   const bankedDefBonus = peekRetaliationDefBonus(creature, "enemy");
   const sureFoundationDef = creature.sureFoundationBonusDef || 0;
   const isSpell = !!(state.flags.isMage && state.primaryElement);
+  // Marksman's Deadeye (23 Dec): action.critChanceMultiplierByRank (the
+  // same declared-field, rank-indexed convention as atkPctByRank) sets
+  // the one-shot crit-chance multiplier critMultiplier/peekPlayerCritChance
+  // both read -- before defIgnore below, so Weak Point's own preroll
+  // (immediately after) sees it already in place for the same hit.
+  const critChanceMultiplierByRank = action && action.critChanceMultiplierByRank;
+  if (critChanceMultiplierByRank) {
+    state.combat.player.pendingCritChanceMultiplier = critChanceMultiplierByRank[Math.min((state.learnedNodes && state.learnedNodes[action.id]) || 1, critChanceMultiplierByRank.length) - 1];
+  }
+  // Marksman's Weak Point (23 Dec): "critical hits ignore 25% Defense"
+  // needs this hit's crit status known BEFORE defIgnore/effDef are
+  // computed (both read before critMultiplier would normally run) --
+  // peeked here, exactly once, only when Weak Point is learned and a
+  // bow is equipped; a complete no-op (zero extra Math.random() calls)
+  // for every other hit, same "dormant until the gate is met" shape as
+  // every other Weak-Point-free fight today.
+  if (!isSpell && state.learnedNodes && state.learnedNodes.weak_point && isWieldingWeaponCategory(state, "bow")) {
+    state.combat.player.weakPointCritPreroll = Math.random() < peekPlayerCritChance(state, false);
+  }
   // 2d, increment 2: calculateDamage.defenseIgnore -- see modifiers.js's
   // own header on calculateDefenseIgnoreMultiplier for why multiplying
   // (1 - value) back together reproduces today's exact

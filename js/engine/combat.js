@@ -215,6 +215,10 @@ const PLAYER_FIELDS = [
   // init-literal comments below.
   "pendingNextAttackBuff", "karMhalChosenTurnsLeft", "oathOfConvictionSworn",
   "bloodiedResolveUsedThisRound",
+  // Marksman's Patient Draw/Weak Point/Deadeye (23 Dec): see
+  // combat.player's own init-literal comments below.
+  "tookDamageThisRound", "patientDrawStacks", "weakPointCritPreroll",
+  "pendingCritChanceMultiplier",
 ];
 
 // Step 1h-iii: the explicit player combat store. Captures each
@@ -1706,7 +1710,23 @@ function critMultiplier(state, isSpell) {
   // ahead of every other chance-based source — a guarantee, not a chance.
   if (combat.player.unlikelyOutcomeGuaranteedCrit) {
     combat.player.unlikelyOutcomeGuaranteedCrit = false;
+    combat.player.weakPointCritPreroll = null;
+    combat.player.pendingCritChanceMultiplier = 1;
     return combat.player.avatarOfFateTurns > 0 ? 2.0 : 1.5;
+  }
+  // Marksman's Weak Point (23 Dec): "critical hits ignore 25% Defense"
+  // needs this hit's crit status decided BEFORE effective Defense is
+  // computed (pipeline.js's own physical branch, well before this
+  // function is normally reached) -- peekPlayerCritChance below computes
+  // the exact same chance this function would, early, and the decision
+  // is cached here rather than rolled a second time. null/undefined
+  // (every hit that isn't gated behind Weak Point+bow) falls through to
+  // the normal roll, byte-identical to before this field existed.
+  if (combat.player.weakPointCritPreroll !== null && combat.player.weakPointCritPreroll !== undefined) {
+    const preRolled = combat.player.weakPointCritPreroll;
+    combat.player.weakPointCritPreroll = null;
+    combat.player.pendingCritChanceMultiplier = 1;
+    return preRolled ? (combat.player.avatarOfFateTurns > 0 ? 2.0 : 1.5) : 1;
   }
   // M1 close-out (30 Nov, Tyler's own ruling: a new hook for this
   // composite roll). Blessing of Guidance/Insight/Fortune's own
@@ -1718,6 +1738,14 @@ function critMultiplier(state, isSpell) {
   // Avatar of Chaos (Regalia of the Laughing Gale 6pc): doubles whatever
   // crit chance is on offer for its 4-round window.
   if (combat.player.avatarOfChaosTurns > 0) chance *= 2;
+  // Marksman's Deadeye (23 Dec): a one-shot crit-chance multiplier for
+  // THIS hit only, consumed here regardless of which branch resolves it
+  // -- a generic slot (1 = no-op) any future tree ability can set the
+  // same way, not Deadeye-specific.
+  if (combat.player.pendingCritChanceMultiplier && combat.player.pendingCritChanceMultiplier !== 1) {
+    chance *= combat.player.pendingCritChanceMultiplier;
+  }
+  combat.player.pendingCritChanceMultiplier = 1;
   // Ability-tree engine rules, item 4 (18 Dec): cap the rolled crit
   // chance at 0.50 AFTER all doubling (Avatar of Chaos included) --
   // guaranteed crits (unlikelyOutcomeGuaranteedCrit, above, and later
@@ -1728,6 +1756,23 @@ function critMultiplier(state, isSpell) {
   chance = Math.min(0.50, chance);
   if (chance <= 0 || Math.random() >= chance) return 1;
   return combat.player.avatarOfFateTurns > 0 ? 2.0 : 1.5;
+}
+// Marksman's Weak Point (23 Dec): the pure, non-rolling half of
+// critMultiplier's own chance computation (stat.critChance sum, Avatar
+// of Chaos doubling, Deadeye's one-shot multiplier) -- used to decide a
+// hit's crit status EARLY (pipeline.js's physical branch, before effDef
+// is computed), without touching pendingCritChanceMultiplier itself;
+// critMultiplier's own weakPointCritPreroll branch (above) clears that
+// exactly once, whichever branch actually resolves the hit.
+function peekPlayerCritChance(state, isSpell) {
+  const combat = state.combat;
+  if (!combat) return 0;
+  let chance = sumNumeric(runHook("stat.critChance", state, "player", { state, holder: state, role: "player", isSpell }));
+  if (combat.player.avatarOfChaosTurns > 0) chance *= 2;
+  if (combat.player.pendingCritChanceMultiplier && combat.player.pendingCritChanceMultiplier !== 1) {
+    chance *= combat.player.pendingCritChanceMultiplier;
+  }
+  return Math.min(0.50, chance);
 }
 
 // Loaded Dice (Divine Regalia — Trickster's Cane): a flat 20% chance per
@@ -2964,6 +3009,14 @@ function resolveSpeedInitiative(state, creature) {
   combat.player.interposeUsedThisRound = false;
   // Kar'Mhal's Rite's Bloodied Resolve (23 Dec): same per-round cadence.
   combat.player.bloodiedResolveUsedThisRound = false;
+  // Marksman's Patient Draw (23 Dec): the round that's ENDING (not the
+  // one about to start) gets judged here, before tookDamageThisRound is
+  // reset for the new round -- same read-then-reset order as every
+  // other per-round flag on this object.
+  if (state.learnedNodes && state.learnedNodes.patient_draw && !combat.player.tookDamageThisRound) {
+    gainCounter(combat.player, "patientDrawStacks", 1, 3);
+  }
+  combat.player.tookDamageThisRound = false;
   if (!creature || creature.friendly) return [];
   const lines = [];
   const order = buildInitiativeOrder(state);
@@ -7199,6 +7252,10 @@ function startCombat(holder, creatureIdOrObject, preRolledLevel) {
     karMhalChosenTurnsLeft: 0, // Kar'Mhal's Rite's capstone (23 Dec): ticked alongside tauntTurnsLeft above; the 20% max-Health loss fires on the tick that reaches 0
     oathOfConvictionSworn: false, // Kar'Mhal's Rite's Oath of Conviction (23 Dec): once set, lasts the rest of THIS fight -- +15% damage (modifiers.js) and blocks attemptFlee
     bloodiedResolveUsedThisRound: false, // Kar'Mhal's Rite's Bloodied Resolve (23 Dec): once per round, reset in resolveSpeedInitiative alongside interposeUsedThisRound
+    tookDamageThisRound: false, // Marksman's Patient Draw (23 Dec): set in mitigateAndApplyHitOnPlayer/applyAndReactTickOnPlayer (an actual hit, never a self-inflicted cost like applySelfHealthCost), read-then-reset in resolveSpeedInitiative
+    patientDrawStacks: 0, // Marksman's Patient Draw (23 Dec): +1 (cap 3) at the start of any round where tookDamageThisRound was false, consumed by the player's own next outgoing hit
+    weakPointCritPreroll: null, // Marksman's Weak Point (23 Dec): this hit's crit status, decided early (peekPlayerCritChance) so "crits ignore 25% Defense" can act on it before effDef is computed -- consumed by critMultiplier itself
+    pendingCritChanceMultiplier: 1, // Marksman's Deadeye (23 Dec): a one-shot crit-chance multiplier for the very next crit roll, consumed by critMultiplier/peekPlayerCritChance -- generic slot, not Deadeye-specific
     lastStandUsed: false, // gates Last Stand's (Legendary) 1-HP cheat-death
     lastStandAtkBonus: 0, // Last Stand's +5 Attack, granted once triggered
     momentumStacks: 0, // Momentum's (Legendary) stacking damage bonus, capped at 5
@@ -7578,6 +7635,13 @@ function lowHealthTriggerChecksForAlly(state, ally) {
 // mitigation, absorbLines from applyPlayerDamage's Temporary Health.
 function mitigateAndApplyHitOnPlayer(state, edmg, kind, delivery) {
   const combat = state.combat;
+  // Marksman's Patient Draw (23 Dec): every real call site of this
+  // function is an actual attack landing on the player (not a self-
+  // inflicted cost -- those route through applyPlayerDamage directly,
+  // e.g. applySelfHealthCost) -- set unconditionally, before any of
+  // this hit's own mitigation, so even a hit mitigated down to a small
+  // final number still counts as "being hit" for Patient Draw's purposes.
+  combat.player.tookDamageThisRound = true;
   const coverMitigation = coverIncomingMitigation(delivery || "melee", "player", combat.player.position, state);
   // R3 (29 Nov): consumes (and clears, so it never leaks into a LATER
   // hit that didn't set it) the bucketTotals enemyCore (actions.js) may

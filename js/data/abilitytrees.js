@@ -685,6 +685,126 @@ const CLASS_TREES = {
       ],
     }),
   ],
+  scout: [
+    makeTree({
+      id: "marksman",
+      name: "Marksman",
+      classId: "scout",
+      kind: "visible",
+      nodes: [
+        // Bow Training: a live, continuously-recomputed read of
+        // whichever weapon is in the mainhand right now -- see
+        // modifiers.js's own tree:marksman:bow_training entry. Bare
+        // passive, same convention Kar'Mhal's Rite's The Blooding uses.
+        makeNode({ id: "bow_training", name: "Bow Training", tier: 1, maxRank: 3 }),
+        makeNode({
+          id: "aimed_shot", name: "Aimed Shot", tier: 1, maxRank: 2,
+          ability: {
+            cooldown: 2,
+            action: {
+              name: "Aimed Shot", actorKinds: ["player"], actionType: "attack", targeting: "singleEnemy",
+              toHit: "roll", formula: "playerCore",
+              // 150%/175% Attack; the +15 Accuracy half is
+              // modifiers.js's own tree:marksman:aimed_shot_accuracy
+              // entry, gated on actionIdInFlight === "aimed_shot".
+              atkPctByRank: [1.5, 1.75],
+              missLine: (state, creature) => [`Your aimed shot goes wide -- ${withThe(creature.name, false)} isn't where you expected.`, ...riposteCounterOnPlayer(state, creature)],
+              missProvokesRiposte: true,
+              flavorLine: (state, creature) => [`You draw a slow, steady bead and loose a carefully aimed shot at ${withThe(creature.name, false)}.`],
+              onHitEffectsForm: "gated",
+              arenaRiposte: true,
+              runsLowHealthChecks: true,
+              followupForm: "gated",
+            },
+          },
+        }),
+        // Patient Draw: the stack-gain half lives in resolveSpeedInitiative
+        // (combat.js, built at the start of any round where the player
+        // took no damage), the stack-consume half in modifiers.js's own
+        // tree:marksman:patient_draw entry (same gain/consume shape as
+        // Bulwark's Punishing Block, just gained on a round boundary
+        // instead of on a hit taken).
+        makeNode({ id: "patient_draw", name: "Patient Draw", tier: 2, maxRank: 3 }),
+        makeNode({
+          id: "pinning_shot", name: "Pinning Shot", tier: 2, maxRank: 2, prereq: "aimed_shot",
+          ability: {
+            cooldown: 4,
+            action: {
+              name: "Pinning Shot", actorKinds: ["player"], actionType: "attack", targeting: "singleEnemy",
+              toHit: "roll", formula: "playerCore",
+              atkPctByRank: [1.0, 1.0],
+              missLine: (state, creature) => [`Your shot goes wide -- ${withThe(creature.name, false)} isn't where you expected.`, ...riposteCounterOnPlayer(state, creature)],
+              missProvokesRiposte: true,
+              flavorLine: (state, creature) => [`You put an arrow through ${withThe(creature.name, false)}'s leg, pinning it in place.`],
+              onHitEffectsForm: "gated",
+              arenaRiposte: true,
+              // pinned (js/data/enemyabilities.js) already exists as a
+              // real status -- today only ever inflicted ON the player
+              // by an enemy. Same inflictStatusOnHit hook Shield Slam/
+              // Sunder Armor already use to put a status ON an enemy
+              // instead; nothing about pinned's own shape (a plain
+              // stat debuff) is player-specific.
+              onHitChanceEffect: { chance: 1, hookName: "inflictStatusOnHit", statusId: "pinned", turnsByRank: [1, 2] },
+              runsLowHealthChecks: true,
+              followupForm: "gated",
+            },
+          },
+        }),
+        makeNode({ id: "weak_point", name: "Weak Point", tier: 3, maxRank: 3, prereq: "patient_draw" }),
+        makeNode({
+          id: "volley", name: "Volley", tier: 3, maxRank: 2, prereq: "pinning_shot",
+          ability: {
+            cooldown: 5,
+            action: {
+              name: "Volley", actorKinds: ["player"], actionType: "attack", targeting: "packSplash",
+              toHit: "roll", formula: "playerCore",
+              // Unconditional packSplash -- no splashConditionBelowHealthPct
+              // (Pyre of Valor's own gate), same shape as Cleave/
+              // Groundbreaker: it always hits every enemy, at the SAME
+              // Attack% for both the primary target and the splash.
+              atkPctByRank: [0.6, 0.75],
+              splashAtkPctByRank: [0.6, 0.75],
+              missLine: (state, creature) => [`Your volley goes wide -- ${withThe(creature.name, false)} isn't where you expected.`, ...riposteCounterOnPlayer(state, creature)],
+              missProvokesRiposte: true,
+              flavorLine: (state, creature) => [`You loose a volley of arrows, raining them down across the enemy line.`],
+              onHitEffectsForm: "gated",
+              arenaRiposte: true,
+              runsLowHealthChecks: true,
+              followupForm: "gated",
+            },
+          },
+        }),
+        // Hawk's Eye: immuneTo is the generic field Bulwark's Steadfast
+        // already established (js/engine/abilitytrees.js's own
+        // learnNode/respecAbilityTrees) -- no modifiers.js entry needed.
+        makeNode({ id: "hawks_eye", name: "Hawk's Eye", tier: 3, maxRank: 1, prereq: "weak_point", immuneTo: ["obscured", "disoriented"] }),
+        makeNode({
+          id: "deadeye", name: "Deadeye", tier: 4, maxRank: 2, prereq: "volley",
+          ability: {
+            cooldown: 6,
+            action: {
+              name: "Deadeye", actorKinds: ["player"], actionType: "attack", targeting: "singleEnemy",
+              // "Cannot miss": toHit: "none" always lands, same
+              // mechanism arenaRiposteCounterOnPlayer's own reaction
+              // already uses -- no new engine code for this half.
+              toHit: "none", formula: "playerCore",
+              atkPctByRank: [2.2, 2.6],
+              // "double critical chance": a one-shot multiplier
+              // consumed by critMultiplier/peekPlayerCritChance
+              // (combat.js) -- flat at both ranks, per the doc (only
+              // the Attack% scales by rank).
+              critChanceMultiplierByRank: [2, 2],
+              flavorLine: (state, creature) => [`You draw a breath, go utterly still, and loose a shot that cannot miss at ${withThe(creature.name, false)}.`],
+              onHitEffectsForm: "gated",
+              arenaRiposte: true,
+              runsLowHealthChecks: true,
+              followupForm: "gated",
+            },
+          },
+        }),
+      ],
+    }),
+  ],
 };
 
 function getClassTrees(classId) {

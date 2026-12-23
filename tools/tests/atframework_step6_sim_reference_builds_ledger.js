@@ -110,10 +110,15 @@ record("ATF6-APPLYREFERENCEABILITYBUILD-RESULT-IS-REAL-LEARNED-STATE-REFERENCEKN
 // reasoning as the comments just above: the real count keeps moving
 // as real trees land, the point of this test (counts real data, never
 // a hardcoded number) survives either way.
-record("ATF6-REFERENCEABILITYBUILDSPECS-COUNT-IS-NOT-HARDCODED-TO-15-01", "today's spec count across every class in CLASS_TREES is 5 (stub_class's 2 plus warrior:bulwark, warrior:breaker, warrior:onslaught)", () => {
+record("ATF6-REFERENCEABILITYBUILDSPECS-COUNT-IS-NOT-HARDCODED-TO-15-01", "the spec count always matches the real number of visible trees across every class in CLASS_TREES, counted independently here -- never a hardcoded number that needs bumping every time a new visible tree lands (Marksman, 23 Dec, is this test's own first real proof: the count grew from 5 to 6 and this assertion didn't need touching)", () => {
   const sb = buildSandbox(true);
   const specs = sb.referenceAbilityBuildSpecs();
-  return { pass: specs.length === 5, specs };
+  const classTrees = sb.G("CLASS_TREES");
+  let expectedCount = 0;
+  for (const trees of Object.values(classTrees)) {
+    for (const tree of trees) if (tree.kind === "visible") expectedCount += 1;
+  }
+  return { pass: specs.length === expectedCount && expectedCount > 0, expectedCount, specs };
 });
 
 const passed = ledger.filter((l) => l.pass).length;

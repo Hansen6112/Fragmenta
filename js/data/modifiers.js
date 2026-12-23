@@ -3930,6 +3930,57 @@ registerModifier("tree:karmhals_rite:kar_mhals_chosen_heal", {
   notes: "Kar'Mhal's Chosen, heal-on-hit half.",
 });
 
+// ---- Marksman (23 Dec), Scout's 1st visible tree. ----
+registerModifier("tree:marksman:bow_training", {
+  source: { kind: "always" },
+  hook: "calculateDamage.outgoing", order: 48, bucket: "conditional",
+  value: (ctx) => {
+    const rank = ctx.holder.learnedNodes.bow_training || 0;
+    return [0, 0.05, 0.10, 0.15][Math.min(rank, 3)];
+  },
+  when: (ctx) => isWieldingWeaponCategory(ctx.holder, "bow"), holders: ["player"],
+  notes: "Bow Training: +5/10/15% damage with a bow equipped -- same shape as Two-Handed Training's own conditional entry.",
+});
+registerModifier("tree:marksman:weak_point_crit_chance", {
+  source: { kind: "always" },
+  hook: "stat.critChance", order: 40, bucket: null,
+  value: (ctx) => {
+    const rank = ctx.holder.learnedNodes.weak_point || 0;
+    return [0, 0.05, 0.10, 0.15][Math.min(rank, 3)];
+  },
+  when: (ctx) => isWieldingWeaponCategory(ctx.holder, "bow"), holders: ["player"],
+  notes: "Weak Point, crit-chance half: +5/10/15% critical chance with a bow equipped.",
+});
+registerModifier("tree:marksman:weak_point_def_ignore", {
+  source: { kind: "always" },
+  hook: "calculateDamage.defenseIgnore", order: 45, bucket: "defenseIgnore",
+  value: (ctx) => (ctx.holder.combat && ctx.holder.combat.player.weakPointCritPreroll ? 0.25 : 0),
+  holders: ["player"],
+  notes: "Weak Point, defense-ignore half: a crit (decided early by peekPlayerCritChance, combat.js, specifically so this entry can see it) ignores 25% Defense. weakPointCritPreroll is only ever non-null when Weak Point is learned and a bow is equipped (pipeline.js's own gate), so no separate when-check is needed here.",
+});
+registerBehavior("patientDrawConsumeOnOutgoing", (ctx) => {
+  const combatPlayer = ctx.holder.combat.player;
+  const stacks = combatPlayer.patientDrawStacks || 0;
+  if (stacks <= 0) return 0;
+  const rank = ctx.holder.learnedNodes.patient_draw || 1;
+  const pctPerStack = [0.10, 0.12, 0.15][Math.min(rank, 3) - 1];
+  spendAllCounter(combatPlayer, "patientDrawStacks");
+  return stacks * pctPerStack;
+});
+registerModifier("tree:marksman:patient_draw", {
+  source: { kind: "always" },
+  hook: "calculateDamage.outgoing", order: 49, bucket: "stacking", behavior: "patientDrawConsumeOnOutgoing",
+  holders: ["player"],
+  notes: "Patient Draw: +10/12/15% per stack (built in resolveSpeedInitiative, one stack per round the player took no damage, capped at 3; combat.js), spent on the player's own next outgoing hit -- same gain/consume shape as Punishing Block, just gained on a round boundary instead of on a hit taken.",
+});
+registerModifier("tree:marksman:aimed_shot_accuracy", {
+  source: { kind: "always" },
+  hook: "rollToHit.attacker", order: 20, bucket: null,
+  value: (ctx) => (ctx.holder.combat && ctx.holder.combat.player.actionIdInFlight === "aimed_shot" ? 15 : 0),
+  holders: ["player"],
+  notes: "Aimed Shot: +15 Accuracy on its own attack roll. First real entry on rollToHit.attacker for a player holder -- see that call site's own header comment (pipeline.js) for why its ctx now carries state/holder/role.",
+});
+
 // ---- applyAndReact.onHitDealt (2e-1): three lifesteal sources, same
 // order as today's own back-to-back inline chain (rollPlayerDamage,
 // combat.js, and rollPlayerDamageCoreForPipeline, pipeline.js -- two

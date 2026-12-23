@@ -130,3 +130,16 @@ function equipmentOffhandWeaponDamageType(holder) {
   const def = offhandName && ITEM_DEFS[offhandName];
   return (def && def.damageType) || null;
 }
+
+// Marksman's Bow Training/Weak Point (23 Dec): the first weapon-
+// conditional tree passives keyed on a single specific category rather
+// than a hand-picked family (TWO_HANDED_WEAPON_CATEGORIES/
+// OFFHAND_WEAPON_CATEGORIES) -- a generic mainhand check any future
+// weapon-category-gated node (reach weapons, staves, ...) can reuse by
+// passing whichever WEAPON_CATEGORIES value it needs, the same way
+// isWieldingShield/isWieldingTwoHanded already check one slot each.
+function isWieldingWeaponCategory(holder, category) {
+  const mainhandName = holder && holder.equipment && holder.equipment.mainhand;
+  const def = mainhandName && ITEM_DEFS[mainhandName];
+  return !!(def && def.weaponCategory === category);
+}
