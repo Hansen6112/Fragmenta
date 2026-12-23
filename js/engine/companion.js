@@ -209,6 +209,23 @@ function getForcedAllyTarget(state) {
   }
   return null;
 }
+// Engine Build List Tier 2 item 4 (23 Dec): "today only allies can do
+// this (getForcedAllyTarget); generalise it to the player and
+// summons." Summons needed no change -- a living summon already sits
+// in aliveAllies(state) with its own tauntTurnsLeft, so
+// getForcedAllyTarget above already covers one. Only the player was
+// missing a slot to hold a taunt at all (combat.player.tauntTurnsLeft,
+// tier 2 item 4's own new PLAYER_FIELDS entry). Checked first, same
+// "every taunt source shares a single taunt status" precedence this
+// file's own getForcedAllyTarget comment already documents -- in
+// practice at most one of player/ally/summon ever actually holds one.
+// pickEnemyAttackTarget (combat.js) calls this instead of
+// getForcedAllyTarget directly.
+function getForcedTaunt(state) {
+  if (state.combat && state.combat.player.tauntTurnsLeft > 0) return { kind: "player" };
+  const forcedAlly = getForcedAllyTarget(state);
+  return forcedAlly ? { kind: "ally", ally: forcedAlly } : null;
+}
 
 // "Highest Danger Class tier present" — Target Switching's own source of
 // truth, reused here for both target selection and the opener rule.

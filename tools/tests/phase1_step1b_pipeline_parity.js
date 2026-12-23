@@ -234,7 +234,12 @@ const frozenIn = FREEZE ? {} : JSON.parse(fs.readFileSync(FIXTURE_PATH, 'utf8'))
     // one side can ever have it" omit treatment as every field above.
     // concealed: Tier 2 item 2 (23 Dec) added this brand-new field the
     // same way -- the frozen OLD side never has it either.
-    const PHASE2_AMENDMENT1_OMIT_KEYS = ['chill', 'modifierState', 'burn', 'bleed', 'enemyStunCharges', 'disarmed', 'corroded', 'hamstringApplied', 'enemyAtkPenalty', 'enemyDefPenalty', 'activeElement', 'lastElementSwitchRound', 'concealed'];
+    // tauntTurnsLeft: Tier 2 item 4 (23 Dec) added combat.player's own
+    // copy of this field name -- the ally side already had its own
+    // tauntTurnsLeft (unaffected, unchanged), so omitting the key name
+    // here also skips comparing THAT one recursively; acceptable since
+    // nothing in this item touches ally.tauntTurnsLeft's own behavior.
+    const PHASE2_AMENDMENT1_OMIT_KEYS = ['chill', 'modifierState', 'burn', 'bleed', 'enemyStunCharges', 'disarmed', 'corroded', 'hamstringApplied', 'enemyAtkPenalty', 'enemyDefPenalty', 'activeElement', 'lastElementSwitchRound', 'concealed', 'tauntTurnsLeft'];
     // Maps a Phase 2 Amendment 1 registry entry's live modifierState
     // value back onto the flat field name it replaced, so normalizeSnap
     // actually compares it against the frozen oracle's own value at that
