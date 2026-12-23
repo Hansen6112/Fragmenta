@@ -1,0 +1,26 @@
+range: 7379595997e4dcdb509f95f0904b0f00051914f6..c360dfc204425a1c90e12dd73690d94f387e05c4
+=== c360dfc204425a1c90e12dd73690d94f387e05c4 2026-12-23 05:54:09 +0000
+Tree Rules review: fold endConcealmentOnTaunt into a generic taunt setter
+"The generic taunt primitive should call endConcealmentOnTaunt itself,
+so no taunt ability can forget it." Adds grantTaunt(holder, turns)
+(js/engine/combat.js), the one setter every taunt-granting call site
+should route through from now on -- it sets tauntTurnsLeft and clears
+Concealment in one place.
+
+Migrates companion.js's own Hadrian-kit resolver (Shielding Presence,
+the one real taunt-activation call site today) from a raw
+`ally.tauntTurnsLeft = ability.tauntTurns` write to grantTaunt. Tier 2
+item 4's own player/summon taunt gets the same guarantee automatically
+the moment a future ability grants either one.
+
+4 new tests. Suite 1305/1305, audit unchanged (0 errors, 83 warnings).
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/engine/combat.js                                | 11 ++++
+ js/engine/companion.js                             |  2 +-
+ tools/tests/run_all.js                             |  1 +
+ ...eerules_review_taunt_ends_concealment_ledger.js | 61 ++++++++++++++++++++++
+ 4 files changed, 74 insertions(+), 1 deletion(-)

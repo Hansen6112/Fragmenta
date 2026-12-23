@@ -1,0 +1,35 @@
+diff --git a/js/engine/combat.js b/js/engine/combat.js
+index 65f6ec5..08d2f2c 100644
+--- a/js/engine/combat.js
++++ b/js/engine/combat.js
+@@ -3579,6 +3579,17 @@ function aliveAllies(state) {
+ function endConcealmentOnTaunt(holder) {
+   if (holder) holder.concealed = false;
+ }
++// Tree Rules review (23 Dec): "the generic taunt primitive should call
++// endConcealmentOnTaunt itself, so no taunt ability can forget it."
++// The single setter every taunt-granting call site should route
++// through from now on -- companion.js's own Hadrian-kit resolver is
++// migrated to call this below; Tier 2 item 4's own player/summon
++// taunt gains the same guarantee automatically, the moment some future
++// ability grants either one, with no further engine change needed.
++function grantTaunt(holder, turns) {
++  holder.tauntTurnsLeft = turns;
++  endConcealmentOnTaunt(holder);
++}
+ // Single-target selection's own exclusion rule, called from
+ // pickEnemyAttackTarget only (never from whatever gathers an area
+ // attack's targets -- "area attacks still hit it" is satisfied simply
+diff --git a/js/engine/companion.js b/js/engine/companion.js
+index 22e6fde..1b83316 100644
+--- a/js/engine/companion.js
++++ b/js/engine/companion.js
+@@ -523,7 +523,7 @@ function useHadrianActive(state, ally, kit, ability, enemies) {
+   // matter; this replaces what used to be three separate
+   // `ability.id === "..."` blocks, one per group.
+   if (ability.tauntTurns) {
+-    ally.tauntTurnsLeft = ability.tauntTurns;
++    grantTaunt(ally, ability.tauntTurns);
+     if (ability.dmgReductionPct) { ally.dmgReductionPct = ability.dmgReductionPct; ally.dmgReductionTurnsLeft = ability.dmgReductionTurns; }
+     if (ability.bonusDef) { ally.bonusDefAmount = ability.bonusDef; ally.bonusDefTurnsLeft = ability.bonusDefTurns; }
+     if (ability.retaliatePct) { ally.retaliatePct = ability.retaliatePct; ally.retaliateTurnsLeft = ability.retaliateTurns; }
