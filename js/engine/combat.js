@@ -599,6 +599,21 @@ function tickPlayerBuffs(state) {
     if (buffs[key].drainMaxHpPctPerTurn) {
       lines.push(...applySelfHealthCost(state, Math.ceil(state.maxHealth * buffs[key].drainMaxHpPctPerTurn)));
     }
+    // Remedies' Lingering Salve (23 Dec): the player-side sibling of
+    // tickAllyBuffs' own healPctPerTurn (companion.js) -- same generic
+    // "heal X% of max Health per round" key, read the same way before
+    // the turns-- below so the buff's own last round still heals.
+    // Injury System v0.2 §3's "healing does nothing to a downed fighter"
+    // rule, the same guard applyHeal's own call to healFighter sits
+    // behind -- this is the one healFighter call site in the file that
+    // ISN'T already behind that guard (fires from a round tick, not a
+    // player action, so the parser's own downed-turn block never
+    // reaches it).
+    if (buffs[key].healPctPerTurn && state.combat && !state.playerDowned) {
+      const amount = Math.max(1, Math.round(state.maxHealth * buffs[key].healPctPerTurn));
+      const { lines: hLines } = healFighter(state, "player", amount, "lingering_salve", { state });
+      lines.push(...hLines);
+    }
     buffs[key].turns -= 1;
     if (buffs[key].turns <= 0) delete buffs[key];
   }
@@ -5104,7 +5119,7 @@ function beginTurn(holder) {
   // second field is needed here.
   if (combat.player.untouchableTurnsLeft > 0) combat.player.untouchableTurnsLeft -= 1;
   aliveAllies(state).forEach((ally) => {
-    tickAllyBuffs(ally);
+    lines.push(...tickAllyBuffs(ally, state));
     // R1b: an ally's own actionCounter -- the direct parallel of
     // combat.player.actionCounter (incremented once per round by
     // applyHeartwoodVitality, below), unblocking the whole
@@ -6754,10 +6769,15 @@ function treeAbilityAvailable(state, nodeId) {
 // means "roll-based, route through the existing generic
 // usePlayerAction/getActionDef path"; anything else means "utility,
 // route through useTreeUtilityAbility"), never on node identity.
-function useTreeAbility(state, nodeId) {
+// Remedies (23 Dec): targetArg is the optional "on <ally>" tail the
+// parser now carries through for any tree ability that declares
+// healFriendly/cleanseFriendly (matchTreeAbilityVerb) -- every existing
+// caller (and every node that isn't friendly-targeted) just passes
+// nothing through, so this stays additive.
+function useTreeAbility(state, nodeId, targetArg) {
   const node = findAnyClassTreeNode(nodeId);
   if (node && node.ability && node.ability.action) return usePlayerAction(state, nodeId);
-  return useTreeUtilityAbility(state, nodeId);
+  return useTreeUtilityAbility(state, nodeId, targetArg);
 }
 
 function tacticAvailable(state, tacticId) {
@@ -8919,10 +8939,10 @@ function useApothecaryAbility(holder, key, targetArg) {
 // reaches this function -- it goes through usePlayerAction/getActionDef
 // instead (js/engine/resolver.js, js/data/actions.js), which already
 // handles "roll against an enemy" generically.
-function useTreeUtilityAbility(holder, nodeId) {
+function useTreeUtilityAbility(holder, nodeId, targetArg) {
   const state = holder;
   const node = findAnyClassTreeNode(nodeId);
-  if (!node || !node.ability || (!node.ability.taunt && !node.ability.partyBuff && !node.ability.selfTimedField && !node.ability.freeAction && !node.ability.oncePerFight && !node.ability.selfHealthCostThenNextAttackBuff && !node.ability.nextAttackBuff && !node.ability.oathOfConviction)) return ["Nothing to use."];
+  if (!node || !node.ability || (!node.ability.taunt && !node.ability.partyBuff && !node.ability.selfTimedField && !node.ability.freeAction && !node.ability.oncePerFight && !node.ability.selfHealthCostThenNextAttackBuff && !node.ability.nextAttackBuff && !node.ability.oathOfConviction && !node.ability.healFriendly && !node.ability.cleanseFriendly)) return ["Nothing to use."];
   if (!state.combat) return ["There's nothing here to use that on."];
   const rank = state.learnedNodes[nodeId] || 0;
   if (rank < 1) return ["You haven't learned that yet."];
@@ -8943,6 +8963,18 @@ function useTreeUtilityAbility(holder, nodeId) {
   if (node.ability.requiresShield && !isWieldingShield(state)) {
     return [`${node.name} needs a shield in your off-hand.`];
   }
+  // Remedies (23 Dec): a friendly-targeted ability resolves its target
+  // the exact same way useApothecaryAbility's own "on <ally>" parsing
+  // does -- an empty/no "on ..." arg means self, a match means that
+  // ally, no match is a real error (never silently falls back to self).
+  let ally = null;
+  if (node.ability.healFriendly || node.ability.cleanseFriendly) {
+    const onMatch = (targetArg || "").trim().match(/^on\s+(.+)$/i);
+    if (onMatch) {
+      ally = findAlly(state, onMatch[1]);
+      if (!ally) return [`No one in your party matches "${onMatch[1]}".`];
+    }
+  }
   // Kar'Mhal's Rite's Oath of Conviction (23 Dec): a real free action --
   // Tier 2 item 7's own header spells out the contract ("the action's
   // own resolver simply never calls beginTurn or writes turnTaken") --
@@ -8950,7 +8982,20 @@ function useTreeUtilityAbility(holder, nodeId) {
   // machinery below runs, so using it doesn't cost the player their turn.
   if (node.ability.freeAction) {
     if (node.ability.oncePerFight) markFreeActionUsed(state.combat.player, nodeId);
-    return applyTreeUtilityAbilityEffect(state, node, rank, getCombatCreature(state));
+    return applyTreeUtilityAbilityEffect(state, node, rank, getCombatCreature(state), ally);
+  }
+  // Remedies' Quick Hands (23 Dec): a generic cross-node waiver -- a
+  // DIFFERENT, already-learned node (not this one) can make THIS cast
+  // free once per fight, the limit tracked under the waiving node's own
+  // id (Tier 2 item 7's canUseFreeAction/markFreeActionUsed), not this
+  // node's -- Mending Draught itself has no once-per-fight limit of its
+  // own, only the waiver does. Any future node can reuse this same
+  // field; nothing here names Mending Draught or Quick Hands by id.
+  const waiverNodeId = node.ability.waivesActionCostIfLearned;
+  if (waiverNodeId && (state.learnedNodes[waiverNodeId] || 0) > 0 && canUseFreeAction(state.combat.player, waiverNodeId)) {
+    markFreeActionUsed(state.combat.player, waiverNodeId);
+    if (node.ability.cooldown) state.combat.cooldowns[nodeId] = node.ability.cooldown;
+    return applyTreeUtilityAbilityEffect(state, node, rank, getCombatCreature(state), ally);
   }
 
   let creature = getCombatCreature(state);
@@ -8968,7 +9013,7 @@ function useTreeUtilityAbility(holder, nodeId) {
   consumeTrailblazer(state);
   if (node.ability.cooldown) state.combat.cooldowns[nodeId] = node.ability.cooldown;
   if (node.ability.oncePerFight) markFreeActionUsed(state.combat.player, nodeId);
-  out.push(...applyTreeUtilityAbilityEffect(state, node, rank, creature));
+  out.push(...applyTreeUtilityAbilityEffect(state, node, rank, creature, ally));
 
   if (!state.combat || state.health <= 0) return out;
   const retaliation = resolveRemainingInitiativeActions(state, creature, 2, 0);
@@ -8986,7 +9031,7 @@ function useTreeUtilityAbility(holder, nodeId) {
 // right entry out of each *ByRank array (Framework convention: index 0
 // is rank 1), clamped to the array's own length so a future node that
 // adds ranks later never reads past the end.
-function applyTreeUtilityAbilityEffect(state, node, rank, creature) {
+function applyTreeUtilityAbilityEffect(state, node, rank, creature, ally) {
   const a = node.ability;
   const lines = [];
   if (a.taunt) {
@@ -9100,7 +9145,84 @@ function applyTreeUtilityAbilityEffect(state, node, rank, creature) {
     state.combat.player.oathOfConvictionSworn = true;
     lines.push(`${node.name} -- you swear not to flee. There is no retreat now, only victory.`);
   }
+  // Remedies' Mending Draught/Panacea (23 Dec): a generic "heal a
+  // friendly -- self, a named ally, or (everyFriendly) the whole party
+  // -- for a %-of-max-Health amount" shape, the heal-side sibling of
+  // useApothecaryAbility's own stat/allyStat dispatch. Raw amount is
+  // scaled by rank, then by calculateHealOutgoing (modifiers.js's new
+  // heal.outgoing hook, caster-side -- Steady Hands/Critical Care/
+  // Attendant's Instinct/Self-Reliant all read it) BEFORE healFighter
+  // ever sees it, since healFighter's own ctx gets overwritten to the
+  // RECEIVER the moment it's called. Lingering Salve's regen (if
+  // learned) rides every heal this shape lands, whichever node cast it.
+  if (a.healFriendly) {
+    const cfg = a.healFriendly;
+    const pct = cfg.pctByRank[Math.min(rank, cfg.pctByRank.length) - 1];
+    const targets = cfg.everyFriendly
+      ? [{ isSelf: true, holder: state }, ...aliveAllies(state).map((al) => ({ isSelf: false, holder: al }))]
+      : [{ isSelf: !ally, holder: ally || state }];
+    const lingeringRank = state.learnedNodes.lingering_salve || 0;
+    const lingeringPctByRank = [0.03, 0.04, 0.05];
+    for (const t of targets) {
+      const healTargetHpPct = t.holder.health / t.holder.maxHealth;
+      const rawAmount = Math.max(1, Math.round(t.holder.maxHealth * pct));
+      const { edmg: amount } = calculateHealOutgoing(state, "player", { healTargetIsSelf: t.isSelf, healTargetHpPct }, rawAmount);
+      const role = t.isSelf ? "player" : "ally";
+      const { healed, lines: hLines } = healFighter(t.holder, role, amount, `tree:${node.id}`, { state });
+      lines.push(t.isSelf ? `${node.name} mends your own wounds, recovering ${healed} Health.` : `${node.name} mends ${t.holder.name}'s wounds, recovering ${healed} Health.`);
+      lines.push(...hLines);
+      if (cfg.cleanseEach) lines.push(...cleanseFriendlyStatuses(state, t.isSelf ? null : t.holder, node.name));
+      if (lingeringRank > 0 && healed > 0) {
+        const regenPct = lingeringPctByRank[Math.min(lingeringRank, lingeringPctByRank.length) - 1];
+        const bag = t.isSelf ? state.combat.player.playerBuffs : (t.holder.buffs || (t.holder.buffs = {}));
+        const existing = bag.lingeringSalveRegen;
+        bag.lingeringSalveRegen = { turns: 2, healPctPerTurn: Math.max(existing ? existing.healPctPerTurn : 0, regenPct) };
+      }
+    }
+  }
+  // Remedies' Field Triage (23 Dec): clears every active combat status
+  // off a friendly, rank 2 also healing them -- same friendly-target
+  // resolution as healFriendly above (ally resolved by useTreeUtilityAbility
+  // before this ever runs), sharing cleanseFriendlyStatuses with
+  // healFriendly's own cleanseEach option (Panacea).
+  if (a.cleanseFriendly) {
+    const cfg = a.cleanseFriendly;
+    lines.push(...cleanseFriendlyStatuses(state, ally, node.name));
+    const healPctByRank = cfg.healPctByRank || [];
+    const healPct = healPctByRank[Math.min(rank, healPctByRank.length) - 1] || 0;
+    if (healPct > 0) {
+      const holder = ally || state;
+      const isSelf = !ally;
+      const healTargetHpPct = holder.health / holder.maxHealth;
+      const rawAmount = Math.max(1, Math.round(holder.maxHealth * healPct));
+      const { edmg: amount } = calculateHealOutgoing(state, "player", { healTargetIsSelf: isSelf, healTargetHpPct }, rawAmount);
+      const { healed, lines: hLines } = healFighter(holder, isSelf ? "player" : "ally", amount, `tree:${node.id}`, { state });
+      lines.push(isSelf ? `${node.name} also mends your own wounds, recovering ${healed} Health.` : `${node.name} also mends ${holder.name}'s wounds, recovering ${healed} Health.`);
+      lines.push(...hLines);
+    }
+  }
   return lines;
+}
+
+// Remedies (23 Dec): clears every active combat status off a
+// friendly -- self clears playerStatuses (the same bag
+// applyApothecaryAbilityEffect's own cleanse branch clears), an ally
+// clears ally.statuses, the REAL in-combat ally status bag (Bleed/
+// Venom/Pinned -- see combat.js's own header on applyAllyStatus),
+// NOT the bag applyApothecaryAbilityEffect's own stale comment
+// describes as "nothing has ever landed on an ally" -- that comment
+// predates ally.statuses and is specific to that legacy function's own
+// cleanse branch, never updated since.
+function cleanseFriendlyStatuses(state, ally, abilityName) {
+  if (!ally) {
+    const cleared = Object.keys(state.combat.player.playerStatuses);
+    cleared.forEach((s) => delete state.combat.player.playerStatuses[s]);
+    return cleared.length ? [`${abilityName} clears you: ${cleared.join(", ")}.`] : [`${abilityName}, but nothing needed clearing on you.`];
+  }
+  if (!ally.statuses) ally.statuses = {};
+  const cleared = Object.keys(ally.statuses);
+  cleared.forEach((s) => delete ally.statuses[s]);
+  return cleared.length ? [`${abilityName} clears ${ally.name}: ${cleared.join(", ")}.`] : [`${abilityName}, but nothing needed clearing on ${ally.name}.`];
 }
 
 // v0.9 follow-up (Fortify, back when it was the only entry): was a

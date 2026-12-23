@@ -379,13 +379,30 @@ function allyBuffStatTotal(ally, statKey) {
 // deleting it once its turns run out — mirrors combat.js's
 // tickPlayerBuffs, called from the same beginTurn hook for every living
 // ally each round.
-function tickAllyBuffs(ally) {
+// Remedies' Lingering Salve (23 Dec): a generic "heal X% of max Health
+// per round" tick, the ally-side sibling of tickPlayerBuffs' own
+// drainMaxHpPctPerTurn -- any future ally-targeted regen reuses this
+// same key, no new engine code needed. Read BEFORE the turns-- below,
+// same reasoning as drainMaxHpPctPerTurn: the buff's own last round
+// still heals. `state` is only needed to build healFighter's ctx (ctx.
+// state) -- optional so a caller with no live fight (none exist today)
+// doesn't need to fake one; healPctPerTurn entries are additive, so
+// this function stays a no-op for every ally without one.
+function tickAllyBuffs(ally, state) {
   const buffs = ally.buffs;
-  if (!buffs) return;
+  if (!buffs) return [];
+  const lines = [];
   for (const key of Object.keys(buffs)) {
+    if (buffs[key].healPctPerTurn) {
+      const amount = Math.max(1, Math.round(ally.maxHealth * buffs[key].healPctPerTurn));
+      const { healed, lines: hLines } = healFighter(ally, "ally", amount, "lingering_salve", { state });
+      if (healed > 0) lines.push(`${ally.name} eases from the lingering salve, recovering ${healed} Health.`);
+      lines.push(...hLines);
+    }
     buffs[key].turns -= 1;
     if (buffs[key].turns <= 0) delete buffs[key];
   }
+  return lines;
 }
 
 // Worthy Foe (Trinket II — bonus vs Elite/Boss/World Boss) and Final

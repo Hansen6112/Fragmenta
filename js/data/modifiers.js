@@ -110,6 +110,14 @@ const MOD_HOOKS = [
   // dispatch points -- see that function's header (combat.js) for the
   // full "one way in" shape (heal.incoming, applyHealing, heal.overflow).
   "heal.incoming", "heal.overflow",
+  // heal.outgoing (Remedies, 23 Dec): the CASTER-side mirror of
+  // heal.incoming just above -- every heal.* hook until now reads the
+  // person being healed; this one reads the person DOING the healing,
+  // dispatched by the caller BEFORE healFighter is ever called (see
+  // calculateHealOutgoing's own header, below, for why it can't live
+  // inside healFighter itself). Steady Hands/Critical Care/Attendant's
+  // Instinct/Self-Reliant's own home.
+  "heal.outgoing",
   // heal.applied (2e-2, 23 Nov, Tyler): dispatched once, right after the
   // HP write (same point as heal.overflow, just unconditional -- fires
   // even when the actual amount healed is 0, e.g. already at full HP;
@@ -1179,6 +1187,33 @@ function calculateStatusTickMultiplier(holder, holderRole, ctx) {
 // the same way every other combinator already does.
 function calculateHealIncoming(holder, holderRole, ctx, amount) {
   const entries = modifiersForHook(holder, holderRole, "heal.incoming", ctx).filter((e) => !e.upgrades);
+  return threadIncomingEntries(entries, ctx, holder, holderRole, amount);
+}
+
+// Remedies (23 Dec): the caster-side mirror of calculateHealIncoming
+// just above, same threadIncomingEntries machinery (ordered entries,
+// each an outright multiplier, rounding after each -- no bucket needed
+// yet, since only a handful of sources will ever exist on one
+// Apothecary build at a time). Dispatched on the CASTER, not the
+// receiver -- healFighter's own ctx.holder/ctx.role get overwritten to
+// the RECEIVER the moment it's called (its own header explains why),
+// so there's no point inside that function a caster-side entry could
+// still read the caster from. The caller computes this FIRST and
+// multiplies its own raw heal amount by the result before ever
+// calling healFighter/applyHeal -- see useTreeUtilityAbility's
+// healFriendly/cleanseFriendly branches (combat.js) for the only
+// callers today. ctx carries healTargetIsSelf/healTargetHpPct
+// (additional, heal-specific fields the caller sets) for Critical
+// Care's below-35%-Health condition and Attendant's Instinct/
+// Self-Reliant's ally-vs-self split.
+function calculateHealOutgoing(holder, holderRole, ctx, amount) {
+  // Same convention healFighter itself uses right before calling
+  // calculateHealIncoming (combat.js) -- ctx.holder/ctx.role are set
+  // HERE so every entry's own value/behavior function can read the
+  // caster generically, without every call site having to remember to.
+  ctx.holder = holder;
+  ctx.role = holderRole;
+  const entries = modifiersForHook(holder, holderRole, "heal.outgoing", ctx);
   return threadIncomingEntries(entries, ctx, holder, holderRole, amount);
 }
 

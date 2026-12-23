@@ -162,6 +162,7 @@ const LEDGERS = [
   "scout_skirmisher_ledger.js",
   "scout_lancer_ledger.js",
   "scout_predators_way_ledger.js",
+  "apothecary_remedies_ledger.js",
 ];
 
 function waitForServer(url, timeoutMs) {

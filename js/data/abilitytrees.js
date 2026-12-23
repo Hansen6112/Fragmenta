@@ -1186,6 +1186,103 @@ const CLASS_TREES = {
       ],
     }),
   ],
+  // Apothecary's Remedies (23 Dec): the first tree in the series that
+  // heals rather than damages. Two brand-new generic engine primitives
+  // this tree needed and no prior tree did: modifiers.js's heal.outgoing
+  // hook (the caster-side mirror of the existing heal.incoming --
+  // Steady Hands/Critical Care/Attendant's Instinct/Self-Reliant all
+  // read it) and combat.js's healFriendly/cleanseFriendly ability
+  // shapes (a tree active that targets a chosen friendly -- self or a
+  // named ally via the parser's new "on <ally>" tail -- rather than an
+  // enemy, the way every Warrior/Scout active until now has). Quick
+  // Hands' cross-node free-action waiver (ability.waivesActionCostIfLearned)
+  // and Lingering Salve's regen-over-time (playerBuffs/ally.buffs'
+  // new healPctPerTurn key, ticked by tickPlayerBuffs/tickAllyBuffs) are
+  // the other two. Everything else routes through those four primitives
+  // plus the already-built exclusive-pair mechanism (Tier 2 item 12) --
+  // no per-ability engine code.
+  apothecary: [
+    makeTree({
+      id: "remedies",
+      name: "Remedies",
+      classId: "apothecary",
+      kind: "visible",
+      nodes: [
+        makeNode({
+          id: "mending_draught", name: "Mending Draught", tier: 1, maxRank: 3,
+          ability: {
+            cooldown: 2,
+            healFriendly: { pctByRank: [0.15, 0.18, 0.22] },
+            // Quick Hands (tier 3, below): once learned, the first cast
+            // each fight costs no action -- the limit is tracked under
+            // Quick Hands' OWN id (Tier 2 item 7's canUseFreeAction/
+            // markFreeActionUsed), not Mending Draught's, since Mending
+            // Draught itself has no once-per-fight cap of its own.
+            waivesActionCostIfLearned: "quick_hands",
+          },
+        }),
+        makeNode({
+          id: "steady_hands", name: "Steady Hands", tier: 1, maxRank: 3,
+          modifiers: [{
+            hook: "heal.outgoing", order: 50, bucket: null, holders: ["player"],
+            value: (ctx) => 1 + 0.05 * Math.min(ctx.holder.learnedNodes.steady_hands || 0, 3),
+            notes: "Steady Hands: +5/10/15% to all healing you do, per rank.",
+          }],
+        }),
+        makeNode({
+          id: "field_triage", name: "Field Triage", tier: 2, maxRank: 2, prereq: "mending_draught",
+          ability: {
+            cooldown: 4,
+            // Rank 1: cleanse only (healPctByRank[0] === 0, no heal
+            // fires). Rank 2 also heals 10% -- same cleanseFriendly
+            // shape, just a non-zero entry at that rank.
+            cleanseFriendly: { healPctByRank: [0, 0.10] },
+          },
+        }),
+        makeNode({ id: "lingering_salve", name: "Lingering Salve", tier: 2, maxRank: 3, prereq: "steady_hands" }),
+        makeNode({
+          id: "critical_care", name: "Critical Care", tier: 3, maxRank: 3, prereq: "lingering_salve",
+          modifiers: [{
+            hook: "heal.outgoing", order: 55, bucket: null, holders: ["player"],
+            value: (ctx) => {
+              const rank = Math.min(ctx.holder.learnedNodes.critical_care || 0, 3);
+              if (rank < 1 || !(ctx.healTargetHpPct < 0.35)) return 1;
+              return 1 + [0.15, 0.25, 0.35][rank - 1];
+            },
+            notes: "Critical Care: +15/25/35% healing (by rank) on a target below 35% Health.",
+          }],
+        }),
+        makeNode({
+          id: "attendants_instinct", name: "Attendant's Instinct", tier: 3, maxRank: 1, prereq: "field_triage", exclusiveWith: ["self_reliant"],
+          modifiers: [{
+            hook: "heal.outgoing", order: 60, bucket: null, holders: ["player"],
+            value: (ctx) => ((ctx.holder.learnedNodes.attendants_instinct || 0) > 0 && !ctx.healTargetIsSelf) ? 1.20 : 1,
+            notes: "Attendant's Instinct: +20% healing potency on others (never on yourself).",
+          }],
+        }),
+        makeNode({
+          id: "self_reliant", name: "Self-Reliant", tier: 3, maxRank: 1, prereq: "field_triage", exclusiveWith: ["attendants_instinct"],
+          modifiers: [{
+            hook: "heal.outgoing", order: 60, bucket: null, holders: ["player"],
+            value: (ctx) => ((ctx.holder.learnedNodes.self_reliant || 0) > 0 && ctx.healTargetIsSelf) ? 1.20 : 1,
+            notes: "Self-Reliant: +20% healing potency on yourself (never on others).",
+          }],
+        }),
+        // Quick Hands: a passive with no modifiers array of its own --
+        // its sole effect (Mending Draught's action-cost waiver) lives
+        // entirely on Mending Draught's own ability.waivesActionCostIfLearned
+        // field, read generically by useTreeUtilityAbility (combat.js).
+        makeNode({ id: "quick_hands", name: "Quick Hands", tier: 3, maxRank: 1, prereq: "field_triage" }),
+        makeNode({
+          id: "panacea", name: "Panacea", tier: 4, maxRank: 2, prereq: "critical_care",
+          ability: {
+            cooldown: 6,
+            healFriendly: { pctByRank: [0.20, 0.30], everyFriendly: true, cleanseEach: true },
+          },
+        }),
+      ],
+    }),
+  ],
 };
 
 function getClassTrees(classId) {

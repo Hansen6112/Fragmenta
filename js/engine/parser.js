@@ -140,14 +140,24 @@ function matchApothecaryAbilityVerb(lower) {
 // matchApothecaryAbilityVerb above, but over every class-tree node the
 // PLAYER has actually learned (learnedNodes, any class) rather than one
 // fixed table -- so Scout/Apothecary/Mage/Bruise's own future tree
-// actives need no parser change when they land. No "on <ally>" rest
-// parsing (no tree-granted active targets an ally the way Apothecary's
-// abilities do).
+// actives need no parser change when they land.
+// Remedies (23 Dec): "on <ally>" rest parsing, added for the first
+// tree-granted actives that DO target an ally (healFriendly/
+// cleanseFriendly) -- same two-shape match as matchApothecaryAbilityVerb
+// above (exact phrase alone = self-cast, "<name> on <ally>" carries the
+// rest through), gated on the node's own declared ability shape so
+// every other tree active (no ally target) keeps matching exactly as
+// before, rest always "". Returns {nodeId, rest} now instead of a bare
+// id; every call site updated to match.
 function matchTreeAbilityVerb(lower, state) {
   for (const [nodeId, rank] of Object.entries(state.learnedNodes || {})) {
     if (!(rank > 0)) continue;
     const node = findAnyClassTreeNode(nodeId);
-    if (node && node.ability && lower === node.name.toLowerCase()) return nodeId;
+    if (!node || !node.ability) continue;
+    const phrase = node.name.toLowerCase();
+    const friendlyTargeted = node.ability.healFriendly || node.ability.cleanseFriendly;
+    if (lower === phrase) return { nodeId, rest: "" };
+    if (friendlyTargeted && lower.startsWith(phrase + " ")) return { nodeId, rest: lower.slice(phrase.length).trim() };
   }
   return null;
 }
@@ -177,7 +187,7 @@ async function handleInput(rawInput, state) {
       return resolveDownedRound(state);
     }
     if (apothecaryAbilityMatch) return useApothecaryAbility(state, apothecaryAbilityMatch.key, apothecaryAbilityMatch.rest);
-    if (treeAbilityMatch) return useTreeAbility(state, treeAbilityMatch);
+    if (treeAbilityMatch) return useTreeAbility(state, treeAbilityMatch.nodeId, treeAbilityMatch.rest);
     if (verb === "fight") return playerAttack(state);
     if (verb === "flee") return attemptFlee(state);
     if (verb === "feint") return useFeint(state);
