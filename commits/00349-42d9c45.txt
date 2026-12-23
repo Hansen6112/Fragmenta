@@ -1,0 +1,32 @@
+range: 58ce610bf37127e0dfdab4520331aa9d55b4023f..42d9c4534c5e0eff2ed857c693eb7f9800fdf806
+=== 42d9c4534c5e0eff2ed857c693eb7f9800fdf806 2026-12-23 18:44:34 +0000
+Apothecary class trees: Remedies
+Builds Remedies (Mending Draught, Steady Hands, Field Triage, Lingering
+Salve, Critical Care, Attendant's Instinct/Self-Reliant, Quick Hands,
+Panacea) end to end as registry data on new Tier 1/2 primitives:
+modifiers.js's heal.outgoing hook (the caster-side mirror of the
+existing heal.incoming -- Steady Hands/Critical Care/Attendant's
+Instinct/Self-Reliant all read it), combat.js's healFriendly/
+cleanseFriendly ability shapes (the first tree actives to target a
+chosen friendly -- self or a named ally via the parser's new "on
+<ally>" tail -- rather than an enemy), Quick Hands' cross-node
+free-action waiver, and Lingering Salve's regen-over-time (a new
+healPctPerTurn key on tickPlayerBuffs/tickAllyBuffs).
+
+21/21 in the new apothecary_remedies_ledger.js; audit clean (0 errors,
+83 warnings, unchanged baseline); full suite 1448/1603 with only the
+pre-existing phase1 pipeline-parity flake family failing beyond that;
+boss_sweep --seed 2302329353 --n 20 completes without crashing.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/abilitytrees.js                   |  97 +++++++++
+ js/data/modifiers.js                      |  35 ++++
+ js/engine/combat.js                       | 138 +++++++++++-
+ js/engine/companion.js                    |  21 +-
+ js/engine/parser.js                       |  20 +-
+ tools/tests/apothecary_remedies_ledger.js | 336 ++++++++++++++++++++++++++++++
+ tools/tests/run_all.js                    |   1 +
+ 7 files changed, 633 insertions(+), 15 deletions(-)

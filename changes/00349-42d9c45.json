@@ -1,0 +1,32 @@
+[
+ {
+  "reg": "MOD_HOOKS",
+  "id": "heal.outgoing",
+  "type": "member added"
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "tree:apothecary:remedies:steady_hands:0",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "tree:apothecary:remedies:critical_care:0",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "tree:apothecary:remedies:attendants_instinct:0",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "tree:apothecary:remedies:self_reliant:0",
+  "type": "added"
+ },
+ {
+  "reg": "CLASS_TREES",
+  "id": "apothecary",
+  "type": "added"
+ }
+]
