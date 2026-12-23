@@ -1,0 +1,33 @@
+range: 948156942d421fc309d8ffa36980ec49aae8c390..4bffae6f2982af32f7c1d12a5c63843ab8d28cf9
+=== 4bffae6f2982af32f7c1d12a5c63843ab8d28cf9 2026-12-23 05:11:30 +0000
+Engine Build List Tier 2 item 6: per-fight counters
+A generic resource that builds, caps, decays, triggers at cap, and is
+spendable, resetting each fight -- serves Berserker's Rage, Deepfire's
+Volatility, Wildcasting's Strain.
+
+gainCounter/decayCounter/spendCounter/spendAllCounter/resetCounter
+(js/engine/combat.js) operate on any holder[field], reporting
+before/after/gained and an atCap flag on gain. The primitive only owns
+gain/decay/spend/cap-reporting -- it never decides what reaching the
+cap actually does, since that differs by tree (Volatility's ongoing
+self-burn vs. Strain's one-shot Exhaustion-and-reset vs. Rage having no
+cap-trigger at all). Strain's own doc note that Exhaustion "uses the
+lose-next-action effect built for the Juggernaut's Bull Rush" names a
+future player-side self-stun neither ability has built yet -- out of
+this item's own scope, and distinct from item 11's already-built
+enemy-side stun via applyEnemyStatus.
+
+No field name is reserved in PLAYER_FIELDS: nothing calls any of this
+yet (no Berserker/Deepfire/Wildcasting ability exists), so every test
+drives the primitive directly against stub holders. 14 new tests.
+Suite 1261/1261, audit unchanged (0 errors, 83 warnings). boss_sweep
+not run -- nothing live calls any of these functions.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/engine/combat.js                                |  54 ++++++++
+ tools/tests/run_all.js                             |   1 +
+ .../tests/tier2_item6_per_fight_counters_ledger.js | 140 +++++++++++++++++++++
+ 3 files changed, 195 insertions(+)
