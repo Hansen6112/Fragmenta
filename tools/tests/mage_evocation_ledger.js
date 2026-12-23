@@ -87,13 +87,19 @@ function withForcedChance(sb, chance, fn) {
 }
 // learnNode (engine/abilitytrees.js) is the only thing that pushes a
 // node's id onto state.passives (read by sourceActiveOn's "passive"
-// case, modifiers.js) -- every other test file in this engagement sets
-// learnedNodes directly and skips this, which means their own passive-
-// modifier "boosts by rank" assertions have been silently relying on
-// random damage variance alone rather than the real bonus (flagged to
-// Tyler; out of scope to rewrite those already-accepted files here).
-// This test file's own passive-modifier tests use this helper instead,
-// so they're deterministic and actually exercise sourceActiveOn.
+// case, modifiers.js). This test file's own passive-modifier tests use
+// this helper instead, so they're deterministic and actually exercise
+// sourceActiveOn.
+//
+// Correction (Tyler, 23 Dec): this comment originally claimed every
+// other class-tree test file in this engagement has the same gap --
+// checked directly, that was wrong. Each of those files' own helper
+// already mirrors learnNode's passives side effect, and every bare
+// `learnedNodes.x = rank` write left outside a helper either follows
+// one that already ran for that node, targets an explicitly
+// source:{kind:"always"} node (no sourceActiveOn gate to miss), or
+// calls a modifier's raw .value()/.behavior() directly (bypassing the
+// gate at the call site). No retrofit needed.
 function learn(s, nodeId, rank) {
   s.learnedNodes[nodeId] = rank;
   if (!Array.isArray(s.passives)) s.passives = [];
