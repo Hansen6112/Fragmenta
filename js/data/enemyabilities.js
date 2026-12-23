@@ -96,6 +96,25 @@ const STATUS_EFFECTS = {
   // flat -8, since effectivePlayerDef only ever reads a flat "def" delta
   // (see playerStatusStatTotal), not a percentage one.
   stagger: { name: "Stagger", debuff: { def: -8, spd: -15 }, stackable: false, turns: 2 },
+  // Breaker's Sunder Armor (23 Dec): a real percentage Defense debuff
+  // (not Stagger's own flat approximation above) -- effectiveEnemyDefense
+  // (combat.js) reads defPct generically, the same way slowed's own
+  // spdPct/agiPct and intimidated's own atkPct already are. Two
+  // separate ids (not one id with a rank-scaled magnitude) because
+  // applyEnemyStatus always reads a FIXED STATUS_EFFECTS entry's own
+  // numbers -- PIPELINE_HOOKS.inflictStatusOnHit's own statusIdByRank
+  // (js/data/actions.js) picks between them by rank.
+  sunder_armor_r1: { name: "Sundered Armor", debuff: { defPct: -0.15 }, stackable: false, turns: 3 },
+  sunder_armor_r2: { name: "Sundered Armor", debuff: { defPct: -0.25 }, stackable: false, turns: 3 },
+  // Breaker's Heavy Mastery (23 Dec): the Piercing branch's own
+  // "ignores 25% Defense" -- read the same symmetrical way as the
+  // Blunt branch (reuses the real stagger entry above) and the
+  // Slashing branch (reuses the real bleed entry below): a timed
+  // status on the enemy, not a one-off hit-only modifier, since
+  // Heavy Mastery's own hook (inflictHeavyMasteryEffect,
+  // js/data/actions.js) runs in step 5, after this hit's own damage
+  // is already locked in -- it can only ever affect FUTURE hits.
+  heavy_mastery_sunder: { name: "Defense Shredded", debuff: { defPct: -0.25 }, stackable: false, turns: 2 },
   // Exposed Weakness (Sanguivorum Security and Enforcement, Imperial
   // Investigator's own Identify Weakness): "-10 Defense for 2 turns,
   // nonstacking." Given its own named STATUS_EFFECTS entry (rather than

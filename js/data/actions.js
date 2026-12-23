@@ -293,17 +293,65 @@ const PIPELINE_HOOKS = {
     // pure id lookup), so this hook reads it here instead, off
     // h.action.id, the action's own node id. Falls back to the flat
     // `turns` (or STATUS_EFFECTS' own default) for a single-rank action.
-    const { statusId, turns, turnsByRank } = h.action.onHitChanceEffect;
+    const { statusId, turns, turnsByRank, statusIdByRank } = h.action.onHitChanceEffect;
+    const rank = (h.state.learnedNodes && h.state.learnedNodes[h.action.id]) || 1;
     let resolvedTurns = turns;
-    if (turnsByRank) {
-      const rank = (h.state.learnedNodes && h.state.learnedNodes[h.action.id]) || 1;
-      resolvedTurns = turnsByRank[Math.min(rank, turnsByRank.length) - 1];
-    }
-    const slot = activeEnemySlot(h.state.combat);
-    const result = applyEnemyStatus(slot, statusId, { turns: resolvedTurns, appliedBy: "player" });
+    if (turnsByRank) resolvedTurns = turnsByRank[Math.min(rank, turnsByRank.length) - 1];
+    // Breaker's Sunder Armor (23 Dec): `statusIdByRank` (optional,
+    // index 0 = rank 1) picks a DIFFERENT status id per rank, for a
+    // debuff whose MAGNITUDE (not just duration) scales by rank --
+    // applyEnemyStatus always reads a fixed STATUS_EFFECTS entry's own
+    // debuff numbers, so a rank-scaled magnitude needs one entry per
+    // rank, same reasoning turnsByRank already established for
+    // duration. Falls back to the flat `statusId` for a single-
+    // magnitude status (Shield Slam's Stagger: same -8/-15 at both
+    // ranks, only its own duration scales).
+    const resolvedStatusId = statusIdByRank ? statusIdByRank[Math.min(rank, statusIdByRank.length) - 1] : statusId;
+    // Breaker's Cleave (23 Dec): h.enemySlot is NOT safe here -- for a
+    // singleEnemy action it's the stale-creature SHIM resolver.js builds
+    // (hp/maxHp/lastDamageType only, no real .statuses bag at all), and
+    // for a splash target it's the real slot but not necessarily the
+    // ACTIVE one. enemySlotForCreature(state, h.creature) (combat.js,
+    // the same creature->slot lookup effectiveEnemyDefense already
+    // factored out) finds the real slot by identity either way.
+    const slot = enemySlotForCreature(h.state, h.creature);
+    const result = applyEnemyStatus(slot, resolvedStatusId, { turns: resolvedTurns, appliedBy: "player" });
+    if (!result.applied) return [];
+    const label = (getStatusEffect(resolvedStatusId) || {}).name || resolvedStatusId;
+    return [`${withThe(h.creature.name, true)} reels under the blow -- ${label} takes hold.`];
+  },
+  // Breaker's Heavy Mastery (23 Dec): "Heavy hits carry an extra
+  // effect by damage type." Confirmed with Tyler: only Heavy Swing,
+  // Cleave and Breaking Point count as "heavy" (not Sunder Armor,
+  // which already has its own guaranteed effect, and not basic
+  // attacks) -- those 3 actions declare onHitChanceEffect: { chance: 1,
+  // hookName: "heavyMasteryOnHit" } (always invoke this hook), and
+  // the 15/25/35% roll happens INSIDE the hook instead of in the
+  // generic chance field, because that chance scales with HEAVY
+  // MASTERY's own rank, a different node than whichever of the 3
+  // actions is actually firing -- the generic { chance, hookName }
+  // field has no way to read a second node's rank, so the hook reads
+  // it directly. The weapon's own CURRENT damage type (not the
+  // action's, which is "inherit" for all 3) decides which of 3
+  // existing statuses lands: Blunt -> the real Stagger, Slashing ->
+  // the real Bleed, Piercing -> a new Defense-shred status (see
+  // enemyabilities.js's heavy_mastery_sunder).
+  heavyMasteryOnHit(h) {
+    const rank = (h.state.learnedNodes && h.state.learnedNodes.heavy_mastery) || 0;
+    if (rank < 1) return [];
+    const chance = [0.15, 0.25, 0.35][Math.min(rank, 3) - 1];
+    if (Math.random() >= chance) return [];
+    const weaponType = resolveDamageType(h.action, equipmentWeaponDamageType(h.state), null);
+    const byType = { blunt: "stagger", slashing: "bleed", piercing: "heavy_mastery_sunder" };
+    const statusId = byType[weaponType];
+    if (!statusId) return [];
+    // enemySlotForCreature, not h.enemySlot/activeEnemySlot -- see
+    // inflictStatusOnHit's own note just above.
+    const slot = enemySlotForCreature(h.state, h.creature);
+    const result = applyEnemyStatus(slot, statusId, { appliedBy: "player" });
     if (!result.applied) return [];
     const label = (getStatusEffect(statusId) || {}).name || statusId;
-    return [`${withThe(h.creature.name, true)} reels under the blow -- ${label} takes hold.`];
+    return [`A heavy blow leaves its mark -- ${withThe(h.creature.name, true)} suffers ${label}.`];
   },
   // Step 1f-i: named-ally helpers, reached ONLY through this table --
   // never called directly from a step function (pipeline.js). The

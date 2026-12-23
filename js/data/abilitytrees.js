@@ -270,6 +270,142 @@ const CLASS_TREES = {
         makeNode({ id: "the_last_wall", name: "The Last Wall", tier: 4, maxRank: 2, prereq: "hold_fast" }),
       ],
     }),
+    makeTree({
+      id: "breaker",
+      name: "Breaker",
+      classId: "warrior",
+      kind: "visible",
+      nodes: [
+        makeNode({
+          id: "two_handed_training", name: "Two-Handed Training", tier: 1, maxRank: 3,
+          modifiers: [{
+            hook: "calculateDamage.outgoing", order: 50, bucket: "conditional",
+            value: (ctx) => 0.05 * Math.min(ctx.holder.learnedNodes.two_handed_training || 0, 3),
+            when: (ctx) => isWieldingTwoHanded(ctx.holder), holders: ["player"],
+            notes: "Two-Handed Training: +5/10/15% damage with a two-handed weapon.",
+          }],
+        }),
+        makeNode({
+          id: "heavy_swing", name: "Heavy Swing", tier: 1, maxRank: 2,
+          ability: {
+            cooldown: 2,
+            action: {
+              name: "Heavy Swing", actorKinds: ["player"], actionType: "attack", targeting: "singleEnemy",
+              toHit: "roll", formula: "playerCore",
+              atkPctByRank: [1.4, 1.6],
+              // Confirmed shape with Tyler (23 Dec, same round as Heavy
+              // Mastery's own scope question): the +10% self-penalty is
+              // flat at both ranks -- only the Attack% scales. See
+              // resolver.js's own selfDebuffOnCast header for why this
+              // is a brand new field rather than reusing Hold Fast's own
+              // incomingDmgReductionPct key.
+              selfDebuffOnCast: { key: "incomingDmgIncreasePct", amount: 0.1, turns: 1 },
+              missLine: (state, creature) => [`Your heavy swing goes wide, overbalancing you -- ${withThe(creature.name, false)} isn't where you expected.`, ...riposteCounterOnPlayer(state, creature)],
+              missProvokesRiposte: true,
+              flavorLine: (state, creature) => [`You wind up and bring your weapon down on ${withThe(creature.name, false)} with crushing force.`],
+              onHitEffectsForm: "gated",
+              arenaRiposte: true,
+              // Breaker's Heavy Mastery (23 Dec): confirmed with Tyler
+              // this is one of its 3 "heavy hit" triggers.
+              onHitChanceEffect: { chance: 1, hookName: "heavyMasteryOnHit" },
+              runsLowHealthChecks: true,
+              followupForm: "gated",
+            },
+          },
+        }),
+        makeNode({
+          id: "sunder_armor", name: "Sunder Armor", tier: 2, maxRank: 2, prereq: "heavy_swing",
+          ability: {
+            cooldown: 4,
+            action: {
+              name: "Sunder Armor", actorKinds: ["player"], actionType: "attack", targeting: "singleEnemy",
+              toHit: "roll", formula: "playerCore",
+              atkPctByRank: [1.0, 1.0],
+              missLine: (state, creature) => [`Your strike glances off ${withThe(creature.name, false)}'s guard without finding purchase.`, ...riposteCounterOnPlayer(state, creature)],
+              missProvokesRiposte: true,
+              flavorLine: (state, creature) => [`You carve into ${withThe(creature.name, false)}'s armor, tearing a gap open.`],
+              onHitEffectsForm: "gated",
+              arenaRiposte: true,
+              // Not a Heavy Mastery trigger (confirmed with Tyler) --
+              // Sunder Armor already has its own guaranteed effect here.
+              onHitChanceEffect: { chance: 1, hookName: "inflictStatusOnHit", statusIdByRank: ["sunder_armor_r1", "sunder_armor_r2"], turns: 3 },
+              runsLowHealthChecks: true,
+              followupForm: "gated",
+            },
+          },
+        }),
+        makeNode({
+          id: "weight_of_iron", name: "Weight of Iron", tier: 2, maxRank: 3, prereq: "two_handed_training",
+          modifiers: [{
+            hook: "calculateDamage.outgoing", order: 51, bucket: "conditional",
+            value: (ctx) => {
+              const rank = ctx.holder.learnedNodes.weight_of_iron || 0;
+              return [0, 0.10, 0.15, 0.20][Math.min(rank, 3)];
+            },
+            when: (ctx) => {
+              const slot = enemySlotForCreature(ctx.holder, ctx.creature);
+              return !!slot && enemyHasStatus(slot, "stagger");
+            },
+            holders: ["player"],
+            notes: "Weight of Iron: +10/15/20% damage against a Staggered enemy (pairs with Bulwark's Shield Slam).",
+          }],
+        }),
+        makeNode({
+          id: "cleave", name: "Cleave", tier: 3, maxRank: 2, prereq: "sunder_armor",
+          ability: {
+            cooldown: 4,
+            action: {
+              name: "Cleave", actorKinds: ["player"], actionType: "attack", targeting: "packSplash",
+              toHit: "roll", formula: "playerCore",
+              atkPctByRank: [1.2, 1.2],
+              splashAtkPctByRank: [0.4, 0.6],
+              missLine: (state, creature) => [`Your cleaving blow goes wide -- ${withThe(creature.name, false)} isn't where you expected.`, ...riposteCounterOnPlayer(state, creature)],
+              missProvokesRiposte: true,
+              flavorLine: (state, creature) => [`You swing in a wide arc, the blow catching ${withThe(creature.name, false)} and tearing onward.`],
+              onHitEffectsForm: "gated",
+              arenaRiposte: true,
+              onHitChanceEffect: { chance: 1, hookName: "heavyMasteryOnHit" },
+              runsLowHealthChecks: true,
+              followupForm: "gated",
+            },
+          },
+        }),
+        // Heavy Mastery: a pure data marker -- no modifiers/ability of
+        // its own. Its 15/25/35% chance and its weapon-type branch both
+        // live in PIPELINE_HOOKS.heavyMasteryOnHit (js/data/actions.js),
+        // read off state.learnedNodes.heavy_mastery directly by the 3
+        // actions (Heavy Swing, Cleave, Breaking Point) that declare it
+        // as their own onHitChanceEffect hook -- confirmed with Tyler
+        // which actions count as "heavy hits."
+        makeNode({ id: "heavy_mastery", name: "Heavy Mastery", tier: 3, maxRank: 3, prereq: "weight_of_iron" }),
+        makeNode({ id: "unstoppable", name: "Unstoppable", tier: 3, maxRank: 1, prereq: "weight_of_iron", immuneTo: ["slowed", "rooted", "pinned", "restrained"] }),
+        makeNode({
+          id: "breaking_point", name: "Breaking Point", tier: 4, maxRank: 2, prereq: "cleave",
+          ability: {
+            cooldown: 6,
+            action: {
+              name: "Breaking Point", actorKinds: ["player"], actionType: "attack", targeting: "singleEnemy",
+              toHit: "roll", formula: "playerCore",
+              atkPctByRank: [2.5, 3.0],
+              defIgnorePctByRank: [0.5, 0.5],
+              missLine: (state, creature) => [`Your desperate, all-or-nothing blow goes wide -- ${withThe(creature.name, false)} isn't where you expected.`, ...riposteCounterOnPlayer(state, creature)],
+              missProvokesRiposte: true,
+              flavorLine: (state, creature) => [`You unleash everything into one shattering blow against ${withThe(creature.name, false)}.`],
+              onHitEffectsForm: "gated",
+              arenaRiposte: true,
+              onHitChanceEffect: { chance: 1, hookName: "heavyMasteryOnHit" },
+              runsLowHealthChecks: true,
+              followupForm: "gated",
+            },
+          },
+          modifiers: [{
+            hook: "onKill", order: 50, bucket: null, behavior: "breakingPointResetCooldown",
+            when: (ctx) => ctx.holder.combat.player.actionIdInFlight === "breaking_point",
+            notes: "Breaking Point: if it kills, its own cooldown resets -- gated on actionIdInFlight (resolver.js) so any OTHER kill while this node happens to be learned doesn't also reset it.",
+          }],
+        }),
+      ],
+    }),
   ],
 };
 

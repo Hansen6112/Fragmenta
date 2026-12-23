@@ -353,7 +353,22 @@ function effectiveEnemyDefense(state, creature) {
   // (a status's def: -8 IS the signed delta), so it's added, same
   // convention as playerStatusStatTotal's own callers.
   const statusPenalty = enemyStatusFlatStatTotal(slot, "def");
-  return (creature.def || 0) - (slot.enemyDefPenalty || 0) + statusPenalty;
+  // Breaker's Sunder Armor/Heavy Mastery (23 Dec): the first percentage-
+  // based enemy Defense debuff -- enemyStatusPctStatTotal already reads
+  // ANY statKey generically (slowed's own spdPct/agiPct, intimidated's
+  // atkPct are the existing precedent); "defPct" was simply never read
+  // from here before now. Applied as a multiplier on the creature's own
+  // base Defense, same point in the formula flat penalties are added.
+  const pctPenalty = enemyStatusPctStatTotal(slot, "defPct");
+  return Math.max(0, (creature.def || 0) * (1 + pctPenalty)) - (slot.enemyDefPenalty || 0) + statusPenalty;
+}
+// Breaker (23 Dec): the shared creature->slot lookup effectiveEnemyDefense
+// already does inline, factored out so Weight of Iron's own status check
+// (and anything else that needs a creature's slot from a bare
+// calculateDamage.outgoing ctx, which carries `creature` but not the
+// slot) doesn't repeat it.
+function enemySlotForCreature(state, creature) {
+  return state.combat && state.combat.enemies.find((e) => e.creatureObj === creature);
 }
 
 // A3 (Tyler 13 Nov, approved): Chilled/Frozen's own debuff on an enemy --

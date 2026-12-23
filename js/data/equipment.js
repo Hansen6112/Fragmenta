@@ -105,3 +105,11 @@ function isWieldingShield(holder) {
   const def = offhandName && ITEM_DEFS[offhandName];
   return !!(def && def.weaponCategory === "shield");
 }
+
+// Breaker's Two-Handed Training (23 Dec): the holder-level mirror of
+// isWieldingShield above, wrapping isTwoHandedWeapon (which takes a
+// bare item def, not a holder) the same generic way.
+function isWieldingTwoHanded(holder) {
+  const mainhandName = holder && holder.equipment && holder.equipment.mainhand;
+  return isTwoHandedWeapon(mainhandName && ITEM_DEFS[mainhandName]);
+}

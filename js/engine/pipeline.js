@@ -325,7 +325,19 @@ function chooseTargets(actor, action, ctx) {
   // Step 1e-i: the player's target (whichever enemy is currently active,
   // state.combat.activeIndex) was already picked outside the pipeline by
   // the orchestrator — same no-op shape as the ally branch above.
-  if (actor.kind === "player" && ctx.target && ctx.target.kind === "enemy") return [ctx.target];
+  if (actor.kind === "player" && ctx.target && ctx.target.kind === "enemy") {
+    // Breaker's Cleave (23 Dec): the player-side half of the SAME
+    // packSplash check the ally branch above already has (Groundbreaker) --
+    // identical shape, never branching on action identity.
+    if (action.targeting === "packSplash" && ctx.allEnemies) {
+      const state = ctx.state;
+      const splashTargets = ctx.allEnemies
+        .filter((e) => e.alive && e !== ctx.target.store)
+        .map((e) => makeEnemyCombatant(state, e, state.combat.enemies.indexOf(e)));
+      return [ctx.target, ...splashTargets];
+    }
+    return [ctx.target];
+  }
   throw new Error(`chooseTargets(): actor "${actor.kind}" -> target not migrated yet.`);
 }
 
@@ -2033,7 +2045,16 @@ function rollPlayerDamageCoreForPipeline(actor, target, ctx, activeElement, acti
     }
   } else {
     const armorCrack = armorCrackAmount(state);
-    const effDef = Math.max(0, effectiveEnemyDefense(state, creature) + bankedDefBonus + sureFoundationDef - armorCrack) * defIgnore.total;
+    // Breaker's Breaking Point (23 Dec): the same generic, declared-
+    // field pattern as atkPctByRank just below -- action.defIgnorePctByRank
+    // (rank-indexed, defaults to 0) scales the enemy's own effective
+    // Defense down BEFORE the existing passive defIgnore.total multiplier,
+    // for an action whose own defense-ignore is tied to ITSELF, not to a
+    // standing passive the calculateDamage.defenseIgnore registry hook
+    // would apply to every hit the player ever lands.
+    const defIgnorePctByRank = action && action.defIgnorePctByRank;
+    const ownDefIgnorePct = defIgnorePctByRank ? defIgnorePctByRank[Math.min((state.learnedNodes && state.learnedNodes[action.id]) || 1, defIgnorePctByRank.length) - 1] : 0;
+    const effDef = Math.max(0, effectiveEnemyDefense(state, creature) + bankedDefBonus + sureFoundationDef - armorCrack) * (1 - ownDefIgnorePct) * defIgnore.total;
     // Damage Types v2 (off by default) — see the spell branch's own
     // comment, above, for the full reasoning. A basic/weapon attack's
     // damageType falls back to the player's own mainhand weapon (resolved

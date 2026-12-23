@@ -2308,6 +2308,16 @@ registerBehavior("punishingBlockConsumeOnOutgoing", (ctx) => {
   spendAllCounter(combatPlayer, "punishingBlockStacks");
   return stacks * pctPerStack;
 });
+// Breaker's Breaking Point (23 Dec): "if it kills, the cooldown
+// resets" -- Tier 2 item 8's own pre-built onKill registry hook
+// (resolveKill, combat.js), its first real consumer. Gated (via this
+// entry's own `when`, below) on actionIdInFlight === "breaking_point"
+// rather than firing for ANY kill while the node is learned -- see
+// usePlayerAction's own header comment on that field.
+registerBehavior("breakingPointResetCooldown", (ctx) => {
+  ctx.holder.combat.cooldowns.breaking_point = 0;
+  return null;
+});
 // Bulwark's Hold Fast (23 Dec): a generic reader of the
 // "incomingDmgReductionPct" key in playerBuffs/ally.buffs (the same
 // timed bag crafted potions/Apothecary's stat buffs already use, see
@@ -2327,6 +2337,20 @@ registerModifier("tree:bulwark:hold_fast_mitigation", {
   },
   behavior: null, params: null, when: null, holders: ["player", "ally"], state: null,
   notes: "Hold Fast: you take 20/30% less damage, allies 10/15% less, for 2 rounds. Any future tree active that grants the same kind of timed self/ally damage-reduction buff reuses this one entry by key, never a new registration.",
+});
+// Breaker's Heavy Swing (23 Dec): the opposite direction of Hold
+// Fast's own entry just above -- a NEW, separate key rather than
+// reusing incomingDmgReductionPct with a negative amount, since the
+// two are independent effects that should stack multiplicatively
+// (e.g. Hold Fast's 0.8 times Heavy Swing's own 1.1 = 0.88), not have
+// one override the other the way Hold Fast's Math.max merge assumes
+// for same-direction stacking.
+registerModifier("tree:breaker:heavy_swing_penalty", {
+  source: { kind: "always" },
+  hook: "calculateDamage.incoming", order: 56, bucket: "incomingMitigation",
+  value: (ctx) => 1 + (playerBuffStatTotal(ctx.holder, "incomingDmgIncreasePct") || 0),
+  behavior: null, params: null, when: null, holders: ["player"], state: null,
+  notes: "Heavy Swing: take +10% damage until your next turn, player-only (the cost is self-inflicted, never shared with allies the way Hold Fast's own benefit is).",
 });
 registerModifier("set:Regalia of the Eternal Heart:6", {
   source: { kind: "set", id: "Regalia of the Eternal Heart:6", setName: "Regalia of the Eternal Heart", tier: 6 },

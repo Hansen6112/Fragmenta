@@ -40,6 +40,14 @@ function usePlayerAction(holder, actionId) {
   if (def.requiresShield && !isWieldingShield(state)) {
     return [`${def.name} needs a shield in your off-hand.`];
   }
+  // Breaker's Breaking Point (23 Dec): a transient marker of which
+  // action is currently resolving, read by the onKill hook registry
+  // (resolveKill, Tier 2 item 8) to tell "this specific action killed
+  // the enemy" from "any kill while the node happens to be learned" --
+  // resolveKill's own runHook("onKill", ...) call carries no action
+  // info at all. Left set between turns (harmless -- nothing reads it
+  // except right after a kill this same action caused).
+  state.combat.player.actionIdInFlight = actionId;
 
   const out = beginTurn(state);
   if (!state.combat) return out;
@@ -80,6 +88,20 @@ function usePlayerAction(holder, actionId) {
     state.combat.cooldowns[def.cooldownKey] = cooldown;
     if (cooldown === 0) out.push(`Perfect Timing — this move cost nothing.`);
   }
+  // Breaker's Heavy Swing (23 Dec): a generic, declared self-debuff
+  // paid up front for USING the action, regardless of hit/miss -- a
+  // brand-new field, read by name, modeled on Hold Fast's own
+  // incomingDmgReductionPct buff write but in the opposite direction
+  // (see modifiers.js's tree:breaker:heavy_swing_penalty entry). Any
+  // future action that costs a timed self-penalty reuses this same
+  // field rather than its own bespoke write.
+  if (def.selfDebuffOnCast) {
+    const { key, amount, amountByRank, turns } = def.selfDebuffOnCast;
+    const rank = (state.learnedNodes && state.learnedNodes[actionId]) || 1;
+    const resolvedAmount = amountByRank ? amountByRank[Math.min(rank, amountByRank.length) - 1] : amount;
+    const existing = state.combat.player.playerBuffs[key];
+    state.combat.player.playerBuffs[key] = { amount: Math.max(existing ? existing.amount : 0, resolvedAmount), turns };
+  }
 
   const enemySlot = {
     creatureObj: creature,
@@ -91,7 +113,11 @@ function usePlayerAction(holder, actionId) {
   };
   const actor = makePlayerCombatant(state);
   const target = makeEnemyCombatant(state, enemySlot, state.combat.activeIndex);
-  const ctx = { state, pendingAction: def, target };
+  // Breaker's Cleave (23 Dec): allEnemies is only ever READ by
+  // chooseTargets' own packSplash branch (action.targeting === "packSplash"),
+  // so populating it unconditionally here is harmless for every other
+  // action -- same as resolveHadrianActiveDamage's own identical field.
+  const ctx = { state, pendingAction: def, target, allEnemies: state.combat.enemies };
   const chosen = chooseAction(actor, ctx);
   const targets = chooseTargets(actor, chosen, ctx);
   const hitInfo = rollToHit(actor, targets[0], chosen, ctx);
@@ -104,6 +130,14 @@ function usePlayerAction(holder, actionId) {
     const result = applyAndReact(actor, targets[0], dmgInfo, ctx, chosen);
     out.push(...result.lines);
     isPhysicalHit = result.isPhysicalHit;
+    // Breaker's Cleave (23 Dec): the player-side splash tail --
+    // mirrors resolveHadrianActiveDamage's own loop (pipeline.js) over
+    // targets[1..], each hit unconditional (no separate accuracy roll,
+    // "the blow's shockwave") once the primary connects. Only ever
+    // non-empty for a packSplash-targeting action.
+    if (state.combat && targets.length > 1) {
+      out.push(...resolvePlayerSplashTargets(state, actor, chosen, ctx, targets.slice(1)));
+    }
     if (result.killed) {
       if (!state.combat || state.health <= 0) return out;
       creature = getCombatCreature(state);
@@ -123,4 +157,30 @@ function usePlayerAction(holder, actionId) {
   const tl = tacticsLine(state);
   if (tl) out.push(tl);
   return checkReflectDeath(state, out);
+}
+
+// Breaker's Cleave (23 Dec): the player-side half of
+// resolveHadrianActiveDamage's own splash tail (pipeline.js) -- each
+// splash target gets its own calculateDamage/applyAndReact pass
+// (step 4-5 only; no separate hit roll, matching that precedent
+// exactly), using action.splashAtkPctByRank in place of the primary's
+// own atkPctByRank. applyAndReact already handles a non-active
+// enemy's own kill/fight-end bookkeeping correctly (the same function
+// the ally path already trusts for this), so this loop doesn't
+// duplicate any of that -- it just keeps going to the next target
+// unless the fight itself ends or the player goes down.
+function resolvePlayerSplashTargets(state, actor, action, ctx, splashTargets) {
+  const lines = [];
+  const splashAction = Object.assign({}, action, {
+    atkPctByRank: action.splashAtkPctByRank,
+    flavorLine: (s, creature, edmg) => [`The blow's force catches ${withThe(creature.name, false)} for ${edmg} damage.`],
+  });
+  for (const splashTarget of splashTargets) {
+    if (!state.combat || splashTarget.store.hp <= 0) continue;
+    const dmgInfo = calculateDamage(actor, splashTarget, splashAction, ctx, null);
+    const result = applyAndReact(actor, splashTarget, dmgInfo, ctx, splashAction);
+    lines.push(...result.lines);
+    if (!state.combat || state.health <= 0) break;
+  }
+  return lines;
 }
