@@ -142,6 +142,19 @@ record("PA5-OVERFLOWING-LIFE-STAYS-ADDITIVE-UNCHANGED-01", "Overflowing Life's o
   return { pass: afterFirst === Math.min(cap, 4) && afterSecond === Math.min(cap, 7), cap, afterFirst, afterSecond };
 });
 
+record("PA5-OVERFLOWING-LIFE-NEVER-LOWERS-A-BIGGER-BARRIER-01", "a barrier already above Overflowing Life's own 30% cap (a future Warding barrier, grantTempHealthBuffer's shared field) is left unchanged by an overflow-heal, never pulled down to the cap", () => {
+  const sb = buildSandbox(true);
+  const s = sb.makePlayer("warrior", 20);
+  sb.G("startCombat")(s, "stoneback_beetle", 20);
+  const cap = Math.round(s.maxHealth * 0.3);
+  sb.G("grantTempHealthBuffer")(s.combat.player, cap + 25); // a barrier bigger than Overflowing Life's own cap
+  const before = s.combat.player.tempHealth;
+  const overflowingLifeConvert = sb.G("MODIFIER_BEHAVIORS")["overflowingLifeConvert"];
+  const message = overflowingLifeConvert({ state: s, holder: s, role: "player", overflow: 4 });
+  const after = s.combat.player.tempHealth;
+  return { pass: before === cap + 25 && after === before && message === undefined, cap, before, after, message };
+});
+
 const passed = ledger.filter((l) => l.pass).length;
 console.log(ledger.map((l) => `${l.pass ? "PASS" : "FAIL"} ${l.code}: ${l.description}${l.pass ? "" : ` -- ${JSON.stringify(l.detail)}`}`).join("\n"));
 console.log(`RESULT: ${passed}/${ledger.length}`);

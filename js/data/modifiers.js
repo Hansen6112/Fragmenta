@@ -3581,7 +3581,15 @@ registerBehavior("overflowingLifeConvert", (ctx) => {
   const host = abilityFlagHost(ctx);
   const cap = Math.round(ctx.holder.maxHealth * 0.3);
   const beforeTemp = host.tempHealth || 0;
-  host.tempHealth = Math.min(cap, beforeTemp + ctx.overflow);
+  // Player Abilities Engine Build List item 5 follow-up (Tyler, 23 Dec):
+  // host.tempHealth is the SAME field grantTempHealthBuffer's "one buffer
+  // per friendly, the larger applies" rule uses -- a bare Math.min(cap,
+  // beforeTemp + overflow) LOWERED an existing buffer already above its
+  // own 30% cap (a future Warding barrier bigger than that) down to the
+  // cap, which is never correct: Overflowing Life can top a buffer UP to
+  // its cap, never bring one DOWN. max(beforeTemp, ...) keeps it a no-op
+  // whenever beforeTemp already meets or exceeds the cap.
+  host.tempHealth = Math.max(beforeTemp, Math.min(cap, beforeTemp + ctx.overflow));
   return host.tempHealth > beforeTemp ? `Overflowing Life — the excess crystallizes into ${host.tempHealth - beforeTemp} Temporary Health.` : undefined;
 });
 registerModifier("set:Regalia of the First Bloom:4", {
