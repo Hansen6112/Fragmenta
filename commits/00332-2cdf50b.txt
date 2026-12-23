@@ -1,0 +1,49 @@
+range: 94744a505d47ace56766d307d9bb25319bb68781..2cdf50b2246a7d6dc78ec734768aa55427025ef9
+=== 2cdf50b2246a7d6dc78ec734768aa55427025ef9 2026-12-23 06:27:24 +0000
+Ability Tree Framework step 3: secret and advanced unlocks
+Tree Rules handoff (23 Dec). Gates WHICH trees a player can even spend
+in at all -- step 2 already enforced every node-level rule once inside
+a legitimate tree.
+
+- GameState: discoveredTrees (tree id -> true, permanent -- a respec
+  never re-locks a discovery) and unlockedAdvanced (story-flag id ->
+  true, permanent). Both default empty; an existing save gets neither
+  for free, same as a brand-new character.
+- js/engine/abilitytrees.js: isTreeDiscovered/discoverTree,
+  setAdvancedStoryFlag/isAdvancedTreeUnlocked (story flag set AND
+  enough points already spent in the related base tree -- the points
+  half is a LIVE check against learnedNodes, so it can newly fail
+  again after a respec drops the base tree below the requirement),
+  isTreeAvailable, and visibleTreeRows (what a `trees` listing should
+  actually show: a visible tree always; a discovered secret tree with
+  its real data, an undiscovered one as a nameless "???" row -- the
+  empty slot in the class's own tree ring, no placeholder name or
+  marker; an advanced tree only once unlocked, omitted entirely
+  before that). canLearnNode now refuses a node in an unavailable
+  tree before checking anything else about the node itself.
+- js/engine/parser.js: `trees`/`train` now go through visibleTreeRows
+  instead of a bare kind==="visible" filter. New DEV_MODE-gated
+  `discovertree <id>`/`unlockflag <id>` commands stand in for a
+  secret tree's discovery event / an advanced tree's story flag until
+  Narrative builds the real triggers (same convention as the existing
+  kabalroute dev command).
+- js/data/abilitytrees.js's stub_advanced_tree (added in step 2) now
+  actually needs its own unlock to be spendable -- step 2's own fork
+  tests updated to satisfy it first.
+
+21 new tests. Suite 1368/1368, audit unchanged (0 errors, 83
+warnings). No boss_sweep -- new state fields with harmless defaults
+and new engine functions nothing calls automatically; no hot/per-turn
+path touched (unlike step 2's gainXp).
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/engine/abilitytrees.js                          |  74 ++++++-
+ js/engine/parser.js                                |  68 ++++--
+ js/engine/state.js                                 |  17 ++
+ ...atframework_step2_points_and_spending_ledger.js |  14 ++
+ ...ork_step3_secret_and_advanced_unlocks_ledger.js | 232 +++++++++++++++++++++
+ tools/tests/run_all.js                             |   1 +
+ 6 files changed, 379 insertions(+), 27 deletions(-)
