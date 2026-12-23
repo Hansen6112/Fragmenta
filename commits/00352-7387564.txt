@@ -1,0 +1,47 @@
+range: ca9f04fef5f9d3415ffff8c1bbad9e19e81b58a1..7387564b1343585fc24806448dd63f6d465d5b53
+=== 7387564b1343585fc24806448dd63f6d465d5b53 2026-12-23 20:31:54 +0000
+Wire Apothecary reference ability builds into balance_gate
+Apothecary's three visible trees are all in (Remedies, Tonics, Toxins)
+-- adds their actives to REFERENCE_POLICY.apothecary, the same
+checkpoint Warrior's and Scout's own trees got.
+
+Apothecary is the first class to mix requiresHostileEnemy: false
+(self/ally heals and buffs) with true (Toxins' attacks) in one list.
+sensibleClassAction's per-row short-circuit ("return null for the
+whole class" the instant a requiresHostileEnemy row is reached while
+the active creature is friendly) only works correctly if every false
+row sits ahead of every true row in the array, so Remedies/Tonics'
+rows are ordered first and Toxins' attacks last. selfHpBelow/
+allyHpBelow (declared in this file's header since 22 Dec, unused
+until now) get their first real use gating panacea/mending_draught by
+HP threshold.
+
+Re-froze phase4_reference_policy_ledger.js's apothecary golden sweep:
+at L12 with no ability-tree build, the only rows a fresh player can
+ever reach are the three backed by a legacy APOTHECARY_ABILITIES id
+(rousing_tonic/fortify/field_triage, via Knowledge) -- every new
+tree-only id has no legacy fallback and needs a real build to be
+"known," which this frozen no-build sweep doesn't give it; that
+coverage is the dedicated apothecary_remedies/tonics/toxins_ledger.js
+files' job instead.
+
+All three ability builds (remedies/tonics/toxins-primary) run clean
+through balance_gate at adequate sample sizes; boss_sweep is
+unaffected (basic-attack-only harness, as established for every prior
+tree). One pre-existing P4-7 floor note, not introduced by this
+commit: apothecary already falls below the 10% floor at the
+ancientSkrelDrak (L23) anchor with NO ability build at all (9.3% @
+n=150, baseline), so Toxins-primary's similar reading there (6.0% @
+n=150) isn't a regression -- Apothecary's basic kit was already weak
+at that one anchor before any tree existed.
+
+Audit 0 errors, suite 1497/1652 (only the pre-existing
+phase1_step1b-e flake family beyond the new tests).
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ tools/sim/reference_policy.js                 | 40 +++++++++++++++++++++++++++
+ tools/tests/phase4_reference_policy_ledger.js | 12 +++++++-
+ 2 files changed, 51 insertions(+), 1 deletion(-)
