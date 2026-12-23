@@ -1,0 +1,36 @@
+diff --git a/js/engine/combat.js b/js/engine/combat.js
+index f22c7b1..02a54d7 100644
+--- a/js/engine/combat.js
++++ b/js/engine/combat.js
+@@ -7843,6 +7843,16 @@ function deathFlavorLine(creature, damageType) {
+   return flavor ? flavor(name) : `${name} falls.`;
+ }
+ 
++// Engine Build List Tier 2 item 8 (23 Dec): "an enemy has died this
++// fight" condition -- a named, reusable wrapper around the existing
++// enemyDiedThisFight flag (Summons and traps spec v0.2, 22 Dec;
++// already set unconditionally by resolveKill below) so a future
++// registry entry's own `when` clause can call this instead of reaching
++// into state.combat.enemyDiedThisFight by hand.
++function enemyDiedThisFight(state) {
++  return !!(state.combat && state.combat.enemyDiedThisFight);
++}
++
+ // Shared victory handling — gold, loot, XP, job progress, ending combat.
+ function resolveKill(state, creature) {
+   // Summons and traps spec v0.2 (22 Dec), §1.7/§1.4: "an enemy has died
+@@ -7859,6 +7869,14 @@ function resolveKill(state, creature) {
+   // sites belongs to whichever future step actually builds Predator's
+   // Way/Breaking Point, not this one.
+   if (state.combat) state.combat.enemyDiedThisFight = true;
++  // Engine Build List Tier 2 item 8 (23 Dec): the "onKill" registry
++  // hook, dispatched right alongside enemyDiedThisFight above, for the
++  // exact same reason and from the exact same single funnel point --
++  // "an enemy died," not "you specifically killed it" (see this
++  // function's own comment just above for why killer-attribution stays
++  // unbuilt). A safe no-op today: no registry entry declares hook:
++  // "onKill" yet.
++  runHook("onKill", state, "player", { state, holder: state, role: "player", enemy: creature });
+   // The enemy that died is always whichever one is currently "active" —
+   // every call site either has it as the caller's own target already, or
+   // (beginTurn's DOT tick, for a non-active pack member) explicitly points

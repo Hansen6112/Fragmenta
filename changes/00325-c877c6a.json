@@ -1,0 +1,7 @@
+[
+ {
+  "reg": "MOD_HOOKS",
+  "id": "onKill",
+  "type": "member added"
+ }
+]

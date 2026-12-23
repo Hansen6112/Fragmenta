@@ -1,0 +1,31 @@
+range: e1985df3e5709552b4f140e02f1e741820e1893c..c877c6adc0c014b224e4f82cea8803888c76c64e
+=== c877c6adc0c014b224e4f82cea8803888c76c64e 2026-12-23 05:18:36 +0000
+Engine Build List Tier 2 item 8: on-kill hooks
+Corpse records and "an enemy has died this fight" (enemyDiedThisFight)
+already existed (Summons and traps spec v0.2); still to do was a
+registry hook named "onKill" plus a reusable condition wrapper.
+
+- "onKill" added to MOD_HOOKS (js/data/modifiers.js) and dispatched
+  from resolveKill (js/engine/combat.js), right alongside the
+  pre-existing enemyDiedThisFight write -- the single function every
+  kill already funnels through. Fires for "an enemy died," not "you
+  specifically killed it": killer-identity attribution (Predator's
+  Way/Breaking Point's own "when you kill" trigger) has no tracking
+  mechanism anywhere in this engine, and resolveKill's own existing
+  comment explicitly defers threading that through its ~20 call sites
+  to whichever future step builds those abilities -- this item doesn't
+  attempt that.
+- enemyDiedThisFight(state): a named, reusable wrapper around the
+  existing flag, for a future registry entry's own `when` clause.
+
+7 new tests. Suite 1276/1276, audit unchanged (0 errors, 83 warnings).
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/modifiers.js                            |  12 +++
+ js/engine/combat.js                             |  18 ++++
+ tools/tests/run_all.js                          |   1 +
+ tools/tests/tier2_item8_on_kill_hooks_ledger.js | 111 ++++++++++++++++++++++++
+ 4 files changed, 142 insertions(+)
