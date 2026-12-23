@@ -1,0 +1,31 @@
+range: 4bffae6f2982af32f7c1d12a5c63843ab8d28cf9..e1985df3e5709552b4f140e02f1e741820e1893c
+=== e1985df3e5709552b4f140e02f1e741820e1893c 2026-12-23 05:14:42 +0000
+Engine Build List Tier 2 item 7: free actions
+"Still to do: generic 'doesn't use the turn' flag with optional
+once-per-fight limit." Being a free action is structural -- the
+action's own resolver simply never calls beginTurn or writes
+turnTaken, exactly how switchActiveElement already works (its own
+gate, lastElementSwitchRound, tracks a single action by ROUND, a
+different shape from a once-per-FIGHT limit). What's generic and still
+missing is a shared once-per-fight gate for that shape, serving
+Unwritten Rite ("free action, once per fight, that resets a chosen
+cooldown").
+
+canUseFreeAction/markFreeActionUsed (js/engine/combat.js) mirror the
+enemy side's own passiveOnceFlags dictionary shape (flagKey -> true),
+generic over any holder. No field is reserved in PLAYER_FIELDS --
+nothing calls this yet (no such free action exists), so
+freeActionsUsed is lazily created on first use, same choice item 6
+made for its own counters.
+
+8 new tests. Suite 1269/1269, audit unchanged (0 errors, 83 warnings).
+boss_sweep not run -- nothing live calls either function.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/engine/combat.js                            |  25 ++++++
+ tools/tests/run_all.js                         |   1 +
+ tools/tests/tier2_item7_free_actions_ledger.js | 101 +++++++++++++++++++++++++
+ 3 files changed, 127 insertions(+)

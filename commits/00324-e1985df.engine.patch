@@ -1,0 +1,36 @@
+diff --git a/js/engine/combat.js b/js/engine/combat.js
+index d55ee18..f22c7b1 100644
+--- a/js/engine/combat.js
++++ b/js/engine/combat.js
+@@ -5446,6 +5446,31 @@ function resetCounter(holder, field) {
+   holder[field] = 0;
+ }
+ 
++// Engine Build List Tier 2 item 7 (23 Dec): "free actions... still to
++// do: generic 'doesn't use the turn' flag with optional once-per-fight
++// limit." Being a free action is structural -- the action's own
++// resolver simply never calls beginTurn or writes turnTaken, exactly
++// how switchActiveElement already works (that one's own gate,
++// lastElementSwitchRound, tracks a single element-switch action by
++// ROUND; a different shape from the once-per-FIGHT limit some future
++// free actions need, e.g. Unwritten Rite, "free action, once per
++// fight, that resets a chosen cooldown"). What's generic and still
++// missing is a shared once-per-fight gate any such free action can
++// reuse. Mirrors the enemy side's own passiveOnceFlags dictionary shape
++// (a flagKey -> true dict on the holder) rather than item 6's counters
++// -- a free action either has or hasn't fired yet this fight, nothing
++// to build or decay. No field is reserved in PLAYER_FIELDS: nothing
++// calls this yet (no such free action exists), so freeActionsUsed is
++// lazily created on first use, same choice item 6 made for its own
++// counters.
++function canUseFreeAction(holder, actionId) {
++  return !(holder.freeActionsUsed && holder.freeActionsUsed[actionId]);
++}
++function markFreeActionUsed(holder, actionId) {
++  if (!holder.freeActionsUsed) holder.freeActionsUsed = {};
++  holder.freeActionsUsed[actionId] = true;
++}
++
+ // Overflowing Life's (Regalia of the First Bloom 4pc) Temporary Health
+ // buffer absorbs incoming damage before real Health does — a shield-style
+ // layer, consumed here once rather than reimplemented at each of the 3
