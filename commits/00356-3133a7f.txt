@@ -1,0 +1,15 @@
+range: 8432ad102dbce08c7e46fe351dc75b9b5fefb1bf..3133a7f77050a1d583d4b6e6b518996ee9368d0d
+=== 3133a7f77050a1d583d4b6e6b518996ee9368d0d 2026-12-23 23:46:35 +0000
+Correct a comment in mage_evocation_ledger.js
+The learn() helper's own comment claimed every other class-tree test
+file in this engagement shares its state.passives gap. Checked
+directly against each file: that wasn't true -- every other file
+already handles it correctly, one way or another. No code change,
+just fixing the record.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ tools/tests/mage_evocation_ledger.js | 20 +++++++++++++-------
+ 1 file changed, 13 insertions(+), 7 deletions(-)
