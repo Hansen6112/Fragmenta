@@ -5450,6 +5450,60 @@ function isBossKitAbilityProtected(creature) {
   return isControlResistant(creature) && !!(creature.bossState && creature.bossState.pendingWindup);
 }
 
+// Tier 2 item 1 (23 Dec): Dispel's own shape -- removes one or every
+// active self-buff from an enemy. "Boss flags: ... Dispel on boss
+// buffs" (the Mage tree handoff) means an ORDINARY boss self-buff IS
+// removable (isBossKitAbilityProtected's own comment above: "ordinary
+// boss abilities/self-buffs can [be dispelled]") -- nothing here
+// special-cases a boss. filterFn picks which one for a single removal
+// (the caller's own choice of "which"); omit it to remove the most
+// recently applied.
+function removeEnemySelfBuff(enemy, filterFn) {
+  const buffs = enemy.selfBuffs || [];
+  const idx = filterFn ? buffs.findIndex(filterFn) : buffs.length - 1;
+  if (idx < 0 || idx >= buffs.length) return null;
+  const [removed] = buffs.splice(idx, 1);
+  return removed;
+}
+function removeAllEnemySelfBuffs(enemy) {
+  const buffs = enemy.selfBuffs || [];
+  const removed = buffs.slice();
+  enemy.selfBuffs = [];
+  return removed;
+}
+// Suppress/Edict of Silence/Unmaking's own shape -- raises one of an
+// enemy's own ability cooldowns. Takes the SLOT (combat.enemies[i]),
+// since abilityCooldowns lives there, not on creatureObj -- same for
+// bossState (resolveBossTurn's own `e.bossState =`, above, is keyed off
+// the slot too). isControlResistant/capCooldownRaise both read
+// dangerClass, which DOES live on creatureObj, so this reads slot.
+// creatureObj for those two and slot.bossState directly for the pending-
+// windup check, rather than going through isBossKitAbilityProtected
+// (that function's own existing contract, fixed by
+// treerules_item5_boss_control_resist_ledger.js's TR5-BOSS-KIT-PENDING-
+// WINDUP-PROTECTED-01, takes one flat stub object with both dangerClass
+// AND bossState on it -- a shape no real slot or creatureObj actually
+// has, so it's left untouched rather than reused incorrectly here).
+// capCooldownRaise already caps the raise to +1 against a boss/
+// world_boss (this is that hook point's first real caller); blocking
+// the raise outright additionally when that SAME ability is the
+// creature's own pending boss-kit windup matches isBossKitAbilityProtected's
+// own comment just above ("a future cancel/delay/dispel mechanic that
+// isn't the stun-charge system calls this before acting on a pending
+// windup") -- an ordinary (non-windup) ability on a boss is still
+// delayable, just capped at +1.
+function raiseEnemyAbilityCooldown(slot, abilityId, amount) {
+  const creature = slot.creatureObj;
+  if (isControlResistant(creature) && slot.bossState && slot.bossState.pendingWindup === abilityId) {
+    return { applied: false, reason: "bossKitProtected" };
+  }
+  const raise = capCooldownRaise(creature, amount);
+  if (!(raise > 0)) return { applied: false, reason: "noRaise" };
+  if (!slot.abilityCooldowns) slot.abilityCooldowns = {};
+  slot.abilityCooldowns[abilityId] = (slot.abilityCooldowns[abilityId] || 0) + raise;
+  return { applied: true, raise, newCooldown: slot.abilityCooldowns[abilityId] };
+}
+
 // A Stun application against an enemy either lands (incrementing the
 // shared per-enemy charge counter resolveEnemyAttackOnPlayer/
 // resolveBossTurn consume from, one at a time, per eligible action)

@@ -127,6 +127,75 @@ function applyEnemyStatus(slot, statusId, opts) {
   return { applied: true, statusId: finalId, escalated, stacks };
 }
 
+// Tier 2 item 1 (23 Dec): shared status/enemy-state primitives -- move a
+// status between combatants and copy a status, both landing via
+// applyEnemyStatus with the mover as appliedBy (Bitter Cure moves a
+// friendly's own status onto an enemy; Pandemic copies one enemy's own
+// statuses onto every other enemy) -- exactly what this file's own
+// header comment above already anticipated ("moving/copying a status
+// onto an enemy... calls this same function with the mover as
+// appliedBy"). Generic across player/ally/enemy sources: reads whichever
+// bag the source actually keeps its statuses in (combat.player.
+// playerStatuses for the player, ally.statuses/slot.statuses for an ally
+// or enemy -- the same {turnsLeft, stacks} shape all three already
+// share), normalizing a %maxHp dot (the player/ally side's own shape)
+// into the flat dotPerTurn the enemy side's bag requires (this file's
+// own header comment: "flat amount set by whichever ability/rider/item
+// applied it" -- never %maxHp for an enemy), computed off the SOURCE's
+// own maxHealth at the moment of the transfer (how much damage this
+// status was actually dealing where it came from, not the mover's own
+// Health).
+function readTransferableStatus(holder, role, statusId) {
+  const bag = role === "player" ? (holder.combat && holder.combat.player.playerStatuses) : holder.statuses;
+  const entry = bag && bag[statusId];
+  if (!entry) return null;
+  const stacks = entry.stacks || 1;
+  const dotPerTurn = entry.dot && entry.dot.pctMaxHp
+    ? Math.max(1, Math.round(holder.maxHealth * entry.dot.pctMaxHp * stacks))
+    : entry.dotPerTurn;
+  return { turnsLeft: entry.turnsLeft, stacks, dotPerTurn };
+}
+function deleteTransferableStatus(holder, role, statusId) {
+  const bag = role === "player" ? (holder.combat && holder.combat.player.playerStatuses) : holder.statuses;
+  if (bag) delete bag[statusId];
+}
+// Bitter Cure's own shape: takes statusId off a friendly (or another
+// enemy) and lands it on destSlot via applyEnemyStatus, appliedBy the
+// mover. A no-op (applied: false) if the source doesn't actually carry
+// that status.
+function moveStatusOntoEnemy(source, sourceRole, statusId, destSlot, appliedBy, sourceLabel) {
+  const info = readTransferableStatus(source, sourceRole, statusId);
+  if (!info) return { applied: false, reason: "noStatus" };
+  deleteTransferableStatus(source, sourceRole, statusId);
+  return applyEnemyStatus(destSlot, statusId, { turns: info.turnsLeft, stacks: info.stacks, dotPerTurn: info.dotPerTurn, appliedBy, source: sourceLabel });
+}
+// Pandemic's own shape: same landing, the source entry is left in place.
+// durationScale (its own 50%/75%-of-remaining-duration clause) scales
+// turnsLeft, floored at 1 round -- omit it to copy the full remaining
+// duration unchanged.
+function copyStatusOntoEnemy(source, sourceRole, statusId, destSlot, appliedBy, sourceLabel, durationScale) {
+  const info = readTransferableStatus(source, sourceRole, statusId);
+  if (!info) return { applied: false, reason: "noStatus" };
+  const turns = durationScale != null ? Math.max(1, Math.round(info.turnsLeft * durationScale)) : info.turnsLeft;
+  return applyEnemyStatus(destSlot, statusId, { turns, stacks: info.stacks, dotPerTurn: info.dotPerTurn, appliedBy, source: sourceLabel });
+}
+// Harvest/Red River (consume Bleed stacks for a heal/nuke) and Death's
+// Kiss (consume Venom for "all its remaining damage at once") all clear
+// a stacking status off an enemy entirely and need a number out of it --
+// stacks for the first two, stacks*dotPerTurn*turnsLeft (every remaining
+// tick's worth of damage) for Death's Kiss -- so this returns all three
+// raw numbers rather than guessing which one a given ability wants.
+function consumeEnemyStatusStacks(slot, statusId) {
+  const bag = slot && slot.statuses;
+  const entry = bag && bag[statusId];
+  if (!entry) return { consumed: 0, dotPerTurn: 0, turnsLeft: 0 };
+  const consumed = entry.stacks || 1;
+  const dotPerTurn = entry.dotPerTurn || 0;
+  const turnsLeft = entry.turnsLeft || 0;
+  delete bag[statusId];
+  return { consumed, dotPerTurn, turnsLeft };
+}
+
 // Statuses whose "duration" is really a lose-next-action charge count,
 // consumed one at a time by an actual action attempt (today's
 // enemyStunCharges, migrating in step 2) rather than by round-based
