@@ -692,6 +692,13 @@ function applyAndReact(actor, target, dmgInfo, ctx, action) {
     }
     const mitigation = applyCompanionDamageTaken(ally, edmg);
     edmg = mitigation.dmg;
+    // Item 5 (23 Dec): the ally's own Temporary Health buffer (same
+    // consumeTempHealthBuffer applyPlayerDamage uses for the player),
+    // absorbing right after Companion Ability Engine mitigation, before
+    // the Health write below -- lethal-hit resolution order step 4. A
+    // no-op today (ally.tempHealth is always 0; nothing grants one yet).
+    const tempResult = consumeTempHealthBuffer(ally, edmg, `${ally.name}'s`);
+    edmg = tempResult.remaining;
     const arenaFloor = combat && combat.isArenaFight && !combat.arenaLethal ? 1 : 0;
     ally.health = Math.max(arenaFloor, ally.health - edmg);
     // R1b (28 Nov): the ally-side onHitTaken dispatch -- combat.js's
@@ -704,7 +711,7 @@ function applyAndReact(actor, target, dmgInfo, ctx, action) {
     // Queen Carapace/Walls Endure, are silent).
     runReactionHook("applyAndReact.onHitTaken", ally, "ally", { state, holder: ally, role: "ally", site: "applyAllyDamage", edmg });
     const verb = abilityCtx ? `uses ${abilityCtx.name} on` : "strikes";
-    const lines = [`${withThe(creature.name, true)} ${verb} ${ally.name} for ${edmg} damage.`, ...protectionLines, ...mitigation.lines, ...sangAllyLines];
+    const lines = [`${withThe(creature.name, true)} ${verb} ${ally.name} for ${edmg} damage.`, ...protectionLines, ...mitigation.lines, ...tempResult.lines, ...sangAllyLines];
     // R1b (28 Nov, slice 10): the landed-but-zeroed half of the ally-side
     // "retaliation dealt 0 damage" signal -- see resolveEnemyAttackOnAlly's
     // own note (pipeline.js) on the miss half of this same signal.
@@ -1549,10 +1556,14 @@ function applyAndReactTickOnPlayer(actor, target, dmgInfo, ctx, action) {
 function applyAndReactTickOnAlly(actor, target, dmgInfo, ctx, action) {
   const state = ctx.state;
   const ally = target.ref;
-  const edmg = dmgInfo.edmg;
+  // Item 5 (23 Dec): same consumeTempHealthBuffer the direct-hit ally path
+  // and applyPlayerDamage's own tick handling (applyAndReactTickOnPlayer)
+  // both use -- a no-op today, same reasoning as the direct-hit site.
+  const tempResult = consumeTempHealthBuffer(ally, dmgInfo.edmg, `${ally.name}'s`);
+  const edmg = tempResult.remaining;
   const arenaFloor = state.combat && state.combat.isArenaFight && !state.combat.arenaLethal ? 1 : 0;
   ally.health = Math.max(arenaFloor, ally.health - edmg);
-  const lines = [action.flavorLine(ally.name, edmg)];
+  const lines = [action.flavorLine(ally.name, edmg), ...tempResult.lines];
   // Phase 4 4a: same V2-aware damage-type resolution as
   // applyAndReactTickOnPlayer's own identical line above -- a tick's
   // real damage type (for the injury roll, DAMAGE_TYPE_TO_INJURY_GROUP)

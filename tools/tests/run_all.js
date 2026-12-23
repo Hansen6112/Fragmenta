@@ -134,6 +134,7 @@ const LEDGERS = [
   "enemystatus_item1_bag_ledger.js",
   "enemystatus_item5_sim_support_ledger.js",
   "playerabilities_item4_element_riders_ledger.js",
+  "playerabilities_item5_temp_health_buffers_ledger.js",
 ];
 
 function waitForServer(url, timeoutMs) {

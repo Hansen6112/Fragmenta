@@ -5246,6 +5246,37 @@ function dungeonRescue(state) {
 // to check for Riposte (which fires on a zero-damage retaliation). `extraDef`
 // is an optional one-shot Defense bonus for THIS call only (Guarded Strike,
 // Brace) — it never persists beyond this single retaliation.
+// Player Abilities Engine Build List item 5 (temporary Health buffers, 23
+// Dec): a generic grant, usable for the player (holder.tempHealth ==
+// combat.player.tempHealth) or an ally (holder.tempHealth lives directly
+// on the ally record -- js/data/modifiers.js's own overflowingLifeConvert
+// comment already anticipated this exact shape). "One buffer per friendly,
+// the larger applies" (the Fragmenta Ability Tree Framework's defensive-
+// stacking rule, Warding's own barriers -- Ward/Jury-Rigged Ward/Self-Ward/
+// Sanctum, none built yet): granting a NEW buffer never stacks onto an
+// existing one, it only raises it if the new amount is bigger. Overflowing
+// Life (Regalia of the First Bloom 4pc) is a separate, pre-existing, ADDITIVE
+// mechanic (modifiers.js writes combat.player.tempHealth directly, never
+// through this function) -- untouched by this item, since it isn't one of
+// the framework's own barriers and nothing asked for its behavior to change.
+function grantTempHealthBuffer(holder, amount) {
+  if (!(amount > 0)) return;
+  holder.tempHealth = Math.max(holder.tempHealth || 0, amount);
+}
+
+// The absorption half of item 5: consumed identically for the player
+// (applyPlayerDamage below) and an ally (pipeline.js's own ally-damage
+// sites) -- shields and temporary HP absorb before real Health does,
+// lethal-hit resolution order step 4 (ability-tree engine rules item 1).
+// Returns the damage left after absorption and an optional flavor line;
+// never mutates `dmg` itself, matching every other pure-ish helper here.
+function consumeTempHealthBuffer(holder, dmg, label) {
+  if (!(holder.tempHealth > 0) || !(dmg > 0)) return { remaining: dmg, lines: [] };
+  const absorbed = Math.min(holder.tempHealth, dmg);
+  holder.tempHealth -= absorbed;
+  return { remaining: dmg - absorbed, lines: [`${label} Temporary Health absorbs ${absorbed} of it.`] };
+}
+
 // Overflowing Life's (Regalia of the First Bloom 4pc) Temporary Health
 // buffer absorbs incoming damage before real Health does — a shield-style
 // layer, consumed here once rather than reimplemented at each of the 3
@@ -5261,11 +5292,12 @@ function applyPlayerDamage(state, dmg) {
   const combat = state.combat;
   let remaining = dmg;
   const lines = [];
-  if (combat && combat.player.tempHealth > 0) {
-    const absorbed = Math.min(combat.player.tempHealth, remaining);
-    combat.player.tempHealth -= absorbed;
-    remaining -= absorbed;
-    if (absorbed > 0) lines.push(`Your Temporary Health absorbs ${absorbed} of it.`);
+  // Item 5 (23 Dec): factored out into consumeTempHealthBuffer, same exact
+  // math and flavor-line text as before -- byte-identical.
+  if (combat) {
+    const result = consumeTempHealthBuffer(combat.player, remaining, "Your");
+    remaining = result.remaining;
+    lines.push(...result.lines);
   }
   state.health -= remaining;
   // Walls Endure (Regalia of the Eternal Bastion 4pc): migrated (task 40,
@@ -6363,6 +6395,16 @@ function startCombat(holder, creatureIdOrObject, preRolledLevel) {
   // for a party member recruited before this field existed.
   (state.party || []).forEach((a) => {
     a.riposteUsedThisRound = false; a.riposteUsesThisCombat = 0; a.tacticalMemoryUsed = false; a.unshakenCommandCharges = null; a.allyProtectionCooldown = 0; a.allyProtectionUsesThisCombat = 0; delete a.modifierState;
+    // Item 5 (23 Dec): per-fight, same as combat.player's own tempHealth
+    // rebuild every fight -- a leftover buffer on this persistent ally
+    // record must never carry into the next fight. `delete`, not `= 0`:
+    // consumeTempHealthBuffer/grantTempHealthBuffer both already treat a
+    // missing tempHealth as 0, and leaving the key genuinely absent (as
+    // it is for every ally today -- nothing grants one yet) keeps every
+    // existing frozen-fixture ally snapshot byte-identical, instead of
+    // adding a brand-new always-present key nothing asked these fixtures
+    // to compare.
+    delete a.tempHealth;
     if (a.allyType !== "companion" && a.allyType !== "mercenary") a.allyType = (ALLY_DEFS[a.defId] && ALLY_DEFS[a.defId].allyType) || "mercenary";
     if (!Array.isArray(a.injuries)) a.injuries = [];
     a.fading = false;
