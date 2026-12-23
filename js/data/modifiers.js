@@ -119,6 +119,18 @@ const MOD_HOOKS = [
   "heal.applied",
   "fight.start", "round.start", "turn.start", "fight.end",
   "cheatDeath",
+  // onKill (Engine Build List Tier 2 item 8, 23 Dec): "registry hook
+  // onKill" -- dispatched from combat.js's own resolveKill, the single
+  // function every kill already funnels through, right alongside the
+  // pre-existing enemyDiedThisFight write (Summons and traps spec v0.2,
+  // 22 Dec). Fires for "an enemy died," not "YOU specifically killed
+  // it" -- killer-identity attribution (Predator's Way/Breaking Point's
+  // own "when you kill" trigger) has no tracking mechanism anywhere in
+  // this engine yet, and resolveKill's own existing comment explicitly
+  // defers threading that through its ~20 call sites to whichever
+  // future step actually builds those abilities; this hook doesn't
+  // attempt that. ctx.enemy is the creature that died.
+  "onKill",
   // boss.timerTick (Phase 3 3b, 2 Dec): the generic boss engine's own
   // once-per-turn fan-out, fired after resolveBossTurn's primary slot
   // resolves (combat.js) -- home for P03/Legacy/Flowing Discipline/
