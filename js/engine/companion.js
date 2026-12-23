@@ -523,7 +523,7 @@ function useHadrianActive(state, ally, kit, ability, enemies) {
   // matter; this replaces what used to be three separate
   // `ability.id === "..."` blocks, one per group.
   if (ability.tauntTurns) {
-    ally.tauntTurnsLeft = ability.tauntTurns;
+    grantTaunt(ally, ability.tauntTurns);
     if (ability.dmgReductionPct) { ally.dmgReductionPct = ability.dmgReductionPct; ally.dmgReductionTurnsLeft = ability.dmgReductionTurns; }
     if (ability.bonusDef) { ally.bonusDefAmount = ability.bonusDef; ally.bonusDefTurnsLeft = ability.bonusDefTurns; }
     if (ability.retaliatePct) { ally.retaliatePct = ability.retaliatePct; ally.retaliateTurnsLeft = ability.retaliateTurns; }

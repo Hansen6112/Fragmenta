@@ -146,6 +146,7 @@ const LEDGERS = [
   "tier2_item10_damage_reflection_ledger.js",
   "tier2_item12_exclusive_ability_pair_ledger.js",
   "tier2_item13_execute_and_caps_ledger.js",
+  "treerules_review_taunt_ends_concealment_ledger.js",
 ];
 
 function waitForServer(url, timeoutMs) {

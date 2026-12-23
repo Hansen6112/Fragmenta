@@ -3579,6 +3579,17 @@ function aliveAllies(state) {
 function endConcealmentOnTaunt(holder) {
   if (holder) holder.concealed = false;
 }
+// Tree Rules review (23 Dec): "the generic taunt primitive should call
+// endConcealmentOnTaunt itself, so no taunt ability can forget it."
+// The single setter every taunt-granting call site should route
+// through from now on -- companion.js's own Hadrian-kit resolver is
+// migrated to call this below; Tier 2 item 4's own player/summon
+// taunt gains the same guarantee automatically, the moment some future
+// ability grants either one, with no further engine change needed.
+function grantTaunt(holder, turns) {
+  holder.tauntTurnsLeft = turns;
+  endConcealmentOnTaunt(holder);
+}
 // Single-target selection's own exclusion rule, called from
 // pickEnemyAttackTarget only (never from whatever gathers an area
 // attack's targets -- "area attacks still hit it" is satisfied simply
