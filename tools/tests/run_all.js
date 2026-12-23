@@ -139,6 +139,7 @@ const LEDGERS = [
   "tier2_item2_concealed_state_ledger.js",
   "tier2_item3_reaction_hook_ledger.js",
   "tier2_item4_player_taunts_ledger.js",
+  "tier2_item5_survive_floor_ledger.js",
 ];
 
 function waitForServer(url, timeoutMs) {
