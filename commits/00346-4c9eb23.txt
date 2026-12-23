@@ -1,0 +1,19 @@
+range: 5a8eb03b18284bce0be87e8d6cba9fc1f877f4ec..4c9eb23184e15c222cca3759a5d662a249d42e75
+=== 4c9eb23184e15c222cca3759a5d662a249d42e75 2026-12-23 17:36:04 +0000
+Allow Lancer's Disarm / enemy-ability Disarm naming collision
+Tyler's call: CLASS_TREES.scout.lancer.disarm (the tree's own
+temporary-Attack-cut active) and the enemy ability "Disarm"
+(disarm_swipe) may share a name since their mechanics differ. Added a
+narrow, explicit exemption to the M8 naming-collision rule
+(tools/audit_ability_trees.js) rather than disabling the check or
+renaming either side -- every other collision type still errors
+exactly as before. Two new tests confirm the exemption fires for this
+exact pair and nothing else.
+
+Audit back to 0 errors (83 warnings, unchanged). Suite 1401/1556 --
+only the pre-existing phase1_step1b-e flake family remains.
+
+
+ tools/audit_ability_trees.js                            | 17 +++++++++++++++--
+ .../tests/atframework_step1_schema_and_loader_ledger.js | 16 ++++++++++++++++
+ 2 files changed, 31 insertions(+), 2 deletions(-)
