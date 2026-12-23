@@ -440,6 +440,27 @@ for (const [n, d] of Object.entries(ITEM_DEFS)) {
 if (r2.length) err("item-source", `R2: ${r2.length} item(s) with a live source nothing actually reaches: ${r2.join(", ")}`);
 const reservedTotal = Object.values(reservedCounts).reduce((a, b) => a + b, 0);
 
+// R4 (Ability Trees Engine Build List, Tier 1 item 3): every mainhand
+// item carries a weaponCategory from WEAPON_CATEGORIES (data/equipment.js);
+// every offhand item carries one too, except ammo (quiver), which
+// intentionally has no weaponCategory field at all. Catches an item added
+// later without the tag, rather than letting it silently read as "no
+// weapon equipped" to every tree ability that checks the field.
+const AMMO_WORDS = /quiver|bundle of roughly fletched hunting arrows/i;
+for (const [n, d] of Object.entries(ITEM_DEFS)) {
+  if (d.slot !== "mainhand" && d.slot !== "offhand") continue;
+  if (d.slot === "offhand" && AMMO_WORDS.test(n)) {
+    if (d.weaponCategory !== undefined) err("item-weapon-category", `"${n}" is ammo but carries a weaponCategory (R4)`);
+    continue;
+  }
+  if (!G("WEAPON_CATEGORIES").includes(d.weaponCategory)) {
+    err("item-weapon-category", `"${n}" is slot "${d.slot}" with no valid weaponCategory (R4)`);
+  }
+  if (d.slot === "mainhand" && d.weaponCategory === "shield") {
+    err("item-weapon-category", `"${n}" is slot "mainhand" but weaponCategory "shield" (offhand-only, R4)`);
+  }
+}
+
 // ---- combat HP writes (Combat Rebuild Phase 1, step 1f §6 turned this
 // on for decreases; step 1g-ii §2b extends it to increases: "writes to
 // .hp/.health with +=, or = Math.min(max, ...), in the three combat
