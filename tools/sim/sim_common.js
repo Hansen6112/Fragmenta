@@ -930,6 +930,19 @@ function buildSandbox(switchOn) {
   // (runFightSensible calls picked.fn() with no argument, same as the
   // old hand-coded sensibleClassAction's own fn closures did).
   function referenceAbilityFn(s, abilityId) {
+    // Warrior class trees (23 Dec), reference-build wiring: a real
+    // class-tree node id (findClassTreeNode's own lookup, the same one
+    // referenceKnows already uses to decide "known") dispatches through
+    // the SAME generic useTreeAbility a real player's own combat menu
+    // uses (AT Framework step 5) -- covers every ability shape a tree
+    // node can carry (roll-based attacks, taunt, partyBuff,
+    // selfTimedField) with no per-ability sim code, same "no sim code
+    // change" promise this function's header already makes for every
+    // other row. Checked first since a tree-node id lives in a
+    // different namespace than TACTICS_T/APOTHECARY_ABILITIES_T/
+    // ELEMENT_ABILITIES_T below and would otherwise silently fall
+    // through to the useElementAbility default at the very bottom.
+    if (G("findClassTreeNode")(s.class, abilityId)) return () => G("useTreeAbility")(s, abilityId);
     // Summons and traps spec v0.2 (22 Dec), Part 3 step 5: "the
     // reference policy can cast a summon or set a trap from a policy
     // row" -- infrastructure only, since no real TACTICS/APOTHECARY_
@@ -991,6 +1004,21 @@ function buildSandbox(switchOn) {
     resetStatusCounters(); // 17 Dec handoff, item 4 -- fresh per fight
     setSpawnMode(spawnMode || "asSpawned");
     const s = makePlayer(cls, L);
+    // Warrior class trees (23 Dec), reference-build wiring: opts.
+    // abilityBuildPrimaryTree names a real visible-tree id on this
+    // class (e.g. "breaker") -- applies that tree's own reference
+    // ability build (AT Framework step 6's buildReferenceAbilityBuild/
+    // applyReferenceAbilityBuild, already proven generic and unused by
+    // any real caller until now) before gear/party setup, so
+    // sensibleClassAction's own REFERENCE_POLICY rows for this class's
+    // real tree actives have something learned to find. Omitted (the
+    // default for every class without real tree data, and for every
+    // existing caller of this function), s.learnedNodes stays empty,
+    // today's exact unchanged behavior.
+    if (opts.abilityBuildPrimaryTree) {
+      const order = buildReferenceAbilityBuild(cls, opts.abilityBuildPrimaryTree);
+      applyReferenceAbilityBuild(s, cls, order);
+    }
     // 17 Dec handoff, item 3: useBuildC equips the player AND the full
     // legal party itself (buildC above) -- opts.gearFn/opts.party are
     // meaningless combined with Build C (Build C defines its own gear

@@ -219,19 +219,30 @@ function gateVerdict(encounterClass, summary) {
 // ["buildC", "twinSentinels", "ossuary"] here is already enough to run
 // all three ceiling checks; swapping in each one's real loadout once
 // its tree lands is a change to just that one build function.
-function runAnchorClassCell(sb, id, cls, L, isWorldBoss, n, seed, buildVariants) {
+// Warrior class trees (23 Dec), reference-build wiring: abilityBuilds
+// is an optional {classId: primaryTreeId} map (balance_gate.js's own
+// --abilityBuild classId:treeId flag) -- when this cell's own cls has
+// an entry, every runFightSensible call below (party, solo, and the
+// world-boss ceiling pass) is given that class's real reference
+// ability build to learn, so the gate's "sensible reference player"
+// actually uses the new tree actives instead of basic-attacking
+// through them. Omitted (every existing caller), abilityBuilds[cls] is
+// undefined and runFightSensible's own default (no build applied)
+// keeps today's byte-identical behavior.
+function runAnchorClassCell(sb, id, cls, L, isWorldBoss, n, seed, buildVariants, abilityBuilds) {
+  const abilityBuildPrimaryTree = abilityBuilds && abilityBuilds[cls];
   sb.seedRandom(cellSeed(seed, `${id}:${cls}`));
   const partyCellByClass = {}, soloCellByClass = {};
   let partyWins = 0;
   for (let i = 0; i < n; i++) {
-    const rp = sb.runFightSensible({ cls, L, spawn: id, party: true, spawnMode: "asSpawned", maxRounds: 100, gearFn: (lvl, primary) => sb.gearExpected(lvl, primary) });
+    const rp = sb.runFightSensible({ cls, L, spawn: id, party: true, spawnMode: "asSpawned", maxRounds: 100, gearFn: (lvl, primary) => sb.gearExpected(lvl, primary), abilityBuildPrimaryTree });
     if (rp) {
       const ec = rp.encounterClass || "normal";
       (partyCellByClass[ec] = partyCellByClass[ec] || newBucket());
       foldFight(partyCellByClass[ec], rp);
       if (rp.won) partyWins++;
     }
-    const rs = sb.runFightSensible({ cls, L, spawn: id, party: false, spawnMode: "asSpawned", maxRounds: 100, gearFn: (lvl, primary) => sb.gearExpected(lvl, primary) });
+    const rs = sb.runFightSensible({ cls, L, spawn: id, party: false, spawnMode: "asSpawned", maxRounds: 100, gearFn: (lvl, primary) => sb.gearExpected(lvl, primary), abilityBuildPrimaryTree });
     if (rs) {
       const ec = rs.encounterClass || "normal";
       (soloCellByClass[ec] = soloCellByClass[ec] || newBucket());

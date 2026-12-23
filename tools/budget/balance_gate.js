@@ -117,6 +117,18 @@ const COVER_MITIGATION = argVal("--coverMitigation", null) != null ? Number(argV
 // opts in" shape as --coverMitigation just above.
 const BUILD_VARIANTS_ARG = argVal("--buildVariants", null);
 const BUILD_VARIANTS = BUILD_VARIANTS_ARG ? BUILD_VARIANTS_ARG.split(",").map((s) => s.trim()) : null;
+// Warrior class trees (23 Dec), reference-build wiring: --abilityBuild
+// classId:treeId[,classId:treeId...] -- one of sim_common.js's own
+// referenceAbilityBuildSpecs entries per class, applied to that
+// class's own sensible-reference-player fights in every cell
+// (runAnchorClassCell's new abilityBuilds param). Omitted (every
+// existing invocation of this file), ABILITY_BUILDS stays null and
+// runAnchorClassCell's own default (undefined) keeps today's
+// byte-identical behavior for every class.
+const ABILITY_BUILD_ARG = argVal("--abilityBuild", null);
+const ABILITY_BUILDS = ABILITY_BUILD_ARG
+  ? Object.fromEntries(ABILITY_BUILD_ARG.split(",").map((pair) => pair.trim().split(":")))
+  : null;
 console.error(`seed: ${SEED}`);
 
 const HEATED_MIST_ANCHOR = "ancientSkrelDrak";
@@ -124,7 +136,7 @@ const HEATED_MIST_ANCHOR = "ancientSkrelDrak";
 function runWorker(tasks) {
   return new Promise((resolve, reject) => {
     const worker = new Worker(path.join(__dirname, "balance_gate_worker.js"), {
-      workerData: { tasks, n: N, seed: SEED, coverMitigation: COVER_MITIGATION, buildVariants: BUILD_VARIANTS },
+      workerData: { tasks, n: N, seed: SEED, coverMitigation: COVER_MITIGATION, buildVariants: BUILD_VARIANTS, abilityBuilds: ABILITY_BUILDS },
     });
     worker.on("message", resolve);
     worker.on("error", reject);
@@ -300,6 +312,7 @@ async function main() {
 
   const payload = {
     generatedAt: new Date().toISOString(), n: N, seed: SEED, coverMitigation: COVER_MITIGATION,
+    abilityBuilds: ABILITY_BUILDS,
     anchorsConsidered: anchors.length, classes,
     summary, floorViolations, cells, worldBossCeiling: worldBossCeilingReport, heatedMist: heatedMistReport,
     ambushInfo, ambushEnemyFloorViolations,

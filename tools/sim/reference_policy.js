@@ -51,11 +51,42 @@
  * mechanism is proven generic, not just sufficient for today's four.
  */
 const REFERENCE_POLICY = {
+  // Warrior class trees (23 Dec): once a reference ability build (one
+  // of the 3 visible trees as primary -- sim_common.js's own
+  // buildReferenceAbilityBuild/applyReferenceAbilityBuild, applied via
+  // runFightSensible's new opts.abilityBuildPrimaryTree) has learned
+  // some of these real node ids, these rows let sensibleClassAction
+  // actually pick them -- referenceKnows (sim_common.js) already skips
+  // any row whose node wasn't learned by THIS fight's own build, so
+  // listing every tree active here is safe regardless of which of the
+  // 3 builds (or none) a given fight is running. Ordered by a simple,
+  // defensible "sensible player" priority -- not a claim about
+  // in-game optimal play, which is Tyler's own call, not this
+  // harness's: hard-hitting single-target/AoE actives first (the
+  // things a basic-attack loop is missing the most), then the capstone
+  // buff (best popped proactively before a string of attacks), then
+  // the remaining actives, with the taunt/party-mitigation utility
+  // actives last since they're situational and don't deal damage.
+  // Ahead of the pre-tree ambush/feint/disarm/decoy rows below: those
+  // are the OLDER TACTICS_T ids (still real, still worth using when
+  // no tree ability happens to be off cooldown), kept as the existing
+  // fallback priority, unchanged.
   warrior: [
+    { ability: "breaking_point", requiresHostileEnemy: true, condition: { type: "always" } },
+    { ability: "storm_of_steel", requiresHostileEnemy: true, condition: { type: "always" } },
+    { ability: "cleave", requiresHostileEnemy: true, condition: { type: "always" } },
+    { ability: "twin_strike", requiresHostileEnemy: true, condition: { type: "always" } },
+    { ability: "unending_onslaught", requiresHostileEnemy: true, condition: { type: "always" } },
+    { ability: "heavy_swing", requiresHostileEnemy: true, condition: { type: "always" } },
+    { ability: "sunder_armor", requiresHostileEnemy: true, condition: { type: "always" } },
+    { ability: "press_the_gap", requiresHostileEnemy: true, condition: { type: "always" } },
+    { ability: "shield_slam", requiresHostileEnemy: true, condition: { type: "always" } },
     { ability: "ambush", requiresHostileEnemy: true, condition: { type: "firstTurn" } },
     { ability: "feint", requiresHostileEnemy: true, condition: { type: "noPendingBuff", field: "nextAttackBonus" } },
     { ability: "disarm", requiresHostileEnemy: true, condition: { type: "enemyNotDebuffed", tag: "disarmed" } },
     { ability: "decoy", requiresHostileEnemy: true, condition: { type: "always" } },
+    { ability: "challenge", requiresHostileEnemy: true, condition: { type: "always" } },
+    { ability: "hold_fast", requiresHostileEnemy: true, condition: { type: "always" } },
   ],
   scout: [
     { ability: "ambush", requiresHostileEnemy: true, condition: { type: "firstTurn" } },
