@@ -56,6 +56,7 @@ const BESTIARY = G("BESTIARY"), ENEMY_ABILITIES = G("ENEMY_ABILITIES"), STATUS_E
 const BOSS_KITS = G("BOSS_KITS");
 const EFFECT_DEFS = G("EFFECT_DEFS"), SETS = G("SETS"), ORIGINS = G("ORIGINS"), RACES = G("RACES"), CLASSES = G("CLASSES");
 const TERRAIN_TAGS = G("TERRAIN_TAGS"), AREA_TYPES = G("AREA_TYPES"), ALLY_DEFS = G("ALLY_DEFS"), EQUIP_SLOTS = G("EQUIP_SLOTS");
+const PROFESSIONS_TABLE = G("PROFESSIONS"), CLASS_TREES_TABLE = G("CLASS_TREES"), TREE_TIER_GATES_TABLE = G("TREE_TIER_GATES");
 const engineSrc = scripts.filter((s) => !s.startsWith("js/data/")).map((s) => sources[s]).join("\n");
 
 // ---- duplicate top-level function declarations (the later one silently wins) ----
@@ -1365,6 +1366,19 @@ for (const [key, entry] of Object.entries(MODIFIERS_TABLE)) {
   } else {
     warn("knowledge", `Knowledge removal (item 6b): ${trackedTotal} categorized reference(s) remain (A-F; see tools/knowledge_inventory.csv) -- ${TRACKED.map((c) => `${c}:${counts[c] || 0}`).join(" ")} (M7)`);
   }
+}
+
+// M8: Ability Tree Framework (Tree Rules handoff, 23 Dec), step 1's
+// own audit rule. The actual check (tier reachability, name
+// collisions -- see that file's own header for the full rule and why
+// "every damage modifier carries a bucket" isn't duplicated here) is
+// tools/audit_ability_trees.js's auditClassTreeNodes, a pure function
+// tested directly against injected fixtures; this is just the live
+// wiring against the game's own real CLASS_TREES.
+{
+  const { auditClassTreeNodes, buildNameOwners } = require("./audit_ability_trees.js");
+  const nameOwners = buildNameOwners(ITEM_DEFS, SETS, PROFESSIONS_TABLE, ENEMY_ABILITIES);
+  for (const msg of auditClassTreeNodes(CLASS_TREES_TABLE, TREE_TIER_GATES_TABLE, nameOwners)) err("abilitytrees", msg);
 }
 
 // ---- save coverage ----
