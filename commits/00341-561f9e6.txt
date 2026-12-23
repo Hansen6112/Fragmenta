@@ -1,0 +1,37 @@
+range: bb4156ed667157202596ae4353df4ff8eb1c101f..561f9e64d029ef460ac5016ba821c0023847610e
+=== 561f9e64d029ef460ac5016ba821c0023847610e 2026-12-23 15:22:48 +0000
+Fix crash when a follow-up hit (not the primary) lands the kill
+Found while actually exercising Warrior's reference ability builds
+through balance_gate.js: usePlayerAction (resolver.js) and playerAttack
+(pipeline.js) both only checked the PRIMARY hit's own result.killed
+before deciding whether to call resolveRemainingInitiativeActions --
+any kill landed by a splash hit (Cleave), a same-target follow-up
+(Twin Strike, Dual-Wield Training, Unending Onslaught's bonus strike)
+was missed entirely. When that follow-up hit killed the last enemy,
+state.combat was already null by the time execution reached
+resolveRemainingInitiativeActions, which crashes on a null combat
+(it has no such guard itself -- by convention callers check first,
+e.g. playerAttack's own existing ternary at its retaliation call).
+
+resolvePlayerSplashTargets now returns {lines, killed} instead of a
+bare lines array; both call sites track a killedAnywhere flag across
+every hit in the chain (primary plus whichever follow-up branch
+fired), not just the primary's own flag.
+
+Also fixes a genuinely flaky (not just a different-run-order issue)
+new test: STORM-OF-STEEL-SPREADS-ACROSS-A-PACK-01 relied on real
+unseeded Math.random for target selection, and stoneback_beetle (the
+sim's own test encounter) turns out to spawn as a natural pack rather
+than solo, making the odds of "every hit happens to land on the
+active enemy" non-negligible. Now computes a fixed Math.random value
+that deterministically resolves to a real non-active enemy index,
+whatever the pack size actually is.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/engine/pipeline.js                   | 10 +++++++++-
+ js/engine/resolver.js                   | 21 ++++++++++++++++++---
+ tools/tests/warrior_onslaught_ledger.js | 31 ++++++++++++++++++++++++-------
+ 3 files changed, 51 insertions(+), 11 deletions(-)

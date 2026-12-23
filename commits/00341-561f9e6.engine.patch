@@ -1,0 +1,104 @@
+diff --git a/js/engine/pipeline.js b/js/engine/pipeline.js
+index 547a1a5..d8b130a 100644
+--- a/js/engine/pipeline.js
++++ b/js/engine/pipeline.js
+@@ -2387,6 +2387,12 @@ function playerAttack(state) {
+     const result = applyAndReact(actor, targets[0], dmgInfo, ctx, chosen);
+     out.push(...result.lines);
+     isPhysicalHit = result.isPhysicalHit;
++    // Either the primary hit above or one of the follow-up hits below
++    // can be the one that actually kills -- same killedAnywhere
++    // reasoning as usePlayerAction's own identical fix (resolver.js),
++    // so the reassignment just below can't miss a kill that happened
++    // on a follow-up hit instead of the primary.
++    let killedAnywhere = result.killed;
+     // Onslaught's Dual-Wield Training (23 Dec): basic_attack has its
+     // own dedicated orchestrator (this function), never routed through
+     // usePlayerAction, so its follow-up hit is read here directly off
+@@ -2404,6 +2410,7 @@ function playerAttack(state) {
+         const extra = resolvePlayerExtraHits(state, actor, chosen, ctx, targets[0], [{ atkPctByRank: [pct, pct], useOffhandType: true }]);
+         out.push(...extra.lines);
+         if (extra.isPhysicalHit) isPhysicalHit = true;
++        if (extra.killed) killedAnywhere = true;
+       }
+     }
+     // Onslaught's Unending Onslaught (23 Dec): same bonus-strike rule
+@@ -2418,8 +2425,9 @@ function playerAttack(state) {
+       const extra = resolvePlayerExtraHits(state, actor, chosen, ctx, targets[0], [{ atkPctByRank: [pct, pct] }]);
+       out.push(...extra.lines);
+       if (extra.isPhysicalHit) isPhysicalHit = true;
++      if (extra.killed) killedAnywhere = true;
+     }
+-    if (result.killed) {
++    if (killedAnywhere) {
+       if (!state.combat || state.health <= 0) return out;
+       creature = getCombatCreature(state);
+     }
+diff --git a/js/engine/resolver.js b/js/engine/resolver.js
+index 24560ea..0842c74 100644
+--- a/js/engine/resolver.js
++++ b/js/engine/resolver.js
+@@ -145,19 +145,31 @@ function usePlayerAction(holder, actionId) {
+       const result = applyAndReact(actor, targets[0], dmgInfo, ctx, chosen);
+       out.push(...result.lines);
+       isPhysicalHit = result.isPhysicalHit;
++      // Any hit in this chain (the primary above, or whichever
++      // follow-up branch below fires) can be the one that kills the
++      // last enemy and nulls state.combat -- killedAnywhere tracks
++      // ALL of them, not just the primary's own result.killed, so the
++      // guard just below (mirroring the original single-hit-only
++      // version's own "state.combat went null, stop here" contract)
++      // can't miss a kill that happened on a splash/extra/bonus hit
++      // instead of the primary.
++      let killedAnywhere = result.killed;
+       // Breaker's Cleave (23 Dec): the player-side splash tail --
+       // mirrors resolveHadrianActiveDamage's own loop (pipeline.js) over
+       // targets[1..], each hit unconditional (no separate accuracy roll,
+       // "the blow's shockwave") once the primary connects. Only ever
+       // non-empty for a packSplash-targeting action.
+       if (state.combat && targets.length > 1) {
+-        out.push(...resolvePlayerSplashTargets(state, actor, chosen, ctx, targets.slice(1)));
++        const splash = resolvePlayerSplashTargets(state, actor, chosen, ctx, targets.slice(1));
++        out.push(...splash.lines);
++        if (splash.killed) killedAnywhere = true;
+       } else if (state.combat && def.extraHits) {
+         // Onslaught's Twin Strike (23 Dec): the same-target sibling --
+         // mutually exclusive with packSplash on any one action.
+         const extra = resolvePlayerExtraHits(state, actor, chosen, ctx, targets[0], def.extraHits);
+         out.push(...extra.lines);
+         if (extra.isPhysicalHit) isPhysicalHit = true;
++        if (extra.killed) killedAnywhere = true;
+       } else if (state.combat && state.combat.player.unendingOnslaughtTurnsLeft > 0) {
+         // Onslaught's Unending Onslaught (23 Dec): "every attack
+         // strikes twice" for its own 3-round window -- confirmed with
+@@ -175,8 +187,9 @@ function usePlayerAction(holder, actionId) {
+         const extra = resolvePlayerExtraHits(state, actor, chosen, ctx, targets[0], [{ atkPctByRank: [pct, pct] }]);
+         out.push(...extra.lines);
+         if (extra.isPhysicalHit) isPhysicalHit = true;
++        if (extra.killed) killedAnywhere = true;
+       }
+-      if (result.killed) {
++      if (killedAnywhere) {
+         if (!state.combat || state.health <= 0) return out;
+         creature = getCombatCreature(state);
+       }
+@@ -210,6 +223,7 @@ function usePlayerAction(holder, actionId) {
+ // unless the fight itself ends or the player goes down.
+ function resolvePlayerSplashTargets(state, actor, action, ctx, splashTargets) {
+   const lines = [];
++  let killed = false;
+   const splashAction = Object.assign({}, action, {
+     atkPctByRank: action.splashAtkPctByRank,
+     flavorLine: (s, creature, edmg) => [`The blow's force catches ${withThe(creature.name, false)} for ${edmg} damage.`],
+@@ -219,9 +233,10 @@ function resolvePlayerSplashTargets(state, actor, action, ctx, splashTargets) {
+     const dmgInfo = calculateDamage(actor, splashTarget, splashAction, ctx, null);
+     const result = applyAndReact(actor, splashTarget, dmgInfo, ctx, splashAction);
+     lines.push(...result.lines);
++    if (result.killed) killed = true;
+     if (!state.combat || state.health <= 0) break;
+   }
+-  return lines;
++  return { lines, killed };
+ }
+ 
+ // Onslaught's Twin Strike/Dual-Wield Training/Unending Onslaught (23
