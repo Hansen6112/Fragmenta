@@ -1,0 +1,98 @@
+range: 517931d0a45c565523592cff90cf10a69d1e4c49..a77b7f8cd05beb76ac5885b03322ec185018cb96
+=== a77b7f8cd05beb76ac5885b03322ec185018cb96 2026-12-23 14:24:06 +0000
+Warrior class trees: Breaker
+Second of Warrior's three visible trees (Bulwark, Breaker, Onslaught),
+built per the governing instruction -- every ability as registry data
+on Tier 1-2 primitives, every damage modifier carrying a bucket.
+
+Nodes (18 points to master, matching the doc):
+- Two-Handed Training (T1, 3): +5/10/15% damage with a two-handed
+  weapon. New isWieldingTwoHanded(holder) helper, symmetric with
+  Bulwark's isWieldingShield.
+- Heavy Swing (T1, 2): 140%/160% Attack, costs a flat +10%
+  incoming-damage debuff until your next turn. New generic
+  selfDebuffOnCast action field (read in usePlayerAction) and a new
+  incomingDmgIncreasePct playerBuffs key + registerModifier entry,
+  deliberately separate from Hold Fast's own incomingDmgReductionPct
+  so the two stack multiplicatively instead of one maxing the other.
+- Sunder Armor (T2, 2): 100% Attack; target loses 15%/25% Defense for
+  3 rounds. effectiveEnemyDefense now also reads a generic defPct
+  enemy-status debuff (enemyStatusPctStatTotal, already used for
+  atk/spd/agi, just never wired to Defense). Rank-scaled MAGNITUDE
+  (not just duration) needed a new statusIdByRank convention on
+  onHitChanceEffect/inflictStatusOnHit, since applyEnemyStatus only
+  ever overrides turns, never a status's own fixed numbers.
+- Weight of Iron (T2, 3): +10/15/20% damage against a Staggered
+  enemy. New enemySlotForCreature/enemyHasStatus-based
+  calculateDamage.outgoing entry.
+- Cleave (T3, 2): 120% Attack to the target, 40%/60% to every other
+  enemy. Generalized the existing ally-only packSplash targeting
+  (chooseTargets, pipeline.js) to the player branch, and added
+  resolvePlayerSplashTargets (resolver.js), mirroring
+  resolveHadrianActiveDamage's own splash tail: each non-primary
+  target takes an unconditional hit (no separate accuracy roll),
+  reusing the same atkPctByRank field via a new splashAtkPctByRank.
+- Heavy Mastery (T3, 3): heavy hits carry an extra effect by damage
+  type (15/25/35% chance) -- Blunt staggers (reuses the real Stagger
+  status), Slashing bleeds (reuses the real Bleed status), Piercing
+  shreds 25% Defense (new heavy_mastery_sunder status, modeled as a
+  defPct debuff rather than a pre-damage hook, since onHitChanceEffect
+  fires after this hit's own damage is already locked in). Confirmed
+  with Tyler which of Breaker's 4 actives count as "heavy hits" (Heavy
+  Swing, Cleave, Breaking Point -- not Sunder Armor, which already has
+  its own guaranteed effect). The chance itself is read off Heavy
+  Mastery's OWN rank inside the hook, since the generic
+  onHitChanceEffect.chance field can't reach a second node's rank.
+- Unstoppable (T3, 1): immune to Slowed, Rooted, Pinned, Restrained --
+  pure reuse of the existing immuneTo field.
+- Breaking Point (T4, 2, capstone): 250%/300% Attack, ignoring 50%
+  Defense; resets its own cooldown on a kill. New defIgnorePctByRank
+  field (mirrors atkPctByRank's exact placement in
+  rollPlayerDamageCoreForPipeline) rather than extending the
+  identity-blind calculateDamage.defenseIgnore hook. The kill-reset
+  uses resolveKill's existing-but-unconsumed onKill registry hook
+  (Tier 2 item 8) -- its dispatch carries no action identity, so a new
+  transient actionIdInFlight marker (set at the top of usePlayerAction)
+  lets the registered entry tell "this action's own kill" from "any
+  kill while the node happens to be learned."
+
+Bug fixes made along the way (both affect any future onHitChanceEffect
+caller, not just Breaker's own abilities):
+- inflictStatusOnHit's status-name label used the wrong id when
+  statusIdByRank is present (always looked up the now-undefined flat
+  statusId).
+- inflictStatusOnHit/heavyMasteryOnHit resolved the target slot via
+  activeEnemySlot, which is wrong for a splash target (and, it turned
+  out, ALSO wrong for a normal single-target hit -- that enemySlot is
+  resolver.js's own stale-creature shim, with no real .statuses bag at
+  all). Both now resolve the real slot via enemySlotForCreature by
+  creature identity, correct for primary and splash alike.
+
+Two pre-existing AT Framework tests had hardcoded spec/tree counts
+that Breaker's own landing invalidated (tree count, reference-build
+spec count) -- updated with explanatory comments, same as Bulwark's
+landing already did once.
+
+tools/tests/warrior_breaker_ledger.js (21 tests, new): tier-gate
+reachability, all 4 actives, and the 4 passives. node tools/audit.js
+-> 0 errors/83 warnings (unchanged). node tools/tests/run_all.js ->
+1307/1460. boss_sweep.js runs clean (full before/after reporting
+stays deferred until Onslaught lands too, per the governing
+instruction).
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/abilitytrees.js                            | 136 ++++++++++
+ js/data/actions.js                                 |  64 ++++-
+ js/data/enemyabilities.js                          |  19 ++
+ js/data/equipment.js                               |   8 +
+ js/data/modifiers.js                               |  24 ++
+ js/engine/combat.js                                |  17 +-
+ js/engine/pipeline.js                              |  25 +-
+ js/engine/resolver.js                              |  62 ++++-
+ ...tframework_step6_sim_reference_builds_ledger.js |   9 +-
+ tools/tests/run_all.js                             |   1 +
+ tools/tests/warrior_breaker_ledger.js              | 289 +++++++++++++++++++++
+ 11 files changed, 640 insertions(+), 14 deletions(-)

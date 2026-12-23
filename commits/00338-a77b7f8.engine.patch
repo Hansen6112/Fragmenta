@@ -1,0 +1,169 @@
+diff --git a/js/engine/combat.js b/js/engine/combat.js
+index a52b862..1b8f146 100644
+--- a/js/engine/combat.js
++++ b/js/engine/combat.js
+@@ -353,7 +353,22 @@ function effectiveEnemyDefense(state, creature) {
+   // (a status's def: -8 IS the signed delta), so it's added, same
+   // convention as playerStatusStatTotal's own callers.
+   const statusPenalty = enemyStatusFlatStatTotal(slot, "def");
+-  return (creature.def || 0) - (slot.enemyDefPenalty || 0) + statusPenalty;
++  // Breaker's Sunder Armor/Heavy Mastery (23 Dec): the first percentage-
++  // based enemy Defense debuff -- enemyStatusPctStatTotal already reads
++  // ANY statKey generically (slowed's own spdPct/agiPct, intimidated's
++  // atkPct are the existing precedent); "defPct" was simply never read
++  // from here before now. Applied as a multiplier on the creature's own
++  // base Defense, same point in the formula flat penalties are added.
++  const pctPenalty = enemyStatusPctStatTotal(slot, "defPct");
++  return Math.max(0, (creature.def || 0) * (1 + pctPenalty)) - (slot.enemyDefPenalty || 0) + statusPenalty;
++}
++// Breaker (23 Dec): the shared creature->slot lookup effectiveEnemyDefense
++// already does inline, factored out so Weight of Iron's own status check
++// (and anything else that needs a creature's slot from a bare
++// calculateDamage.outgoing ctx, which carries `creature` but not the
++// slot) doesn't repeat it.
++function enemySlotForCreature(state, creature) {
++  return state.combat && state.combat.enemies.find((e) => e.creatureObj === creature);
+ }
+ 
+ // A3 (Tyler 13 Nov, approved): Chilled/Frozen's own debuff on an enemy --
+diff --git a/js/engine/pipeline.js b/js/engine/pipeline.js
+index d644082..2a00db0 100644
+--- a/js/engine/pipeline.js
++++ b/js/engine/pipeline.js
+@@ -325,7 +325,19 @@ function chooseTargets(actor, action, ctx) {
+   // Step 1e-i: the player's target (whichever enemy is currently active,
+   // state.combat.activeIndex) was already picked outside the pipeline by
+   // the orchestrator — same no-op shape as the ally branch above.
+-  if (actor.kind === "player" && ctx.target && ctx.target.kind === "enemy") return [ctx.target];
++  if (actor.kind === "player" && ctx.target && ctx.target.kind === "enemy") {
++    // Breaker's Cleave (23 Dec): the player-side half of the SAME
++    // packSplash check the ally branch above already has (Groundbreaker) --
++    // identical shape, never branching on action identity.
++    if (action.targeting === "packSplash" && ctx.allEnemies) {
++      const state = ctx.state;
++      const splashTargets = ctx.allEnemies
++        .filter((e) => e.alive && e !== ctx.target.store)
++        .map((e) => makeEnemyCombatant(state, e, state.combat.enemies.indexOf(e)));
++      return [ctx.target, ...splashTargets];
++    }
++    return [ctx.target];
++  }
+   throw new Error(`chooseTargets(): actor "${actor.kind}" -> target not migrated yet.`);
+ }
+ 
+@@ -2033,7 +2045,16 @@ function rollPlayerDamageCoreForPipeline(actor, target, ctx, activeElement, acti
+     }
+   } else {
+     const armorCrack = armorCrackAmount(state);
+-    const effDef = Math.max(0, effectiveEnemyDefense(state, creature) + bankedDefBonus + sureFoundationDef - armorCrack) * defIgnore.total;
++    // Breaker's Breaking Point (23 Dec): the same generic, declared-
++    // field pattern as atkPctByRank just below -- action.defIgnorePctByRank
++    // (rank-indexed, defaults to 0) scales the enemy's own effective
++    // Defense down BEFORE the existing passive defIgnore.total multiplier,
++    // for an action whose own defense-ignore is tied to ITSELF, not to a
++    // standing passive the calculateDamage.defenseIgnore registry hook
++    // would apply to every hit the player ever lands.
++    const defIgnorePctByRank = action && action.defIgnorePctByRank;
++    const ownDefIgnorePct = defIgnorePctByRank ? defIgnorePctByRank[Math.min((state.learnedNodes && state.learnedNodes[action.id]) || 1, defIgnorePctByRank.length) - 1] : 0;
++    const effDef = Math.max(0, effectiveEnemyDefense(state, creature) + bankedDefBonus + sureFoundationDef - armorCrack) * (1 - ownDefIgnorePct) * defIgnore.total;
+     // Damage Types v2 (off by default) — see the spell branch's own
+     // comment, above, for the full reasoning. A basic/weapon attack's
+     // damageType falls back to the player's own mainhand weapon (resolved
+diff --git a/js/engine/resolver.js b/js/engine/resolver.js
+index 6e4a4e6..63967ed 100644
+--- a/js/engine/resolver.js
++++ b/js/engine/resolver.js
+@@ -40,6 +40,14 @@ function usePlayerAction(holder, actionId) {
+   if (def.requiresShield && !isWieldingShield(state)) {
+     return [`${def.name} needs a shield in your off-hand.`];
+   }
++  // Breaker's Breaking Point (23 Dec): a transient marker of which
++  // action is currently resolving, read by the onKill hook registry
++  // (resolveKill, Tier 2 item 8) to tell "this specific action killed
++  // the enemy" from "any kill while the node happens to be learned" --
++  // resolveKill's own runHook("onKill", ...) call carries no action
++  // info at all. Left set between turns (harmless -- nothing reads it
++  // except right after a kill this same action caused).
++  state.combat.player.actionIdInFlight = actionId;
+ 
+   const out = beginTurn(state);
+   if (!state.combat) return out;
+@@ -80,6 +88,20 @@ function usePlayerAction(holder, actionId) {
+     state.combat.cooldowns[def.cooldownKey] = cooldown;
+     if (cooldown === 0) out.push(`Perfect Timing — this move cost nothing.`);
+   }
++  // Breaker's Heavy Swing (23 Dec): a generic, declared self-debuff
++  // paid up front for USING the action, regardless of hit/miss -- a
++  // brand-new field, read by name, modeled on Hold Fast's own
++  // incomingDmgReductionPct buff write but in the opposite direction
++  // (see modifiers.js's tree:breaker:heavy_swing_penalty entry). Any
++  // future action that costs a timed self-penalty reuses this same
++  // field rather than its own bespoke write.
++  if (def.selfDebuffOnCast) {
++    const { key, amount, amountByRank, turns } = def.selfDebuffOnCast;
++    const rank = (state.learnedNodes && state.learnedNodes[actionId]) || 1;
++    const resolvedAmount = amountByRank ? amountByRank[Math.min(rank, amountByRank.length) - 1] : amount;
++    const existing = state.combat.player.playerBuffs[key];
++    state.combat.player.playerBuffs[key] = { amount: Math.max(existing ? existing.amount : 0, resolvedAmount), turns };
++  }
+ 
+   const enemySlot = {
+     creatureObj: creature,
+@@ -91,7 +113,11 @@ function usePlayerAction(holder, actionId) {
+   };
+   const actor = makePlayerCombatant(state);
+   const target = makeEnemyCombatant(state, enemySlot, state.combat.activeIndex);
+-  const ctx = { state, pendingAction: def, target };
++  // Breaker's Cleave (23 Dec): allEnemies is only ever READ by
++  // chooseTargets' own packSplash branch (action.targeting === "packSplash"),
++  // so populating it unconditionally here is harmless for every other
++  // action -- same as resolveHadrianActiveDamage's own identical field.
++  const ctx = { state, pendingAction: def, target, allEnemies: state.combat.enemies };
+   const chosen = chooseAction(actor, ctx);
+   const targets = chooseTargets(actor, chosen, ctx);
+   const hitInfo = rollToHit(actor, targets[0], chosen, ctx);
+@@ -104,6 +130,14 @@ function usePlayerAction(holder, actionId) {
+     const result = applyAndReact(actor, targets[0], dmgInfo, ctx, chosen);
+     out.push(...result.lines);
+     isPhysicalHit = result.isPhysicalHit;
++    // Breaker's Cleave (23 Dec): the player-side splash tail --
++    // mirrors resolveHadrianActiveDamage's own loop (pipeline.js) over
++    // targets[1..], each hit unconditional (no separate accuracy roll,
++    // "the blow's shockwave") once the primary connects. Only ever
++    // non-empty for a packSplash-targeting action.
++    if (state.combat && targets.length > 1) {
++      out.push(...resolvePlayerSplashTargets(state, actor, chosen, ctx, targets.slice(1)));
++    }
+     if (result.killed) {
+       if (!state.combat || state.health <= 0) return out;
+       creature = getCombatCreature(state);
+@@ -124,3 +158,29 @@ function usePlayerAction(holder, actionId) {
+   if (tl) out.push(tl);
+   return checkReflectDeath(state, out);
+ }
++
++// Breaker's Cleave (23 Dec): the player-side half of
++// resolveHadrianActiveDamage's own splash tail (pipeline.js) -- each
++// splash target gets its own calculateDamage/applyAndReact pass
++// (step 4-5 only; no separate hit roll, matching that precedent
++// exactly), using action.splashAtkPctByRank in place of the primary's
++// own atkPctByRank. applyAndReact already handles a non-active
++// enemy's own kill/fight-end bookkeeping correctly (the same function
++// the ally path already trusts for this), so this loop doesn't
++// duplicate any of that -- it just keeps going to the next target
++// unless the fight itself ends or the player goes down.
++function resolvePlayerSplashTargets(state, actor, action, ctx, splashTargets) {
++  const lines = [];
++  const splashAction = Object.assign({}, action, {
++    atkPctByRank: action.splashAtkPctByRank,
++    flavorLine: (s, creature, edmg) => [`The blow's force catches ${withThe(creature.name, false)} for ${edmg} damage.`],
++  });
++  for (const splashTarget of splashTargets) {
++    if (!state.combat || splashTarget.store.hp <= 0) continue;
++    const dmgInfo = calculateDamage(actor, splashTarget, splashAction, ctx, null);
++    const result = applyAndReact(actor, splashTarget, dmgInfo, ctx, splashAction);
++    lines.push(...result.lines);
++    if (!state.combat || state.health <= 0) break;
++  }
++  return lines;
++}
