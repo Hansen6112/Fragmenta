@@ -1,0 +1,270 @@
+diff --git a/index.html b/index.html
+index e485f6f..d6e6726 100644
+--- a/index.html
++++ b/index.html
+@@ -91,6 +91,7 @@
+   <script src="js/engine/traps.js"></script>
+   <script src="js/engine/ambush.js"></script>
+   <script src="js/engine/combat.js"></script>
++  <script src="js/engine/abilitytrees.js"></script>
+   <script src="js/engine/enemystatus.js"></script>
+   <script src="js/engine/pipeline.js"></script>
+   <script src="js/engine/resolver.js"></script>
+diff --git a/js/engine/abilitytrees.js b/js/engine/abilitytrees.js
+new file mode 100644
+index 0000000..578d8be
+--- /dev/null
++++ b/js/engine/abilitytrees.js
+@@ -0,0 +1,88 @@
++/*
++ * FRAGMENTA — Ability Tree Framework, step 2: points and spending.
++ * Tree Rules handoff (23 Dec). js/data/abilitytrees.js (step 1) is
++ * the schema/loader; js/engine/parser.js's `train`/`trees` commands
++ * are the only callers of learnNode/canLearnNode today. Tier gates,
++ * max rank, prerequisites, exclusive pairs (canTakeExclusiveNode,
++ * engine/combat.js, Tier 2 item 12) and forks are all enforced here;
++ * a tree's own secret/advanced UNLOCK condition (is this tree even
++ * available to spend in at all) is step 3's job, not this file's --
++ * every node check below assumes the caller already has a legitimate
++ * (classId, treeId) to spend in.
++ */
++
++function pointsSpentInTree(state, classId, treeId) {
++  const tree = getTreeById(classId, treeId);
++  if (!tree) return 0;
++  let sum = 0;
++  for (const node of tree.nodes) sum += state.learnedNodes[node.id] || 0;
++  return sum;
++}
++
++function treeTiersOpen(state, classId, treeId) {
++  const spent = pointsSpentInTree(state, classId, treeId);
++  return Object.keys(TREE_TIER_GATES)
++    .map(Number)
++    .filter((tier) => treeTierUnlocked(spent, tier))
++    .sort((a, b) => a - b);
++}
++
++function forkNodeIds(tree, fork) {
++  return tree.nodes.filter((n) => n.fork === fork).map((n) => n.id);
++}
++
++// A pure check -- never mutates state. {ok:true, reason:null} or
++// {ok:false, reason:"<player-facing line>"}.
++function canLearnNode(state, classId, treeId, nodeId) {
++  const tree = getTreeById(classId, treeId);
++  if (!tree) return { ok: false, reason: "No such tree." };
++  const node = tree.nodes.find((n) => n.id === nodeId);
++  if (!node) return { ok: false, reason: "No such ability." };
++  const currentRank = state.learnedNodes[node.id] || 0;
++  if (currentRank >= node.maxRank) return { ok: false, reason: `${node.name} is already at its maximum rank.` };
++  const spent = pointsSpentInTree(state, classId, treeId);
++  if (!treeTierUnlocked(spent, node.tier)) {
++    return { ok: false, reason: `${node.name} needs ${TREE_TIER_GATES[node.tier]} point(s) spent in ${tree.name} first (you have ${spent}).` };
++  }
++  if (node.prereq && !(state.learnedNodes[node.prereq] > 0)) {
++    const prereqNode = tree.nodes.find((n) => n.id === node.prereq);
++    return { ok: false, reason: `${node.name} requires ${prereqNode ? prereqNode.name : node.prereq} first.` };
++  }
++  // Exclusive-pair/fork locks only matter the FIRST time a node is
++  // taken -- raising an already-learned node's rank was never the
++  // choice that locked anything.
++  if (currentRank === 0) {
++    if (node.exclusiveWith && !canTakeExclusiveNode(state.learnedNodes, node.exclusiveWith)) {
++      return { ok: false, reason: `${node.name} is locked by an exclusive choice you've already made -- respec to free it.` };
++    }
++    if (node.fork) {
++      const oppositeIds = forkNodeIds(tree, node.fork === "a" ? "b" : "a");
++      if (!canTakeExclusiveNode(state.learnedNodes, oppositeIds)) {
++        return { ok: false, reason: `${node.name} is on the fork you didn't commit to -- respec to free it.` };
++      }
++    }
++  }
++  if ((state.abilityPoints || 0) < 1) return { ok: false, reason: "No ability point to spend." };
++  return { ok: true, reason: null };
++}
++
++// Mutates state: spends 1 ability point, raises the node's rank, and
++// (on the FIRST rank only) adds the node's id to state.passives so
++// the modifier registry's sourceActiveOn (js/data/modifiers.js) sees
++// it -- the same convention Tier 2 item 13's Immovable established.
++// Returns canLearnNode's own failure shape unchanged if the spend
++// isn't legal; nothing is mutated in that case.
++function learnNode(state, classId, treeId, nodeId) {
++  const check = canLearnNode(state, classId, treeId, nodeId);
++  if (!check.ok) return check;
++  const tree = getTreeById(classId, treeId);
++  const node = tree.nodes.find((n) => n.id === nodeId);
++  const currentRank = state.learnedNodes[node.id] || 0;
++  state.abilityPoints -= 1;
++  state.learnedNodes[node.id] = currentRank + 1;
++  if (currentRank === 0) {
++    if (!Array.isArray(state.passives)) state.passives = [];
++    if (!state.passives.includes(node.id)) state.passives.push(node.id);
++  }
++  return { ok: true, reason: null, node, rank: currentRank + 1 };
++}
+diff --git a/js/engine/leveling.js b/js/engine/leveling.js
+index a8e4f61..6bcd678 100644
+--- a/js/engine/leveling.js
++++ b/js/engine/leveling.js
+@@ -29,6 +29,17 @@ function skillPointsEarnedAtLevel(level) {
+   return n;
+ }
+ 
++// Ability Tree Framework (Tree Rules handoff, 23 Dec): the total
++// ability points a character has earned by `level` -- 0 at creation,
++// 1 at every level from 2 to 25 (24 total). Used by GameState.gainXp's
++// own incremental awards (cross-checked against this by test, never
++// computed FROM it there) and by GameState.fromJSON to grant a
++// pre-existing save's own earned total, same discipline as
++// skillPointsEarnedAtLevel above.
++function abilityPointsEarnedAtLevel(level) {
++  return Math.max(0, Math.min(level, 25) - 1);
++}
++
+ // Scales off the creature's own encounter level (falling back to the
+ // player's level for the handful of quest/job-tied creatures that skip
+ // the level roll entirely — see engine/combat.js startCombat) and its
+diff --git a/js/engine/parser.js b/js/engine/parser.js
+index 4a8af87..1c0c50c 100644
+--- a/js/engine/parser.js
++++ b/js/engine/parser.js
+@@ -74,6 +74,8 @@ const VERB_SYNONYMS = {
+   craft: ["craft", "brew", "concoct"],
+   learn: ["learn", "study"],
+   profession: ["profession", "professions"],
++  trees: ["trees"],
++  train: ["train"],
+   gather: ["gather", "forage"],
+   hunt: ["hunt", "track"],
+   reclaim: ["reclaim", "retrieve"],
+@@ -300,6 +302,10 @@ async function handleInput(rawInput, state) {
+       return cmdLearn(arg, state);
+     case "profession":
+       return cmdProfession(arg, state);
++    case "trees":
++      return cmdTrees(arg, state);
++    case "train":
++      return cmdTrain(arg, state);
+     case "gather":
+       return cmdGather(state);
+     case "hunt":
+@@ -1159,6 +1165,45 @@ function cmdProfession(arg, state) {
+   return [`${p.name} advances to rank ${rank + 1}. (Skill points remaining: ${state.skillPoints})`];
+ }
+ 
++// Ability Tree Framework (Tree Rules handoff, 23 Dec), step 2. `trees`
++// alone lists every tree for the player's class -- "visible" kind
++// only for now (a secret tree's own slot and an advanced tree's own
++// story-flag gate are step 3's job; neither kind exists yet, so this
++// filter changes nothing today). `train <ability>` spends an ability
++// point raising that node's rank (js/engine/abilitytrees.js's
++// learnNode). Named `train`, not the handoff's own literal `learn`
++// -- "learn" already means studying a carried recipe/schematic
++// document (cmdLearn above), a different system entirely.
++function cmdTrees(arg, state) {
++  const trees = getClassTrees(state.class).filter((t) => t.kind === "visible");
++  const lines = ["== Ability Trees ==", `Ability points: ${state.abilityPoints}`];
++  if (!trees.length) {
++    lines.push("No ability trees are available for your class yet.");
++    return lines;
++  }
++  for (const tree of trees) {
++    const spent = pointsSpentInTree(state, state.class, tree.id);
++    const tiersOpen = treeTiersOpen(state, state.class, tree.id);
++    lines.push(`${tree.name}: ${spent} point(s) spent -- tiers open: ${tiersOpen.join(", ")}`);
++  }
++  lines.push("(train <ability> to spend a point)");
++  return lines;
++}
++
++function cmdTrain(arg, state) {
++  if (!arg) return ["Train what?"];
++  const needle = arg.trim().toLowerCase();
++  const trees = getClassTrees(state.class).filter((t) => t.kind === "visible");
++  for (const tree of trees) {
++    const node = tree.nodes.find((n) => n.id.toLowerCase() === needle || n.name.toLowerCase() === needle || n.name.toLowerCase().includes(needle));
++    if (!node) continue;
++    const result = learnNode(state, state.class, tree.id, node.id);
++    if (!result.ok) return [result.reason];
++    return [`${node.name} advances to rank ${result.rank}/${node.maxRank}. (Ability points remaining: ${state.abilityPoints})`];
++  }
++  return [`No ability matches "${arg}".`];
++}
++
+ // Terrain-keyed raw materials (data/gathering.js's GATHERABLE_BY_TERRAIN),
+ // keyed off the CURRENT LOCATION's own terrain regardless of sublocation —
+ // gathering swamp nightroot happens in the swamp around a place, not
+@@ -2541,6 +2586,9 @@ function cmdHelp() {
+     "Professions: profession (view skill points and ranks), profession",
+     "<name> to spend a point raising a rank. Points come from leveling,",
+     "separate from ability points.",
++    "Ability trees: trees (view ability points and every tree available",
++    "to your class), train <ability> to spend a point raising a node's",
++    "rank.",
+     "Almost everything above also has its own button in the interface —",
+     "typing it out by hand is never required except for naming things",
+     "and answering the shop's 'how many?' prompt.",
+diff --git a/js/engine/state.js b/js/engine/state.js
+index 0c8cac4..517128f 100644
+--- a/js/engine/state.js
++++ b/js/engine/state.js
+@@ -281,6 +281,17 @@ class GameState {
+     this.skillPoints = 1;
+     this.professionRanks = {}; // PROFESSIONS id -> rank (0-PROFESSION_MAX_RANK); an absent key means rank 0
+     this.professionRank5Quests = {}; // PROFESSIONS id -> true once that profession's own rank-5 quest is done; no such quest exists yet, so every rank 5 is unreachable today -- a structural stub, not a design decision
++    // Ability Tree Framework (Tree Rules handoff, 23 Dec), step 2:
++    // ability points, separate from skillPoints above -- 1 per level,
++    // every level from 2 to 25 (24 total; denser than skillPoints' own
++    // odd-level cadence, and starts one level earlier). 0 at creation;
++    // gainXp's level-up loop grants the rest (abilityPointsEarnedAtLevel,
++    // engine/leveling.js, same cross-checked-by-test-only discipline as
++    // skillPointsEarnedAtLevel). Spent via `train` (engine/
++    // abilitytrees.js's learnNode) raising an ability-tree node's rank.
++    this.abilityPoints = 0;
++    this.learnedNodes = {}; // ability-tree node id -> rank (0/absent = not learned); respec (step 4) resets this to {} and refunds abilityPoints in full
++    this.passives = []; // every learned node's own id, kept in sync by learnNode/respec -- read by the modifier registry's sourceActiveOn (source.kind "passive", js/data/modifiers.js)
+     this.atk = BASE_ATK;
+     this.def = BASE_DEF;
+     this.maxHealth = BASE_HEALTH;
+@@ -664,6 +675,12 @@ class GameState {
+       // other at runtime, only cross-checked by test).
+       if (this.level >= 3 && this.level <= 25 && this.level % 2 === 1) this.skillPoints += 1;
+       if (this.level === 10 || this.level === 12) this.skillPoints += 1;
++      // Ability Tree Framework step 2: 1 ability point every level
++      // from 2 to 25 (abilityPointsEarnedAtLevel always matches the
++      // sum of every award made on the way there -- cross-checked by
++      // test, never computed from each other at runtime, same as
++      // skillPoints/skillPointsEarnedAtLevel above).
++      if (this.level >= 2 && this.level <= 25) this.abilityPoints += 1;
+       this.recomputeStats(true);
+       Events.emit("player.leveledUp", { newLevel: this.level, state: this });
+       lines.push(`*** Level up! You are now level ${this.level}. ***`);
+@@ -815,6 +832,9 @@ class GameState {
+       skillPoints: this.skillPoints,
+       professionRanks: this.professionRanks,
+       professionRank5Quests: this.professionRank5Quests,
++      abilityPoints: this.abilityPoints,
++      learnedNodes: this.learnedNodes,
++      passives: this.passives,
+     };
+   }
+ 
+@@ -835,6 +855,16 @@ class GameState {
+     // it at the constructor's empty default, same as a brand-new
+     // character -- there's no rank to have paid for retroactively.
+     if (data.skillPoints == null) s.skillPoints = skillPointsEarnedAtLevel(s.level);
++    // Ability Tree Framework step 2: a save from before abilityPoints
++    // existed grants the full total this character's level has earned
++    // (abilityPointsEarnedAtLevel, engine/leveling.js), with nothing
++    // learned -- same "existing saves" rule skillPoints above already
++    // established. learnedNodes/passives have nothing to keep for
++    // free either (neither field existed before this, so Object.assign
++    // already left the constructor's empty defaults).
++    if (data.abilityPoints == null) s.abilityPoints = abilityPointsEarnedAtLevel(s.level);
++    if (!s.learnedNodes || typeof s.learnedNodes !== "object") s.learnedNodes = {};
++    if (!Array.isArray(s.passives)) s.passives = [];
+     // Player Abilities Engine Build List item 4: a save from before
+     // activeElement existed has no opinion recorded -- default it to the
+     // same element every pre-existing mage/bruise has always effectively

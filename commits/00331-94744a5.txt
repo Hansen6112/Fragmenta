@@ -1,0 +1,54 @@
+range: 6e4e75883b68f00d87434b5e59ec11d0b16708b4..94744a505d47ace56766d307d9bb25319bb68781
+=== 94744a505d47ace56766d307d9bb25319bb68781 2026-12-23 06:17:10 +0000
+Ability Tree Framework step 2: points and spending
+Tree Rules handoff (23 Dec). Builds on step 1's schema/loader with the
+actual earn-and-spend mechanics.
+
+- GameState: abilityPoints (0 at creation, separate from skillPoints),
+  learnedNodes (node id -> rank), passives (kept in sync, read by the
+  modifier registry's sourceActiveOn). abilityPointsEarnedAtLevel
+  (engine/leveling.js) and gainXp's level-up loop grant 1 point per
+  level, every level from 2 to 25 (24 total) -- denser than
+  skillPoints' own odd-level cadence. fromJSON grants a pre-existing
+  save the full total its level has earned, with nothing learned, same
+  rule skillPoints already established.
+- js/engine/abilitytrees.js: pointsSpentInTree/treeTiersOpen/
+  canLearnNode/learnNode. Enforces tier gates, max rank, prerequisites,
+  exclusive pairs (reusing canTakeExclusiveNode, Tier 2 item 12) and
+  fork locks (the same mechanism generalized to "every node on the
+  opposite fork"). A tree's own secret/advanced UNLOCK condition is
+  step 3's job, not this file's.
+- tools/sim/sim_common.js: referenceKnows' new tree-aware branch --
+  an ability-tree node is "known" once its rank is >= 1, falling
+  through to the unchanged knowledgeReq check for every ability that
+  doesn't have a tree node (today's real content).
+- js/engine/parser.js: `trees` (view points + every tree for your
+  class) and `train <ability>` (spend a point). Not the handoff's own
+  literal "learn" -- that verb already means studying a carried
+  recipe/schematic document, a different system.
+- js/data/abilitytrees.js: a second stub tree (kind "advanced", a
+  shared root then a two-sided fork) to exercise fork-locking; bumped
+  stub_rank_node's own maxRank so the first stub tree's tier gates are
+  reachable by ACTUAL spending (M8's structural check doesn't know
+  stub_pair_a/b are mutually exclusive, so it was passing on a budget
+  no real play-through could ever reach).
+
+27 new tests (42 with step 1's 15 now also passing against the
+expanded stub data). Suite 1347/1347, audit unchanged (0 errors, 83
+warnings).
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ index.html                                         |   1 +
+ js/data/abilitytrees.js                            |  54 ++++-
+ js/engine/abilitytrees.js                          |  88 +++++++
+ js/engine/leveling.js                              |  11 +
+ js/engine/parser.js                                |  48 ++++
+ js/engine/state.js                                 |  30 +++
+ tools/sim/sim_common.js                            |  10 +
+ .../atframework_step1_schema_and_loader_ledger.js  |   6 +-
+ ...atframework_step2_points_and_spending_ledger.js | 263 +++++++++++++++++++++
+ tools/tests/run_all.js                             |   1 +
+ 10 files changed, 501 insertions(+), 11 deletions(-)
