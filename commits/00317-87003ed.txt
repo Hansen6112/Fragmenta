@@ -1,0 +1,26 @@
+range: cc2a66bb040e5630a0745bdc03827082eab57c7a..87003edbb07de437e986ddbee92ca23df92767ce
+=== 87003edbb07de437e986ddbee92ca23df92767ce 2026-12-23 03:25:35 +0000
+Fix Overflowing Life lowering a barrier already above its own cap
+overflowingLifeConvert (js/data/modifiers.js) wrote
+Math.min(cap, beforeTemp + overflow) unconditionally -- if tempHealth was
+already above Overflowing Life's own 30% max Health cap (reachable once a
+future Warding barrier, via item 5's grantTempHealthBuffer, grants one
+bigger than that), an overflow-heal would pull it DOWN to the cap instead
+of leaving it alone. Overflowing Life can top a buffer up to its cap, never
+bring one down: Math.max(beforeTemp, Math.min(cap, beforeTemp + overflow)).
+
+No existing writer can produce a starting tempHealth above this cap today
+(Overflowing Life is the only live one, and it's self-capped), so nothing
+live changes; this only matters once a bigger barrier exists.
+
+Test: PA5-OVERFLOWING-LIFE-NEVER-LOWERS-A-BIGGER-BARRIER-01 -- a barrier
+above the cap, then an overflow-heal, confirms it's unchanged. Suite
+1192/1192, audit unchanged.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/modifiers.js                                        | 10 +++++++++-
+ .../playerabilities_item5_temp_health_buffers_ledger.js     | 13 +++++++++++++
+ 2 files changed, 22 insertions(+), 1 deletion(-)
