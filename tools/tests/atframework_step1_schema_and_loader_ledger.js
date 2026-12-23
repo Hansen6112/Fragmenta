@@ -148,6 +148,22 @@ record("ATF1-AUDITCLASSTREENODES-FLAGS-A-NAME-COLLISION-ACROSS-TWO-TREES-01", "a
   return { pass: errors.some((e) => e.includes("collides") && e.includes("M8")), errors };
 });
 
+record("ATF1-AUDITCLASSTREENODES-ALLOWS-THE-DISARM-ENEMY-ABILITY-EXEMPTION-01", "Tyler's 23 Dec decision: a tree node named \"Disarm\" does NOT collide with the enemy ability \"Disarm\" (disarm_swipe) -- an explicit, narrow exemption, not a disabled rule", () => {
+  const tierGates = { 1: 0 };
+  const classTrees = { fake: [{ id: "t", nodes: [{ id: "n", name: "Disarm", tier: 1, maxRank: 1 }] }] };
+  const nameOwners = buildNameOwners({}, {}, {}, { disarm_swipe: { name: "Disarm" } });
+  const errors = auditClassTreeNodes(classTrees, tierGates, nameOwners);
+  return { pass: errors.length === 0, errors };
+});
+
+record("ATF1-AUDITCLASSTREENODES-DISARM-EXEMPTION-IS-NARROW-NOT-A-BLANKET-PASS-01", "the Disarm exemption doesn't suppress a DIFFERENT name colliding with a DIFFERENT enemy ability -- the naming rule still fires for everything else", () => {
+  const tierGates = { 1: 0 };
+  const classTrees = { fake: [{ id: "t", nodes: [{ id: "n", name: "Sunder Armor", tier: 1, maxRank: 1 }] }] };
+  const nameOwners = buildNameOwners({}, {}, {}, { some_enemy_ability: { name: "Sunder Armor" } });
+  const errors = auditClassTreeNodes(classTrees, tierGates, nameOwners);
+  return { pass: errors.some((e) => e.includes("collides") && e.includes("M8")), errors };
+});
+
 const passed = ledger.filter((l) => l.pass).length;
 console.log(ledger.map((l) => `${l.pass ? "PASS" : "FAIL"} ${l.code}: ${l.description}${l.pass ? "" : ` -- ${JSON.stringify(l.detail)}`}`).join("\n"));
 console.log(`RESULT: ${passed}/${ledger.length}`);

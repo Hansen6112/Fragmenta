@@ -30,6 +30,18 @@
  * against a FIRST tree's node is caught too, not just against
  * pre-existing game content.
  */
+// Tyler's decision (23 Dec, Lancer): a tree node's name MAY collide with
+// an ENEMY ABILITY's name specifically, as long as their mechanics
+// differ -- flagged per the Framework's own naming rule (CLASS_TREES.
+// scout.lancer.disarm, the player's temporary Attack-cut active, vs. the
+// enemy ability "Disarm"/disarm_swipe), and Tyler chose to allow it
+// rather than rename either side. NOT a blanket policy change: every
+// other collision type (item/set/profession/another tree node's own
+// name) still errors exactly as before -- only an enemy-ability name in
+// this exact allowlist is exempted, so a future, different collision
+// still needs its own explicit decision, not a silent pass here.
+const ALLOWED_ENEMY_ABILITY_NAME_COLLISIONS = new Set(["disarm"]);
+
 function auditClassTreeNodes(classTrees, tierGates, nameOwners) {
   const errors = [];
   for (const classId of Object.keys(classTrees || {})) {
@@ -62,9 +74,10 @@ function auditClassTreeNodes(classTrees, tierGates, nameOwners) {
         if (node.name) {
           const key = node.name.toLowerCase();
           const existing = nameOwners.get(key);
-          if (existing) {
+          const allowedEnemyAbilityCollision = existing && existing.startsWith('enemy ability "') && ALLOWED_ENEMY_ABILITY_NAME_COLLISIONS.has(key);
+          if (existing && !allowedEnemyAbilityCollision) {
             errors.push(`${label}'s name "${node.name}" collides with ${existing} (Framework naming rule, M8)`);
-          } else {
+          } else if (!existing) {
             nameOwners.set(key, `${label}'s name "${node.name}"`);
           }
         }
