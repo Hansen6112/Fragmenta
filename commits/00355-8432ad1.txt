@@ -1,0 +1,62 @@
+range: 3edca6be62782dbf46d5574cd9fe699a9ca877fa..8432ad102dbce08c7e46fe351dc75b9b5fefb1bf
+=== 8432ad102dbce08c7e46fe351dc75b9b5fefb1bf 2026-12-23 23:23:35 +0000
+Mage class trees: Warding
+18 points, 8 nodes, 5 actives (Ward, Elemental Skin, Binding Glyph,
+Dispel, Sanctum), 3 passives (Steady Will, Retaliating Ward, Warded
+Mind), per the Mage tree doc's Warding table.
+
+Every node is registry data on existing Tier 1-2 primitives:
+- Ward/Sanctum's barriers reuse tempHealthFriendly/grantTempHealthBuffer
+  (Tier 2 item 5) unchanged; Sanctum adds a tempHealthParty sibling field
+  (loop over the party, same shape) for its "every friendly" barrier.
+- Elemental Skin's Defense half reuses the shared defPctBuff key
+  (Fortify's precedent, non-stacking for free); its elemental-damage
+  half is a new ally-targetable buff (elementalWardFriendly) stashing
+  the caster's resolved damage type at cast time, read by a new
+  calculateDamage.incoming entry gated on "is the buff active," same
+  as Hold Fast's own override.
+- Binding Glyph reuses appliesRiderChance (Evocation) and the existing
+  pre-balanced "rooted" status (already inflicted by real enemies),
+  with onHitChanceEffect's own turnsByRank for its 1/2-round scaling.
+- Dispel wires to removeEnemySelfBuff/removeAllEnemySelfBuffs (Tier 2
+  item 1), which already existed built with this exact ability in mind
+  -- no new removal mechanism needed.
+- Retaliating Ward is the first real caller of reflectDamageToAttacker
+  (Tier 2 item 10) outside its own ledger: a new
+  triggerRetaliatingWardIfBarrierBroke helper, hooked into
+  applyAndReact's two main enemy-attack branches (ally-target and
+  player-target), fires only for a barrier flagged
+  tempHealthPlacedByMage that's fully broken. Deliberately NOT wired
+  into the flee-hit/riposte-counter edge cases or status ticks --
+  disclosed scope choice, not a silent gap.
+- Warded Mind reuses the generic immuneTo node field (Bulwark's
+  Steadfast precedent).
+
+Boss flags for Binding Glyph's Root and Dispel needed no new code:
+applyEnemyStatus already caps "rooted" to 1 round against a boss/
+world_boss generically, and isBossKitAbilityProtected's own header
+confirms an ordinary boss self-buff is already dispellable.
+
+tools/tests/mage_warding_ledger.js: 21/21, covering both tier gates and
+every active/passive, registered in run_all.js. Uses the same learn()
+helper as mage_evocation_ledger.js (sets both learnedNodes and passives,
+plus statusImmune for Warded Mind), so its passive-modifier and
+immunity assertions are deterministic.
+
+node tools/audit.js: 0 errors, 83 warnings (unchanged baseline).
+node tools/tests/run_all.js: 1557/1712 -- prior baseline (1536/1691)
+plus this tree's own 21/21 new tests, only the known phase1 flake
+family (pipeline-parity snapshot-size mismatches, pre-existing,
+unrelated) beyond that.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/abilitytrees.js            | 117 ++++++++++++
+ js/engine/combat.js                | 112 +++++++++++-
+ js/engine/parser.js                |   2 +-
+ js/engine/pipeline.js              |  10 ++
+ tools/tests/mage_warding_ledger.js | 354 +++++++++++++++++++++++++++++++++++++
+ tools/tests/run_all.js             |   1 +
+ 6 files changed, 592 insertions(+), 4 deletions(-)

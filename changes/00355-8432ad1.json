@@ -1,0 +1,223 @@
+[
+ {
+  "reg": "MODIFIERS",
+  "id": "tree:mage:warding:elemental_skin:0",
+  "type": "added"
+ },
+ {
+  "reg": "CLASS_TREES",
+  "id": "mage",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "1",
+    "new": {
+     "id": "warding",
+     "name": "Warding",
+     "classId": "mage",
+     "kind": "visible",
+     "unlock": null,
+     "nodes": [
+      {
+       "id": "ward",
+       "name": "Ward",
+       "tier": 1,
+       "maxRank": 3,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 3,
+        "tempHealthFriendly": {
+         "pctByRank": [
+          0.12,
+          0.15,
+          0.18
+         ]
+        }
+       },
+       "immuneTo": null
+      },
+      {
+       "id": "steady_will",
+       "name": "Steady Will",
+       "tier": 1,
+       "maxRank": 3,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null
+      },
+      {
+       "id": "elemental_skin",
+       "name": "Elemental Skin",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "ward",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": [
+        {
+         "source": {
+          "kind": "always"
+         },
+         "hook": "calculateDamage.incoming",
+         "order": 58,
+         "bucket": "incomingMitigation",
+         "holders": [
+          "player",
+          "ally"
+         ],
+         "value": "[fn]",
+         "notes": "Elemental Skin: the warded friendly takes 25% less damage from the caster's active element while the buff is up."
+        }
+       ],
+       "ability": {
+        "cooldown": 4,
+        "buffFriendly": {
+         "buffKey": "defPctBuff",
+         "amountByRank": [
+          0.15,
+          0.25
+         ],
+         "turns": 3
+        },
+        "elementalWardFriendly": {
+         "pctByRank": [
+          0.25,
+          0.25
+         ],
+         "turns": 3
+        }
+       },
+       "immuneTo": null
+      },
+      {
+       "id": "binding_glyph",
+       "name": "Binding Glyph",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "steady_will",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 4,
+        "action": {
+         "name": "Binding Glyph",
+         "actorKinds": [
+          "player"
+         ],
+         "actionType": "attack",
+         "targeting": "singleEnemy",
+         "toHit": "roll",
+         "formula": "playerCore",
+         "damageType": "fromActiveElement",
+         "magicPctByRank": [
+          0.6,
+          0.6
+         ],
+         "appliesRiderChance": 1,
+         "onHitChanceEffect": {
+          "chance": 1,
+          "hookName": "inflictStatusOnHit",
+          "statusId": "rooted",
+          "turnsByRank": [
+           1,
+           2
+          ]
+         },
+         "missLine": "[fn]",
+         "missProvokesRiposte": true,
+         "flavorLine": "[fn]",
+         "onHitEffectsForm": "gated",
+         "arenaRiposte": true,
+         "runsLowHealthChecks": true,
+         "followupForm": "gated"
+        }
+       },
+       "immuneTo": null
+      },
+      {
+       "id": "retaliating_ward",
+       "name": "Retaliating Ward",
+       "tier": 3,
+       "maxRank": 3,
+       "prereq": "elemental_skin",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null
+      },
+      {
+       "id": "dispel",
+       "name": "Dispel",
+       "tier": 3,
+       "maxRank": 2,
+       "prereq": "binding_glyph",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 5,
+        "dispelEnemy": true
+       },
+       "immuneTo": null
+      },
+      {
+       "id": "warded_mind",
+       "name": "Warded Mind",
+       "tier": 3,
+       "maxRank": 1,
+       "prereq": "binding_glyph",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": [
+        "disoriented",
+        "intimidated"
+       ]
+      },
+      {
+       "id": "sanctum",
+       "name": "Sanctum",
+       "tier": 4,
+       "maxRank": 2,
+       "prereq": "retaliating_ward",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 6,
+        "tempHealthParty": {
+         "pctByRank": [
+          0.15,
+          0.2
+         ]
+        },
+        "partyBuff": {
+         "selfPctByRank": [
+          0.1,
+          0.1
+         ],
+         "allyPctByRank": [
+          0.1,
+          0.1
+         ],
+         "turns": 2
+        }
+       },
+       "immuneTo": null
+      }
+     ],
+     "tierGates": null
+    }
+   }
+  ]
+ }
+]
