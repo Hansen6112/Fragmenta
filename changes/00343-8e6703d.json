@@ -1,0 +1,37 @@
+[
+ {
+  "reg": "MODIFIER_BEHAVIORS",
+  "id": "patientDrawConsumeOnOutgoing",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "tree:marksman:bow_training",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "tree:marksman:weak_point_crit_chance",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "tree:marksman:weak_point_def_ignore",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "tree:marksman:patient_draw",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "tree:marksman:aimed_shot_accuracy",
+  "type": "added"
+ },
+ {
+  "reg": "CLASS_TREES",
+  "id": "scout",
+  "type": "added"
+ }
+]

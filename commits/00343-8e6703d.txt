@@ -1,0 +1,38 @@
+range: 37b091fc94dcdeebf7e89d134fefd8789b120629..8e6703dd8be39741c36bd8ac442b81d24fa4d17d
+=== 8e6703dd8be39741c36bd8ac442b81d24fa4d17d 2026-12-23 16:21:52 +0000
+Scout class trees: Marksman
+Scout's 1st visible tree, data-only on top of a handful of new
+generic Tier 1-2 primitives: a generic mainhand weapon-category check
+(isWieldingWeaponCategory, reusable by any future tree keyed on one
+weapon category), a player offensive action that truly cannot miss
+(rollToHitPlayerActor didn't honor toHit: "none" before -- only the
+enemy-as-attacker branch and reactions did), a one-shot crit-chance
+multiplier for a single hit (pendingCritChanceMultiplier, consumed by
+critMultiplier), an early crit-status peek (peekPlayerCritChance/
+weakPointCritPreroll) so "crits ignore 25% Defense" can act on the
+same roll Defense is computed from, and a round-boundary "did the
+player take any damage this round" tracker (tookDamageThisRound) for
+a stacking buff that rewards NOT being hit. Pinning Shot reuses the
+existing "pinned" status (previously only ever inflicted ON the
+player) via the same inflictStatusOnHit hook Shield Slam/Sunder Armor
+already use. Hawk's Eye reuses Bulwark's Steadfast's own immuneTo
+field verbatim -- zero new code for that half.
+
+Fixes a real regression this tree's own addition caused: AT Framework
+step 6's own "spec count isn't hardcoded" test was, in fact, hardcoded
+to 5 -- generalized to count real visible trees in CLASS_TREES instead.
+
+18/18 new tests, audit clean, full suite at its existing baseline
+(same pre-existing phase1_step1b-e flake family, unrelated; test count
+grew by exactly the 18 new tests with zero other deltas).
+
+
+ js/data/abilitytrees.js                            | 120 +++++++++
+ js/data/equipment.js                               |  13 +
+ js/data/modifiers.js                               |  51 ++++
+ js/engine/combat.js                                |  64 +++++
+ js/engine/pipeline.js                              |  42 ++-
+ ...tframework_step6_sim_reference_builds_ledger.js |   9 +-
+ tools/tests/run_all.js                             |   1 +
+ tools/tests/scout_marksman_ledger.js               | 291 +++++++++++++++++++++
+ 8 files changed, 588 insertions(+), 3 deletions(-)
