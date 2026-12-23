@@ -41,7 +41,17 @@ function record(code, description, fn) {
 const GOLDEN_SWEEPS = {
   warrior: ["feint", null, null, "feint"],
   scout: ["feint", null, null],
-  apothecary: ["rousing_tonic", null, null],
+  // Apothecary class trees (23 Dec): re-frozen now that fortify/
+  // field_triage are wired into REFERENCE_POLICY.apothecary too -- at
+  // L12 with no ability-tree build, the fresh player only ever KNOWS
+  // the three rows backed by a legacy APOTHECARY_ABILITIES id
+  // (rousing_tonic/fortify/field_triage, via Knowledge); every new
+  // tree-only id (mending_draught, panacea, bracing_salve, venom_vial,
+  // ...) has no legacy fallback and is never "known" without a real
+  // ability-tree build, so this frozen 3-round sweep still can't reach
+  // them -- that's covered instead by apothecary_remedies/tonics/
+  // toxins_ledger.js's own tier-gate/active tests.
+  apothecary: ["rousing_tonic", "fortify", "field_triage"],
   mage: ["fire"],
   bruise: [null],
 };

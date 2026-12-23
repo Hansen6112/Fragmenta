@@ -132,8 +132,48 @@ const REFERENCE_POLICY = {
     { ability: "disarm", requiresHostileEnemy: true, condition: { type: "enemyNotDebuffed", tags: ["disarmed", "lancer_disarm_r1", "lancer_disarm_r2"] } },
     { ability: "decoy", requiresHostileEnemy: true, condition: { type: "always" } },
   ],
+  // Apothecary class trees (23 Dec): Remedies/Tonics/Toxins are all in,
+  // so this checkpoint adds their actives the same way Warrior's and
+  // Scout's own checkpoints did. Unlike those two, Apothecary mixes
+  // requiresHostileEnemy: false (self/ally heals and buffs) with true
+  // (Toxins' attacks) in the SAME list -- sensibleClassAction's own
+  // short-circuit ("return null for the whole class" the instant it
+  // reaches a requiresHostileEnemy row while the active creature is
+  // friendly) fires per-row, in array order, so every false row below
+  // is placed ahead of every true row: facing a friendly creature, all
+  // the heals/buffs still get their chance before the loop ever
+  // reaches a Toxins row and (correctly) bails. No row here needed a
+  // new condition type -- selfHpBelow/allyHpBelow (declared, unused,
+  // in this file's own header since 22 Dec) are their first real use.
   apothecary: [
+    // Remedies: panacea (tier 4, party heal+cleanse) ahead of mending_
+    // draught (tier 1, single-target) at a lower threshold -- the
+    // bigger cooldown is reserved for when someone's actually in
+    // danger, not spent the instant the smaller heal would do.
+    { ability: "panacea", requiresHostileEnemy: false, condition: { type: "selfHpBelow", pct: 0.4 } },
+    { ability: "panacea", requiresHostileEnemy: false, condition: { type: "allyHpBelow", pct: 0.4 } },
+    { ability: "mending_draught", requiresHostileEnemy: false, condition: { type: "selfHpBelow", pct: 0.7 } },
+    { ability: "mending_draught", requiresHostileEnemy: false, condition: { type: "allyHpBelow", pct: 0.7 } },
+    // Tonics: no "already buffed" condition type exists (none of
+    // today's real rows needed one), so these recast on cooldown same
+    // as the pre-existing rousing_tonic row always did.
     { ability: "rousing_tonic", requiresHostileEnemy: false, condition: { type: "always" } },
+    { ability: "fortify", requiresHostileEnemy: false, condition: { type: "always" } },
+    { ability: "bracing_salve", requiresHostileEnemy: false, condition: { type: "always" } },
+    { ability: "quickening_draught", requiresHostileEnemy: false, condition: { type: "always" } },
+    { ability: "elixir_of_the_unbroken", requiresHostileEnemy: false, condition: { type: "always" } },
+    // Remedies' field_triage: a cleanse (+minor heal at rank 2) with
+    // no HP threshold to key off of -- always-available utility, same
+    // low-info-condition convention as Scout's own decoy row.
+    { ability: "field_triage", requiresHostileEnemy: false, condition: { type: "always" } },
+    // Toxins: every row here requires a hostile enemy, so they're all
+    // last, after every self/ally row above has had its chance.
+    { ability: "venom_vial", requiresHostileEnemy: true, condition: { type: "always" } },
+    { ability: "reagent_flask", requiresHostileEnemy: true, condition: { type: "always" } },
+    { ability: "binding_resin", requiresHostileEnemy: true, condition: { type: "always" } },
+    { ability: "sleeping_draught", requiresHostileEnemy: true, condition: { type: "always" } },
+    { ability: "tainted_cloud", requiresHostileEnemy: true, condition: { type: "always" } },
+    { ability: "plague_draught", requiresHostileEnemy: true, condition: { type: "always" } },
   ],
   mage: [
     { ability: "$primaryElement", requiresHostileEnemy: true, condition: { type: "always" } },
