@@ -1,0 +1,44 @@
+range: c360dfc204425a1c90e12dd73690d94f387e05c4..6e4e75883b68f00d87434b5e59ec11d0b16708b4
+=== 6e4e75883b68f00d87434b5e59ec11d0b16708b4 2026-12-23 06:06:43 +0000
+Ability Tree Framework step 1: data format and loader
+Tree Rules handoff (23 Dec): the ability tree system itself doesn't
+exist yet (no ability points, no tree data, no spending, no tier
+gates) -- every class tree needs this framework before any of its
+abilities can be built.
+
+- js/data/abilitytrees.js: CLASS_TREES schema (trees per class, nodes
+  per tree -- id, tier, maxRank, prereq, exclusiveWith, fork, modifiers,
+  ability) plus loader helpers (getClassTrees/getTreeById/getNodeById/
+  allClassTreeNodes/treeTierUnlocked) and TREE_TIER_GATES (tier1 open,
+  tier2 needs 3 points in that tree, tier3 needs 8, capstone needs 14,
+  per the Framework's own table). registerClassTreeModifiers feeds
+  every node's own modifier specs through the real registerModifier()
+  at load, source:{kind:"passive", id:<node.id>} -- the same
+  "safe no-op until state.passives has it" convention Tier 2 item 13's
+  Immovable already established, so M3/M6 (tools/audit.js) already
+  enforce "every damage modifier carries a bucket" for these entries
+  for free. Only a stub tree is loaded (classId "stub_class") -- no
+  real class content yet; that's the six follow-up commits after this
+  one.
+- tools/audit_ability_trees.js (M8): a pure, directly-testable audit
+  rule -- every node's tier is reachable under TREE_TIER_GATES (a
+  prereq can't sit at a later tier, and a tree's own lower-tier nodes
+  must structurally add up to each gate), and its name doesn't collide
+  with an item/set/profession/enemy-ability/other-tree-node name (the
+  Framework's own naming rule). Wired into tools/audit.js's live run.
+
+15 new tests. Suite 1320/1320, audit unchanged (0 errors, 83
+warnings). No boss_sweep -- pure new additions, nothing live calls any
+of it (same reasoning as Tier 2 items 6/7/10/12).
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ index.html                                         |   1 +
+ js/data/abilitytrees.js                            | 170 +++++++++++++++++++++
+ tools/audit.js                                     |  14 ++
+ tools/audit_ability_trees.js                       |  86 +++++++++++
+ .../atframework_step1_schema_and_loader_ledger.js  | 154 +++++++++++++++++++
+ tools/tests/run_all.js                             |   1 +
+ 6 files changed, 426 insertions(+)

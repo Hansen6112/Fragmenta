@@ -1,0 +1,15 @@
+[
+ {
+  "reg": "MODIFIERS",
+  "id": "tree:stub_class:stub_tree:stub_modifier_node:0",
+  "type": "added"
+ },
+ {
+  "reg": "TREE_TIER_GATES",
+  "type": "registry added"
+ },
+ {
+  "reg": "CLASS_TREES",
+  "type": "registry added"
+ }
+]

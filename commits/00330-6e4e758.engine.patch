@@ -1,0 +1,12 @@
+diff --git a/index.html b/index.html
+index 64da3e8..e485f6f 100644
+--- a/index.html
++++ b/index.html
+@@ -78,6 +78,7 @@
+   <script src="js/data/effects.js"></script>
+   <script src="js/data/sets.js"></script>
+   <script src="js/data/modifiers.js"></script>
++  <script src="js/data/abilitytrees.js"></script>
+   <script src="js/data/arena.js"></script>
+   <script src="js/engine/leveling.js"></script>
+   <script src="js/engine/events.js"></script>
