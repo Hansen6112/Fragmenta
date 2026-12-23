@@ -1,0 +1,28 @@
+range: 68d41804a057f3cb8c6ea873802425b084a41726..a46d4821fac441488ac5c542cc93382776188406
+=== a46d4821fac441488ac5c542cc93382776188406 2026-12-23 00:27:54 +0000
+Enemy status system spec v0.2, step 5: audit rule + sim support
+Audit (tools/audit.js): scans every literal status id reaching the
+enemy bag (applyEnemyStatus call sites, plus the byte-identical direct
+bag writes step 2's migration still uses for burning/bleed/chilled/
+frozen) and fails on an id that isn't a real STATUS_EFFECTS key, or on
+one carrying the turns:99 "permanent" sentinel with no escalatesTo --
+per spec v0.2 section 1.4, only an escalation chain (Constrict, Blight
+Seed) may stay unbounded on an enemy.
+
+Sim (tools/sim/sim_common.js): referenceAbilityFn's dispatch, already
+extended by the Summons/Traps spec for .summon/.trap, now also
+recognizes a .status field and routes it through applyEnemyStatus --
+infrastructure only, same "no real ability table entry carries it yet"
+shape as the other two.
+
+Test suite: 1170/1170, audit: 0 errors/83 warnings.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ tools/audit.js                                     | 43 +++++++++++++
+ tools/sim/sim_common.js                            |  7 +++
+ .../tests/enemystatus_item5_sim_support_ledger.js  | 73 ++++++++++++++++++++++
+ tools/tests/run_all.js                             |  1 +
+ 4 files changed, 124 insertions(+)
