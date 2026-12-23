@@ -1,0 +1,366 @@
+[
+ {
+  "reg": "MODIFIERS",
+  "id": "tree:apothecary:toxins:strong_brew:0",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "tree:apothecary:toxins:compound_toxicity:0",
+  "type": "added"
+ },
+ {
+  "reg": "CLASS_TREES",
+  "id": "apothecary",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "2",
+    "new": {
+     "id": "toxins",
+     "name": "Toxins",
+     "classId": "apothecary",
+     "kind": "visible",
+     "nodes": [
+      {
+       "id": "venom_vial",
+       "name": "Venom Vial",
+       "tier": 1,
+       "maxRank": 2,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 2,
+        "action": {
+         "name": "Venom Vial",
+         "actorKinds": [
+          "player"
+         ],
+         "actionType": "attack",
+         "targeting": "singleEnemy",
+         "toHit": "roll",
+         "formula": "playerCore",
+         "forcesSpellBranch": true,
+         "damageType": "poison",
+         "magicPctByRank": [
+          0.9,
+          1.1
+         ],
+         "onHitChanceEffect": {
+          "chance": 1,
+          "hookName": "inflictStatusOnHit",
+          "statusId": "venom"
+         },
+         "missLine": "[fn]",
+         "missProvokesRiposte": true,
+         "flavorLine": "[fn]",
+         "onHitEffectsForm": "gated",
+         "arenaRiposte": true,
+         "runsLowHealthChecks": true,
+         "followupForm": "gated"
+        }
+       },
+       "immuneTo": null
+      },
+      {
+       "id": "strong_brew",
+       "name": "Strong Brew",
+       "tier": 1,
+       "maxRank": 3,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": [
+        {
+         "hook": "calculateDamage.outgoing",
+         "order": 46,
+         "bucket": "conditional",
+         "holders": [
+          "player"
+         ],
+         "value": "[fn]",
+         "notes": "Strong Brew: +5/10/15% damage on Venom Vial/Reagent Flask/Tainted Cloud/Plague Draught specifically (actionIdInFlight), not on every hit."
+        }
+       ],
+       "ability": null,
+       "immuneTo": null
+      },
+      {
+       "id": "reagent_flask",
+       "name": "Reagent Flask",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "venom_vial",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 3,
+        "action": {
+         "name": "Reagent Flask",
+         "actorKinds": [
+          "player"
+         ],
+         "actionType": "attack",
+         "targeting": "singleEnemy",
+         "toHit": "roll",
+         "formula": "playerCore",
+         "forcesSpellBranch": true,
+         "damageType": "fromElementChoice",
+         "magicPctByRank": [
+          1,
+          1.2
+         ],
+         "elementChoice": {
+          "vocabulary": {
+           "acid": {
+            "statusId": "corrosion",
+            "damageType": "acid"
+           },
+           "frost": {
+            "statusId": "chilled",
+            "damageType": "frost"
+           },
+           "lightning": {
+            "statusId": "shocked",
+            "damageType": "lightning"
+           }
+          },
+          "default": "acid"
+         },
+         "onHitChanceEffect": {
+          "chance": 1,
+          "hookName": "inflictStatusOnHit",
+          "statusIdFromPendingElementChoice": true
+         },
+         "missLine": "[fn]",
+         "missProvokesRiposte": true,
+         "flavorLine": "[fn]",
+         "onHitEffectsForm": "gated",
+         "arenaRiposte": true,
+         "runsLowHealthChecks": true,
+         "followupForm": "gated"
+        }
+       },
+       "immuneTo": null
+      },
+      {
+       "id": "binding_resin",
+       "name": "Binding Resin",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "strong_brew",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 4,
+        "action": {
+         "name": "Binding Resin",
+         "actorKinds": [
+          "player"
+         ],
+         "actionType": "attack",
+         "targeting": "singleEnemy",
+         "toHit": "roll",
+         "formula": "playerCore",
+         "atkPctByRank": [
+          0,
+          0
+         ],
+         "onHitChanceEffect": {
+          "chance": 1,
+          "hookName": "inflictStatusOnHit",
+          "statusId": "rooted",
+          "turnsByRank": [
+           1,
+           2
+          ],
+          "extraStatusId": "slowed",
+          "extraStatusTurnsByRank": [
+           1,
+           2
+          ]
+         },
+         "missLine": "[fn]",
+         "missProvokesRiposte": true,
+         "flavorLine": "[fn]",
+         "onHitEffectsForm": "gated",
+         "arenaRiposte": true,
+         "runsLowHealthChecks": true,
+         "followupForm": "gated"
+        }
+       },
+       "immuneTo": null
+      },
+      {
+       "id": "sleeping_draught",
+       "name": "Sleeping Draught",
+       "tier": 3,
+       "maxRank": 2,
+       "prereq": "reagent_flask",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 5,
+        "action": {
+         "name": "Sleeping Draught",
+         "actorKinds": [
+          "player"
+         ],
+         "actionType": "attack",
+         "targeting": "singleEnemy",
+         "toHit": "roll",
+         "formula": "playerCore",
+         "atkPctByRank": [
+          0,
+          0
+         ],
+         "onHitChanceEffect": {
+          "chance": 1,
+          "hookName": "inflictStatusOnHit",
+          "statusId": "drowsy",
+          "extraStatusId": "disoriented",
+          "extraStatusIdMinRank": 2
+         },
+         "missLine": "[fn]",
+         "missProvokesRiposte": true,
+         "flavorLine": "[fn]",
+         "onHitEffectsForm": "gated",
+         "arenaRiposte": true,
+         "runsLowHealthChecks": true,
+         "followupForm": "gated"
+        }
+       },
+       "immuneTo": null
+      },
+      {
+       "id": "tainted_cloud",
+       "name": "Tainted Cloud",
+       "tier": 3,
+       "maxRank": 2,
+       "prereq": "binding_resin",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 4,
+        "action": {
+         "name": "Tainted Cloud",
+         "actorKinds": [
+          "player"
+         ],
+         "actionType": "attack",
+         "targeting": "packSplash",
+         "toHit": "roll",
+         "formula": "playerCore",
+         "atkPctByRank": [
+          0,
+          0
+         ],
+         "splashAtkPctByRank": [
+          0,
+          0
+         ],
+         "splashFrontRowOnly": true,
+         "onHitChanceEffect": {
+          "chance": 1,
+          "hookName": "inflictStatusOnHit",
+          "statusId": "venom",
+          "extraStatusId": "disoriented",
+          "extraStatusIdMinRank": 2,
+          "extraStatusTurnsByRank": [
+           1,
+           1
+          ]
+         },
+         "missLine": "[fn]",
+         "missProvokesRiposte": true,
+         "flavorLine": "[fn]",
+         "onHitEffectsForm": "gated",
+         "arenaRiposte": true,
+         "runsLowHealthChecks": true,
+         "followupForm": "gated"
+        }
+       },
+       "immuneTo": null
+      },
+      {
+       "id": "compound_toxicity",
+       "name": "Compound Toxicity",
+       "tier": 3,
+       "maxRank": 3,
+       "prereq": "reagent_flask",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": [
+        {
+         "hook": "calculateDamage.outgoing",
+         "order": 49,
+         "bucket": "conditional",
+         "holders": [
+          "player"
+         ],
+         "value": "[fn]",
+         "notes": "Compound Toxicity: +5/8/10% damage per different status YOU'VE applied to the target (appliedBy === 'player', the enemy status system's own real ownership field), capped at 3 -- generic, not a hardcoded Toxins-only status list, matching the doc's literal 'different status of yours' text."
+        }
+       ],
+       "ability": null,
+       "immuneTo": null
+      },
+      {
+       "id": "plague_draught",
+       "name": "Plague Draught",
+       "tier": 4,
+       "maxRank": 2,
+       "prereq": "compound_toxicity",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 6,
+        "action": {
+         "name": "Plague Draught",
+         "actorKinds": [
+          "player"
+         ],
+         "actionType": "attack",
+         "targeting": "packSplash",
+         "toHit": "roll",
+         "formula": "playerCore",
+         "forcesSpellBranch": true,
+         "damageType": "poison",
+         "magicPctByRank": [
+          1.5,
+          1.8
+         ],
+         "splashMagicPctByRank": [
+          0,
+          0
+         ],
+         "onHitChanceEffect": {
+          "chance": 1,
+          "hookName": "inflictStatusOnHit",
+          "statusId": "venom",
+          "extraStatusId": "corrosion"
+         },
+         "missLine": "[fn]",
+         "missProvokesRiposte": true,
+         "flavorLine": "[fn]",
+         "onHitEffectsForm": "gated",
+         "arenaRiposte": true,
+         "runsLowHealthChecks": true,
+         "followupForm": "gated"
+        }
+       },
+       "immuneTo": null
+      }
+     ]
+    }
+   }
+  ]
+ }
+]

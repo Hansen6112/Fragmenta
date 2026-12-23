@@ -1,0 +1,78 @@
+range: 140d640ae9c892c18c1eb617b42b2a55435c8106..ca9f04fef5f9d3415ffff8c1bbad9e19e81b58a1
+=== ca9f04fef5f9d3415ffff8c1bbad9e19e81b58a1 2026-12-23 20:12:39 +0000
+Apothecary class trees: Toxins
+Third visible Apothecary tree (8 nodes, 18 points): Venom Vial, Strong
+Brew, Reagent Flask, Binding Resin, Sleeping Draught, Tainted Cloud,
+Compound Toxicity, Plague Draught.
+
+New generic engine primitives (all declared-field, byte-identical for
+every action that doesn't declare them):
+- action.forcesSpellBranch / action.magicPctByRank (+ splash sibling
+  action.splashMagicPctByRank) -- lets a declared action use the damage
+  pipeline's Magic-scaling formula regardless of class. Apothecary's
+  vials need this (and its magic growthMult was already raised for
+  exactly this purpose) but could never reach that branch before, since
+  it's gated on state.flags.isMage. Flagged to Tyler and decided via
+  AskUserQuestion before writing any Toxins node data; he chose this
+  over scaling off Attack instead.
+- action.elementChoice + matchTreeAbilityVerb's widened rest-parsing --
+  "<name> as <element>" lets the player pick one of a declared
+  vocabulary at cast time (Reagent Flask's Acid/Frost/Lightning).
+- onHitChanceEffect's statusIdFromPendingElementChoice,
+  extraStatusIdMinRank, extraStatusTurnsByRank.
+
+Also fixes a real, pre-existing bug in chooseTargets' packSplash
+branches (both the player and ally paths): the primary target was
+compared against the real enemy record by object identity
+(`e !== ctx.target.store`), but ctx.target.store is always a fresh
+wrapper, never === the real record even for the same enemy -- so the
+primary silently slipped back into its own splash set and got hit
+TWICE by every player-side packSplash action (Sweep, Volley, Pyre of
+Valor, not just this tree's own Tainted Cloud/Plague Draught). Caught
+by this tree's own tests (Tainted Cloud's Venom showing 2 stacks from
+one cast); no prior test caught it because every existing packSplash
+effect is non-stackable or only checked for nonzero damage, never
+exact magnitude. Fixed by comparing e.creatureObj instead. This halves
+Sweep/Volley/Pyre of Valor's real damage to whichever enemy is
+currently active -- a real behavior change on already-shipped trees,
+flagged here and in the session report, not something this tree's own
+tests re-verify.
+
+Binding Resin/Sleeping Draught/Tainted Cloud have no damage number in
+the doc (pure control actions); declared as an explicit 0% scaling
+rather than guessing a number, so the engine's own universal 1-damage
+floor is the entire, incidental output. Drowsy -> Asleep and Chilled ->
+Frozen already escalate automatically via the pre-existing
+escalatesAt/escalatesTo mechanism -- no new code needed for that half
+of the doc. Compound Toxicity's "different status of yours" is read
+generically off appliedBy === "player" (any player-applied status
+counts), matching the doc's literal text rather than a hardcoded
+Toxins-only list.
+
+tools/tests/apothecary_toxins_ledger.js: 22/22, covering both tier
+gates and all 6 actives + both passives. node tools/audit.js: 0 errors.
+node tools/audit_ability_trees.js: no naming collisions. Full suite:
+1497/1652 (0 regressions beyond the known pre-existing phase1 flake
+family). boss_sweep --seed 2302329353 --n 20: completes with no crash.
+
+Reference-policy wiring and balance_gate before/after reporting
+deferred until Deepfire Alchemy also lands, per the standing checkpoint
+rule (all of a class's visible trees, or all of what's in before a
+checkpoint, land before that class's numbers are reported) -- actually
+per the user's own rule this checkpoint is after the 3 VISIBLE trees
+(Remedies/Tonics/Toxins), which are now all in; that reporting is the
+next step, not part of this commit.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/abilitytrees.js                 | 239 ++++++++++++++++++++++
+ js/data/actions.js                      |  27 ++-
+ js/engine/combat.js                     |  27 ++-
+ js/engine/parser.js                     |   7 +-
+ js/engine/pipeline.js                   |  71 ++++++-
+ js/engine/resolver.js                   |   7 +
+ tools/tests/apothecary_toxins_ledger.js | 343 ++++++++++++++++++++++++++++++++
+ tools/tests/run_all.js                  |   1 +
+ 8 files changed, 711 insertions(+), 11 deletions(-)
