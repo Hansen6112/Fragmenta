@@ -1,0 +1,51 @@
+range: 87003edbb07de437e986ddbee92ca23df92767ce..ef7e15b0b4aa071d4780859a465e004b3c8b59ab
+=== ef7e15b0b4aa071d4780859a465e004b3c8b59ab 2026-12-23 04:28:53 +0000
+Engine Build List Tier 2 item 1: status and enemy-state manipulation
+Shared registry primitives serving 6 trees (Plague Doctor's Bitter Cure/
+Pandemic, Nightblade's Death's Kiss, Warding's Dispel, Hedgecraft's
+Purloin, Old Magic's Harvest/Red River, Kabal Inquisitor's Suppress/
+Edict of Silence/Unmaking):
+
+- moveStatusOntoEnemy/copyStatusOntoEnemy (js/engine/enemystatus.js):
+  takes or copies a status off any combatant (player/ally/enemy) and
+  lands it on an enemy via the existing applyEnemyStatus, the mover as
+  appliedBy -- exactly what that function's own header comment already
+  anticipated. Normalizes a %maxHp DoT (player/ally shape) into the flat
+  dotPerTurn an enemy's own bag requires, computed off the source's own
+  maxHealth. Pandemic's duration-scale clause is an optional parameter.
+  Moved/copied statuses still go through applyEnemyStatus's existing
+  control-resistance cap against a boss, same as any other application.
+
+- consumeEnemyStatusStacks (js/engine/enemystatus.js): clears a stacking
+  status off an enemy entirely, returning stacks, flat dotPerTurn and
+  remaining turns so a future Harvest (stacks) or Death's Kiss (stacks *
+  dotPerTurn * turnsLeft, "all remaining damage at once") can read
+  whichever it needs.
+
+- removeEnemySelfBuff/removeAllEnemySelfBuffs (js/engine/combat.js):
+  Dispel's "one"/"every" ranks. An ordinary boss self-buff is removable
+  per the Mage tree handoff's own "Dispel on boss buffs" note.
+
+- raiseEnemyAbilityCooldown (js/engine/combat.js): Suppress/Edict of
+  Silence/Unmaking's own shape. Wires capCooldownRaise (built but never
+  called, from the tree-rules handoff's boss control-resist item) for
+  the existing +1/round/application cap, and additionally blocks the
+  raise outright when the targeted ability is the boss's own currently-
+  pending kit windup (an ordinary ability on the same boss stays
+  raisable, just capped).
+
+Nothing live calls any of this yet -- no tree ability exists to call it
+-- so every existing fight is unaffected; 19 new tests exercise the
+primitives directly with stub statuses/buffs/cooldowns. Suite 1211/1211,
+audit unchanged (0 errors, 83 warnings). boss_sweep not run: nothing
+live moved.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/engine/combat.js                                |  54 +++++
+ js/engine/enemystatus.js                           |  69 ++++++
+ tools/tests/run_all.js                             |   1 +
+ .../tests/tier2_item1_status_enemystate_ledger.js  | 268 +++++++++++++++++++++
+ 4 files changed, 392 insertions(+)
