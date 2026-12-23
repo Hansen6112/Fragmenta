@@ -1,0 +1,33 @@
+range: 5247caa174f857e27c504c5ebb99792cab493259..948156942d421fc309d8ffa36980ec49aae8c390
+=== 948156942d421fc309d8ffa36980ec49aae8c390 2026-12-23 05:03:05 +0000
+Engine Build List Tier 2 item 5: survive-at-1 floor, generalized
+"Make the floor flag per combatant" -- generalizes checkDeathPrevention's
+own registry dispatch (runHook("cheatDeath", ...), already generic over
+holder/role) to any ally, serving Bulwark's The Last Wall, Offerendi's
+Martyr's Resolve, Rider's mount floor.
+
+- checkAllyDeathPrevention(state, ally): same shape as checkDeathPrevention,
+  dispatches runHook("cheatDeath", ally, "ally", ...) -- runHook already
+  filters registry entries by their own declared `holders`, so the
+  player's 5 existing cheat-death gear entries (all holders: ["player"])
+  never fire here. A safe no-op today: no registry entry declares
+  holders: ["ally"] for this hook yet.
+- The shared, cross-source used-flag (same contract as combat.player's
+  own cheatDeathFloorUsed) now lives directly on the ally record,
+  ally.cheatDeathFloorUsed -- per combatant, not one global flag --
+  reset each fight in startCombat's own ally loop (delete, matching
+  tempHealth's convention).
+- Wired into resolveAllyHitOutcome, right where it's about to start an
+  ally Fading -- a future ability registers itself with holders:
+  ["ally"] and starts dispatching here with no further engine change.
+
+8 new tests. Suite 1247/1247, audit unchanged (0 errors, 83 warnings).
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/engine/combat.js                             |  43 +++++++-
+ tools/tests/run_all.js                          |   1 +
+ tools/tests/tier2_item5_survive_floor_ledger.js | 128 ++++++++++++++++++++++++
+ 3 files changed, 171 insertions(+), 1 deletion(-)

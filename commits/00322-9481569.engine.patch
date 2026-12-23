@@ -1,0 +1,68 @@
+diff --git a/js/engine/combat.js b/js/engine/combat.js
+index 31acc45..b86e8be 100644
+--- a/js/engine/combat.js
++++ b/js/engine/combat.js
+@@ -4473,7 +4473,16 @@ function resolveAllyHitOutcome(state, ally, damageType) {
+     return { lines: [], died: false };
+   }
+   if (ally.fading) return resolveFadingHit(state, ally, damageType);
+-  if (ally.health <= 0) return { lines: startAllyFading(state, ally, damageType), died: false };
++  if (ally.health <= 0) {
++    // Tier 2 item 5 (23 Dec): the generalized survive-at-1 floor gets
++    // first refusal here, exactly where checkDeathPrevention sits
++    // relative to the player's own Fading-equivalent (downed) path --
++    // always returns null today (no ally-holders cheat-death entry
++    // exists), so this falls through to startAllyFading unchanged.
++    const savedMsg = checkAllyDeathPrevention(state, ally);
++    if (savedMsg) return { lines: [savedMsg], died: false };
++    return { lines: startAllyFading(state, ally, damageType), died: false };
++  }
+   return { lines: [], died: false };
+ }
+ 
+@@ -5124,6 +5133,32 @@ function checkDeathPrevention(state) {
+   return msg;
+ }
+ 
++// Engine Build List Tier 2 item 5 (23 Dec): "make the floor flag per
++// combatant" -- generalizes checkDeathPrevention's own registry
++// dispatch (runHook("cheatDeath", ...), already generic over holder/
++// role) to any ally, for Bulwark's The Last Wall, Offerendi's Martyr's
++// Resolve, Rider's mount floor. runHook already filters registry
++// entries by their own declared `holders` array, so the player's 5
++// existing cheat-death gear entries (every one holders: ["player"])
++// never fire here -- this is a safe no-op today, the same way
++// checkDeathPrevention itself is a no-op for a player with none of
++// that gear equipped. The shared, cross-source used-flag lives
++// directly on the ally record (ally.cheatDeathFloorUsed, reset per
++// fight in startCombat's own ally loop, same `delete` convention as
++// tempHealth) rather than combat.player -- same contract, different
++// holder. Called from resolveAllyHitOutcome, right where it's about to
++// start an ally Fading; a future ability registers itself with
++// holders: ["ally"] and starts dispatching here with no further engine
++// change.
++function checkAllyDeathPrevention(state, ally) {
++  if (ally.health > 0) return null;
++  if (ally.cheatDeathFloorUsed) return null;
++  const cheatDeathHit = firstStop(runHook("cheatDeath", ally, "ally", { state, holder: ally, role: "ally" }));
++  if (!cheatDeathHit) return null;
++  ally.cheatDeathFloorUsed = true;
++  return cheatDeathHit.msg;
++}
++
+ // The single entry point every lethal-hit-on-the-player call site uses in
+ // place of the old `checkDeathPrevention(state) || "Everything goes
+ // dark."` idiom. Gear-based cheat-death (checkDeathPrevention, above)
+@@ -6641,6 +6676,12 @@ function startCombat(holder, creatureIdOrObject, preRolledLevel) {
+     // adding a brand-new always-present key nothing asked these fixtures
+     // to compare.
+     delete a.tempHealth;
++    // Tier 2 item 5 (23 Dec): checkAllyDeathPrevention's own shared,
++    // cross-source once-per-fight floor flag -- same `delete`, not
++    // `= false`, reasoning as tempHealth just above (nothing sets it
++    // yet, so leaving the key genuinely absent keeps every existing
++    // frozen-fixture ally snapshot byte-identical).
++    delete a.cheatDeathFloorUsed;
+     if (a.allyType !== "companion" && a.allyType !== "mercenary") a.allyType = (ALLY_DEFS[a.defId] && ALLY_DEFS[a.defId].allyType) || "mercenary";
+     if (!Array.isArray(a.injuries)) a.injuries = [];
+     a.fading = false;
