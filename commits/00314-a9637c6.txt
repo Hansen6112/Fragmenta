@@ -1,0 +1,18 @@
+range: 551276e1e1310ac8966c5800e05cb7c154f89aad..a9637c645c3170942dc6f4cc9eb6f5af67094de0
+=== a9637c645c3170942dc6f4cc9eb6f5af67094de0 2026-12-23 01:48:26 +0000
+Record step 3's real measurement and two retired-with-trees caveats
+boss_sweep's own before/after for step 3 only calls playerAttack, so
+its byte-identical result was guaranteed, not evidence of a small
+change. Records the real balance_gate.js measurement (the one Scout x
+watch_captain cell that moves, and why every other cell doesn't), plus
+Tyler's two flagged caveats for future milestone runs: the reference
+policy's Knowledge gate on legacy Tactics, and acid-Mage's unconditional
+every-turn Corrode recast -- both retired once the ability trees land,
+neither fixed here. Notes only, no code change.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ tools/combat_rebuild_phase4_notes.md | 70 ++++++++++++++++++++++++++++++++++++
+ 1 file changed, 70 insertions(+)
