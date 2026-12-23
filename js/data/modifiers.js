@@ -1446,6 +1446,10 @@ registerBehavior("sharedBurdenRatio", (ctx) => sharedBurdenMultiplier(ctx.holder
 // creature.passives read both stay exactly where they are.
 registerBehavior("unyieldingWallCap", (ctx) => applyUnyieldingWall(ctx.holder, ctx.edmg));
 registerBehavior("perfectFleshcraftCap", (ctx) => enemyDamageCapPctMaxHp(ctx.holder, ctx.edmg));
+// Engine Build List Tier 2 item 13 (23 Dec): "Immovable's cap as a
+// registry entry" -- see applyImmovableCap's own header (combat.js)
+// for the gating and the order-20/"first wins" caveat.
+registerBehavior("immovableCap", (ctx) => applyImmovableCap(ctx.holder, ctx.edmg));
 
 // calculateDamage.incoming, enemy-holder (2d increment 3b): each wraps
 // its own existing unchanged function verbatim. `source: {kind:"always"}`
@@ -2381,6 +2385,13 @@ registerModifier("passive:perfect_fleshcraft", {
   behavior: "perfectFleshcraftCap", params: null,
   when: null, holders: ["enemy"], state: null,
   notes: "Perfect Fleshcraft (Grand Voran-Daun). Wraps enemyDamageCapPctMaxHp(holder, edmg) unchanged (extracted verbatim from applyEnemyFlatDamageReduction's own former inline loop). source.kind 'passive' reads creature.passives, exactly like today's getEnemyAbility(id).trigger==='damageCapPctMaxHp' scan.",
+});
+registerModifier("passive:immovable", {
+  source: { kind: "passive", id: "immovable" },
+  hook: "calculateDamage.cap", order: 20, bucket: null, value: null,
+  behavior: "immovableCap", params: null,
+  when: null, holders: ["player"], state: null,
+  notes: "Immovable (Warrior/Juggernaut, Tier 2 item 13, 23 Dec): 'No single hit can take more than 25% of your max Health,' no cooldown unlike Unyielding Wall. Gated the same way every other 'passive' source is -- sourceActiveOn's own state.passives.includes('immovable') check -- and nothing grants that passive id yet (no ability-tree point-allocation system exists in this engine, item 12's own finding), so this is a safe no-op today. order 20, after Unyielding Wall's order 10: applyDamageCap's own 'first numeric result wins' dispatch means a future player with both would only ever see Unyielding Wall's own number -- deliberately left unresolved until Immovable is a real, purchasable node (see applyImmovableCap's own header, combat.js).",
 });
 
 // ---- 2d, increment 3b (19 Nov): calculateDamage.incoming, enemy-holder

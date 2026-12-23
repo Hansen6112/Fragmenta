@@ -1865,6 +1865,33 @@ function applyUnyieldingWall(state, dmg) {
   return cap;
 }
 
+// Engine Build List Tier 2 item 13 (23 Dec): per-hit cap -- "Immovable's
+// cap as a registry entry." The calculateDamage.cap hook itself
+// already existed and already had two real members (Unyielding Wall
+// above, Perfect Fleshcraft for the enemy side); this is a third,
+// demonstrating the SAME hook generalizes to Juggernaut's own
+// Immovable ("No single hit can take more than 25% of your max
+// Health," no cooldown, unlike Unyielding Wall's gated one). Unlike
+// applyUnyieldingWall, there's no internal "do I have this" check here
+// -- sourceActiveOn's own "passive" case (modifiers.js) already gates
+// the registry entry on state.passives.includes("immovable") before
+// this is ever called, the same way hasEffect gates Unyielding Wall,
+// so this trusts that and just applies the cap unconditionally. No
+// ability-tree system grants any passive id for real yet (item 12's
+// own finding), so state.passives is never populated with "immovable"
+// today -- a safe no-op, through the registry's own existing gate
+// rather than a redundant custom flag. Caveat for whoever eventually
+// builds Immovable for real: applyDamageCap's own dispatch is "first
+// numeric result wins," not "tightest cap wins" (see that function's
+// header) -- registered at order 20, after Unyielding Wall's order 10,
+// so a player who somehow had both would only ever see Unyielding
+// Wall's own number (itself always a number, capped or not). Not a
+// problem now since nothing grants the passive, but worth resolving
+// deliberately once Immovable is a real, purchasable node.
+function applyImmovableCap(state, dmg) {
+  return Math.min(dmg, Math.round(state.maxHealth * 0.25));
+}
+
 // Momentum Unbound (Divine Regalia — Galecaller): +5% damage per stack,
 // capped at +30% (6 stacks). The source text says each stack lasts "2
 // rounds," but this engine has no precedent for independent per-stack
@@ -5684,6 +5711,21 @@ function controlResistStatusId(creature, statusId) {
 // checks before applying to any target.
 function isImmuneToExecute(creature) {
   return isControlResistant(creature);
+}
+// Engine Build List Tier 2 item 13 (23 Dec): execute -- "kill below HP
+// threshold with rank exemption." isImmuneToExecute (above) already
+// existed; still to do was the decision itself. Serves the Scout's
+// Rau-Mael: "a Normal or Elite enemy below 25% / 30% Health dies
+// outright; a Boss or World Boss takes 250% Attack instead" -- the
+// exemption swaps the execute for a flat fallback effect rather than
+// simply doing nothing, so this reports `exempt` distinctly from a
+// plain "not low enough yet" miss. A pure decision, same as every
+// other Tier 2 primitive: the caller applies the actual kill (through
+// resolveKill, so item 8's own onKill hook still fires normally) or
+// the fallback damage.
+function resolveExecute(slot, thresholdPct) {
+  if (isImmuneToExecute(slot.creatureObj)) return { executed: false, exempt: true };
+  return { executed: slot.hp / slot.maxHp < thresholdPct, exempt: false };
 }
 // Cooldown raises: at most +1 round per ability per application. No
 // mechanic that raises an ENEMY's own ability cooldown exists in js/
