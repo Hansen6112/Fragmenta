@@ -2570,7 +2570,12 @@ function useDisarm(holder) {
   const t = TACTICS.disarm;
   const disarmBypass = activationRestrictionsBypassed(state);
   if (state.knowledge < t.knowledgeReq && !disarmBypass) return [`You don't know that tactic yet. (needs Knowledge ${t.knowledgeReq}+)`];
-  if (activeEnemySlot(state.combat).disarmed && !disarmBypass) return [`It's already lost whatever you could have disarmed.`];
+  // Enemy status system spec v0.2 step 3 (LIVE, Tyler 22 Dec): Disarm is
+  // no longer a permanent once-per-fight lock -- it's blocked only while
+  // the "disarmed" status is still active on the enemy, and reapplying
+  // it (once that status expires) is allowed, refreshing the timer via
+  // applyEnemyStatus's own refresh-to-larger rule.
+  if (enemyHasStatus(activeEnemySlot(state.combat), "disarmed") && !disarmBypass) return [`It's already disarmed.`];
   if ((state.combat.cooldowns.disarm || 0) > 0 && !hasModifier(holder, "player", "effect:perfect_recall")) return [`Disarm is still recovering — ${state.combat.cooldowns.disarm} more turn(s).`];
 
   const out = beginTurn(state);
@@ -2605,10 +2610,9 @@ function useDisarm(holder) {
     disarmMemory.cooldown = Math.round(disarmMemory.cooldown / 2);
   }
   state.combat.cooldowns.disarm = disarmMemory.cooldown;
-  activeEnemySlot(state.combat).disarmed = true;
-  activeEnemySlot(state.combat).enemyAtkPenalty = (activeEnemySlot(state.combat).enemyAtkPenalty || 0) + 3;
+  applyEnemyStatus(activeEnemySlot(state.combat), "disarmed", { turns: 2, appliedBy: "player" });
 
-  out.push(`You disarm ${withThe(creature.name, false)} — its attacks will be noticeably weaker for the rest of this fight.`);
+  out.push(`You disarm ${withThe(creature.name, false)} — its attacks will be noticeably weaker for a while.`);
   if (disarmMemory.cooldown === 0 && !disarmMemory.fired) out.push(`Perfect Timing — this move cost nothing.`);
   if (disarmMemory.fired) out.push(`Old instincts kick in — Disarm recovers faster this time.`);
 
@@ -2693,7 +2697,11 @@ function useElementAbility(holder, elementKey) {
     return [`You haven't opened yourself to ${ELEMENTS[elementKey].name}.`];
   }
   if (state.knowledge < a.knowledgeReq && !elementalBypass) return [`You don't have the Knowledge for that yet. (needs Knowledge ${a.knowledgeReq}+)`];
-  if (elementKey === "acid" && activeEnemySlot(state.combat).corroded && !elementalBypass) return [`It's already lost whatever defenses you could corrode.`];
+  // Enemy status system spec v0.2 step 3 (LIVE, Tyler 22 Dec): blocked
+  // only while "corrosion" is currently active -- reapplying once it
+  // expires is allowed (see combat.js's elementAbilityAvailable, the
+  // same gate the menu display uses).
+  if (elementKey === "acid" && enemyHasStatus(activeEnemySlot(state.combat), "corrosion") && !elementalBypass) return [`It's already lost whatever defenses you could corrode.`];
   if ((state.combat.cooldowns[elementKey] || 0) > 0) return [`${a.name} is still recovering — ${state.combat.cooldowns[elementKey]} more turn(s).`];
 
   const out = beginTurn(state);

@@ -191,9 +191,12 @@ const PIPELINE_HOOKS = {
     return { lines, castDamageDealt };
   },
   acidOnHit(h) {
-    activeEnemySlot(h.state.combat).corroded = true;
-    activeEnemySlot(h.state.combat).enemyDefPenalty = (activeEnemySlot(h.state.combat).enemyDefPenalty || 0) + 4;
-    return { lines: [`${ELEMENTS.acid.verb(withThe(h.creature.name, false))} for ${h.edmg} damage — its defenses will be weaker against you for the rest of this fight.`], castDamageDealt: h.edmg };
+    // Enemy status system spec v0.2 step 3 (LIVE, Tyler 22 Dec): Corrode
+    // is no longer permanent -- it applies the shared "corrosion" status
+    // (same table entry the Acid rider already uses on the player side,
+    // -8 Defense, 3 turns), reapplying refreshes the timer.
+    applyEnemyStatus(activeEnemySlot(h.state.combat), "corrosion", { turns: 3, appliedBy: "player" });
+    return { lines: [`${ELEMENTS.acid.verb(withThe(h.creature.name, false))} for ${h.edmg} damage — its defenses will be weaker against you for a while.`], castDamageDealt: h.edmg };
   },
   forceOnHit(h) {
     return { lines: [`${ELEMENTS.force.verb(withThe(h.creature.name, false))} for ${h.edmg} damage — it reels, stunned.`, ...tryApplyEnemyStun(h.state, h.creature)], castDamageDealt: h.edmg };

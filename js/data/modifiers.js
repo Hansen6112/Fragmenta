@@ -3418,10 +3418,13 @@ registerModifier("effect:deep_cut", {
 });
 registerBehavior("hamstringApply", (ctx) => {
   const enemySlot = activeEnemySlot(ctx.holder.combat);
-  if (enemySlot.hamstringApplied) return undefined;
-  enemySlot.hamstringApplied = true;
-  enemySlot.enemyAtkPenalty = (enemySlot.enemyAtkPenalty || 0) + 1;
-  return `Your strike catches the tendon — ${withThe(ctx.creature.name, false)}'s attacks are weaker for the rest of this fight.`;
+  // Enemy status system spec v0.2 step 3 (LIVE, Tyler 22 Dec): Hamstring
+  // is no longer a permanent once-per-fight lock -- blocked only while
+  // "hamstrung" is currently active, reapplying once it expires refreshes
+  // the timer via applyEnemyStatus's own refresh-to-larger rule.
+  if (enemyHasStatus(enemySlot, "hamstrung")) return undefined;
+  applyEnemyStatus(enemySlot, "hamstrung", { turns: 3, appliedBy: "player" });
+  return `Your strike catches the tendon — ${withThe(ctx.creature.name, false)}'s attacks are weaker for a while.`;
 });
 // M1 close-out, real migration (30 Nov): Evasive Release. Shares
 // applyAndReact.onPhysicalOnHitEffect's hook LABEL with Deep Cut/

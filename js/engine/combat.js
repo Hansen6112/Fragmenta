@@ -56,18 +56,19 @@ function getCombatCreature(state) {
 const PER_ENEMY_FIELDS = [
   "creatureId", "creatureObj", "dynamicCreature", "name",
   "hp", "maxHp",
-  "corroded", "disarmed", "enemyAtkPenalty", "enemyDefPenalty",
-  "hamstringApplied", "reinforcedAttackCount", "lastDamageType",
+  "enemyAtkPenalty", "enemyDefPenalty",
+  "reinforcedAttackCount", "lastDamageType",
   "actedEarlyThisRound",
   // Enemy status system, spec v0.2: the real status bag — keyed by status
   // id, each entry { turnsLeft, stacks, appliedBy, source, dotPerTurn,
   // appliedThisTurn } — see js/engine/enemystatus.js. Step 2 migrated
   // burn/bleed/chill/enemyStunCharges here (burning/bleed/chilled-frozen/
-  // stunned); Disarm/Corrode/Hamstring migrate in step 3. corroded/
-  // disarmed/enemyAtkPenalty/enemyDefPenalty/hamstringApplied above stay
-  // alive until then (and enemyAtkPenalty/enemyDefPenalty stay alive
-  // permanently either way, for Unsettling/synergy.js's own unrelated
-  // writes).
+  // stunned); step 3 (LIVE) migrated Disarm/Corrode/Hamstring the same
+  // way (disarmed/corrosion/hamstrung), removing their own corroded/
+  // disarmed/hamstringApplied once-per-fight lock fields entirely —
+  // reapplying any of the three now just refreshes the bag entry.
+  // enemyAtkPenalty/enemyDefPenalty stay alive permanently above, for
+  // Unsettling/synergy.js/allyDefensiveAction's own unrelated writes.
   "statuses",
   // Enemy Ability Engine (data/enemyabilities.js) — per-enemy so a pack of
   // several creatures each track their own cooldowns/stacks independently.
@@ -3938,12 +3939,9 @@ function buildSummonedEnemyRecord(id, creature, sourceKey, dynamicCreature, arri
     alive: true,
     actedEarlyThisRound: !!noArrivalAttack,
     counterGuardUsedThisRound: false,
-    disarmed: false,
-    corroded: false,
     enemyAtkPenalty: 0,
     enemyDefPenalty: 0,
     lastDamageType: null,
-    hamstringApplied: false,
     reinforcedAttackCount: 0,
     statuses: {},
     abilityCooldowns: {},
@@ -5890,7 +5888,10 @@ function tacticAvailable(state, tacticId) {
   const bypass = activationRestrictionsBypassed(state);
   if (state.knowledge < t.knowledgeReq && !bypass) return false;
   if (tacticId === "ambush") return bypass || !state.combat.turnTaken;
-  if (tacticId === "disarm" && activeEnemySlot(state.combat).disarmed && !bypass) return false;
+  // Enemy status system spec v0.2 step 3 (LIVE): the "disarmed" status is
+  // reapplicable once it expires -- this now gates on it being currently
+  // active, not on Disarm ever having landed at all.
+  if (tacticId === "disarm" && enemyHasStatus(activeEnemySlot(state.combat), "disarmed") && !bypass) return false;
   return (state.combat.cooldowns[tacticId] || 0) <= 0;
 }
 
@@ -5919,7 +5920,9 @@ function elementAbilityAvailable(state, elementKey) {
   const a = ELEMENT_ABILITIES[elementKey];
   const bypass = activationRestrictionsBypassed(state);
   if (state.knowledge < a.knowledgeReq && !bypass) return false;
-  if (elementKey === "acid" && activeEnemySlot(state.combat).corroded && !bypass) return false;
+  // Enemy status system spec v0.2 step 3 (LIVE): same "currently active,
+  // not ever-applied" gate as Disarm above.
+  if (elementKey === "acid" && enemyHasStatus(activeEnemySlot(state.combat), "corrosion") && !bypass) return false;
   return (state.combat.cooldowns[elementKey] || 0) <= 0;
 }
 
@@ -6369,14 +6372,11 @@ function startCombat(holder, creatureIdOrObject, preRolledLevel) {
     alive: true,
     actedEarlyThisRound: false, // set by resolveSpeedInitiative; cleared (and read) by resolveRemainingInitiativeActions so this creature doesn't get a second slot this round
     counterGuardUsedThisRound: false, // H06 Countering Guard's own once-per-round gate — see checkCounteringGuard
-    disarmed: false, // whether Disarm has already landed on this target
-    corroded: false, // whether Corrode has already landed on this target
-    enemyAtkPenalty: 0, // lasting attack reduction from Disarm
-    enemyDefPenalty: 0, // lasting defense reduction from Corrode
+    enemyAtkPenalty: 0, // lasting attack reduction -- Unsettling/synergy.js's own permanent writes only, since step 3 (LIVE); Disarm/Hamstring moved into the status bag
+    enemyDefPenalty: 0, // lasting defense reduction -- Unsettling/synergy.js's own permanent writes only, since step 3 (LIVE); Corrode moved into the status bag
     lastDamageType: null, // "physical"/"bleed"/an element key — whatever last hit this creature, for resolveKill's damage-type-flavored death line
-    hamstringApplied: false, // gates Hamstring (once per target per fight)
     reinforcedAttackCount: 0, // Reinforced's (Divine Regalia) every-3rd-enemy-attack counter
-    statuses: {}, // Enemy status system, spec v0.2 — see js/engine/enemystatus.js; empty until step 2/3 migrate the fields above into it
+    statuses: {}, // Enemy status system, spec v0.2 — see js/engine/enemystatus.js
     // Enemy Ability Engine (data/enemyabilities.js) — every field below is
     // scoped per-enemy so a pack of several creatures each track their own
     // cooldowns/stacks/history independently, same reasoning as everything

@@ -163,7 +163,15 @@ const frozenIn = JSON.parse(fs.readFileSync(FIXTURE_PATH, 'utf8'));
     // side, the live run no longer produces them on the NEW side, so
     // they get the exact same "only one side can ever have it" omit
     // treatment chill already has, for the same reason.
-    const PHASE2_AMENDMENT1_OMIT_KEYS = ['chill', 'modifierState', 'burn', 'bleed', 'enemyStunCharges'];
+    // enemyAtkPenalty/enemyDefPenalty: step 3 (LIVE) moved Disarm/Corrode/
+    // Hamstring's own writes to these off the raw field entirely, into
+    // the status bag -- the OLD frozen value (from Disarm/Hamstring's
+    // own +1/+3 writes) and the NEW value (0, untouched) now genuinely
+    // differ on exactly the scenarios these fixtures exercise. None of
+    // these six files' own scenarios exercise Unsettling/synergy.js/
+    // allyDefensiveAction (this field's only other, still-permanent
+    // writers), so omitting it here is safe.
+    const PHASE2_AMENDMENT1_OMIT_KEYS = ['chill', 'modifierState', 'burn', 'bleed', 'enemyStunCharges', 'disarmed', 'corroded', 'hamstringApplied', 'enemyAtkPenalty', 'enemyDefPenalty'];
     // Maps a Phase 2 Amendment 1 registry entry's live modifierState
     // value back onto the flat field name it replaced, so normalizeSnap
     // actually compares it against the frozen oracle's own value at that
@@ -311,7 +319,15 @@ const frozenIn = JSON.parse(fs.readFileSync(FIXTURE_PATH, 'utf8'));
       record(code, description, () => {
         const oldRun = frozenIn[code];
         const newRun = runOne(newFn, scenario);
-        const resultMatch = JSON.stringify(oldRun.result) === JSON.stringify(newRun.result);
+        // Enemy status system spec v0.2 step 3 (LIVE, Tyler 22 Dec):
+        // Disarm/Corrode/Hamstring's shared flavor-line suffix changed
+        // from "for the rest of this fight" to "for a while" now that
+        // none of the three is permanent -- a deliberate wording change,
+        // not a bug, so the frozen OLD side is normalized to match before
+        // comparing (same "known, approved difference" treatment
+        // normalizeSnap already gives PHASE2_AMENDMENT1_OMIT_KEYS).
+        const normalizeResultText = (x) => JSON.stringify(x).replace(/for the rest of this fight/g, 'for a while');
+        const resultMatch = normalizeResultText(oldRun.result) === normalizeResultText(newRun.result);
         const snapMatch = normalizeSnap(oldRun.snap) === normalizeSnap(newRun.snap);
         const control = effectControlCheck(newFn, scenario);
         const controlOk = !control.applicable || control.skippedCheck || control.mattered === control.expectMatters;
@@ -344,9 +360,30 @@ const frozenIn = JSON.parse(fs.readFileSync(FIXTURE_PATH, 'utf8'));
       element: 'lightning', seq: LOW, mutate: (s, creature) => { s.combat.enemies[0].hp = 1; s.combat.enemies[0].maxHp = 1; },
     });
     checkParity('P1E-III-LIGHTNING-MISS-01', 'Lightning: a miss skips both hits entirely', useElementAbilityWrap, { element: 'lightning', seq: HIGH });
-    checkParity('P1E-III-ACID-01', "Acid (Corrode): a hit sets corroded and the enemy Defense penalty", useElementAbilityWrap, { element: 'acid', seq: LOW });
-    checkParity('P1E-III-ACID-ALREADYCORRODED-01', 'Acid: already corroded blocks the cast entirely', useElementAbilityWrap, {
-      element: 'acid', seq: LOW, mutate: (s) => { activeEnemySlot(s.combat).corroded = true; },
+    // Enemy status system spec v0.2 step 3 (LIVE, Tyler 22 Dec): Corrode
+    // moved off the permanent corroded/enemyDefPenalty pair into the
+    // "corrosion" status (3 turns, reapplicable once it expires) -- same
+    // reasoning as d1_stun_fix_ledger.js's own header comment: this can't
+    // be a frozen-oracle parity check anymore, since the old behavior
+    // (permanent, one-shot) is exactly what changed on purpose. These two
+    // assert the new behavior directly instead of diffing against the
+    // pre-step-3 fixture.
+    record('P1E-III-ACID-01', 'Acid (Corrode): a hit applies the "corrosion" status (3 turns, -8 Defense)', () => {
+      const run = runOne(useElementAbilityWrap, { element: 'acid', seq: LOW });
+      const slot = run.s.combat.enemies[0];
+      const entry = slot.statuses.corrosion;
+      return {
+        pass: !!entry && entry.turnsLeft === 3 && entry.appliedBy === 'player' && effectiveEnemyDefense(run.s, slot.creatureObj) === (slot.creatureObj.def || 0) - 8,
+        entry, result: run.result,
+      };
+    });
+    record('P1E-III-ACID-ALREADYCORRODED-01', 'Acid: corrosion still active blocks the cast; with no active corrosion (expired, or never applied), Acid can land again (the once-per-fight lock is gone)', () => {
+      const active = runOne(useElementAbilityWrap, { element: 'acid', seq: LOW, mutate: (s) => { activeEnemySlot(s.combat).statuses.corrosion = { turnsLeft: 3, stacks: 1, appliedBy: 'player' }; } });
+      const expired = runOne(useElementAbilityWrap, { element: 'acid', seq: LOW });
+      return {
+        pass: /already lost whatever defenses/.test(active.result[0]) && !!expired.s.combat.enemies[0].statuses.corrosion,
+        activeResult: active.result, expiredEntry: expired.s.combat.enemies[0].statuses.corrosion,
+      };
     });
     checkParity('P1E-III-FORCE-01', 'Force (Concuss): a hit stuns the enemy via tryApplyEnemyStun', useElementAbilityWrap, { element: 'force', seq: LOW });
     checkParity('P1E-III-TRANSPORT-01', 'Transportation (Blink): a hit applies its own 1.3x multiplier', useElementAbilityWrap, { element: 'transportation', seq: LOW });

@@ -158,6 +158,15 @@ const STATUS_EFFECTS = {
   // coexist; maxStacks is a generous ceiling, not a real design cap --
   // nothing capped the old counter either.
   stunned: { name: "Stunned", debuff: {}, stackable: true, maxStacks: 99, turns: 1, consumedByAction: true },
+  // Enemy status system spec v0.2 step 3 (LIVE, Tyler 22 Dec): Disarm's
+  // own permanent enemyAtkPenalty (+3) becomes this 2-turn status,
+  // same magnitude.
+  disarmed: { name: "Disarmed", debuff: { atk: -3 }, stackable: false, turns: 2 },
+  // Hamstring's own permanent enemyAtkPenalty (+1) becomes this 3-turn
+  // status, same magnitude. ("hamstrung", not "hamstringApplied" -- that
+  // name now names the one-shot has-this-ever-landed flag, gone; this is
+  // the live debuff.)
+  hamstrung: { name: "Hamstrung", debuff: { atk: -1 }, stackable: false, turns: 3 },
 };
 
 // Elemental-resistance flags a creature can carry (Winter Coat/Ash Hide-

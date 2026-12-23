@@ -189,7 +189,15 @@ const frozenIn = FREEZE ? {} : JSON.parse(fs.readFileSync(FIXTURE_PATH, 'utf8'))
     // side, the live run no longer produces them on the NEW side, so
     // they get the exact same "only one side can ever have it" omit
     // treatment chill already has, for the same reason.
-    const PHASE2_AMENDMENT1_OMIT_KEYS = ['chill', 'modifierState', 'burn', 'bleed', 'enemyStunCharges'];
+    // enemyAtkPenalty/enemyDefPenalty: step 3 (LIVE) moved Disarm/Corrode/
+    // Hamstring's own writes to these off the raw field entirely, into
+    // the status bag -- the OLD frozen value (from Disarm/Hamstring's
+    // own +1/+3 writes) and the NEW value (0, untouched) now genuinely
+    // differ on exactly the scenarios these fixtures exercise. None of
+    // these six files' own scenarios exercise Unsettling/synergy.js/
+    // allyDefensiveAction (this field's only other, still-permanent
+    // writers), so omitting it here is safe.
+    const PHASE2_AMENDMENT1_OMIT_KEYS = ['chill', 'modifierState', 'burn', 'bleed', 'enemyStunCharges', 'disarmed', 'corroded', 'hamstringApplied', 'enemyAtkPenalty', 'enemyDefPenalty'];
     // Maps a Phase 2 Amendment 1 registry entry's live modifierState
     // value back onto the flat field name it replaced, so normalizeSnap
     // actually compares it against the frozen oracle's own value at that
