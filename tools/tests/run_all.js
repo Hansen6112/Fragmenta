@@ -137,6 +137,7 @@ const LEDGERS = [
   "playerabilities_item5_temp_health_buffers_ledger.js",
   "tier2_item1_status_enemystate_ledger.js",
   "tier2_item2_concealed_state_ledger.js",
+  "tier2_item3_reaction_hook_ledger.js",
 ];
 
 function waitForServer(url, timeoutMs) {
