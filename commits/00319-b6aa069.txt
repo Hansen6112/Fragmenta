@@ -1,0 +1,53 @@
+range: ef7e15b0b4aa071d4780859a465e004b3c8b59ab..b6aa069e082c15c680d878ecedc4f99d038f7dbc
+=== b6aa069e082c15c680d878ecedc4f99d038f7dbc 2026-12-23 04:37:49 +0000
+Engine Build List Tier 2 item 2: Concealed state
+Serves Nightblade, Predator's Way's Aunel, Slipstream's Gone in the
+Mist, Riftwalker's Exodus:
+
+- pickEnemyAttackTarget (js/engine/combat.js) now excludes a Concealed
+  player/ally from single-target selection via a new
+  concealmentAdjustedCandidates helper, unless excluding every Concealed
+  one would leave no living friendly at all -- the "alone" case, which
+  still targets the sole survivor but returns concealedAccuracyPenalty:
+  25 for the caller's own hit roll to apply. With nothing ever Concealed
+  (true for every existing fight -- no tree ability sets the flag yet),
+  every branch reduces to exactly today's behavior: same candidate
+  lists, same single Math.random() call the forced-roll parity tests
+  depend on.
+
+- "Area attacks still hit it": satisfied by construction -- nothing
+  above touches aliveAllies/allyTargetCandidates' own unfiltered lists,
+  the only thing an AoE target-gatherer reads.
+
+- endConcealmentOnTaunt: "using a taunt ends your Concealment" (decided).
+  Not wired into any live taunt-activation point yet (no ally has
+  Concealment to break today); for Tier 2 item 4's own generalized
+  player/summon taunt to call once it and a Concealment-granting ability
+  both exist.
+
+- Reused js/engine/formation.js's own isConcealed (an earlier §1.6
+  formation/targeting spec's step 4, wired so far only into the
+  player's own offensive "single" shape resolution against a concealed
+  enemy) rather than redeclaring it for this file's own reverse
+  direction (the enemy choosing player/ally) -- audit's [dup-function]
+  check caught the first attempt at a second declaration.
+
+9 new tests. Suite 1220/1220, audit unchanged (0 errors, 83 warnings).
+boss_sweep to follow as an extra check since this touches a live,
+every-turn path, even though the parity suite already proves the RNG
+draw sequence is unchanged.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/engine/combat.js                                |  79 ++++++++++-
+ tools/tests/phase1_step1b_pipeline_parity.js       |   4 +-
+ tools/tests/phase1_step1c_ally_pipeline_parity.js  |   4 +-
+ .../phase1_step1d_ally_attack_pipeline_parity.js   |   4 +-
+ ...hase1_step1e_i_player_attack_pipeline_parity.js |   4 +-
+ .../phase1_step1e_ii_tactics_pipeline_parity.js    |   4 +-
+ .../phase1_step1e_iii_elements_pipeline_parity.js  |   4 +-
+ tools/tests/run_all.js                             |   1 +
+ tools/tests/tier2_item2_concealed_state_ledger.js  | 145 +++++++++++++++++++++
+ 9 files changed, 236 insertions(+), 13 deletions(-)
