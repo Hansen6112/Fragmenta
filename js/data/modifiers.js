@@ -3450,7 +3450,7 @@ registerModifier("effect:hamstring", {
   source: { kind: "effect", id: "hamstring" },
   hook: "applyAndReact.onPhysicalOnHitEffect", order: 20, bucket: null, value: null, behavior: "hamstringApply", params: null,
   when: null, holders: ["player"], state: null,
-  notes: "Hamstring: once per fight, a physical hit permanently weakens this enemy's own Attack for the rest of the fight.",
+  notes: "Hamstring: a physical hit weakens this enemy's own Attack for 3 turns (enemy status system spec v0.2 step 3, LIVE, 22 Dec) -- reapplicable once it expires, no longer the old permanent once-per-fight effect.",
 });
 registerModifier("effect:coldproof", {
   source: { kind: "effect", id: "coldproof" },
