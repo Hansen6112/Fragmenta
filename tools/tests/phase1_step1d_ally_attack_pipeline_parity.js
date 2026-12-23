@@ -191,7 +191,11 @@ const frozenIn = JSON.parse(fs.readFileSync(FIXTURE_PATH, 'utf8'));
     // these six files' own scenarios exercise Unsettling/synergy.js/
     // allyDefensiveAction (this field's only other, still-permanent
     // writers), so omitting it here is safe.
-    const PHASE2_AMENDMENT1_OMIT_KEYS = ['chill', 'modifierState', 'burn', 'bleed', 'enemyStunCharges', 'disarmed', 'corroded', 'hamstringApplied', 'enemyAtkPenalty', 'enemyDefPenalty'];
+    // activeElement/lastElementSwitchRound: Player Abilities Engine Build
+    // List item 4 (23 Dec) added these two brand-new fields -- the frozen
+    // OLD side never has either key at all, so they get the same "only
+    // one side can ever have it" omit treatment as every field above.
+    const PHASE2_AMENDMENT1_OMIT_KEYS = ['chill', 'modifierState', 'burn', 'bleed', 'enemyStunCharges', 'disarmed', 'corroded', 'hamstringApplied', 'enemyAtkPenalty', 'enemyDefPenalty', 'activeElement', 'lastElementSwitchRound'];
     // Maps a Phase 2 Amendment 1 registry entry's live modifierState
     // value back onto the flat field name it replaced, so normalizeSnap
     // actually compares it against the frozen oracle's own value at that

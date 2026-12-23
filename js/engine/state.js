@@ -294,6 +294,13 @@ class GameState {
     this.primaryElement = null;
     this.secondaryElement = null;
     this.tertiaryElement = null; // Conduit Ascendant's (Artifact) additional element, beyond the normal two
+    // Player Abilities Engine Build List item 4 (element riders / active
+    // element, 23 Dec): starts as primaryElement (set alongside it in
+    // beginCharacter); switchActiveElement (engine/combat.js) is the only
+    // other writer. Never random -- replaces pickElement's own random
+    // alternation only once a real ability calls the new dispatcher; pickElement
+    // itself is untouched by this item, so nothing live changes yet.
+    this.activeElement = null;
     this.battleScholarBonus = 0; // Battle Scholar's (Artifact) permanent post-combat Knowledge, capped +50
     this.livingLegacyBonus = 0; // Living Legacy's (Artifact) permanent post-Elite-kill max Health, capped +100
     this.soulLedgerCount = 0; // Soul Ledger's (Divine Regalia) whole-game, uncapped kill counter
@@ -498,6 +505,7 @@ class GameState {
     this.primaryElement = null;
     this.secondaryElement = null;
     this.tertiaryElement = null;
+    this.activeElement = null;
     this.battleScholarBonus = 0;
     this.livingLegacyBonus = 0;
     this.soulLedgerCount = 0;
@@ -760,6 +768,7 @@ class GameState {
       primaryElement: this.primaryElement,
       secondaryElement: this.secondaryElement,
       tertiaryElement: this.tertiaryElement,
+      activeElement: this.activeElement,
       // Permanent Artifact/Divine Regalia progression — recomputeStats folds
       // these into atk/def/maxHealth/magic/knowledge, so leaving them out of
       // the save wiped them on the first recompute after every load.
@@ -826,6 +835,12 @@ class GameState {
     // it at the constructor's empty default, same as a brand-new
     // character -- there's no rank to have paid for retroactively.
     if (data.skillPoints == null) s.skillPoints = skillPointsEarnedAtLevel(s.level);
+    // Player Abilities Engine Build List item 4: a save from before
+    // activeElement existed has no opinion recorded -- default it to the
+    // same element every pre-existing mage/bruise has always effectively
+    // led with (primaryElement), rather than leaving it null for a
+    // character who already has one.
+    if (data.activeElement == null && s.primaryElement) s.activeElement = s.primaryElement;
     // Saves from before the Injury System existed have no `injuries` at
     // all — Object.assign above leaves the constructor's `[]` default in
     // that case already, but guard against a corrupted non-array value

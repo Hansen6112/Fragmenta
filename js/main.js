@@ -1544,7 +1544,7 @@ function beginCharacter(raceKey, originKey, classKey, name, elementKey, pointBuy
   state = new GameState();
   state.playerName = name;
   state.applyCreation(raceKey, originKey, classKey, pointBuy);
-  if (elementKey) state.primaryElement = elementKey;
+  if (elementKey) { state.primaryElement = elementKey; state.activeElement = elementKey; } // Player Abilities Engine Build List item 4: starts as the primary
   state.visit(state.location);
   bootStage = "playing";
 

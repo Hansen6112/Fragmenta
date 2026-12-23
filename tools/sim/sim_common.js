@@ -492,6 +492,7 @@ function buildSandbox(switchOn) {
       // Math.random every fight, which is exactly the kind of leak that
       // made two --seed-identical runs of a mage/bruise cell disagree.
       s.primaryElement = ELEMENTS_FOR_SIM[Math.floor(simMath.random() * ELEMENTS_FOR_SIM.length)];
+      s.activeElement = s.primaryElement; // Player Abilities Engine Build List item 4: mirrors beginCharacter's own assignment
     }
     return s;
   }
