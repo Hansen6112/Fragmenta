@@ -1,0 +1,66 @@
+range: f1ac4523f4214c10c8c687613b91900caf2deae7..3edca6be62782dbf46d5574cd9fe699a9ca877fa
+=== 3edca6be62782dbf46d5574cd9fe699a9ca877fa 2026-12-23 22:56:45 +0000
+Mage class trees: Evocation
+First visible Mage tree (18 points, 8 nodes: Evoker's Lance, Channeling,
+Elemental Burst, Deepened Element, Elemental Barrage, Exploit Attunement,
+Attunement Mastery, Elemental Apex capstone). Every spell takes the
+caster's own active element (state.activeElement) and carries that
+element's rider.
+
+Per Tyler's explicit decision (AskUserQuestion: "Fix all 5 riders now,
+as part of Evocation"), also fixes the 5 of 9 element riders that still
+ran old pre-rework mechanics or were missing outright: Lightning ->
+Shocked (was a guaranteed second hit), Force -> Stagger (was a full
+stun), Air -> +10 Agility 1 round (was 2-round evasion), Earth -> Crushed
+(had no onHit hook at all), Spatial -> ignores back-row cover (was pure
+flavor text). All three new-content riders reuse existing, pre-balanced
+STATUS_EFFECTS entries already inflicted by real bestiary enemies -- no
+new status design needed.
+
+New generic engine primitives, each registry-data-driven (no per-ability
+code):
+- action.damageType: "fromActiveElement" (pipeline.js) -- the second
+  sentinel value alongside Reagent Flask's "fromElementChoice", reading
+  state.activeElement directly for both damage-type resolution and the
+  returned activeElement dmgInfo consumers see.
+- action.appliesRiderChance (+ appliesRiderChanceOverrideIfNodeRank) --
+  the first real caller of applyActiveElementRider/
+  activeElementOnHitHookName (combat.js), built since item 4 but never
+  wired to anything until now.
+- resolveRiderDuration(state, action, baseTurns) (combat.js) -- Deepened
+  Element's +1 round and Elemental Apex's riderDurationMultiplier,
+  threaded into every element's onHit hook.
+- targeting: "randomBolts" / action.boltCount (chooseTargets,
+  pipeline.js) -- Elemental Barrage's "three bolts against random
+  enemies," reusing resolvePlayerSplashTargets unchanged.
+- action.splashSameRowOnly (chooseTargets, pipeline.js) -- Elemental
+  Burst's "every enemy in the target's own row."
+
+tools/tests/mage_evocation_ledger.js covers every tier gate and all 4
+actives/4 passives (17/17). Also fixes a real gap this tree's own tests
+caught: every existing class-tree ledger test in this engagement sets
+learnedNodes directly instead of calling the real learnNode(), which
+means state.passives (the array sourceActiveOn's "passive" source kind
+actually checks) never gets populated in any of those tests -- their own
+"passive boosts damage by rank" assertions have been silently relying on
+random damage variance alone, not the real bonus. This file's own
+passive tests use a learn() helper that sets both fields; flagged to
+Tyler rather than silently rewriting the already-accepted Warrior/Scout/
+Apothecary test files.
+
+Suite: 1536/1691 (1519/1674 baseline + 17/17 new), audit clean, 0 new
+regressions -- only the pre-existing phase1_step1b/c/d/e_* pipeline-
+parity flake family, at its exact unchanged pre-existing per-file counts.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/abilitytrees.js                            | 149 +++++++++
+ js/data/actions.js                                 |  82 +++--
+ js/engine/combat.js                                |  41 ++-
+ js/engine/pipeline.js                              |  95 +++++-
+ tools/tests/mage_evocation_ledger.js               | 343 +++++++++++++++++++++
+ .../playerabilities_item4_element_riders_ledger.js |  11 +-
+ tools/tests/run_all.js                             |   1 +
+ 7 files changed, 690 insertions(+), 32 deletions(-)

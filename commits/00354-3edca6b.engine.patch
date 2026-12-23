@@ -1,0 +1,204 @@
+diff --git a/js/engine/combat.js b/js/engine/combat.js
+index 17c2633..2e81686 100644
+--- a/js/engine/combat.js
++++ b/js/engine/combat.js
+@@ -2818,19 +2818,46 @@ function switchActiveElement(state, elementId) {
+ // CURRENT active element to its PIPELINE_HOOKS entry name -- the same
+ // `<element>OnHit` naming ELEMENT_ABILITIES' own static elementOnHit
+ // fields already use, just looked up dynamically instead of baked into
+-// one fixed ability. Earth has no onHit hook (Stoneskin/Elemental Skin's
+-// self-buff shape, no rider to apply) -- callers get null and skip.
+-// Nothing calls this yet (no tree ability exists to apply a rider); the 9
+-// old signature abilities keep using their own static action.elementOnHit.
++// one fixed ability.
++// Mage class trees (23 Dec), Evocation: earth now HAS a real rider
++// (Crushed, earthOnHit below) -- the doc's own table moves Stoneskin's
++// OLD self-buff out to Warding, but Earth's rider slot itself is real
++// (the Evocation doc's own header: "every spell... carries that
++// element's rider"), so the old "earth has no onHit hook" exemption is
++// gone. Nothing called this AT ALL until Evocation (the first tree to
++// mark an active "applies rider"); the 9 old signature abilities keep
++// using their own static action.elementOnHit, untouched.
+ function activeElementOnHitHookName(state) {
+   const el = state.activeElement;
+-  return el && el !== "earth" ? `${el}OnHit` : null;
++  return el ? `${el}OnHit` : null;
++}
++
++// Mage class trees (23 Dec), Evocation's Deepened Element (rank 1, "your
++// riders last 1 round longer" -- a PASSIVE bonus to every rider-applying
++// hit, regardless of which active cast it) and Elemental Apex (a
++// PER-ACTION "at double duration" multiplier) both touch rider duration,
++// from two different places (a learned node vs. the casting action's own
++// declared field) -- centralized here once so every xOnHit hook below
++// computes its own real duration the same way, instead of each hook
++// re-deriving the same (base + bonus) * multiplier arithmetic. Additive
++// bonus first, multiplier after (doubling 3 rounds-with-Deepened-Element
++// gives 4, not 3 doubled-then-+1) -- the doc's own "at double duration"
++// phrasing reads as doubling the WHOLE effective rider, consistent with
++// Elemental Apex being the stronger, later effect layered on top of
++// whatever the passive already grants. Math.round guards a future
++// non-integer multiplier; every value in use today is already an integer
++// either way.
++function resolveRiderDuration(state, action, baseTurns) {
++  const bonus = (state.learnedNodes && state.learnedNodes.deepened_element > 0) ? 1 : 0;
++  const mult = (action && action.riderDurationMultiplier) || 1;
++  return Math.round((baseTurns + bonus) * mult);
+ }
+ 
+ // Invokes activeElementOnHitHookName's hook with the same ctx shape the
+ // pipeline's own PIPELINE_HOOKS[action.elementOnHit] call already uses
+-// (pipeline.js, action resolution) -- the ready-to-call primitive a future
+-// tree ability marked "applies rider" dispatches to.
++// (pipeline.js, action resolution) -- the ready-to-call primitive a tree
++// ability marked "applies rider" dispatches to (pipeline.js's own
++// action.appliesRiderChance check, Evocation's first real caller).
+ function applyActiveElementRider(ctx) {
+   const hookName = activeElementOnHitHookName(ctx.state);
+   if (!hookName || !PIPELINE_HOOKS[hookName]) return { lines: [] };
+diff --git a/js/engine/pipeline.js b/js/engine/pipeline.js
+index f948f92..b75bd66 100644
+--- a/js/engine/pipeline.js
++++ b/js/engine/pipeline.js
+@@ -348,6 +348,34 @@ function chooseTargets(actor, action, ctx) {
+     // targeting on the player's own current Health ratio instead of
+     // being unconditional; absent (every pre-existing packSplash
+     // action) means always-on, byte-identical to before this field existed.
++    // Mage class trees (23 Dec), Evocation's Elemental Barrage: "three
++    // bolts... against random enemies" -- no existing targeting shape
++    // picks enemies at random (packSplash always means "everyone else
++    // in [row/field]"), so this is a genuinely new one. action.boltCount
++    // independent random picks (with replacement -- a 1-enemy fight
++    // sees every bolt land on that same enemy, same as the doc's own
++    // "random enemies" reads literally rather than "distinct enemies").
++    // The FIRST bolt still lands on ctx.target (the already-active
++    // enemy every other player action targets) -- a judgment call, not
++    // an ambiguity worth escalating: every player action in this game
++    // already assumes the caster picked a target before casting, and
++    // "three random bolts" naturally still includes whichever enemy is
++    // already selected. resolvePlayerSplashTargets (resolver.js) runs
++    // each of the OTHER (boltCount - 1) bolts through its own
++    // independent calculateDamage/applyAndReact pass, same as any other
++    // packSplash target -- splashAtkPctByRank/splashMagicPctByRank are
++    // set equal to the primary's own array (not a reduced splash
++    // fraction) since every bolt hits for the same percentage.
++    if (action.targeting === "randomBolts" && ctx.allEnemies) {
++      const state = ctx.state;
++      const alive = ctx.allEnemies.filter((e) => e.alive);
++      const extraBolts = [];
++      for (let i = 0; i < (action.boltCount || 1) - 1 && alive.length; i++) {
++        const pick = alive[Math.floor(Math.random() * alive.length)];
++        extraBolts.push(makeEnemyCombatant(state, pick, state.combat.enemies.indexOf(pick)));
++      }
++      return [ctx.target, ...extraBolts];
++    }
+     const splashGate = action.splashConditionBelowHealthPct;
+     // Deepfire Alchemy's Packed Powder (23 Dec): action.packedPowderSplashEligible
+     // (Velth Charge only) widens this SAME check to also act as
+@@ -372,9 +400,21 @@ function chooseTargets(actor, action, ctx) {
+       // the primary was silently slipping back into its own splash set
+       // and getting hit a second time (Sweep/Volley/Pyre of Valor too,
+       // pre-existing -- flagged to Tyler, not a Toxins-only fix).
++      // Evocation's Elemental Burst (23 Dec): "every enemy in A row" --
++      // the TARGET's own row, not a fixed row like Sweep's front-row-
++      // only. A new, separate optional field (not reusing
++      // splashFrontRowOnly, which is unconditionally "F" regardless of
++      // the target's own position) since the two read different things.
++      // Read off activeEnemySlot(state.combat) (the real per-enemy
++      // record), not ctx.target.store -- that's usePlayerAction's own
++      // enemySlot shim (resolver.js), which only proxies hp/maxHp/
++      // lastDamageType/creatureObj, never position.
++      const activePosition = activeEnemySlot(state.combat).position;
++      const targetRow = activePosition && activePosition[0];
+       const splashTargets = ctx.allEnemies
+         .filter((e) => e.alive && e.creatureObj !== ctx.target.store.creatureObj)
+         .filter((e) => !action.splashFrontRowOnly || (e.position && e.position[0] === "F"))
++        .filter((e) => !action.splashSameRowOnly || (e.position && e.position[0] === targetRow))
+         .map((e) => makeEnemyCombatant(state, e, state.combat.enemies.indexOf(e)));
+       return [ctx.target, ...splashTargets];
+     }
+@@ -2182,7 +2222,16 @@ function rollPlayerDamageCoreForPipeline(actor, target, ctx, activeElement, acti
+   // regardless of the target's real position, additive (every other
+   // action simply never declares it, so this is byte-identical
+   // everywhere else).
+-  const coverMit = action && action.ignoresCover ? 0 : coverIncomingMitigation(action && action.delivery, "enemy", enemySlot.position, state);
++  // Mage class trees (23 Dec), Evocation: "Spatial | Ignores back-row
++  // cover" -- Spatial's rider (engine id "transportation") needs no new
++  // status of its own; it just needs THIS hit to ignore cover too, same
++  // as Lunge's static ignoresCover just above, but resolved dynamically
++  // off the caster's current active element rather than declared on the
++  // action -- gated on action.appliesRiderChance != null so this only
++  // ever fires for a rider-applying cast, never a plain physical attack
++  // that happens to be thrown while Spatial is active.
++  const ignoresCoverViaSpatialRider = action && action.appliesRiderChance != null && state.activeElement === "transportation";
++  const coverMit = (action && action.ignoresCover) || ignoresCoverViaSpatialRider ? 0 : coverIncomingMitigation(action && action.delivery, "enemy", enemySlot.position, state);
+ 
+   // 2d, increment 3b (19 Nov): dispatched via the registry's own
+   // calculateDamage.incoming entries for the enemy holder, instead of
+@@ -2305,8 +2354,21 @@ function rollPlayerDamageCoreForPipeline(actor, target, ctx, activeElement, acti
+     // that reads the player's own per-cast element pick instead of a
+     // fixed string -- V2-only, like everything else on this line, so
+     // dormant until DAMAGE_TYPES_V2 turns on.
++    // Mage class trees (23 Dec), Evocation: "fromActiveElement" is a
++    // second sentinel action.damageType value, the same declared-data
++    // convention as "fromElementChoice"/"inherit" just above -- every
++    // Evocation spell is cast in whichever element the Mage currently
++    // has active (state.activeElement), not a fixed string baked into
++    // the node (that's Deepfire Alchemy's own fixed-poison shape) nor a
++    // per-cast player CHOICE (Reagent Flask's "fromElementChoice").
++    // `activeElement` (this function's own param) is undefined for a
++    // plain roll-based tree action (neither isElement nor picksElement),
++    // so falling through to elementKeyToDamageType(activeElement) would
++    // silently resolve to undefined -- this sentinel reads the real
++    // live value directly instead.
+     const spellDType = DAMAGE_TYPES_V2
+       ? (action && action.damageType === "fromElementChoice" ? state.combat.player.pendingElementChoiceDamageType
++        : action && action.damageType === "fromActiveElement" ? elementKeyToDamageType(state.activeElement)
+         : action && action.damageType && action.damageType !== "inherit" ? action.damageType : elementKeyToDamageType(activeElement))
+       : null;
+     const spellMitigateDef = DAMAGE_TYPES_V2 ? resistingDefenseValue(spellDType, effDef, creature.magic) : effDef;
+@@ -2473,7 +2535,15 @@ function calculateDamagePlayerActor(actor, target, action, ctx, hitInfo) {
+   const enemySlot = target.store;
+   const creature = enemySlot.creatureObj;
+   const isElement = !!action.elementOnHit;
+-  const activeElement = isElement ? action.id : (action.picksElement ? action.activeElement : undefined);
++  // Mage class trees (23 Dec): "fromActiveElement" (see spellDType's own
++  // note below) also needs to flow into THIS function's own returned
++  // activeElement -- not just the DAMAGE_TYPES_V2 mitigation branch --
++  // since dmgInfo.activeElement is what applyAndReactPlayerActor writes
++  // to enemySlot.lastDamageType (death-line flavor) and passes to
++  // flavor-line callbacks. Reading state.activeElement directly here
++  // (rather than threading it through yet another param) matches this
++  // function's own existing pattern of reading state fields by name.
++  const activeElement = isElement ? action.id : action.damageType === "fromActiveElement" ? state.activeElement : (action.picksElement ? action.activeElement : undefined);
+ 
+   const core = rollPlayerDamageCoreForPipeline(actor, target, ctx, activeElement, action);
+   let dmg = core.dmg;
+@@ -2632,6 +2702,27 @@ function applyAndReactPlayerActor(actor, target, dmgInfo, ctx, action) {
+   if (action.onHitChanceEffect && edmg > 0 && Math.random() < action.onHitChanceEffect.chance) {
+     lines.push(...PIPELINE_HOOKS[action.onHitChanceEffect.hookName]({ state, actor, target, enemySlot, creature, edmg, action, dmgInfo, pipelineCtx: ctx }));
+   }
++  // Mage class trees (23 Dec), Evocation: applyActiveElementRider
++  // (combat.js) existed since Item 4 but nothing ever called it -- this
++  // is its first real caller. Same { chance, ... } shape as
++  // onHitChanceEffect just above, deliberately a SEPARATE declared
++  // field (not reusing onHitChanceEffect's own hookName slot) since a
++  // rider dispatches dynamically off state.activeElement, never a
++  // fixed hook name an action could declare up front. Deepened Element
++  // rank 2's "makes Burst's rider always apply" is a DIFFERENT node's
++  // rank overriding THIS action's own chance -- appliesRiderChanceOverrideIfNodeRank
++  // (optional: {node, minRank, chance}) reads that other node's learned
++  // rank generically, the same cross-node-field convention as
++  // waivesActionCostIfLearned/secondTargetIfNodeRank elsewhere in this
++  // series, rather than hardcoding "elemental_burst checks deepened_element".
++  if (action.appliesRiderChance != null && edmg > 0) {
++    const override = action.appliesRiderChanceOverrideIfNodeRank;
++    const overrideActive = override && (state.learnedNodes[override.node] || 0) >= override.minRank;
++    const chance = overrideActive ? override.chance : action.appliesRiderChance;
++    if (Math.random() < chance) {
++      lines.push(...applyActiveElementRider({ state, actor, target, enemySlot, creature, edmg, action, dmgInfo, pipelineCtx: ctx }).lines);
++    }
++  }
+   return { lines, damage: edmg, killed: false, isPhysicalHit: isPhysical };
+ }
+ 

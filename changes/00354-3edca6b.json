@@ -1,0 +1,27 @@
+[
+ {
+  "reg": "PIPELINE_HOOKS",
+  "id": "earthOnHit",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "tree:mage:evocation:channeling:0",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "tree:mage:evocation:exploit_attunement:0",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "tree:mage:evocation:attunement_mastery:0",
+  "type": "added"
+ },
+ {
+  "reg": "CLASS_TREES",
+  "id": "mage",
+  "type": "added"
+ }
+]
