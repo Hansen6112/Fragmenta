@@ -1,0 +1,54 @@
+range: 9f051760ced11533d3e6a807483b1f618b9cb972..3f13f73f3e59edbc80f6c6d78f8e6a266f75cb16
+=== 3f13f73f3e59edbc80f6c6d78f8e6a266f75cb16 2026-12-23 07:20:14 +0000
+Ability Trees Engine Build List, Tier 1 item 3: weapon/shield tags
+Loads the reviewed-but-never-loaded weapon-category-candidates/
+weapons.csv (generated 14 Dec by generate_weapon_category_candidates.js)
+onto every mainhand/offhand ITEM_DEFS entry via a new idempotent loader,
+tools/load_weapon_categories.js, following load_damage_types_content.js's
+own pattern. Needed before Bulwark/Breaker/Onslaught: Bulwark's "needs
+shield" nodes and Breaker/Onslaught's two-handed/dual-wield checks both
+read weaponCategory, which until now sat dormant on every item (per
+data/equipment.js's own header comment).
+
+~84% of the CSV's 524 rows were "high confidence" (an unambiguous name
+match) and loaded as-is. The remaining 86 medium/low rows were hand-
+reviewed against each item's damageType/bonuses/set and any existing
+comment (e.g. "Ashquench is two-handed" -- the generator had guessed
+"(not a weapon)" for it) and resolved as explicit overrides in the
+loader, documented in its header. Two things worth Tyler's attention:
+
+- The generator's offhand rules default "ward"/"disc"/"guard"-named
+  items to "shield". The Warrior doc's own engine-dependency note calls
+  out "ward discs" as a third category mixed in with shields and
+  quivers, which would read as NOT a shield for Bulwark's purposes.
+  Keeping the established default until that's decided.
+- "Sailor's Hook"/"Weighted Arena Net" (no def, not a blade) and the
+  "Akharu Riding Harness"/"Filhari Harness Guard" pair (an odd slot for
+  a harness, reads like a themed mount-handling set with "Filhari
+  Elephant Goad") don't fit any existing offhand category well --
+  defaulted per the loader's own comments, flagged here.
+
+Also: isTwoHandedWeapon's equip-blocking rule (cmdEquip/cmdGive) was
+already wired in, dormant for lack of real data -- it's live now for
+real items. Confirmed with a new ledger (8/8) plus boss_sweep before/
+after at seed 991122, --rows existing: 0/160 diffs.
+
+Separately: the Build List also flags "Warrior and Scout: where their
+Knowledge growth goes" as unresolved (classes.js still grows a non-zero
+knowledge stat for both). No ability in either class's four trees
+reads Knowledge, so this doesn't block building them -- flagging for
+Tyler/Systems rather than redirecting it myself, since the Build List
+assigns that call to Systems, not Player Abilities.
+
+Suite: 1410/1410. Audit: 0 errors, 83 warnings (unchanged).
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/items.js                                 | 1046 +++++++++++-----------
+ tools/audit.js                                   |   21 +
+ tools/load_weapon_categories.js                  |  170 ++++
+ tools/tests/run_all.js                           |    1 +
+ tools/tests/weapontags_step1_realitems_ledger.js |  117 +++
+ 5 files changed, 832 insertions(+), 523 deletions(-)

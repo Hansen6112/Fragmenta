@@ -1,0 +1,5700 @@
+[
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a short sword",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a legion-issue shield",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a curved desert blade",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a hunting bow",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "bow"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a dwarven hand-axe",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a well-oiled dagger",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "dagger"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a well-balanced hand-axe",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a nicked legion gladius",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a sahrimor trade dagger",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "dagger"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a well-balanced arming sword",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a dwarven mining pick, honed for war",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a lizardfolk bone-spear",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "polearm"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "an ash-tempered war-axe",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a Kabal-forged conduit blade",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a battered wooden buckler",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a cracked leather targe",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a reinforced legion scutum",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a dwarven ironclad buckler",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a Vaeloris bark-shield, still faintly alive",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a sahrimori sun-round shield",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a drake-scale kite shield",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a plainsman's utility blade",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a Sanguivorum infantry spear",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "polearm"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a Vaeloris hunting knife",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "dagger"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a Sahrimori caravan saber",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a Thraekor splitting axe",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a Norrvael boarding sword",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a legion arming spear, weighted for formation fighting",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "polearm"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "an elven thornwood bow",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "bow"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a Kharzun canyon pick",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a desert duelist's shamshir",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a Norrvael watchman's poleaxe",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "polearm"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a lizardfolk marsh-hunting spear",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "polearm"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a legion veteran's gladius",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a Vaeloris heartwood longbow",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "bow"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "an ash-weighted dwarven maul",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "two_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a Sahrimori serpent-blade",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a Norrvael storm-rider lance",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "polearm"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a swamp-forged bone billhook",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "polearm"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a legion commander's spatha",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a black-ash executioner's axe",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a mistwood recurve bow strung with silver sinew",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "bow"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a Kabal dueling focus shaped as a narrow blade",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "wand_focus"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a Thraekor forge-hammer bearing an intact clan mark",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a glass-edged saber from the Black Sands",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a drakebone hunting bow, fletched with shed scale",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "bow"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a masterwork blade",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a hide-covered round shield",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a legion recruit's rectangular shield",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a Sahrimori parrying dagger",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "dagger"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a Vaeloris woven-root buckler",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a Norrvael steel-rimmed shield",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a legion tower shield scarred by siege stones",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a dwarven furnace shield",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a mist-lacquered Norrvael targe",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a Vaeloris living-root greatshield",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a legion command scutum with a preserved standard-hook",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a Kabal ward-disc inscribed on both faces",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a siege engineer's war pick",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a stonebreaker hammer",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a reinforced mantlet shield",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a novitiate conduit rod",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "staff"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "an apprentice ward disk",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "an examiner's focus blade",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "wand_focus"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "an inspection ward",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a river warden staff",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "staff"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "an eightfold ward shield",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a legion recruit's gladius",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a legion centurion's spatha",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a legion formation spear",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "polearm"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a legion recruit shield",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a legion command scutum",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a vanguard breaching axe",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a vanguard great hammer",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "two_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a vanguard execution blade",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a vanguard war maul",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "two_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a vanguard tower shield",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a reinforced assault shield",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a scout corps recurve",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "bow"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a long patrol bow",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "bow"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a border scout spear",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "polearm"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a silent hunting knife",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "dagger"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a scout buckler",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a trail warden's targe",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "an ashforged war axe",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a forge master's hammer",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a black iron longsword",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "an ember pike",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "polearm"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a furnace bulwark",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a black iron tower shield",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a heartwood longbow",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "bow"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a thornwoven bow",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "bow"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "an elder branch staff",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "staff"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a willow spear",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "polearm"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a living root shield",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a woven bark shield",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a grand conduit blade",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a river focus staff",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "staff"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "an eightfold wand",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "wand_focus"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a crystal focus rod",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "staff"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a river focus disc",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "an eightfold ward",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a guild enforcer's arming sword",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a guild caravan spear",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "polearm"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a safor trade saber",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a guild marshal's mace",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a guild escort shield",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a safor caravan buckler",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a courier's short sword",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a dispatch dagger",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "dagger"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a roadwarden spear",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "polearm"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a messenger's hatchet",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a dispatch buckler",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a courier's kite shield",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a hunter's longsword",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a beastslayer spear",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "polearm"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a trophy axe",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a monster cleaver",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a hunter's buckler",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a beast ward shield",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "an appraiser's walking staff",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "staff"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a gem inspector's hammer",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a precision chisel",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a valuation blade",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a ledger shield",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "an inspector's buckler",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a stonewarden warhammer",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "two_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a granite cleaver",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a bastion axe",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a citadel spear",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "polearm"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a stonewarden bulwark",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a quarry shield",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a canopy longbow",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "bow"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a thornrunner bow",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "bow"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a branchguard spear",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "polearm"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a vineknife",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "dagger"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a living bark buckler",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a canopy guard shield",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a sandstrider saber",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a dune spear",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "polearm"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a caravan defender blade",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a curved dust knife",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "dagger"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a sunshield buckler",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a caravan escort shield",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a tide captain's saber",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a boarding pike",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "polearm"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a merchant prince's blade",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a harbor cutlass",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a harbor shield",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a captain's buckler",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a stormwatch longsword",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a tempest spear",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "polearm"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a cliffwarden axe",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a storm cutlass",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a stormwall shield",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a coastguard buckler",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a white watch blade",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a noble duelist's saber",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a silent pike",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "polearm"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a white watch dagger",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "dagger"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a white watch buckler",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a silver ward shield",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a bone fang spear",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "polearm"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a marsh cleaver",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a spine club",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a scale buckler",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a bone guard shield",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a drakebone greatsword",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "two_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a drakefang spear",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "polearm"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a scale cleaver",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a drake scale shield",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a drakehide buckler",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a serrated carapace blade",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a queen spine lance",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "polearm"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a chitin crusher",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "two_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a layered carapace shield",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a hive guard buckler",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "an elder bark staff",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "staff"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a living branch spear",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "polearm"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a grovekeeper bow",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "bow"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a living bark shield",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a rootwoven guard",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a bonecaller's scythe",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "polearm"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "an ossuary spear",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "polearm"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a ribcage bulwark",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a leviathan harpoon",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "polearm"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a tidebreaker blade",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a leviathan scale shield",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a king's longsword",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a royal war spear",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "polearm"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a king's guard shield",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a riverbranch staff",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "staff"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a primordial focus blade",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "wand_focus"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "an eightfold warding disc",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a fragmenta blade",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a fragmenta lance",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "polearm"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a fragmenta ward",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a village blacksmith's sword",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a hunter's skinning knife",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "dagger"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a river ferryman's polearm",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "polearm"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "an orchard billhook",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "polearm"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a woodsman's hatchet",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a marsh reed spear",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "polearm"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a caravan guard saber",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "an iron-banded mace",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a falconer's hunting spear",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "polearm"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a border militia sword",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a cliff watch axe",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a noble duelist's rapier",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a river warden pike",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "polearm"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a veteran huntsman's bow",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "bow"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a high magistrate's ceremonial blade",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "an oak buckler",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a leather round shield",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a reed-woven shield",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "an iron-rim buckler",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a caravan escort's shield",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a river patrol shield",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a hardened kite shield",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a veteran's tower shield",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a tanner's skinning blade",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a cooper's mallet",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a forester's hatchet",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a fisherman's gaff",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a boar hunter's spear",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "polearm"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a militia sergeant's sword",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a stone quarry pick",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a falcon knight's saber",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a highland claymore",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "two_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a noble huntsman's longbow",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "bow"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "an ironwood war club",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a magistrate's execution sword",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a veteran pathfinder's spear",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "polearm"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a silver court rapier",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a willow round shield",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a dockworker's buckler",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a reinforced hide shield",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "an ironbound targe",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a watchtower shield",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a merchant guard tower shield",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "an oak fortress shield",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a silver parade shield",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a sanguivorum legionary's side sword",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a vaeloris ashwood hunting bow",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "bow"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a thraekor black-iron cleaver",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a norrvael icewind saber",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a sahrimor caravan scimitar",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a sanguivorum border pike",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "polearm"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a vaeloris thornblade",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a thraekor forge pike",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "polearm"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a norrvael stormsteel longsword",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a sahrimor dune falcon spear",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "polearm"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a sanguivorum infantry shield",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a vaeloris bark buckler",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a thraekor forge shield",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a norrvael coastguard shield",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a sahrimor sun shield",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "an ironbound fortress shield",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a crimson border sword",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "an iron drill pike",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "polearm"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a highland war axe",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a blood oak longbow",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "bow"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a magistrate's ceremonial sword",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a red banner greatsword",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "two_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a blood oak shield",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "an iron-rim kite shield",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a crimson guard bulwark",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "an ashwood hunting bow",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "bow"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a thornwood spear",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "polearm"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a briar fang knife",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "dagger"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a willowbranch staff",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "staff"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a living vine whip",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "an elderwood longbow",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "bow"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a rootbound glaive",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "polearm"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a grovekeeper's blade",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a moonbark spear",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "polearm"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a heartwood warstaff",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "staff"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a barkwoven buckler",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a living root buckler",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a vinebound guard",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "an elder bark bulwark",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a black-iron hatchet",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a basalt war pick",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a forge clan axe",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "an embersteel longsword",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a furnace hammer",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "an obsidian cleaver",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a runic forge spear",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "polearm"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a molten edge greatsword",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "two_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "an ashen king's hammer",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a hearthfire war axe",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a forge buckler",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a basalt shield",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "an iron hearth shield",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a runebound bulwark",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a white ash saber",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "an icebreaker axe",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a coastwarden spear",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "polearm"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a stormglass rapier",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a froststeel longsword",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a harbor defender mace",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a whalebone harpoon",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "polearm"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a navigator's boarding blade",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a tempest pike",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "polearm"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a silversteel officer's sword",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a harbor buckler",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a stormglass shield",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "an icebound kite shield",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a silversteel bulwark",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a river merchant's scimitar",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "an oasis guard spear",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "polearm"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a brass-edged khopesh",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a caravan master's saber",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a sunsteel falchion",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a dune rider lance",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "polearm"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "an ivory-hilt rapier",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a golden crescent blade",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a sapphire caravan pike",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "polearm"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a sunfire war scimitar",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a brass round shield",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "an oasis defender shield",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a silk-wrapped buckler",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a gilded caravan shield",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Widow's Lament",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Emberfall",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Black Horizon",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Dawnpiercer",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Oathbreaker",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Winter's Bite",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Seven Sorrows",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Leviathan's Folly",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Crownsplitter",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Whisper of Ash",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Bulwark of Ages",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Eclipse Guard",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Last Bastion",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Iron Promise",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "King's Wall",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Eclipse",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "River's End",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "wand_focus"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Sovereign",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Night Requiem",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Ashmaker",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Aegis Eternal",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Mirror of Rivers",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Bastion Prime",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "The Hollow Blade",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Worldrender",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "The Nameless Staff",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "staff"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Aegis of the Last Wall",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Dawnbloom Branch",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "staff"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Verdant Aegis",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Lantern of Quiet Passage",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "wand_focus"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Veil of the Ferryman",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Loom of Destinies",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "wand_focus"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Threadkeeper's Spindle",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Warfather's Edge",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Bulwark of Champions",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Codex of Infinite Horizons",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "wand_focus"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Librarian's Ward",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Roseheart Scepter",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "wand_focus"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Heartward Embrace",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Trickster's Cane",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "wand_focus"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Coincatcher's Buckler",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Foundation's Hammer",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Ageless Bulwark",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Galecaller",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Wayfinder's Compass",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Forgefather's Hammer",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Forgeguard Buckler",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Tidecaller",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "wand_focus"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Shell of the Deep",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Epochkeeper",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "wand_focus"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Chronal Dial",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Bloodbound Champion's Maul",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "two_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Ascended Bloodbound Champion's Maul",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "two_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Sahrimori Alley Shiv",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "dagger"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Sahrimori Veilknife",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "dagger"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Desert Fang Parrying Knife",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "dagger"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Duskfang Veilknife",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "dagger"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Sahrimori Reaver's Shiv",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "dagger"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Nightglass Fang",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "dagger"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Scorpion-Tail Shiv",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "dagger"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Outlaw Command Saber",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Plundered Sunward Buckler",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Scourge of the Sandroads",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Oathsteel Contract Blade",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Veteran's Silverguard",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Sahrimori Saltwind Bow",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "bow"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Sunclan Warleader's Khopesh",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Contract Marshal's Warblade",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Merchant Lord Bastion Spear",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "polearm"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Reinforced Lord's Aegis",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Captain's Edict Saber",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Oathbound Shieldhammer",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Merchant Lord's Grand Shield",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Bahrun Boarding Hook",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Farahl Scout Lance",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "polearm"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Ramahsi Patrol Bow",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "bow"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Sahrimori Vigil Blade",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Fedahl Battle Guard",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Ramahsi Sharpshooter Bow",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "bow"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Filhari Elephant Goad",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Filhari Harness Guard",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Akharul Venom-Lance",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "polearm"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Akharu Riding Harness",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Qahir Field Saber",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Amahri Marshal Saber",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Amahri Guard Buckler",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Sardarr War Scimitar",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Sardarr Command Shield",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Ashquench",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "two_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Streetbreaker Club",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Cutpurse's Dagger",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "dagger"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Street Shiv",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "dagger"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Roadside Spotter's Crossbow",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "crossbow"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Highway Cutthroat's Blade V1",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Highway Cutthroat's Shiv V1",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "dagger"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Highway Cutthroat's Blade V2",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Highway Cutthroat's Shiv V2",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "dagger"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Highway Cutthroat's Blade V3",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Highway Cutthroat's Shiv V3",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "dagger"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Caravan Breaker Maul",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "two_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Border Smuggler's Sword",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Smuggler's Guard Buckler",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Ovum Outcast Primary Blade",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Ovum Outcast Secondary Blade",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "dagger"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Outlaw Handler's Spear",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "polearm"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Highway Captain's Sword",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Highway Captain's Command Shield",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Roadlord's Veteran Blade",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Training Gladius",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Training Shield",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Formation Spear",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "polearm"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Veteran Legion Blade V1",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Veteran Tower Shield V1",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Veteran Legion Blade V2",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Veteran Tower Shield V2",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Veteran Legion Blade V3",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Veteran Tower Shield V3",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Calculated Crossbow",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "crossbow"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Engineer Sidearm",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "dagger"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Ballistarius Crankbow",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "crossbow"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Ingenum Sidearm",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "dagger"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Scout's Javelin",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "thrown"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Light Scout Buckler",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Heavy War Lance",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "polearm"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Reinforced Cavalry Shield",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Boarding Cutlass",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Sailor's Hook",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "dagger"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Marine Boarding Sword V1",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Marine Shield V1",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Marine Boarding Sword V2",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Marine Shield V2",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Veteran Gladius V1",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Veteran Shield V1",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Veteran Gladius V2",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Veteran Shield V2",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Veteran Gladius V3",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Veteran Shield V3",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Ductus Command Sword V1",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Section Command Shield V1",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Ductus Command Sword V2",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Section Command Shield V2",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Vigilis Command Sword",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Reinforced Command Shield",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Arbitarius Command Blade",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Imperial Command Shield",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Legion Handler Spear",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "polearm"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Military Handler Sidearm",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "dagger"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Civic Watch Sword",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Market Enforcement Baton",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Watchman's Guard Buckler",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Warden's Patrol Spear",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "polearm"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Road Warden's Shield",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Harbor Boarding Blade",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Harbor Watch Buckler",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Veteran Watch Sword",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Veteran Watch Shield",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Veteran City Sword",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Reinforced Watch Shield",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Master City Guard Sword",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Master Watch Shield",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Frontier Gate Spear",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "polearm"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Frontier Tower Shield",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Investigator's Precision Sword",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Concealed Investigator Shiv",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "dagger"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Watch Captain's Sword",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Captain's Command Shield",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Ovum Veteran Guard Sword",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Ovum Veteran Tower Shield",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Village Militia Spear",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "polearm"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Militia Wooden Shield",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Militia Woodcutter Axe",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Iron-Banded Militia Shield",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Veteran Militia War Axe",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Reinforced Militia Shield",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Independent Hunting Bow",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "bow"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Contract Sellsword Blade",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Contract Guard Shield",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Veteran Contract Sword",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Reinforced Contract Shield",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Master Contract Blade",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Master Contract Shield",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Contract Heavy Crossbow",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "crossbow"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Free Company Command Sword",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Mercenary Captain's Shield",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Ovum Prizefighter Trident",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "polearm"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Weighted Arena Net",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "dagger"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Ovum Champion Sword",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Champion's Arena Shield",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Contract Killer's Short Sword",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Concealed Contract Dagger",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "dagger"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Veiled Precision Blade",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Executor's Poisoned Dagger",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "dagger"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Arena Handler's Spear",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "polearm"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Militia Warleader's Sword",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "one_handed"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Warleader's Heavy Shield",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weaponCategory",
+    "new": "shield"
+   }
+  ]
+ }
+]
