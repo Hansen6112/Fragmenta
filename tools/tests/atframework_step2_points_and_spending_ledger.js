@@ -73,6 +73,17 @@ function freshStubState(sb, abilityPoints) {
   return s;
 }
 
+// Step 3 gates stub_advanced_tree on its own story flag + 8 points
+// already spent in stub_tree -- these fork tests predate step 3 and
+// just want the fork mechanic itself, so this satisfies that gate
+// directly rather than re-deriving it from real spending each time.
+function unlockStubAdvancedTree(s) {
+  s.unlockedAdvanced.stub_advanced_flag = true;
+  s.learnedNodes.stub_root = 1;
+  s.learnedNodes.stub_rank_node = 5;
+  s.learnedNodes.stub_pair_a = 2;
+}
+
 record("ATF2-POINTSSPENTINTREE-SUMS-LEARNED-RANKS-01", "pointsSpentInTree sums every learned node's rank within that one tree, ignoring nodes from other trees", () => {
   const sb = buildSandbox(true);
   const s = freshStubState(sb, 0);
@@ -163,6 +174,7 @@ record("ATF2-EXCLUSIVE-PAIR-BLOCKS-THE-PARTNER-AFTER-ONE-IS-TAKEN-01", "taking s
 record("ATF2-FORK-LOCKS-THE-OPPOSITE-SIDE-AFTER-COMMITTING-01", "taking a fork-\"a\" node blocks every fork-\"b\" node in the advanced stub tree, and vice versa", () => {
   const sb = buildSandbox(true);
   const s = freshStubState(sb, 20);
+  unlockStubAdvancedTree(s);
   sb.G("learnNode")(s, "stub_class", "stub_advanced_tree", "stub_adv_root");
   sb.G("learnNode")(s, "stub_class", "stub_advanced_tree", "stub_fork_a1");
   const blockedB = sb.G("canLearnNode")(s, "stub_class", "stub_advanced_tree", "stub_fork_b1");
@@ -172,6 +184,7 @@ record("ATF2-FORK-LOCKS-THE-OPPOSITE-SIDE-AFTER-COMMITTING-01", "taking a fork-\
 record("ATF2-FORK-LEAVES-YOUR-OWN-SIDE-OPEN-01", "committing to fork \"a\" doesn't block a SECOND fork-\"a\" node -- only the opposite side is locked", () => {
   const sb = buildSandbox(true);
   const s = freshStubState(sb, 20);
+  unlockStubAdvancedTree(s);
   sb.G("learnNode")(s, "stub_class", "stub_advanced_tree", "stub_adv_root");
   sb.G("learnNode")(s, "stub_class", "stub_advanced_tree", "stub_fork_a1");
   const stillOpenA2 = sb.G("canLearnNode")(s, "stub_class", "stub_advanced_tree", "stub_fork_a2");
@@ -181,6 +194,7 @@ record("ATF2-FORK-LEAVES-YOUR-OWN-SIDE-OPEN-01", "committing to fork \"a\" doesn
 record("ATF2-FORK-ROOT-NODE-IS-NEVER-FORK-LOCKED-01", "the advanced tree's own shared root (fork: null) is never blocked by either fork's own commitment", () => {
   const sb = buildSandbox(true);
   const s = freshStubState(sb, 20);
+  unlockStubAdvancedTree(s);
   sb.G("learnNode")(s, "stub_class", "stub_advanced_tree", "stub_adv_root");
   sb.G("learnNode")(s, "stub_class", "stub_advanced_tree", "stub_fork_a1");
   // stub_adv_root is already at maxRank 1, so re-checking it should fail

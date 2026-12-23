@@ -1,14 +1,12 @@
 /*
- * FRAGMENTA — Ability Tree Framework, step 2: points and spending.
- * Tree Rules handoff (23 Dec). js/data/abilitytrees.js (step 1) is
- * the schema/loader; js/engine/parser.js's `train`/`trees` commands
- * are the only callers of learnNode/canLearnNode today. Tier gates,
- * max rank, prerequisites, exclusive pairs (canTakeExclusiveNode,
- * engine/combat.js, Tier 2 item 12) and forks are all enforced here;
- * a tree's own secret/advanced UNLOCK condition (is this tree even
- * available to spend in at all) is step 3's job, not this file's --
- * every node check below assumes the caller already has a legitimate
- * (classId, treeId) to spend in.
+ * FRAGMENTA — Ability Tree Framework, steps 2-3: points/spending, and
+ * secret/advanced unlocks. Tree Rules handoff (23 Dec). js/data/
+ * abilitytrees.js (step 1) is the schema/loader; js/engine/parser.js's
+ * `trees`/`train` commands are the only callers of these functions
+ * today. Tier gates, max rank, prerequisites, exclusive pairs
+ * (canTakeExclusiveNode, engine/combat.js, Tier 2 item 12), forks, and
+ * (step 3) a tree's own secret/advanced UNLOCK condition are all
+ * enforced here.
  */
 
 function pointsSpentInTree(state, classId, treeId) {
@@ -31,11 +29,67 @@ function forkNodeIds(tree, fork) {
   return tree.nodes.filter((n) => n.fork === fork).map((n) => n.id);
 }
 
+// Step 3: secret and advanced unlocks. A secret tree's own slot shows
+// empty and unnamed until discovered (no placeholder name/marker
+// anywhere -- the caller, cmdTrees, is what actually hides the name;
+// this just answers the yes/no). Discovery is permanent -- respec
+// (step 4) never clears discoveredTrees.
+function isTreeDiscovered(state, treeId) {
+  return !!(state.discoveredTrees && state.discoveredTrees[treeId]);
+}
+function discoverTree(state, treeId) {
+  if (!state.discoveredTrees) state.discoveredTrees = {};
+  state.discoveredTrees[treeId] = true;
+}
+// The story-flag half of an advanced tree's unlock -- set once by
+// content (or, until real content exists, the dev-only `unlockflag`
+// parser command) and never cleared.
+function setAdvancedStoryFlag(state, flagId) {
+  if (!state.unlockedAdvanced) state.unlockedAdvanced = {};
+  state.unlockedAdvanced[flagId] = true;
+}
+// An advanced tree needs its own story flag AND ~8 points already
+// spent in its related base tree (tree.unlock.baseTree/basePoints).
+// The flag is permanent; the points check is live against
+// learnedNodes, so it can newly fail again after a respec drops the
+// base tree below the requirement. A non-advanced tree is always
+// "unlocked" by this check -- it has nothing of this kind to gate.
+function isAdvancedTreeUnlocked(state, classId, tree) {
+  if (!tree.unlock || tree.unlock.type !== "advanced") return true;
+  if (!(state.unlockedAdvanced && state.unlockedAdvanced[tree.unlock.storyFlag])) return false;
+  return pointsSpentInTree(state, classId, tree.unlock.baseTree) >= (tree.unlock.basePoints || 0);
+}
+// Whether this tree can be spent in at ALL right now -- visible trees
+// always can; a secret tree needs discovery; an advanced tree needs
+// isAdvancedTreeUnlocked.
+function isTreeAvailable(state, classId, tree) {
+  if (tree.kind === "visible") return true;
+  if (tree.kind === "secret") return isTreeDiscovered(state, tree.id);
+  if (tree.kind === "advanced") return isAdvancedTreeUnlocked(state, classId, tree);
+  return false;
+}
+// Every tree a `trees` listing should show for this class: a visible
+// tree always; a discovered secret tree with its real data, an
+// undiscovered one as a hidden row (the "empty slot" in the class's
+// own tree ring -- no name, no node data); an advanced tree only once
+// unlocked (nothing shown at all before that -- it isn't part of the
+// ring the way a secret tree is, so there's no slot to hint at).
+function visibleTreeRows(state, classId) {
+  const rows = [];
+  for (const tree of getClassTrees(classId)) {
+    if (tree.kind === "visible") rows.push({ tree, hidden: false });
+    else if (tree.kind === "secret") rows.push(isTreeDiscovered(state, tree.id) ? { tree, hidden: false } : { tree: null, hidden: true });
+    else if (tree.kind === "advanced" && isAdvancedTreeUnlocked(state, classId, tree)) rows.push({ tree, hidden: false });
+  }
+  return rows;
+}
+
 // A pure check -- never mutates state. {ok:true, reason:null} or
 // {ok:false, reason:"<player-facing line>"}.
 function canLearnNode(state, classId, treeId, nodeId) {
   const tree = getTreeById(classId, treeId);
   if (!tree) return { ok: false, reason: "No such tree." };
+  if (!isTreeAvailable(state, classId, tree)) return { ok: false, reason: "That tree isn't available to you yet." };
   const node = tree.nodes.find((n) => n.id === nodeId);
   if (!node) return { ok: false, reason: "No such ability." };
   const currentRank = state.learnedNodes[node.id] || 0;

@@ -5,9 +5,13 @@
  * (handleInput's default case) — there is no generative fallback layer.
  */
 
-// Dev/test-only commands (today just 'kabalroute', whose 'confirm' step
-// PERMANENTLY locks a save's ending) only respond with ?dev in the page
-// URL — otherwise any player who stumbles on the word can lock theirs.
+// Dev/test-only commands ('kabalroute', whose 'confirm' step
+// PERMANENTLY locks a save's ending; 'discovertree'/'unlockflag',
+// which stand in for a secret tree's discovery event / an advanced
+// tree's story flag until Narrative builds the real triggers, Tree
+// Rules handoff step 3) only respond with ?dev in the page URL --
+// otherwise any player who stumbles on the word can lock/unlock
+// things no in-fiction event has actually happened for them.
 const DEV_MODE = typeof location !== "undefined" && /[?&]dev\b/.test(location.search || "");
 
 const VERB_SYNONYMS = {
@@ -76,6 +80,8 @@ const VERB_SYNONYMS = {
   profession: ["profession", "professions"],
   trees: ["trees"],
   train: ["train"],
+  discovertree: ["discovertree"],
+  unlockflag: ["unlockflag"],
   gather: ["gather", "forage"],
   hunt: ["hunt", "track"],
   reclaim: ["reclaim", "retrieve"],
@@ -306,6 +312,12 @@ async function handleInput(rawInput, state) {
       return cmdTrees(arg, state);
     case "train":
       return cmdTrain(arg, state);
+    case "discovertree":
+      if (!DEV_MODE) return ["That's not a command this world responds to. Everything here is menu- or button-driven — check what's available to you."];
+      return cmdDiscoverTree(arg, state);
+    case "unlockflag":
+      if (!DEV_MODE) return ["That's not a command this world responds to. Everything here is menu- or button-driven — check what's available to you."];
+      return cmdUnlockAdvancedFlag(arg, state);
     case "gather":
       return cmdGather(state);
     case "hunt":
@@ -1165,23 +1177,27 @@ function cmdProfession(arg, state) {
   return [`${p.name} advances to rank ${rank + 1}. (Skill points remaining: ${state.skillPoints})`];
 }
 
-// Ability Tree Framework (Tree Rules handoff, 23 Dec), step 2. `trees`
-// alone lists every tree for the player's class -- "visible" kind
-// only for now (a secret tree's own slot and an advanced tree's own
-// story-flag gate are step 3's job; neither kind exists yet, so this
-// filter changes nothing today). `train <ability>` spends an ability
-// point raising that node's rank (js/engine/abilitytrees.js's
-// learnNode). Named `train`, not the handoff's own literal `learn`
-// -- "learn" already means studying a carried recipe/schematic
-// document (cmdLearn above), a different system entirely.
+// Ability Tree Framework (Tree Rules handoff, 23 Dec), steps 2-3.
+// `trees` lists every tree available to the player's class: a visible
+// tree always; a discovered secret tree with its real data; an
+// undiscovered secret tree as a nameless "???" row (the empty slot in
+// the class's own tree ring -- no placeholder name or marker); an
+// advanced tree only once unlocked (nothing shown before that -- see
+// visibleTreeRows, engine/abilitytrees.js). `train <ability>` spends
+// an ability point raising that node's rank (learnNode). Named
+// `train`, not the handoff's own literal `learn` -- "learn" already
+// means studying a carried recipe/schematic document (cmdLearn
+// above), a different system entirely.
 function cmdTrees(arg, state) {
-  const trees = getClassTrees(state.class).filter((t) => t.kind === "visible");
+  const rows = visibleTreeRows(state, state.class);
   const lines = ["== Ability Trees ==", `Ability points: ${state.abilityPoints}`];
-  if (!trees.length) {
+  if (!rows.length) {
     lines.push("No ability trees are available for your class yet.");
     return lines;
   }
-  for (const tree of trees) {
+  for (const row of rows) {
+    if (row.hidden) { lines.push("??? (an undiscovered tree)"); continue; }
+    const tree = row.tree;
     const spent = pointsSpentInTree(state, state.class, tree.id);
     const tiersOpen = treeTiersOpen(state, state.class, tree.id);
     lines.push(`${tree.name}: ${spent} point(s) spent -- tiers open: ${tiersOpen.join(", ")}`);
@@ -1193,8 +1209,9 @@ function cmdTrees(arg, state) {
 function cmdTrain(arg, state) {
   if (!arg) return ["Train what?"];
   const needle = arg.trim().toLowerCase();
-  const trees = getClassTrees(state.class).filter((t) => t.kind === "visible");
-  for (const tree of trees) {
+  const rows = visibleTreeRows(state, state.class).filter((r) => !r.hidden);
+  for (const row of rows) {
+    const tree = row.tree;
     const node = tree.nodes.find((n) => n.id.toLowerCase() === needle || n.name.toLowerCase() === needle || n.name.toLowerCase().includes(needle));
     if (!node) continue;
     const result = learnNode(state, state.class, tree.id, node.id);
@@ -1202,6 +1219,23 @@ function cmdTrain(arg, state) {
     return [`${node.name} advances to rank ${result.rank}/${node.maxRank}. (Ability points remaining: ${state.abilityPoints})`];
   }
   return [`No ability matches "${arg}".`];
+}
+
+// Dev/test-only (DEV_MODE-gated, same as kabalroute above) -- stands
+// in for content's own real discovery events/story-flag triggers
+// until Narrative builds those. discoverTree/setAdvancedStoryFlag
+// (engine/abilitytrees.js) do the actual, permanent state write.
+function cmdDiscoverTree(arg, state) {
+  if (!arg) return ["(dev) Discover which tree id?"];
+  const id = arg.trim();
+  discoverTree(state, id);
+  return [`(dev) discoveredTrees["${id}"] = true.`];
+}
+function cmdUnlockAdvancedFlag(arg, state) {
+  if (!arg) return ["(dev) Unlock which story flag?"];
+  const id = arg.trim();
+  setAdvancedStoryFlag(state, id);
+  return [`(dev) unlockedAdvanced["${id}"] = true.`];
 }
 
 // Terrain-keyed raw materials (data/gathering.js's GATHERABLE_BY_TERRAIN),

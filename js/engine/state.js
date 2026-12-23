@@ -292,6 +292,16 @@ class GameState {
     this.abilityPoints = 0;
     this.learnedNodes = {}; // ability-tree node id -> rank (0/absent = not learned); respec (step 4) resets this to {} and refunds abilityPoints in full
     this.passives = []; // every learned node's own id, kept in sync by learnNode/respec -- read by the modifier registry's sourceActiveOn (source.kind "passive", js/data/modifiers.js)
+    // Ability Tree Framework step 3 (23 Dec): a secret tree's own
+    // discovery is PERMANENT -- a respec never re-locks it (step 4).
+    // An advanced tree's story flag is set once by content (or, until
+    // real content exists, by the dev-only `unlockflag` command) and
+    // never cleared; the OTHER half of an advanced tree's own unlock
+    // (~8 points already spent in its related base tree) is a live
+    // check against learnedNodes, not a flag, so it can newly fail
+    // again after a respec.
+    this.discoveredTrees = {}; // ability-tree id -> true once discovered
+    this.unlockedAdvanced = {}; // story-flag id -> true once set
     this.atk = BASE_ATK;
     this.def = BASE_DEF;
     this.maxHealth = BASE_HEALTH;
@@ -835,6 +845,8 @@ class GameState {
       abilityPoints: this.abilityPoints,
       learnedNodes: this.learnedNodes,
       passives: this.passives,
+      discoveredTrees: this.discoveredTrees,
+      unlockedAdvanced: this.unlockedAdvanced,
     };
   }
 
@@ -865,6 +877,11 @@ class GameState {
     if (data.abilityPoints == null) s.abilityPoints = abilityPointsEarnedAtLevel(s.level);
     if (!s.learnedNodes || typeof s.learnedNodes !== "object") s.learnedNodes = {};
     if (!Array.isArray(s.passives)) s.passives = [];
+    // Ability Tree Framework step 3: neither field existed before
+    // this -- a save from before it grants no free discoveries/story
+    // flags, same as a brand-new character.
+    if (!s.discoveredTrees || typeof s.discoveredTrees !== "object") s.discoveredTrees = {};
+    if (!s.unlockedAdvanced || typeof s.unlockedAdvanced !== "object") s.unlockedAdvanced = {};
     // Player Abilities Engine Build List item 4: a save from before
     // activeElement existed has no opinion recorded -- default it to the
     // same element every pre-existing mage/bruise has always effectively

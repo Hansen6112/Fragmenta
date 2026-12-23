@@ -149,6 +149,7 @@ const LEDGERS = [
   "treerules_review_taunt_ends_concealment_ledger.js",
   "atframework_step1_schema_and_loader_ledger.js",
   "atframework_step2_points_and_spending_ledger.js",
+  "atframework_step3_secret_and_advanced_unlocks_ledger.js",
 ];
 
 function waitForServer(url, timeoutMs) {
