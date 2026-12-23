@@ -330,6 +330,13 @@ const PIPELINE_HOOKS = {
     // magnitude status (Shield Slam's Stagger: same -8/-15 at both
     // ranks, only its own duration scales).
     const resolvedStatusId = statusIdByRank ? statusIdByRank[Math.min(rank, statusIdByRank.length) - 1] : statusId;
+    // Predator's Way's Thoren (23 Dec): "a Bleed that also Slows" --
+    // the first ability that needs TWO statuses from one hit. Optional
+    // `extraStatusId` (no ByRank/turns variant needed yet -- Thoren's
+    // own Slow doesn't scale by rank) applies a second status through
+    // the same applyEnemyStatus call, independent of (and never
+    // gating) the primary's own result -- a no-op for every action
+    // that doesn't declare it.
     // Breaker's Cleave (23 Dec): h.enemySlot is NOT safe here -- for a
     // singleEnemy action it's the stale-creature SHIM resolver.js builds
     // (hp/maxHp/lastDamageType only, no real .statuses bag at all), and
@@ -339,6 +346,8 @@ const PIPELINE_HOOKS = {
     // factored out) finds the real slot by identity either way.
     const slot = enemySlotForCreature(h.state, h.creature);
     const result = applyEnemyStatus(slot, resolvedStatusId, { turns: resolvedTurns, appliedBy: "player" });
+    const { extraStatusId } = h.action.onHitChanceEffect;
+    if (extraStatusId) applyEnemyStatus(slot, extraStatusId, { appliedBy: "player" });
     if (!result.applied) return [];
     const label = (getStatusEffect(resolvedStatusId) || {}).name || resolvedStatusId;
     return [`${withThe(h.creature.name, true)} reels under the blow -- ${label} takes hold.`];

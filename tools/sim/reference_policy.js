@@ -106,6 +106,12 @@ const REFERENCE_POLICY = {
   // play.
   scout: [
     { ability: "ambush", requiresHostileEnemy: true, condition: { type: "firstTurn" } },
+    // The Predator's Way's Rau-Mael: a 6-round-CD capstone finisher,
+    // prioritized above every other active -- resolveExecute's own
+    // threshold/boss-exemption decision (combat.js) means taking it
+    // whenever it's off cooldown is always at least as good as the
+    // normal 250% Attack roll it falls back to.
+    { ability: "rau_mael", requiresHostileEnemy: true, condition: { type: "always" } },
     // Marksman
     { ability: "deadeye", requiresHostileEnemy: true, condition: { type: "always" } },
     { ability: "volley", requiresHostileEnemy: true, condition: { type: "always" } },
@@ -118,6 +124,10 @@ const REFERENCE_POLICY = {
     { ability: "impaler", requiresHostileEnemy: true, condition: { type: "always" } },
     { ability: "sweep", requiresHostileEnemy: true, condition: { type: "always" } },
     { ability: "lunge", requiresHostileEnemy: true, condition: { type: "always" } },
+    // The Predator's Way's Thoren: a 2-round-CD attack with a
+    // guaranteed Bleed+Slow -- same priority tier as the other
+    // always-available tree actives above.
+    { ability: "thoren", requiresHostileEnemy: true, condition: { type: "always" } },
     { ability: "feint", requiresHostileEnemy: true, condition: { type: "noPendingBuff", fields: ["nextAttackBonus", "pendingNextAttackBuff"] } },
     { ability: "disarm", requiresHostileEnemy: true, condition: { type: "enemyNotDebuffed", tags: ["disarmed", "lancer_disarm_r1", "lancer_disarm_r2"] } },
     { ability: "decoy", requiresHostileEnemy: true, condition: { type: "always" } },

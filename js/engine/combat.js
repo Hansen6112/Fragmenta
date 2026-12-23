@@ -5919,8 +5919,15 @@ function isControlResistant(creature) {
 // against a control-resistant creature. Keyed on the TARGET creature
 // only, per "this includes statuses moved or copied onto a boss" --
 // it doesn't matter how the status got there.
+// Predator's Way (23 Dec): fixed a pre-existing typo -- "feared" never
+// matched any real status id (the real key is "fear"; "Feared" is only
+// its display NAME, enemyabilities.js), so Fear was never actually
+// capped to 1 round against a boss/world_boss despite being one of the
+// handoff's own named 8. Confirmed by direct grep: "feared" appears
+// nowhere else in js/ as a real status id. Kaeven Breaker is the first
+// real source of player-applied Fear, which is what surfaced this.
 const CONTROL_RESIST_SHORT_STATUSES = new Set([
-  "rooted", "pinned", "stagger", "feared", "disoriented", "intimidated", "off_balance", "frozen",
+  "rooted", "pinned", "stagger", "fear", "disoriented", "intimidated", "off_balance", "frozen",
 ]);
 // Call wherever a status is about to land on a creature, with the
 // duration it would otherwise get -- returns the (possibly reduced)
@@ -5962,6 +5969,28 @@ function isImmuneToExecute(creature) {
 function resolveExecute(slot, thresholdPct) {
   if (isImmuneToExecute(slot.creatureObj)) return { executed: false, exempt: true };
   return { executed: slot.hp / slot.maxHp < thresholdPct, exempt: false };
+}
+// Predator's Way (23 Dec): Thaun's Shadow -- "enemies begin each fight
+// Intimidated for 1/2/3 rounds." Same fight-start hook-point shape as
+// maybeSetTripwireAtFightStart (traps.js): called once, right after
+// ambushState reaches its final value, from the same
+// `!creature.friendly && state.combat` guard. Applies to EVERY enemy
+// in the fight (not just the active one) through the same
+// applyEnemyStatus every other status source already uses, so boss
+// control resistance (controlResistStatusTurns, "intimidated" is one
+// of the named 8) and immunity are both respected automatically, with
+// no Predator's Way-specific carve-out.
+function maybeApplyThaunsShadowAtFightStart(state) {
+  const rank = (state.learnedNodes && state.learnedNodes.thauns_shadow) || 0;
+  if (!rank || !state.combat) return [];
+  const turns = [0, 1, 2, 3][Math.min(rank, 3)];
+  const lines = [];
+  for (const enemySlot of state.combat.enemies) {
+    if (!enemySlot.alive) continue;
+    const result = applyEnemyStatus(enemySlot, "intimidated", { turns, appliedBy: "player" });
+    if (result.applied) lines.push(`${withThe(enemySlot.creatureObj.name, true)} flinches at the shadow stalking it -- Intimidated.`);
+  }
+  return lines;
 }
 // Cooldown raises: at most +1 round per ability per application. No
 // mechanic that raises an ENEMY's own ability cooldown exists in js/
@@ -6540,6 +6569,14 @@ function markNonPlayerRiposteFired(wearer) {
 // pipeline, matching every other reaction's own pre-check.
 function riposteCounterOnPlayer(state, creature) {
   if (!hasModifier(creature, "enemy", "effect:riposte") || !state.combat || activeEnemySlot(state.combat).hp <= 0) return [];
+  // Predator's Way's Aunel (23 Dec): "your next attack... can't be
+  // countered" -- a one-shot flag riding the SAME pendingNextAttackBuff
+  // slot Red Tithe/Feint already consume (so it shares their exact
+  // lifecycle: set on a kill, cleared the moment the next attack
+  // actually lands), read here AND in arenaRiposteCounterOnPlayer below
+  // so "can't be countered" covers both of this engine's real
+  // counter-on-player mechanisms, not just one.
+  if (state.combat.player.pendingNextAttackBuff && state.combat.player.pendingNextAttackBuff.cannotBeCountered) return [];
   if (!nonPlayerRiposteCapAllows(creature)) return [];
   markNonPlayerRiposteFired(creature);
   return resolveRiposteCounterOnPlayer(state, creature);
@@ -6582,6 +6619,9 @@ function hasArenaRiposteAbility(creature) {
 function arenaRiposteCounterOnPlayer(state, creature) {
   if (!hasArenaRiposteAbility(creature)) return [];
   if (!state.combat || activeEnemySlot(state.combat).hp <= 0) return [];
+  // Predator's Way's Aunel (23 Dec): same cannotBeCountered check as
+  // riposteCounterOnPlayer above -- see that function's own comment.
+  if (state.combat.player.pendingNextAttackBuff && state.combat.player.pendingNextAttackBuff.cannotBeCountered) return [];
   const cooldown = creature.arenaRiposteCooldown || 0;
   const uses = creature.arenaRiposteUsesThisCombat || 0;
   if (cooldown > 0 || uses >= 2) return [];
@@ -7606,6 +7646,7 @@ function startCombat(holder, creatureIdOrObject, preRolledLevel) {
   // roll itself, only to whether the ENEMY actually ambushed).
   if (!creature.friendly && state.combat) {
     lines.push(...maybeSetTripwireAtFightStart(state));
+    lines.push(...maybeApplyThaunsShadowAtFightStart(state));
   }
   if (creature.friendly) {
     lines.push(`It does not seem hostile. (try: talk, examine, or leave)`);

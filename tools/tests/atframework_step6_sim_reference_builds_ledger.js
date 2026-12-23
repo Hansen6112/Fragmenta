@@ -110,6 +110,32 @@ record("ATF6-APPLYREFERENCEABILITYBUILD-RESULT-IS-REAL-LEARNED-STATE-REFERENCEKN
 // reasoning as the comments just above: the real count keeps moving
 // as real trees land, the point of this test (counts real data, never
 // a hardcoded number) survives either way.
+// Predator's Way (23 Dec): the first SECRET tree ever used as a
+// buildReferenceAbilityBuild/applyReferenceAbilityBuild primary (Kar'
+// Mhal's Rite, Warrior's own earlier secret tree, never exercised this
+// path either). A fresh scratch/player state's discoveredTrees is
+// always {} -- without marking the primary discovered first, every
+// node in it would fail canLearnNode's isTreeAvailable check, and
+// applyReferenceAbilityBuild's own loop `break`s on the FIRST failure,
+// silently losing every later legal spend too, not just this tree's
+// own points. See both functions' own comments (sim_common.js) for
+// the fix.
+record("ATF6-BUILD-WITH-A-SECRET-TREE-PRIMARY-ACTUALLY-SPENDS-IN-IT-01", "buildReferenceAbilityBuild(scout, predators_way) -- a secret tree -- produces a real, non-empty order of predators_way's own node ids, not just spillover into scout's visible trees", () => {
+  const sb = buildSandbox(true);
+  const order = sb.buildReferenceAbilityBuild("scout", "predators_way");
+  const pwPart = order.filter((e) => e.treeId === "predators_way");
+  return { pass: pwPart.length === 18, pwPartLength: pwPart.length, nodeIds: pwPart.map((e) => e.nodeId) };
+});
+record("ATF6-APPLYREFERENCEABILITYBUILD-ON-A-SECRET-PRIMARY-ACTUALLY-LEARNS-ITS-NODES-01", "applying that same order to a real scout state learns predators_way's own nodes (not just the other visible trees' spillover points), and referenceKnows sees them as known", () => {
+  const sb = buildSandbox(true);
+  const s = sb.G("new GameState()");
+  s.class = "scout";
+  s.level = 25;
+  const order = sb.buildReferenceAbilityBuild("scout", "predators_way");
+  sb.applyReferenceAbilityBuild(s, "scout", order);
+  return { pass: s.learnedNodes.thauns_shadow === 3 && s.learnedNodes.rau_mael === 2 && sb.referenceKnows(s, "rau_mael") === true, learnedNodes: { thauns_shadow: s.learnedNodes.thauns_shadow, rau_mael: s.learnedNodes.rau_mael } };
+});
+
 record("ATF6-REFERENCEABILITYBUILDSPECS-COUNT-IS-NOT-HARDCODED-TO-15-01", "the spec count always matches the real number of visible trees across every class in CLASS_TREES, counted independently here -- never a hardcoded number that needs bumping every time a new visible tree lands (Marksman, 23 Dec, is this test's own first real proof: the count grew from 5 to 6 and this assertion didn't need touching)", () => {
   const sb = buildSandbox(true);
   const specs = sb.referenceAbilityBuildSpecs();

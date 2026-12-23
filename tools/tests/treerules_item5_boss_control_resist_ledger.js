@@ -33,7 +33,14 @@ function stubCreature(dangerClass, overrides) {
   return Object.assign({ name: "Test Boss", dangerClass }, overrides);
 }
 
-const SHORT_STATUSES = ["rooted", "pinned", "stagger", "feared", "disoriented", "intimidated", "off_balance", "frozen"];
+// Predator's Way (23 Dec): "feared" -> "fear" -- fixed a pre-existing
+// typo in CONTROL_RESIST_SHORT_STATUSES (combat.js) the same window
+// this test's own assumption needed updating for. "fear" is the real
+// status id (enemyabilities.js); "Feared" is only its display name.
+// "feared" never matched anything real, so this test previously passed
+// while proving nothing for Fear specifically -- see combat.js's own
+// comment on the fix for the full story.
+const SHORT_STATUSES = ["rooted", "pinned", "stagger", "fear", "disoriented", "intimidated", "off_balance", "frozen"];
 
 record("TR5-IS-CONTROL-RESISTANT-BOSS-AND-WORLD-BOSS-ONLY-01", "isControlResistant is true for boss/world_boss, false for normal/elite/undefined", () => {
   const sb = buildSandbox(true);

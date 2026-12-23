@@ -2297,6 +2297,14 @@ function rollPlayerDamageCoreForPipeline(actor, target, ctx, activeElement, acti
     if (pendingNextAttackBuff) {
       dmg = Math.max(1, Math.round(dmg * (1 + pendingNextAttackBuff.pct)));
       state.combat.player.pendingNextAttackBuff = null;
+      // Predator's Way's Aunel (23 Dec): "strikes from Concealment" --
+      // the real Concealed state (combat.player.concealed, Tier 2 item
+      // 2) is set alongside the buff when Aunel grants it, and "ends
+      // when you attack" is satisfied the same way the buff itself
+      // ends: right here, the moment the buffed attack actually lands.
+      // A no-op for Red Tithe/Feint's own grants, which never set
+      // .concealed in the first place.
+      state.combat.player.concealed = false;
     }
     resolvedDamageType = weaponDType;
   }
@@ -2345,6 +2353,28 @@ function rollPlayerDamageCoreForPipeline(actor, target, ctx, activeElement, acti
   }
   if (state.combat) activeEnemySlot(state.combat).hitsTakenFromPlayer = (activeEnemySlot(state.combat).hitsTakenFromPlayer || 0) + 1;
 
+  // Predator's Way's Rau-Mael (23 Dec): "a Normal or Elite enemy below
+  // 25%/30% Health dies outright; a Boss or World Boss takes 250%
+  // Attack instead." action.executeFallback.thresholdPctByRank (rank-
+  // scaled 25%/30%) is the only thing that scales by rank -- the 250%
+  // fallback itself is flat, carried entirely by this action's own
+  // atkPctByRank, above. Checked LAST, after every reduction this
+  // function applies to dmg (flat armor included, just above), not
+  // right after the base roll -- a real execute must survive every
+  // later multiplier, not just the ones that happened to run first. On
+  // a real execute, dmg is forced up to at least the target's current
+  // hp so the EXISTING hp-subtraction/resolveKill path in this
+  // function's own caller (calculateDamagePlayerActor, unchanged)
+  // performs the actual kill -- no separate kill call here, so item 8's
+  // onKill hook still fires exactly once, same as any other kill. A
+  // boss/world_boss (resolveExecute's own exempt case) just keeps
+  // whatever the normal 250% Attack roll already computed.
+  if (!isSpell && action && action.executeFallback) {
+    const execRank = Math.min((state.learnedNodes && state.learnedNodes[action.id]) || 1, action.executeFallback.thresholdPctByRank.length);
+    const thresholdPct = action.executeFallback.thresholdPctByRank[execRank - 1];
+    const execResult = resolveExecute(activeEnemySlot(state.combat), thresholdPct);
+    if (execResult.executed) dmg = Math.max(dmg, activeEnemySlot(state.combat).hp);
+  }
   return { dmg, physicalBranch: !isSpell };
 }
 

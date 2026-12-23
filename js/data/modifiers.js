@@ -4055,6 +4055,33 @@ registerModifier("tree:lancer:keep_away", {
   notes: "Keep Away: enemies attacking the player in melee get -5/8/10 Accuracy. Same holders:['enemy']/ctx.state-widened shape as Unseen Opening just above, plus the new ctx.delivery field (this commit's own addition to this call site) so it only fires for a melee attacker, never ranged/spell.",
 });
 
+// ---- The Predator's Way (23 Dec), Scout's secret 4th and final tree. ----
+registerModifier("tree:predators_way:stalkers_patience", {
+  source: { kind: "always" },
+  hook: "calculateDamage.outgoing", order: 46, bucket: "conditional",
+  value: (ctx) => {
+    const rank = (ctx.holder.learnedNodes && ctx.holder.learnedNodes.stalkers_patience) || 0;
+    if (!rank || !ctx.holder.combat) return 0;
+    if (ctx.holder.combat.ambushState !== "party" || ctx.holder.combat.player.actionCounter !== 1) return 0;
+    return [0.15, 0.25, 0.35][Math.min(rank, 3) - 1];
+  },
+  when: null, holders: ["player"], state: null,
+  notes: "Stalker's Patience: when your party ambushes, your first attack deals +15/25/35%. ambushState === 'party' (determineAmbushState, engine/ambush.js) is real and already wired (resolveSpeedInitiative/resolveRemainingInitiativeActions check it directly) but mechanically unreachable in live play today -- ambush.detectChance is always 0, reachable only via setForcedAmbushState -- dormant, not broken, same as every other not-yet-wired dependency this engagement has hit. actionCounter === 1, not !turnTaken (already true by the time this hook fires for the player's own first action -- see Blessing of Valor's identical gate, modifiers.js's own applyAndReact.onKill cluster below), is the real 'first attack this fight' signal.",
+});
+registerModifier("tree:predators_way:scent_of_blood", {
+  source: { kind: "always" },
+  hook: "calculateDamage.outgoing", order: 47, bucket: "conditional",
+  value: (ctx) => {
+    const rank = (ctx.holder.learnedNodes && ctx.holder.learnedNodes.scent_of_blood) || 0;
+    if (!rank || !ctx.holder.combat) return 0;
+    const slot = activeEnemySlot(ctx.holder.combat);
+    if (!slot || slot.maxHp <= 0 || slot.hp / slot.maxHp >= 0.5) return 0;
+    return 0.15;
+  },
+  when: null, holders: ["player"], state: null,
+  notes: "Scent of Blood: +15% damage to enemies below 50% Health. Reads the live active enemy slot's own hp/maxHp ratio (activeEnemySlot), not ctx.creature (the static template -- no live hp on it), same reasoning the splash-condition/execute checks elsewhere in this engagement already use.",
+});
+
 // ---- applyAndReact.onHitDealt (2e-1): three lifesteal sources, same
 // order as today's own back-to-back inline chain (rollPlayerDamage,
 // combat.js, and rollPlayerDamageCoreForPipeline, pipeline.js -- two
@@ -4215,6 +4242,61 @@ registerModifier("effect:victors_momentum", {
   hook: "applyAndReact.onKill", order: 70, bucket: null, value: null, behavior: "victorsMomentumOnKill", params: null,
   when: null, holders: ["player"], state: null,
   notes: "Victor's Momentum: +3 Attack per kill, persisting across fights, uncapped. Moved off its own Events.on('enemy.killed') listener, same reasoning as Battle Scholar/Living Legacy.",
+});
+
+// ---- The Predator's Way's own 3 onKill sources (23 Dec), same
+// applyAndReact.onKill hook/dispatch point as the cluster above --
+// "an enemy died," not "you specifically killed it" (resolveKill's own
+// comment on why real killer-attribution stays unbuilt still applies;
+// a summon or an ally finishing the kill fires these exactly the same
+// as the player landing the blow, same scope every pre-existing onKill
+// source here already has).
+registerModifier("tree:predators_way:wraelu", {
+  source: { kind: "always" },
+  hook: "applyAndReact.onKill", order: 80, bucket: null, value: null, behavior: "healOnEvent",
+  params: {
+    basis: "maxHp",
+    pct: (ctx) => {
+      const rank = (ctx.holder.learnedNodes && ctx.holder.learnedNodes.wraelu) || 0;
+      return rank ? [0.05, 0.08, 0.10][Math.min(rank, 3) - 1] : 0;
+    },
+    round: "ceil", target: "self",
+    message: (healed) => `Wraelu answers the kill -- you're mended for ${healed} health.`,
+  },
+  when: null, holders: ["player"], state: null,
+  notes: "Wraelu: heals 5/8/10% of max Health on a kill. Reuses healOnEvent verbatim (same basis:'maxHp' shape as Blood Debt above) -- pct returns 0, a safe silent no-op, when unlearned.",
+});
+registerBehavior("aunelOnKill", (ctx) => {
+  const rank = (ctx.holder.learnedNodes && ctx.holder.learnedNodes.aunel) || 0;
+  if (!rank || !ctx.holder.combat) return undefined;
+  const pct = [0.4, 0.6][Math.min(rank, 2) - 1];
+  ctx.holder.combat.player.pendingNextAttackBuff = { pct, cannotBeCountered: true };
+  ctx.holder.combat.player.concealed = true;
+  return [`Aunel settles over you -- your next strike will fall from Concealment.`];
+});
+registerModifier("tree:predators_way:aunel", {
+  source: { kind: "always" },
+  hook: "applyAndReact.onKill", order: 85, bucket: null, value: null, behavior: "aunelOnKill",
+  params: null, when: null, holders: ["player"], state: null,
+  notes: "Aunel: on a kill, your next attack deals +40/60% damage, can't be countered, and strikes from Concealment. Rides the SAME pendingNextAttackBuff slot Red Tithe/Feint already consume (rollPlayerDamageCoreForPipeline, pipeline.js) -- 'ends when you attack' is free, since that's exactly when the slot is cleared. cannotBeCountered is a new field on that slot, read by riposteCounterOnPlayer/arenaRiposteCounterOnPlayer (combat.js) -- this engine's only two enemy-counters-the-player mechanisms. combat.player.concealed is the real Tier 2 item 2 field (its own comment names Aunel as the reason it exists) -- cleared at the exact same consumption point as the buff, both in pipeline.js.",
+});
+registerBehavior("kaevenBreakerOnKill", (ctx) => {
+  const rank = (ctx.holder.learnedNodes && ctx.holder.learnedNodes.kaeven_breaker) || 0;
+  if (!rank || !ctx.holder.combat) return undefined;
+  const turns = [1, 2][Math.min(rank, 2) - 1];
+  const lines = [];
+  for (const enemySlot of ctx.holder.combat.enemies) {
+    if (!enemySlot.alive || enemySlot.creatureObj === ctx.creature) continue;
+    const result = applyEnemyStatus(enemySlot, "fear", { turns, appliedBy: "player" });
+    if (result.applied) lines.push(`${withThe(enemySlot.creatureObj.name, true)} recoils in terror at the kill -- Feared.`);
+  }
+  return lines.length ? lines : undefined;
+});
+registerModifier("tree:predators_way:kaeven_breaker", {
+  source: { kind: "always" },
+  hook: "applyAndReact.onKill", order: 90, bucket: null, value: null, behavior: "kaevenBreakerOnKill",
+  params: null, when: null, holders: ["player"], state: null,
+  notes: "Kaeven Breaker: a kill Fears every OTHER living enemy in that group for 1/2 rounds. ctx.creature is resolveKill's own dying creature (the applyAndReact.onKill ctx this hook is dispatched from, combat.js), excluded by identity since its own enemySlot.alive flag isn't flipped to false until just after this hook runs. Reuses the real fear status (enemyabilities.js) through the generic applyEnemyStatus, so boss control resistance (CONTROL_RESIST_SHORT_STATUSES, fixed this same window from a pre-existing 'feared' id typo to the real 'fear') and refresh-not-stack both apply automatically, no Kaeven-Breaker-specific carve-out.",
 });
 // Passing Whisper (2e-2, 23 Nov): the one onKill source that genuinely
 // cannot share the early dispatch above -- today's own applyPassingWhisper

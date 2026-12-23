@@ -919,6 +919,20 @@ function buildSandbox(switchOn) {
   // what a real tree's own tier-1 ever turns out to need).
   function buildReferenceAbilityBuild(classId, primaryTreeId) {
     const scratch = freshAbilityScratchState();
+    // Predator's Way (23 Dec): the first secret-tree PRIMARY this
+    // function is actually asked to build (Kar'Mhal's Rite's own
+    // --abilityBuild warrior:karmhals_rite run never exercised this
+    // path either, same gap). A fresh scratch state's discoveredTrees
+    // is always {} (freshAbilityScratchState's own comment), so
+    // canLearnNode's isTreeAvailable check would refuse every node in
+    // a secret primary tree, silently degrading the whole build to
+    // just "1 point in each other visible tree" -- marking the
+    // PRIMARY discovered here is a no-op for a visible tree (that
+    // branch of isTreeAvailable never reads discoveredTrees at all)
+    // and the obviously-correct fix for a secret one: this generator
+    // exists specifically to answer "what does a build centered on
+    // this tree look like," discovery included.
+    scratch.discoveredTrees[primaryTreeId] = true;
     const order = greedySpendInTree(scratch, classId, primaryTreeId, null);
     const visible = G("getClassTrees")(classId).filter((t) => t.kind === "visible" && t.id !== primaryTreeId);
     for (const tree of visible) order.push(...greedySpendInTree(scratch, classId, tree.id, 1));
@@ -953,6 +967,17 @@ function buildSandbox(switchOn) {
   // hold). Mutates `s` in place; returns nothing.
   function applyReferenceAbilityBuild(s, classId, order) {
     s.abilityPoints = G("abilityPointsEarnedAtLevel")(s.level);
+    // Predator's Way (23 Dec): same discovery gap buildReferenceAbilityBuild's
+    // own scratch state just had (see that function's comment) -- here
+    // it's worse, since this loop `break`s on the FIRST learnNode that
+    // isn't ok, so an undiscovered secret tree's first node would
+    // silently cut off every LATER legal spend too, not just its own
+    // tree's points. s.discoveredTrees doesn't exist yet on a fresh
+    // makePlayer state; create it the same way discoverTree itself
+    // would, for every distinct tree this order actually touches --
+    // a no-op for a visible tree, same reasoning as above.
+    if (!s.discoveredTrees) s.discoveredTrees = {};
+    for (const { treeId } of order) s.discoveredTrees[treeId] = true;
     for (const { treeId, nodeId } of order) {
       if (s.abilityPoints <= 0) break;
       const result = G("learnNode")(s, classId, treeId, nodeId);

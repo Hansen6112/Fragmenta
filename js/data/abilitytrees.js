@@ -1068,6 +1068,123 @@ const CLASS_TREES = {
         }),
       ],
     }),
+    // The Predator's Way (23 Dec): Scout's secret 4th and final tree --
+    // same kind:"secret"/unlock:{type:"discovery"} convention as
+    // Kar'Mhal's Rite (see that tree's own header comment above; no new
+    // engine code needed for secrecy itself). Discovery itself ("Narrative
+    // to author" per the doc) is not yet written anywhere -- flagged to
+    // Tyler rather than guessed at, same as Kar'Mhal's Rite's own.
+    makeTree({
+      id: "predators_way",
+      name: "The Predator's Way",
+      classId: "scout",
+      kind: "secret",
+      unlock: { type: "discovery" },
+      nodes: [
+        // Thaun's Shadow: bare passive marker -- the actual effect
+        // (apply Intimidated to every enemy at fight start) lives in
+        // maybeApplyThaunsShadowAtFightStart (combat.js), called from
+        // startCombat right after ambushState reaches its final value,
+        // same hook-point shape as Tripwire's own
+        // maybeSetTripwireAtFightStart. Not a modifiers.js entry since
+        // it's a one-shot fight-start action, not a value contributed
+        // to a hook.
+        makeNode({ id: "thauns_shadow", name: "Thaun's Shadow", tier: 1, maxRank: 3 }),
+        makeNode({
+          id: "thoren", name: "Thoren", tier: 1, maxRank: 2,
+          ability: {
+            cooldown: 2,
+            action: {
+              name: "Thoren", actorKinds: ["player"], actionType: "attack", targeting: "singleEnemy",
+              toHit: "roll", damageType: "slashing", formula: "playerCore",
+              atkPctByRank: [1.1, 1.3],
+              // "a Bleed that also Slows" -- inflictStatusOnHit's new
+              // extraStatusId field (js/data/actions.js, added for this
+              // node): the Bleed is the primary (statusId, its own
+              // default turns/stacking from STATUS_EFFECTS), the Slow
+              // rides alongside it unconditionally, same chance: 1.
+              onHitChanceEffect: { chance: 1, hookName: "inflictStatusOnHit", statusId: "bleed", extraStatusId: "slowed" },
+              missLine: (state, creature) => [`Your strike goes wide -- ${withThe(creature.name, false)} slips free.`, ...riposteCounterOnPlayer(state, creature)],
+              missProvokesRiposte: true,
+              flavorLine: (state, creature) => [`You open ${withThe(creature.name, false)} with a vicious cut, the wound already slowing its step.`],
+              onHitEffectsForm: "gated",
+              arenaRiposte: true,
+              runsLowHealthChecks: true,
+              followupForm: "gated",
+            },
+          },
+        }),
+        // Wraelu: bare passive marker -- modifiers.js's own
+        // tree:predators_way:wraelu entry (onKill hook) heals
+        // 5/8/10% of max Health on any kill.
+        makeNode({ id: "wraelu", name: "Wraelu", tier: 2, maxRank: 3, prereq: "thoren" }),
+        // Aunel: bare passive marker -- modifiers.js's own
+        // tree:predators_way:aunel entry (onKill hook) sets the SAME
+        // pendingNextAttackBuff slot Red Tithe/Feint already consume
+        // (combat.js/pipeline.js, so "ends when the buffed attack
+        // lands" is free), plus combat.player.concealed = true (Tier 2
+        // item 2's own named future consumer). "Can't be countered" is
+        // pendingNextAttackBuff.cannotBeCountered, checked in both
+        // riposteCounterOnPlayer and arenaRiposteCounterOnPlayer
+        // (combat.js) -- this engine's only two counter-on-player
+        // mechanisms.
+        makeNode({ id: "aunel", name: "Aunel", tier: 2, maxRank: 2, prereq: "thauns_shadow" }),
+        // Kaeven Breaker: bare passive marker -- modifiers.js's own
+        // tree:predators_way:kaeven_breaker entry (onKill hook) Fears
+        // every OTHER living enemy for 1/2 rounds via applyEnemyStatus
+        // (which refreshes rather than stacks Fear automatically, same
+        // as any other non-stackable status).
+        makeNode({ id: "kaeven_breaker", name: "Kaeven Breaker", tier: 3, maxRank: 2, prereq: "aunel" }),
+        // Stalker's Patience: bare passive marker -- modifiers.js's own
+        // tree:predators_way:stalkers_patience entry, a standalone
+        // calculateDamage.outgoing read of the real ambushState === "party"
+        // field (set by determineAmbushState, ambush.js) plus
+        // !turnTaken (the same "first action this fight" signal the
+        // legacy ambush tactic's own reference-policy row already
+        // uses). ambush.detectChance is always 0 today (engine/ambush.js),
+        // so "party" is correctly unreachable except via
+        // setForcedAmbushState -- dormant, not broken, same as every
+        // other not-yet-wired dependency this engagement has hit.
+        makeNode({ id: "stalkers_patience", name: "Stalker's Patience", tier: 3, maxRank: 3, prereq: "wraelu" }),
+        // Scent of Blood: bare passive marker -- modifiers.js's own
+        // tree:predators_way:scent_of_blood entry, a standalone
+        // calculateDamage.outgoing read of the live target's own
+        // hp/maxHp ratio (activeEnemySlot(ctx.state.combat)).
+        makeNode({ id: "scent_of_blood", name: "Scent of Blood", tier: 3, maxRank: 1, prereq: "wraelu" }),
+        makeNode({
+          id: "rau_mael", name: "Rau-Mael", tier: 4, maxRank: 2, prereq: "kaeven_breaker",
+          ability: {
+            cooldown: 6,
+            action: {
+              name: "Rau-Mael", actorKinds: ["player"], actionType: "attack", targeting: "singleEnemy",
+              toHit: "roll", damageType: "piercing", formula: "playerCore",
+              // Flat 250% Attack -- only the execute THRESHOLD scales
+              // by rank (executeFallback.thresholdPctByRank below), per
+              // the doc's own wording ("takes 250% Attack instead",
+              // no rank split given for the fallback itself).
+              atkPctByRank: [2.5, 2.5],
+              // Engine Build List Tier 2 item 13's resolveExecute
+              // (combat.js), read as the LAST step of
+              // rollPlayerDamageCoreForPipeline (pipeline.js), after
+              // every other reduction that function applies -- see
+              // that check's own comment for why it has to run last.
+              // isImmuneToExecute (boss/world_boss) is resolveExecute's
+              // own exempt case; this action declares no other
+              // multiplier field, so nothing downstream can shrink a
+              // real execute's forced damage back below the target's hp.
+              executeFallback: { thresholdPctByRank: [0.25, 0.30] },
+              missLine: (state, creature) => [`Your killing stroke misses its mark -- ${withThe(creature.name, false)} is still standing.`, ...riposteCounterOnPlayer(state, creature)],
+              missProvokesRiposte: true,
+              flavorLine: (state, creature) => [`You drive for the kill with everything you have.`],
+              onHitEffectsForm: "gated",
+              arenaRiposte: true,
+              runsLowHealthChecks: true,
+              followupForm: "gated",
+            },
+          },
+        }),
+      ],
+    }),
   ],
 };
 
