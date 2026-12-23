@@ -1,0 +1,357 @@
+diff --git a/js/engine/combat.js b/js/engine/combat.js
+index 6e8e2cd..fba30fa 100644
+--- a/js/engine/combat.js
++++ b/js/engine/combat.js
+@@ -210,6 +210,11 @@ const PLAYER_FIELDS = [
+   // Onslaught's Pressing Advance/Unending Onslaught (23 Dec): see
+   // combat.player's own init-literal comments below.
+   "pressingAdvanceStacks", "unendingOnslaughtTurnsLeft",
++  // Kar'Mhal's Rite's Red Tithe/War-Chant/Oath of Conviction/Bloodied
++  // Resolve/Kar'Mhal's Chosen (23 Dec): see combat.player's own
++  // init-literal comments below.
++  "pendingNextAttackBuff", "karMhalChosenTurnsLeft", "oathOfConvictionSworn",
++  "bloodiedResolveUsedThisRound",
+ ];
+ 
+ // Step 1h-iii: the explicit player combat store. Captures each
+@@ -568,10 +573,20 @@ function playerBuffStatTotal(state, statKey) {
+ // positive effect instead of a negative one.
+ function tickPlayerBuffs(state) {
+   const buffs = state.combat.player.playerBuffs;
++  const lines = [];
+   for (const key of Object.keys(buffs)) {
++    // Kar'Mhal's Rite's War-Chant (23 Dec): a generic "while this buff
++    // is active, lose X% max Health per round" tick -- a brand new key
++    // any future timed self-buff with the same cost shape can reuse,
++    // read here (before the turns-- below) so War-Chant's own last
++    // round still drains, same as its 3 rounds of Attack buff still apply.
++    if (buffs[key].drainMaxHpPctPerTurn) {
++      lines.push(...applySelfHealthCost(state, Math.ceil(state.maxHealth * buffs[key].drainMaxHpPctPerTurn)));
++    }
+     buffs[key].turns -= 1;
+     if (buffs[key].turns <= 0) delete buffs[key];
+   }
++  return lines;
+ }
+ 
+ function playerStatusStatTotal(state, statKey) {
+@@ -2947,6 +2962,8 @@ function resolveSpeedInitiative(state, creature) {
+   // Bulwark's Interpose (23 Dec): "once per round" -- reset here, same
+   // per-round cadence as riposteUsedThisRound just above.
+   combat.player.interposeUsedThisRound = false;
++  // Kar'Mhal's Rite's Bloodied Resolve (23 Dec): same per-round cadence.
++  combat.player.bloodiedResolveUsedThisRound = false;
+   if (!creature || creature.friendly) return [];
+   const lines = [];
+   const order = buildInitiativeOrder(state);
+@@ -4968,7 +4985,7 @@ function beginTurn(holder) {
+   if (!combatOngoing(state)) return lines;
+   // Crafted-potion buffs (playerBuffs) and any ally's own (companion.js's
+   // tickAllyBuffs) age down the same way, once per round.
+-  tickPlayerBuffs(state);
++  lines.push(...tickPlayerBuffs(state));
+   // Ally Protection Reaction's own CD5 cooldown — ticks here, the one
+   // per-round point that runs unconditionally for the player and every
+   // living ally regardless of kit (tickCompanionCombatTimers below only
+@@ -4994,6 +5011,17 @@ function beginTurn(holder) {
+   // unconditional, every-round way as every other timed combat.player
+   // window above.
+   if (combat.player.unendingOnslaughtTurnsLeft > 0) combat.player.unendingOnslaughtTurnsLeft -= 1;
++  // Kar'Mhal's Rite's Kar'Mhal's Chosen (23 Dec): ticked the same way --
++  // "when it ends, lose 20% of max Health" fires on the tick that
++  // brings the window to 0, read off the node's own rank (the field is
++  // generic; the penalty % isn't, so it's resolved here by rank rather
++  // than a second generic field).
++  if (combat.player.karMhalChosenTurnsLeft > 0) {
++    combat.player.karMhalChosenTurnsLeft -= 1;
++    if (combat.player.karMhalChosenTurnsLeft === 0) {
++      lines.push(...applySelfHealthCost(state, Math.ceil(state.maxHealth * 0.2)));
++    }
++  }
+   aliveAllies(state).forEach((ally) => {
+     tickAllyBuffs(ally);
+     // R1b: an ally's own actionCounter -- the direct parallel of
+@@ -5711,6 +5739,29 @@ function applyPlayerDamage(state, dmg) {
+   return lines;
+ }
+ 
++// Kar'Mhal's Rite (23 Dec): "you pay in your own blood for power" --
++// Red Tithe's cast cost, War-Chant's per-round drain, and Kar'Mhal's
++// Chosen's end-of-window penalty are all a SELF-inflicted Health cost.
++// Combat Rebuild P1 (this file's own audit rule, tools/audit.js) only
++// allows a combat creature's Health to be written inside
++// applyAndReact's own call graph or applyPlayerDamage/
++// checkDeathPrevention -- a closed list, deliberately not meant to
++// grow a third way to move Health -- so this routes through
++// applyPlayerDamage exactly like a hit taken (Temporary Health can
++// absorb it, Bloodied Resolve/onHitTaken can react to it; thematically
++// fitting for a tree about paying in blood, not just an audit
++// workaround) rather than a raw `state.health -=`, then checks
++// resolvePlayerDefeatOrDowned exactly like any other source that can
++// drop Health to 0 -- this tree's own flavor text leans into the risk
++// of that happening, not around it.
++function applySelfHealthCost(state, amount) {
++  if (!Number.isFinite(amount) || amount <= 0) return [];
++  const lines = applyPlayerDamage(state, amount);
++  if (state.health > 0) return lines;
++  const msg = resolvePlayerDefeatOrDowned(state);
++  return msg ? [...lines, msg] : lines;
++}
++
+ // Unbroken Line (Divine Regalia — Bulwark of Champions): every 3rd
+ // instance of taking damage grants 25% Damage Reduction for the next 2
+ // rounds, then the counter resets — checked against the OLD reduction
+@@ -7144,6 +7195,10 @@ function startCombat(holder, creatureIdOrObject, preRolledLevel) {
+     lastWallUsesThisCombat: 0, // Bulwark's The Last Wall (23 Dec): once (rank 2: twice) per fight
+     pressingAdvanceStacks: 0, // Onslaught's Pressing Advance (23 Dec): built/cleared in applyActionTypeTracking, capped at 5
+     unendingOnslaughtTurnsLeft: 0, // Onslaught's Unending Onslaught (23 Dec): ticked alongside tauntTurnsLeft above
++    pendingNextAttackBuff: null, // Kar'Mhal's Rite's Red Tithe (23 Dec): {pct, forceDamageType}, consumed by rollPlayerDamageCoreForPipeline's own next physical hit
++    karMhalChosenTurnsLeft: 0, // Kar'Mhal's Rite's capstone (23 Dec): ticked alongside tauntTurnsLeft above; the 20% max-Health loss fires on the tick that reaches 0
++    oathOfConvictionSworn: false, // Kar'Mhal's Rite's Oath of Conviction (23 Dec): once set, lasts the rest of THIS fight -- +15% damage (modifiers.js) and blocks attemptFlee
++    bloodiedResolveUsedThisRound: false, // Kar'Mhal's Rite's Bloodied Resolve (23 Dec): once per round, reset in resolveSpeedInitiative alongside interposeUsedThisRound
+     lastStandUsed: false, // gates Last Stand's (Legendary) 1-HP cheat-death
+     lastStandAtkBonus: 0, // Last Stand's +5 Attack, granted once triggered
+     momentumStacks: 0, // Momentum's (Legendary) stacking damage bonus, capped at 5
+@@ -8368,6 +8423,12 @@ function attemptFlee(state) {
+   // unreachable in live play today (ambush.detectChance is always 0),
+   // same as partySurpriseRoundPending's other two call sites.
+   if (state.combat.partySurpriseRoundPending) return ["You're already in the middle of springing this ambush — there's no fleeing a fight you started."];
++  // Kar'Mhal's Rite's Oath of Conviction (23 Dec): "fleeing becomes
++  // impossible" for the rest of THIS fight, once sworn -- a per-fight
++  // flag the player opts into (the doc's own note: Systems' "fleeing
++  // is always possible" default still holds until the player chooses
++  // this), checked ahead of every other flee gate.
++  if (state.combat.player.oathOfConvictionSworn) return ["You swore the Oath of Conviction — there is no fleeing this fight now."];
+   let creature = getCombatCreature(state);
+ 
+   // Replaces the old flat tier-based penalty: harder to escape something
+@@ -8700,10 +8761,19 @@ function useApothecaryAbility(holder, key, targetArg) {
+ function useTreeUtilityAbility(holder, nodeId) {
+   const state = holder;
+   const node = findAnyClassTreeNode(nodeId);
+-  if (!node || !node.ability || (!node.ability.taunt && !node.ability.partyBuff && !node.ability.selfTimedField)) return ["Nothing to use."];
++  if (!node || !node.ability || (!node.ability.taunt && !node.ability.partyBuff && !node.ability.selfTimedField && !node.ability.freeAction && !node.ability.oncePerFight && !node.ability.selfHealthCostThenNextAttackBuff)) return ["Nothing to use."];
+   if (!state.combat) return ["There's nothing here to use that on."];
+   const rank = state.learnedNodes[nodeId] || 0;
+   if (rank < 1) return ["You haven't learned that yet."];
++  // Kar'Mhal's Rite's Oath of Conviction/Kar'Mhal's Chosen (23 Dec):
++  // Tier 2 item 7's own once-per-fight gate, reused here for an
++  // ability that ISN'T necessarily a free action too (Kar'Mhal's
++  // Chosen still consumes its turn) -- the flag dict lives on
++  // combat.player (reset fresh every fight by startCombat), never on
++  // state itself, which persists across fights.
++  if (node.ability.oncePerFight && !canUseFreeAction(state.combat.player, nodeId)) {
++    return [`${node.name} has already been spent this fight.`];
++  }
+   if ((state.combat.cooldowns[nodeId] || 0) > 0 && !hasModifier(holder, "player", "effect:perfect_recall")) {
+     return [`${node.name} is still recovering — ${state.combat.cooldowns[nodeId]} more turn(s).`];
+   }
+@@ -8712,6 +8782,15 @@ function useTreeUtilityAbility(holder, nodeId) {
+   if (node.ability.requiresShield && !isWieldingShield(state)) {
+     return [`${node.name} needs a shield in your off-hand.`];
+   }
++  // Kar'Mhal's Rite's Oath of Conviction (23 Dec): a real free action --
++  // Tier 2 item 7's own header spells out the contract ("the action's
++  // own resolver simply never calls beginTurn or writes turnTaken") --
++  // applied and returned here, before any of the turn-consuming
++  // machinery below runs, so using it doesn't cost the player their turn.
++  if (node.ability.freeAction) {
++    if (node.ability.oncePerFight) markFreeActionUsed(state.combat.player, nodeId);
++    return applyTreeUtilityAbilityEffect(state, node, rank, getCombatCreature(state));
++  }
+ 
+   let creature = getCombatCreature(state);
+   const out = beginTurn(state);
+@@ -8726,7 +8805,8 @@ function useTreeUtilityAbility(holder, nodeId) {
+   if (!state.combat || state.health <= 0) return out;
+   out.push(...applyEndlessStudy(state, nodeId), ...applyWanderersReward(state, nodeId), ...applyActionTypeTracking(state, "tactic"));
+   consumeTrailblazer(state);
+-  state.combat.cooldowns[nodeId] = node.ability.cooldown;
++  if (node.ability.cooldown) state.combat.cooldowns[nodeId] = node.ability.cooldown;
++  if (node.ability.oncePerFight) markFreeActionUsed(state.combat.player, nodeId);
+   out.push(...applyTreeUtilityAbilityEffect(state, node, rank, creature));
+ 
+   if (!state.combat || state.health <= 0) return out;
+@@ -8772,29 +8852,64 @@ function applyTreeUtilityAbilityEffect(state, node, rank, creature) {
+   // field here.
+   if (a.selfTimedField) {
+     state.combat.player[a.selfTimedField.field] = a.selfTimedField.turns;
+-    lines.push(`${node.name} surges through you -- for ${a.selfTimedField.turns} round(s), every attack strikes twice.`);
++    // Kar'Mhal's Rite's Kar'Mhal's Chosen (23 Dec): a second effect
++    // riding the SAME timed window -- action.atkBuffPctByRank (declared,
++    // rank-indexed, optional) writes into the same atkPctBuff key
++    // War-Chant's own partyBuff below uses, Math.max-merged the same way.
++    if (a.atkBuffPctByRank) {
++      const pct = a.atkBuffPctByRank[Math.min(rank, a.atkBuffPctByRank.length) - 1];
++      const existing = state.combat.player.playerBuffs.atkPctBuff;
++      state.combat.player.playerBuffs.atkPctBuff = { amount: Math.max(existing ? existing.amount : 0, pct), turns: a.selfTimedField.turns };
++    }
++    lines.push(a.selfTimedField.message ? a.selfTimedField.message(a.selfTimedField.turns, rank) : `${node.name} surges through you -- for ${a.selfTimedField.turns} round(s), every attack strikes twice.`);
+   }
+   if (a.partyBuff) {
+     const idx = Math.min(rank, a.partyBuff.selfPctByRank.length) - 1;
+     const selfPct = a.partyBuff.selfPctByRank[idx];
+     const allyPct = a.partyBuff.allyPctByRank[idx];
+     const turns = a.partyBuff.turns;
++    // Kar'Mhal's Rite's War-Chant (23 Dec): action.partyBuff.buffKey
++    // (declared, optional) lets a party buff target a DIFFERENT
++    // playerBuffs/ally.buffs key than Hold Fast's own
++    // incomingDmgReductionPct -- defaults to that key unchanged for
++    // every pre-existing caller (Hold Fast never declares buffKey).
++    const buffKey = a.partyBuff.buffKey || "incomingDmgReductionPct";
+     // Framework's own defensive-stacking rule (temp Health buffers,
+     // item 5): one buffer per friendly, the larger applies, never
+-    // additive -- the same rule applied here to a % damage-reduction
+-    // buffer instead of a flat HP one. playerBuffs/ally.buffs are the
+-    // existing generic timed-buff bags (crafted potions, Apothecary) --
+-    // "incomingDmgReductionPct" is a brand new KEY in that same bag,
+-    // read by this tree's own new calculateDamage.incoming registry
+-    // entry (js/data/modifiers.js), not a new bag or a new tick.
+-    const selfExisting = state.combat.player.playerBuffs.incomingDmgReductionPct;
+-    state.combat.player.playerBuffs.incomingDmgReductionPct = { amount: Math.max(selfExisting ? selfExisting.amount : 0, selfPct), turns };
++    // additive -- the same rule applied here to a % buff instead of a
++    // flat HP one. playerBuffs/ally.buffs are the existing generic
++    // timed-buff bags (crafted potions, Apothecary).
++    const selfExisting = state.combat.player.playerBuffs[buffKey];
++    state.combat.player.playerBuffs[buffKey] = { amount: Math.max(selfExisting ? selfExisting.amount : 0, selfPct), turns };
++    // War-Chant's own second cost: "you lose 5% max Health each round
++    // it's active" -- carried on this same playerBuffs entry, read
++    // generically by tickPlayerBuffs (combat.js).
++    if (a.partyBuff.selfDrainMaxHpPctPerTurn) state.combat.player.playerBuffs[buffKey].drainMaxHpPctPerTurn = a.partyBuff.selfDrainMaxHpPctPerTurn;
+     aliveAllies(state).forEach((ally) => {
+       if (!ally.buffs) ally.buffs = {};
+-      const existing = ally.buffs.incomingDmgReductionPct;
+-      ally.buffs.incomingDmgReductionPct = { amount: Math.max(existing ? existing.amount : 0, allyPct), turns };
++      const existing = ally.buffs[buffKey];
++      ally.buffs[buffKey] = { amount: Math.max(existing ? existing.amount : 0, allyPct), turns };
+     });
+-    lines.push(`${node.name} braces the party -- you take ${Math.round(selfPct * 100)}% less damage, your allies ${Math.round(allyPct * 100)}% less, for ${turns} round(s).`);
++    lines.push(a.partyBuff.message ? a.partyBuff.message(selfPct, allyPct, turns) : `${node.name} braces the party -- you take ${Math.round(selfPct * 100)}% less damage, your allies ${Math.round(allyPct * 100)}% less, for ${turns} round(s).`);
++  }
++  // Kar'Mhal's Rite's Red Tithe (23 Dec): pay a % of CURRENT Health,
++  // then the next attack (any action, consumed by rollPlayerDamageCoreForPipeline,
++  // pipeline.js) hits harder and is forced to a declared damage type.
++  if (a.selfHealthCostThenNextAttackBuff) {
++    const cfg = a.selfHealthCostThenNextAttackBuff;
++    const cost = Math.max(1, Math.round(state.health * cfg.costPct));
++    lines.push(...applySelfHealthCost(state, cost));
++    if (!state.combat || state.health <= 0) return lines;
++    const pct = cfg.pctByRank[Math.min(rank, cfg.pctByRank.length) - 1];
++    state.combat.player.pendingNextAttackBuff = { pct, forceDamageType: cfg.forceDamageType };
++    lines.push(`${node.name} draws on your own blood for ${cost} Health -- your next attack strikes harder and burns.`);
++  }
++  // Kar'Mhal's Rite's Oath of Conviction (23 Dec): a flag that lasts the
++  // rest of THIS fight -- read by attemptFlee (combat.js) and by
++  // modifiers.js's own tree:karmhals_rite:oath_of_conviction_dmg entry.
++  if (a.oathOfConviction) {
++    state.combat.player.oathOfConvictionSworn = true;
++    lines.push(`${node.name} -- you swear not to flee. There is no retreat now, only victory.`);
+   }
+   return lines;
+ }
+diff --git a/js/engine/pipeline.js b/js/engine/pipeline.js
+index d8b130a..f4e0268 100644
+--- a/js/engine/pipeline.js
++++ b/js/engine/pipeline.js
+@@ -329,7 +329,14 @@ function chooseTargets(actor, action, ctx) {
+     // Breaker's Cleave (23 Dec): the player-side half of the SAME
+     // packSplash check the ally branch above already has (Groundbreaker) --
+     // identical shape, never branching on action identity.
+-    if (action.targeting === "packSplash" && ctx.allEnemies) {
++    // Kar'Mhal's Rite's Pyre of Valor (23 Dec): "below 50% Health it
++    // hits every enemy" -- action.splashConditionBelowHealthPct (a
++    // brand new, declared, optional field) gates the SAME packSplash
++    // targeting on the player's own current Health ratio instead of
++    // being unconditional; absent (every pre-existing packSplash
++    // action) means always-on, byte-identical to before this field existed.
++    const splashGate = action.splashConditionBelowHealthPct;
++    if (action.targeting === "packSplash" && ctx.allEnemies && (!splashGate || ctx.state.health / ctx.state.maxHealth < splashGate)) {
+       const state = ctx.state;
+       const splashTargets = ctx.allEnemies
+         .filter((e) => e.alive && e !== ctx.target.store)
+@@ -2010,6 +2017,17 @@ function rollPlayerDamageCoreForPipeline(actor, target, ctx, activeElement, acti
+   // crit entry's own resolved factor is read again after the roll
+   // (Blessing of Fortune/Avatar of Chaos's own stack growth, below).
+   let outgoing;
++  // Kar'Mhal's Rite's Red Tithe (23 Dec): a generic one-shot "pending
++  // next attack" buff, consumed by whichever hit reaches this shared
++  // core first (basic attack or any tree active) -- NOT a round-ticked
++  // playerBuffs entry (those decay by round; this decays by use), and
++  // NOT Feint's own nextAttackBonus (that's a hardcoded boolean + its
++  // own basic_attack-only consumesFeintBonus gate). resolvedDamageType
++  // is read by applyAndReact.onHitDealt below (Ash and Ember's own new
++  // chance-to-Burn entry) -- declared here, not inside either branch,
++  // since spellDType/weaponDType are each block-scoped to their own branch.
++  const pendingNextAttackBuff = state.combat.player.pendingNextAttackBuff;
++  let resolvedDamageType;
+   if (isSpell) {
+     const magic = effectiveMagic(state);
+     let base = randInt(magic - 2, magic + 2);
+@@ -2037,7 +2055,7 @@ function rollPlayerDamageCoreForPipeline(actor, target, ctx, activeElement, acti
+     const spellDType = DAMAGE_TYPES_V2 ? (action && action.damageType && action.damageType !== "inherit" ? action.damageType : elementKeyToDamageType(activeElement)) : null;
+     const spellMitigateDef = DAMAGE_TYPES_V2 ? resistingDefenseValue(spellDType, effDef, creature.magic) : effDef;
+     const spellPower = base * multiplier;
+-    outgoing = calculateOutgoingMultiplier(state, "player", { state, holder: state, role: "player", creature, isSpell: true, defenderHp: activeEnemySlot(state.combat).hp, defenderMaxHp: activeEnemySlot(state.combat).maxHp, bucketTotals: action._bucketTotals || (action._bucketTotals = {}) });
++    outgoing = calculateOutgoingMultiplier(state, "player", { state, holder: state, role: "player", creature, isSpell: true, damageType: spellDType, defenderHp: activeEnemySlot(state.combat).hp, defenderMaxHp: activeEnemySlot(state.combat).maxHp, bucketTotals: action._bucketTotals || (action._bucketTotals = {}) });
+     const preMitigation = Math.round(mitigate(spellPower, spellMitigateDef) * matchup * outgoing.total);
+     dmg = Math.max(1, Math.round(preMitigation * enemyCombinedDmgReductionRatio(creature.dmgReduction, coverMit) * sangMit));
+     // A3 (off by default): Avatar of Knowledge shifts the TARGET's own
+@@ -2049,6 +2067,7 @@ function rollPlayerDamageCoreForPipeline(actor, target, ctx, activeElement, acti
+     if (state.combat.player.avatarOfCreationTurns > 0) {
+       state.combat.player.avatarOfCreationMagicStacks = (state.combat.player.avatarOfCreationMagicStacks || 0) + 2;
+     }
++    resolvedDamageType = spellDType;
+   } else {
+     const armorCrack = armorCrackAmount(state);
+     // Breaker's Breaking Point (23 Dec): the same generic, declared-
+@@ -2065,7 +2084,12 @@ function rollPlayerDamageCoreForPipeline(actor, target, ctx, activeElement, acti
+     // comment, above, for the full reasoning. A basic/weapon attack's
+     // damageType falls back to the player's own mainhand weapon (resolved
+     // before any action-declared type, per resolveDamageType's priority).
+-    const weaponDType = DAMAGE_TYPES_V2 ? resolveDamageType(action, equipmentWeaponDamageType(state), null) : null;
++    // Red Tithe (23 Dec): "becomes Fire damage" overrides the weapon's
++    // own resolved type unconditionally, not just as a fallback -- an
++    // action that already declares its own damageType (none in
++    // Warrior's kit today) would still be forced to Fire while the
++    // pending buff is live.
++    const weaponDType = DAMAGE_TYPES_V2 ? (pendingNextAttackBuff && pendingNextAttackBuff.forceDamageType ? pendingNextAttackBuff.forceDamageType : resolveDamageType(action, equipmentWeaponDamageType(state), null)) : null;
+     const weaponMitigateDef = DAMAGE_TYPES_V2 ? resistingDefenseValue(weaponDType, effDef, creature.magic) : effDef;
+     // atk: peeked via stat() (pure) -- see this section's header on the
+     // Siege Corps purity fix. Produces the identical number as
+@@ -2083,12 +2107,22 @@ function rollPlayerDamageCoreForPipeline(actor, target, ctx, activeElement, acti
+     const atk = Math.round(stat(state, actor, "atk") * atkPct);
+     const base = mitigate(randInt(Math.max(1, atk - 2), atk + 2), weaponMitigateDef);
+     state.combat.player.weaponAttackCounter = (state.combat.player.weaponAttackCounter || 0) + 1;
+-    outgoing = calculateOutgoingMultiplier(state, "player", { state, holder: state, role: "player", creature, isSpell: false, atk, effDef, defenderHp: activeEnemySlot(state.combat).hp, defenderMaxHp: activeEnemySlot(state.combat).maxHp, bucketTotals: action._bucketTotals || (action._bucketTotals = {}) });
++    outgoing = calculateOutgoingMultiplier(state, "player", { state, holder: state, role: "player", creature, isSpell: false, atk, effDef, damageType: weaponDType, defenderHp: activeEnemySlot(state.combat).hp, defenderMaxHp: activeEnemySlot(state.combat).maxHp, bucketTotals: action._bucketTotals || (action._bucketTotals = {}) });
+     dmg = Math.max(1, Math.round(base * outgoing.total * enemyCombinedDmgReductionRatio(creature.dmgReduction, coverMit) * sangMit));
+     if (DAMAGE_TYPES_V2) dmg = Math.round(dmg * dmgTagMultiplier(creature, weaponDType));
+     if (state.combat.player.avatarOfCreationTurns > 0) {
+       state.combat.player.avatarOfCreationAtkStacks = (state.combat.player.avatarOfCreationAtkStacks || 0) + 2;
+     }
++    // Red Tithe: the "+50%/70%" half of the pending buff, applied as a
++    // flat post-multiply (it's a one-shot consumed buff, not a standing
++    // passive, so it doesn't need its own outgoing bucket) and consumed
++    // here -- whichever hit reaches this branch first, basic attack or
++    // any tree active.
++    if (pendingNextAttackBuff) {
++      dmg = Math.max(1, Math.round(dmg * (1 + pendingNextAttackBuff.pct)));
++      state.combat.player.pendingNextAttackBuff = null;
++    }
++    resolvedDamageType = weaponDType;
+   }
+   // Formation spec v0.1 step 3 (18 Dec), §1.5: the attacker's OWN back-
+   // row melee penalty -- independent of (and multiplied in after) the
+@@ -2117,7 +2151,11 @@ function rollPlayerDamageCoreForPipeline(actor, target, ctx, activeElement, acti
+   // Avatar of War / Soul Leech / Avatar of Passing: applyAndReact.onHitDealt
+   // -- see combat.js's own rollPlayerDamage (the byte-identical sibling
+   // call site) for the full comment; both replaced the same way.
+-  runReactionHook("applyAndReact.onHitDealt", state, "player", { state, holder: state, role: "player", edmg: dmg });
++  // Ash and Ember (23 Dec): creature/damageType added to this ctx so a
++  // passive onHitDealt entry can key off "was this hit Fire" (and find
++  // the target to apply a status to) -- every pre-existing entry on
++  // this hook (healOnEvent, etc.) just ignores the two new fields.
++  runReactionHook("applyAndReact.onHitDealt", state, "player", { state, holder: state, role: "player", edmg: dmg, creature, damageType: resolvedDamageType });
+   if (state.combat && creature.passives && creature.passives.length) {
+     // applyEnemyFlatDamageReduction is passive armor (Crystal Hide's
+     // own -15%, etc.) -- applies regardless of delivery, same as any

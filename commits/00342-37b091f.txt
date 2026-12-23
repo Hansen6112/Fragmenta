@@ -1,0 +1,34 @@
+range: 561f9e64d029ef460ac5016ba821c0023847610e..37b091fc94dcdeebf7e89d134fefd8789b120629
+=== 37b091fc94dcdeebf7e89d134fefd8789b120629 2026-12-23 16:00:05 +0000
+Warrior class trees: Kar'Mhal's Rite
+Warrior's secret 4th tree, data-only on top of a handful of new
+generic Tier 1-2 primitives: a self-paid Health cost with a consumed
+next-attack buff (Red Tithe), a timed party buff keyed by an arbitrary
+buffKey plus a per-round self-Health drain (War-Chant), a free-action
+once-per-fight flag that blocks fleeing (Oath of Conviction), a
+Health-gated conditional packSplash (Pyre of Valor), a damage-type-
+keyed outgoing bonus plus a chance-to-inflict-status-on-hit behavior
+(Ash and Ember), a once-per-round reactive heal below a Health
+threshold (Bloodied Resolve), and a timed window combining an Attack
+buff, heal-on-hit, and an end-of-window Health penalty (Kar'Mhal's
+Chosen). All Health costs route through applyPlayerDamage per the
+engine's P1 invariant (HP may only move through applyAndReact's own
+call graph), not a new raw write.
+
+Fixes a pre-existing phase2_step2d_outgoing_ledger.js assertion that
+hardcoded the full set of "always"-sourced outgoing modifiers instead
+of checking each is a neutral no-op.
+
+All 4 Warrior trees (Bulwark, Breaker, Onslaught, Kar'Mhal's Rite) are
+now in. 21/21 new tests, audit clean, full suite at its existing
+baseline (same pre-existing phase1_step1b-e flake family, unrelated).
+
+
+ js/data/abilitytrees.js                      | 132 ++++++++++
+ js/data/modifiers.js                         | 136 ++++++++++
+ js/engine/combat.js                          | 145 +++++++++--
+ js/engine/pipeline.js                        |  48 +++-
+ tools/tests/phase2_step2d_outgoing_ledger.js |  10 +-
+ tools/tests/run_all.js                       |   1 +
+ tools/tests/warrior_karmhals_rite_ledger.js  | 362 +++++++++++++++++++++++++++
+ 7 files changed, 813 insertions(+), 21 deletions(-)

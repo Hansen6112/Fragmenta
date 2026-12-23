@@ -1,0 +1,234 @@
+[
+ {
+  "reg": "MODIFIER_BEHAVIORS",
+  "id": "chanceInflictStatusOnDamageType",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIER_BEHAVIORS",
+  "id": "bloodiedResolveHeal",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "tree:karmhals_rite:the_blooding",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "tree:karmhals_rite:atk_pct_buff",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "tree:karmhals_rite:oath_of_conviction_dmg",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "tree:karmhals_rite:ash_and_ember_fire_dmg",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "tree:karmhals_rite:ash_and_ember_burn",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "tree:karmhals_rite:bloodied_resolve",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "tree:karmhals_rite:kar_mhals_chosen_heal",
+  "type": "added"
+ },
+ {
+  "reg": "CLASS_TREES",
+  "id": "warrior",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "3",
+    "new": {
+     "id": "karmhals_rite",
+     "name": "Kar'Mhal's Rite",
+     "classId": "warrior",
+     "kind": "secret",
+     "unlock": {
+      "type": "discovery"
+     },
+     "nodes": [
+      {
+       "id": "the_blooding",
+       "name": "The Blooding",
+       "tier": 1,
+       "maxRank": 3,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null
+      },
+      {
+       "id": "red_tithe",
+       "name": "Red Tithe",
+       "tier": 1,
+       "maxRank": 2,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 3,
+        "selfHealthCostThenNextAttackBuff": {
+         "costPct": 0.1,
+         "pctByRank": [
+          0.5,
+          0.7
+         ],
+         "forceDamageType": "fire"
+        }
+       },
+       "immuneTo": null
+      },
+      {
+       "id": "war_chant",
+       "name": "War-Chant",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "red_tithe",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 5,
+        "partyBuff": {
+         "turns": 3,
+         "selfPctByRank": [
+          0.1,
+          0.15
+         ],
+         "allyPctByRank": [
+          0.1,
+          0.15
+         ],
+         "buffKey": "atkPctBuff",
+         "selfDrainMaxHpPctPerTurn": 0.05,
+         "message": "[fn]"
+        }
+       },
+       "immuneTo": null
+      },
+      {
+       "id": "oath_of_conviction",
+       "name": "Oath of Conviction",
+       "tier": 2,
+       "maxRank": 1,
+       "prereq": "the_blooding",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "freeAction": true,
+        "oncePerFight": true,
+        "oathOfConviction": true
+       },
+       "immuneTo": null
+      },
+      {
+       "id": "pyre_of_valor",
+       "name": "Pyre of Valor",
+       "tier": 3,
+       "maxRank": 2,
+       "prereq": "war_chant",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 5,
+        "action": {
+         "name": "Pyre of Valor",
+         "actorKinds": [
+          "player"
+         ],
+         "actionType": "attack",
+         "targeting": "packSplash",
+         "toHit": "roll",
+         "damageType": "fire",
+         "formula": "playerCore",
+         "atkPctByRank": [
+          1.3,
+          1.6
+         ],
+         "splashAtkPctByRank": [
+          1.3,
+          1.6
+         ],
+         "splashConditionBelowHealthPct": 0.5,
+         "missLine": "[fn]",
+         "missProvokesRiposte": true,
+         "flavorLine": "[fn]",
+         "onHitEffectsForm": "gated",
+         "arenaRiposte": true,
+         "runsLowHealthChecks": true,
+         "followupForm": "gated"
+        }
+       },
+       "immuneTo": null
+      },
+      {
+       "id": "ash_and_ember",
+       "name": "Ash and Ember",
+       "tier": 3,
+       "maxRank": 3,
+       "prereq": "red_tithe",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null
+      },
+      {
+       "id": "bloodied_resolve",
+       "name": "Bloodied Resolve",
+       "tier": 3,
+       "maxRank": 3,
+       "prereq": "the_blooding",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null
+      },
+      {
+       "id": "kar_mhals_chosen",
+       "name": "Kar'Mhal's Chosen",
+       "tier": 4,
+       "maxRank": 2,
+       "prereq": "pyre_of_valor",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "oncePerFight": true,
+        "selfTimedField": {
+         "field": "karMhalChosenTurnsLeft",
+         "turns": 4,
+         "message": "[fn]"
+        },
+        "atkBuffPctByRank": [
+         0.4,
+         0.6
+        ]
+       },
+       "immuneTo": null
+      }
+     ]
+    }
+   }
+  ]
+ }
+]
