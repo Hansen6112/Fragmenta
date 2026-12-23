@@ -369,3 +369,73 @@ scan, same final value) or a pure parallel-vs-sequential reassembly
 order) -- same seeds give the same results, verified by direct diff at
 three different scales (1500 raw fights, a solve.js smoke run, a
 balance_gate.js smoke run) before committing.
+
+## Enemy status system v0.2, step 3: measured via balance_gate, not boss_sweep (22 Dec)
+
+boss_sweep.js only ever calls `playerAttack` -- Disarm, Corrode and
+Hamstring can never fire there, so its own before/after for step 3
+(all 160 cells byte-identical) was guaranteed by construction, not
+evidence the live change is small. Re-measured with balance_gate.js
+(the P4-9 sensible-policy harness, `gearExpected`), `e84f844` (before
+step 3) vs `b9b60eb` (after step 3 + the reference-policy Disarm-check
+fix it needed), same seed (778899), n=500/cell: stoneback_beetle
+(Normal, L3), drake (Elite, L13), bandit_captain (L24), watch_captain
+(L27), highway_captain (L23), all 5 classes.
+
+One cell of 25 moved: **scout x watch_captain, win rate 10.8% -> 12.2%**
+(rounds 16.30 -> 16.95, player HP% 22.58 -> 19.94). Mechanism confirmed
+directly via `abilityUses`, not inferred: Disarm needs 18 Knowledge
+(`TACTICS.disarm.knowledgeReq`); across these 5 anchors only Scout at
+watch_captain's L27 reaches it (Knowledge exactly 18 -- every other
+(class, anchor) pair in this set stays below 18, Warrior tops out at
+14). There, replaying the exact cell seed with `abilityUses`
+instrumented: Disarm cast 478/500 fights before (lands once, then the
+old permanent `disarmed` lock blocks it for the rest of that fight) vs
+**1243/500 fights after** (reapplies every time the 2-turn status
+expires, across this fight's own ~16-17 rounds) -- more Disarm uptime
+in a long fight, which is exactly the designed effect. Scout's own
+Hamstring never fires on either commit in this measurement: the only
+item carrying `effect:hamstring` ("a swamp-forged bone billhook," tier
+3, monster-sourced) isn't picked by `gearExpected` for any class/level
+here (confirmed by instrumenting `applyEnemyStatus` directly: 0
+calls) -- a pre-existing gear-selection gap, not something step 3
+touches.
+
+Acid-Mage checked separately, forcing `primaryElement: "acid"` on the
+same 5 anchors/seed (Mage/Bruise's policy always casts its element,
+every turn, so Corrode fires on nearly every attack once Acid is
+active): win rate moves a little in both directions at the three boss
+anchors (bandit_captain 4.4%->5.2%, watch_captain 1.6%->2.2%, highway_
+captain 4.2%->3.8%, drake 91.4%->92.0%) -- old code applied -4 Defense
+once, permanently; new code refreshes -8 Defense (matching the Acid
+rider's own table entry) continuously, but these specific matchups are
+already near-unwinnable for a forced-Acid Mage (80-92 round fights,
+mostly timing out at the 100-round cap), so the bigger debuff doesn't
+change the fundamental outcome. No regression either direction. No
+retune made from any of this -- record only.
+
+**Two things flagged for the milestone run, not fixed now (Tyler, 22
+Dec) -- both retired once the ability trees land, not bugs to chase
+today:**
+
+1. **The reference policy still gates every legacy Tactic (Disarm
+   included) on Knowledge**, the pre-tree stand-in for "do you know
+   this ability." That's what made Disarm unreachable for Warrior at
+   all 5 anchors above, and reachable for Scout at only one. Once the
+   real ability trees replace this, `referenceKnows`'s whole
+   Knowledge-threshold gate goes with it -- not worth patching for
+   Disarm specifically in the meantime.
+2. **The acid-Mage reference policy casts Corrode every turn even
+   when it's already applied** (no "don't recast an active debuff"
+   check -- `$primaryElement` is unconditionally the only row in
+   Mage/Bruise's policy), which is what drove the forced-acid boss
+   cells above down to 2-5% win rate (100-round timeouts). With
+   `primaryElement` rolled at random per fight today, that's about 1
+   in 9 Mage/Bruise fights, so every blended Mage/Bruise number
+   measured so far (this note and step 3's own report) reads low from
+   this, independent of any real balance question. Also retired with
+   the trees, not fixed now. **For any future milestone run:
+   `primaryElement` must be set explicitly per build (one case per
+   element -- tree review's own scenario f), never left to the random
+   per-fight roll**, or Mage/Bruise numbers keep reading artificially
+   low for this reason alone.
