@@ -1,0 +1,76 @@
+range: 3f13f73f3e59edbc80f6c6d78f8e6a266f75cb16..517931d0a45c565523592cff90cf10a69d1e4c49
+=== 517931d0a45c565523592cff90cf10a69d1e4c49 2026-12-23 14:00:38 +0000
+Warrior class trees: Bulwark
+First real class tree (Ability Tree Framework steps 1-6 were data-free
+scaffolding until now). All 8 nodes are registry data on Tier 1-2
+primitives -- no per-ability engine code:
+
+- Shield Training: calculateStatMultiplier off a new isWieldingShield
+  predicate (js/data/equipment.js).
+- Shield Slam: the first class-tree active to route through the
+  existing generic usePlayerAction/getActionDef pipeline (a new 5th
+  lookup source, treeAbilityOuter). Forces Blunt damage via a literal
+  action.damageType, scales Attack by rank via a new generic
+  atkPctByRank field (pipeline.js), and applies Stagger through a new
+  generic PIPELINE_HOOKS.inflictStatusOnHit hook built on the existing
+  applyEnemyStatus primitive.
+- Challenge: generalizes getForcedTaunt/pickEnemyAttackTarget to
+  support a single-creature-pinned taunt (rank 1) alongside the
+  existing blanket taunt (rank 2), routed through a new generic
+  useTreeUtilityAbility resolver for non-roll tree actives.
+- Interpose / The Last Wall: two new named hooks appended to
+  ON_INCOMING_DAMAGE_ALLY_HOOKS, the same mechanism Hadrian's own
+  ally-protection reaction already uses. Interpose's "using your
+  Defense" re-derives an approximate pre-mitigation power from the
+  ally's already-mitigated hit and re-mitigates it against the
+  player's own Defense (mitigate()'s curve is cleanly invertible) --
+  a disclosed approximation, not a second roll.
+- Hold Fast: reuses the existing playerBuffs/ally.buffs timed-buff
+  bags with one new key (incomingDmgReductionPct) and one new
+  registerModifier entry reading it generically.
+- Punishing Block: Tier 2 item 6's per-fight counter primitive, gained
+  on a hit taken while Challenge is active, spent on the player's own
+  next outgoing hit.
+- Steadfast: the first real write to state.statusImmune (via a new
+  node.immuneTo field read by learnNode/respecAbilityTrees).
+
+Shield Slam rank 2's Stagger duration ("longer Stagger," no number in
+the doc) was confirmed with Tyler at 3 rounds rather than guessed.
+
+Also wires the first real "cast a tree ability by name" parser path
+(matchTreeAbilityVerb/useTreeAbility) and lists learned tree actives
+in availableActionNames -- AT Framework step 5 built the menu/listing
+UI but never the actual cast path, since no real tree existed yet to
+need it.
+
+Two pre-existing AT Framework tests asserted "no real class content
+exists yet" / a hardcoded spec count of 2; updated to the new reality
+(Bulwark listed, spec count 3) rather than re-hardcoding stale
+expectations.
+
+suite 1286/1439 (1257/1410 baseline + 29 new), audit 0 errors/83
+warnings (unchanged). boss_sweep runs clean. Full before/after
+boss_sweep/balance_gate reporting is deferred until Breaker and
+Onslaught land too, per the governing instruction (report once a
+class's three visible trees are in).
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/abilitytrees.js                            | 112 +++++++
+ js/data/actions.js                                 | 107 +++++-
+ js/data/equipment.js                               |  14 +
+ js/data/modifiers.js                               |  52 +++
+ js/engine/abilitytrees.js                          |  15 +
+ js/engine/combat.js                                | 200 ++++++++++-
+ js/engine/companion.js                             |  17 +-
+ js/engine/parser.js                                |  18 +
+ js/engine/pipeline.js                              |  12 +-
+ js/engine/resolver.js                              |   7 +
+ js/engine/state.js                                 |   9 +
+ ...atframework_step2_points_and_spending_ledger.js |   9 +-
+ ...tframework_step6_sim_reference_builds_ledger.js |  10 +-
+ tools/tests/run_all.js                             |   1 +
+ tools/tests/warrior_bulwark_ledger.js              | 370 +++++++++++++++++++++
+ 15 files changed, 937 insertions(+), 16 deletions(-)
