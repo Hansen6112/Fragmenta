@@ -36,8 +36,10 @@
  *     handoff's own illustrative condition list, added for exact
  *     parity (a self-buff-flag check, the same shape as the others:
  *     a named, reusable, data-driven primitive, not a hardcoded case).
- *   - "enemyNotDebuffed": !activeEnemySlot(s.combat)[condition.tag] --
- *     Disarm's own check (tag "disarmed").
+ *   - "enemyNotDebuffed": !enemyHasStatus(activeEnemySlot(s.combat),
+ *     condition.tag) -- Disarm's own check (tag "disarmed"; step 3 (LIVE,
+ *     22 Dec) moved this off the old permanent slot field onto the
+ *     status bag, "currently active" rather than "ever applied").
  *   - "selfHpBelow": (s.health / s.maxHealth) < condition.pct.
  *   - "allyHpBelow": some living party member's own HP fraction is
  *     below condition.pct.

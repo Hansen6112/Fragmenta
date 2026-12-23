@@ -807,7 +807,12 @@ function buildSandbox(switchOn) {
       case "always": return true;
       case "firstTurn": return !s.combat.turnTaken;
       case "noPendingBuff": return !s.combat.player[condition.field];
-      case "enemyNotDebuffed": return !G("activeEnemySlot")(s.combat)[condition.tag];
+      // Enemy status system spec v0.2 step 3 (LIVE, Tyler 22 Dec):
+      // Disarm's own permanent "disarmed" slot field is gone -- the tag
+      // now names a status bag id, checked via enemyHasStatus, which is
+      // also correctly "currently active" rather than "ever applied"
+      // (matching Disarm's own reapplicable-once-expired behavior).
+      case "enemyNotDebuffed": return !G("enemyHasStatus")(G("activeEnemySlot")(s.combat), condition.tag);
       case "selfHpBelow": return Math.max(0, s.health) / s.maxHealth < condition.pct;
       case "allyHpBelow": return (s.party || []).some((a) => a.alive && Math.max(0, a.health) / a.maxHealth < condition.pct);
       case "allyFading": return (s.party || []).some((a) => a.alive && a.fading);
