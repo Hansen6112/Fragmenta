@@ -1,12 +1,14 @@
 /*
- * FRAGMENTA — Ability Tree Framework, steps 2-3: points/spending, and
- * secret/advanced unlocks. Tree Rules handoff (23 Dec). js/data/
- * abilitytrees.js (step 1) is the schema/loader; js/engine/parser.js's
- * `trees`/`train` commands are the only callers of these functions
+ * FRAGMENTA — Ability Tree Framework, steps 2-5: points/spending,
+ * secret/advanced unlocks, respec, and the combat ability menu. Tree
+ * Rules handoff (23 Dec). js/data/abilitytrees.js (step 1) is the
+ * schema/loader; js/engine/parser.js's `trees`/`train`/`respec`/
+ * `abilities`/`next` commands are the only callers of these functions
  * today. Tier gates, max rank, prerequisites, exclusive pairs
- * (canTakeExclusiveNode, engine/combat.js, Tier 2 item 12), forks, and
- * (step 3) a tree's own secret/advanced UNLOCK condition are all
- * enforced here.
+ * (canTakeExclusiveNode, engine/combat.js, Tier 2 item 12), forks, a
+ * tree's own secret/advanced UNLOCK condition (step 3), the full
+ * reset a respec performs (step 4), and which learned nodes show up
+ * as combat-usable actives (step 5) are all handled here.
  */
 
 function pointsSpentInTree(state, classId, treeId) {
@@ -158,4 +160,37 @@ function learnNode(state, classId, treeId, nodeId) {
     if (!state.passives.includes(node.id)) state.passives.push(node.id);
   }
   return { ok: true, reason: null, node, rank: currentRank + 1 };
+}
+
+// Step 5: the combat ability menu. Every learned (rank > 0) node
+// across every tree for this class whose own def carries `ability`
+// (js/data/abilitytrees.js's makeNode -- a passive-only node like
+// stub_rank_node never qualifies). Cooldown is read straight out of
+// state.combat.cooldowns, the SAME dict Feint/Decoy/Disarm already
+// use (engine/combat.js) -- a tree-granted active is just another
+// key in that dict, nothing new to tick. No real cast behavior
+// exists yet (no class tree is real), so nothing here ever WRITES a
+// cooldown; this only reads whatever's already there, same as a
+// Tactic the player hasn't used yet reading 0.
+function learnedActiveAbilities(state, classId) {
+  const out = [];
+  for (const [nodeId, rank] of Object.entries(state.learnedNodes || {})) {
+    if (!(rank > 0)) continue;
+    const node = findClassTreeNode(classId, nodeId);
+    if (node && node.ability) out.push(node);
+  }
+  return out;
+}
+
+const ABILITY_MENU_PAGE_SIZE = 4;
+
+// Returns { entries, page, pageCount } for the given page (clamped
+// into range, wrapping like a dial rather than erroring on an empty
+// tree or a stale page number from before a respec/level-down).
+function abilityMenuPage(state, classId, page) {
+  const all = learnedActiveAbilities(state, classId);
+  const pageCount = Math.max(1, Math.ceil(all.length / ABILITY_MENU_PAGE_SIZE));
+  const clamped = ((page % pageCount) + pageCount) % pageCount;
+  const start = clamped * ABILITY_MENU_PAGE_SIZE;
+  return { entries: all.slice(start, start + ABILITY_MENU_PAGE_SIZE), page: clamped, pageCount, total: all.length };
 }

@@ -7110,6 +7110,7 @@ function startCombat(holder, creatureIdOrObject, preRolledLevel) {
     avatarOfTimeUsed: false, // gates Avatar of Time's (Regalia of the Eternal Hour 6pc) below-25%-HP burst
     avatarOfTimeTurns: 0, // Avatar of Time's temporary all-cooldowns-zeroed/frozen-buffs/+25%-damage duration remaining
     cooldowns: {},
+    abilityMenuPage: 0, // Ability Tree Framework step 5 (23 Dec): the `abilities` combat command's own current page, 4 learned actives per page -- advanced by the `next` verb, reset to 0 at the start of every fight
     // Enemy Ability Engine (data/enemyabilities.js): the player's active
     // statuses (Bleed, Venom, Constrict, Pinned, ...) inflicted by enemy
     // Active abilities, keyed by status/custom-debuff id — see

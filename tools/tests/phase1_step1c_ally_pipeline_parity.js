@@ -126,6 +126,10 @@ const frozenIn = FREEZE ? {} : JSON.parse(fs.readFileSync(FIXTURE_PATH, 'utf8'))
         // same reasoning as enemyDiedThisFight just above.
         delete combat.corpses;
         delete combat.statuses;
+        // Ability Tree Framework step 5 (23 Dec): abilityMenuPage is
+        // new (engine/combat.js's startCombat), same reasoning as
+        // corpses/statuses above.
+        delete combat.abilityMenuPage;
         if (Array.isArray(combat.enemies)) {
           combat.enemies = combat.enemies.map((e) => { const c = Object.assign({}, e); delete c.position; delete c.statuses; return c; });
         }

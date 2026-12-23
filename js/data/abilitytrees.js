@@ -113,19 +113,27 @@ const CLASS_TREES = {
       // arithmetic to prove the gates (and M8's own check) actually
       // fire on a tree that DOESN'T add up (see this file's own test,
       // tools/tests/atframework_step1_*.js/atframework_step2_*.js).
+      // Step 5 (23 Dec): 5 of these 6 nodes also carry `ability` --
+      // marking them as combat-usable actives (cooldown only; no real
+      // cast behavior exists until a real class tree lands) so the
+      // `abilities`/`next` combat menu has enough learned actives to
+      // actually exercise 4-per-page pagination. stub_rank_node stays
+      // ability-less on purpose, proving a passive-only node never
+      // shows up in that menu.
       nodes: [
-        makeNode({ id: "stub_root", name: "Stub Root Node", tier: 1 }),
+        makeNode({ id: "stub_root", name: "Stub Root Node", tier: 1, ability: { cooldown: 2 } }),
         makeNode({ id: "stub_rank_node", name: "Stub Rank Node", tier: 1, maxRank: 5, prereq: "stub_root" }),
-        makeNode({ id: "stub_pair_a", name: "Stub Pair Node A", tier: 2, maxRank: 2, prereq: "stub_rank_node", exclusiveWith: ["stub_pair_b"] }),
-        makeNode({ id: "stub_pair_b", name: "Stub Pair Node B", tier: 2, maxRank: 2, prereq: "stub_rank_node", exclusiveWith: ["stub_pair_a"] }),
+        makeNode({ id: "stub_pair_a", name: "Stub Pair Node A", tier: 2, maxRank: 2, prereq: "stub_rank_node", exclusiveWith: ["stub_pair_b"], ability: { cooldown: 3 } }),
+        makeNode({ id: "stub_pair_b", name: "Stub Pair Node B", tier: 2, maxRank: 2, prereq: "stub_rank_node", exclusiveWith: ["stub_pair_a"], ability: { cooldown: 3 } }),
         makeNode({
           id: "stub_modifier_node", name: "Stub Modifier Node", tier: 3, maxRank: 6, prereq: "stub_pair_a",
+          ability: { cooldown: 4 },
           modifiers: [{
             hook: "calculateDamage.outgoing", order: 50, bucket: "conditional", value: 0.1,
             notes: "Stub (AT Framework step 1): exercises registerModifier's own M3/M6 bucket enforcement for a tree-granted modifier. Never fires for real -- stub_class is not a playable class.",
           }],
         }),
-        makeNode({ id: "stub_capstone", name: "Stub Capstone Node", tier: 4, maxRank: 3, prereq: "stub_modifier_node" }),
+        makeNode({ id: "stub_capstone", name: "Stub Capstone Node", tier: 4, maxRank: 3, prereq: "stub_modifier_node", ability: { cooldown: 6 } }),
       ],
     }),
     // Ability Tree Framework step 2 (23 Dec): a second stub tree,

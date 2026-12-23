@@ -143,6 +143,11 @@ const frozenIn = FREEZE ? {} : JSON.parse(fs.readFileSync(FIXTURE_PATH, 'utf8'))
         // always {} until step 2/3 populate it, so stripping it keeps
         // this snapshot DATA-equivalent to the frozen one.
         delete combat.statuses;
+        // Ability Tree Framework step 5 (23 Dec): abilityMenuPage is
+        // new (engine/combat.js's startCombat) -- always 0 until the
+        // `abilities`/`next` combat commands touch it, same reasoning
+        // as position/corpses/statuses above.
+        delete combat.abilityMenuPage;
         if (Array.isArray(combat.enemies)) {
           combat.enemies = combat.enemies.map((e) => { const c = Object.assign({}, e); delete c.position; delete c.statuses; return c; });
         }

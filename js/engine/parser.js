@@ -83,6 +83,8 @@ const VERB_SYNONYMS = {
   discovertree: ["discovertree"],
   unlockflag: ["unlockflag"],
   respec: ["respec"],
+  abilities: ["abilities"],
+  next: ["next"],
   gather: ["gather", "forage"],
   hunt: ["hunt", "track"],
   reclaim: ["reclaim", "retrieve"],
@@ -321,6 +323,10 @@ async function handleInput(rawInput, state) {
       return cmdUnlockAdvancedFlag(arg, state);
     case "respec":
       return cmdRespec(state);
+    case "abilities":
+      return cmdAbilities(state);
+    case "next":
+      return cmdNextAbilityPage(state);
     case "gather":
       return cmdGather(state);
     case "hunt":
@@ -1258,6 +1264,32 @@ function cmdRespec(state) {
   state.gold -= cost;
   const refund = respecAbilityTrees(state);
   return [`You respec your ability trees. ${refund} point(s) refunded (${state.abilityPoints} ability points available). Your discoveries remain.`];
+}
+
+// Ability Tree Framework step 5: the combat ability menu. "Combat
+// menu: 4 abilities per page, with Next; cooldowns shown" -- only
+// meaningful mid-fight (no real class tree exists yet to need this
+// outside one), so both commands refuse outside combat rather than
+// silently showing an empty page.
+function renderAbilityMenuPage(state, page) {
+  const { entries, page: shown, pageCount, total } = abilityMenuPage(state, state.class, page);
+  state.combat.abilityMenuPage = shown;
+  if (total === 0) return ["You have no combat-usable abilities learned yet."];
+  const lines = [`== Abilities == (page ${shown + 1}/${pageCount})`];
+  for (const node of entries) {
+    const turnsLeft = state.combat.cooldowns[node.id] || 0;
+    lines.push(`- ${node.name} (${turnsLeft > 0 ? `recovering -- ${turnsLeft} more turn(s)` : "ready"})`);
+  }
+  if (pageCount > 1) lines.push("(next for more)");
+  return lines;
+}
+function cmdAbilities(state) {
+  if (!state.combat) return ["Check your abilities during a fight -- try `trees` outside combat."];
+  return renderAbilityMenuPage(state, 0);
+}
+function cmdNextAbilityPage(state) {
+  if (!state.combat) return ["That's for paging through abilities mid-fight."];
+  return renderAbilityMenuPage(state, state.combat.abilityMenuPage + 1);
 }
 
 // Terrain-keyed raw materials (data/gathering.js's GATHERABLE_BY_TERRAIN),
@@ -2645,7 +2677,9 @@ function cmdHelp() {
     "Ability trees: trees (view ability points and every tree available",
     "to your class), train <ability> to spend a point raising a node's",
     "rank. respec fully refunds every point spent (your discoveries",
-    "stay), outside combat, for a respec token plus gold.",
+    "stay), outside combat, for a respec token plus gold. Mid-fight,",
+    "abilities lists your learned actives and their cooldowns 4 at a",
+    "time; next shows the next page.",
     "Almost everything above also has its own button in the interface —",
     "typing it out by hand is never required except for naming things",
     "and answering the shop's 'how many?' prompt.",
