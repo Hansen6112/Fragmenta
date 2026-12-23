@@ -1,0 +1,48 @@
+range: 21c6b1a4e16009c72ea890457facef980f04f6a2..cc2a66bb040e5630a0745bdc03827082eab57c7a
+=== cc2a66bb040e5630a0745bdc03827082eab57c7a 2026-12-23 03:05:53 +0000
+Player Abilities Engine Build List item 5: temporary Health buffers
+grantTempHealthBuffer(holder, amount): the Fragmenta Ability Tree
+Framework's own defensive-stacking rule for Warding's future barriers
+(Ward/Jury-Rigged Ward/Self-Ward/Sanctum, none built yet) -- "one buffer
+per friendly, the larger applies," never additive. consumeTempHealthBuffer
+(holder, dmg, label): the shared absorb-before-Health step, lethal-hit
+resolution order step 4 (ability-tree engine rules item 1), usable for
+the player (combat.player.tempHealth) and an ally (ally.tempHealth, the
+bare ally record -- js/data/modifiers.js's own overflowingLifeConvert
+comment already anticipated this exact shape).
+
+applyPlayerDamage now calls consumeTempHealthBuffer instead of its old
+inline block -- byte-identical math and flavor text. The two main
+ally-damage sites in pipeline.js (the direct-hit body and the DOT-tick
+body) now consume the ally's own buffer the same way, before the Health
+write -- a no-op today since nothing grants an ally one yet.
+startCombat's existing per-fight ally reset block now deletes a leftover
+ally.tempHealth so it never carries into the next fight (delete, not
+`= 0`, so an ally's snapshot stays exactly as it was when no buffer was
+ever granted).
+
+Overflowing Life (Regalia of the First Bloom 4pc) is untouched: it's a
+separate, pre-existing, ADDITIVE mechanic, not one of the framework's own
+barriers, so nothing here changes its behavior.
+
+Nothing live grants anyone a buffer yet (no Warding-tree ability exists
+to), so boss_sweep is unaffected -- not reported, per "only where today's
+results move."
+
+Tests: new playerabilities_item5_temp_health_buffers_ledger.js (10/10),
+covering the larger-applies grant rule, zero/negative/undefined-holder
+edge cases, partial/full absorption, applyPlayerDamage's refactor,
+an end-to-end absorbed hit on an ally through the real
+resolveEnemyAttackOnAlly pipeline, the per-fight reset, and confirming
+Overflowing Life's own additive math is unchanged. Suite 1191/1191,
+audit 0 errors/83 warnings (unchanged).
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/engine/combat.js                                |  52 +++++++-
+ js/engine/pipeline.js                              |  17 ++-
+ ...erabilities_item5_temp_health_buffers_ledger.js | 148 +++++++++++++++++++++
+ tools/tests/run_all.js                             |   1 +
+ 4 files changed, 210 insertions(+), 8 deletions(-)
