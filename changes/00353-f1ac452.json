@@ -1,0 +1,4917 @@
+[
+ {
+  "reg": "MODIFIERS",
+  "id": "tree:apothecary:deepfire_alchemy:volatility:0",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "tree:apothecary:deepfire_alchemy:skrel:0",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "tree:apothecary:deepfire_alchemy:gethak_unbound:0",
+  "type": "added"
+ },
+ {
+  "reg": "CLASS_TREES",
+  "id": "stub_class",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "0",
+    "old": {
+     "id": "stub_tree",
+     "name": "Stub Tree",
+     "classId": "stub_class",
+     "kind": "visible",
+     "unlock": null,
+     "nodes": [
+      {
+       "id": "stub_root",
+       "name": "Stub Root Node",
+       "tier": 1,
+       "maxRank": 1,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 2
+       },
+       "immuneTo": null
+      },
+      {
+       "id": "stub_rank_node",
+       "name": "Stub Rank Node",
+       "tier": 1,
+       "maxRank": 5,
+       "prereq": "stub_root",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null
+      },
+      {
+       "id": "stub_pair_a",
+       "name": "Stub Pair Node A",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "stub_rank_node",
+       "exclusiveWith": [
+        "stub_pair_b"
+       ],
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 3
+       },
+       "immuneTo": null
+      },
+      {
+       "id": "stub_pair_b",
+       "name": "Stub Pair Node B",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "stub_rank_node",
+       "exclusiveWith": [
+        "stub_pair_a"
+       ],
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 3
+       },
+       "immuneTo": null
+      },
+      {
+       "id": "stub_modifier_node",
+       "name": "Stub Modifier Node",
+       "tier": 3,
+       "maxRank": 6,
+       "prereq": "stub_pair_a",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": [
+        {
+         "hook": "calculateDamage.outgoing",
+         "order": 50,
+         "bucket": "conditional",
+         "value": 0.1,
+         "notes": "Stub (AT Framework step 1): exercises registerModifier's own M3/M6 bucket enforcement for a tree-granted modifier. Never fires for real -- stub_class is not a playable class."
+        }
+       ],
+       "ability": {
+        "cooldown": 4
+       },
+       "immuneTo": null
+      },
+      {
+       "id": "stub_capstone",
+       "name": "Stub Capstone Node",
+       "tier": 4,
+       "maxRank": 3,
+       "prereq": "stub_modifier_node",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 6
+       },
+       "immuneTo": null
+      }
+     ]
+    },
+    "new": {
+     "id": "stub_tree",
+     "name": "Stub Tree",
+     "classId": "stub_class",
+     "kind": "visible",
+     "unlock": null,
+     "nodes": [
+      {
+       "id": "stub_root",
+       "name": "Stub Root Node",
+       "tier": 1,
+       "maxRank": 1,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 2
+       },
+       "immuneTo": null
+      },
+      {
+       "id": "stub_rank_node",
+       "name": "Stub Rank Node",
+       "tier": 1,
+       "maxRank": 5,
+       "prereq": "stub_root",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null
+      },
+      {
+       "id": "stub_pair_a",
+       "name": "Stub Pair Node A",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "stub_rank_node",
+       "exclusiveWith": [
+        "stub_pair_b"
+       ],
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 3
+       },
+       "immuneTo": null
+      },
+      {
+       "id": "stub_pair_b",
+       "name": "Stub Pair Node B",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "stub_rank_node",
+       "exclusiveWith": [
+        "stub_pair_a"
+       ],
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 3
+       },
+       "immuneTo": null
+      },
+      {
+       "id": "stub_modifier_node",
+       "name": "Stub Modifier Node",
+       "tier": 3,
+       "maxRank": 6,
+       "prereq": "stub_pair_a",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": [
+        {
+         "hook": "calculateDamage.outgoing",
+         "order": 50,
+         "bucket": "conditional",
+         "value": 0.1,
+         "notes": "Stub (AT Framework step 1): exercises registerModifier's own M3/M6 bucket enforcement for a tree-granted modifier. Never fires for real -- stub_class is not a playable class."
+        }
+       ],
+       "ability": {
+        "cooldown": 4
+       },
+       "immuneTo": null
+      },
+      {
+       "id": "stub_capstone",
+       "name": "Stub Capstone Node",
+       "tier": 4,
+       "maxRank": 3,
+       "prereq": "stub_modifier_node",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 6
+       },
+       "immuneTo": null
+      }
+     ],
+     "tierGates": null
+    }
+   },
+   {
+    "f": "1",
+    "old": {
+     "id": "stub_tree_2",
+     "name": "Stub Tree 2",
+     "classId": "stub_class",
+     "kind": "visible",
+     "unlock": null,
+     "nodes": [
+      {
+       "id": "stub2_root",
+       "name": "Stub2 Root Node",
+       "tier": 1,
+       "maxRank": 1,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 2
+       },
+       "immuneTo": null
+      },
+      {
+       "id": "stub2_follow",
+       "name": "Stub2 Follow Node",
+       "tier": 1,
+       "maxRank": 2,
+       "prereq": "stub2_root",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null
+      }
+     ]
+    },
+    "new": {
+     "id": "stub_tree_2",
+     "name": "Stub Tree 2",
+     "classId": "stub_class",
+     "kind": "visible",
+     "unlock": null,
+     "nodes": [
+      {
+       "id": "stub2_root",
+       "name": "Stub2 Root Node",
+       "tier": 1,
+       "maxRank": 1,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 2
+       },
+       "immuneTo": null
+      },
+      {
+       "id": "stub2_follow",
+       "name": "Stub2 Follow Node",
+       "tier": 1,
+       "maxRank": 2,
+       "prereq": "stub2_root",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null
+      }
+     ],
+     "tierGates": null
+    }
+   },
+   {
+    "f": "2",
+    "old": {
+     "id": "stub_advanced_tree",
+     "name": "Stub Advanced Tree",
+     "classId": "stub_class",
+     "kind": "advanced",
+     "unlock": {
+      "type": "advanced",
+      "storyFlag": "stub_advanced_flag",
+      "baseTree": "stub_tree",
+      "basePoints": 8
+     },
+     "nodes": [
+      {
+       "id": "stub_adv_root",
+       "name": "Stub Advanced Root Node",
+       "tier": 1,
+       "maxRank": 1,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null
+      },
+      {
+       "id": "stub_fork_a1",
+       "name": "Stub Fork A Node 1",
+       "tier": 1,
+       "maxRank": 1,
+       "prereq": "stub_adv_root",
+       "exclusiveWith": null,
+       "fork": "a",
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null
+      },
+      {
+       "id": "stub_fork_a2",
+       "name": "Stub Fork A Node 2",
+       "tier": 1,
+       "maxRank": 1,
+       "prereq": "stub_fork_a1",
+       "exclusiveWith": null,
+       "fork": "a",
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null
+      },
+      {
+       "id": "stub_fork_b1",
+       "name": "Stub Fork B Node 1",
+       "tier": 1,
+       "maxRank": 1,
+       "prereq": "stub_adv_root",
+       "exclusiveWith": null,
+       "fork": "b",
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null
+      },
+      {
+       "id": "stub_fork_b2",
+       "name": "Stub Fork B Node 2",
+       "tier": 1,
+       "maxRank": 1,
+       "prereq": "stub_fork_b1",
+       "exclusiveWith": null,
+       "fork": "b",
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null
+      }
+     ]
+    },
+    "new": {
+     "id": "stub_advanced_tree",
+     "name": "Stub Advanced Tree",
+     "classId": "stub_class",
+     "kind": "advanced",
+     "unlock": {
+      "type": "advanced",
+      "storyFlag": "stub_advanced_flag",
+      "baseTree": "stub_tree",
+      "basePoints": 8
+     },
+     "nodes": [
+      {
+       "id": "stub_adv_root",
+       "name": "Stub Advanced Root Node",
+       "tier": 1,
+       "maxRank": 1,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null
+      },
+      {
+       "id": "stub_fork_a1",
+       "name": "Stub Fork A Node 1",
+       "tier": 1,
+       "maxRank": 1,
+       "prereq": "stub_adv_root",
+       "exclusiveWith": null,
+       "fork": "a",
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null
+      },
+      {
+       "id": "stub_fork_a2",
+       "name": "Stub Fork A Node 2",
+       "tier": 1,
+       "maxRank": 1,
+       "prereq": "stub_fork_a1",
+       "exclusiveWith": null,
+       "fork": "a",
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null
+      },
+      {
+       "id": "stub_fork_b1",
+       "name": "Stub Fork B Node 1",
+       "tier": 1,
+       "maxRank": 1,
+       "prereq": "stub_adv_root",
+       "exclusiveWith": null,
+       "fork": "b",
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null
+      },
+      {
+       "id": "stub_fork_b2",
+       "name": "Stub Fork B Node 2",
+       "tier": 1,
+       "maxRank": 1,
+       "prereq": "stub_fork_b1",
+       "exclusiveWith": null,
+       "fork": "b",
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null
+      }
+     ],
+     "tierGates": null
+    }
+   }
+  ]
+ },
+ {
+  "reg": "CLASS_TREES",
+  "id": "warrior",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "0",
+    "old": {
+     "id": "bulwark",
+     "name": "Bulwark",
+     "classId": "warrior",
+     "kind": "visible",
+     "unlock": null,
+     "nodes": [
+      {
+       "id": "shield_training",
+       "name": "Shield Training",
+       "tier": 1,
+       "maxRank": 3,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": [
+        {
+         "hook": "stat.def",
+         "order": 50,
+         "bucket": null,
+         "value": "[fn]",
+         "when": "[fn]",
+         "holders": [
+          "player"
+         ],
+         "statMultiplier": true,
+         "notes": "Shield Training: +5/10/15% Defense per rank while wielding a shield."
+        }
+       ],
+       "ability": null,
+       "immuneTo": null
+      },
+      {
+       "id": "shield_slam",
+       "name": "Shield Slam",
+       "tier": 1,
+       "maxRank": 2,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 3,
+        "action": {
+         "name": "Shield Slam",
+         "actorKinds": [
+          "player"
+         ],
+         "actionType": "attack",
+         "targeting": "singleEnemy",
+         "toHit": "roll",
+         "damageType": "blunt",
+         "formula": "playerCore",
+         "requiresShield": true,
+         "atkPctByRank": [
+          0.8,
+          1
+         ],
+         "missLine": "[fn]",
+         "missProvokesRiposte": true,
+         "flavorLine": "[fn]",
+         "onHitEffectsForm": "gated",
+         "arenaRiposte": true,
+         "onHitChanceEffect": {
+          "chance": 1,
+          "hookName": "inflictStatusOnHit",
+          "statusId": "stagger",
+          "turnsByRank": [
+           2,
+           3
+          ]
+         },
+         "runsLowHealthChecks": true,
+         "followupForm": "gated"
+        }
+       },
+       "immuneTo": null
+      },
+      {
+       "id": "challenge",
+       "name": "Challenge",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "shield_slam",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 4,
+        "taunt": {
+         "turns": 2,
+         "scopeByRank": [
+          "single",
+          "all"
+         ]
+        }
+       },
+       "immuneTo": null
+      },
+      {
+       "id": "interpose",
+       "name": "Interpose",
+       "tier": 2,
+       "maxRank": 3,
+       "prereq": "shield_training",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null
+      },
+      {
+       "id": "hold_fast",
+       "name": "Hold Fast",
+       "tier": 3,
+       "maxRank": 2,
+       "prereq": "challenge",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 5,
+        "requiresShield": true,
+        "partyBuff": {
+         "turns": 2,
+         "selfPctByRank": [
+          0.2,
+          0.3
+         ],
+         "allyPctByRank": [
+          0.1,
+          0.15
+         ]
+        }
+       },
+       "immuneTo": null
+      },
+      {
+       "id": "punishing_block",
+       "name": "Punishing Block",
+       "tier": 3,
+       "maxRank": 3,
+       "prereq": "challenge",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": [
+        {
+         "hook": "calculateDamage.incoming",
+         "order": 45,
+         "bucket": "incomingMitigation",
+         "behavior": "punishingBlockGainOnHit",
+         "when": "[fn]",
+         "notes": "Punishing Block: gain a stack (cap 3) on any hit taken while Challenge is active."
+        },
+        {
+         "hook": "calculateDamage.outgoing",
+         "order": 45,
+         "bucket": "stacking",
+         "behavior": "punishingBlockConsumeOnOutgoing",
+         "notes": "Punishing Block: spend accumulated stacks on your own next outgoing hit, +10/15/20% damage per stack by rank."
+        }
+       ],
+       "ability": null,
+       "immuneTo": null
+      },
+      {
+       "id": "steadfast",
+       "name": "Steadfast",
+       "tier": 3,
+       "maxRank": 1,
+       "prereq": "interpose",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": [
+        "stagger",
+        "fear"
+       ]
+      },
+      {
+       "id": "the_last_wall",
+       "name": "The Last Wall",
+       "tier": 4,
+       "maxRank": 2,
+       "prereq": "hold_fast",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null
+      }
+     ]
+    },
+    "new": {
+     "id": "bulwark",
+     "name": "Bulwark",
+     "classId": "warrior",
+     "kind": "visible",
+     "unlock": null,
+     "nodes": [
+      {
+       "id": "shield_training",
+       "name": "Shield Training",
+       "tier": 1,
+       "maxRank": 3,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": [
+        {
+         "hook": "stat.def",
+         "order": 50,
+         "bucket": null,
+         "value": "[fn]",
+         "when": "[fn]",
+         "holders": [
+          "player"
+         ],
+         "statMultiplier": true,
+         "notes": "Shield Training: +5/10/15% Defense per rank while wielding a shield."
+        }
+       ],
+       "ability": null,
+       "immuneTo": null
+      },
+      {
+       "id": "shield_slam",
+       "name": "Shield Slam",
+       "tier": 1,
+       "maxRank": 2,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 3,
+        "action": {
+         "name": "Shield Slam",
+         "actorKinds": [
+          "player"
+         ],
+         "actionType": "attack",
+         "targeting": "singleEnemy",
+         "toHit": "roll",
+         "damageType": "blunt",
+         "formula": "playerCore",
+         "requiresShield": true,
+         "atkPctByRank": [
+          0.8,
+          1
+         ],
+         "missLine": "[fn]",
+         "missProvokesRiposte": true,
+         "flavorLine": "[fn]",
+         "onHitEffectsForm": "gated",
+         "arenaRiposte": true,
+         "onHitChanceEffect": {
+          "chance": 1,
+          "hookName": "inflictStatusOnHit",
+          "statusId": "stagger",
+          "turnsByRank": [
+           2,
+           3
+          ]
+         },
+         "runsLowHealthChecks": true,
+         "followupForm": "gated"
+        }
+       },
+       "immuneTo": null
+      },
+      {
+       "id": "challenge",
+       "name": "Challenge",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "shield_slam",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 4,
+        "taunt": {
+         "turns": 2,
+         "scopeByRank": [
+          "single",
+          "all"
+         ]
+        }
+       },
+       "immuneTo": null
+      },
+      {
+       "id": "interpose",
+       "name": "Interpose",
+       "tier": 2,
+       "maxRank": 3,
+       "prereq": "shield_training",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null
+      },
+      {
+       "id": "hold_fast",
+       "name": "Hold Fast",
+       "tier": 3,
+       "maxRank": 2,
+       "prereq": "challenge",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 5,
+        "requiresShield": true,
+        "partyBuff": {
+         "turns": 2,
+         "selfPctByRank": [
+          0.2,
+          0.3
+         ],
+         "allyPctByRank": [
+          0.1,
+          0.15
+         ]
+        }
+       },
+       "immuneTo": null
+      },
+      {
+       "id": "punishing_block",
+       "name": "Punishing Block",
+       "tier": 3,
+       "maxRank": 3,
+       "prereq": "challenge",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": [
+        {
+         "hook": "calculateDamage.incoming",
+         "order": 45,
+         "bucket": "incomingMitigation",
+         "behavior": "punishingBlockGainOnHit",
+         "when": "[fn]",
+         "notes": "Punishing Block: gain a stack (cap 3) on any hit taken while Challenge is active."
+        },
+        {
+         "hook": "calculateDamage.outgoing",
+         "order": 45,
+         "bucket": "stacking",
+         "behavior": "punishingBlockConsumeOnOutgoing",
+         "notes": "Punishing Block: spend accumulated stacks on your own next outgoing hit, +10/15/20% damage per stack by rank."
+        }
+       ],
+       "ability": null,
+       "immuneTo": null
+      },
+      {
+       "id": "steadfast",
+       "name": "Steadfast",
+       "tier": 3,
+       "maxRank": 1,
+       "prereq": "interpose",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": [
+        "stagger",
+        "fear"
+       ]
+      },
+      {
+       "id": "the_last_wall",
+       "name": "The Last Wall",
+       "tier": 4,
+       "maxRank": 2,
+       "prereq": "hold_fast",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null
+      }
+     ],
+     "tierGates": null
+    }
+   },
+   {
+    "f": "1",
+    "old": {
+     "id": "breaker",
+     "name": "Breaker",
+     "classId": "warrior",
+     "kind": "visible",
+     "unlock": null,
+     "nodes": [
+      {
+       "id": "two_handed_training",
+       "name": "Two-Handed Training",
+       "tier": 1,
+       "maxRank": 3,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": [
+        {
+         "hook": "calculateDamage.outgoing",
+         "order": 50,
+         "bucket": "conditional",
+         "value": "[fn]",
+         "when": "[fn]",
+         "holders": [
+          "player"
+         ],
+         "notes": "Two-Handed Training: +5/10/15% damage with a two-handed weapon."
+        }
+       ],
+       "ability": null,
+       "immuneTo": null
+      },
+      {
+       "id": "heavy_swing",
+       "name": "Heavy Swing",
+       "tier": 1,
+       "maxRank": 2,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 2,
+        "action": {
+         "name": "Heavy Swing",
+         "actorKinds": [
+          "player"
+         ],
+         "actionType": "attack",
+         "targeting": "singleEnemy",
+         "toHit": "roll",
+         "formula": "playerCore",
+         "atkPctByRank": [
+          1.4,
+          1.6
+         ],
+         "selfDebuffOnCast": {
+          "key": "incomingDmgIncreasePct",
+          "amount": 0.1,
+          "turns": 1
+         },
+         "missLine": "[fn]",
+         "missProvokesRiposte": true,
+         "flavorLine": "[fn]",
+         "onHitEffectsForm": "gated",
+         "arenaRiposte": true,
+         "onHitChanceEffect": {
+          "chance": 1,
+          "hookName": "heavyMasteryOnHit"
+         },
+         "runsLowHealthChecks": true,
+         "followupForm": "gated"
+        }
+       },
+       "immuneTo": null
+      },
+      {
+       "id": "sunder_armor",
+       "name": "Sunder Armor",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "heavy_swing",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 4,
+        "action": {
+         "name": "Sunder Armor",
+         "actorKinds": [
+          "player"
+         ],
+         "actionType": "attack",
+         "targeting": "singleEnemy",
+         "toHit": "roll",
+         "formula": "playerCore",
+         "atkPctByRank": [
+          1,
+          1
+         ],
+         "missLine": "[fn]",
+         "missProvokesRiposte": true,
+         "flavorLine": "[fn]",
+         "onHitEffectsForm": "gated",
+         "arenaRiposte": true,
+         "onHitChanceEffect": {
+          "chance": 1,
+          "hookName": "inflictStatusOnHit",
+          "statusIdByRank": [
+           "sunder_armor_r1",
+           "sunder_armor_r2"
+          ],
+          "turns": 3
+         },
+         "runsLowHealthChecks": true,
+         "followupForm": "gated"
+        }
+       },
+       "immuneTo": null
+      },
+      {
+       "id": "weight_of_iron",
+       "name": "Weight of Iron",
+       "tier": 2,
+       "maxRank": 3,
+       "prereq": "two_handed_training",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": [
+        {
+         "hook": "calculateDamage.outgoing",
+         "order": 51,
+         "bucket": "conditional",
+         "value": "[fn]",
+         "when": "[fn]",
+         "holders": [
+          "player"
+         ],
+         "notes": "Weight of Iron: +10/15/20% damage against a Staggered enemy (pairs with Bulwark's Shield Slam)."
+        }
+       ],
+       "ability": null,
+       "immuneTo": null
+      },
+      {
+       "id": "cleave",
+       "name": "Cleave",
+       "tier": 3,
+       "maxRank": 2,
+       "prereq": "sunder_armor",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 4,
+        "action": {
+         "name": "Cleave",
+         "actorKinds": [
+          "player"
+         ],
+         "actionType": "attack",
+         "targeting": "packSplash",
+         "toHit": "roll",
+         "formula": "playerCore",
+         "atkPctByRank": [
+          1.2,
+          1.2
+         ],
+         "splashAtkPctByRank": [
+          0.4,
+          0.6
+         ],
+         "missLine": "[fn]",
+         "missProvokesRiposte": true,
+         "flavorLine": "[fn]",
+         "onHitEffectsForm": "gated",
+         "arenaRiposte": true,
+         "onHitChanceEffect": {
+          "chance": 1,
+          "hookName": "heavyMasteryOnHit"
+         },
+         "runsLowHealthChecks": true,
+         "followupForm": "gated"
+        }
+       },
+       "immuneTo": null
+      },
+      {
+       "id": "heavy_mastery",
+       "name": "Heavy Mastery",
+       "tier": 3,
+       "maxRank": 3,
+       "prereq": "weight_of_iron",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null
+      },
+      {
+       "id": "unstoppable",
+       "name": "Unstoppable",
+       "tier": 3,
+       "maxRank": 1,
+       "prereq": "weight_of_iron",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": [
+        "slowed",
+        "rooted",
+        "pinned",
+        "restrained"
+       ]
+      },
+      {
+       "id": "breaking_point",
+       "name": "Breaking Point",
+       "tier": 4,
+       "maxRank": 2,
+       "prereq": "cleave",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": [
+        {
+         "hook": "onKill",
+         "order": 50,
+         "bucket": null,
+         "behavior": "breakingPointResetCooldown",
+         "when": "[fn]",
+         "notes": "Breaking Point: if it kills, its own cooldown resets -- gated on actionIdInFlight (resolver.js) so any OTHER kill while this node happens to be learned doesn't also reset it."
+        }
+       ],
+       "ability": {
+        "cooldown": 6,
+        "action": {
+         "name": "Breaking Point",
+         "actorKinds": [
+          "player"
+         ],
+         "actionType": "attack",
+         "targeting": "singleEnemy",
+         "toHit": "roll",
+         "formula": "playerCore",
+         "atkPctByRank": [
+          2.5,
+          3
+         ],
+         "defIgnorePctByRank": [
+          0.5,
+          0.5
+         ],
+         "missLine": "[fn]",
+         "missProvokesRiposte": true,
+         "flavorLine": "[fn]",
+         "onHitEffectsForm": "gated",
+         "arenaRiposte": true,
+         "onHitChanceEffect": {
+          "chance": 1,
+          "hookName": "heavyMasteryOnHit"
+         },
+         "runsLowHealthChecks": true,
+         "followupForm": "gated"
+        }
+       },
+       "immuneTo": null
+      }
+     ]
+    },
+    "new": {
+     "id": "breaker",
+     "name": "Breaker",
+     "classId": "warrior",
+     "kind": "visible",
+     "unlock": null,
+     "nodes": [
+      {
+       "id": "two_handed_training",
+       "name": "Two-Handed Training",
+       "tier": 1,
+       "maxRank": 3,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": [
+        {
+         "hook": "calculateDamage.outgoing",
+         "order": 50,
+         "bucket": "conditional",
+         "value": "[fn]",
+         "when": "[fn]",
+         "holders": [
+          "player"
+         ],
+         "notes": "Two-Handed Training: +5/10/15% damage with a two-handed weapon."
+        }
+       ],
+       "ability": null,
+       "immuneTo": null
+      },
+      {
+       "id": "heavy_swing",
+       "name": "Heavy Swing",
+       "tier": 1,
+       "maxRank": 2,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 2,
+        "action": {
+         "name": "Heavy Swing",
+         "actorKinds": [
+          "player"
+         ],
+         "actionType": "attack",
+         "targeting": "singleEnemy",
+         "toHit": "roll",
+         "formula": "playerCore",
+         "atkPctByRank": [
+          1.4,
+          1.6
+         ],
+         "selfDebuffOnCast": {
+          "key": "incomingDmgIncreasePct",
+          "amount": 0.1,
+          "turns": 1
+         },
+         "missLine": "[fn]",
+         "missProvokesRiposte": true,
+         "flavorLine": "[fn]",
+         "onHitEffectsForm": "gated",
+         "arenaRiposte": true,
+         "onHitChanceEffect": {
+          "chance": 1,
+          "hookName": "heavyMasteryOnHit"
+         },
+         "runsLowHealthChecks": true,
+         "followupForm": "gated"
+        }
+       },
+       "immuneTo": null
+      },
+      {
+       "id": "sunder_armor",
+       "name": "Sunder Armor",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "heavy_swing",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 4,
+        "action": {
+         "name": "Sunder Armor",
+         "actorKinds": [
+          "player"
+         ],
+         "actionType": "attack",
+         "targeting": "singleEnemy",
+         "toHit": "roll",
+         "formula": "playerCore",
+         "atkPctByRank": [
+          1,
+          1
+         ],
+         "missLine": "[fn]",
+         "missProvokesRiposte": true,
+         "flavorLine": "[fn]",
+         "onHitEffectsForm": "gated",
+         "arenaRiposte": true,
+         "onHitChanceEffect": {
+          "chance": 1,
+          "hookName": "inflictStatusOnHit",
+          "statusIdByRank": [
+           "sunder_armor_r1",
+           "sunder_armor_r2"
+          ],
+          "turns": 3
+         },
+         "runsLowHealthChecks": true,
+         "followupForm": "gated"
+        }
+       },
+       "immuneTo": null
+      },
+      {
+       "id": "weight_of_iron",
+       "name": "Weight of Iron",
+       "tier": 2,
+       "maxRank": 3,
+       "prereq": "two_handed_training",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": [
+        {
+         "hook": "calculateDamage.outgoing",
+         "order": 51,
+         "bucket": "conditional",
+         "value": "[fn]",
+         "when": "[fn]",
+         "holders": [
+          "player"
+         ],
+         "notes": "Weight of Iron: +10/15/20% damage against a Staggered enemy (pairs with Bulwark's Shield Slam)."
+        }
+       ],
+       "ability": null,
+       "immuneTo": null
+      },
+      {
+       "id": "cleave",
+       "name": "Cleave",
+       "tier": 3,
+       "maxRank": 2,
+       "prereq": "sunder_armor",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 4,
+        "action": {
+         "name": "Cleave",
+         "actorKinds": [
+          "player"
+         ],
+         "actionType": "attack",
+         "targeting": "packSplash",
+         "toHit": "roll",
+         "formula": "playerCore",
+         "atkPctByRank": [
+          1.2,
+          1.2
+         ],
+         "splashAtkPctByRank": [
+          0.4,
+          0.6
+         ],
+         "missLine": "[fn]",
+         "missProvokesRiposte": true,
+         "flavorLine": "[fn]",
+         "onHitEffectsForm": "gated",
+         "arenaRiposte": true,
+         "onHitChanceEffect": {
+          "chance": 1,
+          "hookName": "heavyMasteryOnHit"
+         },
+         "runsLowHealthChecks": true,
+         "followupForm": "gated"
+        }
+       },
+       "immuneTo": null
+      },
+      {
+       "id": "heavy_mastery",
+       "name": "Heavy Mastery",
+       "tier": 3,
+       "maxRank": 3,
+       "prereq": "weight_of_iron",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null
+      },
+      {
+       "id": "unstoppable",
+       "name": "Unstoppable",
+       "tier": 3,
+       "maxRank": 1,
+       "prereq": "weight_of_iron",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": [
+        "slowed",
+        "rooted",
+        "pinned",
+        "restrained"
+       ]
+      },
+      {
+       "id": "breaking_point",
+       "name": "Breaking Point",
+       "tier": 4,
+       "maxRank": 2,
+       "prereq": "cleave",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": [
+        {
+         "hook": "onKill",
+         "order": 50,
+         "bucket": null,
+         "behavior": "breakingPointResetCooldown",
+         "when": "[fn]",
+         "notes": "Breaking Point: if it kills, its own cooldown resets -- gated on actionIdInFlight (resolver.js) so any OTHER kill while this node happens to be learned doesn't also reset it."
+        }
+       ],
+       "ability": {
+        "cooldown": 6,
+        "action": {
+         "name": "Breaking Point",
+         "actorKinds": [
+          "player"
+         ],
+         "actionType": "attack",
+         "targeting": "singleEnemy",
+         "toHit": "roll",
+         "formula": "playerCore",
+         "atkPctByRank": [
+          2.5,
+          3
+         ],
+         "defIgnorePctByRank": [
+          0.5,
+          0.5
+         ],
+         "missLine": "[fn]",
+         "missProvokesRiposte": true,
+         "flavorLine": "[fn]",
+         "onHitEffectsForm": "gated",
+         "arenaRiposte": true,
+         "onHitChanceEffect": {
+          "chance": 1,
+          "hookName": "heavyMasteryOnHit"
+         },
+         "runsLowHealthChecks": true,
+         "followupForm": "gated"
+        }
+       },
+       "immuneTo": null
+      }
+     ],
+     "tierGates": null
+    }
+   },
+   {
+    "f": "2",
+    "old": {
+     "id": "onslaught",
+     "name": "Onslaught",
+     "classId": "warrior",
+     "kind": "visible",
+     "unlock": null,
+     "nodes": [
+      {
+       "id": "pressing_advance",
+       "name": "Pressing Advance",
+       "tier": 1,
+       "maxRank": 3,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": [
+        {
+         "hook": "calculateDamage.outgoing",
+         "order": 52,
+         "bucket": "stacking",
+         "value": "[fn]",
+         "notes": "Pressing Advance: +3/4/5% damage per stack (built/cleared in applyActionTypeTracking, combat.js), up to 5 stacks."
+        }
+       ],
+       "ability": null,
+       "immuneTo": null
+      },
+      {
+       "id": "twin_strike",
+       "name": "Twin Strike",
+       "tier": 1,
+       "maxRank": 2,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 2,
+        "action": {
+         "name": "Twin Strike",
+         "actorKinds": [
+          "player"
+         ],
+         "actionType": "attack",
+         "targeting": "singleEnemy",
+         "toHit": "roll",
+         "formula": "playerCore",
+         "atkPctByRank": [
+          0.65,
+          0.75
+         ],
+         "extraHits": [
+          {
+           "atkPctByRank": [
+            0.65,
+            0.75
+           ],
+           "useOffhandType": true
+          }
+         ],
+         "missLine": "[fn]",
+         "missProvokesRiposte": true,
+         "flavorLine": "[fn]",
+         "onHitEffectsForm": "gated",
+         "arenaRiposte": true,
+         "runsLowHealthChecks": true,
+         "followupForm": "gated"
+        }
+       },
+       "immuneTo": null
+      },
+      {
+       "id": "dual_wield_training",
+       "name": "Dual-Wield Training",
+       "tier": 2,
+       "maxRank": 3,
+       "prereq": "pressing_advance",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null
+      },
+      {
+       "id": "press_the_gap",
+       "name": "Press the Gap",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "twin_strike",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": [
+        {
+         "hook": "calculateDamage.outgoing",
+         "order": 53,
+         "bucket": "conditional",
+         "value": "[fn]",
+         "when": "[fn]",
+         "notes": "Press the Gap: +30/50% damage if an ally hit the same target this round."
+        }
+       ],
+       "ability": {
+        "cooldown": 3,
+        "action": {
+         "name": "Press the Gap",
+         "actorKinds": [
+          "player"
+         ],
+         "actionType": "attack",
+         "targeting": "singleEnemy",
+         "toHit": "roll",
+         "formula": "playerCore",
+         "missLine": "[fn]",
+         "missProvokesRiposte": true,
+         "flavorLine": "[fn]",
+         "onHitEffectsForm": "gated",
+         "arenaRiposte": true,
+         "runsLowHealthChecks": true,
+         "followupForm": "gated"
+        }
+       },
+       "immuneTo": null
+      },
+      {
+       "id": "storm_of_steel",
+       "name": "Storm of Steel",
+       "tier": 3,
+       "maxRank": 2,
+       "prereq": "press_the_gap",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 4,
+        "action": {
+         "name": "Storm of Steel",
+         "actorKinds": [
+          "player"
+         ],
+         "actionType": "attack",
+         "targeting": "randomSpread",
+         "toHit": "roll",
+         "formula": "playerCore",
+         "randomSpreadHits": {
+          "countByRank": [
+           4,
+           5
+          ],
+          "atkPct": 0.5
+         },
+         "missLine": "[fn]",
+         "flavorLine": "[fn]",
+         "onHitEffectsForm": "gated",
+         "runsLowHealthChecks": true,
+         "followupForm": "gated"
+        }
+       },
+       "immuneTo": null
+      },
+      {
+       "id": "battle_rhythm",
+       "name": "Battle Rhythm",
+       "tier": 3,
+       "maxRank": 3,
+       "prereq": "pressing_advance",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": [
+        {
+         "hook": "applyAndReact.onHitDealt",
+         "order": 50,
+         "bucket": null,
+         "behavior": "healOnEvent",
+         "params": {
+          "basis": "maxHp",
+          "pct": "[fn]"
+         },
+         "when": "[fn]",
+         "notes": "Battle Rhythm: at full Pressing Advance stacks, every hit you land heals 2/3/4% of max Health."
+        }
+       ],
+       "ability": null,
+       "immuneTo": null
+      },
+      {
+       "id": "iron_nerve",
+       "name": "Iron Nerve",
+       "tier": 3,
+       "maxRank": 1,
+       "prereq": "dual_wield_training",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": [
+        "intimidated",
+        "disoriented"
+       ]
+      },
+      {
+       "id": "unending_onslaught",
+       "name": "Unending Onslaught",
+       "tier": 4,
+       "maxRank": 2,
+       "prereq": "storm_of_steel",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": [
+        {
+         "hook": "stat.atk",
+         "order": 60,
+         "bucket": null,
+         "value": "[fn]",
+         "notes": "Paired Steel (passive half of Unending Onslaught): while dual-wielding, Attack gains 50/75% of the offhand weapon's own Attack bonus, on top of what it already grants."
+        }
+       ],
+       "ability": {
+        "cooldown": 6,
+        "selfTimedField": {
+         "field": "unendingOnslaughtTurnsLeft",
+         "turns": 3
+        }
+       },
+       "immuneTo": null
+      }
+     ]
+    },
+    "new": {
+     "id": "onslaught",
+     "name": "Onslaught",
+     "classId": "warrior",
+     "kind": "visible",
+     "unlock": null,
+     "nodes": [
+      {
+       "id": "pressing_advance",
+       "name": "Pressing Advance",
+       "tier": 1,
+       "maxRank": 3,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": [
+        {
+         "hook": "calculateDamage.outgoing",
+         "order": 52,
+         "bucket": "stacking",
+         "value": "[fn]",
+         "notes": "Pressing Advance: +3/4/5% damage per stack (built/cleared in applyActionTypeTracking, combat.js), up to 5 stacks."
+        }
+       ],
+       "ability": null,
+       "immuneTo": null
+      },
+      {
+       "id": "twin_strike",
+       "name": "Twin Strike",
+       "tier": 1,
+       "maxRank": 2,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 2,
+        "action": {
+         "name": "Twin Strike",
+         "actorKinds": [
+          "player"
+         ],
+         "actionType": "attack",
+         "targeting": "singleEnemy",
+         "toHit": "roll",
+         "formula": "playerCore",
+         "atkPctByRank": [
+          0.65,
+          0.75
+         ],
+         "extraHits": [
+          {
+           "atkPctByRank": [
+            0.65,
+            0.75
+           ],
+           "useOffhandType": true
+          }
+         ],
+         "missLine": "[fn]",
+         "missProvokesRiposte": true,
+         "flavorLine": "[fn]",
+         "onHitEffectsForm": "gated",
+         "arenaRiposte": true,
+         "runsLowHealthChecks": true,
+         "followupForm": "gated"
+        }
+       },
+       "immuneTo": null
+      },
+      {
+       "id": "dual_wield_training",
+       "name": "Dual-Wield Training",
+       "tier": 2,
+       "maxRank": 3,
+       "prereq": "pressing_advance",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null
+      },
+      {
+       "id": "press_the_gap",
+       "name": "Press the Gap",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "twin_strike",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": [
+        {
+         "hook": "calculateDamage.outgoing",
+         "order": 53,
+         "bucket": "conditional",
+         "value": "[fn]",
+         "when": "[fn]",
+         "notes": "Press the Gap: +30/50% damage if an ally hit the same target this round."
+        }
+       ],
+       "ability": {
+        "cooldown": 3,
+        "action": {
+         "name": "Press the Gap",
+         "actorKinds": [
+          "player"
+         ],
+         "actionType": "attack",
+         "targeting": "singleEnemy",
+         "toHit": "roll",
+         "formula": "playerCore",
+         "missLine": "[fn]",
+         "missProvokesRiposte": true,
+         "flavorLine": "[fn]",
+         "onHitEffectsForm": "gated",
+         "arenaRiposte": true,
+         "runsLowHealthChecks": true,
+         "followupForm": "gated"
+        }
+       },
+       "immuneTo": null
+      },
+      {
+       "id": "storm_of_steel",
+       "name": "Storm of Steel",
+       "tier": 3,
+       "maxRank": 2,
+       "prereq": "press_the_gap",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 4,
+        "action": {
+         "name": "Storm of Steel",
+         "actorKinds": [
+          "player"
+         ],
+         "actionType": "attack",
+         "targeting": "randomSpread",
+         "toHit": "roll",
+         "formula": "playerCore",
+         "randomSpreadHits": {
+          "countByRank": [
+           4,
+           5
+          ],
+          "atkPct": 0.5
+         },
+         "missLine": "[fn]",
+         "flavorLine": "[fn]",
+         "onHitEffectsForm": "gated",
+         "runsLowHealthChecks": true,
+         "followupForm": "gated"
+        }
+       },
+       "immuneTo": null
+      },
+      {
+       "id": "battle_rhythm",
+       "name": "Battle Rhythm",
+       "tier": 3,
+       "maxRank": 3,
+       "prereq": "pressing_advance",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": [
+        {
+         "hook": "applyAndReact.onHitDealt",
+         "order": 50,
+         "bucket": null,
+         "behavior": "healOnEvent",
+         "params": {
+          "basis": "maxHp",
+          "pct": "[fn]"
+         },
+         "when": "[fn]",
+         "notes": "Battle Rhythm: at full Pressing Advance stacks, every hit you land heals 2/3/4% of max Health."
+        }
+       ],
+       "ability": null,
+       "immuneTo": null
+      },
+      {
+       "id": "iron_nerve",
+       "name": "Iron Nerve",
+       "tier": 3,
+       "maxRank": 1,
+       "prereq": "dual_wield_training",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": [
+        "intimidated",
+        "disoriented"
+       ]
+      },
+      {
+       "id": "unending_onslaught",
+       "name": "Unending Onslaught",
+       "tier": 4,
+       "maxRank": 2,
+       "prereq": "storm_of_steel",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": [
+        {
+         "hook": "stat.atk",
+         "order": 60,
+         "bucket": null,
+         "value": "[fn]",
+         "notes": "Paired Steel (passive half of Unending Onslaught): while dual-wielding, Attack gains 50/75% of the offhand weapon's own Attack bonus, on top of what it already grants."
+        }
+       ],
+       "ability": {
+        "cooldown": 6,
+        "selfTimedField": {
+         "field": "unendingOnslaughtTurnsLeft",
+         "turns": 3
+        }
+       },
+       "immuneTo": null
+      }
+     ],
+     "tierGates": null
+    }
+   },
+   {
+    "f": "3",
+    "old": {
+     "id": "karmhals_rite",
+     "name": "Kar'Mhal's Rite",
+     "classId": "warrior",
+     "kind": "secret",
+     "unlock": {
+      "type": "discovery"
+     },
+     "nodes": [
+      {
+       "id": "the_blooding",
+       "name": "The Blooding",
+       "tier": 1,
+       "maxRank": 3,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null
+      },
+      {
+       "id": "red_tithe",
+       "name": "Red Tithe",
+       "tier": 1,
+       "maxRank": 2,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 3,
+        "selfHealthCostThenNextAttackBuff": {
+         "costPct": 0.1,
+         "pctByRank": [
+          0.5,
+          0.7
+         ],
+         "forceDamageType": "fire"
+        }
+       },
+       "immuneTo": null
+      },
+      {
+       "id": "war_chant",
+       "name": "War-Chant",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "red_tithe",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 5,
+        "partyBuff": {
+         "turns": 3,
+         "selfPctByRank": [
+          0.1,
+          0.15
+         ],
+         "allyPctByRank": [
+          0.1,
+          0.15
+         ],
+         "buffKey": "atkPctBuff",
+         "selfDrainMaxHpPctPerTurn": 0.05,
+         "message": "[fn]"
+        }
+       },
+       "immuneTo": null
+      },
+      {
+       "id": "oath_of_conviction",
+       "name": "Oath of Conviction",
+       "tier": 2,
+       "maxRank": 1,
+       "prereq": "the_blooding",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "freeAction": true,
+        "oncePerFight": true,
+        "oathOfConviction": true
+       },
+       "immuneTo": null
+      },
+      {
+       "id": "pyre_of_valor",
+       "name": "Pyre of Valor",
+       "tier": 3,
+       "maxRank": 2,
+       "prereq": "war_chant",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 5,
+        "action": {
+         "name": "Pyre of Valor",
+         "actorKinds": [
+          "player"
+         ],
+         "actionType": "attack",
+         "targeting": "packSplash",
+         "toHit": "roll",
+         "damageType": "fire",
+         "formula": "playerCore",
+         "atkPctByRank": [
+          1.3,
+          1.6
+         ],
+         "splashAtkPctByRank": [
+          1.3,
+          1.6
+         ],
+         "splashConditionBelowHealthPct": 0.5,
+         "missLine": "[fn]",
+         "missProvokesRiposte": true,
+         "flavorLine": "[fn]",
+         "onHitEffectsForm": "gated",
+         "arenaRiposte": true,
+         "runsLowHealthChecks": true,
+         "followupForm": "gated"
+        }
+       },
+       "immuneTo": null
+      },
+      {
+       "id": "ash_and_ember",
+       "name": "Ash and Ember",
+       "tier": 3,
+       "maxRank": 3,
+       "prereq": "red_tithe",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null
+      },
+      {
+       "id": "bloodied_resolve",
+       "name": "Bloodied Resolve",
+       "tier": 3,
+       "maxRank": 3,
+       "prereq": "the_blooding",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null
+      },
+      {
+       "id": "kar_mhals_chosen",
+       "name": "Kar'Mhal's Chosen",
+       "tier": 4,
+       "maxRank": 2,
+       "prereq": "pyre_of_valor",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "oncePerFight": true,
+        "selfTimedField": {
+         "field": "karMhalChosenTurnsLeft",
+         "turns": 4,
+         "message": "[fn]"
+        },
+        "atkBuffPctByRank": [
+         0.4,
+         0.6
+        ]
+       },
+       "immuneTo": null
+      }
+     ]
+    },
+    "new": {
+     "id": "karmhals_rite",
+     "name": "Kar'Mhal's Rite",
+     "classId": "warrior",
+     "kind": "secret",
+     "unlock": {
+      "type": "discovery"
+     },
+     "nodes": [
+      {
+       "id": "the_blooding",
+       "name": "The Blooding",
+       "tier": 1,
+       "maxRank": 3,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null
+      },
+      {
+       "id": "red_tithe",
+       "name": "Red Tithe",
+       "tier": 1,
+       "maxRank": 2,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 3,
+        "selfHealthCostThenNextAttackBuff": {
+         "costPct": 0.1,
+         "pctByRank": [
+          0.5,
+          0.7
+         ],
+         "forceDamageType": "fire"
+        }
+       },
+       "immuneTo": null
+      },
+      {
+       "id": "war_chant",
+       "name": "War-Chant",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "red_tithe",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 5,
+        "partyBuff": {
+         "turns": 3,
+         "selfPctByRank": [
+          0.1,
+          0.15
+         ],
+         "allyPctByRank": [
+          0.1,
+          0.15
+         ],
+         "buffKey": "atkPctBuff",
+         "selfDrainMaxHpPctPerTurn": 0.05,
+         "message": "[fn]"
+        }
+       },
+       "immuneTo": null
+      },
+      {
+       "id": "oath_of_conviction",
+       "name": "Oath of Conviction",
+       "tier": 2,
+       "maxRank": 1,
+       "prereq": "the_blooding",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "freeAction": true,
+        "oncePerFight": true,
+        "oathOfConviction": true
+       },
+       "immuneTo": null
+      },
+      {
+       "id": "pyre_of_valor",
+       "name": "Pyre of Valor",
+       "tier": 3,
+       "maxRank": 2,
+       "prereq": "war_chant",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 5,
+        "action": {
+         "name": "Pyre of Valor",
+         "actorKinds": [
+          "player"
+         ],
+         "actionType": "attack",
+         "targeting": "packSplash",
+         "toHit": "roll",
+         "damageType": "fire",
+         "formula": "playerCore",
+         "atkPctByRank": [
+          1.3,
+          1.6
+         ],
+         "splashAtkPctByRank": [
+          1.3,
+          1.6
+         ],
+         "splashConditionBelowHealthPct": 0.5,
+         "missLine": "[fn]",
+         "missProvokesRiposte": true,
+         "flavorLine": "[fn]",
+         "onHitEffectsForm": "gated",
+         "arenaRiposte": true,
+         "runsLowHealthChecks": true,
+         "followupForm": "gated"
+        }
+       },
+       "immuneTo": null
+      },
+      {
+       "id": "ash_and_ember",
+       "name": "Ash and Ember",
+       "tier": 3,
+       "maxRank": 3,
+       "prereq": "red_tithe",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null
+      },
+      {
+       "id": "bloodied_resolve",
+       "name": "Bloodied Resolve",
+       "tier": 3,
+       "maxRank": 3,
+       "prereq": "the_blooding",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null
+      },
+      {
+       "id": "kar_mhals_chosen",
+       "name": "Kar'Mhal's Chosen",
+       "tier": 4,
+       "maxRank": 2,
+       "prereq": "pyre_of_valor",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "oncePerFight": true,
+        "selfTimedField": {
+         "field": "karMhalChosenTurnsLeft",
+         "turns": 4,
+         "message": "[fn]"
+        },
+        "atkBuffPctByRank": [
+         0.4,
+         0.6
+        ]
+       },
+       "immuneTo": null
+      }
+     ],
+     "tierGates": null
+    }
+   }
+  ]
+ },
+ {
+  "reg": "CLASS_TREES",
+  "id": "scout",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "0",
+    "old": {
+     "id": "marksman",
+     "name": "Marksman",
+     "classId": "scout",
+     "kind": "visible",
+     "unlock": null,
+     "nodes": [
+      {
+       "id": "bow_training",
+       "name": "Bow Training",
+       "tier": 1,
+       "maxRank": 3,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null
+      },
+      {
+       "id": "aimed_shot",
+       "name": "Aimed Shot",
+       "tier": 1,
+       "maxRank": 2,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 2,
+        "action": {
+         "name": "Aimed Shot",
+         "actorKinds": [
+          "player"
+         ],
+         "actionType": "attack",
+         "targeting": "singleEnemy",
+         "toHit": "roll",
+         "formula": "playerCore",
+         "atkPctByRank": [
+          1.5,
+          1.75
+         ],
+         "missLine": "[fn]",
+         "missProvokesRiposte": true,
+         "flavorLine": "[fn]",
+         "onHitEffectsForm": "gated",
+         "arenaRiposte": true,
+         "runsLowHealthChecks": true,
+         "followupForm": "gated"
+        }
+       },
+       "immuneTo": null
+      },
+      {
+       "id": "patient_draw",
+       "name": "Patient Draw",
+       "tier": 2,
+       "maxRank": 3,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null
+      },
+      {
+       "id": "pinning_shot",
+       "name": "Pinning Shot",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "aimed_shot",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 4,
+        "action": {
+         "name": "Pinning Shot",
+         "actorKinds": [
+          "player"
+         ],
+         "actionType": "attack",
+         "targeting": "singleEnemy",
+         "toHit": "roll",
+         "formula": "playerCore",
+         "atkPctByRank": [
+          1,
+          1
+         ],
+         "missLine": "[fn]",
+         "missProvokesRiposte": true,
+         "flavorLine": "[fn]",
+         "onHitEffectsForm": "gated",
+         "arenaRiposte": true,
+         "onHitChanceEffect": {
+          "chance": 1,
+          "hookName": "inflictStatusOnHit",
+          "statusId": "pinned",
+          "turnsByRank": [
+           1,
+           2
+          ]
+         },
+         "runsLowHealthChecks": true,
+         "followupForm": "gated"
+        }
+       },
+       "immuneTo": null
+      },
+      {
+       "id": "weak_point",
+       "name": "Weak Point",
+       "tier": 3,
+       "maxRank": 3,
+       "prereq": "patient_draw",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null
+      },
+      {
+       "id": "volley",
+       "name": "Volley",
+       "tier": 3,
+       "maxRank": 2,
+       "prereq": "pinning_shot",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 5,
+        "action": {
+         "name": "Volley",
+         "actorKinds": [
+          "player"
+         ],
+         "actionType": "attack",
+         "targeting": "packSplash",
+         "toHit": "roll",
+         "formula": "playerCore",
+         "atkPctByRank": [
+          0.6,
+          0.75
+         ],
+         "splashAtkPctByRank": [
+          0.6,
+          0.75
+         ],
+         "missLine": "[fn]",
+         "missProvokesRiposte": true,
+         "flavorLine": "[fn]",
+         "onHitEffectsForm": "gated",
+         "arenaRiposte": true,
+         "runsLowHealthChecks": true,
+         "followupForm": "gated"
+        }
+       },
+       "immuneTo": null
+      },
+      {
+       "id": "hawks_eye",
+       "name": "Hawk's Eye",
+       "tier": 3,
+       "maxRank": 1,
+       "prereq": "weak_point",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": [
+        "obscured",
+        "disoriented"
+       ]
+      },
+      {
+       "id": "deadeye",
+       "name": "Deadeye",
+       "tier": 4,
+       "maxRank": 2,
+       "prereq": "volley",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 6,
+        "action": {
+         "name": "Deadeye",
+         "actorKinds": [
+          "player"
+         ],
+         "actionType": "attack",
+         "targeting": "singleEnemy",
+         "toHit": "none",
+         "formula": "playerCore",
+         "atkPctByRank": [
+          2.2,
+          2.6
+         ],
+         "critChanceMultiplierByRank": [
+          2,
+          2
+         ],
+         "flavorLine": "[fn]",
+         "onHitEffectsForm": "gated",
+         "arenaRiposte": true,
+         "runsLowHealthChecks": true,
+         "followupForm": "gated"
+        }
+       },
+       "immuneTo": null
+      }
+     ]
+    },
+    "new": {
+     "id": "marksman",
+     "name": "Marksman",
+     "classId": "scout",
+     "kind": "visible",
+     "unlock": null,
+     "nodes": [
+      {
+       "id": "bow_training",
+       "name": "Bow Training",
+       "tier": 1,
+       "maxRank": 3,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null
+      },
+      {
+       "id": "aimed_shot",
+       "name": "Aimed Shot",
+       "tier": 1,
+       "maxRank": 2,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 2,
+        "action": {
+         "name": "Aimed Shot",
+         "actorKinds": [
+          "player"
+         ],
+         "actionType": "attack",
+         "targeting": "singleEnemy",
+         "toHit": "roll",
+         "formula": "playerCore",
+         "atkPctByRank": [
+          1.5,
+          1.75
+         ],
+         "missLine": "[fn]",
+         "missProvokesRiposte": true,
+         "flavorLine": "[fn]",
+         "onHitEffectsForm": "gated",
+         "arenaRiposte": true,
+         "runsLowHealthChecks": true,
+         "followupForm": "gated"
+        }
+       },
+       "immuneTo": null
+      },
+      {
+       "id": "patient_draw",
+       "name": "Patient Draw",
+       "tier": 2,
+       "maxRank": 3,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null
+      },
+      {
+       "id": "pinning_shot",
+       "name": "Pinning Shot",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "aimed_shot",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 4,
+        "action": {
+         "name": "Pinning Shot",
+         "actorKinds": [
+          "player"
+         ],
+         "actionType": "attack",
+         "targeting": "singleEnemy",
+         "toHit": "roll",
+         "formula": "playerCore",
+         "atkPctByRank": [
+          1,
+          1
+         ],
+         "missLine": "[fn]",
+         "missProvokesRiposte": true,
+         "flavorLine": "[fn]",
+         "onHitEffectsForm": "gated",
+         "arenaRiposte": true,
+         "onHitChanceEffect": {
+          "chance": 1,
+          "hookName": "inflictStatusOnHit",
+          "statusId": "pinned",
+          "turnsByRank": [
+           1,
+           2
+          ]
+         },
+         "runsLowHealthChecks": true,
+         "followupForm": "gated"
+        }
+       },
+       "immuneTo": null
+      },
+      {
+       "id": "weak_point",
+       "name": "Weak Point",
+       "tier": 3,
+       "maxRank": 3,
+       "prereq": "patient_draw",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null
+      },
+      {
+       "id": "volley",
+       "name": "Volley",
+       "tier": 3,
+       "maxRank": 2,
+       "prereq": "pinning_shot",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 5,
+        "action": {
+         "name": "Volley",
+         "actorKinds": [
+          "player"
+         ],
+         "actionType": "attack",
+         "targeting": "packSplash",
+         "toHit": "roll",
+         "formula": "playerCore",
+         "atkPctByRank": [
+          0.6,
+          0.75
+         ],
+         "splashAtkPctByRank": [
+          0.6,
+          0.75
+         ],
+         "missLine": "[fn]",
+         "missProvokesRiposte": true,
+         "flavorLine": "[fn]",
+         "onHitEffectsForm": "gated",
+         "arenaRiposte": true,
+         "runsLowHealthChecks": true,
+         "followupForm": "gated"
+        }
+       },
+       "immuneTo": null
+      },
+      {
+       "id": "hawks_eye",
+       "name": "Hawk's Eye",
+       "tier": 3,
+       "maxRank": 1,
+       "prereq": "weak_point",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": [
+        "obscured",
+        "disoriented"
+       ]
+      },
+      {
+       "id": "deadeye",
+       "name": "Deadeye",
+       "tier": 4,
+       "maxRank": 2,
+       "prereq": "volley",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 6,
+        "action": {
+         "name": "Deadeye",
+         "actorKinds": [
+          "player"
+         ],
+         "actionType": "attack",
+         "targeting": "singleEnemy",
+         "toHit": "none",
+         "formula": "playerCore",
+         "atkPctByRank": [
+          2.2,
+          2.6
+         ],
+         "critChanceMultiplierByRank": [
+          2,
+          2
+         ],
+         "flavorLine": "[fn]",
+         "onHitEffectsForm": "gated",
+         "arenaRiposte": true,
+         "runsLowHealthChecks": true,
+         "followupForm": "gated"
+        }
+       },
+       "immuneTo": null
+      }
+     ],
+     "tierGates": null
+    }
+   },
+   {
+    "f": "1",
+    "old": {
+     "id": "skirmisher",
+     "name": "Skirmisher",
+     "classId": "scout",
+     "kind": "visible",
+     "unlock": null,
+     "nodes": [
+      {
+       "id": "light_step",
+       "name": "Light Step",
+       "tier": 1,
+       "maxRank": 3,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null
+      },
+      {
+       "id": "feint",
+       "name": "Feint",
+       "tier": 1,
+       "maxRank": 2,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 2,
+        "nextAttackBuff": {
+         "pctByRank": [
+          0.6,
+          0.75
+         ]
+        }
+       },
+       "immuneTo": null
+      },
+      {
+       "id": "decoy",
+       "name": "Decoy",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "feint",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldownByRank": [
+         3,
+         2
+        ],
+        "action": {
+         "name": "Decoy",
+         "actorKinds": [
+          "player"
+         ],
+         "actionType": "attack",
+         "targeting": "singleEnemy",
+         "toHit": "roll",
+         "formula": "playerCore",
+         "damageType": "inherit",
+         "atkPctByRank": [
+          1,
+          1
+         ],
+         "excludesTargetFromRetaliation": true,
+         "missLine": "[fn]",
+         "missProvokesRiposte": true,
+         "flavorLine": "[fn]",
+         "onHitEffectsForm": "gated",
+         "arenaRiposte": true,
+         "runsLowHealthChecks": true,
+         "followupForm": "gated"
+        }
+       },
+       "immuneTo": null
+      },
+      {
+       "id": "sidestep",
+       "name": "Sidestep",
+       "tier": 2,
+       "maxRank": 3,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null
+      },
+      {
+       "id": "countercut",
+       "name": "Countercut",
+       "tier": 3,
+       "maxRank": 3,
+       "prereq": "sidestep",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null
+      },
+      {
+       "id": "unseen_opening",
+       "name": "Unseen Opening",
+       "tier": 3,
+       "maxRank": 1,
+       "prereq": "countercut",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null
+      },
+      {
+       "id": "blade_dance",
+       "name": "Blade Dance",
+       "tier": 3,
+       "maxRank": 2,
+       "prereq": "decoy",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 4,
+        "action": {
+         "name": "Blade Dance",
+         "actorKinds": [
+          "player"
+         ],
+         "actionType": "attack",
+         "targeting": "singleEnemy",
+         "toHit": "roll",
+         "formula": "playerCore",
+         "atkPctByRank": [
+          0.6,
+          0.7
+         ],
+         "extraHits": [
+          {
+           "atkPctByRank": [
+            0.6,
+            0.7
+           ]
+          },
+          {
+           "atkPctByRank": [
+            0.6,
+            0.7
+           ]
+          }
+         ],
+         "selfDebuffOnCast": {
+          "key": "dodgeChanceBuff",
+          "amountByRank": [
+           0.1,
+           0.1
+          ],
+          "turns": 1
+         },
+         "missLine": "[fn]",
+         "missProvokesRiposte": true,
+         "flavorLine": "[fn]",
+         "onHitEffectsForm": "gated",
+         "arenaRiposte": true,
+         "runsLowHealthChecks": true,
+         "followupForm": "gated"
+        }
+       },
+       "immuneTo": null
+      },
+      {
+       "id": "untouchable",
+       "name": "Untouchable",
+       "tier": 4,
+       "maxRank": 2,
+       "prereq": "blade_dance",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 6,
+        "selfTimedField": {
+         "field": "untouchableTurnsLeft",
+         "turnsByRank": [
+          2,
+          3
+         ],
+         "message": "[fn]"
+        },
+        "dodgeChanceBuffPctByRank": [
+         0.4,
+         0.4
+        ]
+       },
+       "immuneTo": null
+      }
+     ]
+    },
+    "new": {
+     "id": "skirmisher",
+     "name": "Skirmisher",
+     "classId": "scout",
+     "kind": "visible",
+     "unlock": null,
+     "nodes": [
+      {
+       "id": "light_step",
+       "name": "Light Step",
+       "tier": 1,
+       "maxRank": 3,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null
+      },
+      {
+       "id": "feint",
+       "name": "Feint",
+       "tier": 1,
+       "maxRank": 2,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 2,
+        "nextAttackBuff": {
+         "pctByRank": [
+          0.6,
+          0.75
+         ]
+        }
+       },
+       "immuneTo": null
+      },
+      {
+       "id": "decoy",
+       "name": "Decoy",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "feint",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldownByRank": [
+         3,
+         2
+        ],
+        "action": {
+         "name": "Decoy",
+         "actorKinds": [
+          "player"
+         ],
+         "actionType": "attack",
+         "targeting": "singleEnemy",
+         "toHit": "roll",
+         "formula": "playerCore",
+         "damageType": "inherit",
+         "atkPctByRank": [
+          1,
+          1
+         ],
+         "excludesTargetFromRetaliation": true,
+         "missLine": "[fn]",
+         "missProvokesRiposte": true,
+         "flavorLine": "[fn]",
+         "onHitEffectsForm": "gated",
+         "arenaRiposte": true,
+         "runsLowHealthChecks": true,
+         "followupForm": "gated"
+        }
+       },
+       "immuneTo": null
+      },
+      {
+       "id": "sidestep",
+       "name": "Sidestep",
+       "tier": 2,
+       "maxRank": 3,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null
+      },
+      {
+       "id": "countercut",
+       "name": "Countercut",
+       "tier": 3,
+       "maxRank": 3,
+       "prereq": "sidestep",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null
+      },
+      {
+       "id": "unseen_opening",
+       "name": "Unseen Opening",
+       "tier": 3,
+       "maxRank": 1,
+       "prereq": "countercut",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null
+      },
+      {
+       "id": "blade_dance",
+       "name": "Blade Dance",
+       "tier": 3,
+       "maxRank": 2,
+       "prereq": "decoy",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 4,
+        "action": {
+         "name": "Blade Dance",
+         "actorKinds": [
+          "player"
+         ],
+         "actionType": "attack",
+         "targeting": "singleEnemy",
+         "toHit": "roll",
+         "formula": "playerCore",
+         "atkPctByRank": [
+          0.6,
+          0.7
+         ],
+         "extraHits": [
+          {
+           "atkPctByRank": [
+            0.6,
+            0.7
+           ]
+          },
+          {
+           "atkPctByRank": [
+            0.6,
+            0.7
+           ]
+          }
+         ],
+         "selfDebuffOnCast": {
+          "key": "dodgeChanceBuff",
+          "amountByRank": [
+           0.1,
+           0.1
+          ],
+          "turns": 1
+         },
+         "missLine": "[fn]",
+         "missProvokesRiposte": true,
+         "flavorLine": "[fn]",
+         "onHitEffectsForm": "gated",
+         "arenaRiposte": true,
+         "runsLowHealthChecks": true,
+         "followupForm": "gated"
+        }
+       },
+       "immuneTo": null
+      },
+      {
+       "id": "untouchable",
+       "name": "Untouchable",
+       "tier": 4,
+       "maxRank": 2,
+       "prereq": "blade_dance",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 6,
+        "selfTimedField": {
+         "field": "untouchableTurnsLeft",
+         "turnsByRank": [
+          2,
+          3
+         ],
+         "message": "[fn]"
+        },
+        "dodgeChanceBuffPctByRank": [
+         0.4,
+         0.4
+        ]
+       },
+       "immuneTo": null
+      }
+     ],
+     "tierGates": null
+    }
+   },
+   {
+    "f": "2",
+    "old": {
+     "id": "lancer",
+     "name": "Lancer",
+     "classId": "scout",
+     "kind": "visible",
+     "unlock": null,
+     "nodes": [
+      {
+       "id": "balanced_grip",
+       "name": "Balanced Grip",
+       "tier": 1,
+       "maxRank": 3,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null
+      },
+      {
+       "id": "lunge",
+       "name": "Lunge",
+       "tier": 1,
+       "maxRank": 2,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 2,
+        "action": {
+         "name": "Lunge",
+         "actorKinds": [
+          "player"
+         ],
+         "actionType": "attack",
+         "targeting": "singleEnemy",
+         "toHit": "roll",
+         "formula": "playerCore",
+         "damageType": "inherit",
+         "atkPctByRank": [
+          1.3,
+          1.5
+         ],
+         "ignoresCover": true,
+         "missLine": "[fn]",
+         "missProvokesRiposte": true,
+         "flavorLine": "[fn]",
+         "onHitEffectsForm": "gated",
+         "arenaRiposte": true,
+         "runsLowHealthChecks": true,
+         "followupForm": "gated"
+        }
+       },
+       "immuneTo": null
+      },
+      {
+       "id": "disarm",
+       "name": "Disarm",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "lunge",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 4,
+        "action": {
+         "name": "Disarm",
+         "actorKinds": [
+          "player"
+         ],
+         "actionType": "attack",
+         "targeting": "singleEnemy",
+         "toHit": "roll",
+         "formula": "playerCore",
+         "damageType": "inherit",
+         "atkPctByRank": [
+          0.7,
+          0.7
+         ],
+         "onHitChanceEffect": {
+          "chance": 1,
+          "hookName": "inflictStatusOnHit",
+          "statusIdByRank": [
+           "lancer_disarm_r1",
+           "lancer_disarm_r2"
+          ]
+         },
+         "missLine": "[fn]",
+         "missProvokesRiposte": true,
+         "flavorLine": "[fn]",
+         "onHitEffectsForm": "gated",
+         "arenaRiposte": true,
+         "runsLowHealthChecks": true,
+         "followupForm": "gated"
+        }
+       },
+       "immuneTo": null
+      },
+      {
+       "id": "keep_away",
+       "name": "Keep Away",
+       "tier": 2,
+       "maxRank": 3,
+       "prereq": "balanced_grip",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null
+      },
+      {
+       "id": "sweep",
+       "name": "Sweep",
+       "tier": 3,
+       "maxRank": 2,
+       "prereq": "disarm",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 4,
+        "action": {
+         "name": "Sweep",
+         "actorKinds": [
+          "player"
+         ],
+         "actionType": "attack",
+         "targeting": "packSplash",
+         "toHit": "roll",
+         "formula": "playerCore",
+         "damageType": "inherit",
+         "atkPctByRank": [
+          0.8,
+          1
+         ],
+         "splashAtkPctByRank": [
+          0.8,
+          1
+         ],
+         "splashFrontRowOnly": true,
+         "onHitChanceEffect": {
+          "chance": 1,
+          "hookName": "inflictStatusOnHit",
+          "statusId": "off_balance"
+         },
+         "missLine": "[fn]",
+         "missProvokesRiposte": true,
+         "flavorLine": "[fn]",
+         "onHitEffectsForm": "gated",
+         "arenaRiposte": true,
+         "runsLowHealthChecks": true,
+         "followupForm": "gated"
+        }
+       },
+       "immuneTo": null
+      },
+      {
+       "id": "set_the_spear",
+       "name": "Set the Spear",
+       "tier": 3,
+       "maxRank": 3,
+       "prereq": "keep_away",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null
+      },
+      {
+       "id": "long_reach",
+       "name": "Long Reach",
+       "tier": 3,
+       "maxRank": 1,
+       "prereq": "sweep",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null
+      },
+      {
+       "id": "impaler",
+       "name": "Impaler",
+       "tier": 4,
+       "maxRank": 2,
+       "prereq": "long_reach",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 6,
+        "action": {
+         "name": "Impaler",
+         "actorKinds": [
+          "player"
+         ],
+         "actionType": "attack",
+         "targeting": "singleEnemy",
+         "toHit": "roll",
+         "damageType": "piercing",
+         "formula": "playerCore",
+         "atkPctByRank": [
+          2,
+          2.4
+         ],
+         "piercesToColumnBehind": true,
+         "splashAtkPctByRank": [
+          0.5,
+          0.5
+         ],
+         "onHitChanceEffect": {
+          "chance": 1,
+          "hookName": "inflictStatusOnHit",
+          "statusId": "pinned"
+         },
+         "missLine": "[fn]",
+         "missProvokesRiposte": true,
+         "flavorLine": "[fn]",
+         "onHitEffectsForm": "gated",
+         "arenaRiposte": true,
+         "runsLowHealthChecks": true,
+         "followupForm": "gated"
+        }
+       },
+       "immuneTo": null
+      }
+     ]
+    },
+    "new": {
+     "id": "lancer",
+     "name": "Lancer",
+     "classId": "scout",
+     "kind": "visible",
+     "unlock": null,
+     "nodes": [
+      {
+       "id": "balanced_grip",
+       "name": "Balanced Grip",
+       "tier": 1,
+       "maxRank": 3,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null
+      },
+      {
+       "id": "lunge",
+       "name": "Lunge",
+       "tier": 1,
+       "maxRank": 2,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 2,
+        "action": {
+         "name": "Lunge",
+         "actorKinds": [
+          "player"
+         ],
+         "actionType": "attack",
+         "targeting": "singleEnemy",
+         "toHit": "roll",
+         "formula": "playerCore",
+         "damageType": "inherit",
+         "atkPctByRank": [
+          1.3,
+          1.5
+         ],
+         "ignoresCover": true,
+         "missLine": "[fn]",
+         "missProvokesRiposte": true,
+         "flavorLine": "[fn]",
+         "onHitEffectsForm": "gated",
+         "arenaRiposte": true,
+         "runsLowHealthChecks": true,
+         "followupForm": "gated"
+        }
+       },
+       "immuneTo": null
+      },
+      {
+       "id": "disarm",
+       "name": "Disarm",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "lunge",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 4,
+        "action": {
+         "name": "Disarm",
+         "actorKinds": [
+          "player"
+         ],
+         "actionType": "attack",
+         "targeting": "singleEnemy",
+         "toHit": "roll",
+         "formula": "playerCore",
+         "damageType": "inherit",
+         "atkPctByRank": [
+          0.7,
+          0.7
+         ],
+         "onHitChanceEffect": {
+          "chance": 1,
+          "hookName": "inflictStatusOnHit",
+          "statusIdByRank": [
+           "lancer_disarm_r1",
+           "lancer_disarm_r2"
+          ]
+         },
+         "missLine": "[fn]",
+         "missProvokesRiposte": true,
+         "flavorLine": "[fn]",
+         "onHitEffectsForm": "gated",
+         "arenaRiposte": true,
+         "runsLowHealthChecks": true,
+         "followupForm": "gated"
+        }
+       },
+       "immuneTo": null
+      },
+      {
+       "id": "keep_away",
+       "name": "Keep Away",
+       "tier": 2,
+       "maxRank": 3,
+       "prereq": "balanced_grip",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null
+      },
+      {
+       "id": "sweep",
+       "name": "Sweep",
+       "tier": 3,
+       "maxRank": 2,
+       "prereq": "disarm",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 4,
+        "action": {
+         "name": "Sweep",
+         "actorKinds": [
+          "player"
+         ],
+         "actionType": "attack",
+         "targeting": "packSplash",
+         "toHit": "roll",
+         "formula": "playerCore",
+         "damageType": "inherit",
+         "atkPctByRank": [
+          0.8,
+          1
+         ],
+         "splashAtkPctByRank": [
+          0.8,
+          1
+         ],
+         "splashFrontRowOnly": true,
+         "onHitChanceEffect": {
+          "chance": 1,
+          "hookName": "inflictStatusOnHit",
+          "statusId": "off_balance"
+         },
+         "missLine": "[fn]",
+         "missProvokesRiposte": true,
+         "flavorLine": "[fn]",
+         "onHitEffectsForm": "gated",
+         "arenaRiposte": true,
+         "runsLowHealthChecks": true,
+         "followupForm": "gated"
+        }
+       },
+       "immuneTo": null
+      },
+      {
+       "id": "set_the_spear",
+       "name": "Set the Spear",
+       "tier": 3,
+       "maxRank": 3,
+       "prereq": "keep_away",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null
+      },
+      {
+       "id": "long_reach",
+       "name": "Long Reach",
+       "tier": 3,
+       "maxRank": 1,
+       "prereq": "sweep",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null
+      },
+      {
+       "id": "impaler",
+       "name": "Impaler",
+       "tier": 4,
+       "maxRank": 2,
+       "prereq": "long_reach",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 6,
+        "action": {
+         "name": "Impaler",
+         "actorKinds": [
+          "player"
+         ],
+         "actionType": "attack",
+         "targeting": "singleEnemy",
+         "toHit": "roll",
+         "damageType": "piercing",
+         "formula": "playerCore",
+         "atkPctByRank": [
+          2,
+          2.4
+         ],
+         "piercesToColumnBehind": true,
+         "splashAtkPctByRank": [
+          0.5,
+          0.5
+         ],
+         "onHitChanceEffect": {
+          "chance": 1,
+          "hookName": "inflictStatusOnHit",
+          "statusId": "pinned"
+         },
+         "missLine": "[fn]",
+         "missProvokesRiposte": true,
+         "flavorLine": "[fn]",
+         "onHitEffectsForm": "gated",
+         "arenaRiposte": true,
+         "runsLowHealthChecks": true,
+         "followupForm": "gated"
+        }
+       },
+       "immuneTo": null
+      }
+     ],
+     "tierGates": null
+    }
+   },
+   {
+    "f": "3",
+    "old": {
+     "id": "predators_way",
+     "name": "The Predator's Way",
+     "classId": "scout",
+     "kind": "secret",
+     "unlock": {
+      "type": "discovery"
+     },
+     "nodes": [
+      {
+       "id": "thauns_shadow",
+       "name": "Thaun's Shadow",
+       "tier": 1,
+       "maxRank": 3,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null
+      },
+      {
+       "id": "thoren",
+       "name": "Thoren",
+       "tier": 1,
+       "maxRank": 2,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 2,
+        "action": {
+         "name": "Thoren",
+         "actorKinds": [
+          "player"
+         ],
+         "actionType": "attack",
+         "targeting": "singleEnemy",
+         "toHit": "roll",
+         "damageType": "slashing",
+         "formula": "playerCore",
+         "atkPctByRank": [
+          1.1,
+          1.3
+         ],
+         "onHitChanceEffect": {
+          "chance": 1,
+          "hookName": "inflictStatusOnHit",
+          "statusId": "bleed",
+          "extraStatusId": "slowed"
+         },
+         "missLine": "[fn]",
+         "missProvokesRiposte": true,
+         "flavorLine": "[fn]",
+         "onHitEffectsForm": "gated",
+         "arenaRiposte": true,
+         "runsLowHealthChecks": true,
+         "followupForm": "gated"
+        }
+       },
+       "immuneTo": null
+      },
+      {
+       "id": "wraelu",
+       "name": "Wraelu",
+       "tier": 2,
+       "maxRank": 3,
+       "prereq": "thoren",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null
+      },
+      {
+       "id": "aunel",
+       "name": "Aunel",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "thauns_shadow",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null
+      },
+      {
+       "id": "kaeven_breaker",
+       "name": "Kaeven Breaker",
+       "tier": 3,
+       "maxRank": 2,
+       "prereq": "aunel",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null
+      },
+      {
+       "id": "stalkers_patience",
+       "name": "Stalker's Patience",
+       "tier": 3,
+       "maxRank": 3,
+       "prereq": "wraelu",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null
+      },
+      {
+       "id": "scent_of_blood",
+       "name": "Scent of Blood",
+       "tier": 3,
+       "maxRank": 1,
+       "prereq": "wraelu",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null
+      },
+      {
+       "id": "rau_mael",
+       "name": "Rau-Mael",
+       "tier": 4,
+       "maxRank": 2,
+       "prereq": "kaeven_breaker",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 6,
+        "action": {
+         "name": "Rau-Mael",
+         "actorKinds": [
+          "player"
+         ],
+         "actionType": "attack",
+         "targeting": "singleEnemy",
+         "toHit": "roll",
+         "damageType": "piercing",
+         "formula": "playerCore",
+         "atkPctByRank": [
+          2.5,
+          2.5
+         ],
+         "executeFallback": {
+          "thresholdPctByRank": [
+           0.25,
+           0.3
+          ]
+         },
+         "missLine": "[fn]",
+         "missProvokesRiposte": true,
+         "flavorLine": "[fn]",
+         "onHitEffectsForm": "gated",
+         "arenaRiposte": true,
+         "runsLowHealthChecks": true,
+         "followupForm": "gated"
+        }
+       },
+       "immuneTo": null
+      }
+     ]
+    },
+    "new": {
+     "id": "predators_way",
+     "name": "The Predator's Way",
+     "classId": "scout",
+     "kind": "secret",
+     "unlock": {
+      "type": "discovery"
+     },
+     "nodes": [
+      {
+       "id": "thauns_shadow",
+       "name": "Thaun's Shadow",
+       "tier": 1,
+       "maxRank": 3,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null
+      },
+      {
+       "id": "thoren",
+       "name": "Thoren",
+       "tier": 1,
+       "maxRank": 2,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 2,
+        "action": {
+         "name": "Thoren",
+         "actorKinds": [
+          "player"
+         ],
+         "actionType": "attack",
+         "targeting": "singleEnemy",
+         "toHit": "roll",
+         "damageType": "slashing",
+         "formula": "playerCore",
+         "atkPctByRank": [
+          1.1,
+          1.3
+         ],
+         "onHitChanceEffect": {
+          "chance": 1,
+          "hookName": "inflictStatusOnHit",
+          "statusId": "bleed",
+          "extraStatusId": "slowed"
+         },
+         "missLine": "[fn]",
+         "missProvokesRiposte": true,
+         "flavorLine": "[fn]",
+         "onHitEffectsForm": "gated",
+         "arenaRiposte": true,
+         "runsLowHealthChecks": true,
+         "followupForm": "gated"
+        }
+       },
+       "immuneTo": null
+      },
+      {
+       "id": "wraelu",
+       "name": "Wraelu",
+       "tier": 2,
+       "maxRank": 3,
+       "prereq": "thoren",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null
+      },
+      {
+       "id": "aunel",
+       "name": "Aunel",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "thauns_shadow",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null
+      },
+      {
+       "id": "kaeven_breaker",
+       "name": "Kaeven Breaker",
+       "tier": 3,
+       "maxRank": 2,
+       "prereq": "aunel",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null
+      },
+      {
+       "id": "stalkers_patience",
+       "name": "Stalker's Patience",
+       "tier": 3,
+       "maxRank": 3,
+       "prereq": "wraelu",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null
+      },
+      {
+       "id": "scent_of_blood",
+       "name": "Scent of Blood",
+       "tier": 3,
+       "maxRank": 1,
+       "prereq": "wraelu",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null
+      },
+      {
+       "id": "rau_mael",
+       "name": "Rau-Mael",
+       "tier": 4,
+       "maxRank": 2,
+       "prereq": "kaeven_breaker",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 6,
+        "action": {
+         "name": "Rau-Mael",
+         "actorKinds": [
+          "player"
+         ],
+         "actionType": "attack",
+         "targeting": "singleEnemy",
+         "toHit": "roll",
+         "damageType": "piercing",
+         "formula": "playerCore",
+         "atkPctByRank": [
+          2.5,
+          2.5
+         ],
+         "executeFallback": {
+          "thresholdPctByRank": [
+           0.25,
+           0.3
+          ]
+         },
+         "missLine": "[fn]",
+         "missProvokesRiposte": true,
+         "flavorLine": "[fn]",
+         "onHitEffectsForm": "gated",
+         "arenaRiposte": true,
+         "runsLowHealthChecks": true,
+         "followupForm": "gated"
+        }
+       },
+       "immuneTo": null
+      }
+     ],
+     "tierGates": null
+    }
+   }
+  ]
+ },
+ {
+  "reg": "CLASS_TREES",
+  "id": "apothecary",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "0",
+    "old": {
+     "id": "remedies",
+     "name": "Remedies",
+     "classId": "apothecary",
+     "kind": "visible",
+     "unlock": null,
+     "nodes": [
+      {
+       "id": "mending_draught",
+       "name": "Mending Draught",
+       "tier": 1,
+       "maxRank": 3,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 2,
+        "healFriendly": {
+         "pctByRank": [
+          0.15,
+          0.18,
+          0.22
+         ]
+        },
+        "waivesActionCostIfLearned": "quick_hands"
+       },
+       "immuneTo": null
+      },
+      {
+       "id": "steady_hands",
+       "name": "Steady Hands",
+       "tier": 1,
+       "maxRank": 3,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": [
+        {
+         "hook": "heal.outgoing",
+         "order": 50,
+         "bucket": null,
+         "holders": [
+          "player"
+         ],
+         "value": "[fn]",
+         "notes": "Steady Hands: +5/10/15% to all healing you do, per rank."
+        }
+       ],
+       "ability": null,
+       "immuneTo": null
+      },
+      {
+       "id": "field_triage",
+       "name": "Field Triage",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "mending_draught",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 4,
+        "cleanseFriendly": {
+         "healPctByRank": [
+          0,
+          0.1
+         ]
+        }
+       },
+       "immuneTo": null
+      },
+      {
+       "id": "lingering_salve",
+       "name": "Lingering Salve",
+       "tier": 2,
+       "maxRank": 3,
+       "prereq": "steady_hands",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null
+      },
+      {
+       "id": "critical_care",
+       "name": "Critical Care",
+       "tier": 3,
+       "maxRank": 3,
+       "prereq": "lingering_salve",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": [
+        {
+         "hook": "heal.outgoing",
+         "order": 55,
+         "bucket": null,
+         "holders": [
+          "player"
+         ],
+         "value": "[fn]",
+         "notes": "Critical Care: +15/25/35% healing (by rank) on a target below 35% Health."
+        }
+       ],
+       "ability": null,
+       "immuneTo": null
+      },
+      {
+       "id": "attendants_instinct",
+       "name": "Attendant's Instinct",
+       "tier": 3,
+       "maxRank": 1,
+       "prereq": "field_triage",
+       "exclusiveWith": [
+        "self_reliant"
+       ],
+       "fork": null,
+       "modifiers": [
+        {
+         "hook": "heal.outgoing",
+         "order": 60,
+         "bucket": null,
+         "holders": [
+          "player"
+         ],
+         "value": "[fn]",
+         "notes": "Attendant's Instinct: +20% healing potency on others (never on yourself)."
+        }
+       ],
+       "ability": null,
+       "immuneTo": null
+      },
+      {
+       "id": "self_reliant",
+       "name": "Self-Reliant",
+       "tier": 3,
+       "maxRank": 1,
+       "prereq": "field_triage",
+       "exclusiveWith": [
+        "attendants_instinct"
+       ],
+       "fork": null,
+       "modifiers": [
+        {
+         "hook": "heal.outgoing",
+         "order": 60,
+         "bucket": null,
+         "holders": [
+          "player"
+         ],
+         "value": "[fn]",
+         "notes": "Self-Reliant: +20% healing potency on yourself (never on others)."
+        }
+       ],
+       "ability": null,
+       "immuneTo": null
+      },
+      {
+       "id": "quick_hands",
+       "name": "Quick Hands",
+       "tier": 3,
+       "maxRank": 1,
+       "prereq": "field_triage",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null
+      },
+      {
+       "id": "panacea",
+       "name": "Panacea",
+       "tier": 4,
+       "maxRank": 2,
+       "prereq": "critical_care",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 6,
+        "healFriendly": {
+         "pctByRank": [
+          0.2,
+          0.3
+         ],
+         "everyFriendly": true,
+         "cleanseEach": true
+        }
+       },
+       "immuneTo": null
+      }
+     ]
+    },
+    "new": {
+     "id": "remedies",
+     "name": "Remedies",
+     "classId": "apothecary",
+     "kind": "visible",
+     "unlock": null,
+     "nodes": [
+      {
+       "id": "mending_draught",
+       "name": "Mending Draught",
+       "tier": 1,
+       "maxRank": 3,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 2,
+        "healFriendly": {
+         "pctByRank": [
+          0.15,
+          0.18,
+          0.22
+         ]
+        },
+        "waivesActionCostIfLearned": "quick_hands"
+       },
+       "immuneTo": null
+      },
+      {
+       "id": "steady_hands",
+       "name": "Steady Hands",
+       "tier": 1,
+       "maxRank": 3,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": [
+        {
+         "hook": "heal.outgoing",
+         "order": 50,
+         "bucket": null,
+         "holders": [
+          "player"
+         ],
+         "value": "[fn]",
+         "notes": "Steady Hands: +5/10/15% to all healing you do, per rank."
+        }
+       ],
+       "ability": null,
+       "immuneTo": null
+      },
+      {
+       "id": "field_triage",
+       "name": "Field Triage",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "mending_draught",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 4,
+        "cleanseFriendly": {
+         "healPctByRank": [
+          0,
+          0.1
+         ]
+        }
+       },
+       "immuneTo": null
+      },
+      {
+       "id": "lingering_salve",
+       "name": "Lingering Salve",
+       "tier": 2,
+       "maxRank": 3,
+       "prereq": "steady_hands",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null
+      },
+      {
+       "id": "critical_care",
+       "name": "Critical Care",
+       "tier": 3,
+       "maxRank": 3,
+       "prereq": "lingering_salve",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": [
+        {
+         "hook": "heal.outgoing",
+         "order": 55,
+         "bucket": null,
+         "holders": [
+          "player"
+         ],
+         "value": "[fn]",
+         "notes": "Critical Care: +15/25/35% healing (by rank) on a target below 35% Health."
+        }
+       ],
+       "ability": null,
+       "immuneTo": null
+      },
+      {
+       "id": "attendants_instinct",
+       "name": "Attendant's Instinct",
+       "tier": 3,
+       "maxRank": 1,
+       "prereq": "field_triage",
+       "exclusiveWith": [
+        "self_reliant"
+       ],
+       "fork": null,
+       "modifiers": [
+        {
+         "hook": "heal.outgoing",
+         "order": 60,
+         "bucket": null,
+         "holders": [
+          "player"
+         ],
+         "value": "[fn]",
+         "notes": "Attendant's Instinct: +20% healing potency on others (never on yourself)."
+        }
+       ],
+       "ability": null,
+       "immuneTo": null
+      },
+      {
+       "id": "self_reliant",
+       "name": "Self-Reliant",
+       "tier": 3,
+       "maxRank": 1,
+       "prereq": "field_triage",
+       "exclusiveWith": [
+        "attendants_instinct"
+       ],
+       "fork": null,
+       "modifiers": [
+        {
+         "hook": "heal.outgoing",
+         "order": 60,
+         "bucket": null,
+         "holders": [
+          "player"
+         ],
+         "value": "[fn]",
+         "notes": "Self-Reliant: +20% healing potency on yourself (never on others)."
+        }
+       ],
+       "ability": null,
+       "immuneTo": null
+      },
+      {
+       "id": "quick_hands",
+       "name": "Quick Hands",
+       "tier": 3,
+       "maxRank": 1,
+       "prereq": "field_triage",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null
+      },
+      {
+       "id": "panacea",
+       "name": "Panacea",
+       "tier": 4,
+       "maxRank": 2,
+       "prereq": "critical_care",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 6,
+        "healFriendly": {
+         "pctByRank": [
+          0.2,
+          0.3
+         ],
+         "everyFriendly": true,
+         "cleanseEach": true
+        }
+       },
+       "immuneTo": null
+      }
+     ],
+     "tierGates": null
+    }
+   },
+   {
+    "f": "1",
+    "old": {
+     "id": "tonics",
+     "name": "Tonics",
+     "classId": "apothecary",
+     "kind": "visible",
+     "unlock": null,
+     "nodes": [
+      {
+       "id": "rousing_tonic",
+       "name": "Rousing Tonic",
+       "tier": 1,
+       "maxRank": 2,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 3,
+        "buffFriendly": {
+         "buffKey": "atkPctBuff",
+         "amountByRank": [
+          0.15,
+          0.2
+         ],
+         "turns": 3,
+         "tonic": true,
+         "secondTargetIfNodeRank": {
+          "node": "double_dose",
+          "minRank": 1
+         }
+        }
+       },
+       "immuneTo": null
+      },
+      {
+       "id": "long_brew",
+       "name": "Long Brew",
+       "tier": 1,
+       "maxRank": 2,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null
+      },
+      {
+       "id": "fortify",
+       "name": "Fortify",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "rousing_tonic",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 3,
+        "buffFriendly": {
+         "buffKey": "defPctBuff",
+         "amountByRank": [
+          0.2,
+          0.3
+         ],
+         "turns": 3,
+         "tonic": true,
+         "secondTargetIfNodeRank": {
+          "node": "double_dose",
+          "minRank": 2
+         }
+        }
+       },
+       "immuneTo": null
+      },
+      {
+       "id": "bracing_salve",
+       "name": "Bracing Salve",
+       "tier": 2,
+       "maxRank": 3,
+       "prereq": "long_brew",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 4,
+        "tempHealthFriendly": {
+         "pctByRank": [
+          0.12,
+          0.16,
+          0.2
+         ]
+        }
+       },
+       "immuneTo": null
+      },
+      {
+       "id": "tempered_blood",
+       "name": "Tempered Blood",
+       "tier": 3,
+       "maxRank": 3,
+       "prereq": "bracing_salve",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null
+      },
+      {
+       "id": "quickening_draught",
+       "name": "Quickening Draught",
+       "tier": 3,
+       "maxRank": 2,
+       "prereq": "fortify",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 4,
+        "buffFriendly": {
+         "buffKey": "agi",
+         "amountByRank": [
+          10,
+          15
+         ],
+         "turns": 3,
+         "tonic": true,
+         "selfOnlyExtra": {
+          "buffKey": "spd",
+          "amountByRank": [
+           5,
+           8
+          ]
+         }
+        }
+       },
+       "immuneTo": null
+      },
+      {
+       "id": "double_dose",
+       "name": "Double Dose",
+       "tier": 3,
+       "maxRank": 2,
+       "prereq": "fortify",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null
+      },
+      {
+       "id": "elixir_of_the_unbroken",
+       "name": "Elixir of the Unbroken",
+       "tier": 4,
+       "maxRank": 2,
+       "prereq": "double_dose",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 6,
+        "partyBuff": {
+         "buffKey": "atkPctBuff",
+         "selfPctByRank": [
+          0.15,
+          0.2
+         ],
+         "allyPctByRank": [
+          0.15,
+          0.2
+         ],
+         "turns": 3,
+         "tonic": true,
+         "secondary": {
+          "buffKey": "defPctBuff",
+          "selfPctByRank": [
+           0.2,
+           0.3
+          ],
+          "allyPctByRank": [
+           0.2,
+           0.3
+          ]
+         },
+         "message": "[fn]"
+        }
+       },
+       "immuneTo": null
+      }
+     ]
+    },
+    "new": {
+     "id": "tonics",
+     "name": "Tonics",
+     "classId": "apothecary",
+     "kind": "visible",
+     "unlock": null,
+     "nodes": [
+      {
+       "id": "rousing_tonic",
+       "name": "Rousing Tonic",
+       "tier": 1,
+       "maxRank": 2,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 3,
+        "buffFriendly": {
+         "buffKey": "atkPctBuff",
+         "amountByRank": [
+          0.15,
+          0.2
+         ],
+         "turns": 3,
+         "tonic": true,
+         "secondTargetIfNodeRank": {
+          "node": "double_dose",
+          "minRank": 1
+         }
+        }
+       },
+       "immuneTo": null
+      },
+      {
+       "id": "long_brew",
+       "name": "Long Brew",
+       "tier": 1,
+       "maxRank": 2,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null
+      },
+      {
+       "id": "fortify",
+       "name": "Fortify",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "rousing_tonic",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 3,
+        "buffFriendly": {
+         "buffKey": "defPctBuff",
+         "amountByRank": [
+          0.2,
+          0.3
+         ],
+         "turns": 3,
+         "tonic": true,
+         "secondTargetIfNodeRank": {
+          "node": "double_dose",
+          "minRank": 2
+         }
+        }
+       },
+       "immuneTo": null
+      },
+      {
+       "id": "bracing_salve",
+       "name": "Bracing Salve",
+       "tier": 2,
+       "maxRank": 3,
+       "prereq": "long_brew",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 4,
+        "tempHealthFriendly": {
+         "pctByRank": [
+          0.12,
+          0.16,
+          0.2
+         ]
+        }
+       },
+       "immuneTo": null
+      },
+      {
+       "id": "tempered_blood",
+       "name": "Tempered Blood",
+       "tier": 3,
+       "maxRank": 3,
+       "prereq": "bracing_salve",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null
+      },
+      {
+       "id": "quickening_draught",
+       "name": "Quickening Draught",
+       "tier": 3,
+       "maxRank": 2,
+       "prereq": "fortify",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 4,
+        "buffFriendly": {
+         "buffKey": "agi",
+         "amountByRank": [
+          10,
+          15
+         ],
+         "turns": 3,
+         "tonic": true,
+         "selfOnlyExtra": {
+          "buffKey": "spd",
+          "amountByRank": [
+           5,
+           8
+          ]
+         }
+        }
+       },
+       "immuneTo": null
+      },
+      {
+       "id": "double_dose",
+       "name": "Double Dose",
+       "tier": 3,
+       "maxRank": 2,
+       "prereq": "fortify",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null
+      },
+      {
+       "id": "elixir_of_the_unbroken",
+       "name": "Elixir of the Unbroken",
+       "tier": 4,
+       "maxRank": 2,
+       "prereq": "double_dose",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 6,
+        "partyBuff": {
+         "buffKey": "atkPctBuff",
+         "selfPctByRank": [
+          0.15,
+          0.2
+         ],
+         "allyPctByRank": [
+          0.15,
+          0.2
+         ],
+         "turns": 3,
+         "tonic": true,
+         "secondary": {
+          "buffKey": "defPctBuff",
+          "selfPctByRank": [
+           0.2,
+           0.3
+          ],
+          "allyPctByRank": [
+           0.2,
+           0.3
+          ]
+         },
+         "message": "[fn]"
+        }
+       },
+       "immuneTo": null
+      }
+     ],
+     "tierGates": null
+    }
+   },
+   {
+    "f": "3",
+    "new": {
+     "id": "deepfire_alchemy",
+     "name": "Deepfire Alchemy",
+     "classId": "apothecary",
+     "kind": "secret",
+     "unlock": {
+      "type": "discovery"
+     },
+     "nodes": [
+      {
+       "id": "velth_charge",
+       "name": "Velth Charge",
+       "tier": 1,
+       "maxRank": 2,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 2,
+        "action": {
+         "name": "Velth Charge",
+         "actorKinds": [
+          "player"
+         ],
+         "actionType": "attack",
+         "targeting": "singleEnemy",
+         "toHit": "roll",
+         "formula": "playerCore",
+         "forcesSpellBranch": true,
+         "damageType": "fire",
+         "bomb": true,
+         "packedPowderSplashEligible": true,
+         "magicPctByRank": [
+          1,
+          1.2
+         ],
+         "onHitChanceEffect": {
+          "chance": 1,
+          "hookName": "inflictStatusOnHit",
+          "statusId": "burning"
+         },
+         "missLine": "[fn]",
+         "missProvokesRiposte": true,
+         "flavorLine": "[fn]",
+         "onHitEffectsForm": "gated",
+         "arenaRiposte": true,
+         "runsLowHealthChecks": true,
+         "followupForm": "gated"
+        }
+       },
+       "immuneTo": null
+      },
+      {
+       "id": "volatility",
+       "name": "Volatility",
+       "tier": 1,
+       "maxRank": 3,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": [
+        {
+         "hook": "calculateDamage.outgoing",
+         "order": 46,
+         "bucket": "stacking",
+         "holders": [
+          "player"
+         ],
+         "value": "[fn]",
+         "notes": "Volatility: +2/3/4% bomb damage per stack (by rank), scoped to this tree's own bomb actives (actionIdInFlight) -- Gethak Unbound deliberately excluded (its own, separate per-stack-spent bonus lives on its own node; stacking both would double-dip the same resource on the same cast). The stack itself is gained (and the at-5 self-burn applied) in useTreeAbility, before this hook ever runs."
+        }
+       ],
+       "ability": null,
+       "immuneTo": null
+      },
+      {
+       "id": "athek_pot",
+       "name": "Athek Pot",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "velth_charge",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 4,
+        "action": {
+         "name": "Athek Pot",
+         "actorKinds": [
+          "player"
+         ],
+         "actionType": "attack",
+         "targeting": "packSplash",
+         "toHit": "roll",
+         "formula": "playerCore",
+         "bomb": true,
+         "atkPctByRank": [
+          0,
+          0
+         ],
+         "splashAtkPctByRank": [
+          0,
+          0
+         ],
+         "splashFrontRowOnly": true,
+         "onHitChanceEffect": {
+          "chance": 1,
+          "hookName": "inflictStatusOnHit",
+          "statusId": "obscured",
+          "turnsByRank": [
+           1,
+           2
+          ]
+         },
+         "missLine": "[fn]",
+         "missProvokesRiposte": true,
+         "flavorLine": "[fn]",
+         "onHitEffectsForm": "gated",
+         "arenaRiposte": true,
+         "runsLowHealthChecks": true,
+         "followupForm": "gated"
+        }
+       },
+       "immuneTo": null
+      },
+      {
+       "id": "valdrek_charge",
+       "name": "Valdrek Charge",
+       "tier": 3,
+       "maxRank": 2,
+       "prereq": "athek_pot",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 5,
+        "action": {
+         "name": "Valdrek Charge",
+         "actorKinds": [
+          "player"
+         ],
+         "actionType": "attack",
+         "targeting": "packSplash",
+         "toHit": "roll",
+         "formula": "playerCore",
+         "forcesSpellBranch": true,
+         "damageType": "fire",
+         "bomb": true,
+         "magicPctByRank": [
+          0.7,
+          0.85
+         ],
+         "splashMagicPctByRank": [
+          0.7,
+          0.85
+         ],
+         "onHitChanceEffect": {
+          "chance": 1,
+          "hookName": "inflictStatusOnHit",
+          "statusId": "burning"
+         },
+         "missLine": "[fn]",
+         "missProvokesRiposte": true,
+         "flavorLine": "[fn]",
+         "onHitEffectsForm": "gated",
+         "arenaRiposte": true,
+         "runsLowHealthChecks": true,
+         "followupForm": "gated"
+        }
+       },
+       "immuneTo": null
+      },
+      {
+       "id": "packed_powder",
+       "name": "Packed Powder",
+       "tier": 3,
+       "maxRank": 3,
+       "prereq": "volatility",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null
+      },
+      {
+       "id": "skrel",
+       "name": "Skrel",
+       "tier": 3,
+       "maxRank": 2,
+       "prereq": "volatility",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": [
+        {
+         "hook": "calculateDamage.incoming",
+         "order": 57,
+         "bucket": "incomingMitigation",
+         "holders": [
+          "player"
+         ],
+         "value": "[fn]",
+         "notes": "Skrel: 15/30% less Fire damage taken, by rank -- real enemy Fire attacks only (ctx.damageType, new plumbing this tree needed, see this tree's own header note). The 'including your own Volatility burn' half of the doc is handled separately, inline in useTreeAbility's own self-burn code -- a self-inflicted cost (Red Tithe's own Health cost is the precedent) that no OTHER incoming-mitigation effect here is meant to touch, so it bypasses this generic chain entirely rather than risk Shield Wall/Hold Fast/etc. also reducing it."
+        }
+       ],
+       "ability": null,
+       "immuneTo": null
+      },
+      {
+       "id": "gethak_unbound",
+       "name": "Gethak Unbound",
+       "tier": 4,
+       "maxRank": 2,
+       "prereq": "valdrek_charge",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": [
+        {
+         "hook": "calculateDamage.outgoing",
+         "order": 47,
+         "bucket": "burst",
+         "holders": [
+          "player"
+         ],
+         "value": "[fn]",
+         "notes": "Gethak Unbound: +15/20% per stack of Volatility spent (by rank), read from the frozen one-shot pendingGethakUnboundBonusPct useTreeAbility stashes right before this cast (spending Volatility ONCE, not re-read per packSplash target). Bucket: burst, not stacking -- see this entry's own inline note on why."
+        }
+       ],
+       "ability": {
+        "cooldown": 6,
+        "action": {
+         "name": "Gethak Unbound",
+         "actorKinds": [
+          "player"
+         ],
+         "actionType": "attack",
+         "targeting": "packSplash",
+         "toHit": "roll",
+         "formula": "playerCore",
+         "forcesSpellBranch": true,
+         "damageType": "fire",
+         "spendsVolatility": true,
+         "magicPctByRank": [
+          0.8,
+          0.8
+         ],
+         "splashMagicPctByRank": [
+          0.8,
+          0.8
+         ],
+         "onHitChanceEffect": {
+          "chance": 1,
+          "hookName": "inflictStatusOnHit",
+          "statusId": "stagger"
+         },
+         "missLine": "[fn]",
+         "missProvokesRiposte": true,
+         "flavorLine": "[fn]",
+         "onHitEffectsForm": "gated",
+         "arenaRiposte": true,
+         "runsLowHealthChecks": true,
+         "followupForm": "gated"
+        }
+       },
+       "immuneTo": null
+      }
+     ],
+     "tierGates": {
+      "3": 7
+     }
+    }
+   }
+  ]
+ }
+]

@@ -1,0 +1,70 @@
+range: 7387564b1343585fc24806448dd63f6d465d5b53..f1ac4523f4214c10c8c687613b91900caf2deae7
+=== f1ac4523f4214c10c8c687613b91900caf2deae7 2026-12-23 22:07:23 +0000
+Apothecary class trees: Deepfire Alchemy (secret)
+7 nodes, 16 points to master (the doc's own earlier fact-check said 8
+rows/18 points; the real table has 7 rows summing to 16, tiers 1-3
+summing to exactly 14 -- both confirmed by the doc's own numbers, not
+guessed): Velth Charge, Volatility, Athek Pot, Valdrek Charge, Packed
+Powder, Skrel, Gethak Unbound (4 actives, 3 passives).
+
+New generic engine primitives:
+- action.bomb (useTreeAbility) -- gains a Volatility stack per bomb
+  thrown via Tier 2 item 6's own per-fight-counter primitive (built
+  with this tree explicitly in mind); at 5 stacks, self-burns for 5%
+  max Health (applySelfHealthCost), reduced by Skrel.
+- action.packedPowderSplashEligible + combat.player.packedPowderFraction
+  + chooseTargets'/resolvePlayerSplashTargets' widened packSplash gate
+  -- Packed Powder derives a splash pct on the fly from the primary's
+  own base pct array, letting Velth Charge (normally single-target)
+  also hit the target's row once Packed Powder is learned.
+- action.spendsVolatility + combat.player.pendingGethakUnboundBonusPct
+  -- Gethak Unbound spends all Volatility ONCE before the cast,
+  freezing the bonus so every packSplash target in the same cast gets
+  the identical amount (avoids a naive read-then-spend modifier
+  starving every target after the first).
+- mitigateAndApplyHitOnPlayer's new, optional damageType param
+  (threaded into calculateIncomingDamage's ctx, 3 call sites) -- Skrel
+  needs "less Fire damage" from real enemy attacks, not just its own
+  self-burn. Approved via AskUserQuestion (adding the plumbing
+  generically) over scoping Skrel to the self-burn alone.
+
+Two structural issues surfaced and resolved with Tyler (AskUserQuestion),
+not guessed:
+- The Framework's shared TREE_TIER_GATES table needs 8 points spent
+  before tier 3 unlocks, but this tree's own tiers 1-2 only total 7 --
+  its 3 tier-3 nodes would otherwise be permanently unreachable even
+  maxed out. Resolved with a small, generic per-tree override
+  (tree.tierGates, js/data/abilitytrees.js's makeTree/treeTierUnlocked,
+  plus the matching fallback in tools/audit_ability_trees.js's own
+  reachability check) -- Deepfire's own tierGates: {3: 7}; every other
+  tree passes none and is unaffected.
+- Gethak Unbound's own per-stack damage bonus was first bucketed as
+  "stacking" (cap 0.75), which would have silently clipped rank 2's
+  own max (100% at 5 stacks) down to 75%, erasing the doc's own stated
+  155%/180% split. Moved to the "burst" bucket (cap 1.50), which
+  covers the full 100% and fits a capstone's "dump everything into one
+  hit" shape better than "stacking" (several smaller compounding
+  sources).
+
+No naming collisions. Does not wire REFERENCE_POLICY/balance_gate --
+secret trees aren't part of the "3 visible trees" checkpoint.
+
+tools/tests/apothecary_deepfire_alchemy_ledger.js: 22/22, covering tier
+gates and all 4 actives/3 passives. Full suite 1519/1674 (was
+1497/1652; the gap is entirely this tree's own 22 new tests, no
+regressions). node tools/audit.js: 0 errors, 83 warnings (unchanged
+baseline).
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/abilitytrees.js                           | 248 ++++++++++++-
+ js/engine/abilitytrees.js                         |   8 +-
+ js/engine/combat.js                               |  83 ++++-
+ js/engine/pipeline.js                             |  25 +-
+ js/engine/resolver.js                             |  20 +-
+ tools/audit_ability_trees.js                      |  13 +-
+ tools/tests/apothecary_deepfire_alchemy_ledger.js | 434 ++++++++++++++++++++++
+ tools/tests/run_all.js                            |   1 +
+ 8 files changed, 815 insertions(+), 17 deletions(-)
