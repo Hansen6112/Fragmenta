@@ -315,8 +315,21 @@ function chooseTargets(actor, action, ctx) {
     // [1..] from this list.
     if (action.targeting === "packSplash" && ctx.allEnemies) {
       const state = ctx.state;
+      // Toxins (23 Dec), found while testing Tainted Cloud: `e !==
+      // ctx.target.store` never actually excludes the primary for a
+      // PLAYER-side packSplash action (Sweep/Volley/Pyre of Valor too,
+      // pre-existing) -- ctx.target.store here is resolveHadrianActiveDamage's
+      // own makeEnemyCombatant(..., targetSlot, ...) call, same shape,
+      // same bug. Compared by object identity against ctx.allEnemies'
+      // own real records, the two are different wrapper objects even
+      // when they're the SAME enemy, so the primary slipped back into
+      // its own splash set and got hit twice. e.creatureObj (every
+      // per-enemy record's own field, shared by the real record AND
+      // whatever shim wraps it -- getCombatCreature's exact convention)
+      // is the one identity that's actually shared, so it's the correct
+      // thing to compare instead.
       const splashTargets = ctx.allEnemies
-        .filter((e) => e.alive && e !== ctx.target.store)
+        .filter((e) => e.alive && e.creatureObj !== ctx.target.store.creatureObj)
         .map((e) => makeEnemyCombatant(state, e, state.combat.enemies.indexOf(e)));
       return [ctx.target, ...splashTargets];
     }
@@ -345,8 +358,15 @@ function chooseTargets(actor, action, ctx) {
       // byte-identical to before this field existed; a positionless
       // enemy (no formation assigned) is excluded rather than guessed
       // into either row.
+      // Toxins (23 Dec): same real-identity fix as the ally branch
+      // above (e.creatureObj, not e !== ctx.target.store) -- see that
+      // one's own note. ctx.target.store here is resolver.js's own
+      // enemySlot shim, never === the real ctx.allEnemies record, so
+      // the primary was silently slipping back into its own splash set
+      // and getting hit a second time (Sweep/Volley/Pyre of Valor too,
+      // pre-existing -- flagged to Tyler, not a Toxins-only fix).
       const splashTargets = ctx.allEnemies
-        .filter((e) => e.alive && e !== ctx.target.store)
+        .filter((e) => e.alive && e.creatureObj !== ctx.target.store.creatureObj)
         .filter((e) => !action.splashFrontRowOnly || (e.position && e.position[0] === "F"))
         .map((e) => makeEnemyCombatant(state, e, state.combat.enemies.indexOf(e)));
       return [ctx.target, ...splashTargets];
@@ -2156,7 +2176,31 @@ function rollPlayerDamageCoreForPipeline(actor, target, ctx, activeElement, acti
   // (step 5).
   const bankedDefBonus = peekRetaliationDefBonus(creature, "enemy");
   const sureFoundationDef = creature.sureFoundationBonusDef || 0;
-  const isSpell = !!(state.flags.isMage && state.primaryElement);
+  // Toxins (23 Dec), flagged to Tyler and decided explicitly: the doc's
+  // own design has Apothecary's vials scale off Magic (the 17 Dec
+  // engine decision already bumped Apothecary's magic growthMult
+  // specifically for this), but every tree active until now reaches
+  // this branch via a non-Mage class, where isSpell was ALWAYS false --
+  // there was no existing way for a declared action to take the
+  // Magic-scaling branch below without the CASTER being flagged
+  // isMage. action.forcesSpellBranch is a new, generic, declared action
+  // field (read by name, never by action id, same convention as
+  // atkPctByRank/defIgnorePctByRank above) that takes this branch
+  // regardless of class. Everything inside the branch below already
+  // handles a missing/undefined activeElement/state.primaryElement
+  // gracefully (elementMultiplier returns 1 for either falsy argument;
+  // DAMAGE_TYPES_V2 is off by default, so spellDType/spellMitigateDef
+  // fall to the same effDef every other branch already computes) --
+  // this is the SAME already-live, already-tested spell-formula code
+  // path every Mage/Bruise basic attack already runs through today,
+  // just reachable now for a declared non-Mage action too. Registry
+  // entries gated on ctx.isSpell (gear-set/effect bonuses like Arcane
+  // Overflow/Echoing Arsenal/Regalia of the Endless Archive's crit
+  // bonus) were checked and are class-agnostic by design -- they key
+  // off "did this hit use the magic formula," not "is this a Mage,"
+  // so they correctly apply to a Toxins vial cast too if the player
+  // happens to be wearing that gear, same as they would for any spell.
+  const isSpell = !!(action && action.forcesSpellBranch) || !!(state.flags.isMage && state.primaryElement);
   // Marksman's Deadeye (23 Dec): action.critChanceMultiplierByRank (the
   // same declared-field, rank-indexed convention as atkPctByRank) sets
   // the one-shot crit-chance multiplier critMultiplier/peekPlayerCritChance
@@ -2205,7 +2249,16 @@ function rollPlayerDamageCoreForPipeline(actor, target, ctx, activeElement, acti
   const pendingNextAttackBuff = state.combat.player.pendingNextAttackBuff;
   let resolvedDamageType;
   if (isSpell) {
-    const magic = effectiveMagic(state);
+    // Toxins (23 Dec): the spell branch's own sibling of atkPctByRank
+    // above -- no existing Mage/Bruise spell ever declared it (a basic
+    // elemental cast is always "100% Magic"), so magicPct defaults to 1
+    // and every pre-existing isSpell caller is byte-identical. Venom
+    // Vial/Reagent Flask/Plague Draught scale the EFFECTIVE Magic stat
+    // itself down by rank, before the ±2 variance roll, same point in
+    // the formula atkPctByRank scales atk at in the physical branch.
+    const magicPctByRank = action && action.magicPctByRank;
+    const magicPct = magicPctByRank ? magicPctByRank[Math.min((state.learnedNodes && state.learnedNodes[action.id]) || 1, magicPctByRank.length) - 1] : 1;
+    const magic = Math.round(effectiveMagic(state) * magicPct);
     let base = randInt(magic - 2, magic + 2);
     base = calculateBaseRollAdvantage(state, "player", { holder: state, role: "player", base, magic });
     const multiplier = 1 + magic / 60;
@@ -2228,7 +2281,15 @@ function rollPlayerDamageCoreForPipeline(actor, target, ctx, activeElement, acti
     // "spell-shaped" attack (an ability with its own explicit damageType,
     // e.g. the elemental actives, already worked correctly -- those hit
     // the `action.damageType` branch first and never reached the bug).
-    const spellDType = DAMAGE_TYPES_V2 ? (action && action.damageType && action.damageType !== "inherit" ? action.damageType : elementKeyToDamageType(activeElement)) : null;
+    // Reagent Flask (23 Dec): "fromElementChoice" is a sentinel action.
+    // damageType value (declared data, same convention as "inherit")
+    // that reads the player's own per-cast element pick instead of a
+    // fixed string -- V2-only, like everything else on this line, so
+    // dormant until DAMAGE_TYPES_V2 turns on.
+    const spellDType = DAMAGE_TYPES_V2
+      ? (action && action.damageType === "fromElementChoice" ? state.combat.player.pendingElementChoiceDamageType
+        : action && action.damageType && action.damageType !== "inherit" ? action.damageType : elementKeyToDamageType(activeElement))
+      : null;
     const spellMitigateDef = DAMAGE_TYPES_V2 ? resistingDefenseValue(spellDType, effDef, creature.magic) : effDef;
     const spellPower = base * multiplier;
     outgoing = calculateOutgoingMultiplier(state, "player", { state, holder: state, role: "player", creature, isSpell: true, damageType: spellDType, defenderHp: activeEnemySlot(state.combat).hp, defenderMaxHp: activeEnemySlot(state.combat).maxHp, bucketTotals: action._bucketTotals || (action._bucketTotals = {}) });

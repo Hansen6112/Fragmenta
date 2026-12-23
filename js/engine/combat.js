@@ -6799,7 +6799,32 @@ function treeAbilityAvailable(state, nodeId) {
 // nothing through, so this stays additive.
 function useTreeAbility(state, nodeId, targetArg) {
   const node = findAnyClassTreeNode(nodeId);
-  if (node && node.ability && node.ability.action) return usePlayerAction(state, nodeId);
+  if (node && node.ability && node.ability.action) {
+    // Toxins' Reagent Flask (23 Dec): the first roll-based tree action
+    // whose own effect varies by a player CHOICE at cast time (which of
+    // 3 elements) rather than just its rank. action.elementChoice is a
+    // new, generic, declared field -- {vocabulary: {<key>: {statusId,
+    // damageType}}, default}. usePlayerAction's own signature stays
+    // untouched (it drives EVERY roll-based player action in the game,
+    // too central a function to widen for one ability's own need); the
+    // choice is instead stashed as a transient, one-shot field on
+    // combat.player, read by inflictStatusOnHit (actions.js) and by
+    // rollPlayerDamageCoreForPipeline's spellDType resolution
+    // (pipeline.js, DAMAGE_TYPES_V2-only -- dormant today, wired for
+    // when it isn't). targetArg is matchTreeAbilityVerb's own "as
+    // <element>" tail (parser.js), gated the same way the pre-existing
+    // "on <ally>" tail is -- a bare cast with no match falls back to
+    // choice.default, never an error, same as any other optional tail.
+    const choice = node.ability.action.elementChoice;
+    if (choice) {
+      const requested = (targetArg || "").replace(/^as\s+/i, "").trim().toLowerCase();
+      const key = requested && choice.vocabulary[requested] ? requested : choice.default;
+      const entry = choice.vocabulary[key];
+      state.combat.player.pendingElementChoiceStatusId = entry.statusId;
+      state.combat.player.pendingElementChoiceDamageType = entry.damageType;
+    }
+    return usePlayerAction(state, nodeId);
+  }
   return useTreeUtilityAbility(state, nodeId, targetArg);
 }
 

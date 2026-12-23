@@ -1427,6 +1427,245 @@ const CLASS_TREES = {
         }),
       ],
     }),
+    // Toxins (23 Dec). Flagged to Tyler and decided explicitly before
+    // any of this tree's damage-dealing actives were written: the doc
+    // has vials scale off Magic, but no tree active built so far could
+    // reach the damage pipeline's Magic-scaling branch at all (it's
+    // gated on state.flags.isMage, which Apothecary never sets) --
+    // Tyler chose to add a generic engine primitive over scaling these
+    // off Attack instead. Three new generic primitives landed for this
+    // tree (all declared-field, all byte-identical for every existing
+    // action that doesn't declare them):
+    //  - action.forcesSpellBranch / action.magicPctByRank
+    //    (pipeline.js's rollPlayerDamageCoreForPipeline, + its splash
+    //    sibling action.splashMagicPctByRank, resolver.js) -- let a
+    //    declared action take the Magic-scaling formula regardless of
+    //    class, scaled by rank the same way atkPctByRank already is.
+    //  - action.elementChoice (useTreeAbility, combat.js;
+    //    matchTreeAbilityVerb's own rest-parsing, parser.js) -- "<name>
+    //    as <element>" lets the player pick one of a declared
+    //    vocabulary at cast time, read by Reagent Flask. A bare cast
+    //    with no match falls back to the vocabulary's own default.
+    //  - onHitChanceEffect's statusIdFromPendingElementChoice (reads
+    //    the above), extraStatusIdMinRank (an extra status gated to a
+    //    rank, for "rank 2 also applies X"), extraStatusTurnsByRank (a
+    //    rank-scaled duration for that extra status) -- actions.js.
+    // Binding Resin/Sleeping Draught/Tainted Cloud: the doc gives no
+    // damage number at all for these three (pure control actions), but
+    // this engine's own universal floor (every player hit deals at
+    // least 1, Math.max(1, ...) in both pipeline branches, unconditional
+    // for every action ever built in this series) means a literal zero
+    // isn't achievable either way -- declared here as an explicit 0%
+    // scaling (atkPctByRank/splashAtkPctByRank: [0, 0]), making that
+    // universal 1-damage floor the entire, incidental damage output, a
+    // flavor-only chip hit never meant to matter. Compound Toxicity's
+    // "different status of yours" is read generically off
+    // appliedBy === "player" (the enemy status system's own real
+    // ownership field, enemystatus.js) -- any player-applied status on
+    // the target counts, not a hardcoded Toxins-only list, matching the
+    // doc's literal text. Drowsy -> Asleep (Sleeping Draught) and
+    // Chilled -> Frozen both already escalate automatically via the
+    // pre-existing escalatesAt/escalatesTo mechanism (enemystatus.js) --
+    // no new code needed for that half of the doc at all.
+    {
+      id: "toxins",
+      name: "Toxins",
+      classId: "apothecary",
+      kind: "visible",
+      nodes: [
+        makeNode({
+          id: "venom_vial", name: "Venom Vial", tier: 1, maxRank: 2,
+          ability: {
+            cooldown: 2,
+            action: {
+              name: "Venom Vial", actorKinds: ["player"], actionType: "attack", targeting: "singleEnemy",
+              toHit: "roll", formula: "playerCore", forcesSpellBranch: true, damageType: "poison",
+              magicPctByRank: [0.90, 1.10],
+              onHitChanceEffect: { chance: 1, hookName: "inflictStatusOnHit", statusId: "venom" },
+              missLine: (state, creature) => [`Your vial shatters wide -- ${withThe(creature.name, false)} isn't where you expected.`, ...riposteCounterOnPlayer(state, creature)],
+              missProvokesRiposte: true,
+              flavorLine: (state, creature) => [`You hurl a vial of caustic venom at ${withThe(creature.name, false)}.`],
+              onHitEffectsForm: "gated",
+              arenaRiposte: true,
+              runsLowHealthChecks: true,
+              followupForm: "gated",
+            },
+          },
+        }),
+        makeNode({
+          id: "strong_brew", name: "Strong Brew", tier: 1, maxRank: 3,
+          modifiers: [{
+            hook: "calculateDamage.outgoing", order: 46, bucket: "conditional", holders: ["player"],
+            value: (ctx) => {
+              const rank = ctx.holder.learnedNodes.strong_brew || 0;
+              if (!rank) return 0;
+              const vialActionIds = ["venom_vial", "reagent_flask", "tainted_cloud", "plague_draught"];
+              if (!vialActionIds.includes(ctx.holder.combat.player.actionIdInFlight)) return 0;
+              return [0.05, 0.10, 0.15][Math.min(rank, 3) - 1];
+            },
+            notes: "Strong Brew: +5/10/15% damage on Venom Vial/Reagent Flask/Tainted Cloud/Plague Draught specifically (actionIdInFlight), not on every hit.",
+          }],
+        }),
+        makeNode({
+          id: "reagent_flask", name: "Reagent Flask", tier: 2, maxRank: 2, prereq: "venom_vial",
+          ability: {
+            cooldown: 3,
+            action: {
+              name: "Reagent Flask", actorKinds: ["player"], actionType: "attack", targeting: "singleEnemy",
+              toHit: "roll", formula: "playerCore", forcesSpellBranch: true, damageType: "fromElementChoice",
+              magicPctByRank: [1.0, 1.2],
+              elementChoice: {
+                vocabulary: {
+                  acid: { statusId: "corrosion", damageType: "acid" },
+                  frost: { statusId: "chilled", damageType: "frost" },
+                  lightning: { statusId: "shocked", damageType: "lightning" },
+                },
+                default: "acid",
+              },
+              onHitChanceEffect: { chance: 1, hookName: "inflictStatusOnHit", statusIdFromPendingElementChoice: true },
+              missLine: (state, creature) => [`Your flask shatters wide -- ${withThe(creature.name, false)} isn't where you expected.`, ...riposteCounterOnPlayer(state, creature)],
+              missProvokesRiposte: true,
+              flavorLine: (state, creature) => [`You hurl a volatile reagent flask at ${withThe(creature.name, false)}.`],
+              onHitEffectsForm: "gated",
+              arenaRiposte: true,
+              runsLowHealthChecks: true,
+              followupForm: "gated",
+            },
+          },
+        }),
+        makeNode({
+          id: "binding_resin", name: "Binding Resin", tier: 2, maxRank: 2, prereq: "strong_brew",
+          ability: {
+            cooldown: 4,
+            action: {
+              name: "Binding Resin", actorKinds: ["player"], actionType: "attack", targeting: "singleEnemy",
+              toHit: "roll", formula: "playerCore",
+              // No damage number in the doc -- see this tree's own
+              // header note on the universal 1-damage floor.
+              atkPctByRank: [0, 0],
+              onHitChanceEffect: {
+                chance: 1, hookName: "inflictStatusOnHit", statusId: "rooted", turnsByRank: [1, 2],
+                extraStatusId: "slowed", extraStatusTurnsByRank: [1, 2],
+              },
+              missLine: (state, creature) => [`Your resin splashes wide -- ${withThe(creature.name, false)} isn't where you expected.`, ...riposteCounterOnPlayer(state, creature)],
+              missProvokesRiposte: true,
+              flavorLine: (state, creature) => [`You fling a glob of sticky binding resin at ${withThe(creature.name, false)}'s feet.`],
+              onHitEffectsForm: "gated",
+              arenaRiposte: true,
+              runsLowHealthChecks: true,
+              followupForm: "gated",
+            },
+          },
+        }),
+        makeNode({
+          id: "sleeping_draught", name: "Sleeping Draught", tier: 3, maxRank: 2, prereq: "reagent_flask",
+          ability: {
+            cooldown: 5,
+            action: {
+              name: "Sleeping Draught", actorKinds: ["player"], actionType: "attack", targeting: "singleEnemy",
+              toHit: "roll", formula: "playerCore",
+              // No damage number in the doc -- see this tree's own
+              // header note on the universal 1-damage floor. Drowsy ->
+              // Asleep is the pre-existing escalatesAt/escalatesTo
+              // mechanism (enemystatus.js), not new code.
+              atkPctByRank: [0, 0],
+              onHitChanceEffect: {
+                chance: 1, hookName: "inflictStatusOnHit", statusId: "drowsy",
+                // Rank 2 "also -10 Accuracy": reuses the existing
+                // Disoriented status (acc:-10, spd:-5) as the closest
+                // real precedent rather than inventing a bare
+                // accuracy-only status for one rank of one node --
+                // flagged here as a judgment call, not escalated (low
+                // stakes, doc gives no reason to need spd:-5 absent).
+                extraStatusId: "disoriented", extraStatusIdMinRank: 2,
+              },
+              missLine: (state, creature) => [`Your draught splashes wide -- ${withThe(creature.name, false)} isn't where you expected.`, ...riposteCounterOnPlayer(state, creature)],
+              missProvokesRiposte: true,
+              flavorLine: (state, creature) => [`You splash a sleeping draught across ${withThe(creature.name, false)}.`],
+              onHitEffectsForm: "gated",
+              arenaRiposte: true,
+              runsLowHealthChecks: true,
+              followupForm: "gated",
+            },
+          },
+        }),
+        makeNode({
+          id: "tainted_cloud", name: "Tainted Cloud", tier: 3, maxRank: 2, prereq: "binding_resin",
+          ability: {
+            cooldown: 4,
+            action: {
+              name: "Tainted Cloud", actorKinds: ["player"], actionType: "attack", targeting: "packSplash",
+              toHit: "roll", formula: "playerCore",
+              // Front-row only (doc: "every front-row enemy"), same
+              // splashFrontRowOnly shape Sweep already established. No
+              // damage number in the doc -- see this tree's own header
+              // note on the universal 1-damage floor.
+              atkPctByRank: [0, 0],
+              splashAtkPctByRank: [0, 0],
+              splashFrontRowOnly: true,
+              onHitChanceEffect: {
+                chance: 1, hookName: "inflictStatusOnHit", statusId: "venom",
+                // Rank 2 "also Disoriented 1 round" -- extraStatusTurnsByRank
+                // forces 1 round at whichever rank actually triggers it
+                // (gated to rank 2 by extraStatusIdMinRank), rather than
+                // Disoriented's own table default (2 rounds).
+                extraStatusId: "disoriented", extraStatusIdMinRank: 2, extraStatusTurnsByRank: [1, 1],
+              },
+              missLine: (state, creature) => [`Your cloud disperses wide -- ${withThe(creature.name, false)} isn't where you expected.`, ...riposteCounterOnPlayer(state, creature)],
+              missProvokesRiposte: true,
+              flavorLine: (state, creature) => [`You shatter a vial into a billowing cloud of tainted vapor across the enemy line.`],
+              onHitEffectsForm: "gated",
+              arenaRiposte: true,
+              runsLowHealthChecks: true,
+              followupForm: "gated",
+            },
+          },
+        }),
+        makeNode({
+          id: "compound_toxicity", name: "Compound Toxicity", tier: 3, maxRank: 3, prereq: "reagent_flask",
+          modifiers: [{
+            hook: "calculateDamage.outgoing", order: 49, bucket: "conditional", holders: ["player"],
+            value: (ctx) => {
+              const rank = ctx.holder.learnedNodes.compound_toxicity || 0;
+              if (!rank) return 0;
+              const slot = activeEnemySlot(ctx.holder.combat);
+              const bag = (slot && slot.statuses) || {};
+              const distinct = Math.min(3, Object.keys(bag).filter((id) => bag[id].appliedBy === "player").length);
+              return distinct * [0.05, 0.08, 0.10][Math.min(rank, 3) - 1];
+            },
+            notes: "Compound Toxicity: +5/8/10% damage per different status YOU'VE applied to the target (appliedBy === 'player', the enemy status system's own real ownership field), capped at 3 -- generic, not a hardcoded Toxins-only status list, matching the doc's literal 'different status of yours' text.",
+          }],
+        }),
+        makeNode({
+          id: "plague_draught", name: "Plague Draught", tier: 4, maxRank: 2, prereq: "compound_toxicity",
+          ability: {
+            cooldown: 6,
+            action: {
+              name: "Plague Draught", actorKinds: ["player"], actionType: "attack", targeting: "packSplash",
+              toHit: "roll", formula: "playerCore", forcesSpellBranch: true, damageType: "poison",
+              // Unrestricted packSplash (doc: "target's whole row") --
+              // same shape Volley already established, hitting every
+              // alive enemy. The primary alone takes the big Poison
+              // hit; splash targets take none (splashMagicPctByRank:
+              // [0, 0], same "0% + universal floor" convention as this
+              // tree's control-only actives) but share the SAME
+              // onHitChanceEffect (Venom + Corrosion), applied per
+              // target exactly like Sweep's Off Balance already is.
+              magicPctByRank: [1.5, 1.8],
+              splashMagicPctByRank: [0, 0],
+              onHitChanceEffect: { chance: 1, hookName: "inflictStatusOnHit", statusId: "venom", extraStatusId: "corrosion" },
+              missLine: (state, creature) => [`Your draught shatters wide -- ${withThe(creature.name, false)} isn't where you expected.`, ...riposteCounterOnPlayer(state, creature)],
+              missProvokesRiposte: true,
+              flavorLine: (state, creature) => [`You hurl a plague draught into the enemy line, a sickly cloud of venom and corrosion spreading outward.`],
+              onHitEffectsForm: "gated",
+              arenaRiposte: true,
+              runsLowHealthChecks: true,
+              followupForm: "gated",
+            },
+          },
+        }),
+      ],
+    },
   ],
 };
 

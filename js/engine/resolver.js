@@ -252,6 +252,13 @@ function resolvePlayerSplashTargets(state, actor, action, ctx, splashTargets) {
   let killed = false;
   const splashAction = Object.assign({}, action, {
     atkPctByRank: action.splashAtkPctByRank,
+    // Plague Draught (23 Dec): magicPctByRank's own splash sibling --
+    // same reasoning as atkPctByRank just above. undefined on every
+    // pre-existing packSplash action (Sweep/Volley/Pyre of Valor, none
+    // of which declare forcesSpellBranch), so magicPctByRank falls back
+    // to its own default (1) there, and isSpell is false for them
+    // anyway -- byte-identical.
+    magicPctByRank: action.splashMagicPctByRank,
     flavorLine: (s, creature, edmg) => [`The blow's force catches ${withThe(creature.name, false)} for ${edmg} damage.`],
   });
   for (const splashTarget of splashTargets) {

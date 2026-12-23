@@ -316,7 +316,7 @@ const PIPELINE_HOOKS = {
     // pure id lookup), so this hook reads it here instead, off
     // h.action.id, the action's own node id. Falls back to the flat
     // `turns` (or STATUS_EFFECTS' own default) for a single-rank action.
-    const { statusId, turns, turnsByRank, statusIdByRank } = h.action.onHitChanceEffect;
+    const { statusId, turns, turnsByRank, statusIdByRank, statusIdFromPendingElementChoice } = h.action.onHitChanceEffect;
     const rank = (h.state.learnedNodes && h.state.learnedNodes[h.action.id]) || 1;
     let resolvedTurns = turns;
     if (turnsByRank) resolvedTurns = turnsByRank[Math.min(rank, turnsByRank.length) - 1];
@@ -329,7 +329,14 @@ const PIPELINE_HOOKS = {
     // duration. Falls back to the flat `statusId` for a single-
     // magnitude status (Shield Slam's Stagger: same -8/-15 at both
     // ranks, only its own duration scales).
-    const resolvedStatusId = statusIdByRank ? statusIdByRank[Math.min(rank, statusIdByRank.length) - 1] : statusId;
+    // Reagent Flask (23 Dec): statusIdFromPendingElementChoice reads the
+    // transient choice useTreeAbility (combat.js) just stashed on
+    // combat.player for THIS cast -- the same "declared field, read by
+    // name" convention as statusId/statusIdByRank, just sourced from a
+    // player choice instead of a fixed table/rank.
+    const resolvedStatusId = statusIdFromPendingElementChoice
+      ? h.state.combat.player.pendingElementChoiceStatusId
+      : statusIdByRank ? statusIdByRank[Math.min(rank, statusIdByRank.length) - 1] : statusId;
     // Predator's Way's Thoren (23 Dec): "a Bleed that also Slows" --
     // the first ability that needs TWO statuses from one hit. Optional
     // `extraStatusId` (no ByRank/turns variant needed yet -- Thoren's
@@ -346,8 +353,20 @@ const PIPELINE_HOOKS = {
     // factored out) finds the real slot by identity either way.
     const slot = enemySlotForCreature(h.state, h.creature);
     const result = applyEnemyStatus(slot, resolvedStatusId, { turns: resolvedTurns, appliedBy: "player" });
-    const { extraStatusId } = h.action.onHitChanceEffect;
-    if (extraStatusId) applyEnemyStatus(slot, extraStatusId, { appliedBy: "player" });
+    const { extraStatusId, extraStatusIdMinRank, extraStatusTurnsByRank } = h.action.onHitChanceEffect;
+    // Toxins' Tainted Cloud (23 Dec): extraStatusIdMinRank (optional) --
+    // "rank 2 ALSO applies Disoriented" needs the extra status gated to
+    // a rank Thoren's own ungated extraStatusId never needed. Falls
+    // back to "always" (no gate) when omitted, byte-identical for
+    // every pre-existing extraStatusId caller.
+    // Toxins' Binding Resin (23 Dec): extraStatusTurnsByRank (optional)
+    // -- "Rooted+Slowed 1/2 rounds" needs BOTH statuses' duration to
+    // scale together, unlike Thoren's own flat-duration Slow. Falls
+    // back to the status's own table default when omitted.
+    if (extraStatusId && (!extraStatusIdMinRank || rank >= extraStatusIdMinRank)) {
+      const extraTurns = extraStatusTurnsByRank ? extraStatusTurnsByRank[Math.min(rank, extraStatusTurnsByRank.length) - 1] : undefined;
+      applyEnemyStatus(slot, extraStatusId, { appliedBy: "player", turns: extraTurns });
+    }
     if (!result.applied) return [];
     const label = (getStatusEffect(resolvedStatusId) || {}).name || resolvedStatusId;
     return [`${withThe(h.creature.name, true)} reels under the blow -- ${label} takes hold.`];

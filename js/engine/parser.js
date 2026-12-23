@@ -156,8 +156,13 @@ function matchTreeAbilityVerb(lower, state) {
     if (!node || !node.ability) continue;
     const phrase = node.name.toLowerCase();
     const friendlyTargeted = node.ability.healFriendly || node.ability.cleanseFriendly || node.ability.buffFriendly || node.ability.tempHealthFriendly;
+    // Toxins' Reagent Flask (23 Dec): a roll-based action can ALSO take
+    // a rest tail now, for action.elementChoice's own "as <element>"
+    // (useTreeAbility, combat.js) -- same two-shape match, widened
+    // rather than duplicated.
+    const takesRestArg = friendlyTargeted || (node.ability.action && node.ability.action.elementChoice);
     if (lower === phrase) return { nodeId, rest: "" };
-    if (friendlyTargeted && lower.startsWith(phrase + " ")) return { nodeId, rest: lower.slice(phrase.length).trim() };
+    if (takesRestArg && lower.startsWith(phrase + " ")) return { nodeId, rest: lower.slice(phrase.length).trim() };
   }
   return null;
 }
