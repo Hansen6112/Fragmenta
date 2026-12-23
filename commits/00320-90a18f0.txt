@@ -1,0 +1,49 @@
+range: b6aa069e082c15c680d878ecedc4f99d038f7dbc..90a18f0ae9da3f3084f70a59c77026fb778a771b
+=== 90a18f0ae9da3f3084f70a59c77026fb778a771b 2026-12-23 04:48:45 +0000
+Engine Build List Tier 2 item 3: reaction hook
+Shared primitives serving 4 trees (Lancer's Set the Spear, Kabal
+Discipline's Counterspell, Kabal Inquisitor's Reflective Counter,
+Skirmisher's Countercut):
+
+- armReactionCancel/clearReactionCancel/tryReactionCancel: Counterspell's
+  own shape ("the next enemy ability aimed at your party is cancelled").
+  Blocked outright when the targeted ability is a boss's own currently-
+  pending kit windup ("boss flag: cancelling a boss's signature
+  ability"), reusing the same slot.bossState/creatureObj.dangerClass
+  data and reasoning item 1's raiseEnemyAbilityCooldown already
+  established for "boss-kit abilities can't be delayed."
+
+- matchesReactionTrigger: Set the Spear's own "counter-hit it first"
+  eligibility check (does the enemy's ability carry a watched-for tag,
+  e.g. charge/pounce) -- the eligibility decision only; the actual
+  counter-hit's damage formula is each future ability's own numbers.
+
+- meleeReactionEligible: "melee reactions never fire on ranged/spell
+  attacks."
+
+- pickStrongerCounter: "only one counter per missed attack -- Riposte
+  and Countercut never both fire; the stronger one does."
+
+- isInsideReaction: a plain marker for "a reaction's own damage counts
+  as a hit, but can never trigger another reaction."
+
+"Surprised units get no reactions during a surprise round" needed no
+new code: every primitive above is meant to be called from inside the
+normal per-creature turn dispatch, which resolveEnemyAmbushSurpriseRound
+(js/engine/ambush.js) already never reaches.
+
+Nothing live calls any of this yet -- Counterspell/Set the Spear/
+Reflective Counter/Countercut are all still unbuilt, same as
+ambush.js's own prior "named but unbuilt" note already flagged for
+these exact four. 13 new tests with stub abilities. Suite 1233/1233,
+audit unchanged (0 errors, 83 warnings). boss_sweep not run: nothing
+live moved.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/engine/combat.js                             | 102 +++++++++++++++
+ tools/tests/run_all.js                          |   1 +
+ tools/tests/tier2_item3_reaction_hook_ledger.js | 160 ++++++++++++++++++++++++
+ 3 files changed, 263 insertions(+)

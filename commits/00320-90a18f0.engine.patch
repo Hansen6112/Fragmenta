@@ -1,0 +1,113 @@
+diff --git a/js/engine/combat.js b/js/engine/combat.js
+index 0707185..40d41fb 100644
+--- a/js/engine/combat.js
++++ b/js/engine/combat.js
+@@ -5877,6 +5877,108 @@ function tickEnemyPassives(state, e) {
+   return lines;
+ }
+ 
++// Engine Build List Tier 2 item 3 (23 Dec): shared reaction-hook
++// primitives serving Lancer's Set the Spear, Kabal Discipline's
++// Counterspell, Kabal Inquisitor's Reflective Counter and Skirmisher's
++// Countercut. "Respond to an enemy action as it happens: cancel it, or
++// counter first" splits into two shapes -- Counterspell's own CANCEL
++// (the triggering ability never resolves at all) and Set the Spear's
++// own COUNTER-FIRST (the reaction's hit lands before the enemy's own
++// attack, which still goes on to resolve afterward) -- plus a shared
++// exclusivity rule with the already-live Riposte mechanic and a melee-
++// only gate for the two melee reactions. "Surprised units get no
++// reactions during a surprise round" needs no new code here: every one
++// of these primitives is meant to be called from inside the normal
++// per-creature turn dispatch, the same place maybeRiposte already lives
++// and which resolveEnemyAmbushSurpriseRound's own header comment
++// already confirms it NEVER reaches ("that only fires from inside a
++// PLAYER action function... not reachable from here"). Nothing live
++// calls any of this yet -- Counterspell/Set the Spear/Reflective
++// Counter/Countercut are all still "named but unbuilt" (ambush.js's own
++// phrase for this exact situation) -- so every existing fight is
++// unaffected.
++//
++// Counterspell's own shape: "This round, the next enemy ability aimed
++// at your party is cancelled (basic attacks aren't)." Armed by the
++// player (or any future holder), consumed by tryReactionCancel the
++// first time a matching enemy ACTIVE ability (never a basic attack --
++// the caller's own job to only call this for one) is about to resolve.
++function armReactionCancel(holder, opts) {
++  holder.pendingReactionCancel = { matchTags: (opts && opts.matchTags) || null, armedRound: (opts && opts.armedRound) != null ? opts.armedRound : null };
++}
++function clearReactionCancel(holder) {
++  holder.pendingReactionCancel = null;
++}
++// Call wherever an enemy's active ability is about to resolve, before
++// any roll/damage. `enemyAbility` is the ability about to fire (read
++// for its own `tags`, matched against `matchTags` if armReactionCancel
++// was given one -- omit matchTags to cancel the next active regardless
++// of tags, Counterspell's own plain shape); `enemySlot` is that
++// creature's own roster slot. "Boss flag: cancelling a boss's signature
++// ability" -- blocked outright while enemyAbility is that boss's own
++// currently-pending kit windup, the same real data (slot.bossState,
++// slot.creatureObj's own dangerClass) and reasoning item 1's
++// raiseEnemyAbilityCooldown already established for "boss-kit abilities
++// can't be delayed" -- cancelling is the same protection, a different
++// verb. Consumes the armed reaction on a successful cancel (one
++// cancellation per arming, not per round) -- a miss (no match, boss-kit
++// protected, or nothing armed) leaves it armed for the next attempt.
++function tryReactionCancel(state, holder, enemyAbility, enemySlot) {
++  const pending = holder.pendingReactionCancel;
++  if (!pending) return { cancelled: false, reason: "notArmed" };
++  const creature = enemySlot.creatureObj;
++  if (isControlResistant(creature) && enemySlot.bossState && enemySlot.bossState.pendingWindup === enemyAbility.id) {
++    return { cancelled: false, reason: "bossKitProtected" };
++  }
++  if (pending.matchTags && !pending.matchTags.some((t) => (enemyAbility.tags || []).includes(t))) {
++    return { cancelled: false, reason: "noTagMatch" };
++  }
++  clearReactionCancel(holder);
++  return { cancelled: true, cancelledAbility: enemyAbility };
++}
++// Set the Spear's own shape: "When an enemy uses a charge or pounce on
++// you, counter-hit it first." A pure eligibility check (does this
++// ability's own tags match what the reaction watches for) -- the actual
++// counter-hit's damage formula belongs to whichever future ability
++// defines it (each of the 4 trees' own %), the same "primitive decides,
++// a future ability dispatches its own numeric application" split item
++// 1's consumeEnemyStatusStacks/raiseEnemyAbilityCooldown already drew.
++function matchesReactionTrigger(enemyAbility, matchTags) {
++  return !!(enemyAbility && matchTags && matchTags.some((t) => (enemyAbility.tags || []).includes(t)));
++}
++// "Melee reactions never fire on ranged/spell attacks" -- Set the
++// Spear/Countercut (melee reactions) only fire against a melee
++// delivery; Counterspell/Reflective Counter are delivery-agnostic (a
++// spell cancel isn't limited to melee) and never call this. `delivery`
++// is the attacking enemy's own resolved delivery (enemyAttackDelivery,
++// js/engine/formation.js), the same value pickEnemyAttackTarget already
++// threads through.
++function meleeReactionEligible(delivery) {
++  return delivery === "melee";
++}
++// "Only one counter per missed attack: Riposte and Countercut never
++// both fire; the stronger one does." Pass either candidate as
++// `{ magnitude, ... }` (its own damage multiplier/percentage, whatever
++// scale the two counters share) or null/undefined if that one isn't
++// even eligible this instance; returns whichever one should actually
++// fire (null if neither is). A tie keeps `a` -- Riposte is expected to
++// be passed as `a`, preserving its existing precedence as the one real,
++// live mechanic today.
++function pickStrongerCounter(a, b) {
++  if (!a) return b || null;
++  if (!b) return a;
++  return b.magnitude > a.magnitude ? b : a;
++}
++// "A reaction's own damage counts as a hit, but can never trigger
++// another reaction." A plain marker any reaction's own damage-
++// application ctx can carry down to whatever it calls, for a future
++// nested check (none exists today -- every reaction above is new) to
++// read and bail out on, rather than each reaction re-deriving its own
++// ad hoc recursion guard.
++function isInsideReaction(ctx) {
++  return !!(ctx && ctx.insideReaction);
++}
++
+ // Riposte: a free follow-up hit whenever the enemy's retaliation dealt
+ // zero damage (stunned, evaded, Decoy, or reduced to 0 by defense). Called
+ // by every action that either goes through resolveEnemyAttackOnPlayer (when
