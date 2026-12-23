@@ -338,10 +338,40 @@ function chooseTargets(actor, action, ctx) {
     const splashGate = action.splashConditionBelowHealthPct;
     if (action.targeting === "packSplash" && ctx.allEnemies && (!splashGate || ctx.state.health / ctx.state.maxHealth < splashGate)) {
       const state = ctx.state;
+      // Lancer's Sweep (23 Dec): "hits every FRONT-ROW enemy" -- a new,
+      // optional action.splashFrontRowOnly field restricting the splash
+      // set to F-column positions. Absent (every other packSplash
+      // action, including the primary target itself) means unrestricted,
+      // byte-identical to before this field existed; a positionless
+      // enemy (no formation assigned) is excluded rather than guessed
+      // into either row.
       const splashTargets = ctx.allEnemies
         .filter((e) => e.alive && e !== ctx.target.store)
+        .filter((e) => !action.splashFrontRowOnly || (e.position && e.position[0] === "F"))
         .map((e) => makeEnemyCombatant(state, e, state.combat.enemies.indexOf(e)));
       return [ctx.target, ...splashTargets];
+    }
+    // Lancer's Impaler (23 Dec): "pierces to the enemy behind it" --
+    // singleEnemy targeting (not packSplash: exactly one possible extra
+    // target, picked by position, not "every other living enemy"), so
+    // it needs its own check. Reuses the SAME generic targets.length>1
+    // tail resolver.js's usePlayerAction already runs unconditionally
+    // on any multi-target chooseTargets result (resolvePlayerSplashTargets,
+    // keyed off action.splashAtkPctByRank) -- no new resolver code, just
+    // a second real target in this array when one exists directly
+    // behind the primary (same column, back row, FORMATION_COLUMN).
+    if (action.piercesToColumnBehind && ctx.allEnemies) {
+      const state = ctx.state;
+      // ctx.target.store is usePlayerAction's own local {creatureObj,
+      // hp, maxHp, lastDamageType} getter/setter wrapper around the
+      // REAL active-slot record (see that function's own header), not
+      // the real enemy record itself -- it carries no .position, so the
+      // primary's real position has to come from activeEnemySlot
+      // directly, same source that wrapper's own getters read from.
+      const primarySlot = activeEnemySlot(state.combat);
+      const column = FORMATION_COLUMN[primarySlot.position];
+      const behindSlot = column && ctx.allEnemies.find((e) => e.alive && e !== primarySlot && e.position === "B" + column);
+      if (behindSlot) return [ctx.target, makeEnemyCombatant(state, behindSlot, state.combat.enemies.indexOf(behindSlot))];
     }
     return [ctx.target];
   }
@@ -479,7 +509,12 @@ function rollToHit(actor, target, action, ctx) {
   // can register on this "enemy"-holder hook and read the player's own
   // learnedNodes/combat state -- inert for every other entry here
   // (Duelist's Measure etc.), which only ever read creature/targetName.
-  const attackerBonus = sumNumeric(runHook("rollToHit.attacker", creature, "enemy", { creature, targetName: "player", state, holder: state, role: "player" }));
+  // Lancer's Keep Away (23 Dec): action.delivery added (additive, same
+  // precedent as the state/holder/role widening just above for Unseen
+  // Opening) so a melee-only player passive can tell this attack's own
+  // delivery apart from a ranged/spell one -- inert for every other
+  // entry here, which never read it.
+  const attackerBonus = sumNumeric(runHook("rollToHit.attacker", creature, "enemy", { creature, targetName: "player", state, holder: state, role: "player", delivery: action.delivery }));
   // Read ABOVE (so this specific attack still sees "not yet resolved"
   // if it's the first), set immediately after -- every subsequent
   // enemy attack this fight sees it as already resolved.
@@ -885,6 +920,20 @@ function resolveEnemyAttackOnPlayer(state, creature, atkSpread, extraDef, abilit
     const trapResult = triggerRowTrap(state, rowOfPosition(state.combat.player.position), actor.ref);
     trapLines = trapResult.lines;
     if (trapResult.killed) return { lines: trapLines, damage: 0 };
+  }
+
+  // Lancer's Set the Spear (23 Dec): "when an enemy uses a charge or
+  // pounce on you, counter-hit it first" -- resolved here, same
+  // "before the hit roll, short-circuits on a kill" shape as the trap
+  // check just above, since abilityCtx.chargeOrPounce (combat.js's
+  // resolveEnemyActiveAbility) and the player's own learnedNodes are
+  // both already known at this point, before this attack's own roll.
+  const setTheSpearRank = state.learnedNodes && state.learnedNodes.set_the_spear;
+  if (abilityCtx && abilityCtx.chargeOrPounce && setTheSpearRank) {
+    const pct = SET_THE_SPEAR_PCT_BY_RANK[Math.min(setTheSpearRank, SET_THE_SPEAR_PCT_BY_RANK.length) - 1];
+    const counter = resolveSetTheSpearCounter(state, creature, pct);
+    trapLines = [...trapLines, ...counter.lines];
+    if (counter.killed) return { lines: trapLines, damage: 0 };
   }
 
   // chooseAction never actually returns null for an enemy actor any more
@@ -1715,6 +1764,46 @@ function resolveCountercutCounterPlayer(state, creature, pct) {
   return result.lines;
 }
 
+// Lancer's Set the Spear (23 Dec): "when an enemy uses a charge or
+// pounce on you, counter-hit it first" -- the same shape as
+// resolveCountercutCounterPlayer just above, called from rollToHit's
+// own enemy-vs-player branch (combat.js dispatches through here) right
+// after the enemy's chosen ability is known (abilityCtx.chargeOrPounce)
+// and BEFORE that attack's own to-hit roll, so the counter genuinely
+// lands first. Not gated by nonPlayerRiposteCapAllows/once-per-round --
+// the doc gives Set the Spear no such cap, and each chargeOrPounce
+// ability already carries its own cooldown, which is the only real
+// throttle on how often this can fire.
+// Returns {lines, killed} -- killed is true the moment this counter
+// itself ends the fight (last enemy down) or drops THIS specific
+// attacker, same "killedAnywhere" shape the crash-bug fix's own
+// resolvePlayerSplashTargets established, so the caller
+// (resolveEnemyAttackOnPlayer) can skip the now-moot attack roll and
+// guard state.combat the same way triggerRowTrap's own killed flag
+// already lets it.
+function resolveSetTheSpearCounter(state, creature, pct) {
+  const actor = makePlayerCombatant(state);
+  const target = findEnemyCombatant(state, creature);
+  const action = {
+    formula: "setTheSpearCounter",
+    toHit: "roll", isReaction: true, setTheSpearPct: pct,
+    missLine: (state, creature) => [`You set your spear, but ${withThe(creature.name, false)} is too quick.`],
+    flavorLine: (creature, edmg) => `You set your spear and strike first -- Set the Spear lands for ${edmg} damage.`,
+  };
+  const ctx = { state, pendingAction: action, target };
+
+  const chosen = chooseAction(actor, ctx);
+  const targets = chooseTargets(actor, chosen, ctx);
+  const hitInfo = rollToHit(actor, targets[0], chosen, ctx);
+  if (!hitInfo.hit) return { lines: hitInfo.result.lines, killed: false };
+
+  const dmgInfo = calculateDamage(actor, targets[0], chosen, ctx, hitInfo);
+  const result = applyAndReact(actor, targets[0], dmgInfo, ctx, chosen);
+  const slot = state.combat && state.combat.enemies.find((e) => e.creatureObj === creature);
+  const killed = !state.combat || !slot || !slot.alive || slot.hp <= 0;
+  return { lines: result.lines, killed };
+}
+
 // ---- Orchestrator: Spell Echo, landing on an ENEMY (found while
 // scoping audit rule P1) -- a 0.2x/0.4x chance for a second casting at
 // half the first casting's own already-mitigated damage, through steps
@@ -2049,7 +2138,12 @@ function rollPlayerDamageCoreForPipeline(actor, target, ctx, activeElement, acti
   // never routed through calculateIncomingDamage (a pre-existing gap,
   // see enemyIncomingDamage's own header), so cover shares its shape
   // here rather than inventing a second mechanism just for this call.
-  const coverMit = coverIncomingMitigation(action && action.delivery, "enemy", enemySlot.position, state);
+  // Lancer's Lunge (23 Dec): "ignores back-row cover" -- a new,
+  // optional action field forcing this hit's own cover mitigation to 0
+  // regardless of the target's real position, additive (every other
+  // action simply never declares it, so this is byte-identical
+  // everywhere else).
+  const coverMit = action && action.ignoresCover ? 0 : coverIncomingMitigation(action && action.delivery, "enemy", enemySlot.position, state);
 
   // 2d, increment 3b (19 Nov): dispatched via the registry's own
   // calculateDamage.incoming entries for the enemy holder, instead of

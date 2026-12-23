@@ -115,6 +115,19 @@ const STATUS_EFFECTS = {
   // js/data/actions.js) runs in step 5, after this hit's own damage
   // is already locked in -- it can only ever affect FUTURE hits.
   heavy_mastery_sunder: { name: "Defense Shredded", debuff: { defPct: -0.25 }, stackable: false, turns: 2 },
+  // Lancer's Disarm (23 Dec): "the target loses 20%/30% Attack for 2
+  // rounds. Refreshes, never stacks, never permanent" -- the exact
+  // atkPct sibling of sunder_armor_r1/r2 just above (two ids, picked
+  // by rank via statusIdByRank, since applyEnemyStatus always reads a
+  // fixed entry). atkPct itself was already declared on several enemy
+  // statuses (intimidated, fear, sang_iag_poison, predators_presence,
+  // lingering_regret) but never actually READ by effectiveEnemyAtk --
+  // see this commit's own effectiveEnemyAtk change, which wires it in
+  // the same way Breaker's own fix wired defPct into
+  // effectiveEnemyDefense, making all of those previously-dormant
+  // atkPct fields live as a side effect, not just this new one.
+  lancer_disarm_r1: { name: "Disarmed", debuff: { atkPct: -0.2 }, stackable: false, turns: 2 },
+  lancer_disarm_r2: { name: "Disarmed", debuff: { atkPct: -0.3 }, stackable: false, turns: 2 },
   // Exposed Weakness (Sanguivorum Security and Enforcement, Imperial
   // Investigator's own Identify Weakness): "-10 Defense for 2 turns,
   // nonstacking." Given its own named STATUS_EFFECTS entry (rather than
@@ -208,16 +221,24 @@ const ENEMY_ABILITIES = {
   // STATUS_EFFECTS, or {custom: {...debuff, turns}, chance} for a one-off
   // magnitude that doesn't match a named status), optional selfDebuff/
   // selfBuff (a temporary stat modifier on the ACTING creature itself).
-  reckless_charge: { damageType: "blunt", name: "Reckless Charge", type: "active", cooldown: 4, dmgMult: 1.8, selfDebuff: { def: -10, turns: 2 } },
+  // chargeOrPounce (23 Dec, Lancer's Set the Spear): "when an enemy
+  // uses a charge or pounce on you, counter-hit it first" -- the Scout
+  // doc's own engine-dependency table lists this as a missing Combat
+  // dependency; tagged here, by hand, on the real charge/pounce/leap
+  // content that already exists (reckless_charge/dominant_charge/
+  // chitin_charge/charge, pounce/shadow_pounce/diving_pounce, leap,
+  // somersault_charge), read by resolveEnemyAction (combat.js) right
+  // after the chosen ability is known, before its hit/miss roll.
+  reckless_charge: { damageType: "blunt", name: "Reckless Charge", type: "active", cooldown: 4, dmgMult: 1.8, selfDebuff: { def: -10, turns: 2 }, chargeOrPounce: true },
   gore: { damageType: "piercing", name: "Gore", type: "active", cooldown: 3, dmgMult: 1.4, inflict: { status: "bleed", chance: 0.4 } },
-  dominant_charge: { damageType: "blunt", name: "Dominant Charge", type: "active", cooldown: 5, dmgMult: 2.0, inflict: { custom: { spd: -25, turns: 2 }, chance: 1 } },
-  overrun: { damageType: "blunt", name: "Overrun", type: "active", cooldown: 4, dmgMult: 1.5, inflict: { custom: { spd: -20, turns: 2 }, chance: 1 } },
+  dominant_charge: { damageType: "blunt", name: "Dominant Charge", type: "active", cooldown: 5, dmgMult: 2.0, inflict: { custom: { spd: -25, turns: 2 }, chance: 1 }, chargeOrPounce: true },
+  overrun: { damageType: "blunt", name: "Overrun", type: "active", cooldown: 4, dmgMult: 1.5, inflict: { custom: { spd: -20, turns: 2 }, chance: 1 }, chargeOrPounce: true },
   earthshaker: { damageType: "earth", name: "Earthshaker", type: "active", cooldown: 5, dmgMult: 1.8, aoe: true, inflict: { custom: { spd: -15, turns: 1 }, chance: 1 } },
   bite: { damageType: "piercing", name: "Bite", type: "active", cooldown: 0, dmgMult: 1.0, inflict: { status: "bleed", chance: 0.2 } },
-  pounce: { damageType: "inherit", name: "Pounce", type: "active", cooldown: 3, dmgMult: 1.4 },
+  pounce: { damageType: "inherit", name: "Pounce", type: "active", cooldown: 3, dmgMult: 1.4, chargeOrPounce: true },
   hamstring_bite: { damageType: "slashing", name: "Hamstring", type: "active", cooldown: 4, dmgMult: 0.8, inflict: { status: "slowed", chance: 1 } },
   maul: { damageType: "blunt", name: "Maul", type: "active", cooldown: 4, dmgMult: 1.6 },
-  shadow_pounce: { damageType: "inherit", name: "Shadow Pounce", type: "active", cooldown: 4, dmgMult: 1.5 },
+  shadow_pounce: { damageType: "inherit", name: "Shadow Pounce", type: "active", cooldown: 4, dmgMult: 1.5, chargeOrPounce: true },
   frost_bite: { damageType: "frost", name: "Frost Bite", type: "active", cooldown: 2, dmgMult: 1.1, inflict: { status: "chilled", chance: 0.3 } },
   searing_bite: { damageType: "fire", name: "Searing Bite", type: "active", cooldown: 2, dmgMult: 1.1, inflict: { status: "burning", chance: 0.3 } },
   sand_rush: { damageType: "earth", name: "Sand Rush", type: "active", cooldown: 3, dmgMult: 1.3 },
@@ -225,7 +246,7 @@ const ENEMY_ABILITIES = {
   savage_maul: { damageType: "blunt", name: "Savage Maul", type: "active", cooldown: 5, dmgMult: 2.2 },
   execution_bite: { damageType: "piercing", name: "Execution Bite", type: "active", cooldown: 4, dmgMult: 1.8, bonusVsHealthBelowPct: { pct: 0.3, mult: 1.5 } },
   gnaw: { damageType: "piercing", name: "Gnaw", type: "active", cooldown: 0, dmgMult: 1.0, inflict: { custom: { def: -2, turns: 2 }, chance: 0.2 } },
-  leap: { damageType: "inherit", name: "Leap", type: "active", cooldown: 3, dmgMult: 1.3 },
+  leap: { damageType: "inherit", name: "Leap", type: "active", cooldown: 3, dmgMult: 1.3, chargeOrPounce: true },
   crushing_bite: { damageType: "piercing", name: "Crushing Bite", type: "active", cooldown: 3, dmgMult: 1.5 },
   quill_burst: { damageType: "piercing", name: "Quill Burst", type: "active", cooldown: 5, dmgMult: 1.2, aoe: true },
   earth_tunnel: { damageType: "inherit", name: "Earth Tunnel", type: "active", cooldown: 5, dmgMult: 0, selfHealPct: 0.08, selfBuff: { agi: 10, turns: 2 } },
@@ -255,7 +276,7 @@ const ENEMY_ABILITIES = {
   crushing_coil: { damageType: "blunt", name: "Crushing Coil", type: "active", cooldown: 4, dmgMult: 1.7, bonusVsStatus: { status: "restrained", mult: 1.3 } },
   devour: { damageType: "piercing", name: "Devour", type: "active", cooldown: 5, dmgMult: 2.1, executeBelowPct: 0.2 },
   cataclysmic_coil: { damageType: "blunt", name: "Cataclysmic Coil", type: "active", cooldown: 6, dmgMult: 2.4, healOnHitPct: 0.1, bonusVsStatus: { status: "restrained", mult: 1.0 } },
-  chitin_charge: { damageType: "blunt", name: "Chitin Charge", type: "active", cooldown: 3, dmgMult: 1.5, selfBuffOnKill: { spd: 10, turns: 1 } },
+  chitin_charge: { damageType: "blunt", name: "Chitin Charge", type: "active", cooldown: 3, dmgMult: 1.5, selfBuffOnKill: { spd: 10, turns: 1 }, chargeOrPounce: true },
   crushing_mandibles: { damageType: "blunt", name: "Crushing Mandibles", type: "active", cooldown: 4, dmgMult: 1.9, bonusVsHealthBelowPct: { pct: 0.5, mult: 1.25 } },
   bone_slash: { damageType: "slashing", name: "Bone Slash", type: "active", cooldown: 3, dmgMult: 1.45, bonusVsHealthBelowPct: { pct: 0.5, mult: 1.15 } },
   bone_volley: { damageType: "piercing", name: "Bone Volley", type: "active", cooldown: 4, dmgMult: 1.3, aoe: true },
@@ -285,7 +306,7 @@ const ENEMY_ABILITIES = {
   coordinated_strike: { damageType: "inherit", name: "Coordinated Strike", type: "active", cooldown: 4, dmgMult: 0 },
   call_the_hunt: { damageType: "inherit", name: "Call the Hunt", type: "active", cooldown: 8, dmgMult: 0 },
   kings_howl: { damageType: "inherit", name: "King's Howl", type: "active", cooldown: 6, dmgMult: 0, packAuraBuff: { atkPct: 0.15, acc: 15, turns: 4 } },
-  charge: { damageType: "blunt", name: "Charge", type: "active", cooldown: 3, dmgMult: 1.5 },
+  charge: { damageType: "blunt", name: "Charge", type: "active", cooldown: 3, dmgMult: 1.5, chargeOrPounce: true },
   smash: { damageType: "blunt", name: "Smash", type: "active", cooldown: 4, dmgMult: 1.6 },
   kings_maul: { damageType: "blunt", name: "King's Maul", type: "active", cooldown: 5, dmgMult: 2.3 },
   rallying_roar: { damageType: "inherit", name: "Rallying Roar", type: "active", cooldown: 5, dmgMult: 0, packAuraBuff: { atkPct: 0.1, acc: 10, turns: 3 } },
@@ -482,7 +503,7 @@ const ENEMY_ABILITIES = {
   // Reference doc engine gap #8 (Tyler, 12 Dec, optional fix): the codex's
   // own "Staggered" (now merged into the single Stagger status) was never
   // wired here -- added, same guaranteed-inflict shape as Rune Pulse's own.
-  somersault_charge: { damageType: "blunt", name: "Somersault Charge", type: "active", cooldown: 5, dmgMult: 2.2, inflict: { status: "stagger", chance: 1 } },
+  somersault_charge: { damageType: "blunt", name: "Somersault Charge", type: "active", cooldown: 5, dmgMult: 2.2, inflict: { status: "stagger", chance: 1 }, chargeOrPounce: true },
 
   // ---- Rau-Thauln — Thaun/Maur/Ravek/Vaelin/Voreth (Magical Creatures C)
   // ----
@@ -526,7 +547,7 @@ const ENEMY_ABILITIES = {
   // ---- Vaelin ----
   canopy_hunter: { name: "Canopy Hunter", type: "passive", trigger: "firstAttack", dmgMultBonus: 1.15, critChanceBonus: 0.25 },
   master_canopy_hunter: { name: "Master Canopy Hunter", type: "passive", trigger: "onCrit", selfBuff: { spd: 10, acc: 10, turns: 1 } },
-  diving_pounce: { damageType: "inherit", name: "Diving Pounce", type: "active", cooldown: 3, dmgMult: 1.6, inflict: { status: "off_balance", chance: 1 } },
+  diving_pounce: { damageType: "inherit", name: "Diving Pounce", type: "active", cooldown: 3, dmgMult: 1.6, inflict: { status: "off_balance", chance: 1 }, chargeOrPounce: true },
   branchbound_retreat: { damageType: "inherit", name: "Branchbound Retreat", type: "active", cooldown: 4, dmgMult: 0, selfBuff: { agi: 20, turns: 1 } },
   // Decisions Addendum (Tyler, 12 Nov 2026, approved): talons -- Slashing.
   death_from_above: { name: "Death From Above", type: "active", cooldown: 5, dmgMult: 2.0, damageType: "slashing", bonusVsStatus: { status: "off_balance", mult: 1.3 } },

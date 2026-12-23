@@ -4032,6 +4032,29 @@ registerModifier("tree:skirmisher:unseen_opening", {
   notes: "Unseen Opening: the first enemy attack against the player each fight gets -20 Accuracy. Registered under holders:['enemy'] (this hook's enemy-as-attacker dispatch, pipeline.js's rollToHit) since that's the role this specific call site filters on, but the VALUE itself reads ctx.state -- the PLAYER's own state, widened onto this ctx specifically for this entry (see that call site's own header) -- rather than ctx.holder (the attacking creature), since this is a player passive, not an enemy effect. firstEnemyAttackResolved is read here (while still false for the very first attack) and set true immediately after, in pipeline.js itself, not here -- same split Weak Point's weakPointCritPreroll already uses between a value-read and its own state-owning call site.",
 });
 
+// ---- Lancer (23 Dec), Scout's 3rd and final visible tree. ----
+registerModifier("tree:lancer:balanced_grip", {
+  source: { kind: "always" },
+  hook: statHook("agi"), order: 42, bucket: null,
+  value: (ctx) => {
+    const rank = ctx.holder.learnedNodes.balanced_grip || 0;
+    return [0, 2, 4, 6][Math.min(rank, 3)];
+  },
+  when: (ctx) => isWieldingTwoHanded(ctx.holder), holders: ["player"], statBonus: true,
+  notes: "Balanced Grip: +2/4/6 Agility with a two-handed weapon equipped -- 'two-handed weapon' is the doc's own generic term, so this reuses isWieldingTwoHanded (TWO_HANDED_WEAPON_CATEGORIES: two_handed/polearm/bow/crossbow) rather than the narrower isWieldingWeaponCategory(holder,'polearm') Long Reach needs below.",
+});
+registerModifier("tree:lancer:keep_away", {
+  source: { kind: "always" },
+  hook: "rollToHit.attacker", order: 16, bucket: null,
+  value: (ctx) => {
+    const rank = ctx.state && ctx.state.learnedNodes && ctx.state.learnedNodes.keep_away;
+    if (!rank || ctx.delivery !== "melee") return 0;
+    return -[0, 5, 8, 10][Math.min(rank, 3)];
+  },
+  holders: ["enemy"],
+  notes: "Keep Away: enemies attacking the player in melee get -5/8/10 Accuracy. Same holders:['enemy']/ctx.state-widened shape as Unseen Opening just above, plus the new ctx.delivery field (this commit's own addition to this call site) so it only fires for a melee attacker, never ranged/spell.",
+});
+
 // ---- applyAndReact.onHitDealt (2e-1): three lifesteal sources, same
 // order as today's own back-to-back inline chain (rollPlayerDamage,
 // combat.js, and rollPlayerDamageCoreForPipeline, pipeline.js -- two

@@ -925,6 +925,149 @@ const CLASS_TREES = {
         }),
       ],
     }),
+    makeTree({
+      id: "lancer",
+      name: "Lancer",
+      classId: "scout",
+      kind: "visible",
+      nodes: [
+        // Balanced Grip: bare passive -- see modifiers.js's own
+        // tree:lancer:balanced_grip entry (isWieldingTwoHanded gate).
+        makeNode({ id: "balanced_grip", name: "Balanced Grip", tier: 1, maxRank: 3 }),
+        makeNode({
+          id: "lunge", name: "Lunge", tier: 1, maxRank: 2,
+          ability: {
+            cooldown: 2,
+            action: {
+              name: "Lunge", actorKinds: ["player"], actionType: "attack", targeting: "singleEnemy",
+              toHit: "roll", formula: "playerCore", damageType: "inherit",
+              atkPctByRank: [1.3, 1.5],
+              // "ignores back-row cover" -- a new, optional action field
+              // read by rollPlayerDamageCoreForPipeline (pipeline.js),
+              // forcing this hit's own coverMit to 0 regardless of the
+              // target's real position. The OUTGOING-side bypass, not
+              // to be confused with Long Reach's own INCOMING-side
+              // bypass (the Lancer's own back-row melee penalty) below.
+              ignoresCover: true,
+              missLine: (state, creature) => [`Your lunge goes wide -- ${withThe(creature.name, false)} isn't where you expected.`, ...riposteCounterOnPlayer(state, creature)],
+              missProvokesRiposte: true,
+              flavorLine: (state, creature) => [`You close the distance in a single lunging stride and drive your spear at ${withThe(creature.name, false)}.`],
+              onHitEffectsForm: "gated",
+              arenaRiposte: true,
+              runsLowHealthChecks: true,
+              followupForm: "gated",
+            },
+          },
+        }),
+        makeNode({
+          id: "disarm", name: "Disarm", tier: 2, maxRank: 2, prereq: "lunge",
+          ability: {
+            cooldown: 4,
+            action: {
+              name: "Disarm", actorKinds: ["player"], actionType: "attack", targeting: "singleEnemy",
+              toHit: "roll", formula: "playerCore", damageType: "inherit",
+              atkPctByRank: [0.7, 0.7],
+              // "the target loses 20%/30% Attack for 2 rounds. Refreshes,
+              // never stacks, never permanent" -- lancer_disarm_r1/r2
+              // (js/data/enemyabilities.js), the atkPct sibling of
+              // Breaker's own sunder_armor_r1/r2, picked by rank via
+              // statusIdByRank (same mechanism Pinning Shot already
+              // uses). This is a SEPARATE ability from the legacy
+              // Knowledge-gated "disarm" tactic (tactics.js) -- its own
+              // ranks/cooldown, not a replacement; a Warrior or a Scout
+              // who hasn't learned this node still has the old tactic.
+              onHitChanceEffect: { chance: 1, hookName: "inflictStatusOnHit", statusIdByRank: ["lancer_disarm_r1", "lancer_disarm_r2"] },
+              missLine: (state, creature) => [`Your disarming strike goes wide -- ${withThe(creature.name, false)} isn't where you expected.`, ...riposteCounterOnPlayer(state, creature)],
+              missProvokesRiposte: true,
+              flavorLine: (state, creature) => [`You jab at ${withThe(creature.name, false)}'s grip, trying to wrench its weapon loose.`],
+              onHitEffectsForm: "gated",
+              arenaRiposte: true,
+              runsLowHealthChecks: true,
+              followupForm: "gated",
+            },
+          },
+        }),
+        // Keep Away: bare passive -- see modifiers.js's own
+        // tree:lancer:keep_away entry (rollToHit.attacker, holders:["enemy"]).
+        makeNode({ id: "keep_away", name: "Keep Away", tier: 2, maxRank: 3, prereq: "balanced_grip" }),
+        makeNode({
+          id: "sweep", name: "Sweep", tier: 3, maxRank: 2, prereq: "disarm",
+          ability: {
+            cooldown: 4,
+            action: {
+              name: "Sweep", actorKinds: ["player"], actionType: "attack", targeting: "packSplash",
+              toHit: "roll", formula: "playerCore", damageType: "inherit",
+              // "Hits every FRONT-ROW enemy" -- splashFrontRowOnly (a
+              // new, optional field on the SAME packSplash targeting
+              // Volley/Pyre of Valor already use) restricts the splash
+              // set to F-column positions; unlike those two, this is
+              // unconditional (no splashConditionBelowHealthPct).
+              atkPctByRank: [0.8, 1.0],
+              splashAtkPctByRank: [0.8, 1.0],
+              splashFrontRowOnly: true,
+              // "applies Off Balance" -- the real, pre-existing status
+              // (js/data/enemyabilities.js), not rank-scaled by the doc
+              // (only the Attack% scales), so a flat chance:1 with no
+              // turnsByRank override (the status's own default turns:2).
+              onHitChanceEffect: { chance: 1, hookName: "inflictStatusOnHit", statusId: "off_balance" },
+              missLine: (state, creature) => [`Your sweeping strike goes wide -- ${withThe(creature.name, false)} isn't where you expected.`, ...riposteCounterOnPlayer(state, creature)],
+              missProvokesRiposte: true,
+              flavorLine: (state, creature) => [`You sweep your spear low in a wide arc across the enemy line.`],
+              onHitEffectsForm: "gated",
+              arenaRiposte: true,
+              runsLowHealthChecks: true,
+              followupForm: "gated",
+            },
+          },
+        }),
+        // Set the Spear: bare passive -- the mechanic (a counter-hit
+        // fired from resolveEnemyAttackOnPlayer, pipeline.js, before an
+        // enemy's own chargeOrPounce-tagged attack rolls) lives there,
+        // not a modifiers.js entry, since it's a cross-cutting
+        // short-circuit on a whole resolution path, not a value
+        // contributed to one hook -- same reasoning Countercut's own
+        // maybeRiposte composition uses.
+        makeNode({ id: "set_the_spear", name: "Set the Spear", tier: 3, maxRank: 3, prereq: "keep_away" }),
+        // Long Reach: bare passive, maxRank 1 -- see formation.js's own
+        // backRowMeleeOutgoingMultiplier (isWieldingWeaponCategory(state,
+        // "polearm") gate, the doc's own "reach weapon" category,
+        // distinct from Balanced Grip's broader isWieldingTwoHanded).
+        makeNode({ id: "long_reach", name: "Long Reach", tier: 3, maxRank: 1, prereq: "sweep" }),
+        makeNode({
+          id: "impaler", name: "Impaler", tier: 4, maxRank: 2, prereq: "long_reach",
+          ability: {
+            cooldown: 6,
+            action: {
+              name: "Impaler", actorKinds: ["player"], actionType: "attack", targeting: "singleEnemy",
+              toHit: "roll", damageType: "piercing", formula: "playerCore",
+              atkPctByRank: [2.0, 2.4],
+              // "pierces to the enemy behind it for 50%" -- a flat 50%
+              // (not rank-scaled per the doc; only the primary's own
+              // Attack% scales), reusing the SAME splashAtkPctByRank
+              // field and resolver.js's existing generic
+              // targets.length>1 tail (resolvePlayerSplashTargets) --
+              // piercesToColumnBehind (chooseTargets, pipeline.js) adds
+              // the real second target only when one exists directly
+              // behind the primary (same column, back row).
+              piercesToColumnBehind: true,
+              splashAtkPctByRank: [0.5, 0.5],
+              // "Pins the target" -- the real pinned status, same one
+              // Pinning Shot already uses, no turnsByRank override (its
+              // own default turns:2) since the doc gives no rank-scaled
+              // duration for this clause.
+              onHitChanceEffect: { chance: 1, hookName: "inflictStatusOnHit", statusId: "pinned" },
+              missLine: (state, creature) => [`Your impaling thrust goes wide -- ${withThe(creature.name, false)} isn't where you expected.`, ...riposteCounterOnPlayer(state, creature)],
+              missProvokesRiposte: true,
+              flavorLine: (state, creature) => [`You drive your spear forward with your whole weight behind it, aiming to run ${withThe(creature.name, false)} through.`],
+              onHitEffectsForm: "gated",
+              arenaRiposte: true,
+              runsLowHealthChecks: true,
+              followupForm: "gated",
+            },
+          },
+        }),
+      ],
+    }),
   ],
 };
 

@@ -343,7 +343,16 @@ function effectiveEnemyAtk(state, creature) {
   const bonus = calculateStatBonus(creature, "enemy", "atk", { holder: creature, role: "enemy", creature });
   const slot = activeEnemySlot(state.combat);
   const statusPenalty = enemyStatusFlatStatTotal(slot, "atk");
-  return Math.max(1, base - (slot.enemyAtkPenalty || 0) + statusPenalty + bonus);
+  // Lancer's Disarm (23 Dec): the atkPct sibling of effectiveEnemyDefense's
+  // own defPct read (Breaker's fix, just above in this file's history) --
+  // enemyStatusPctStatTotal already reads any statKey generically; atkPct
+  // was declared on several statuses (intimidated, fear, sang_iag_poison,
+  // predators_presence, lingering_regret) but genuinely never read from
+  // here before now, confirmed by direct grep. Applied as a multiplier on
+  // the creature's own base Attack, same point effectiveEnemyDefense's
+  // own pctPenalty is applied, before the additive flat terms.
+  const pctPenalty = enemyStatusPctStatTotal(slot, "atkPct");
+  return Math.max(1, base * (1 + pctPenalty) - (slot.enemyAtkPenalty || 0) + statusPenalty + bonus);
 }
 
 // Enemy status system, spec v0.2, step 1 -- the enemyDefPenalty sibling of
@@ -4221,6 +4230,12 @@ function resolveEnemyActiveAbility(state, creature) {
     // creature) -- read by enemyAttackDelivery (formation.js), which falls
     // back to the creature's own `delivery` when an ability doesn't set one.
     delivery: ability.delivery,
+    // Lancer's Set the Spear (23 Dec): the ability's own declared
+    // chargeOrPounce tag, read generically the same way delivery/
+    // damageType/formula already are -- pipeline.js's rollToHit (the
+    // enemy-vs-player branch specifically) reads this to fire a
+    // counter-hit before the attack's own to-hit roll.
+    chargeOrPounce: !!ability.chargeOrPounce,
     dmgMult,
     accBonus: (ability.accBonus || 0) + firstAttackAccBonus + condAccBonus || undefined,
     aoe: abilityOverride && abilityOverride.aoe != null ? abilityOverride.aoe : !!ability.aoe,
@@ -6455,6 +6470,8 @@ function isInsideReaction(ctx) {
 // as a small local constant, same precedent Unending Onslaught's own
 // inline [0.5, 0.7] array (resolver.js) already set.
 const COUNTERCUT_PCT_BY_RANK = [0.4, 0.5, 0.6];
+// Lancer's Set the Spear (23 Dec): "counter-hit it first for 60/80/100%" -- read by resolveEnemyAttackOnPlayer (pipeline.js).
+const SET_THE_SPEAR_PCT_BY_RANK = [0.6, 0.8, 1.0];
 function maybeRiposte(holder, creature) {
   // M2 close-out (30 Nov): param renamed state -> holder -- genuinely
   // player-only (the player's own Riposte; see the comment just below

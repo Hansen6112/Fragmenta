@@ -224,7 +224,18 @@ function coverAccuracyBonus(side, position, state) {
 // column) is occupied deals -30% damage. Returns the outgoing
 // multiplier to apply (1 = no change).
 function backRowMeleeOutgoingMultiplier(delivery, side, position, state) {
-  return delivery === "melee" && isBackRowCovered(side, position, state) ? (1 - BACK_ROW_MELEE_PENALTY) : 1;
+  if (delivery !== "melee" || !isBackRowCovered(side, position, state)) return 1;
+  // Lancer's Long Reach (23 Dec): "melee attacks with a two-handed
+  // reach weapon work from the back row at full damage" -- bypasses
+  // ONLY this outgoing penalty, not the defender-side cover benefit
+  // (coverIncomingMitigation/coverAccuracyBonus above, both untouched).
+  // Checked here, not as a declared action field, since it's a blanket
+  // passive effect on every melee action the Lancer makes, not just one
+  // node's own ability -- isWieldingWeaponCategory(state, "polearm")
+  // reuses the Scout doc's own example verbatim ("A Scout with a
+  // greataxe [two_handed] gets Balanced Grip but not Long Reach").
+  if (side === "player" && state.learnedNodes && state.learnedNodes.long_reach && isWieldingWeaponCategory(state, "polearm")) return 1;
+  return 1 - BACK_ROW_MELEE_PENALTY;
 }
 
 // §1.6: targeting weight factor table. Each enemy attack's own resolved

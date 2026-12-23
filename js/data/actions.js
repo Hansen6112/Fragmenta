@@ -1245,6 +1245,21 @@ const PIPELINE_FORMULAS = {
     return { shortCircuit: false, edmg, kind: "physical" };
   },
 
+  // Lancer's Set the Spear (23 Dec): the same shape as countercutCounterPlayer
+  // just above -- action.setTheSpearPct instead of action.countercutPct,
+  // its own calculateLateOutgoingMultiplier group name (no-op today, same
+  // as countercut's own before anything registered to it).
+  setTheSpearCounter(actor, target, action, ctx, hitInfo) {
+    const state = ctx.state;
+    const creature = target.ref.creatureObj;
+    let edmg = calculateLateOutgoingMultiplier(state, "player", { holder: state, role: "player", edmg: rollPlayerDamage(state, creature) * action.setTheSpearPct }, "setTheSpear").edmg;
+    if (DAMAGE_TYPES_V2) {
+      const dType = resolveDamageType(action, equipmentWeaponDamageType(state), null);
+      edmg = Math.round(edmg * dmgTagMultiplier(creature, dType));
+    }
+    return { shortCircuit: false, edmg, kind: "physical" };
+  },
+
   // Spell Echo (found while scoping audit rule P1): a 0.2x/0.4x chance
   // for a second casting, at half the FIRST casting's own already-
   // mitigated damage -- not a fresh roll of anything, so the only
