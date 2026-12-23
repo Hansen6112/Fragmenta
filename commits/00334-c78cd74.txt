@@ -1,0 +1,53 @@
+range: 09745996e360a25157def97119ca53a8b37697e4..c78cd74686dfc37dea0f3f14a7247fd16907434e
+=== c78cd74686dfc37dea0f3f14a7247fd16907434e 2026-12-23 06:41:41 +0000
+Ability Tree Framework step 5: combat ability menu
+Tree Rules handoff (23 Dec): "Combat menu: 4 abilities per page, with
+Next; cooldowns shown." No real cast behavior exists yet -- no class
+tree is real -- so this is purely a browsing menu: which learned nodes
+are combat-usable actives, and their current cooldown status.
+
+- js/data/abilitytrees.js: makeNode's existing (unused until now)
+  `ability` field marks a node as a combat-usable active. 5 of the 6
+  stub_tree nodes now carry `ability: { cooldown: N }` so the menu has
+  enough learned actives to exercise real pagination; stub_rank_node
+  stays ability-less on purpose, proving a passive-only node is never
+  listed.
+- js/engine/abilitytrees.js: learnedActiveAbilities (every learned
+  node across the class's trees whose def carries `ability`) and
+  abilityMenuPage (4 per page, dial-wraps past either end instead of
+  erroring on a stale page or an empty list).
+- js/engine/combat.js: startCombat now tracks combat.abilityMenuPage
+  (reset to 0 each fight). Cooldowns read straight out of
+  combat.cooldowns -- the same dict Feint/Decoy/Disarm already use, so
+  a tree-granted active's cooldown already ticks down with everything
+  else's (combat.js's own existing per-round decrement loop needs no
+  changes).
+- js/engine/parser.js: `abilities` (current page) / `next` (advance,
+  wrapping) -- both refuse outside combat, since there's nothing to
+  page through otherwise.
+
+13 new tests. Suite 1393/1393 (6 pre-existing pipeline-parity fixture
+files needed a `delete combat.abilityMenuPage` snapshot-strip, the
+same maintenance every previous new combat.* field has needed --
+phase1_step1b/c/d/e_i/e_ii/e_iii). Audit unchanged (0 errors, 83
+warnings). boss_sweep before/after (worktree diff 0974599 vs working
+tree, seed 778899, --rows existing): 0/160 diffs -- startCombat now
+writes one new always-0 field, otherwise unchanged.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/abilitytrees.js                            |  16 +-
+ js/engine/abilitytrees.js                          |  49 +++++-
+ js/engine/combat.js                                |   1 +
+ js/engine/parser.js                                |  36 +++-
+ ...atframework_step5_combat_ability_menu_ledger.js | 182 +++++++++++++++++++++
+ tools/tests/phase1_step1b_pipeline_parity.js       |   5 +
+ tools/tests/phase1_step1c_ally_pipeline_parity.js  |   4 +
+ .../phase1_step1d_ally_attack_pipeline_parity.js   |   4 +
+ ...hase1_step1e_i_player_attack_pipeline_parity.js |   4 +
+ .../phase1_step1e_ii_tactics_pipeline_parity.js    |   4 +
+ .../phase1_step1e_iii_elements_pipeline_parity.js  |   4 +
+ tools/tests/run_all.js                             |   1 +
+ 12 files changed, 298 insertions(+), 12 deletions(-)

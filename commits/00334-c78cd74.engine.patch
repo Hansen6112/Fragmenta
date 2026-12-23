@@ -1,0 +1,143 @@
+diff --git a/js/engine/abilitytrees.js b/js/engine/abilitytrees.js
+index b00fc6c..a58e676 100644
+--- a/js/engine/abilitytrees.js
++++ b/js/engine/abilitytrees.js
+@@ -1,12 +1,14 @@
+ /*
+- * FRAGMENTA — Ability Tree Framework, steps 2-3: points/spending, and
+- * secret/advanced unlocks. Tree Rules handoff (23 Dec). js/data/
+- * abilitytrees.js (step 1) is the schema/loader; js/engine/parser.js's
+- * `trees`/`train` commands are the only callers of these functions
++ * FRAGMENTA — Ability Tree Framework, steps 2-5: points/spending,
++ * secret/advanced unlocks, respec, and the combat ability menu. Tree
++ * Rules handoff (23 Dec). js/data/abilitytrees.js (step 1) is the
++ * schema/loader; js/engine/parser.js's `trees`/`train`/`respec`/
++ * `abilities`/`next` commands are the only callers of these functions
+  * today. Tier gates, max rank, prerequisites, exclusive pairs
+- * (canTakeExclusiveNode, engine/combat.js, Tier 2 item 12), forks, and
+- * (step 3) a tree's own secret/advanced UNLOCK condition are all
+- * enforced here.
++ * (canTakeExclusiveNode, engine/combat.js, Tier 2 item 12), forks, a
++ * tree's own secret/advanced UNLOCK condition (step 3), the full
++ * reset a respec performs (step 4), and which learned nodes show up
++ * as combat-usable actives (step 5) are all handled here.
+  */
+ 
+ function pointsSpentInTree(state, classId, treeId) {
+@@ -159,3 +161,36 @@ function learnNode(state, classId, treeId, nodeId) {
+   }
+   return { ok: true, reason: null, node, rank: currentRank + 1 };
+ }
++
++// Step 5: the combat ability menu. Every learned (rank > 0) node
++// across every tree for this class whose own def carries `ability`
++// (js/data/abilitytrees.js's makeNode -- a passive-only node like
++// stub_rank_node never qualifies). Cooldown is read straight out of
++// state.combat.cooldowns, the SAME dict Feint/Decoy/Disarm already
++// use (engine/combat.js) -- a tree-granted active is just another
++// key in that dict, nothing new to tick. No real cast behavior
++// exists yet (no class tree is real), so nothing here ever WRITES a
++// cooldown; this only reads whatever's already there, same as a
++// Tactic the player hasn't used yet reading 0.
++function learnedActiveAbilities(state, classId) {
++  const out = [];
++  for (const [nodeId, rank] of Object.entries(state.learnedNodes || {})) {
++    if (!(rank > 0)) continue;
++    const node = findClassTreeNode(classId, nodeId);
++    if (node && node.ability) out.push(node);
++  }
++  return out;
++}
++
++const ABILITY_MENU_PAGE_SIZE = 4;
++
++// Returns { entries, page, pageCount } for the given page (clamped
++// into range, wrapping like a dial rather than erroring on an empty
++// tree or a stale page number from before a respec/level-down).
++function abilityMenuPage(state, classId, page) {
++  const all = learnedActiveAbilities(state, classId);
++  const pageCount = Math.max(1, Math.ceil(all.length / ABILITY_MENU_PAGE_SIZE));
++  const clamped = ((page % pageCount) + pageCount) % pageCount;
++  const start = clamped * ABILITY_MENU_PAGE_SIZE;
++  return { entries: all.slice(start, start + ABILITY_MENU_PAGE_SIZE), page: clamped, pageCount, total: all.length };
++}
+diff --git a/js/engine/combat.js b/js/engine/combat.js
+index 08d2f2c..37e6f89 100644
+--- a/js/engine/combat.js
++++ b/js/engine/combat.js
+@@ -7110,6 +7110,7 @@ function startCombat(holder, creatureIdOrObject, preRolledLevel) {
+     avatarOfTimeUsed: false, // gates Avatar of Time's (Regalia of the Eternal Hour 6pc) below-25%-HP burst
+     avatarOfTimeTurns: 0, // Avatar of Time's temporary all-cooldowns-zeroed/frozen-buffs/+25%-damage duration remaining
+     cooldowns: {},
++    abilityMenuPage: 0, // Ability Tree Framework step 5 (23 Dec): the `abilities` combat command's own current page, 4 learned actives per page -- advanced by the `next` verb, reset to 0 at the start of every fight
+     // Enemy Ability Engine (data/enemyabilities.js): the player's active
+     // statuses (Bleed, Venom, Constrict, Pinned, ...) inflicted by enemy
+     // Active abilities, keyed by status/custom-debuff id — see
+diff --git a/js/engine/parser.js b/js/engine/parser.js
+index 89ff0ef..a4b7b28 100644
+--- a/js/engine/parser.js
++++ b/js/engine/parser.js
+@@ -83,6 +83,8 @@ const VERB_SYNONYMS = {
+   discovertree: ["discovertree"],
+   unlockflag: ["unlockflag"],
+   respec: ["respec"],
++  abilities: ["abilities"],
++  next: ["next"],
+   gather: ["gather", "forage"],
+   hunt: ["hunt", "track"],
+   reclaim: ["reclaim", "retrieve"],
+@@ -321,6 +323,10 @@ async function handleInput(rawInput, state) {
+       return cmdUnlockAdvancedFlag(arg, state);
+     case "respec":
+       return cmdRespec(state);
++    case "abilities":
++      return cmdAbilities(state);
++    case "next":
++      return cmdNextAbilityPage(state);
+     case "gather":
+       return cmdGather(state);
+     case "hunt":
+@@ -1260,6 +1266,32 @@ function cmdRespec(state) {
+   return [`You respec your ability trees. ${refund} point(s) refunded (${state.abilityPoints} ability points available). Your discoveries remain.`];
+ }
+ 
++// Ability Tree Framework step 5: the combat ability menu. "Combat
++// menu: 4 abilities per page, with Next; cooldowns shown" -- only
++// meaningful mid-fight (no real class tree exists yet to need this
++// outside one), so both commands refuse outside combat rather than
++// silently showing an empty page.
++function renderAbilityMenuPage(state, page) {
++  const { entries, page: shown, pageCount, total } = abilityMenuPage(state, state.class, page);
++  state.combat.abilityMenuPage = shown;
++  if (total === 0) return ["You have no combat-usable abilities learned yet."];
++  const lines = [`== Abilities == (page ${shown + 1}/${pageCount})`];
++  for (const node of entries) {
++    const turnsLeft = state.combat.cooldowns[node.id] || 0;
++    lines.push(`- ${node.name} (${turnsLeft > 0 ? `recovering -- ${turnsLeft} more turn(s)` : "ready"})`);
++  }
++  if (pageCount > 1) lines.push("(next for more)");
++  return lines;
++}
++function cmdAbilities(state) {
++  if (!state.combat) return ["Check your abilities during a fight -- try `trees` outside combat."];
++  return renderAbilityMenuPage(state, 0);
++}
++function cmdNextAbilityPage(state) {
++  if (!state.combat) return ["That's for paging through abilities mid-fight."];
++  return renderAbilityMenuPage(state, state.combat.abilityMenuPage + 1);
++}
++
+ // Terrain-keyed raw materials (data/gathering.js's GATHERABLE_BY_TERRAIN),
+ // keyed off the CURRENT LOCATION's own terrain regardless of sublocation —
+ // gathering swamp nightroot happens in the swamp around a place, not
+@@ -2645,7 +2677,9 @@ function cmdHelp() {
+     "Ability trees: trees (view ability points and every tree available",
+     "to your class), train <ability> to spend a point raising a node's",
+     "rank. respec fully refunds every point spent (your discoveries",
+-    "stay), outside combat, for a respec token plus gold.",
++    "stay), outside combat, for a respec token plus gold. Mid-fight,",
++    "abilities lists your learned actives and their cooldowns 4 at a",
++    "time; next shows the next page.",
+     "Almost everything above also has its own button in the interface —",
+     "typing it out by hand is never required except for naming things",
+     "and answering the shop's 'how many?' prompt.",
