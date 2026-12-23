@@ -33,6 +33,13 @@ function usePlayerAction(holder, actionId) {
   if (def.cooldownKey && (state.combat.cooldowns[def.cooldownKey] || 0) > 0 && !hasModifier(holder, "player", "effect:perfect_recall")) {
     return [`${def.name} is still recovering — ${state.combat.cooldowns[def.cooldownKey]} more turn(s).`];
   }
+  // Bulwark's Shield Slam (23 Dec): a new generic, declared gate -- any
+  // roll-based action can mark itself requiresShield, read by NAME
+  // here, never by action identity. Checked before beginTurn so a
+  // failed gate costs no turn, same as the cooldown check just above.
+  if (def.requiresShield && !isWieldingShield(state)) {
+    return [`${def.name} needs a shield in your off-hand.`];
+  }
 
   const out = beginTurn(state);
   if (!state.combat) return out;

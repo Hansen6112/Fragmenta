@@ -292,6 +292,13 @@ class GameState {
     this.abilityPoints = 0;
     this.learnedNodes = {}; // ability-tree node id -> rank (0/absent = not learned); respec (step 4) resets this to {} and refunds abilityPoints in full
     this.passives = []; // every learned node's own id, kept in sync by learnNode/respec -- read by the modifier registry's sourceActiveOn (source.kind "passive", js/data/modifiers.js)
+    // Bulwark's Steadfast (23 Dec): status ids a learned node declares via
+    // its own `immuneTo` field, unioned in by learnNode the same way
+    // `passives` is, cleared by respec the same way. isStatusImmune
+    // (js/data/damagetypes.js) already reads holder.statusImmune as a
+    // plain array -- nothing declared it for the player before now, so
+    // this is the first real write to it, not a new check.
+    this.statusImmune = [];
     // Ability Tree Framework step 3 (23 Dec): a secret tree's own
     // discovery is PERMANENT -- a respec never re-locks it (step 4).
     // An advanced tree's story flag is set once by content (or, until
@@ -845,6 +852,7 @@ class GameState {
       abilityPoints: this.abilityPoints,
       learnedNodes: this.learnedNodes,
       passives: this.passives,
+      statusImmune: this.statusImmune,
       discoveredTrees: this.discoveredTrees,
       unlockedAdvanced: this.unlockedAdvanced,
     };
@@ -877,6 +885,7 @@ class GameState {
     if (data.abilityPoints == null) s.abilityPoints = abilityPointsEarnedAtLevel(s.level);
     if (!s.learnedNodes || typeof s.learnedNodes !== "object") s.learnedNodes = {};
     if (!Array.isArray(s.passives)) s.passives = [];
+    if (!Array.isArray(s.statusImmune)) s.statusImmune = []; // a save from before Steadfast existed
     // Ability Tree Framework step 3: neither field existed before
     // this -- a save from before it grants no free discoveries/story
     // flags, same as a brand-new character.

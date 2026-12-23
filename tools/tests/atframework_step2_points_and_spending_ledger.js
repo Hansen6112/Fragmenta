@@ -224,13 +224,18 @@ record("ATF2-REFERENCEKNOWS-FALLS-THROUGH-TO-KNOWLEDGEREQ-FOR-A-REAL-ABILITY-01"
   return { pass: typeof knows === "boolean" };
 });
 
-record("ATF2-PARSER-TREES-COMMAND-REPORTS-POINTS-AND-NO-CLASS-TREES-FOR-A-REAL-CLASS-01", "the real `trees` command reports a real warrior's ability points and correctly shows no trees yet (no real class content exists)", () => {
+// Bulwark (23 Dec) landed as real warrior content after this test was
+// first written ("no real class content exists yet") -- updated to
+// check the real, now-current invariant instead: a real warrior's
+// ability points report correctly, and Bulwark (warrior's first real
+// tree) is listed by name.
+record("ATF2-PARSER-TREES-COMMAND-REPORTS-POINTS-AND-BULWARK-FOR-A-REAL-CLASS-01", "the real `trees` command reports a real warrior's ability points and lists Bulwark now that it's real content", () => {
   const sb = buildSandbox(true);
   const s = sb.makePlayer("warrior", 5);
   const cmdTrees = sb.G("cmdTrees");
   const lines = cmdTrees("", s);
   const text = lines.join(" ");
-  return { pass: text.includes(String(s.abilityPoints)) && /no ability trees/i.test(text), text };
+  return { pass: text.includes(String(s.abilityPoints)) && /bulwark/i.test(text), text };
 });
 
 record("ATF2-PARSER-TREES-COMMAND-LISTS-THE-STUB-TREE-FOR-A-STUB-CLASS-01", "the real `trees` command lists the stub tree's own name, points spent, and open tiers when state.class is the stub class", () => {

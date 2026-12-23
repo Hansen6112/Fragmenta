@@ -99,10 +99,16 @@ record("ATF6-APPLYREFERENCEABILITYBUILD-RESULT-IS-REAL-LEARNED-STATE-REFERENCEKN
   return { pass: sb.referenceKnows(s, "stub_root") === true && sb.referenceKnows(s, "stub_capstone") === true && sb.referenceKnows(s, "stub_pair_b") === false };
 });
 
-record("ATF6-REFERENCEABILITYBUILDSPECS-COUNT-IS-NOT-HARDCODED-TO-15-01", "today's spec count across every class in CLASS_TREES is 2 (only stub_class has any entry) -- proving the function counts real data, not a hardcoded 15 that would silently lie once real class trees land", () => {
+// Bulwark (23 Dec) landed as real warrior content after this test was
+// first written ("today's spec count is 2, only stub_class"), adding
+// one more real entry (warrior:bulwark) -- updated to the new real
+// count (3) rather than re-hardcoding the old one; the point of this
+// test (counts real data, never a hardcoded number) survives either
+// way.
+record("ATF6-REFERENCEABILITYBUILDSPECS-COUNT-IS-NOT-HARDCODED-TO-15-01", "today's spec count across every class in CLASS_TREES is 3 (stub_class's 2 plus warrior:bulwark) -- proving the function counts real data, not a hardcoded 15 that would silently lie once more real class trees land", () => {
   const sb = buildSandbox(true);
   const specs = sb.referenceAbilityBuildSpecs();
-  return { pass: specs.length === 2, specs };
+  return { pass: specs.length === 3, specs };
 });
 
 const passed = ledger.filter((l) => l.pass).length;

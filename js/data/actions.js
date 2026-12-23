@@ -139,8 +139,24 @@ const PLAYER_ACTION_DEFS = {
   },
 };
 
+// Bulwark (23 Dec): a class-tree node with an `ability.action` block
+// (js/data/abilitytrees.js's makeNode) is a 5th source, looked up by id
+// exactly like TACTICS/APOTHECARY_ABILITIES/ELEMENT_ABILITIES already
+// are -- findAnyClassTreeNode (engine-independent of which class the
+// player actually is, same as this whole function already is) returns
+// null for every id that isn't a tree node at all, so this never
+// shadows a real TACTICS/APOTHECARY_ABILITIES/ELEMENT_ABILITIES id.
+// Only a node whose `ability` carries its own `action` sub-block
+// resolves here -- Challenge/Hold Fast (taunt/party-buff shaped, no
+// roll) are dispatched by useTreeUtilityAbility (engine/combat.js)
+// instead, never through here.
+function treeAbilityOuter(id) {
+  const node = findAnyClassTreeNode(id);
+  if (!node || !node.ability || !node.ability.action) return null;
+  return { name: node.name, cooldown: node.ability.cooldown, action: node.ability.action };
+}
 function getActionDef(id) {
-  const outer = PLAYER_ACTION_DEFS[id] || TACTICS[id] || APOTHECARY_ABILITIES[id] || ELEMENT_ABILITIES[id];
+  const outer = PLAYER_ACTION_DEFS[id] || TACTICS[id] || APOTHECARY_ABILITIES[id] || ELEMENT_ABILITIES[id] || treeAbilityOuter(id);
   if (!outer) return null;
   return Object.assign({ id, cooldownKey: outer.cooldown != null ? id : null }, outer, outer.action || {});
 }
@@ -255,6 +271,40 @@ const PIPELINE_HOOKS = {
   staggerOnHit(h) {
     return tryApplyEnemyStun(h.state, h.creature);
   },
+  // Bulwark's Shield Slam (23 Dec): the real generic version the
+  // comment above this hook was waiting on -- the enemy status system
+  // (js/engine/enemystatus.js's applyEnemyStatus, spec v0.2, 22 Dec)
+  // now gives a player-on-enemy hit a real named status bag, the same
+  // one Force/Acid/Fire's own on-hit effects could migrate onto later
+  // (out of scope here -- their own byte-identical-behavior comments
+  // stay put). Reads the status id/turns off the action's own
+  // onHitChanceEffect (declared data, never per-ability code), so any
+  // future active that "applies <a real status>, chance <X>" reuses
+  // this one hook by name -- Shield Slam is just its first caller, with
+  // chance: 1 (always).
+  inflictStatusOnHit(h) {
+    // onHitChanceEffect hooks (dispatched from applyAndReact, pipeline.js)
+    // return a plain array of lines, spread directly onto the hit's own
+    // `lines` -- the {lines, castDamageDealt} shape is elementOnHit's own
+    // convention (a different dispatch point), not this one's.
+    // `turnsByRank` (optional, index 0 = rank 1) lets a multi-rank tree
+    // active's own longer duration at a higher rank stay declared data --
+    // getActionDef has no `state` to read the learned rank itself (it's a
+    // pure id lookup), so this hook reads it here instead, off
+    // h.action.id, the action's own node id. Falls back to the flat
+    // `turns` (or STATUS_EFFECTS' own default) for a single-rank action.
+    const { statusId, turns, turnsByRank } = h.action.onHitChanceEffect;
+    let resolvedTurns = turns;
+    if (turnsByRank) {
+      const rank = (h.state.learnedNodes && h.state.learnedNodes[h.action.id]) || 1;
+      resolvedTurns = turnsByRank[Math.min(rank, turnsByRank.length) - 1];
+    }
+    const slot = activeEnemySlot(h.state.combat);
+    const result = applyEnemyStatus(slot, statusId, { turns: resolvedTurns, appliedBy: "player" });
+    if (!result.applied) return [];
+    const label = (getStatusEffect(statusId) || {}).name || statusId;
+    return [`${withThe(h.creature.name, true)} reels under the blow -- ${label} takes hold.`];
+  },
   // Step 1f-i: named-ally helpers, reached ONLY through this table --
   // never called directly from a step function (pipeline.js). The
   // helpers themselves (companion.js) are unchanged; only how they're
@@ -287,6 +337,53 @@ const PIPELINE_HOOKS = {
   allyProtectionReaction(h) {
     return applyAllyProtectionReaction(h.state, h.ally, h.edmg);
   },
+  // Bulwark's Interpose (23 Dec): a chance-based, once-per-round
+  // single-target intercept -- this is the first player-side (not
+  // companion-kit-side) consumer of this hook list, so it reads node
+  // state (learnedNodes/combat.player) directly rather than through a
+  // named-ally helper. "Using your Defense": interposeRedirectedDamage
+  // (combat.js) re-derives an approximate pre-mitigation power from the
+  // ally's own already-mitigated edmg and re-mitigates it against the
+  // player's Defense instead -- see that function's own header for why
+  // this is a disclosed approximation, not a second roll.
+  bulwarkInterpose(h) {
+    const { state, ally, edmg } = h;
+    if (!(edmg > 0) || !state.combat) return { dmg: edmg, lines: [] };
+    const rank = (state.learnedNodes && state.learnedNodes.interpose) || 0;
+    if (rank < 1 || state.health <= 0) return { dmg: edmg, lines: [] };
+    if (!isWieldingShield(state)) return { dmg: edmg, lines: [] };
+    if (state.combat.player.interposeUsedThisRound) return { dmg: edmg, lines: [] };
+    const chance = [0.10, 0.20, 0.30][Math.min(rank, 3) - 1];
+    if (Math.random() >= chance) return { dmg: edmg, lines: [] };
+    state.combat.player.interposeUsedThisRound = true;
+    const redirected = interposeRedirectedDamage(state, ally, edmg);
+    const lines = [`You interpose -- the blow meant for ${ally.name} lands on you instead.`, ...applyPlayerDamage(state, redirected)];
+    return { dmg: 0, lines };
+  },
+  // Bulwark's The Last Wall (23 Dec): the capstone -- a guaranteed,
+  // once-per-fight (rank 2: twice) full redirect, but ONLY when this
+  // hit (after every earlier hook in this list has already reduced
+  // edmg) would actually drop the ally to <= 0 Health, i.e. "when a
+  // friendly entity would fall." Runs last in the list for exactly that
+  // reason -- it needs the final edmg, not the hit's original size.
+  // "Every enemy is Challenged for 1 round": the same blanket taunt
+  // primitive Challenge rank 2 uses (grantTaunt), not a new mechanic.
+  bulwarkLastWall(h) {
+    const { state, ally, edmg } = h;
+    if (!(edmg > 0) || !state.combat) return { dmg: edmg, lines: [] };
+    const rank = (state.learnedNodes && state.learnedNodes.the_last_wall) || 0;
+    if (rank < 1 || state.health <= 0) return { dmg: edmg, lines: [] };
+    if (!isWieldingShield(state)) return { dmg: edmg, lines: [] };
+    const maxUses = rank >= 2 ? 2 : 1;
+    if ((state.combat.player.lastWallUsesThisCombat || 0) >= maxUses) return { dmg: edmg, lines: [] };
+    if (ally.health - edmg > 0) return { dmg: edmg, lines: [] };
+    state.combat.player.lastWallUsesThisCombat += 1;
+    const redirected = Math.round(edmg * 0.5);
+    const lines = [`The Last Wall -- you take the blow meant to fell ${ally.name} instead.`, ...applyPlayerDamage(state, redirected)];
+    grantTaunt(state.combat.player, 1);
+    lines.push("Every enemy's fury turns on you.");
+    return { dmg: 0, lines };
+  },
 };
 
 // Step 1f-iii §4: the declared, ordered list of onIncomingDamage hooks
@@ -297,8 +394,12 @@ const PIPELINE_HOOKS = {
 // why that order matters: Legion's Memory REDIRECTS part of the hit
 // before the generic 0.9x reduction would otherwise apply to the full
 // amount). A future protector reaction is added here, by name, with no
-// pipeline.js change.
-const ON_INCOMING_DAMAGE_ALLY_HOOKS = ["hadrianAllyProtection", "allyProtectionReaction"];
+// pipeline.js change. Bulwark's Interpose/The Last Wall (23 Dec) are
+// appended after the two companion-kit reactions -- Interpose next
+// (chance-based, fires on any qualifying hit), The Last Wall last of
+// all (needs the FINAL edmg to know whether the ally would actually
+// fall).
+const ON_INCOMING_DAMAGE_ALLY_HOOKS = ["hadrianAllyProtection", "allyProtectionReaction", "bulwarkInterpose", "bulwarkLastWall"];
 
 // Damage Types spec v1.0, step 2b: a combatant's own mainhand weapon's
 // damageType (§2's "weapon" field priority, between an action's own

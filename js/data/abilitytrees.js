@@ -68,6 +68,12 @@ function makeNode(spec) {
     fork: spec.fork || null,
     modifiers: spec.modifiers || null,
     ability: spec.ability || null,
+    // Bulwark's Steadfast (23 Dec): an array of STATUS_EFFECTS ids this
+    // node makes the player immune to for as long as it's learned --
+    // read by learnNode/respecAbilityTrees (engine/abilitytrees.js) to
+    // keep state.statusImmune in sync, the same way `modifiers`/
+    // `ability` are read generically rather than by node identity.
+    immuneTo: spec.immuneTo || null,
   };
 }
 
@@ -174,6 +180,97 @@ const CLASS_TREES = {
       ],
     }),
   ],
+  // Warrior, Bulwark (23 Dec, Fragmenta_Warrior_Ability_Trees.md): the
+  // first real class tree. 18 points to master, 3 actives (Shield
+  // Slam, Challenge, Hold Fast) -- Interpose and The Last Wall are
+  // passive REACTIONS, not cast-able actives, so neither carries an
+  // `ability` block; their logic lives entirely in
+  // PIPELINE_HOOKS.bulwarkInterpose/bulwarkLastWall (js/data/
+  // actions.js), reached by name through ON_INCOMING_DAMAGE_ALLY_HOOKS,
+  // exactly the way Hadrian's own ally-protection reaction already is.
+  // Shield Slam rank 2's exact Stagger duration ("longer Stagger," no
+  // number in the doc) was flagged and confirmed with Tyler: 3 rounds
+  // (up from rank 1's 2).
+  warrior: [
+    makeTree({
+      id: "bulwark",
+      name: "Bulwark",
+      classId: "warrior",
+      kind: "visible",
+      nodes: [
+        makeNode({
+          id: "shield_training", name: "Shield Training", tier: 1, maxRank: 3,
+          modifiers: [{
+            hook: statHook("def"), order: 50, bucket: null,
+            value: (ctx) => 1 + 0.05 * Math.min(ctx.holder.learnedNodes.shield_training || 0, 3),
+            when: (ctx) => isWieldingShield(ctx.holder), holders: ["player"], statMultiplier: true,
+            notes: "Shield Training: +5/10/15% Defense per rank while wielding a shield.",
+          }],
+        }),
+        makeNode({
+          id: "shield_slam", name: "Shield Slam", tier: 1, maxRank: 2,
+          ability: {
+            cooldown: 3,
+            action: {
+              name: "Shield Slam", actorKinds: ["player"], actionType: "attack", targeting: "singleEnemy",
+              toHit: "roll", damageType: "blunt", formula: "playerCore", requiresShield: true,
+              // 80%/100% Attack by rank -- see pipeline.js's own header
+              // on atkPctByRank (the first playerCore action to need
+              // this field; every other playerCore action defaults to
+              // 100%, unchanged).
+              atkPctByRank: [0.8, 1.0],
+              missLine: (state, creature) => [`Your shield bash goes wide -- ${withThe(creature.name, false)} isn't where you expected.`, ...riposteCounterOnPlayer(state, creature)],
+              missProvokesRiposte: true,
+              flavorLine: (state, creature) => [`You slam your shield into ${withThe(creature.name, false)}, the blow landing with a dull, heavy crack.`],
+              onHitEffectsForm: "gated",
+              arenaRiposte: true,
+              // Confirmed with Tyler (23 Dec): rank 2's Stagger is 3
+              // rounds, up from rank 1's 2 -- the doc's own "longer
+              // Stagger" left the exact number unstated.
+              onHitChanceEffect: { chance: 1, hookName: "inflictStatusOnHit", statusId: "stagger", turnsByRank: [2, 3] },
+              runsLowHealthChecks: true,
+              followupForm: "gated",
+            },
+          },
+        }),
+        makeNode({
+          id: "challenge", name: "Challenge", tier: 2, maxRank: 2, prereq: "shield_slam",
+          ability: { cooldown: 4, taunt: { turns: 2, scopeByRank: ["single", "all"] } },
+        }),
+        // Interpose: a passive reaction (PIPELINE_HOOKS.bulwarkInterpose,
+        // js/data/actions.js) -- no `ability` block, nothing to cast by
+        // name; its chance (10/20/30%), the requiresShield/once-per-
+        // round gates, and the Defense re-mitigation all live there.
+        makeNode({ id: "interpose", name: "Interpose", tier: 2, maxRank: 3, prereq: "shield_training" }),
+        makeNode({
+          id: "hold_fast", name: "Hold Fast", tier: 3, maxRank: 2, prereq: "challenge",
+          ability: {
+            cooldown: 5, requiresShield: true,
+            partyBuff: { turns: 2, selfPctByRank: [0.20, 0.30], allyPctByRank: [0.10, 0.15] },
+          },
+        }),
+        makeNode({
+          id: "punishing_block", name: "Punishing Block", tier: 3, maxRank: 3, prereq: "challenge",
+          modifiers: [
+            {
+              hook: "calculateDamage.incoming", order: 45, bucket: "incomingMitigation", behavior: "punishingBlockGainOnHit",
+              when: (ctx) => ctx.role === "player" && ctx.edmg > 0 && (ctx.holder.combat.player.tauntTurnsLeft > 0 || ctx.holder.combat.player.singleTauntTurnsLeft > 0),
+              notes: "Punishing Block: gain a stack (cap 3) on any hit taken while Challenge is active.",
+            },
+            {
+              hook: "calculateDamage.outgoing", order: 45, bucket: "stacking", behavior: "punishingBlockConsumeOnOutgoing",
+              notes: "Punishing Block: spend accumulated stacks on your own next outgoing hit, +10/15/20% damage per stack by rank.",
+            },
+          ],
+        }),
+        makeNode({ id: "steadfast", name: "Steadfast", tier: 3, maxRank: 1, prereq: "interpose", immuneTo: ["stagger", "fear"] }),
+        // The Last Wall: the capstone, also a passive reaction
+        // (PIPELINE_HOOKS.bulwarkLastWall) -- no `ability` block, same
+        // reasoning as Interpose above.
+        makeNode({ id: "the_last_wall", name: "The Last Wall", tier: 4, maxRank: 2, prereq: "hold_fast" }),
+      ],
+    }),
+  ],
 };
 
 function getClassTrees(classId) {
@@ -207,6 +304,21 @@ function allClassTreeNodes() {
     }
   }
   return out;
+}
+
+// Bulwark (23 Dec): getActionDef (js/data/actions.js) needs to resolve
+// a tree-granted active by id alone -- it has no classId in scope (an
+// action id is just a string key), the same way TACTICS/
+// APOTHECARY_ABILITIES/ELEMENT_ABILITIES are looked up today. Node ids
+// are unique across every class already (the naming audit, M8, would
+// catch a same-id node before this could ever see two candidates), so
+// a flat scan is safe -- this never returns more than one match in
+// practice.
+function findAnyClassTreeNode(nodeId) {
+  for (const { node } of allClassTreeNodes()) {
+    if (node.id === nodeId) return node;
+  }
+  return null;
 }
 
 // Registers every node's own `modifiers` entries into the real

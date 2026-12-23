@@ -198,6 +198,15 @@ const PLAYER_FIELDS = [
   // the Rivers, Summoner's Standing Guard) -- the ally/summon side
   // already had tauntTurnsLeft.
   "tauntTurnsLeft",
+  // Bulwark's Challenge rank 1 (23 Dec): the single-target half of the
+  // same taunt -- see getForcedTaunt's own header (companion.js).
+  "singleTauntCreature", "singleTauntTurnsLeft",
+  // Bulwark's Punishing Block (23 Dec): see combat.player's own field
+  // comment above.
+  "punishingBlockStacks",
+  // Bulwark's Interpose/The Last Wall (23 Dec): see combat.player's own
+  // field comments above.
+  "interposeUsedThisRound", "lastWallUsesThisCombat",
 ];
 
 // Step 1h-iii: the explicit player combat store. Captures each
@@ -426,6 +435,24 @@ function mitigate(power, defense) {
   if (!(power > 0)) return 0;
   const d = Math.max(0, defense || 0) * DEF_WEIGHT;
   return (power * power) / (power + d);
+}
+// Bulwark's Interpose (23 Dec): "using your Defense" -- by the time an
+// ally-protection hook sees `edmg`, it's already been mitigated against
+// the ALLY's own Defense (the ally-damage pipeline resolves that before
+// ON_INCOMING_DAMAGE_ALLY_HOOKS ever runs), and this hook has no access
+// to the original hit's pre-mitigation power, only that post-mitigation
+// number. mitigate()'s own curve (power^2/(power+d)) is cleanly
+// invertible (the quadratic power^2 - edmg*power - edmg*d = 0), so this
+// re-derives the implied power from (edmg, the ally's own effective
+// Defense) and reapplies the SAME curve against the player's own
+// Defense -- a disclosed approximation of "the hit, recomputed against
+// your Defense instead," not a second random roll against the
+// original attacker (nothing here has the attacker's own atk/formula
+// in scope to re-roll from).
+function interposeRedirectedDamage(state, ally, edmg) {
+  const d = Math.max(0, effectiveAllyDef(ally) || 0) * DEF_WEIGHT;
+  const impliedPower = (edmg + Math.sqrt(edmg * edmg + 4 * edmg * d)) / 2;
+  return Math.max(1, Math.round(mitigate(impliedPower, effectivePlayerDef(state))));
 }
 // Random spread for an enemy ability hit — abilities used to be a fixed
 // atk * dmgMult with no variance at all, unlike every ordinary swing.
@@ -2875,6 +2902,9 @@ function resolveSpeedInitiative(state, creature) {
   combat.enemyActedFirstThisRound = false;
   combat.enemies.forEach((e) => { e.actedEarlyThisRound = false; e.counterGuardUsedThisRound = false; e.creatureObj.riposteUsedThisRound = false; });
   aliveAllies(state).forEach((a) => { a.actedEarlyThisRound = false; a.riposteUsedThisRound = false; });
+  // Bulwark's Interpose (23 Dec): "once per round" -- reset here, same
+  // per-round cadence as riposteUsedThisRound just above.
+  combat.player.interposeUsedThisRound = false;
   if (!creature || creature.friendly) return [];
   const lines = [];
   const order = buildInitiativeOrder(state);
@@ -3192,7 +3222,7 @@ function resolveEnemySingleTargetAttempt(state, creatureObj, atkSpread, extraDef
   // even a miss" rule. A no-op for every other creature -- nothing else
   // is registered on either hook today.
   runReactionHook("attempt.start", creatureObj, "enemy", { state, holder: creatureObj, role: "enemy", creature: creatureObj });
-  const target = pickEnemyAttackTarget(state, enemyAttackDelivery(creatureObj, abilityCtx));
+  const target = pickEnemyAttackTarget(state, enemyAttackDelivery(creatureObj, abilityCtx), creatureObj);
   const result = target.kind === "ally"
     ? resolveEnemyAttackOnAlly(state, creatureObj, target.ally, abilityCtx, basicFirstBonus)
     : resolveEnemyAttackOnPlayer(state, creatureObj, atkSpread, extraDef, abilityCtx, basicFirstBonus);
@@ -3681,7 +3711,7 @@ function expandFamiliarCandidate(state, chosen) {
 // still don't (the mocked-out test callers), falls back to "melee"
 // here, which reproduces every position factor at 1.0 for a creature
 // still in its default (step-1) placement group.
-function pickEnemyAttackTarget(state, delivery) {
+function pickEnemyAttackTarget(state, delivery, attackerCreature) {
   // Companion Ability Engine (engine/companion.js): a taunt in effect
   // (Shielding Presence/Champion's Challenge/Last Bastion) overrides the
   // random split below entirely, for as long as it's active. A fading
@@ -3691,7 +3721,16 @@ function pickEnemyAttackTarget(state, delivery) {
   // combat.player.tauntTurnsLeft defaults to 0 and nothing sets it yet,
   // so this is byte-identical to the old direct getForcedAllyTarget
   // call for every existing fight.
-  const forcedTaunt = getForcedTaunt(state);
+  // Bulwark's Challenge (23 Dec): rank 1 is a SINGLE enemy, not the
+  // blanket "every enemy" shape tauntTurnsLeft already covers --
+  // `attackerCreature` (the creature object actually taking this turn,
+  // the same object resolveEnemySingleTargetAttempt already has in
+  // scope) lets getForcedTaunt tell "is THIS the one Challenged enemy"
+  // apart from every other enemy, who taunt it or not. Callers that
+  // don't pass one (every existing call site, until Challenge's own
+  // commit touches them) simply never match a single-target taunt --
+  // byte-identical to today.
+  const forcedTaunt = getForcedTaunt(state, attackerCreature);
   if (forcedTaunt) return forcedTaunt;
   const dlv = delivery || "melee";
   // Summons and traps spec v0.2 (22 Dec), §1.5: summons are candidates
@@ -4901,6 +4940,14 @@ function beginTurn(holder) {
   // own ally.tauntTurnsLeft decrement only ever runs for a kit-bearing
   // ally, which the player obviously never is.
   if (combat.player.tauntTurnsLeft > 0) combat.player.tauntTurnsLeft -= 1;
+  // Bulwark's Challenge rank 1 (23 Dec): the single-target half of the
+  // same taunt, ticked the same way -- clears singleTauntCreature once
+  // its own 2 rounds run out so a stale reference can't still match a
+  // LATER fight's differently-built creature object.
+  if (combat.player.singleTauntTurnsLeft > 0) {
+    combat.player.singleTauntTurnsLeft -= 1;
+    if (combat.player.singleTauntTurnsLeft === 0) combat.player.singleTauntCreature = null;
+  }
   aliveAllies(state).forEach((ally) => {
     tickAllyBuffs(ally);
     // R1b: an ally's own actionCounter -- the direct parallel of
@@ -6432,9 +6479,42 @@ function availableActionNames(state) {
       .filter((id) => apothecaryAbilityAvailable(state, id))
       .map((id) => APOTHECARY_ABILITIES[id].name.toLowerCase());
   }
-  return unlockedTactics(state)
-    .filter((id) => tacticAvailable(state, id))
-    .map((id) => TACTICS[id].name.toLowerCase());
+  // Bulwark (23 Dec): a class's own learned tree actives (Shield Slam,
+  // Challenge, Hold Fast, ...) listed alongside its Knowledge tactics --
+  // Tier 1 item 1 (deferred) would eventually remove tactics for
+  // Warrior/Scout specifically, but until that lands both coexist.
+  return [
+    ...unlockedTactics(state).filter((id) => tacticAvailable(state, id)).map((id) => TACTICS[id].name.toLowerCase()),
+    ...learnedActiveAbilities(state, state.class).filter((node) => treeAbilityAvailable(state, node.id)).map((node) => node.name.toLowerCase()),
+  ];
+}
+
+// Bulwark (23 Dec): the generic availability check for ANY class-tree
+// active -- cooldown (same perfect_recall bypass usePlayerAction/
+// useTreeUtilityAbility both already honor) plus requiresShield,
+// wherever that field actually lives (node.ability.requiresShield for
+// a useTreeUtilityAbility-shaped node, node.ability.action.requiresShield
+// for a usePlayerAction-shaped one) -- read generically, never by id.
+function treeAbilityAvailable(state, nodeId) {
+  if (!state.combat) return false;
+  const node = findAnyClassTreeNode(nodeId);
+  if (!node || !node.ability) return false;
+  if ((state.combat.cooldowns[nodeId] || 0) > 0 && !hasModifier(state, "player", "effect:perfect_recall")) return false;
+  const requiresShield = node.ability.requiresShield || (node.ability.action && node.ability.action.requiresShield);
+  if (requiresShield && !isWieldingShield(state)) return false;
+  return true;
+}
+
+// Bulwark (23 Dec): the single dispatcher every real class-tree active
+// goes through once matched by name (parser.js's matchTreeAbilityVerb)
+// -- branches purely on which shape the node declares (ability.action
+// means "roll-based, route through the existing generic
+// usePlayerAction/getActionDef path"; anything else means "utility,
+// route through useTreeUtilityAbility"), never on node identity.
+function useTreeAbility(state, nodeId) {
+  const node = findAnyClassTreeNode(nodeId);
+  if (node && node.ability && node.ability.action) return usePlayerAction(state, nodeId);
+  return useTreeUtilityAbility(state, nodeId);
 }
 
 function tacticAvailable(state, tacticId) {
@@ -7011,6 +7091,11 @@ function startCombat(holder, creatureIdOrObject, preRolledLevel) {
     lastElementSwitchRound: -1, // Player Abilities Engine Build List item 4 (23 Dec): the actionCounter value switchActiveElement reserved its switch for; -1 means "never switched this fight"
     concealed: false, // Tier 2 item 2 (23 Dec): isConcealed's own flag for the player side
     tauntTurnsLeft: 0, // Tier 2 item 4 (23 Dec): getForcedTaunt's own flag for the player side
+    singleTauntCreature: null, // Bulwark's Challenge rank 1 (23 Dec): the one creature object getForcedTaunt pins the taunt to, instead of every enemy
+    singleTauntTurnsLeft: 0, // ticked down alongside tauntTurnsLeft; clears singleTauntCreature at 0
+    punishingBlockStacks: 0, // Bulwark's Punishing Block (23 Dec): Tier 2 item 6's per-fight counter primitive, gained while Challenge is active, consumed by the player's own next outgoing hit
+    interposeUsedThisRound: false, // Bulwark's Interpose (23 Dec): once per round, reset in resolveSpeedInitiative
+    lastWallUsesThisCombat: 0, // Bulwark's The Last Wall (23 Dec): once (rank 2: twice) per fight
     lastStandUsed: false, // gates Last Stand's (Legendary) 1-HP cheat-death
     lastStandAtkBonus: 0, // Last Stand's +5 Attack, granted once triggered
     momentumStacks: 0, // Momentum's (Legendary) stacking damage bonus, capped at 5
@@ -8293,7 +8378,7 @@ function attemptFlee(state) {
   // pickEnemyAttackTarget uses everywhere else, rather than the full
   // player-mitigation pipeline below (which is all player-only gear
   // effects with no bearing on an ally).
-  const fleeTarget = pickEnemyAttackTarget(state, enemyAttackDelivery(creature, null));
+  const fleeTarget = pickEnemyAttackTarget(state, enemyAttackDelivery(creature, null), creature);
   if (fleeTarget.kind === "ally") {
     const result = resolveEnemyAttackOnAlly(state, creature, fleeTarget.ally);
     out.push(`You fail to get clear —`, ...result.lines);
@@ -8551,6 +8636,107 @@ function useApothecaryAbility(holder, key, targetArg) {
   const tl = tacticsLine(state);
   if (tl) out.push(tl);
   return checkReflectDeath(state, out);
+}
+
+// Bulwark's Challenge/Hold Fast (23 Dec): a generic resolver for a
+// tree-granted active that has no roll and no enemy target -- a taunt
+// or a self+party timed damage-reduction buff -- dispatched purely off
+// the node's own declared ability.taunt/ability.partyBuff shape, never
+// by node id, the same "read the declared fields" discipline every
+// other player-action resolver in this file already follows
+// (useApothecaryAbility's own stat/allyStat/cleanse dispatch is the
+// closest sibling). A roll-based tree active (Shield Slam) never
+// reaches this function -- it goes through usePlayerAction/getActionDef
+// instead (js/engine/resolver.js, js/data/actions.js), which already
+// handles "roll against an enemy" generically.
+function useTreeUtilityAbility(holder, nodeId) {
+  const state = holder;
+  const node = findAnyClassTreeNode(nodeId);
+  if (!node || !node.ability || (!node.ability.taunt && !node.ability.partyBuff)) return ["Nothing to use."];
+  if (!state.combat) return ["There's nothing here to use that on."];
+  const rank = state.learnedNodes[nodeId] || 0;
+  if (rank < 1) return ["You haven't learned that yet."];
+  if ((state.combat.cooldowns[nodeId] || 0) > 0 && !hasModifier(holder, "player", "effect:perfect_recall")) {
+    return [`${node.name} is still recovering — ${state.combat.cooldowns[nodeId]} more turn(s).`];
+  }
+  // Same generic gate usePlayerAction checks for a roll-based action --
+  // Hold Fast needs a shield, Challenge doesn't declare this at all.
+  if (node.ability.requiresShield && !isWieldingShield(state)) {
+    return [`${node.name} needs a shield in your off-hand.`];
+  }
+
+  let creature = getCombatCreature(state);
+  const out = beginTurn(state);
+  if (!state.combat) return out;
+  state.combat.turnTaken = true;
+  if (activeEnemySlot(state.combat).hp <= 0) {
+    out.push(...resolveKill(state, creature));
+    if (!state.combat || state.health <= 0) return out;
+    creature = getCombatCreature(state);
+  }
+  out.push(...resolveSpeedInitiative(state, creature));
+  if (!state.combat || state.health <= 0) return out;
+  out.push(...applyEndlessStudy(state, nodeId), ...applyWanderersReward(state, nodeId), ...applyActionTypeTracking(state, "tactic"));
+  consumeTrailblazer(state);
+  state.combat.cooldowns[nodeId] = node.ability.cooldown;
+  out.push(...applyTreeUtilityAbilityEffect(state, node, rank, creature));
+
+  if (!state.combat || state.health <= 0) return out;
+  const retaliation = resolveRemainingInitiativeActions(state, creature, 2, 0);
+  out.push(...retaliation.lines);
+  if (state.health > 0) out.push(...lowHealthTriggerChecks(state));
+  if (retaliation.damage === 0 && state.combat) out.push(...applyDodgeBlockNegateBonuses(state), ...applyLaughingGaleMissBonuses(state), ...applyEndlessHorizonEvasionBonuses(state));
+  if ((retaliation.damage === 0 || (state.combat && state.combat.player.avatarOfWarTurns > 0)) && state.combat) out.push(...maybeRiposte(state, creature));
+  const tl = tacticsLine(state);
+  if (tl) out.push(tl);
+  return checkReflectDeath(state, out);
+}
+
+// The actual mechanical effect behind useTreeUtilityAbility, factored
+// out the same way applyApothecaryAbilityEffect is -- `rank` picks the
+// right entry out of each *ByRank array (Framework convention: index 0
+// is rank 1), clamped to the array's own length so a future node that
+// adds ranks later never reads past the end.
+function applyTreeUtilityAbilityEffect(state, node, rank, creature) {
+  const a = node.ability;
+  const lines = [];
+  if (a.taunt) {
+    const scopeByRank = a.taunt.scopeByRank || ["all"];
+    const scope = scopeByRank[Math.min(rank, scopeByRank.length) - 1];
+    const turns = a.taunt.turns || 2;
+    if (scope === "single") {
+      state.combat.player.singleTauntCreature = creature;
+      state.combat.player.singleTauntTurnsLeft = turns;
+      endConcealmentOnTaunt(state.combat.player);
+      lines.push(`${withThe(creature.name, true)}'s attention locks onto you -- ${node.name} forces its attack onto you for ${turns} round(s).`);
+    } else {
+      grantTaunt(state.combat.player, turns);
+      lines.push(`Every enemy's attention locks onto you -- ${node.name} forces the whole pack to target you for ${turns} round(s).`);
+    }
+  }
+  if (a.partyBuff) {
+    const idx = Math.min(rank, a.partyBuff.selfPctByRank.length) - 1;
+    const selfPct = a.partyBuff.selfPctByRank[idx];
+    const allyPct = a.partyBuff.allyPctByRank[idx];
+    const turns = a.partyBuff.turns;
+    // Framework's own defensive-stacking rule (temp Health buffers,
+    // item 5): one buffer per friendly, the larger applies, never
+    // additive -- the same rule applied here to a % damage-reduction
+    // buffer instead of a flat HP one. playerBuffs/ally.buffs are the
+    // existing generic timed-buff bags (crafted potions, Apothecary) --
+    // "incomingDmgReductionPct" is a brand new KEY in that same bag,
+    // read by this tree's own new calculateDamage.incoming registry
+    // entry (js/data/modifiers.js), not a new bag or a new tick.
+    const selfExisting = state.combat.player.playerBuffs.incomingDmgReductionPct;
+    state.combat.player.playerBuffs.incomingDmgReductionPct = { amount: Math.max(selfExisting ? selfExisting.amount : 0, selfPct), turns };
+    aliveAllies(state).forEach((ally) => {
+      if (!ally.buffs) ally.buffs = {};
+      const existing = ally.buffs.incomingDmgReductionPct;
+      ally.buffs.incomingDmgReductionPct = { amount: Math.max(existing ? existing.amount : 0, allyPct), turns };
+    });
+    lines.push(`${node.name} braces the party -- you take ${Math.round(selfPct * 100)}% less damage, your allies ${Math.round(allyPct * 100)}% less, for ${turns} round(s).`);
+  }
+  return lines;
 }
 
 // v0.9 follow-up (Fortify, back when it was the only entry): was a

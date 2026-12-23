@@ -2043,7 +2043,17 @@ function rollPlayerDamageCoreForPipeline(actor, target, ctx, activeElement, acti
     // atk: peeked via stat() (pure) -- see this section's header on the
     // Siege Corps purity fix. Produces the identical number as
     // effectivePlayerAtk would have on this same single read.
-    const atk = stat(state, actor, "atk");
+    // Bulwark's Shield Slam (23 Dec): the first playerCore-formula
+    // action that isn't 100% Attack -- action.atkPctByRank (a brand new
+    // generic, declared field, read by name the same way
+    // onHitChanceEffect's own turnsByRank already is, never by action
+    // identity) scales atk down before the existing ±2 variance/
+    // mitigate call, unchanged for every action that doesn't declare
+    // it (atkPct defaults to 1, so basic_attack's own output is byte-
+    // identical to before this field existed).
+    const atkPctByRank = action && action.atkPctByRank;
+    const atkPct = atkPctByRank ? atkPctByRank[Math.min((state.learnedNodes && state.learnedNodes[action.id]) || 1, atkPctByRank.length) - 1] : 1;
+    const atk = Math.round(stat(state, actor, "atk") * atkPct);
     const base = mitigate(randInt(Math.max(1, atk - 2), atk + 2), weaponMitigateDef);
     state.combat.player.weaponAttackCounter = (state.combat.player.weaponAttackCounter || 0) + 1;
     outgoing = calculateOutgoingMultiplier(state, "player", { state, holder: state, role: "player", creature, isSpell: false, atk, effDef, defenderHp: activeEnemySlot(state.combat).hp, defenderMaxHp: activeEnemySlot(state.combat).maxHp, bucketTotals: action._bucketTotals || (action._bucketTotals = {}) });

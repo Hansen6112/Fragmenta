@@ -92,6 +92,7 @@ function respecAbilityTrees(state) {
   state.abilityPoints += refund;
   state.learnedNodes = {};
   state.passives = [];
+  state.statusImmune = []; // Steadfast (23 Dec): a respec un-learns any immunity node too
   return refund;
 }
 
@@ -158,6 +159,20 @@ function learnNode(state, classId, treeId, nodeId) {
   if (currentRank === 0) {
     if (!Array.isArray(state.passives)) state.passives = [];
     if (!state.passives.includes(node.id)) state.passives.push(node.id);
+    // Bulwark's Steadfast (23 Dec): a node can declare `immuneTo`, an
+    // array of STATUS_EFFECTS ids the player becomes immune to for as
+    // long as this node is learned (first rank is enough -- Steadfast
+    // itself is maxRank 1, but this reads generically for any future
+    // multi-rank immunity node too). isStatusImmune (js/data/
+    // damagetypes.js) already reads holder.statusImmune as a plain
+    // array -- this is the first thing that ever writes to it for the
+    // player.
+    if (Array.isArray(node.immuneTo)) {
+      if (!Array.isArray(state.statusImmune)) state.statusImmune = [];
+      for (const statusId of node.immuneTo) {
+        if (!state.statusImmune.includes(statusId)) state.statusImmune.push(statusId);
+      }
+    }
   }
   return { ok: true, reason: null, node, rank: currentRank + 1 };
 }

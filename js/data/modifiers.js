@@ -2276,6 +2276,58 @@ registerModifier("effect:calming_presence", {
   when: (ctx) => ctx.role === "player" || (ctx.role === "ally" && COMBAT_UNIFY.R1) || (ctx.role === "enemy" && COMBAT_UNIFY.R2), holders: ["player", "ally", "enemy"], state: null,
   notes: "Calming Presence. Value delegates to calmingPresenceMultiplier(holder, holderRole), generalized R1b (28 Nov) -- see effect:hunters_instinct's own note above; calculateDamage.incoming already dispatches for an ally.",
 });
+// Bulwark's Punishing Block (23 Dec): gain a stack (capped at 3, Tier
+// 2 item 6's own gainCounter primitive, holder combat.player, the same
+// convention that item's own doc comment names for Rage/Volatility/
+// Strain) on any hit the player takes while Challenge is active
+// (tauntTurnsLeft, or its rank-1 single-target half,
+// singleTauntTurnsLeft). A pure side-effect entry -- the ratio it
+// returns is always 1 (nothing about THIS hit itself changes) --
+// `bucket: "incomingMitigation"` purely to satisfy "every damage
+// modifier carries a bucket" (M3/M6), not because it mitigates
+// anything.
+registerBehavior("punishingBlockGainOnHit", (ctx) => {
+  gainCounter(ctx.holder.combat.player, "punishingBlockStacks", 1, 3);
+  return 1;
+});
+// The consuming half: whatever stacks were gained above are spent on
+// the player's own next outgoing hit -- calculateOutgoingMultiplier
+// dispatches for every player attack (basic, tactic, or any future
+// tree active that deals damage through the shared playerCore
+// formula), not basic_attack alone, so "your next attack" stays
+// generic rather than piggybacking on consumesFeintBonus's own
+// basic-attack-only convention. "stacking" bucket entries return the
+// INCREMENT (multiplier - 1), matching effect:momentum's own value
+// just below -- 0 (a true no-op) once there's nothing to spend.
+registerBehavior("punishingBlockConsumeOnOutgoing", (ctx) => {
+  const combatPlayer = ctx.holder.combat.player;
+  const stacks = combatPlayer.punishingBlockStacks || 0;
+  if (stacks <= 0) return 0;
+  const rank = ctx.holder.learnedNodes.punishing_block || 1;
+  const pctPerStack = [0.10, 0.15, 0.20][Math.min(rank, 3) - 1];
+  spendAllCounter(combatPlayer, "punishingBlockStacks");
+  return stacks * pctPerStack;
+});
+// Bulwark's Hold Fast (23 Dec): a generic reader of the
+// "incomingDmgReductionPct" key in playerBuffs/ally.buffs (the same
+// timed bag crafted potions/Apothecary's stat buffs already use, see
+// engine/combat.js's playerBuffStatTotal/engine/companion.js's
+// allyBuffStatTotal) -- NOT gated on source.kind:"passive"/a learned
+// node at all, since the gate here is "is the buff currently active,"
+// a different and more generic condition than "is this node learned."
+// Brand new mechanic (nothing to preserve behavior-parity with), so
+// unlike this hook's older migrated entries above, `holders` includes
+// "ally" unconditionally -- no COMBAT_UNIFY gate needed.
+registerModifier("tree:bulwark:hold_fast_mitigation", {
+  source: { kind: "always" },
+  hook: "calculateDamage.incoming", order: 55, bucket: "incomingMitigation",
+  value: (ctx) => {
+    const pct = ctx.role === "ally" ? allyBuffStatTotal(ctx.holder, "incomingDmgReductionPct") : playerBuffStatTotal(ctx.holder, "incomingDmgReductionPct");
+    return pct > 0 ? 1 - pct : 1;
+  },
+  behavior: null, params: null, when: null, holders: ["player", "ally"], state: null,
+  notes: "Hold Fast: you take 20/30% less damage, allies 10/15% less, for 2 rounds. Any future tree active that grants the same kind of timed self/ally damage-reduction buff reuses this one entry by key, never a new registration.",
+});
 registerModifier("set:Regalia of the Eternal Heart:6", {
   source: { kind: "set", id: "Regalia of the Eternal Heart:6", setName: "Regalia of the Eternal Heart", tier: 6 },
   hook: "calculateDamage.incoming", order: 60, bucket: "incomingMitigation",

@@ -91,3 +91,17 @@ const TWO_HANDED_WEAPON_CATEGORIES = ["two_handed", "polearm", "bow", "crossbow"
 function isTwoHandedWeapon(itemDef) {
   return !!(itemDef && TWO_HANDED_WEAPON_CATEGORIES.includes(itemDef.weaponCategory));
 }
+
+// Bulwark (23 Dec): "Needs shield" is a real column on 6 of the tree's
+// 8 nodes -- the same weaponCategory data this whole file's own
+// two-handed rule reads, just checked on the OFFHAND slot instead of
+// gating the mainhand. `holder` is the real player state (equipment
+// lives at the top level, not under combat) or an ally record (same
+// shape, js/engine/companion.js) -- generic over either, same
+// convention equipmentWeaponDamageType (js/data/actions.js) already
+// uses for a mainhand lookup.
+function isWieldingShield(holder) {
+  const offhandName = holder && holder.equipment && holder.equipment.offhand;
+  const def = offhandName && ITEM_DEFS[offhandName];
+  return !!(def && def.weaponCategory === "shield");
+}

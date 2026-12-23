@@ -136,6 +136,22 @@ function matchApothecaryAbilityVerb(lower) {
   return null;
 }
 
+// Bulwark (23 Dec): the same multi-word exact-phrase matching as
+// matchApothecaryAbilityVerb above, but over every class-tree node the
+// PLAYER has actually learned (learnedNodes, any class) rather than one
+// fixed table -- so Scout/Apothecary/Mage/Bruise's own future tree
+// actives need no parser change when they land. No "on <ally>" rest
+// parsing (no tree-granted active targets an ally the way Apothecary's
+// abilities do).
+function matchTreeAbilityVerb(lower, state) {
+  for (const [nodeId, rank] of Object.entries(state.learnedNodes || {})) {
+    if (!(rank > 0)) continue;
+    const node = findAnyClassTreeNode(nodeId);
+    if (node && node.ability && lower === node.name.toLowerCase()) return nodeId;
+  }
+  return null;
+}
+
 async function handleInput(rawInput, state) {
   const input = rawInput.trim();
   if (!input) return [];
@@ -144,6 +160,7 @@ async function handleInput(rawInput, state) {
   const verb = resolveVerb(words[0], words.length === 1);
   let arg = stripLeadingWords(lower.slice(words[0].length).trim(), ["to", "at", "the", "with"]);
   const apothecaryAbilityMatch = matchApothecaryAbilityVerb(lower);
+  const treeAbilityMatch = state.combat ? matchTreeAbilityVerb(lower, state) : null;
 
   // Combat takes priority for a small set of verbs
   if (state.combat) {
@@ -160,6 +177,7 @@ async function handleInput(rawInput, state) {
       return resolveDownedRound(state);
     }
     if (apothecaryAbilityMatch) return useApothecaryAbility(state, apothecaryAbilityMatch.key, apothecaryAbilityMatch.rest);
+    if (treeAbilityMatch) return useTreeAbility(state, treeAbilityMatch);
     if (verb === "fight") return playerAttack(state);
     if (verb === "flee") return attemptFlee(state);
     if (verb === "feint") return useFeint(state);

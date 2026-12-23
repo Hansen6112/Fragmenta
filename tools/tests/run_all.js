@@ -154,6 +154,7 @@ const LEDGERS = [
   "atframework_step5_combat_ability_menu_ledger.js",
   "atframework_step6_sim_reference_builds_ledger.js",
   "weapontags_step1_realitems_ledger.js",
+  "warrior_bulwark_ledger.js",
 ];
 
 function waitForServer(url, timeoutMs) {

@@ -221,8 +221,23 @@ function getForcedAllyTarget(state) {
 // practice at most one of player/ally/summon ever actually holds one.
 // pickEnemyAttackTarget (combat.js) calls this instead of
 // getForcedAllyTarget directly.
-function getForcedTaunt(state) {
+// Bulwark's Challenge (23 Dec): rank 1 Challenges a single enemy, not
+// every enemy -- combat.player.singleTauntCreature (set by
+// useTreeUtilityAbility) pins the taunt to the exact creature object
+// that was the active target when Challenge was cast (object identity,
+// not an index -- the same creature reference resolveEnemySingleTargetAttempt
+// already threads through as `attackerCreature`). Checked alongside
+// the existing blanket tauntTurnsLeft (rank 2, or any future ally
+// taunt) via the same "exactly one taunt source is ever live" rule
+// this file's own header already documents -- a single-target taunt
+// and a blanket one both being set at once isn't a real reachable
+// state (Challenge is one ability on one cooldown), so there's no
+// precedence question to resolve here.
+function getForcedTaunt(state, attackerCreature) {
   if (state.combat && state.combat.player.tauntTurnsLeft > 0) return { kind: "player" };
+  if (state.combat && state.combat.player.singleTauntCreature && state.combat.player.singleTauntCreature === attackerCreature) {
+    return { kind: "player" };
+  }
   const forcedAlly = getForcedAllyTarget(state);
   return forcedAlly ? { kind: "ally", ally: forcedAlly } : null;
 }
