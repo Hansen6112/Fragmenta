@@ -1,0 +1,12 @@
+[
+ {
+  "reg": "MODIFIER_BEHAVIORS",
+  "id": "immovableCap",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "passive:immovable",
+  "type": "added"
+ }
+]

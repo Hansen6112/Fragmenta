@@ -1,0 +1,38 @@
+range: 5641625a8e093c1d991dd73447f155d2c8cb3e4c..7379595997e4dcdb509f95f0904b0f00051914f6
+=== 7379595997e4dcdb509f95f0904b0f00051914f6 2026-12-23 05:36:33 +0000
+Engine Build List Tier 2 item 13: execute and per-hit caps
+isImmuneToExecute (boss/world_boss immunity) and the calculateDamage.cap
+hook (Unyielding Wall, Perfect Fleshcraft) already existed; still to do
+was the execute decision itself plus Immovable's cap as a registry
+entry.
+
+- resolveExecute(slot, thresholdPct) (js/engine/combat.js): serves the
+  Scout's Rau-Mael, "a Normal or Elite enemy below 25% / 30% Health
+  dies outright; a Boss or World Boss takes 250% Attack instead" --
+  reports `exempt` distinctly from a plain "not low enough yet" miss,
+  since the exemption swaps in a fallback effect rather than doing
+  nothing. A pure decision; the caller still applies the real kill
+  (through resolveKill, so item 8's own onKill hook fires normally) or
+  the fallback damage.
+- applyImmovableCap, registered as a third calculateDamage.cap entry
+  (js/data/modifiers.js) alongside the existing two: serves the
+  Warrior/Juggernaut's Immovable, "No single hit can take more than
+  25% of your max Health," no cooldown unlike Unyielding Wall. Gated
+  the same way every other "passive" source already is --
+  sourceActiveOn's own state.passives.includes("immovable") check --
+  and nothing grants that passive id yet (no ability-tree
+  point-allocation system exists, item 12's own finding), so this is a
+  safe no-op today through the registry's existing gate, proving the
+  hook genuinely generalizes to a third entry.
+
+10 new tests. Suite 1301/1301, audit unchanged (0 errors, 83 warnings).
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/modifiers.js                               |  11 ++
+ js/engine/combat.js                                |  42 +++++++
+ tools/tests/run_all.js                             |   1 +
+ .../tests/tier2_item13_execute_and_caps_ledger.js  | 134 +++++++++++++++++++++
+ 4 files changed, 188 insertions(+)
