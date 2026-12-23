@@ -473,7 +473,17 @@ function rollToHit(actor, target, action, ctx) {
   // exactly where they were (see the ally branch's own comment above).
   const bankedPrepBonus = (creature.bankedAttackAccBonusTurnsLeft || 0) > 0 ? (creature.bankedAttackAccBonus || 0) : 0;
   const bankedPrepDmgMultBonus = (creature.bankedAttackAccBonusTurnsLeft || 0) > 0 ? (creature.bankedAttackDmgMultBonus || 0) : 0;
-  const attackerBonus = sumNumeric(runHook("rollToHit.attacker", creature, "enemy", { creature, targetName: "player" }));
+  // Skirmisher's Unseen Opening (23 Dec): state/holder/role added to
+  // this ctx (additive, same precedent the player-as-attacker branch's
+  // own header already documents for Aimed Shot) so a PLAYER passive
+  // can register on this "enemy"-holder hook and read the player's own
+  // learnedNodes/combat state -- inert for every other entry here
+  // (Duelist's Measure etc.), which only ever read creature/targetName.
+  const attackerBonus = sumNumeric(runHook("rollToHit.attacker", creature, "enemy", { creature, targetName: "player", state, holder: state, role: "player" }));
+  // Read ABOVE (so this specific attack still sees "not yet resolved"
+  // if it's the first), set immediately after -- every subsequent
+  // enemy attack this fight sees it as already resolved.
+  combat.player.firstEnemyAttackResolved = true;
   creature.bankedAttackAccBonus = 0;
   creature.bankedAttackAccBonusTurnsLeft = 0;
   creature.bankedAttackDmgMultBonus = 0;
@@ -1660,6 +1670,38 @@ function resolveRiposteCounterPlayer(state, creature) {
     toHit: "roll", isReaction: true,
     missLine: (state, creature) => [`You seize the opening, but the riposte doesn't land.`],
     flavorLine: (creature, edmg) => `You seize the opening — a free riposte for ${edmg} damage.`,
+  };
+  const ctx = { state, pendingAction: action, target };
+
+  const chosen = chooseAction(actor, ctx);
+  const targets = chooseTargets(actor, chosen, ctx);
+  const hitInfo = rollToHit(actor, targets[0], chosen, ctx);
+  if (!hitInfo.hit) return hitInfo.result.lines;
+
+  const dmgInfo = calculateDamage(actor, targets[0], chosen, ctx, hitInfo);
+  const result = applyAndReact(actor, targets[0], dmgInfo, ctx, chosen);
+  return result.lines;
+}
+
+// Skirmisher's Countercut (23 Dec): the tree-passive sibling of
+// resolveRiposteCounterPlayer just above -- same shape (steps 2-5
+// only, toHit:"roll" so it's still a real accuracy check, matching
+// riposteCounterPlayerLegacy's own precedent exactly), but at
+// Countercut's own rank% (or 100% under Untouchable) instead of
+// riposteMultiplier(state), and deliberately NOT running through
+// calculateLateOutgoingMultiplier's "clashOfSteel" group or White
+// Watch's own stacking Defense grant -- those are Riposte-gear-
+// specific synergies, not something a tree passive should also
+// trigger. Called from maybeRiposte once it's decided Countercut, not
+// Riposte, is the stronger of the two this instance.
+function resolveCountercutCounterPlayer(state, creature, pct) {
+  const actor = makePlayerCombatant(state);
+  const target = findEnemyCombatant(state, creature);
+  const action = {
+    formula: "countercutCounterPlayer",
+    toHit: "roll", isReaction: true, countercutPct: pct,
+    missLine: (state, creature) => [`You try to strike back, but the opening closes too fast.`],
+    flavorLine: (creature, edmg) => `You strike back on the opening -- Countercut lands for ${edmg} damage.`,
   };
   const ctx = { state, pendingAction: action, target };
 

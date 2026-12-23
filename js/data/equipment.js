@@ -143,3 +143,30 @@ function isWieldingWeaponCategory(holder, category) {
   const def = mainhandName && ITEM_DEFS[mainhandName];
   return !!(def && def.weaponCategory === category);
 }
+
+// Skirmisher's Light Step (23 Dec): "light one-handed weapon" is the
+// doc's own term for exactly OFFHAND_WEAPON_CATEGORIES above (one_handed
+// or dagger -- "the only two melee one-handed weaponCategory values"),
+// just read off the MAINHAND instead of the offhand -- reusing that
+// list rather than inventing a separate "light weapon" taxonomy.
+function isWieldingLightWeapon(holder) {
+  const mainhandName = holder && holder.equipment && holder.equipment.mainhand;
+  const def = mainhandName && ITEM_DEFS[mainhandName];
+  return !!(def && OFFHAND_WEAPON_CATEGORIES.includes(def.weaponCategory));
+}
+
+// Skirmisher's Light Step/Sidestep (23 Dec): "light armor only," per
+// the universal equipment trade-offs rule -- armorWeight is a brand
+// new, optional field on a chest ITEM_DEFS entry. Dormant today by
+// design: no chest item anywhere in items.js declares it yet (armor
+// weight has no Codex-reviewed data to load, unlike weaponCategory's
+// own bow/dagger/etc values, which WERE already reviewed and loaded
+// onto real items before this tree needed them) -- so this check is a
+// real, meaningful gate that simply has nothing to match yet, not a
+// no-op dressed up as one. Flagged for Tyler/Items in the Skirmisher
+// commit message rather than guessed at with invented real data.
+function isWearingLightArmor(holder) {
+  const chestName = holder && holder.equipment && holder.equipment.chest;
+  const def = chestName && ITEM_DEFS[chestName];
+  return !!(def && def.armorWeight === "light");
+}

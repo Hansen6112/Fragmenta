@@ -809,7 +809,17 @@ function buildSandbox(switchOn) {
   // knowledgeReq check for every ability that exists today.
   function referenceKnows(s, abilityId) {
     const treeNode = G("findClassTreeNode")(s.class, abilityId);
-    if (treeNode) return !!(s.learnedNodes && s.learnedNodes[treeNode.id] > 0);
+    // Skirmisher's Feint/Decoy (23 Dec): the first real case where a
+    // tree node's own id collides with a pre-existing Knowledge-gated
+    // ability's id (same collision flagged on getActionDef, js/data/
+    // actions.js) -- a reference build that hasn't learned the NODE
+    // yet must still fall through to the legacy Knowledge check below,
+    // not read as "unknown" outright, since those are two different
+    // capabilities that only happen to share a name. Once the node
+    // IS learned, it wins outright (stronger/no-Knowledge-needed),
+    // same "absorbs" direction as the live engine's own getActionDef.
+    if (treeNode && s.learnedNodes && s.learnedNodes[treeNode.id] > 0) return true;
+    if (treeNode && !abilityDefForId(abilityId)) return false;
     const def = abilityDefForId(abilityId);
     return !!def && s.knowledge >= (def.knowledgeReq || 0);
   }
@@ -942,7 +952,15 @@ function buildSandbox(switchOn) {
     // different namespace than TACTICS_T/APOTHECARY_ABILITIES_T/
     // ELEMENT_ABILITIES_T below and would otherwise silently fall
     // through to the useElementAbility default at the very bottom.
-    if (G("findClassTreeNode")(s.class, abilityId)) return () => G("useTreeAbility")(s, abilityId);
+    // Skirmisher's Feint/Decoy (23 Dec): same collision as
+    // referenceKnows above -- only dispatch through the tree path once
+    // the node is ACTUALLY learned (rank > 0); an id that exists as a
+    // tree node but was reached here via the legacy Knowledge gate
+    // (not learned) falls through to the TACTICS_T dispatch below,
+    // same ability the engine itself would actually run for a
+    // character who hasn't learned that tree node.
+    const classTreeNode = G("findClassTreeNode")(s.class, abilityId);
+    if (classTreeNode && s.learnedNodes && s.learnedNodes[classTreeNode.id] > 0) return () => G("useTreeAbility")(s, abilityId);
     // Summons and traps spec v0.2 (22 Dec), Part 3 step 5: "the
     // reference policy can cast a summon or set a trap from a policy
     // row" -- infrastructure only, since no real TACTICS/APOTHECARY_

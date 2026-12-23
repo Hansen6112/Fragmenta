@@ -219,6 +219,9 @@ const PLAYER_FIELDS = [
   // combat.player's own init-literal comments below.
   "tookDamageThisRound", "patientDrawStacks", "weakPointCritPreroll",
   "pendingCritChanceMultiplier",
+  // Skirmisher's Countercut/Unseen Opening/Untouchable (23 Dec): see
+  // combat.player's own init-literal comments below.
+  "countercutUsedThisRound", "firstEnemyAttackResolved", "untouchableTurnsLeft",
 ];
 
 // Step 1h-iii: the explicit player combat store. Captures each
@@ -3009,6 +3012,10 @@ function resolveSpeedInitiative(state, creature) {
   combat.player.interposeUsedThisRound = false;
   // Kar'Mhal's Rite's Bloodied Resolve (23 Dec): same per-round cadence.
   combat.player.bloodiedResolveUsedThisRound = false;
+  // Skirmisher's Countercut (23 Dec): same per-round cadence -- "once
+  // per round" (Untouchable's own window bypasses this flag entirely,
+  // see maybeRiposte's own header).
+  combat.player.countercutUsedThisRound = false;
   // Marksman's Patient Draw (23 Dec): the round that's ENDING (not the
   // one about to start) gets judged here, before tookDamageThisRound is
   // reset for the new round -- same read-then-reset order as every
@@ -5075,6 +5082,12 @@ function beginTurn(holder) {
       lines.push(...applySelfHealthCost(state, Math.ceil(state.maxHealth * 0.2)));
     }
   }
+  // Skirmisher's Untouchable (23 Dec): ticked the same way -- its own
+  // two effects (the dodge-chance buff, and Countercut firing uncapped
+  // at full damage on every dodge) both just READ untouchableTurnsLeft
+  // directly (tree:skirmisher:dodge_chance_buff, maybeRiposte), so no
+  // second field is needed here.
+  if (combat.player.untouchableTurnsLeft > 0) combat.player.untouchableTurnsLeft -= 1;
   aliveAllies(state).forEach((ally) => {
     tickAllyBuffs(ally);
     // R1b: an ally's own actionCounter -- the direct parallel of
@@ -6436,12 +6449,35 @@ function isInsideReaction(ctx) {
 // dead") stays outside the pipeline, same as every other reaction's own
 // wrapper; the actual roll/damage/kill now runs through
 // resolveRiposteCounterPlayer, steps 2-5.
+// Skirmisher's Countercut (23 Dec): its own rank% by rank 1-3 -- not a
+// node.ability field (Countercut is a bare passive, same "pure data
+// marker" convention The Blooding/Ash and Ember use), so it lives here
+// as a small local constant, same precedent Unending Onslaught's own
+// inline [0.5, 0.7] array (resolver.js) already set.
+const COUNTERCUT_PCT_BY_RANK = [0.4, 0.5, 0.6];
 function maybeRiposte(holder, creature) {
   // M2 close-out (30 Nov): param renamed state -> holder -- genuinely
   // player-only (the player's own Riposte; see the comment just below
   // on why enemy/ally Riposte is a separate, parallel mechanism).
-  if (!hasModifier(holder, "player", "effect:riposte")) return [];
   if (!holder.combat || activeEnemySlot(holder.combat).hp <= 0) return [];
+  const hasGearRiposte = hasModifier(holder, "player", "effect:riposte");
+  const countercutRank = (holder.learnedNodes && holder.learnedNodes.countercut) || 0;
+  // Untouchable (23 Dec): "every dodge triggers Countercut at full
+  // damage" for its own window -- uncapped (no once-per-round gate)
+  // and at 100%, overriding Countercut's own rank% entirely while active.
+  const untouchableActive = holder.combat.player.untouchableTurnsLeft > 0;
+  const countercutAvailable = countercutRank > 0 && (untouchableActive || !holder.combat.player.countercutUsedThisRound);
+  // Scout doc rule: "Countercut and the Riposte gear effect never both
+  // fire; the stronger one does" -- compared by their own real damage
+  // percentages at the point both would trigger, not a hardcoded
+  // assumption either way.
+  if (!hasGearRiposte && !countercutAvailable) return [];
+  const countercutPct = untouchableActive ? 1.0 : COUNTERCUT_PCT_BY_RANK[Math.min(countercutRank, COUNTERCUT_PCT_BY_RANK.length) - 1];
+  if (countercutAvailable && (!hasGearRiposte || countercutPct > riposteMultiplier(holder))) {
+    if (!untouchableActive) holder.combat.player.countercutUsedThisRound = true;
+    return resolveCountercutCounterPlayer(holder, creature, countercutPct);
+  }
+  if (!hasGearRiposte) return [];
   return resolveRiposteCounterPlayer(holder, creature);
 }
 
@@ -7256,6 +7292,9 @@ function startCombat(holder, creatureIdOrObject, preRolledLevel) {
     patientDrawStacks: 0, // Marksman's Patient Draw (23 Dec): +1 (cap 3) at the start of any round where tookDamageThisRound was false, consumed by the player's own next outgoing hit
     weakPointCritPreroll: null, // Marksman's Weak Point (23 Dec): this hit's crit status, decided early (peekPlayerCritChance) so "crits ignore 25% Defense" can act on it before effDef is computed -- consumed by critMultiplier itself
     pendingCritChanceMultiplier: 1, // Marksman's Deadeye (23 Dec): a one-shot crit-chance multiplier for the very next crit roll, consumed by critMultiplier/peekPlayerCritChance -- generic slot, not Deadeye-specific
+    countercutUsedThisRound: false, // Skirmisher's Countercut (23 Dec): "once per round" -- reset in resolveSpeedInitiative alongside interposeUsedThisRound/bloodiedResolveUsedThisRound; read/set by maybeRiposte's own Riposte-vs-Countercut composition
+    firstEnemyAttackResolved: false, // Skirmisher's Unseen Opening (23 Dec): per-FIGHT (not per-round) -- set true the first time rollToHit resolves an enemy's attack against the player, read by tree:skirmisher:unseen_opening's own rollToHit.attacker entry
+    untouchableTurnsLeft: 0, // Skirmisher's Untouchable (23 Dec): the same selfTimedField/decrement shape as karMhalChosenTurnsLeft/unendingOnslaughtTurnsLeft -- while > 0, Countercut (via maybeRiposte) fires on every dodge, uncapped, at full damage instead of its own rank% once-per-round
     lastStandUsed: false, // gates Last Stand's (Legendary) 1-HP cheat-death
     lastStandAtkBonus: 0, // Last Stand's +5 Attack, granted once triggered
     momentumStacks: 0, // Momentum's (Legendary) stacking damage bonus, capped at 5
@@ -8825,7 +8864,7 @@ function useApothecaryAbility(holder, key, targetArg) {
 function useTreeUtilityAbility(holder, nodeId) {
   const state = holder;
   const node = findAnyClassTreeNode(nodeId);
-  if (!node || !node.ability || (!node.ability.taunt && !node.ability.partyBuff && !node.ability.selfTimedField && !node.ability.freeAction && !node.ability.oncePerFight && !node.ability.selfHealthCostThenNextAttackBuff)) return ["Nothing to use."];
+  if (!node || !node.ability || (!node.ability.taunt && !node.ability.partyBuff && !node.ability.selfTimedField && !node.ability.freeAction && !node.ability.oncePerFight && !node.ability.selfHealthCostThenNextAttackBuff && !node.ability.nextAttackBuff && !node.ability.oathOfConviction)) return ["Nothing to use."];
   if (!state.combat) return ["There's nothing here to use that on."];
   const rank = state.learnedNodes[nodeId] || 0;
   if (rank < 1) return ["You haven't learned that yet."];
@@ -8915,7 +8954,13 @@ function applyTreeUtilityAbilityEffect(state, node, rank, creature) {
   // applyActionTypeTracking) rather than needing a second declared
   // field here.
   if (a.selfTimedField) {
-    state.combat.player[a.selfTimedField.field] = a.selfTimedField.turns;
+    // Skirmisher's Untouchable (23 Dec): the first selfTimedField node
+    // whose own DURATION scales by rank ("For 2/3 rounds") rather than
+    // just its riding effects -- a new, optional turnsByRank, falling
+    // back to the existing flat turns for every prior node (Unending
+    // Onslaught/Kar'Mhal's Chosen), which never declare it.
+    const turns = a.selfTimedField.turnsByRank ? a.selfTimedField.turnsByRank[Math.min(rank, a.selfTimedField.turnsByRank.length) - 1] : a.selfTimedField.turns;
+    state.combat.player[a.selfTimedField.field] = turns;
     // Kar'Mhal's Rite's Kar'Mhal's Chosen (23 Dec): a second effect
     // riding the SAME timed window -- action.atkBuffPctByRank (declared,
     // rank-indexed, optional) writes into the same atkPctBuff key
@@ -8923,9 +8968,20 @@ function applyTreeUtilityAbilityEffect(state, node, rank, creature) {
     if (a.atkBuffPctByRank) {
       const pct = a.atkBuffPctByRank[Math.min(rank, a.atkBuffPctByRank.length) - 1];
       const existing = state.combat.player.playerBuffs.atkPctBuff;
-      state.combat.player.playerBuffs.atkPctBuff = { amount: Math.max(existing ? existing.amount : 0, pct), turns: a.selfTimedField.turns };
+      state.combat.player.playerBuffs.atkPctBuff = { amount: Math.max(existing ? existing.amount : 0, pct), turns };
     }
-    lines.push(a.selfTimedField.message ? a.selfTimedField.message(a.selfTimedField.turns, rank) : `${node.name} surges through you -- for ${a.selfTimedField.turns} round(s), every attack strikes twice.`);
+    // Skirmisher's Untouchable (23 Dec): a second sibling to
+    // atkBuffPctByRank just above -- same shape, writing into
+    // playerBuffs.dodgeChanceBuff instead (read by
+    // tree:skirmisher:dodge_chance_buff's own stat.dodgeChance entry,
+    // the same shared reader Blade Dance's shorter-lived version of
+    // this buff also uses).
+    if (a.dodgeChanceBuffPctByRank) {
+      const pct = a.dodgeChanceBuffPctByRank[Math.min(rank, a.dodgeChanceBuffPctByRank.length) - 1];
+      const existing = state.combat.player.playerBuffs.dodgeChanceBuff;
+      state.combat.player.playerBuffs.dodgeChanceBuff = { amount: Math.max(existing ? existing.amount : 0, pct), turns };
+    }
+    lines.push(a.selfTimedField.message ? a.selfTimedField.message(turns, rank) : `${node.name} surges through you -- for ${turns} round(s), every attack strikes twice.`);
   }
   if (a.partyBuff) {
     const idx = Math.min(rank, a.partyBuff.selfPctByRank.length) - 1;
@@ -8967,6 +9023,17 @@ function applyTreeUtilityAbilityEffect(state, node, rank, creature) {
     const pct = cfg.pctByRank[Math.min(rank, cfg.pctByRank.length) - 1];
     state.combat.player.pendingNextAttackBuff = { pct, forceDamageType: cfg.forceDamageType };
     lines.push(`${node.name} draws on your own blood for ${cost} Health -- your next attack strikes harder and burns.`);
+  }
+  // Skirmisher's Feint (23 Dec): the SAME pendingNextAttackBuff slot
+  // Red Tithe writes just above, minus the Health cost and the forced
+  // damage type -- "give up this turn's attack" (Feint is dispatched
+  // through this same turn-consuming useTreeUtilityAbility path, so the
+  // enemy still gets its own counter this round exactly like any other
+  // utility cast; no separate "skip my attack" flag is needed).
+  if (a.nextAttackBuff) {
+    const pct = a.nextAttackBuff.pctByRank[Math.min(rank, a.nextAttackBuff.pctByRank.length) - 1];
+    state.combat.player.pendingNextAttackBuff = { pct, forceDamageType: null };
+    lines.push(`You feint, giving up this strike to set up the next one -- your next attack will hit ${Math.round(pct * 100)}% harder.`);
   }
   // Kar'Mhal's Rite's Oath of Conviction (23 Dec): a flag that lasts the
   // rest of THIS fight -- read by attemptFlee (combat.js) and by

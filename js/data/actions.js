@@ -153,12 +153,35 @@ const PLAYER_ACTION_DEFS = {
 function treeAbilityOuter(id) {
   const node = findAnyClassTreeNode(id);
   if (!node || !node.ability || !node.ability.action) return null;
-  return { name: node.name, cooldown: node.ability.cooldown, action: node.ability.action };
+  // Skirmisher's Decoy (23 Dec): cooldownByRank carried over the same
+  // way cooldown already is -- undefined for every other node, so
+  // getActionDef's own cooldownKey check (below) is unaffected for them.
+  return { name: node.name, cooldown: node.ability.cooldown, cooldownByRank: node.ability.cooldownByRank, action: node.ability.action };
 }
 function getActionDef(id) {
-  const outer = PLAYER_ACTION_DEFS[id] || TACTICS[id] || APOTHECARY_ABILITIES[id] || ELEMENT_ABILITIES[id] || treeAbilityOuter(id);
+  // Skirmisher's Decoy (23 Dec): the doc's own words -- Skirmisher
+  // "absorbs the legacy Feint and Decoy" -- mean the tree node is
+  // meant to win over the pre-existing universal Tactic of the same
+  // id once a Scout has actually learned it; treeAbilityOuter(id)
+  // checked BEFORE TACTICS[id] (moved ahead of the whole chain, not
+  // just TACTICS, so it also wins over a same-named
+  // APOTHECARY_ABILITIES/ELEMENT_ABILITIES/PLAYER_ACTION_DEFS entry,
+  // the same direction a future collision should resolve) makes that
+  // real: findAnyClassTreeNode only ever matches a real class-tree
+  // node id, so this changes nothing for any id that isn't also a tree
+  // node's own id -- today, only "decoy" is both. Flagged to Tyler in
+  // the Skirmisher commit rather than silently renamed, per the
+  // standing naming-collision rule; this is the dispatch-priority fix
+  // that makes the doc's own "absorbs" intent actually take effect,
+  // not a rename.
+  const outer = treeAbilityOuter(id) || PLAYER_ACTION_DEFS[id] || TACTICS[id] || APOTHECARY_ABILITIES[id] || ELEMENT_ABILITIES[id];
   if (!outer) return null;
-  return Object.assign({ id, cooldownKey: outer.cooldown != null ? id : null }, outer, outer.action || {});
+  // Skirmisher's Decoy (23 Dec): a node whose cooldown varies by rank
+  // (cooldownByRank, no flat cooldown at all) still needs a real
+  // cooldownKey -- widened from "outer.cooldown != null" alone. Every
+  // existing action declares cooldown, not cooldownByRank, so this is
+  // byte-identical for all of them.
+  return Object.assign({ id, cooldownKey: (outer.cooldown != null || outer.cooldownByRank != null) ? id : null }, outer, outer.action || {});
 }
 
 // ---- named hooks: behavior too bespoke to flatten into a flag, never
@@ -1199,6 +1222,25 @@ const PIPELINE_FORMULAS = {
     }
     if (hasSetTier(state, "White Watch", 6)) {
       state.combat.player.whiteWatchRiposteDefBonus = (state.combat.player.whiteWatchRiposteDefBonus || 0) + 2;
+    }
+    return { shortCircuit: false, edmg, kind: "physical" };
+  },
+
+  // Skirmisher's Countercut (23 Dec): the tree-passive sibling of
+  // riposteCounterPlayer just above -- action.countercutPct instead of
+  // riposteMultiplier(state), and no Clash of Steel/White Watch gear
+  // synergy (see resolveCountercutCounterPlayer's own header,
+  // pipeline.js, for why those stay Riposte-gear-only). "countercut" is
+  // its own calculateLateOutgoingMultiplier group name -- nothing
+  // registers to it today, so this is a no-op pass-through, same as
+  // riposteCounterPlayer's own call before Clash of Steel existed.
+  countercutCounterPlayer(actor, target, action, ctx, hitInfo) {
+    const state = ctx.state;
+    const creature = target.ref.creatureObj;
+    let edmg = calculateLateOutgoingMultiplier(state, "player", { holder: state, role: "player", edmg: rollPlayerDamage(state, creature) * action.countercutPct }, "countercut").edmg;
+    if (DAMAGE_TYPES_V2) {
+      const dType = resolveDamageType(action, equipmentWeaponDamageType(state), null);
+      edmg = Math.round(edmg * dmgTagMultiplier(creature, dType));
     }
     return { shortCircuit: false, edmg, kind: "physical" };
   },

@@ -1,8 +1,9 @@
 // Ability-tree engine rules, item 3 (18 Dec handoff): dodgeChance, a
-// new stat summed from registry hooks, capped at 0.50, subtracted
-// from the attacker's hit chance BEFORE the existing [0.10, 0.90]
-// clamp. Plain Node ledger (no Playwright) -- requires the real
-// sandboxed engine via sim_common.js's buildSandbox.
+// new stat summed from registry hooks, capped at 0.50 originally (then
+// 0.75, Skirmisher, 23 Dec -- see effectiveDodgeChance's own comment),
+// subtracted from the attacker's hit chance BEFORE the existing
+// [0.10, 0.90] clamp. Plain Node ledger (no Playwright) -- requires
+// the real sandboxed engine via sim_common.js's buildSandbox.
 const { buildSandbox } = require("../sim/sim_common.js");
 
 const ledger = [];
@@ -52,17 +53,17 @@ record("TR3-NO-DODGE-ARG-IS-BYTE-IDENTICAL-TO-BEFORE-01", "every existing call s
   return { pass: Math.abs(hc - (0.5 + 5 * 0.03 + 0.02)) < 1e-9, hitChance: hc };
 });
 
-record("TR3-EFFECTIVE-DODGE-CAPPED-AT-050-01", "effectiveDodgeChance caps the registry's own summed total at 0.50, even when a (dummy) source contributes more", () => {
+record("TR3-EFFECTIVE-DODGE-CAPPED-AT-075-01", "effectiveDodgeChance caps the registry's own summed total at 0.75 (raised from 0.50 by Skirmisher, 23 Dec, per the Scout doc's own 'never exceeds 75%' dodge rule), even when a (dummy) source contributes more", () => {
   const sb = buildSandbox(true);
   const registerModifier = sb.G("registerModifier");
   registerModifier("test:tr3_dummy_dodge_big", {
-    source: { kind: "always" }, hook: "stat.dodgeChance", order: 1, bucket: null, value: 0.80,
+    source: { kind: "always" }, hook: "stat.dodgeChance", order: 1, bucket: null, value: 0.95,
     statBonus: true, when: null, holders: ["player", "ally"], state: null,
   });
   const s = sb.makePlayer("warrior", 20);
   sb.G("startCombat")(s, "stoneback_beetle", 20);
   const dodge = sb.G("effectiveDodgeChance")(s, "player");
-  return { pass: dodge === 0.50, dodge };
+  return { pass: dodge === 0.75, dodge };
 });
 
 record("TR3-NO-SOURCE-REGISTERED-IS-ZERO-01", "with nothing registered, effectiveDodgeChance is 0 for both a player and an ally -- byte-identical to before this item existed", () => {

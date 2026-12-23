@@ -804,6 +804,127 @@ const CLASS_TREES = {
         }),
       ],
     }),
+    makeTree({
+      id: "skirmisher",
+      name: "Skirmisher",
+      classId: "scout",
+      kind: "visible",
+      nodes: [
+        // Light Step: bare passive, same convention as Bow Training --
+        // see modifiers.js's own tree:skirmisher:light_step_agi/spd
+        // entries (gated on isWieldingLightWeapon && isWearingLightArmor).
+        makeNode({ id: "light_step", name: "Light Step", tier: 1, maxRank: 3 }),
+        makeNode({
+          id: "feint", name: "Feint", tier: 1, maxRank: 2,
+          ability: {
+            cooldown: 2,
+            // "Give up this turn's attack; your next strike deals
+            // +60%/75%. The enemy still counters this turn" -- the SAME
+            // pendingNextAttackBuff slot Red Tithe already consumes,
+            // minus the Health cost (see useTreeUtilityAbility's own
+            // nextAttackBuff block, combat.js). Dispatched through the
+            // normal turn-consuming useTreeUtilityAbility path, so the
+            // enemy's own retaliation fires exactly as the doc says,
+            // with no separate flag needed for that half.
+            nextAttackBuff: { pctByRank: [0.6, 0.75] },
+          },
+        }),
+        makeNode({
+          id: "decoy", name: "Decoy", tier: 2, maxRank: 2, prereq: "feint",
+          ability: {
+            // "Rank 2: 2-round cooldown" -- the first node whose own
+            // cooldown varies by rank; see resolver.js's own
+            // cooldownByRank support.
+            cooldownByRank: [3, 2],
+            action: {
+              name: "Decoy", actorKinds: ["player"], actionType: "attack", targeting: "singleEnemy",
+              toHit: "roll", formula: "playerCore", damageType: "inherit",
+              atkPctByRank: [1.0, 1.0],
+              // "Your target wastes its attack on a decoy while you
+              // attack normally" -- a new, generic, declared field on
+              // usePlayerAction (resolver.js) that passes the targeted
+              // enemy's own index as resolveRemainingInitiativeActions'
+              // excludeIndex, the same mechanism useDecoyLegacy's own
+              // migrated core (pipeline.js's useDecoy) already uses for
+              // the universal tactic. This tree node is a separate,
+              // independent ability from that legacy tactic (its own
+              // ranks/cooldowns per the doc), not a replacement for it
+              // -- Warrior and any Scout who hasn't learned this node
+              // still have the old Knowledge-gated Decoy tactic.
+              excludesTargetFromRetaliation: true,
+              missLine: (state, creature) => [`Your decoy doesn't hold ${withThe(creature.name, false)}'s attention -- the attack still goes wide.`, ...riposteCounterOnPlayer(state, creature)],
+              missProvokesRiposte: true,
+              flavorLine: (state, creature) => [`You plant a decoy and strike at ${withThe(creature.name, false)} while its attention is elsewhere.`],
+              onHitEffectsForm: "gated",
+              arenaRiposte: true,
+              runsLowHealthChecks: true,
+              followupForm: "gated",
+            },
+          },
+        }),
+        // Sidestep: bare passive -- see modifiers.js's own
+        // tree:skirmisher:sidestep_dodge entry (stat.dodgeChance,
+        // gated on isWearingLightArmor).
+        makeNode({ id: "sidestep", name: "Sidestep", tier: 2, maxRank: 3 }),
+        // Countercut: bare passive -- the mechanic (compose with the
+        // Riposte gear effect, whichever is stronger wins) lives in
+        // maybeRiposte itself (combat.js), not a modifiers.js entry,
+        // since it's a cross-cutting choice between two whole
+        // resolution paths, not a value contributed to one hook.
+        makeNode({ id: "countercut", name: "Countercut", tier: 3, maxRank: 3, prereq: "sidestep" }),
+        // Unseen Opening: bare passive, maxRank 1 -- see
+        // modifiers.js's own tree:skirmisher:unseen_opening entry
+        // (rollToHit.attacker, holders:["enemy"], reading the
+        // player's own state off a widened ctx).
+        makeNode({ id: "unseen_opening", name: "Unseen Opening", tier: 3, maxRank: 1, prereq: "countercut" }),
+        makeNode({
+          id: "blade_dance", name: "Blade Dance", tier: 3, maxRank: 2, prereq: "decoy",
+          ability: {
+            cooldown: 4,
+            action: {
+              name: "Blade Dance", actorKinds: ["player"], actionType: "attack", targeting: "singleEnemy",
+              toHit: "roll", formula: "playerCore",
+              atkPctByRank: [0.6, 0.7],
+              // "Three hits at 60%/70%" -- the primary hit above, plus
+              // two more at the same rank-indexed %, same extraHits
+              // shape Onslaught's Twin Strike already uses.
+              extraHits: [{ atkPctByRank: [0.6, 0.7] }, { atkPctByRank: [0.6, 0.7] }],
+              // "+10% Sidestep chance until your next turn" -- the
+              // SAME generic selfDebuffOnCast field Breaker's Heavy
+              // Swing uses (resolver.js), just a positive amount into
+              // playerBuffs.dodgeChanceBuff (read by
+              // tree:skirmisher:dodge_chance_buff) instead of a penalty.
+              selfDebuffOnCast: { key: "dodgeChanceBuff", amountByRank: [0.10, 0.10], turns: 1 },
+              missLine: (state, creature) => [`Your blade dance falters -- ${withThe(creature.name, false)} isn't where you expected.`, ...riposteCounterOnPlayer(state, creature)],
+              missProvokesRiposte: true,
+              flavorLine: (state, creature) => [`You weave into a blade dance, striking at ${withThe(creature.name, false)} again and again.`],
+              onHitEffectsForm: "gated",
+              arenaRiposte: true,
+              runsLowHealthChecks: true,
+              followupForm: "gated",
+            },
+          },
+        }),
+        makeNode({
+          id: "untouchable", name: "Untouchable", tier: 4, maxRank: 2, prereq: "blade_dance",
+          ability: {
+            cooldown: 6,
+            // "For 2/3 rounds: +40% dodge chance; every dodge triggers
+            // Countercut at full damage" -- turnsByRank (a new,
+            // optional field on selfTimedField, combat.js) for the
+            // duration, dodgeChanceBuffPctByRank (flat at both ranks,
+            // per the doc -- only the duration scales) for the dodge
+            // bonus; the Countercut-at-full-damage half is read
+            // directly off untouchableTurnsLeft by maybeRiposte itself.
+            selfTimedField: {
+              field: "untouchableTurnsLeft", turnsByRank: [2, 3],
+              message: (turns) => `You become Untouchable -- for ${turns} round(s), you're far harder to hit, and every dodge answers with Countercut at full force.`,
+            },
+            dodgeChanceBuffPctByRank: [0.4, 0.4],
+          },
+        }),
+      ],
+    }),
   ],
 };
 

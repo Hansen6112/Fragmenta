@@ -78,7 +78,15 @@ function usePlayerAction(holder, actionId) {
       state.combat.player.hourglassReserveReady = false;
       cooldown = 0;
     } else {
-      let baseCooldown = def.cooldown;
+      // Skirmisher's Decoy (23 Dec): the first node whose own
+      // cooldown changes BY RANK rather than just its percentages/
+      // counts -- "Rank 2: 2-round cooldown" vs rank 1's 3. A new,
+      // generic, declared field (def.cooldownByRank), read by name
+      // exactly like atkPctByRank/amountByRank elsewhere; def.cooldown
+      // itself stays untouched and still drives every other action.
+      let baseCooldown = def.cooldownByRank
+        ? def.cooldownByRank[Math.min((state.learnedNodes && state.learnedNodes[actionId]) || 1, def.cooldownByRank.length) - 1]
+        : def.cooldown;
       if (hasModifier(holder, "player", "set:First Kingdom:6") || hasModifier(holder, "player", "effect:master_strategist")) baseCooldown = applyFirstKingdomCooldown(baseCooldown);
       const memory = applyTacticalMemory(state, baseCooldown);
       cooldown = memory.cooldown;
@@ -112,6 +120,10 @@ function usePlayerAction(holder, actionId) {
     set lastDamageType(v) { activeEnemySlot(state.combat).lastDamageType = v; },
   };
   const actor = makePlayerCombatant(state);
+  // Skirmisher's Decoy (23 Dec): captured here, before anything below
+  // could move activeIndex, for excludesTargetFromRetaliation's own
+  // read at the bottom of this function.
+  const targetIndexForRetaliationExclusion = state.combat.activeIndex;
   const target = makeEnemyCombatant(state, enemySlot, state.combat.activeIndex);
   // Breaker's Cleave (23 Dec): allEnemies is only ever READ by
   // chooseTargets' own packSplash branch (action.targeting === "packSplash"),
@@ -197,7 +209,21 @@ function usePlayerAction(holder, actionId) {
   }
 
   const guardBonus = isPhysicalHit ? sumNumeric(runHook("applyAndReact.onPhysicalHitLanded", state, "player", { state, holder: state, role: "player" })) : 0;
-  const retaliation = resolveRemainingInitiativeActions(state, creature, 2, guardBonus);
+  // Skirmisher's Decoy (23 Dec): a new, generic, declared field --
+  // "your target wastes its attack on a decoy while you attack
+  // normally" -- read by name exactly like requiresShield/
+  // selfDebuffOnCast above, not by action identity. Passes the
+  // targeted enemy's own index as excludeIndex, the SAME mechanism
+  // useDecoyLegacy's own migrated core (pipeline.js's useDecoy) already
+  // uses -- that enemy simply skips its turn this round, same as
+  // resolveRemainingInitiativeActions' own excludeIndex contract.
+  // undefined for every other action (the 5th arg is already optional
+  // and unused everywhere else), so this is byte-identical elsewhere.
+  const retaliation = resolveRemainingInitiativeActions(state, creature, 2, guardBonus, def.excludesTargetFromRetaliation ? targetIndexForRetaliationExclusion : undefined);
+  if (def.excludesTargetFromRetaliation && state.combat) {
+    const decoyed = state.combat.enemies[targetIndexForRetaliationExclusion];
+    if (decoyed && decoyed.alive) out.push(`${withThe(decoyed.creatureObj.name, true)} wastes its attack on the decoy -- you take no damage from it this turn.`);
+  }
   out.push(...retaliation.lines);
   if (def.runsLowHealthChecks && state.health > 0) out.push(...lowHealthTriggerChecks(state));
   if (def.followupForm === "gated") {

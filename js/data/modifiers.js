@@ -1634,18 +1634,23 @@ function calculateStatMultiplier(holder, holderRole, key, ctx, base) {
 // summed from registry hooks via the same calculateStatBonus every
 // other additive derived stat already uses -- "stat.dodgeChance" needs
 // no new entry in MOD_HOOKS (isKnownHook already accepts any
-// "stat.<word>" hook by pattern). No entry registers to it yet; this
-// is the accessor the trees' own dodge sources plug statBonus entries
-// into later. Capped at 0.50 (the handoff's own ceiling) and floored
-// at 0 (nothing can make dodge negative, but the clamp costs nothing
-// to have ready). "Applies to the player, allies and summons" --
-// summons are just allies with holder.summon:true (item 2), so this
-// needs no holder-kind branching at all: whatever's registered under
-// holders:["player","ally"] already reaches every one of them, and
-// nothing registers it for "enemy" yet either way.
+// "stat.<word>" hook by pattern). "Applies to the player, allies and
+// summons" -- summons are just allies with holder.summon:true (item
+// 2), so this needs no holder-kind branching at all: whatever's
+// registered under holders:["player","ally"] already reaches every
+// one of them, and nothing registers it for "enemy" yet either way.
+//
+// Skirmisher (23 Dec): the cap raised from 0.50 to 0.75, per the
+// Scout doc's own explicit "total dodge chance never exceeds 75%
+// (proposed)" rule -- Sidestep/Blade Dance/Untouchable are the first
+// real stat.dodgeChance sources to exist, so this was previously
+// unreachable (item 3's own notes confirmed 0 real sources existed at
+// 0.50, making the raise to 0.75 a provable zero-diff change until
+// now, same reasoning that let the original 0->0.50 cap land with no
+// boss_sweep run needed).
 function effectiveDodgeChance(holder, holderRole) {
   const total = calculateStatBonus(holder, holderRole, "dodgeChance", { holder, role: holderRole });
-  return Math.max(0, Math.min(0.50, total));
+  return Math.max(0, Math.min(0.75, total));
 }
 
 // ---- 2c: rollToHit (defender side), reworked under Amendment 1 ----
@@ -3979,6 +3984,52 @@ registerModifier("tree:marksman:aimed_shot_accuracy", {
   value: (ctx) => (ctx.holder.combat && ctx.holder.combat.player.actionIdInFlight === "aimed_shot" ? 15 : 0),
   holders: ["player"],
   notes: "Aimed Shot: +15 Accuracy on its own attack roll. First real entry on rollToHit.attacker for a player holder -- see that call site's own header comment (pipeline.js) for why its ctx now carries state/holder/role.",
+});
+
+// ---- Skirmisher (23 Dec), Scout's 2nd visible tree. ----
+registerModifier("tree:skirmisher:light_step_agi", {
+  source: { kind: "always" },
+  hook: statHook("agi"), order: 40, bucket: null,
+  value: (ctx) => {
+    const rank = ctx.holder.learnedNodes.light_step || 0;
+    return [0, 2, 4, 6][Math.min(rank, 3)];
+  },
+  when: (ctx) => isWieldingLightWeapon(ctx.holder) && isWearingLightArmor(ctx.holder), holders: ["player"], statBonus: true,
+  notes: "Light Step, Agility half: +2/4/6 Agility with a light one-handed weapon AND light armor equipped (both gates per the Scout doc's own rules). isWearingLightArmor is a real, meaningful gate with nothing to match yet -- no chest item in items.js declares armorWeight today (see that function's own header, equipment.js) -- so this entry is correctly inert until Items loads real armor-weight data, same 'dormant until loaded' shape weaponCategory itself started in.",
+});
+registerModifier("tree:skirmisher:light_step_spd", {
+  source: { kind: "always" },
+  hook: statHook("spd"), order: 41, bucket: null,
+  value: (ctx) => {
+    const rank = ctx.holder.learnedNodes.light_step || 0;
+    return [0, 1, 2, 3][Math.min(rank, 3)];
+  },
+  when: (ctx) => isWieldingLightWeapon(ctx.holder) && isWearingLightArmor(ctx.holder), holders: ["player"], statBonus: true,
+  notes: "Light Step, Speed half: +1/2/3 Speed, same gate as the Agility half above.",
+});
+registerModifier("tree:skirmisher:sidestep_dodge", {
+  source: { kind: "always" },
+  hook: "stat.dodgeChance", order: 10, bucket: null,
+  value: (ctx) => {
+    const rank = ctx.holder.learnedNodes.sidestep || 0;
+    return [0, 0.05, 0.08, 0.12][Math.min(rank, 3)];
+  },
+  when: (ctx) => isWearingLightArmor(ctx.holder), holders: ["player"], statBonus: true,
+  notes: "Sidestep: 5/8/12% flat chance to dodge any attack outright -- light armor only (the doc's own rule applies to Sidestep too, unlike Light Step's weapon half). Same 'dormant until Items loads armorWeight' note as Light Step above.",
+});
+registerModifier("tree:skirmisher:dodge_chance_buff", {
+  source: { kind: "always" },
+  hook: "stat.dodgeChance", order: 20, bucket: null,
+  value: (ctx) => playerBuffStatTotal(ctx.holder, "dodgeChanceBuff"),
+  holders: ["player"], statBonus: true,
+  notes: "Shared reader for Blade Dance's own +10% Sidestep chance until your next turn (selfDebuffOnCast, resolver.js -- the field name is generic despite being a positive buff here) and Untouchable's own dodgeChanceBuffPctByRank (selfTimedField, combat.js) -- both write the SAME playerBuffs.dodgeChanceBuff key, Math.max-merged, same convention tree:karmhals_rite:atk_pct_buff already set for atkPctBuff.",
+});
+registerModifier("tree:skirmisher:unseen_opening", {
+  source: { kind: "always" },
+  hook: "rollToHit.attacker", order: 15, bucket: null,
+  value: (ctx) => (ctx.state && ctx.state.learnedNodes && ctx.state.learnedNodes.unseen_opening && !ctx.state.combat.player.firstEnemyAttackResolved ? -20 : 0),
+  holders: ["enemy"],
+  notes: "Unseen Opening: the first enemy attack against the player each fight gets -20 Accuracy. Registered under holders:['enemy'] (this hook's enemy-as-attacker dispatch, pipeline.js's rollToHit) since that's the role this specific call site filters on, but the VALUE itself reads ctx.state -- the PLAYER's own state, widened onto this ctx specifically for this entry (see that call site's own header) -- rather than ctx.holder (the attacking creature), since this is a player passive, not an enemy effect. firstEnemyAttackResolved is read here (while still false for the very first attack) and set true immediately after, in pipeline.js itself, not here -- same split Weak Point's weakPointCritPreroll already uses between a value-read and its own state-owning call site.",
 });
 
 // ---- applyAndReact.onHitDealt (2e-1): three lifesteal sources, same
