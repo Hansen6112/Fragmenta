@@ -5392,6 +5392,60 @@ function consumeTempHealthBuffer(holder, dmg, label) {
   return { remaining: dmg - absorbed, lines: [`${label} Temporary Health absorbs ${absorbed} of it.`] };
 }
 
+// Engine Build List Tier 2 item 6 (23 Dec): "per-fight counters" -- a
+// generic resource that builds, caps, decays, triggers at cap, and is
+// spendable, resetting each fight. Serves three future resources, each
+// under its own field name on whatever holder owns it (today always
+// combat.player, since all three are player-side trees, but kept
+// generic the same way every other Tier 2 primitive is):
+//
+// - Berserker's Rage: 0-100, +5 per hit landed, +1 per 2% max Health a
+//   hit takes, no decay, no cap-trigger of its own -- abilities just
+//   gate on a minimum and spend it.
+// - Deepfire's Volatility: 0-5, +1 per bomb thrown, no decay, an
+//   ONGOING side effect while AT cap (every bomb also self-burns)
+//   rather than a one-shot trigger.
+// - Wildcasting's Strain: 0-5 (6/7 with Ragged Conduit), +1 per spell
+//   cast, decays by 1 on any turn that doesn't add it, a ONE-SHOT
+//   trigger at cap (Exhaustion) that also resets the counter.
+//
+// This primitive only owns gain/decay/spend/cap-reporting -- it never
+// decides what reaching the cap actually DOES, since that differs by
+// tree (a self-burn, a lost action, or nothing at all). Strain's own
+// doc calls out that Exhaustion "uses the lose-next-action effect
+// built for the Juggernaut's Bull Rush" -- that's a future PLAYER-side
+// self-stun neither ability has built yet, out of this item's own
+// scope (distinct from item 11's already-built ENEMY-side stun via
+// applyEnemyStatus). No field name is reserved in PLAYER_FIELDS here:
+// nothing calls any of this yet, so there's no real field to default.
+function gainCounter(holder, field, amount, cap) {
+  const before = holder[field] || 0;
+  const after = Math.max(0, Math.min(cap, before + amount));
+  holder[field] = after;
+  return { before, after, gained: after - before, atCap: after >= cap };
+}
+function decayCounter(holder, field, amount) {
+  const before = holder[field] || 0;
+  const after = Math.max(0, before - amount);
+  holder[field] = after;
+  return { before, after };
+}
+function spendCounter(holder, field, amount) {
+  const before = holder[field] || 0;
+  if (before < amount) return { spent: 0, before, after: before, insufficient: true };
+  holder[field] = before - amount;
+  return { spent: amount, before, after: holder[field], insufficient: false };
+}
+function spendAllCounter(holder, field, minimum) {
+  const before = holder[field] || 0;
+  if (minimum != null && before < minimum) return { spent: 0, before, after: before, insufficient: true };
+  holder[field] = 0;
+  return { spent: before, before, after: 0, insufficient: false };
+}
+function resetCounter(holder, field) {
+  holder[field] = 0;
+}
+
 // Overflowing Life's (Regalia of the First Bloom 4pc) Temporary Health
 // buffer absorbs incoming damage before real Health does — a shield-style
 // layer, consumed here once rather than reimplemented at each of the 3
