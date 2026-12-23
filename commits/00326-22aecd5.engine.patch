@@ -1,0 +1,42 @@
+diff --git a/js/engine/combat.js b/js/engine/combat.js
+index 02a54d7..52479b9 100644
+--- a/js/engine/combat.js
++++ b/js/engine/combat.js
+@@ -5471,6 +5471,37 @@ function markFreeActionUsed(holder, actionId) {
+   holder.freeActionsUsed[actionId] = true;
+ }
+ 
++// Engine Build List Tier 2 item 10 (23 Dec): damage reflection --
++// "reflect onto attacker; not a hit; can't trigger reactions;
++// melee-only reflection never fires on ranged/spell." Serves
++// Juggernaut's Spiked Plating ("melee attackers take 10% / 20% of the
++// damage your Plating absorbs") and Mage's Reflective Counter ("when
++// Counterspell cancels an ability, its user takes 50% / 80% of that
++// ability's damage" -- any delivery, since Counterspell cancels any
++// enemy ability, not just melee ones).
++//
++// Reuses the exact no-hit, no-reaction pipeline shape the enemy-side
++// DoT ticks already use (resolveEnemyDotTick, pipeline.js -- isTick:
++// true, toHit: "none", dispatched through PIPELINE_FORMULAS by name,
++// never through rollToHit/applyAndReact's own hit-and-reaction
++// cascade) via the already-generic tickStatusEnemy formula -- its own
++// comment already calls it "not reachable yet: no ability applies a
++// bag DoT other than burning/bleed," the same "nothing live yet" gap
++// this item closes safely, with no new pipeline code needed:
++// applyAndReactTickOnEnemy already subtracts the HP, calls resolveKill
++// (and so item 8's own onKill hook) on a kill, and restores
++// combat.activeIndex afterward -- all for free.
++//
++// "Melee-only ... never fires on ranged/spell" is left to the caller
++// (only Spiked Plating needs it, not Reflective Counter) -- reuses
++// item 3's own meleeReactionEligible(delivery) rather than baking a
++// melee check into this generic primitive.
++function reflectDamageToAttacker(state, enemySlot, enemyIndex, amount, flavorLineFn) {
++  if (!(amount > 0)) return { lines: [] };
++  const playerTargetIndex = state.combat.activeIndex;
++  return resolveEnemyDotTick(state, enemySlot, enemyIndex, "tickStatusEnemy", flavorLineFn, playerTargetIndex, Math.round(amount), "reflect");
++}
++
+ // Overflowing Life's (Regalia of the First Bloom 4pc) Temporary Health
+ // buffer absorbs incoming damage before real Health does — a shield-style
+ // layer, consumed here once rather than reimplemented at each of the 3

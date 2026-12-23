@@ -1,0 +1,32 @@
+range: c877c6adc0c014b224e4f82cea8803888c76c64e..22aecd574d14bf20669504d37fef873278ea50b8
+=== 22aecd574d14bf20669504d37fef873278ea50b8 2026-12-23 05:27:26 +0000
+Engine Build List Tier 2 item 10: damage reflection
+"Reflect onto attacker; not a hit; can't trigger reactions; melee-only
+reflection never fires on ranged/spell." Serves Juggernaut's Spiked
+Plating (melee-only, reflects a % of what Plating absorbs) and Mage's
+Reflective Counter (any delivery, reflects a % of a cancelled
+ability's damage).
+
+reflectDamageToAttacker (js/engine/combat.js) reuses the exact no-hit,
+no-reaction pipeline shape the enemy-side DoT ticks already use
+(resolveEnemyDotTick, pipeline.js) via the already-generic
+tickStatusEnemy formula -- "not reachable yet: no ability applies a
+bag DoT other than burning/bleed" per its own comment, the same
+"nothing live yet" gap this item closes safely, with no new pipeline
+code needed: applyAndReactTickOnEnemy already subtracts the HP, calls
+resolveKill (and so item 8's own onKill hook) on a kill, and restores
+combat.activeIndex afterward. The melee-only gate is left to the
+caller, reusing item 3's own meleeReactionEligible(delivery), since
+only Spiked Plating needs it.
+
+7 new tests. Suite 1283/1283, audit unchanged (0 errors, 83 warnings).
+boss_sweep not run -- nothing live calls this function yet.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/engine/combat.js                                |  31 +++++
+ tools/tests/run_all.js                             |   1 +
+ .../tests/tier2_item10_damage_reflection_ledger.js | 139 +++++++++++++++++++++
+ 3 files changed, 171 insertions(+)
