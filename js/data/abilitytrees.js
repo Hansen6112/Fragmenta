@@ -1282,6 +1282,151 @@ const CLASS_TREES = {
         }),
       ],
     }),
+    // Apothecary's Tonics (23 Dec): the second visible tree, same class.
+    // New generic primitives, none hardcoded to one ability: combat.js's
+    // buffFriendly ability shape (the stat-buff sibling of Remedies' own
+    // healFriendly -- self/named-ally/everyFriendly targeting, shared
+    // with partyBuff for Elixir of the Unbroken's party-wide half);
+    // modifiers.js's defPctBuff shared buff-key reader (the direct
+    // sibling of Kar'Mhal's Rite's own atkPctBuff reader); Quickening
+    // Draught's Agility/Speed buff needed NO new reader at all -- it
+    // reuses the SAME "agi"/"spd" playerBuffs/ally.buffs keys the
+    // legacy Fleet Step/Steady Grip abilities already write and
+    // effectivePlayerAgility/effectiveAllyAgility/
+    // effectivePlayerSpeedForInitiative already read directly,
+    // bypassing the stat.agi/stat.spd modifier hook entirely (that
+    // hook is never consulted for those two stats at all); a generic `tonic: true` tag any buffFriendly/
+    // partyBuff entry can carry, read by Tempered Blood's own
+    // hasTonicBuff scan (combat.js) rather than a fixed list of buff
+    // keys, since atkPctBuff/defPctBuff are also written by non-tonic
+    // sources (War-Chant/Kar'Mhal's Chosen); tonicTurnsBonus (combat.js),
+    // Long Brew's own generic "add N rounds to every tonic-tagged buff"
+    // reader, applied at cast time by buffFriendly/partyBuff whenever
+    // cfg.tonic is set; combat.js's tempHealthFriendly shape (Bracing
+    // Salve), the Temporary-Health sibling of healFriendly, reusing
+    // Tier 2 item 5's grantTempHealthBuffer unchanged (one buffer per
+    // friendly, the larger applies) plus an inert tonic-tagged marker
+    // buff so Tempered Blood still recognizes it as "under a tonic"
+    // even though temp Health itself isn't a buffs-bag entry; and
+    // buffFriendly's own secondTargetIfNodeRank (Double Dose), a
+    // generic cross-node extension in the same spirit as Quick Hands'
+    // waivesActionCostIfLearned -- once a declared sibling node reaches
+    // its own required rank, the single-target buff also lands on the
+    // caster. Rousing Tonic/Fortify reuse the SAME ids as the existing
+    // Knowledge-gated APOTHECARY_ABILITIES entries of the same name
+    // (tactics.js) -- same precedent as Skirmisher's Feint/Lancer's
+    // Disarm reusing a legacy tactic's own id: the tree node wins once
+    // learned (findAnyClassTreeNode/learnedNodes, already generic),
+    // the legacy Knowledge-gated version remains for anyone who hasn't
+    // learned the tree node. No naming collisions (M8 only tracks
+    // items/sets/professions/enemy abilities/other tree nodes, not
+    // tactics.js's own tables) and no doc ambiguities needing escalation.
+    makeTree({
+      id: "tonics",
+      name: "Tonics",
+      classId: "apothecary",
+      kind: "visible",
+      nodes: [
+        makeNode({
+          id: "rousing_tonic", name: "Rousing Tonic", tier: 1, maxRank: 2,
+          ability: {
+            cooldown: 3,
+            buffFriendly: {
+              buffKey: "atkPctBuff",
+              amountByRank: [0.15, 0.20],
+              turns: 3,
+              tonic: true,
+              // Double Dose (tier 3, below): once its OWN rank 1 is
+              // learned, Rousing Tonic also lands on the caster even
+              // when cast on a named ally -- tracked under Double
+              // Dose's own id, not Rousing Tonic's, same cross-node
+              // convention Quick Hands' waivesActionCostIfLearned set.
+              secondTargetIfNodeRank: { node: "double_dose", minRank: 1 },
+            },
+          },
+        }),
+        // Long Brew: a passive with no modifiers array of its own --
+        // its sole effect (every tonic-tagged buffFriendly/partyBuff's
+        // own `turns` getting a bonus) lives entirely in combat.js's
+        // tonicTurnsBonus, read generically wherever cfg.tonic is set.
+        makeNode({ id: "long_brew", name: "Long Brew", tier: 1, maxRank: 2 }),
+        makeNode({
+          id: "fortify", name: "Fortify", tier: 2, maxRank: 2, prereq: "rousing_tonic",
+          ability: {
+            cooldown: 3,
+            buffFriendly: {
+              buffKey: "defPctBuff",
+              amountByRank: [0.20, 0.30],
+              turns: 3,
+              tonic: true,
+              // Double Dose's SECOND, later unlock -- its rank 2,
+              // not rank 1 (Rousing Tonic needs only rank 1 above).
+              secondTargetIfNodeRank: { node: "double_dose", minRank: 2 },
+            },
+          },
+        }),
+        makeNode({
+          id: "bracing_salve", name: "Bracing Salve", tier: 2, maxRank: 3, prereq: "long_brew",
+          ability: {
+            cooldown: 4,
+            tempHealthFriendly: { pctByRank: [0.12, 0.16, 0.20] },
+          },
+        }),
+        // Tempered Blood: a passive with no ability of its own, and no
+        // inline modifiers array either -- its reader needs the
+        // PLAYER's own rank regardless of which holder (self or ally)
+        // is taking the hit, so it's registered standalone in
+        // modifiers.js (tree:tonics:tempered_blood) off ctx.state
+        // rather than ctx.holder.learnedNodes, the same reason Bleed
+        // Exploitation's own entry already reads ctx.state.
+        makeNode({ id: "tempered_blood", name: "Tempered Blood", tier: 3, maxRank: 3, prereq: "bracing_salve" }),
+        makeNode({
+          id: "quickening_draught", name: "Quickening Draught", tier: 3, maxRank: 2, prereq: "fortify",
+          ability: {
+            cooldown: 4,
+            buffFriendly: {
+              // "agi"/"spd" are the SAME playerBuffs/ally.buffs keys
+              // the legacy Fleet Step/Steady Grip Apothecary abilities
+              // already write (applyApothecaryAbilityEffect) and that
+              // effectivePlayerAgility/effectiveAllyAgility/
+              // effectivePlayerSpeedForInitiative already read directly
+              // -- no new engine primitive needed, unlike atkPctBuff/
+              // defPctBuff (which DO need the stat.atk/stat.def hook).
+              buffKey: "agi",
+              amountByRank: [10, 15],
+              turns: 3,
+              tonic: true,
+              // Cast on yourself only: a SECOND, separate flat buff
+              // (Speed, not Agility) riding the same cast -- allies
+              // have no Speed-based turn order in this engine (the
+              // doc's own stated reason), so this never applies to
+              // the ally-targeted half of a cast.
+              selfOnlyExtra: { buffKey: "spd", amountByRank: [5, 8] },
+            },
+          },
+        }),
+        // Double Dose: a passive with no ability/modifiers of its own
+        // -- its entire effect lives on Rousing Tonic's and Fortify's
+        // own secondTargetIfNodeRank fields above, same bare-node
+        // convention Quick Hands (Remedies) already established.
+        makeNode({ id: "double_dose", name: "Double Dose", tier: 3, maxRank: 2, prereq: "fortify" }),
+        makeNode({
+          id: "elixir_of_the_unbroken", name: "Elixir of the Unbroken", tier: 4, maxRank: 2, prereq: "double_dose",
+          ability: {
+            cooldown: 6,
+            partyBuff: {
+              buffKey: "atkPctBuff",
+              selfPctByRank: [0.15, 0.20],
+              allyPctByRank: [0.15, 0.20],
+              turns: 3,
+              tonic: true,
+              secondary: { buffKey: "defPctBuff", selfPctByRank: [0.20, 0.30], allyPctByRank: [0.20, 0.30] },
+              message: (selfPct, allyPct, turns) => `Elixir of the Unbroken surges through the party -- everyone's Attack and Defense rise for ${turns} round(s).`,
+            },
+          },
+        }),
+      ],
+    }),
   ],
 };
 

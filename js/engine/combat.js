@@ -583,6 +583,29 @@ function playerBuffStatTotal(state, statKey) {
   return entry ? entry.amount : 0;
 }
 
+// Tonics' Long Brew (23 Dec): "your tonics last 1/2 rounds longer" --
+// a flat bonus added to every tonic-tagged buffFriendly/partyBuff's own
+// `turns` at cast time (not re-read every tick), so a build that learns
+// Long Brew mid-fight doesn't retroactively extend a buff already on
+// the clock. Gated by the caller on cfg.tonic, not applied to every
+// timed buff in the game (War-Chant/Hold Fast aren't tonics).
+function tonicTurnsBonus(state) {
+  const rank = state.learnedNodes.long_brew || 0;
+  return [0, 1, 2][Math.min(rank, 2)];
+}
+
+// Tonics' Tempered Blood (23 Dec): "friendlies under any of your
+// tonics take less damage" -- scans the holder's own buff bag for ANY
+// entry carrying the `tonic: true` tag Rousing Tonic/Fortify/
+// Quickening Draught/Elixir of the Unbroken all set, rather than
+// naming a fixed list of buff keys (atkPctBuff is ALSO written by
+// War-Chant/Kar'Mhal's Chosen, which are not tonics -- the tag is what
+// actually means "this came from a Tonics active," not the key name).
+function hasTonicBuff(holder, role) {
+  const buffs = role === "ally" ? (holder.buffs || {}) : ((holder.combat && holder.combat.player.playerBuffs) || {});
+  return Object.values(buffs).some((b) => b && b.tonic);
+}
+
 // Ticks every active crafted-potion buff down by one turn, deleting it
 // once its turns run out — mirrors tickPlayerStatuses exactly (including
 // its silent-on-expiry convention, no "wears off" line), just for a
@@ -8942,7 +8965,7 @@ function useApothecaryAbility(holder, key, targetArg) {
 function useTreeUtilityAbility(holder, nodeId, targetArg) {
   const state = holder;
   const node = findAnyClassTreeNode(nodeId);
-  if (!node || !node.ability || (!node.ability.taunt && !node.ability.partyBuff && !node.ability.selfTimedField && !node.ability.freeAction && !node.ability.oncePerFight && !node.ability.selfHealthCostThenNextAttackBuff && !node.ability.nextAttackBuff && !node.ability.oathOfConviction && !node.ability.healFriendly && !node.ability.cleanseFriendly)) return ["Nothing to use."];
+  if (!node || !node.ability || (!node.ability.taunt && !node.ability.partyBuff && !node.ability.selfTimedField && !node.ability.freeAction && !node.ability.oncePerFight && !node.ability.selfHealthCostThenNextAttackBuff && !node.ability.nextAttackBuff && !node.ability.oathOfConviction && !node.ability.healFriendly && !node.ability.cleanseFriendly && !node.ability.buffFriendly && !node.ability.tempHealthFriendly)) return ["Nothing to use."];
   if (!state.combat) return ["There's nothing here to use that on."];
   const rank = state.learnedNodes[nodeId] || 0;
   if (rank < 1) return ["You haven't learned that yet."];
@@ -8968,7 +8991,7 @@ function useTreeUtilityAbility(holder, nodeId, targetArg) {
   // does -- an empty/no "on ..." arg means self, a match means that
   // ally, no match is a real error (never silently falls back to self).
   let ally = null;
-  if (node.ability.healFriendly || node.ability.cleanseFriendly) {
+  if (node.ability.healFriendly || node.ability.cleanseFriendly || node.ability.buffFriendly || node.ability.tempHealthFriendly) {
     const onMatch = (targetArg || "").trim().match(/^on\s+(.+)$/i);
     if (onMatch) {
       ally = findAlly(state, onMatch[1]);
@@ -9024,6 +9047,22 @@ function useTreeUtilityAbility(holder, nodeId, targetArg) {
   const tl = tacticsLine(state);
   if (tl) out.push(tl);
   return checkReflectDeath(state, out);
+}
+
+// Tonics (23 Dec): the self+every-ally write partyBuff's own body used
+// to do inline, factored out so a party buff with a `secondary` sibling
+// key (Elixir of the Unbroken) can apply both the same way without
+// duplicating the defensive-stacking ("one buffer per friendly, the
+// larger applies") logic.
+function applyPartyBuffKey(state, buffKey, selfPct, allyPct, turns, selfDrainMaxHpPctPerTurn, tonic) {
+  const selfExisting = state.combat.player.playerBuffs[buffKey];
+  state.combat.player.playerBuffs[buffKey] = { amount: Math.max(selfExisting ? selfExisting.amount : 0, selfPct), turns, tonic: !!tonic };
+  if (selfDrainMaxHpPctPerTurn) state.combat.player.playerBuffs[buffKey].drainMaxHpPctPerTurn = selfDrainMaxHpPctPerTurn;
+  aliveAllies(state).forEach((ally) => {
+    if (!ally.buffs) ally.buffs = {};
+    const existing = ally.buffs[buffKey];
+    ally.buffs[buffKey] = { amount: Math.max(existing ? existing.amount : 0, allyPct), turns, tonic: !!tonic };
+  });
 }
 
 // The actual mechanical effect behind useTreeUtilityAbility, factored
@@ -9090,30 +9129,70 @@ function applyTreeUtilityAbilityEffect(state, node, rank, creature, ally) {
     const idx = Math.min(rank, a.partyBuff.selfPctByRank.length) - 1;
     const selfPct = a.partyBuff.selfPctByRank[idx];
     const allyPct = a.partyBuff.allyPctByRank[idx];
-    const turns = a.partyBuff.turns;
+    // Tonics' Elixir of the Unbroken (23 Dec): the same tonic-tag/
+    // Long Brew-turn-bonus treatment buffFriendly's own tonics get,
+    // gated the same way on an optional `tonic` flag (Hold Fast/
+    // War-Chant never declare it, so their own turns are unchanged).
+    const turns = a.partyBuff.turns + (a.partyBuff.tonic ? tonicTurnsBonus(state) : 0);
     // Kar'Mhal's Rite's War-Chant (23 Dec): action.partyBuff.buffKey
     // (declared, optional) lets a party buff target a DIFFERENT
     // playerBuffs/ally.buffs key than Hold Fast's own
     // incomingDmgReductionPct -- defaults to that key unchanged for
     // every pre-existing caller (Hold Fast never declares buffKey).
     const buffKey = a.partyBuff.buffKey || "incomingDmgReductionPct";
-    // Framework's own defensive-stacking rule (temp Health buffers,
-    // item 5): one buffer per friendly, the larger applies, never
-    // additive -- the same rule applied here to a % buff instead of a
-    // flat HP one. playerBuffs/ally.buffs are the existing generic
-    // timed-buff bags (crafted potions, Apothecary).
-    const selfExisting = state.combat.player.playerBuffs[buffKey];
-    state.combat.player.playerBuffs[buffKey] = { amount: Math.max(selfExisting ? selfExisting.amount : 0, selfPct), turns };
-    // War-Chant's own second cost: "you lose 5% max Health each round
-    // it's active" -- carried on this same playerBuffs entry, read
-    // generically by tickPlayerBuffs (combat.js).
-    if (a.partyBuff.selfDrainMaxHpPctPerTurn) state.combat.player.playerBuffs[buffKey].drainMaxHpPctPerTurn = a.partyBuff.selfDrainMaxHpPctPerTurn;
-    aliveAllies(state).forEach((ally) => {
-      if (!ally.buffs) ally.buffs = {};
-      const existing = ally.buffs[buffKey];
-      ally.buffs[buffKey] = { amount: Math.max(existing ? existing.amount : 0, allyPct), turns };
-    });
+    applyPartyBuffKey(state, buffKey, selfPct, allyPct, turns, a.partyBuff.selfDrainMaxHpPctPerTurn, a.partyBuff.tonic);
+    // Tonics' Elixir of the Unbroken (23 Dec): a SECOND, independent
+    // party buff key riding the same cast ("+Attack AND +Defense" at
+    // once) -- an optional sibling object, same per-rank shape as the
+    // primary buffKey above, applied the same way. Every pre-existing
+    // partyBuff node (Hold Fast/War-Chant/Elixir's own primary half)
+    // simply never declares `secondary`, so this is purely additive.
+    if (a.partyBuff.secondary) {
+      const sec = a.partyBuff.secondary;
+      const secIdx = Math.min(rank, sec.selfPctByRank.length) - 1;
+      applyPartyBuffKey(state, sec.buffKey, sec.selfPctByRank[secIdx], sec.allyPctByRank[secIdx], turns, null, a.partyBuff.tonic);
+    }
     lines.push(a.partyBuff.message ? a.partyBuff.message(selfPct, allyPct, turns) : `${node.name} braces the party -- you take ${Math.round(selfPct * 100)}% less damage, your allies ${Math.round(allyPct * 100)}% less, for ${turns} round(s).`);
+  }
+  // Tonics (23 Dec): "buff a chosen friendly" -- the stat-buff sibling
+  // of healFriendly's "heal a chosen friendly," same self/named-ally/
+  // everyFriendly targeting (resolved by useTreeUtilityAbility before
+  // this ever runs) and the same tonicTurnsBonus/tonic-tag conventions
+  // every Tonics active below shares.
+  if (a.buffFriendly) {
+    const cfg = a.buffFriendly;
+    const amount = cfg.amountByRank[Math.min(rank, cfg.amountByRank.length) - 1];
+    const turns = cfg.turns + (cfg.tonic ? tonicTurnsBonus(state) : 0);
+    // Tonics' Double Dose (23 Dec): once a declared sibling node has
+    // reached its own required rank, casting on a named ally ALSO lands
+    // on the caster -- "affects two friendlies at once" read as "no
+    // longer forced to choose between the two," not a second ally
+    // choice (there's no multi-ally-targeting UI to pick a second one
+    // from). Gated on `ally` being set: a bare self-cast has no second
+    // friendly in the picture at all, so it must never auto-pick some
+    // other, uninvolved ally the player never named. Generic by node
+    // id/rank, not hardcoded to Double Dose/Rousing Tonic/Fortify.
+    const ddCfg = cfg.secondTargetIfNodeRank;
+    const doubleDoseActive = ddCfg && ally && (state.learnedNodes[ddCfg.node] || 0) >= ddCfg.minRank;
+    const targets = doubleDoseActive
+      ? [{ isSelf: true, holder: state }, { isSelf: false, holder: ally }]
+      : [{ isSelf: !ally, holder: ally || state }];
+    for (const t of targets) {
+      const bag = t.isSelf ? state.combat.player.playerBuffs : (t.holder.buffs || (t.holder.buffs = {}));
+      const existing = bag[cfg.buffKey];
+      bag[cfg.buffKey] = { amount: Math.max(existing ? existing.amount : 0, amount), turns, tonic: !!cfg.tonic };
+      lines.push(t.isSelf ? `${node.name} takes hold in you, for ${turns} round(s).` : `${node.name} takes hold in ${t.holder.name}, for ${turns} round(s).`);
+    }
+    // Quickening Draught's own self-only second effect ("cast on
+    // yourself it also gives +Speed") -- only ever applies to the
+    // self half of `targets`, never an ally, per the doc's own wording.
+    if (cfg.selfOnlyExtra && targets.some((t) => t.isSelf)) {
+      const extra = cfg.selfOnlyExtra;
+      const extraAmount = extra.amountByRank[Math.min(rank, extra.amountByRank.length) - 1];
+      const bag = state.combat.player.playerBuffs;
+      const existing = bag[extra.buffKey];
+      bag[extra.buffKey] = { amount: Math.max(existing ? existing.amount : 0, extraAmount), turns, tonic: !!cfg.tonic };
+    }
   }
   // Kar'Mhal's Rite's Red Tithe (23 Dec): pay a % of CURRENT Health,
   // then the next attack (any action, consumed by rollPlayerDamageCoreForPipeline,
@@ -9200,6 +9279,34 @@ function applyTreeUtilityAbilityEffect(state, node, rank, creature, ally) {
       lines.push(isSelf ? `${node.name} also mends your own wounds, recovering ${healed} Health.` : `${node.name} also mends ${holder.name}'s wounds, recovering ${healed} Health.`);
       lines.push(...hLines);
     }
+  }
+  // Tonics' Bracing Salve (23 Dec): grants a chosen friendly Temporary
+  // Health -- the same self/named-ally targeting as healFriendly, but
+  // through grantTempHealthBuffer (Tier 2 item 5) instead of a real
+  // heal, since this is an absorption shield, not Health recovered.
+  // Tagged as a tonic the same way buffFriendly's own entries are --
+  // an inert marker buff (no stat hook reads its key) so Tempered
+  // Blood's hasTonicBuff scan still finds it even though temp Health
+  // itself lives on holder.tempHealth, not in the buffs bag.
+  if (a.tempHealthFriendly) {
+    const cfg = a.tempHealthFriendly;
+    const pct = cfg.pctByRank[Math.min(rank, cfg.pctByRank.length) - 1];
+    const isSelf = !ally;
+    // Temp Health's own holder convention (Tier 2 item 5): the PLAYER's
+    // buffer lives on combat.player.tempHealth, not a bare state.tempHealth
+    // -- consumeTempHealthBuffer's real call sites already pass
+    // combat.player for the self case (applyPlayerDamage) and the ally
+    // record directly for an ally (pipeline.js), so grantTempHealthBuffer
+    // must target the same holders. maxHealth itself lives on state/ally
+    // directly either way (combat.player has no maxHealth of its own).
+    const maxHealthSource = ally || state;
+    const grantHolder = ally || state.combat.player;
+    const amount = Math.max(1, Math.round(maxHealthSource.maxHealth * pct));
+    grantTempHealthBuffer(grantHolder, amount);
+    lines.push(isSelf ? `${node.name} wraps you in a shimmering ward of ${amount} Temporary Health.` : `${node.name} wraps ${ally.name} in a shimmering ward of ${amount} Temporary Health.`);
+    const turns = 3 + tonicTurnsBonus(state);
+    const bag = isSelf ? state.combat.player.playerBuffs : (ally.buffs || (ally.buffs = {}));
+    bag.tonicActiveMarker = { amount: 0, turns, tonic: true };
   }
   return lines;
 }

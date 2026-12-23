@@ -1618,7 +1618,14 @@ registerModifier("effect:bedrock", {
 // function is specifically for the "override/floor a reduction" shape
 // Bedrock uses, not an additive term or a finishing multiplier.
 function applyStatDefFloor(holder, holderRole, base, reduced) {
-  const results = runHook(statHook("def"), holder, holderRole, { base, reduced });
+  // Tonics' defPctBuff reader (23 Dec) is the first stat.def entry that
+  // reads ctx.holder/ctx.role (a statMultiplier entry, same shape as
+  // atkPctBuff's own stat.atk reader) -- runHook calls EVERY matching
+  // entry's value(ctx) unconditionally, before the statBonus/
+  // statMultiplier filtering below ever runs, so ctx needs holder/role
+  // here too, the same convention calculateStatBonus/calculateStatMultiplier's
+  // own callers already use for every other stat hook.
+  const results = runHook(statHook("def"), holder, holderRole, { base, reduced, holder, role: holderRole });
   for (const r of results) if (!r.entry.statBonus && !r.entry.statMultiplier && typeof r.result === "number") return r.result;
   return reduced;
 }
@@ -4332,6 +4339,52 @@ registerModifier("tree:predators_way:kaeven_breaker", {
   hook: "applyAndReact.onKill", order: 90, bucket: null, value: null, behavior: "kaevenBreakerOnKill",
   params: null, when: null, holders: ["player"], state: null,
   notes: "Kaeven Breaker: a kill Fears every OTHER living enemy in that group for 1/2 rounds. ctx.creature is resolveKill's own dying creature (the applyAndReact.onKill ctx this hook is dispatched from, combat.js), excluded by identity since its own enemySlot.alive flag isn't flipped to false until just after this hook runs. Reuses the real fear status (enemyabilities.js) through the generic applyEnemyStatus, so boss control resistance (CONTROL_RESIST_SHORT_STATUSES, fixed this same window from a pre-existing 'feared' id typo to the real 'fear') and refresh-not-stack both apply automatically, no Kaeven-Breaker-specific carve-out.",
+});
+// Tonics (23 Dec): the "defPctBuff" key's shared reader -- Fortify's own
+// buffFriendly writes it, Elixir of the Unbroken's own partyBuff.secondary
+// ALSO writes it, same two-writer/one-reader shape atkPctBuff's own entry
+// above already established (War-Chant + Kar'Mhal's Chosen).
+registerModifier("tree:tonics:def_pct_buff", {
+  source: { kind: "always" },
+  hook: statHook("def"), order: 30, bucket: null,
+  value: (ctx) => 1 + (ctx.role === "ally" ? allyBuffStatTotal(ctx.holder, "defPctBuff") : playerBuffStatTotal(ctx.holder, "defPctBuff")),
+  behavior: null, params: null, when: null, holders: ["player", "ally"], state: null, statMultiplier: true,
+  notes: "Fortify/Elixir of the Unbroken: a timed +Defense% buff, read generically off the defPctBuff key.",
+});
+// Tonics' Quickening Draught needs NO new modifier entry at all --
+// effectivePlayerAgility/effectiveAllyAgility/effectivePlayerSpeedForInitiative
+// (combat.js/companion.js) already read playerBuffStatTotal(state, "agi")/
+// allyBuffStatTotal(ally, "agi")/playerBuffStatTotal(state, "spd") DIRECTLY,
+// bypassing the stat.agi/stat.spd modifier hook entirely (confirmed: no
+// caller anywhere invokes calculateStatBonus/calculateStatMultiplier for
+// "agi" or "spd" -- unlike atk/def/magic, those two stats were never
+// wired into that system, so a registerModifier entry on statHook("agi")
+// would be silently inert, the same gap Skirmisher's own Light Step
+// entries already sit in undetected). The legacy fleet_step/steady_grip
+// Apothecary abilities (tactics.js/applyApothecaryAbilityEffect) already
+// write this exact same "agi"/"spd" playerBuffs/ally.buffs key for the
+// same reason -- Quickening Draught's own buffFriendly block just reuses
+// it directly, no new primitive needed.
+// Tempered Blood (23 Dec): "friendlies under any of your tonics take
+// less damage" -- hasTonicBuff(combat.js) scans the TARGET's own buff
+// bag for ANY entry carrying the generic tonic:true tag (not a fixed
+// list of buff keys, since atkPctBuff/defPctBuff are also written by
+// non-tonic sources like War-Chant/Kar'Mhal's Chosen). The pct comes
+// from the PLAYER's own Tempered Blood rank (ctx.state, always the
+// full player state regardless of which holder is taking the hit --
+// Bleed Exploitation's own entry already established this read), not
+// the target's, since only the player has learnedNodes at all.
+registerModifier("tree:tonics:tempered_blood", {
+  source: { kind: "always" },
+  hook: "calculateDamage.incoming", order: 56, bucket: "incomingMitigation",
+  value: (ctx) => {
+    const rank = ctx.state.learnedNodes.tempered_blood || 0;
+    if (rank < 1 || !hasTonicBuff(ctx.holder, ctx.role)) return 1;
+    const pct = [0.05, 0.08, 0.10][Math.min(rank, 3) - 1];
+    return 1 - pct;
+  },
+  behavior: null, params: null, when: null, holders: ["player", "ally"], state: null,
+  notes: "Tempered Blood: friendlies under any of your tonics take 5/8/10% less damage, rank read off the player's own state regardless of which holder (self or ally) is being hit.",
 });
 // Passing Whisper (2e-2, 23 Nov): the one onKill source that genuinely
 // cannot share the early dispatch above -- today's own applyPassingWhisper

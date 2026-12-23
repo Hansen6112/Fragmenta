@@ -155,7 +155,7 @@ function matchTreeAbilityVerb(lower, state) {
     const node = findAnyClassTreeNode(nodeId);
     if (!node || !node.ability) continue;
     const phrase = node.name.toLowerCase();
-    const friendlyTargeted = node.ability.healFriendly || node.ability.cleanseFriendly;
+    const friendlyTargeted = node.ability.healFriendly || node.ability.cleanseFriendly || node.ability.buffFriendly || node.ability.tempHealthFriendly;
     if (lower === phrase) return { nodeId, rest: "" };
     if (friendlyTargeted && lower.startsWith(phrase + " ")) return { nodeId, rest: lower.slice(phrase.length).trim() };
   }
