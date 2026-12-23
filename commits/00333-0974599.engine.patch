@@ -1,0 +1,87 @@
+diff --git a/js/engine/abilitytrees.js b/js/engine/abilitytrees.js
+index cda3398..b00fc6c 100644
+--- a/js/engine/abilitytrees.js
++++ b/js/engine/abilitytrees.js
+@@ -74,6 +74,25 @@ function isTreeAvailable(state, classId, tree) {
+ // own tree ring -- no name, no node data); an advanced tree only once
+ // unlocked (nothing shown at all before that -- it isn't part of the
+ // ring the way a secret tree is, so there's no slot to hint at).
++// Step 4: a full reset. Every point refunded (sum of every learned
++// rank -- 1 ability point per rank, same rate learnNode charged),
++// every fork/exclusive pair unlocked again (clearing learnedNodes
++// clears every lock canLearnNode derives from it), discoveries KEPT
++// -- discoveredTrees/unlockedAdvanced are untouched on purpose. An
++// advanced tree's own story-flag half of its unlock stays set, but
++// isAdvancedTreeUnlocked's base-points half will correctly report
++// locked again until the player re-spends enough in the base tree --
++// that's the intended "live check" behavior (step 3), not undone
++// here. The gold/item cost itself is the caller's job (parser.js's
++// cmdRespec) -- this only performs the reset once payment is settled.
++function respecAbilityTrees(state) {
++  const refund = Object.values(state.learnedNodes).reduce((sum, rank) => sum + (rank || 0), 0);
++  state.abilityPoints += refund;
++  state.learnedNodes = {};
++  state.passives = [];
++  return refund;
++}
++
+ function visibleTreeRows(state, classId) {
+   const rows = [];
+   for (const tree of getClassTrees(classId)) {
+diff --git a/js/engine/parser.js b/js/engine/parser.js
+index 1b287d9..89ff0ef 100644
+--- a/js/engine/parser.js
++++ b/js/engine/parser.js
+@@ -82,6 +82,7 @@ const VERB_SYNONYMS = {
+   train: ["train"],
+   discovertree: ["discovertree"],
+   unlockflag: ["unlockflag"],
++  respec: ["respec"],
+   gather: ["gather", "forage"],
+   hunt: ["hunt", "track"],
+   reclaim: ["reclaim", "retrieve"],
+@@ -318,6 +319,8 @@ async function handleInput(rawInput, state) {
+     case "unlockflag":
+       if (!DEV_MODE) return ["That's not a command this world responds to. Everything here is menu- or button-driven — check what's available to you."];
+       return cmdUnlockAdvancedFlag(arg, state);
++    case "respec":
++      return cmdRespec(state);
+     case "gather":
+       return cmdGather(state);
+     case "hunt":
+@@ -1238,6 +1241,25 @@ function cmdUnlockAdvancedFlag(arg, state) {
+   return [`(dev) unlockedAdvanced["${id}"] = true.`];
+ }
+ 
++// Ability Tree Framework (Tree Rules handoff, 23 Dec), step 4: respec.
++// Costs "a respec token" (a placeholder item -- source "placeholder",
++// data/items.js -- until the Items chat names the real item/price)
++// plus 100 x level gold, refused in combat. respecAbilityTrees
++// (engine/abilitytrees.js) does the actual full reset once payment is
++// taken; discoveries are never touched here.
++function cmdRespec(state) {
++  if (state.combat) return ["You can't respec your ability trees in combat."];
++  if (Object.keys(state.learnedNodes).length === 0) return ["You haven't spent any ability points yet."];
++  const idx = state.inventory.indexOf("a respec token");
++  if (idx < 0) return ["You need a respec token to do this."];
++  const cost = 100 * state.level;
++  if (state.gold < cost) return [`Respeccing also costs ${cost} gold (you have ${state.gold}).`];
++  state.inventory.splice(idx, 1);
++  state.gold -= cost;
++  const refund = respecAbilityTrees(state);
++  return [`You respec your ability trees. ${refund} point(s) refunded (${state.abilityPoints} ability points available). Your discoveries remain.`];
++}
++
+ // Terrain-keyed raw materials (data/gathering.js's GATHERABLE_BY_TERRAIN),
+ // keyed off the CURRENT LOCATION's own terrain regardless of sublocation —
+ // gathering swamp nightroot happens in the swamp around a place, not
+@@ -2622,7 +2644,8 @@ function cmdHelp() {
+     "separate from ability points.",
+     "Ability trees: trees (view ability points and every tree available",
+     "to your class), train <ability> to spend a point raising a node's",
+-    "rank.",
++    "rank. respec fully refunds every point spent (your discoveries",
++    "stay), outside combat, for a respec token plus gold.",
+     "Almost everything above also has its own button in the interface —",
+     "typing it out by hand is never required except for naming things",
+     "and answering the shop's 'how many?' prompt.",

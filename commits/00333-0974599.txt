@@ -1,0 +1,42 @@
+range: 2cdf50b2246a7d6dc78ec734768aa55427025ef9..09745996e360a25157def97119ca53a8b37697e4
+=== 09745996e360a25157def97119ca53a8b37697e4 2026-12-23 06:31:29 +0000
+Ability Tree Framework step 4: respec
+Tree Rules handoff (23 Dec): "Respec uses a rare item plus gold,
+anywhere except in combat. A full reset: every point refunded, forks
+and exclusive pairs unlocked, discoveries kept." Placeholders for now,
+per the handoff: "a respec_token item and a gold cost of 100 x level,
+until the Items chat names the real item and price."
+
+- js/data/items.js: "a respec token" (respecToken: true, source
+  "placeholder" -- a new RESERVED_ITEM_SOURCES tag, tools/audit.js --
+  no real delivery path on purpose, same as any other not-yet-built
+  content tag).
+- js/engine/abilitytrees.js: respecAbilityTrees(state) -- refunds the
+  exact sum of every learned node's rank back to abilityPoints, clears
+  learnedNodes/passives (which also clears every exclusive-pair/fork
+  lock canLearnNode derives from them), and never touches
+  discoveredTrees/unlockedAdvanced. An advanced tree's own story flag
+  stays set, but its base-points half (a live check, step 3) can
+  correctly re-lock if the respec also drops the base tree below the
+  requirement.
+- js/engine/parser.js: `respec` (cmdRespec) -- refuses in combat,
+  refuses with nothing spent, requires the token AND 100 x level gold,
+  consumes exactly one token.
+
+12 new tests. Suite 1380/1380, audit unchanged (0 errors, 83
+warnings; the new placeholder item correctly counted under
+[items] reserved). No boss_sweep -- a new reserved-source item nothing
+drops/sells yet, plus a new command/engine function nothing calls
+automatically; no hot/per-turn path touched.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/items.js                               |   8 ++
+ js/engine/abilitytrees.js                      |  19 +++
+ js/engine/parser.js                            |  25 +++-
+ tools/audit.js                                 |   5 +
+ tools/tests/atframework_step4_respec_ledger.js | 166 +++++++++++++++++++++++++
+ tools/tests/run_all.js                         |   1 +
+ 6 files changed, 223 insertions(+), 1 deletion(-)
