@@ -1,0 +1,58 @@
+range: 3133a7f77050a1d583d4b6e6b518996ee9368d0d..2147e9ed14dab24dd63e4c8802748e8f4a2ae34b
+=== 2147e9ed14dab24dd63e4c8802748e8f4a2ae34b 2026-12-23 23:55:44 +0000
+Mage class trees: Kabal Discipline
+9 nodes, 18 points, 3 actives (Counterspell, Twinned Cast, Hand of the
+Kabal) and 6 passives, all built on Tier 1-2 primitives:
+
+- Kabal Training (+2/4/6 Magic) retires the old level-15 Mage
+  "boost"/second-element choice entirely, not alongside it -- the
+  trigger is removed from state.js, replaced by Twin Attunement's own
+  tree-granted secondary-element pick (modeled on the pre-existing
+  pendingConduitAscendantChoice pattern).
+- Focused Mind (+10 Accuracy with spells) is the first real entry on
+  rollToHit.attacker for holders: ["player"].
+- Practiced Forms (+1 round faster recharge for 5+/4+ CD tree
+  abilities, capstones excluded) is a new generic per-key decrement
+  inside beginTurn's own cooldown loop.
+- Counterspell cancels the next real enemy ability aimed at the party
+  (basic attacks excepted) via a new check inside
+  resolveEnemySingleTargetAttempt -- the single shared choke point
+  every enemy ability, ordinary and boss-named alike, already funnels
+  through -- reusing the same reaction-hook shape as Lancer's Set the
+  Spear. A boss's own currently-winding-up signature ability is
+  protected from cancellation; an ordinary boss ability isn't.
+- Trained Penetration (enemies resistant to your element resist
+  25/50% less) is the first tree entry on calculateDamage.tags, a
+  direct-override hook matching the Fragmenta 6pc set's own
+  tagValueOverride precedent.
+- Twinned Cast (two hits, one in each element, each with its own
+  rider) is a new def.twinElementAttack dispatch in resolver.js,
+  reusing the existing fromActiveElement/appliesRiderChance machinery
+  via a temporary state.activeElement swap around each hit.
+- Hand of the Kabal (3 rounds: both elements' riders + 15/25% more
+  spell damage) extends the same temporary-swap technique to every
+  spell cast during its window.
+
+Includes tools/tests/mage_kabal_discipline_ledger.js (32/32, tier
+gates plus every active and passive), registered in run_all.js.
+
+node tools/audit.js: 0 errors, 83 warnings (unchanged baseline).
+node tools/tests/run_all.js: 1589/1744 (only the pre-existing
+phase1_step1b/c/d/e_*_pipeline_parity flake family beyond the new
+32/32).
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/abilitytrees.js                     | 158 ++++++++++
+ js/data/damagetypes.js                      |   8 +-
+ js/engine/abilitytrees.js                   |  15 +
+ js/engine/combat.js                         |  88 +++++-
+ js/engine/parser.js                         |  52 ++--
+ js/engine/pipeline.js                       |  13 +
+ js/engine/resolver.js                       |  48 +++
+ js/engine/state.js                          |  37 ++-
+ tools/tests/mage_kabal_discipline_ledger.js | 466 ++++++++++++++++++++++++++++
+ tools/tests/run_all.js                      |   1 +
+ 10 files changed, 845 insertions(+), 41 deletions(-)

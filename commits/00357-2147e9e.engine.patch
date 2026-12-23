@@ -1,0 +1,428 @@
+diff --git a/js/engine/abilitytrees.js b/js/engine/abilitytrees.js
+index 79aaa30..abd0bc2 100644
+--- a/js/engine/abilitytrees.js
++++ b/js/engine/abilitytrees.js
+@@ -90,6 +90,12 @@ function isTreeAvailable(state, classId, tree) {
+ // cmdRespec) -- this only performs the reset once payment is settled.
+ function respecAbilityTrees(state) {
+   const refund = Object.values(state.learnedNodes).reduce((sum, rank) => sum + (rank || 0), 0);
++  // Twin Attunement (23 Dec): the second element it opens is tree-
++  // granted, not a permanent one-time pick (unlike the old level-15
++  // choice it replaces) -- a respec un-learns it too, same wholesale
++  // treatment as statusImmune below. Checked BEFORE learnedNodes is
++  // wiped so this never touches a secondaryElement set any other way.
++  if (state.learnedNodes.twin_attunement > 0) state.secondaryElement = null;
+   state.abilityPoints += refund;
+   state.learnedNodes = {};
+   state.passives = [];
+@@ -175,6 +181,15 @@ function learnNode(state, classId, treeId, nodeId) {
+         if (!state.statusImmune.includes(statusId)) state.statusImmune.push(statusId);
+       }
+     }
++    // Twin Attunement (23 Dec): opens the one-time secondary-element
++    // choice the instant it's first learned -- cmdTrain (parser.js)
++    // surfaces the prompt right after this returns; cmdChoose's own
++    // pendingTwinAttunementChoice branch resolves it. Guarded on
++    // !state.secondaryElement so re-learning after a respec (or a
++    // redundant call) never re-prompts someone who already has one.
++    if (node.grantsSecondaryElementChoice && state.primaryElement && !state.secondaryElement) {
++      state.flags.pendingTwinAttunementChoice = true;
++    }
+   }
+   return { ok: true, reason: null, node, rank: currentRank + 1 };
+ }
+diff --git a/js/engine/combat.js b/js/engine/combat.js
+index cd122b0..6599989 100644
+--- a/js/engine/combat.js
++++ b/js/engine/combat.js
+@@ -3418,6 +3418,31 @@ function resolveEnemySingleTargetAttempt(state, creatureObj, atkSpread, extraDef
+   // even a miss" rule. A no-op for every other creature -- nothing else
+   // is registered on either hook today.
+   runReactionHook("attempt.start", creatureObj, "enemy", { state, holder: creatureObj, role: "enemy", creature: creatureObj });
++  // Kabal Discipline's Counterspell (23 Dec): "the next enemy ability
++  // aimed at your party is cancelled (basic attacks aren't)." This
++  // shared step is the one choke point every real enemy ability --
++  // ordinary (resolveEnemyActiveAbility) AND boss-named
++  // (resolveBossNamedAbility) alike -- already funnels through before
++  // either target-kind resolver runs below, so one check here covers
++  // both the player-target and ally-target halves of "your party" at
++  // once. A basic attack never builds an abilityCtx, so this never
++  // touches one, matching the doc's own carve-out. Boss flag: a boss's
++  // own pending signature/windup ability is protected, same inline
++  // isControlResistant + slot.bossState.pendingWindup check
++  // raiseEnemyAbilityCooldown's own header documents as the real
++  // convention (isBossKitAbilityProtected's own contract expects a
++  // shape no real creatureObj/slot has, so it's left untouched here
++  // too) -- an ORDINARY boss ability is still cancellable, same as
++  // Dispel's own "ordinary boss self-buff IS dispellable" reading of
++  // the identical doc language for Warding.
++  if (abilityCtx && state.combat.player.counterspellArmed) {
++    const slot = enemySlotForCreature(state, creatureObj);
++    const protectedWindup = isControlResistant(creatureObj) && slot && slot.bossState && slot.bossState.pendingWindup === abilityCtx.id;
++    if (!protectedWindup) {
++      state.combat.player.counterspellArmed = false;
++      return { lines: [`Counterspell unravels ${withThe(creatureObj.name, false)}'s ${abilityCtx.name} before it ever takes shape.`], damage: null };
++    }
++  }
+   const target = pickEnemyAttackTarget(state, enemyAttackDelivery(creatureObj, abilityCtx), creatureObj);
+   const result = target.kind === "ally"
+     ? resolveEnemyAttackOnAlly(state, creatureObj, target.ally, abilityCtx, basicFirstBonus)
+@@ -4953,10 +4978,35 @@ function allySupportAction(state, ally) {
+ // happened, and the caller must check state.combat.hp afterward — burn or
+ // bleed alone can finish a creature off before the player's own action
+ // resolves. Burn and Bleed tick independently and don't interact.
++// Kabal Discipline's Practiced Forms (23 Dec): "+1 round faster
++// recharge" for any of YOUR OWN tree abilities (keyed by nodeId, same
++// as every other key in combat.cooldowns) whose own BASE cooldown
++// clears this rank's threshold (5+ at rank 1, 4+ at rank 2); capstones
++// (tier 4) are excluded per the doc. Reads the node's OWN declared
++// cooldown/cooldownByRank[0] (the ability's rank-1 base, never the
++// rank the player actually has it trained to) -- Counterspell's own
++// 5/4 CD-by-rank still reads its rank-1 base of 5 here, consistently.
++// Harmless/0 for every key that isn't a learned tree node (every other
++// class, companion/tactic cooldowns, etc.).
++function practicedFormsExtraDecrement(state, nodeId) {
++  const rank = (state.learnedNodes && state.learnedNodes.practiced_forms) || 0;
++  if (!rank) return 0;
++  const node = findAnyClassTreeNode(nodeId);
++  if (!node || node.tier >= 4 || !node.ability) return 0;
++  const baseCooldown = node.ability.cooldown || (node.ability.cooldownByRank && node.ability.cooldownByRank[0]);
++  if (!baseCooldown) return 0;
++  const threshold = rank >= 2 ? 4 : 5;
++  return baseCooldown >= threshold ? 1 : 0;
++}
+ function beginTurn(holder) {
+   const state = holder;
+   const combat = state.combat;
+   const lines = [];
++  // Kabal Discipline's Counterspell (23 Dec): "this round" -- an armed-
++  // but-unconsumed Counterspell fizzles at the start of the player's
++  // own next turn, rather than lingering into a later round. Harmless
++  // when it's false already (every other class).
++  combat.player.counterspellArmed = false;
+   // M2 close-out (30 Nov): param renamed state -> holder -- genuinely
+   // player-only (this function never touches an ally/enemy; those have
+   // their own separate tick functions). `const state = holder` alias
+@@ -4982,7 +5032,7 @@ function beginTurn(holder) {
+   for (const key of Object.keys(combat.cooldowns)) {
+     const before = combat.cooldowns[key];
+     if (before > 0) {
+-      combat.cooldowns[key] = Math.max(0, before - cooldownDecrement);
++      combat.cooldowns[key] = Math.max(0, before - cooldownDecrement - practicedFormsExtraDecrement(state, key));
+       if (livingForgeActive && combat.cooldowns[key] === 0) livingForgeCompletions += 1;
+     }
+   }
+@@ -5171,6 +5221,12 @@ function beginTurn(holder) {
+   // directly (tree:skirmisher:dodge_chance_buff, maybeRiposte), so no
+   // second field is needed here.
+   if (combat.player.untouchableTurnsLeft > 0) combat.player.untouchableTurnsLeft -= 1;
++  // Kabal Discipline's Hand of the Kabal (23 Dec): ticked the same way
++  // -- both of its own effects (the +15/25% spell-damage modifier,
++  // calculateDamage.outgoing; the guaranteed second-element rider,
++  // pipeline.js's appliesRiderChance dispatch) just READ
++  // handOfTheKabalTurnsLeft directly.
++  if (combat.player.handOfTheKabalTurnsLeft > 0) combat.player.handOfTheKabalTurnsLeft -= 1;
+   aliveAllies(state).forEach((ally) => {
+     lines.push(...tickAllyBuffs(ally, state));
+     // R1b: an ally's own actionCounter -- the direct parallel of
+@@ -9089,10 +9145,21 @@ function useApothecaryAbility(holder, key, targetArg) {
+ // reaches this function -- it goes through usePlayerAction/getActionDef
+ // instead (js/engine/resolver.js, js/data/actions.js), which already
+ // handles "roll against an enemy" generically.
++// Counterspell (23 Dec): "5-round cooldown at rank 1 / 4-round at rank
++// 2" -- the ability's own BASE cooldown scales with its own rank, same
++// generic cooldownByRank convention resolver.js's usePlayerAction
++// already established for a roll-based action, ported here for a
++// utility one. Falls back to the flat ability.cooldown for every
++// pre-existing utility active (none of which declare cooldownByRank).
++function resolveTreeUtilityAbilityCooldown(state, node, nodeId) {
++  if (!node.ability.cooldownByRank) return node.ability.cooldown;
++  const rank = (state.learnedNodes && state.learnedNodes[nodeId]) || 1;
++  return node.ability.cooldownByRank[Math.min(rank, node.ability.cooldownByRank.length) - 1];
++}
+ function useTreeUtilityAbility(holder, nodeId, targetArg) {
+   const state = holder;
+   const node = findAnyClassTreeNode(nodeId);
+-  if (!node || !node.ability || (!node.ability.taunt && !node.ability.partyBuff && !node.ability.selfTimedField && !node.ability.freeAction && !node.ability.oncePerFight && !node.ability.selfHealthCostThenNextAttackBuff && !node.ability.nextAttackBuff && !node.ability.oathOfConviction && !node.ability.healFriendly && !node.ability.cleanseFriendly && !node.ability.buffFriendly && !node.ability.tempHealthFriendly && !node.ability.tempHealthParty && !node.ability.elementalWardFriendly && !node.ability.dispelEnemy)) return ["Nothing to use."];
++  if (!node || !node.ability || (!node.ability.taunt && !node.ability.partyBuff && !node.ability.selfTimedField && !node.ability.freeAction && !node.ability.oncePerFight && !node.ability.selfHealthCostThenNextAttackBuff && !node.ability.nextAttackBuff && !node.ability.oathOfConviction && !node.ability.healFriendly && !node.ability.cleanseFriendly && !node.ability.buffFriendly && !node.ability.tempHealthFriendly && !node.ability.tempHealthParty && !node.ability.elementalWardFriendly && !node.ability.dispelEnemy && !node.ability.counterspellArm)) return ["Nothing to use."];
+   if (!state.combat) return ["There's nothing here to use that on."];
+   const rank = state.learnedNodes[nodeId] || 0;
+   if (rank < 1) return ["You haven't learned that yet."];
+@@ -9144,7 +9211,7 @@ function useTreeUtilityAbility(holder, nodeId, targetArg) {
+   const waiverNodeId = node.ability.waivesActionCostIfLearned;
+   if (waiverNodeId && (state.learnedNodes[waiverNodeId] || 0) > 0 && canUseFreeAction(state.combat.player, waiverNodeId)) {
+     markFreeActionUsed(state.combat.player, waiverNodeId);
+-    if (node.ability.cooldown) state.combat.cooldowns[nodeId] = node.ability.cooldown;
++    if (node.ability.cooldown || node.ability.cooldownByRank) state.combat.cooldowns[nodeId] = resolveTreeUtilityAbilityCooldown(state, node, nodeId);
+     return applyTreeUtilityAbilityEffect(state, node, rank, getCombatCreature(state), ally);
+   }
+ 
+@@ -9161,7 +9228,7 @@ function useTreeUtilityAbility(holder, nodeId, targetArg) {
+   if (!state.combat || state.health <= 0) return out;
+   out.push(...applyEndlessStudy(state, nodeId), ...applyWanderersReward(state, nodeId), ...applyActionTypeTracking(state, "tactic"));
+   consumeTrailblazer(state);
+-  if (node.ability.cooldown) state.combat.cooldowns[nodeId] = node.ability.cooldown;
++  if (node.ability.cooldown || node.ability.cooldownByRank) state.combat.cooldowns[nodeId] = resolveTreeUtilityAbilityCooldown(state, node, nodeId);
+   if (node.ability.oncePerFight) markFreeActionUsed(state.combat.player, nodeId);
+   out.push(...applyTreeUtilityAbilityEffect(state, node, rank, creature, ally));
+ 
+@@ -9503,6 +9570,19 @@ function applyTreeUtilityAbilityEffect(state, node, rank, creature, ally) {
+         : `${node.name} strips a self-buff from ${withThe(creature.name, false)}.`);
+     }
+   }
++  // Kabal Discipline's Counterspell (23 Dec): arms a plain boolean
++  // reaction flag, consumed the next time resolveEnemySingleTargetAttempt
++  // sees a real enemy abilityCtx (combat.js, that function's own
++  // header). A dedicated field rather than selfTimedField -- this is
++  // consumed on the triggering event, not decayed by round count, the
++  // same "one-off boolean flag" shape pendingConduitAscendantChoice/
++  // tempHealthPlacedByMage already use. Cleared unconsumed at the start
++  // of the player's own next turn (beginTurn) if no qualifying enemy
++  // ability came first, matching "this round" in the doc.
++  if (a.counterspellArm) {
++    state.combat.player.counterspellArmed = true;
++    lines.push(`${node.name} wreathes your senses -- the next enemy ability aimed at your party will be unraveled before it lands.`);
++  }
+   return lines;
+ }
+ // Warding's Steady Will (23 Dec): "your barriers are 10/20/30%
+diff --git a/js/engine/parser.js b/js/engine/parser.js
+index f4a35b6..c343cf1 100644
+--- a/js/engine/parser.js
++++ b/js/engine/parser.js
+@@ -1258,7 +1258,14 @@ function cmdTrain(arg, state) {
+     if (!node) continue;
+     const result = learnNode(state, state.class, tree.id, node.id);
+     if (!result.ok) return [result.reason];
+-    return [`${node.name} advances to rank ${result.rank}/${node.maxRank}. (Ability points remaining: ${state.abilityPoints})`];
++    const lines = [`${node.name} advances to rank ${result.rank}/${node.maxRank}. (Ability points remaining: ${state.abilityPoints})`];
++    // Twin Attunement (23 Dec): learnNode just set the flag -- surface
++    // the one-time choice prompt right here, the same way cmdTrain is
++    // the single real call site for learnNode.
++    if (state.flags.pendingTwinAttunementChoice) {
++      lines.push(`Twin Attunement opens a second discipline -- choose one (type 'choose <element>'), beyond your ${ELEMENTS[state.primaryElement].name}: ${elementList().join(", ")}.`);
++    }
++    return lines;
+   }
+   return [`No ability matches "${arg}".`];
+ }
+@@ -2153,30 +2160,23 @@ function cmdChoose(arg, state) {
+     }
+     return ["Choose one of the listed options."];
+   }
+-  if (!state.flags.pendingLevel15Choice) {
++  // Kabal Discipline (23 Dec): replaces the old pendingLevel15Choice
++  // block here -- Twin Attunement's own tree-granted second-element
++  // pick, not a level-up choice. "Boost" is gone entirely (Kabal
++  // Training's own +Magic ranks replace it).
++  if (!state.flags.pendingTwinAttunementChoice) {
+     return ["There's nothing to choose right now."];
+   }
+-  const a = (arg || "").toLowerCase().trim();
+-  if (a === "boost" || a === "primary" || a === "deepen") {
+-    state.magicBoost = (state.magicBoost || 0) + 6;
+-    state.recomputeStats(true);
+-    state.flags.pendingLevel15Choice = false;
+-    state.flags.level15ChoiceMade = true;
+-    // v0.11 PLAYER_STAT_SCALE: magicBoost is a raw stat-point grant,
+-    // folded into recomputeStats' own scaledStat()'d magic total.
+-    return [`You turn everything inward. Your command of ${ELEMENTS[state.primaryElement].name} deepens permanently. (+${flatStat(6)} Magic)`];
+-  }
+-  const key = findElement(a);
++  const key = findElement((arg || "").toLowerCase().trim());
+   if (!key) {
+-    return [`Choose 'boost' to deepen your primary element, or a second element: ${elementList().join(", ")}.`];
++    return [`Choose a second element, beyond ${ELEMENTS[state.primaryElement].name}: ${elementList().join(", ")}.`];
+   }
+   if (key === state.primaryElement) {
+-    return ["That's already your primary element. Choose a different one, or 'boost'."];
++    return ["That's already your primary element. Choose a different one."];
+   }
+   state.secondaryElement = key;
+-  state.flags.pendingLevel15Choice = false;
+-  state.flags.level15ChoiceMade = true;
+-  return [`You've bent your will to a second discipline: ${ELEMENTS[key].name}. Your strikes will now draw from both, unpredictably.`];
++  state.flags.pendingTwinAttunementChoice = false;
++  return [`Twin Attunement opens a second discipline: ${ELEMENTS[key].name}. Your spells can now draw from either, each carrying its own rider.`];
+ }
+ 
+ // Structured {label, command} pairs (plus {heading} dividers) for every
+@@ -2240,11 +2240,8 @@ function buildChoiceMenu(state) {
+     });
+     return options;
+   }
+-  if (state.flags.pendingLevel15Choice) {
+-    const options = [
+-      { heading: "A turning point — choose your path" },
+-      { label: `Deepen ${ELEMENTS[state.primaryElement].name} (+${flatStat(6)} Magic permanently)`, command: "choose boost" },
+-    ];
++  if (state.flags.pendingTwinAttunementChoice) {
++    const options = [{ heading: "Twin Attunement — open a second discipline" }];
+     Object.keys(ELEMENTS).forEach((key) => {
+       if (key !== state.primaryElement) {
+         options.push({ label: `Open ${ELEMENTS[key].name}`, command: `choose ${key}` });
+@@ -2677,11 +2674,10 @@ function cmdHelp() {
+     "hours — closed by evening.",
+     "Tactics: skills (list what Knowledge has unlocked). Warriors/Scouts use",
+     "feint/decoy/ambush/disarm alongside fight/flee once unlocked. Mages",
+-    "fight through their chosen element instead, and get their own signature",
+-    "ability in place of those tactics (ignite/torrent/stoneskin/flurry/",
+-    "corrode/concuss/blink/windcut — whichever matches your element).",
+-    "At level 15, mages use 'choose boost' for permanent +Magic, or",
+-    "'choose <element>' to open a second element and its ability.",
++    "fight through their chosen element instead — every spell carries that",
++    "element's rider. Train Kabal Discipline's Twin Attunement to open a",
++    "second element ('choose <element>' once it's learned); switching your",
++    "active element between them is always a free action.",
+     "Party: party (view allies), stance <name> aggressive|defensive|support,",
+     "give <item> to <name>, reclaim <item> from <name>. Allies act",
+     "automatically each round of a fight based on their stance, and death",
+diff --git a/js/engine/pipeline.js b/js/engine/pipeline.js
+index ad1d85a..0585b70 100644
+--- a/js/engine/pipeline.js
++++ b/js/engine/pipeline.js
+@@ -2732,6 +2732,19 @@ function applyAndReactPlayerActor(actor, target, dmgInfo, ctx, action) {
+     if (Math.random() < chance) {
+       lines.push(...applyActiveElementRider({ state, actor, target, enemySlot, creature, edmg, action, dmgInfo, pipelineCtx: ctx }).lines);
+     }
++    // Kabal Discipline's Hand of the Kabal (23 Dec): "for 3 rounds your
++    // spells apply both elements' riders" -- the OTHER element's rider
++    // (whichever of primary/secondary isn't currently active) applies
++    // too, guaranteed, reusing applyActiveElementRider with a
++    // temporary state.activeElement swap rather than a second rider
++    // mechanic. No-op without a secondaryElement (every non-Mage, and
++    // a Mage without Twin Attunement).
++    if (state.combat.player.handOfTheKabalTurnsLeft > 0 && state.secondaryElement) {
++      const savedElement = state.activeElement;
++      state.activeElement = savedElement === state.primaryElement ? state.secondaryElement : state.primaryElement;
++      lines.push(...applyActiveElementRider({ state, actor, target, enemySlot, creature, edmg, action, dmgInfo, pipelineCtx: ctx }).lines);
++      state.activeElement = savedElement;
++    }
+   }
+   return { lines, damage: edmg, killed: false, isPhysicalHit: isPhysical };
+ }
+diff --git a/js/engine/resolver.js b/js/engine/resolver.js
+index a6e3beb..93b8488 100644
+--- a/js/engine/resolver.js
++++ b/js/engine/resolver.js
+@@ -147,6 +147,21 @@ function usePlayerAction(holder, actionId) {
+       if (!state.combat || state.health <= 0) return out;
+       creature = getCombatCreature(state);
+     }
++  } else if (def.twinElementAttack) {
++    // Kabal Discipline's Twinned Cast (23 Dec): "two hits... one in
++    // each element, each with its own rider" -- another genuinely
++    // different shape from the single-primary-target flow below, same
++    // reasoning as randomSpreadHits just above. Needs Twin Attunement
++    // (state.secondaryElement set), enforced by canLearnNode's own
++    // prereq chain, not re-checked here.
++    const rank = (state.learnedNodes && state.learnedNodes[actionId]) || 1;
++    const magicPct = def.twinElementAttack.magicPctByRank[Math.min(rank, def.twinElementAttack.magicPctByRank.length) - 1];
++    const twin = resolveTwinElementAttack(state, actor, chosen, ctx, magicPct);
++    out.push(...twin.lines);
++    if (twin.killedAny) {
++      if (!state.combat || state.health <= 0) return out;
++      creature = getCombatCreature(state);
++    }
+   } else {
+     const targets = chooseTargets(actor, chosen, ctx);
+     const hitInfo = rollToHit(actor, targets[0], chosen, ctx);
+@@ -352,3 +367,36 @@ function resolveRandomSpreadAttack(state, actor, action, ctx, hitCount, atkPct)
+   }
+   return { lines, isPhysicalHit, killedAny };
+ }
++
++// Kabal Discipline's Twinned Cast (23 Dec): "two hits at 90%/110%
++// Magic, one in each element, each with its own rider." Both hits
++// land on the SAME target (ctx.target, already resolved before this
++// is called) -- unlike Storm of Steel's independently-random retarget
++// each hit above, this is one spell striking twice, not two separate
++// strikes "spread across enemies." Each hit temporarily swaps
++// state.activeElement so the existing damageType: "fromActiveElement"
++// sentinel and appliesRiderChance machinery (pipeline.js/combat.js)
++// resolve that hit's own element and rider completely unchanged -- no
++// new damage-type plumbing needed. canLearnNode's own prereq chain
++// requires Twin Attunement (state.secondaryElement set) before this
++// node is ever learnable; the secondaryElement fallback below only
++// guards a stale cast surviving a respec.
++function resolveTwinElementAttack(state, actor, action, ctx, magicPct) {
++  const lines = [];
++  let killedAny = false;
++  const savedElement = state.activeElement;
++  const elements = [state.primaryElement, state.secondaryElement || state.primaryElement];
++  const twinAction = Object.assign({}, action, { magicPctByRank: [magicPct, magicPct] });
++  for (const element of elements) {
++    if (!state.combat || state.health <= 0 || ctx.target.store.hp <= 0) break;
++    state.activeElement = element;
++    const hitInfo = rollToHit(actor, ctx.target, twinAction, ctx);
++    if (!hitInfo.hit) { lines.push(...hitInfo.result.lines); continue; }
++    const dmgInfo = calculateDamage(actor, ctx.target, twinAction, ctx, hitInfo);
++    const result = applyAndReact(actor, ctx.target, dmgInfo, ctx, twinAction);
++    lines.push(...result.lines);
++    if (result.killed) killedAny = true;
++  }
++  state.activeElement = savedElement;
++  return { lines, killedAny };
++}
+diff --git a/js/engine/state.js b/js/engine/state.js
+index cceb021..207e398 100644
+--- a/js/engine/state.js
++++ b/js/engine/state.js
+@@ -47,6 +47,26 @@ function scaledStat(statKey, value) {
+ function flatStat(value) {
+   return Math.round(value * PLAYER_STAT_SCALE);
+ }
++// Kabal Discipline's Kabal Training (23 Dec): a node can declare
++// flatStatBonusByRank ({ stat, amountByRank }) for a flat raw-stat
++// bonus that scales with its own learned rank, read generically here
++// rather than naming any one node by id -- same "effect lives on a
++// generic node field" convention as immuneTo/grantsSecondaryElementChoice
++// (abilitytrees.js). Only Kabal Training declares it today; recomputeStats
++// below is the only caller, same spot every other flat-addend
++// (magicBoost, soulLedgerMagicBonus, ...) already lives.
++function treeFlatStatBonus(state, statKey) {
++  let total = 0;
++  for (const nodeId of Object.keys(state.learnedNodes || {})) {
++    const rank = state.learnedNodes[nodeId];
++    if (!(rank > 0)) continue;
++    const node = findAnyClassTreeNode(nodeId);
++    const cfg = node && node.flatStatBonusByRank;
++    if (!cfg || cfg.stat !== statKey) continue;
++    total += cfg.amountByRank[Math.min(rank, cfg.amountByRank.length) - 1];
++  }
++  return total;
++}
+ 
+ // Fatigue: how many days without a full sleep before each debuff kicks
+ // in. Checked from most-severe down so the worst applicable tier wins.
+@@ -603,7 +623,7 @@ class GameState {
+     this.atk = scaledStat("atk", BASE_ATK + (race.atkMod || 0) + (pb.atk || 0) + Math.round(PLAYER_GROWTH_BASE.atk * cls.growthMult.atk * om("atk") * n) + equipmentBonus(this, "atk") + setStatBonus(this, "atk") + (this.flags.victorsMomentumStacks || 0));
+     this.def = scaledStat("def", BASE_DEF + (race.defMod || 0) + (pb.def || 0) + Math.round(PLAYER_GROWTH_BASE.def * cls.growthMult.def * om("def") * n) + equipmentBonus(this, "def") + setStatBonus(this, "def") + (this.soulLedgerDefBonus || 0));
+     this.maxHealth = scaledStat("health", BASE_HEALTH + (race.healthMod || 0) + (pb.health || 0) + Math.round(PLAYER_GROWTH_BASE.health * cls.growthMult.health * om("health") * n) + equipmentBonus(this, "health") + setStatBonus(this, "health") + (this.livingLegacyBonus || 0) + (this.soulLedgerHealthBonus || 0));
+-    this.magic = scaledStat("magic", BASE_MAGIC + (race.magicMod || 0) + (pb.magic || 0) + Math.round(PLAYER_GROWTH_BASE.magic * cls.growthMult.magic * om("magic") * n) + (this.magicBoost || 0) + equipmentBonus(this, "magic") + setStatBonus(this, "magic") + (this.flags.passingWhisperStacks || 0) + (this.soulLedgerMagicBonus || 0));
++    this.magic = scaledStat("magic", BASE_MAGIC + (race.magicMod || 0) + (pb.magic || 0) + Math.round(PLAYER_GROWTH_BASE.magic * cls.growthMult.magic * om("magic") * n) + (this.magicBoost || 0) + equipmentBonus(this, "magic") + setStatBonus(this, "magic") + (this.flags.passingWhisperStacks || 0) + (this.soulLedgerMagicBonus || 0) + treeFlatStatBonus(this, "magic"));
+     this.knowledge = BASE_KNOWLEDGE + (race.knowledgeMod || 0) + (pb.knowledge || 0) + Math.round(PLAYER_GROWTH_BASE.knowledge * cls.growthMult.knowledge * om("knowledge") * n) + equipmentBonus(this, "knowledge") + setStatBonus(this, "knowledge") + (this.battleScholarBonus || 0) + (this.archiveEternalKnowledgeBonus || 0);
+     this.speed = BASE_SPEED + (race.speedMod || 0) + (pb.speed || 0) + Math.round(PLAYER_SECONDARY_GROWTH_RATE * cls.secondaryMult.speed * om("speed") * n) + (this.scoutDeepenBonus || 0) + equipmentBonus(this, "speed") + setStatBonus(this, "speed");
+     this.accuracy = BASE_ACCURACY + (race.accuracyMod || 0) + (pb.accuracy || 0) + Math.round(PLAYER_SECONDARY_GROWTH_RATE * cls.secondaryMult.accuracy * om("accuracy") * n) + (this.scoutDeepenBonus || 0) + equipmentBonus(this, "accuracy") + setStatBonus(this, "accuracy");
+@@ -701,13 +721,14 @@ class GameState {
+       this.recomputeStats(true);
+       Events.emit("player.leveledUp", { newLevel: this.level, state: this });
+       lines.push(`*** Level up! You are now level ${this.level}. ***`);
+-      if (this.level === 15 && this.flags.isMage && this.primaryElement && !this.flags.level15ChoiceMade) {
+-        this.flags.pendingLevel15Choice = true;
+-        lines.push(
+-          `You've reached a threshold few mages ever feel coming. Deepen your mastery of ${ELEMENTS[this.primaryElement].name} ` +
+-            `(type 'choose boost'), or open yourself to a second element (type 'choose <element>': ${elementList().join(", ")}).`
+-        );
+-      }
++      // Kabal Discipline (23 Dec): the old level-15 Mage choice (deepen
++      // primary / open a second element) is retired, not added
++      // alongside -- Kabal Training's own +6 Magic at max rank replaces
++      // "boost", and Twin Attunement (a tree point, ~level 9) replaces
++      // "open a second element," earlier than this used to fire. No
++      // trigger here means a new Mage is never offered the old choice;
++      // see learnNode's own grantsSecondaryElementChoice read
++      // (abilitytrees.js) for Twin Attunement's own replacement trigger.
+       if (this.level === 15 && this.class === "scout" && !this.flags.scoutLevel15ChoiceMade) {
+         this.flags.pendingScoutLevel15Choice = true;
+         lines.push(
