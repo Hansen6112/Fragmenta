@@ -1,0 +1,211 @@
+[
+ {
+  "reg": "MODIFIERS",
+  "id": "tree:tonics:def_pct_buff",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "tree:tonics:tempered_blood",
+  "type": "added"
+ },
+ {
+  "reg": "CLASS_TREES",
+  "id": "apothecary",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "1",
+    "new": {
+     "id": "tonics",
+     "name": "Tonics",
+     "classId": "apothecary",
+     "kind": "visible",
+     "unlock": null,
+     "nodes": [
+      {
+       "id": "rousing_tonic",
+       "name": "Rousing Tonic",
+       "tier": 1,
+       "maxRank": 2,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 3,
+        "buffFriendly": {
+         "buffKey": "atkPctBuff",
+         "amountByRank": [
+          0.15,
+          0.2
+         ],
+         "turns": 3,
+         "tonic": true,
+         "secondTargetIfNodeRank": {
+          "node": "double_dose",
+          "minRank": 1
+         }
+        }
+       },
+       "immuneTo": null
+      },
+      {
+       "id": "long_brew",
+       "name": "Long Brew",
+       "tier": 1,
+       "maxRank": 2,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null
+      },
+      {
+       "id": "fortify",
+       "name": "Fortify",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "rousing_tonic",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 3,
+        "buffFriendly": {
+         "buffKey": "defPctBuff",
+         "amountByRank": [
+          0.2,
+          0.3
+         ],
+         "turns": 3,
+         "tonic": true,
+         "secondTargetIfNodeRank": {
+          "node": "double_dose",
+          "minRank": 2
+         }
+        }
+       },
+       "immuneTo": null
+      },
+      {
+       "id": "bracing_salve",
+       "name": "Bracing Salve",
+       "tier": 2,
+       "maxRank": 3,
+       "prereq": "long_brew",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 4,
+        "tempHealthFriendly": {
+         "pctByRank": [
+          0.12,
+          0.16,
+          0.2
+         ]
+        }
+       },
+       "immuneTo": null
+      },
+      {
+       "id": "tempered_blood",
+       "name": "Tempered Blood",
+       "tier": 3,
+       "maxRank": 3,
+       "prereq": "bracing_salve",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null
+      },
+      {
+       "id": "quickening_draught",
+       "name": "Quickening Draught",
+       "tier": 3,
+       "maxRank": 2,
+       "prereq": "fortify",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 4,
+        "buffFriendly": {
+         "buffKey": "agi",
+         "amountByRank": [
+          10,
+          15
+         ],
+         "turns": 3,
+         "tonic": true,
+         "selfOnlyExtra": {
+          "buffKey": "spd",
+          "amountByRank": [
+           5,
+           8
+          ]
+         }
+        }
+       },
+       "immuneTo": null
+      },
+      {
+       "id": "double_dose",
+       "name": "Double Dose",
+       "tier": 3,
+       "maxRank": 2,
+       "prereq": "fortify",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null
+      },
+      {
+       "id": "elixir_of_the_unbroken",
+       "name": "Elixir of the Unbroken",
+       "tier": 4,
+       "maxRank": 2,
+       "prereq": "double_dose",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 6,
+        "partyBuff": {
+         "buffKey": "atkPctBuff",
+         "selfPctByRank": [
+          0.15,
+          0.2
+         ],
+         "allyPctByRank": [
+          0.15,
+          0.2
+         ],
+         "turns": 3,
+         "tonic": true,
+         "secondary": {
+          "buffKey": "defPctBuff",
+          "selfPctByRank": [
+           0.2,
+           0.3
+          ],
+          "allyPctByRank": [
+           0.2,
+           0.3
+          ]
+         },
+         "message": "[fn]"
+        }
+       },
+       "immuneTo": null
+      }
+     ]
+    }
+   }
+  ]
+ }
+]

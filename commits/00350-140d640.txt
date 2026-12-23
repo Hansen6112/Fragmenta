@@ -1,0 +1,48 @@
+range: 42d9c4534c5e0eff2ed857c693eb7f9800fdf806..140d640ae9c892c18c1eb617b42b2a55435c8106
+=== 140d640ae9c892c18c1eb617b42b2a55435c8106 2026-12-23 19:17:01 +0000
+Apothecary class trees: Tonics
+Rousing Tonic/Long Brew/Fortify/Bracing Salve/Tempered Blood/
+Quickening Draught/Double Dose/Elixir of the Unbroken, all on Tier 1-2
+primitives. New generic primitives: buffFriendly (the stat-buff
+sibling of Remedies' own healFriendly), a shared defPctBuff reader
+(modifiers.js, the sibling of Kar'Mhal's Rite's own atkPctBuff),
+tonicTurnsBonus (Long Brew) and a generic tonic:true tag + hasTonicBuff
+scan (Tempered Blood), tempHealthFriendly (Bracing Salve, reusing Tier
+2 item 5's grantTempHealthBuffer unchanged), buffFriendly's
+secondTargetIfNodeRank (Double Dose), and partyBuff's `secondary`
+sibling key (Elixir of the Unbroken). Quickening Draught needed no new
+primitive at all -- it reuses the same "agi"/"spd" playerBuffs/
+ally.buffs keys the legacy Fleet Step/Steady Grip abilities already
+write, since the stat.agi/stat.spd modifier hook is never actually
+consulted for those two stats.
+
+Also fixes a real pre-existing gap applyStatDefFloor's own ctx
+exposed: it never passed holder/role, so any future stat.def entry
+reading ctx.holder (same shape atkPctBuff's reader already uses for
+stat.atk) would crash the moment runHook evaluated it, before the
+statMultiplier filtering that would have excluded it from the result
+ever ran.
+
+Rousing Tonic/Fortify reuse the legacy Knowledge-gated
+APOTHECARY_ABILITIES ids of the same name (tactics.js) -- same
+precedent as Skirmisher's Feint/Lancer's Disarm. No naming collisions,
+no doc ambiguities needing escalation. Reference-policy wiring and
+balance_gate reporting deferred until Toxins also lands, per the
+standing checkpoint rule.
+
+tools/tests/apothecary_tonics_ledger.js: 27/27, covering tier gates
+and every active and passive. node tools/audit.js: 0 errors. Full
+suite: 1475/1630 (only pre-existing baseline gaps unrelated to this
+tree).
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/abilitytrees.js                 | 145 ++++++++++++++
+ js/data/modifiers.js                    |  55 +++++-
+ js/engine/combat.js                     | 145 ++++++++++++--
+ js/engine/parser.js                     |   2 +-
+ tools/tests/apothecary_tonics_ledger.js | 335 ++++++++++++++++++++++++++++++++
+ tools/tests/run_all.js                  |   1 +
+ 6 files changed, 662 insertions(+), 21 deletions(-)
