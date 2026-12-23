@@ -2818,19 +2818,46 @@ function switchActiveElement(state, elementId) {
 // CURRENT active element to its PIPELINE_HOOKS entry name -- the same
 // `<element>OnHit` naming ELEMENT_ABILITIES' own static elementOnHit
 // fields already use, just looked up dynamically instead of baked into
-// one fixed ability. Earth has no onHit hook (Stoneskin/Elemental Skin's
-// self-buff shape, no rider to apply) -- callers get null and skip.
-// Nothing calls this yet (no tree ability exists to apply a rider); the 9
-// old signature abilities keep using their own static action.elementOnHit.
+// one fixed ability.
+// Mage class trees (23 Dec), Evocation: earth now HAS a real rider
+// (Crushed, earthOnHit below) -- the doc's own table moves Stoneskin's
+// OLD self-buff out to Warding, but Earth's rider slot itself is real
+// (the Evocation doc's own header: "every spell... carries that
+// element's rider"), so the old "earth has no onHit hook" exemption is
+// gone. Nothing called this AT ALL until Evocation (the first tree to
+// mark an active "applies rider"); the 9 old signature abilities keep
+// using their own static action.elementOnHit, untouched.
 function activeElementOnHitHookName(state) {
   const el = state.activeElement;
-  return el && el !== "earth" ? `${el}OnHit` : null;
+  return el ? `${el}OnHit` : null;
+}
+
+// Mage class trees (23 Dec), Evocation's Deepened Element (rank 1, "your
+// riders last 1 round longer" -- a PASSIVE bonus to every rider-applying
+// hit, regardless of which active cast it) and Elemental Apex (a
+// PER-ACTION "at double duration" multiplier) both touch rider duration,
+// from two different places (a learned node vs. the casting action's own
+// declared field) -- centralized here once so every xOnHit hook below
+// computes its own real duration the same way, instead of each hook
+// re-deriving the same (base + bonus) * multiplier arithmetic. Additive
+// bonus first, multiplier after (doubling 3 rounds-with-Deepened-Element
+// gives 4, not 3 doubled-then-+1) -- the doc's own "at double duration"
+// phrasing reads as doubling the WHOLE effective rider, consistent with
+// Elemental Apex being the stronger, later effect layered on top of
+// whatever the passive already grants. Math.round guards a future
+// non-integer multiplier; every value in use today is already an integer
+// either way.
+function resolveRiderDuration(state, action, baseTurns) {
+  const bonus = (state.learnedNodes && state.learnedNodes.deepened_element > 0) ? 1 : 0;
+  const mult = (action && action.riderDurationMultiplier) || 1;
+  return Math.round((baseTurns + bonus) * mult);
 }
 
 // Invokes activeElementOnHitHookName's hook with the same ctx shape the
 // pipeline's own PIPELINE_HOOKS[action.elementOnHit] call already uses
-// (pipeline.js, action resolution) -- the ready-to-call primitive a future
-// tree ability marked "applies rider" dispatches to.
+// (pipeline.js, action resolution) -- the ready-to-call primitive a tree
+// ability marked "applies rider" dispatches to (pipeline.js's own
+// action.appliesRiderChance check, Evocation's first real caller).
 function applyActiveElementRider(ctx) {
   const hookName = activeElementOnHitHookName(ctx.state);
   if (!hookName || !PIPELINE_HOOKS[hookName]) return { lines: [] };

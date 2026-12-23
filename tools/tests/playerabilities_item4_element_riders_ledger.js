@@ -102,14 +102,21 @@ record("PA4-FREE-ACTION-NO-TURN-COST-01", "switching doesn't call beginTurn: tur
   };
 });
 
-record("PA4-ONHIT-HOOK-NAME-RESOLVES-PER-ELEMENT-01", "activeElementOnHitHookName resolves the same <element>OnHit naming ELEMENT_ABILITIES already uses, null for earth and for no active element", () => {
+// Mage class trees (23 Dec), Evocation: re-frozen now that Earth has a
+// real rider (Crushed, earthOnHit) -- the doc's own table moves
+// Stoneskin's OLD self-buff out to Warding, but Earth's rider SLOT is
+// real (every element carries one), so "earth resolves to null" was
+// never the intended end state, just where Item 4 stopped before any
+// tree ability actually called the dispatch. null now only for "no
+// active element at all."
+record("PA4-ONHIT-HOOK-NAME-RESOLVES-PER-ELEMENT-01", "activeElementOnHitHookName resolves the same <element>OnHit naming ELEMENT_ABILITIES already uses, including earth (Evocation's Crushed rider) -- null only for no active element", () => {
   const sb = buildSandbox(true);
   const s = sb.makePlayer("mage", 20);
   const hookFor = (el) => { s.activeElement = el; return sb.G("activeElementOnHitHookName")(s); };
   const fire = hookFor("fire"), frost = hookFor("frost"), acid = hookFor("acid"), earth = hookFor("earth");
   s.activeElement = null;
   const none = sb.G("activeElementOnHitHookName")(s);
-  return { pass: fire === "fireOnHit" && frost === "frostOnHit" && acid === "acidOnHit" && earth === null && none === null, fire, frost, acid, earth, none };
+  return { pass: fire === "fireOnHit" && frost === "frostOnHit" && acid === "acidOnHit" && earth === "earthOnHit" && none === null, fire, frost, acid, earth, none };
 });
 
 record("PA4-APPLY-ACTIVE-ELEMENT-RIDER-DISPATCHES-REAL-HOOK-01", "applyActiveElementRider, with activeElement=acid, reuses the real acidOnHit hook end-to-end -- the enemy actually gets the corrosion status", () => {

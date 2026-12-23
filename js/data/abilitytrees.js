@@ -1911,6 +1911,155 @@ const CLASS_TREES = {
       ],
     }),
   ],
+  // Mage class trees (23 Dec): every spell takes the caster's own
+  // currently-active element (state.activeElement, switchActiveElement)
+  // and carries that element's rider via action.appliesRiderChance
+  // (pipeline.js) -- damageType: "fromActiveElement" is the sentinel
+  // reading state.activeElement directly (pipeline.js's own spellDType
+  // resolution), the same declared-data convention as Reagent Flask's
+  // "fromElementChoice". No forcesSpellBranch needed anywhere here --
+  // state.flags.isMage && state.primaryElement already reaches the
+  // native Magic-scaling branch for every one of this class's own
+  // actions (that field exists specifically so OTHER classes can borrow
+  // the branch).
+  mage: [
+    makeTree({
+      id: "evocation",
+      name: "Evocation",
+      classId: "mage",
+      kind: "visible",
+      nodes: [
+        makeNode({
+          id: "evokers_lance", name: "Evoker's Lance", tier: 1, maxRank: 3,
+          ability: {
+            cooldown: 2,
+            action: {
+              name: "Evoker's Lance", actorKinds: ["player"], actionType: "attack", targeting: "singleEnemy",
+              toHit: "roll", formula: "playerCore", damageType: "fromActiveElement",
+              magicPctByRank: [1.30, 1.40, 1.50],
+              appliesRiderChance: 1,
+              missLine: (state, creature) => [`Your spell goes wide — ${withThe(creature.name, false)} isn't where you expected.`, ...riposteCounterOnPlayer(state, creature)],
+              missProvokesRiposte: true,
+              flavorLine: (state, creature) => [ELEMENTS[state.activeElement].verb(withThe(creature.name, false)) + "."],
+              onHitEffectsForm: "gated",
+              arenaRiposte: true,
+              runsLowHealthChecks: true,
+              followupForm: "gated",
+            },
+          },
+        }),
+        makeNode({
+          id: "channeling", name: "Channeling", tier: 1, maxRank: 3,
+          modifiers: [{
+            hook: "calculateDamage.outgoing", order: 45, bucket: "stacking", holders: ["player"],
+            value: (ctx) => {
+              const rank = ctx.holder.learnedNodes.channeling || 0;
+              if (!rank || !ctx.isSpell) return 0;
+              return [0, 0.05, 0.10, 0.15][Math.min(rank, 3)];
+            },
+            notes: "Channeling: +5/10/15% spell damage, by rank. Gated on ctx.isSpell so it never touches a Mage's own (rare) physical-branch hits.",
+          }],
+        }),
+        makeNode({
+          id: "elemental_burst", name: "Elemental Burst", tier: 2, maxRank: 2, prereq: "evokers_lance",
+          ability: {
+            cooldown: 4,
+            action: {
+              name: "Elemental Burst", actorKinds: ["player"], actionType: "attack", targeting: "packSplash", splashSameRowOnly: true,
+              toHit: "roll", formula: "playerCore", damageType: "fromActiveElement",
+              magicPctByRank: [0.70, 0.85], splashMagicPctByRank: [0.70, 0.85],
+              appliesRiderChance: 0.5,
+              // Deepened Element rank 2 (below): "Elemental Burst's rider
+              // always applies" -- a cross-node override read generically,
+              // same shape as Strong Brew's own actionIdInFlight read.
+              appliesRiderChanceOverrideIfNodeRank: { node: "deepened_element", minRank: 2, chance: 1 },
+              missLine: (state, creature) => [`Your spell goes wide — ${withThe(creature.name, false)} isn't where you expected.`, ...riposteCounterOnPlayer(state, creature)],
+              missProvokesRiposte: true,
+              flavorLine: (state) => [`You release a burst of raw ${ELEMENTS[state.activeElement].name} across the row.`],
+              onHitEffectsForm: "gated",
+              arenaRiposte: true,
+              runsLowHealthChecks: true,
+              followupForm: "gated",
+            },
+          },
+        }),
+        makeNode({
+          id: "deepened_element", name: "Deepened Element", tier: 2, maxRank: 2, prereq: "channeling",
+          // Bare node: rank 1's "riders last 1 round longer" lives in
+          // resolveRiderDuration (combat.js, reads learnedNodes.deepened_element
+          // > 0 generically for every rider-applying action); rank 2's
+          // "Elemental Burst's rider always applies" lives on elemental_burst's
+          // own action field above. Same "effect lives elsewhere, node stays
+          // bare" convention as Quick Hands/Double Dose.
+        }),
+        makeNode({
+          id: "elemental_barrage", name: "Elemental Barrage", tier: 3, maxRank: 2, prereq: "elemental_burst",
+          ability: {
+            cooldown: 4,
+            action: {
+              name: "Elemental Barrage", actorKinds: ["player"], actionType: "attack", targeting: "randomBolts", boltCount: 3,
+              toHit: "roll", formula: "playerCore", damageType: "fromActiveElement",
+              magicPctByRank: [0.50, 0.60], splashMagicPctByRank: [0.50, 0.60],
+              appliesRiderChance: 0.3,
+              missLine: (state, creature) => [`Your spell goes wide — ${withThe(creature.name, false)} isn't where you expected.`, ...riposteCounterOnPlayer(state, creature)],
+              missProvokesRiposte: true,
+              flavorLine: (state) => [`You loose a scattering of ${ELEMENTS[state.activeElement].name} bolts.`],
+              onHitEffectsForm: "gated",
+              arenaRiposte: true,
+              runsLowHealthChecks: true,
+              followupForm: "gated",
+            },
+          },
+        }),
+        makeNode({
+          id: "exploit_attunement", name: "Exploit Attunement", tier: 3, maxRank: 3, prereq: "deepened_element",
+          modifiers: [{
+            hook: "calculateDamage.outgoing", order: 48, bucket: "conditional", holders: ["player"],
+            value: (ctx) => {
+              const rank = ctx.holder.learnedNodes.exploit_attunement || 0;
+              if (!rank) return 0;
+              const dType = elementKeyToDamageType(ctx.holder.activeElement);
+              if (!(ctx.creature && ctx.creature.dmgTags && ctx.creature.dmgTags[dType] === "weak")) return 0;
+              return [0, 0.10, 0.15, 0.20][Math.min(rank, 3)];
+            },
+            notes: "Exploit Attunement: +10/15/20% damage against enemies weak to your active element, by rank. Reuses dmgTagMultiplier's own weak/resist tagging (damagetypes.js) via ctx.creature.dmgTags, no new primitive.",
+          }],
+        }),
+        makeNode({
+          id: "attunement_mastery", name: "Attunement Mastery", tier: 3, maxRank: 1, prereq: "deepened_element",
+          modifiers: [{
+            hook: "calculateDamage.incoming", order: 57, bucket: "incomingMitigation", holders: ["player"],
+            value: (ctx) => {
+              if (!(ctx.holder.learnedNodes && ctx.holder.learnedNodes.attunement_mastery > 0)) return 1;
+              const dType = elementKeyToDamageType(ctx.holder.activeElement);
+              return ctx.damageType === dType ? 0.75 : 1;
+            },
+            notes: "Attunement Mastery: take 25% less damage from your own active element. calculateDamage.incoming entries return a multiplier directly (1 = no change), not an additive bonus -- matches effect:calming_presence's own convention.",
+          }],
+        }),
+        makeNode({
+          id: "elemental_apex", name: "Elemental Apex", tier: 4, maxRank: 2, prereq: "elemental_barrage",
+          ability: {
+            cooldown: 6,
+            action: {
+              name: "Elemental Apex", actorKinds: ["player"], actionType: "attack", targeting: "singleEnemy",
+              toHit: "roll", formula: "playerCore", damageType: "fromActiveElement",
+              magicPctByRank: [2.50, 3.00],
+              appliesRiderChance: 1,
+              riderDurationMultiplier: 2,
+              missLine: (state, creature) => [`Your spell goes wide — ${withThe(creature.name, false)} isn't where you expected.`, ...riposteCounterOnPlayer(state, creature)],
+              missProvokesRiposte: true,
+              flavorLine: (state, creature) => ["You pour everything you have into a single, overwhelming strike — " + ELEMENTS[state.activeElement].verb(withThe(creature.name, false)) + "."],
+              onHitEffectsForm: "gated",
+              arenaRiposte: true,
+              runsLowHealthChecks: true,
+              followupForm: "gated",
+            },
+          },
+        }),
+      ],
+    }),
+  ],
 };
 
 function getClassTrees(classId) {

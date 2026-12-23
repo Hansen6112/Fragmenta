@@ -200,7 +200,11 @@ const PIPELINE_HOOKS = {
     // "skip the first tick's countdown" grace period at all (it decremented
     // on the very next round-loop tick regardless of when this turn set
     // it), so this must not trigger tickEnemyStatusBag's first-turn rule.
-    activeEnemySlot(h.state.combat).statuses.burning = { turnsLeft: 3, stacks: 1, dotPerTurn: Math.max(1, Math.round(h.state.magic / 4)), appliedBy: "player" };
+    // Mage class trees (23 Dec): turnsLeft now threads resolveRiderDuration
+    // (combat.js) for Deepened Element's +1 round / Elemental Apex's
+    // double duration -- 3 (this hook's own original flat value) for
+    // every caster without either, byte-identical to before.
+    activeEnemySlot(h.state.combat).statuses.burning = { turnsLeft: resolveRiderDuration(h.state, h.action, 3), stacks: 1, dotPerTurn: Math.max(1, Math.round(h.state.magic / 4)), appliedBy: "player" };
     return { lines: [`${ELEMENTS.fire.verb(withThe(h.creature.name, false))} for ${h.edmg} damage, and the flame catches.`], castDamageDealt: h.edmg };
   },
   waterOnHit(h) {
@@ -212,40 +216,72 @@ const PIPELINE_HOOKS = {
     if (hasSetTier(h.state, "First Sword's Regalia", 10)) h.state.combat.player.sovereigntyTurnsLeft = 2;
     return { lines: [`${ELEMENTS.water.verb(withThe(h.creature.name, false))} for ${h.edmg} damage, and the backwash mends you for ${healed}.`, ...healLines], castDamageDealt: h.edmg };
   },
+  // Mage Ability Trees doc, Element riders table (approved 17 Dec):
+  // "Lightning | Shocked | Replaces Flurry's double hit." The OLD
+  // Flurry-style guaranteed second roll is gone -- this is the rider
+  // completing, not a new mechanic, same migration fire/water/acid/frost
+  // already got. Shocked (enemyabilities.js STATUS_EFFECTS) is a real,
+  // already-balanced entry (also inflicted by real enemy abilities, e.g.
+  // Blue/Storm-blooded Draven-Drak's own "blue"/"lightning" damageType),
+  // applied here the same way acidOnHit already applies corrosion.
+  // resolveRiderDuration (combat.js) folds in Deepened Element's +1
+  // round and Elemental Apex's double-duration multiplier generically.
   lightningOnHit(h) {
-    const lines = [`${ELEMENTS.lightning.verb(withThe(h.creature.name, false))} for ${h.edmg} damage —`];
-    let castDamageDealt = h.edmg;
-    // The second roll: only computed AT ALL if the first hit didn't
-    // already kill -- see rollPlayerDamageCoreForPipeline's own note on
-    // why this can't be precomputed in step 4 (it would increment
-    // state.combat.hitsTakenFromPlayer an extra, unused time whenever the
-    // first hit is lethal).
-    if (h.enemySlot.hp > 0) {
-      const core2 = rollPlayerDamageCoreForPipeline(h.actor, h.target, h.pipelineCtx, h.dmgInfo.activeElement, h.action);
-      const secondHitDmg = Math.round(core2.dmg * h.action.dmgMult);
-      h.enemySlot.hp -= secondHitDmg;
-      castDamageDealt += secondHitDmg;
-      lines.push(`— and again, for ${secondHitDmg} more before it can react.`);
-    }
-    return { lines, castDamageDealt };
+    applyEnemyStatus(activeEnemySlot(h.state.combat), "shocked", { turns: resolveRiderDuration(h.state, h.action, 2), appliedBy: "player" });
+    return { lines: [`${ELEMENTS.lightning.verb(withThe(h.creature.name, false))} for ${h.edmg} damage — the air crackles, and it reels, shocked.`], castDamageDealt: h.edmg };
   },
   acidOnHit(h) {
     // Enemy status system spec v0.2 step 3 (LIVE, Tyler 22 Dec): Corrode
     // is no longer permanent -- it applies the shared "corrosion" status
     // (same table entry the Acid rider already uses on the player side,
     // -8 Defense, 3 turns), reapplying refreshes the timer.
-    applyEnemyStatus(activeEnemySlot(h.state.combat), "corrosion", { turns: 3, appliedBy: "player" });
+    applyEnemyStatus(activeEnemySlot(h.state.combat), "corrosion", { turns: resolveRiderDuration(h.state, h.action, 3), appliedBy: "player" });
     return { lines: [`${ELEMENTS.acid.verb(withThe(h.creature.name, false))} for ${h.edmg} damage — its defenses will be weaker against you for a while.`], castDamageDealt: h.edmg };
   },
+  // Mage Ability Trees doc: "Force | Stagger | No longer 'loses its next
+  // action' (Concuss)." The old tryApplyEnemyStun call (a real action
+  // loss) is gone, replaced by the SAME real "stagger" status real enemy
+  // abilities already inflict on the player (Rune Pulse/Cataclysm Beam,
+  // damageType "force", enemyabilities.js) -- not a new status, not a
+  // guess at a magnitude: Tyler's own prior approval already fixed
+  // Stagger's numbers (-8 Defense / -15 Speed, 2 turns) when the Codex's
+  // raw -20% Defense was approximated as a flat value.
   forceOnHit(h) {
-    return { lines: [`${ELEMENTS.force.verb(withThe(h.creature.name, false))} for ${h.edmg} damage — it reels, stunned.`, ...tryApplyEnemyStun(h.state, h.creature)], castDamageDealt: h.edmg };
+    applyEnemyStatus(activeEnemySlot(h.state.combat), "stagger", { turns: resolveRiderDuration(h.state, h.action, 2), appliedBy: "player" });
+    return { lines: [`${ELEMENTS.force.verb(withThe(h.creature.name, false))} for ${h.edmg} damage — it staggers, reeling off-balance.`], castDamageDealt: h.edmg };
   },
+  // Mage Ability Trees doc: "Spatial | Ignores back-row cover | Replaces
+  // Blink's free strike." Not a status at all -- pipeline.js's own cover-
+  // mitigation check (built for Lancer's Lunge, action.ignoresCover)
+  // already zeroes a hit's cover reduction; widened there to ALSO zero
+  // it whenever this hit is a rider-applying cast under the Spatial
+  // (engine id "transportation") active element, so Spatial's rider
+  // needs no on-hit status of its own -- this hook is flavor-only, same
+  // shape every other xOnHit hook returns.
   transportationOnHit(h) {
     return { lines: [`${ELEMENTS.transportation.verb(withThe(h.creature.name, false))} for ${h.edmg} damage before it can track where you went.`], castDamageDealt: h.edmg };
   },
+  // Mage Ability Trees doc: "Air | +10 Agility for you for 1 round |
+  // None (was Windcut)." The old evasionTurns=2 grant (Windcut's own
+  // dodge-chance mechanic) is gone -- this now grants a flat Agility
+  // buff through the SAME playerBuffs bag Tonics' Quickening Draught
+  // already writes (buffKey "agi"), a plain overwrite (not a stacking
+  // max) matching this file's own other direct playerBuffs writes
+  // (e.g. the level-15 Apothecary branch's own stat-buff grant above).
   airOnHit(h) {
-    h.state.combat.player.evasionTurns = 2;
+    h.state.combat.player.playerBuffs.agi = { amount: 10, turns: resolveRiderDuration(h.state, h.action, 1) };
     return { lines: [`${ELEMENTS.air.verb(withThe(h.creature.name, false))} for ${h.edmg} damage, leaving you lighter on your feet.`], castDamageDealt: h.edmg };
+  },
+  // Mage Ability Trees doc: "Earth | Crushed | Stoneskin's self-buff
+  // moves to Warding." Earth never had an on-hit rider at all before
+  // Evocation (the doc's OLD Stoneskin was a self-buff, not a rider on
+  // the TARGET) -- "crushed" is a real, already-balanced STATUS_EFFECTS
+  // entry (-10 Speed/-10 Agility, 2 turns, also a real elemental-variant
+  // signature elsewhere in enemyabilities.js), applied the same way
+  // acidOnHit/forceOnHit apply their own enemy status.
+  earthOnHit(h) {
+    applyEnemyStatus(activeEnemySlot(h.state.combat), "crushed", { turns: resolveRiderDuration(h.state, h.action, 2), appliedBy: "player" });
+    return { lines: [`${ELEMENTS.earth.verb(withThe(h.creature.name, false))} for ${h.edmg} damage — it staggers under the sudden weight, crushed.`], castDamageDealt: h.edmg };
   },
   // Rime (ELEMENT_ABILITIES.frost), A3 (Tyler 13 Nov, approved): the same
   // build-up rule enemies already use on the player -- Chilled on the
@@ -271,13 +307,17 @@ const PIPELINE_HOOKS = {
     // already escalated to "frozen", and would incorrectly leave a stale
     // frozen entry alongside a fresh chilled one.
     const bag = slot.statuses;
+    // Mage class trees (23 Dec): turnsLeft now threads resolveRiderDuration
+    // the same way fireOnHit's burning does -- 2 (this hook's own
+    // original flat value) for every caster without Deepened Element/
+    // Elemental Apex, byte-identical to before.
     if (bag.chilled) {
       delete bag.chilled;
-      bag.frozen = { turnsLeft: 2, stacks: 1, appliedBy: "player" };
+      bag.frozen = { turnsLeft: resolveRiderDuration(h.state, h.action, 2), stacks: 1, appliedBy: "player" };
       lines.push("-- already numbed through, it locks up completely, frozen solid.");
     } else {
       delete bag.frozen;
-      bag.chilled = { turnsLeft: 2, stacks: 1, appliedBy: "player" };
+      bag.chilled = { turnsLeft: resolveRiderDuration(h.state, h.action, 2), stacks: 1, appliedBy: "player" };
       lines.push("-- and the cold sinks in, chilling it.");
     }
     return { lines, castDamageDealt: h.edmg };

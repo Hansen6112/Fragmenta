@@ -166,6 +166,7 @@ const LEDGERS = [
   "apothecary_tonics_ledger.js",
   "apothecary_toxins_ledger.js",
   "apothecary_deepfire_alchemy_ledger.js",
+  "mage_evocation_ledger.js",
 ];
 
 function waitForServer(url, timeoutMs) {
