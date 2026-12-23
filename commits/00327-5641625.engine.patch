@@ -1,0 +1,41 @@
+diff --git a/js/engine/combat.js b/js/engine/combat.js
+index 52479b9..73f4721 100644
+--- a/js/engine/combat.js
++++ b/js/engine/combat.js
+@@ -5502,6 +5502,36 @@ function reflectDamageToAttacker(state, enemySlot, enemyIndex, amount, flavorLin
+   return resolveEnemyDotTick(state, enemySlot, enemyIndex, "tickStatusEnemy", flavorLineFn, playerTargetIndex, Math.round(amount), "reflect");
+ }
+ 
++// Engine Build List Tier 2 item 12 (23 Dec): exclusive ability pair --
++// "taking one node locks the other until a respec." No ability-tree
++// point-allocation system exists anywhere in this engine yet (no
++// module tracks purchased nodes/ranks at all -- this is a character-
++// BUILD-time rule, not a combat-time one, for whichever future system
++// tracks a player's spent points). Serves the Mage's Summoner
++// ("Summon Construct or Bind Familiars... taking one locks the other
++// AND ITS FORK until a respec") and the Apothecary's Remedies
++// ("Attendant's Instinct or Self-Reliant... taking one locks the other
++// until a respec," a simple two-node pair with no fork).
++//
++// Operates generically on any "unlocked node ids" dict (nodeId -> true
++// or a rank number, both read as truthy) -- the same "a plain dict on
++// whatever holder owns it" shape every other Tier 2 primitive uses,
++// not tied to a specific tree data structure since none exists yet.
++// Summoner's whole-fork lock and Remedies' plain two-node lock are the
++// SAME primitive: the caller's own exclusivePartnerIds list is just
++// one id for a simple pair, or every node in the other fork for a
++// fork-wide lock -- nothing here needs to know which.
++function canTakeExclusiveNode(unlockedNodes, exclusivePartnerIds) {
++  if (!unlockedNodes || !exclusivePartnerIds) return true;
++  return !exclusivePartnerIds.some((id) => !!unlockedNodes[id]);
++}
++function takeNode(unlockedNodes, nodeId) {
++  unlockedNodes[nodeId] = true;
++}
++function respecNode(unlockedNodes, nodeId) {
++  delete unlockedNodes[nodeId];
++}
++
+ // Overflowing Life's (Regalia of the First Bloom 4pc) Temporary Health
+ // buffer absorbs incoming damage before real Health does — a shield-style
+ // layer, consumed here once rather than reimplemented at each of the 3

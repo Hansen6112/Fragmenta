@@ -1,0 +1,28 @@
+range: 22aecd574d14bf20669504d37fef873278ea50b8..5641625a8e093c1d991dd73447f155d2c8cb3e4c
+=== 5641625a8e093c1d991dd73447f155d2c8cb3e4c 2026-12-23 05:30:36 +0000
+Engine Build List Tier 2 item 12: exclusive ability pair
+"Taking one node locks the other until a respec." Serves the Mage's
+Summoner (Summon Construct / Bind Familiars, each locking the other's
+WHOLE FORK) and the Apothecary's Remedies (Attendant's Instinct /
+Self-Reliant, a plain two-node pair with no fork).
+
+No ability-tree point-allocation system exists anywhere in this
+engine yet -- this is a character-build-time rule, not a combat-time
+one, for whichever future system tracks a player's spent points.
+canTakeExclusiveNode/takeNode/respecNode (js/engine/combat.js) operate
+generically on any "unlocked node ids" dict: Summoner's whole-fork
+lock and Remedies' plain two-node lock are the same primitive, since
+the caller's own exclusivePartnerIds list is just one id for a simple
+pair, or every node in the other fork for a fork-wide lock.
+
+8 new tests. Suite 1291/1291, audit unchanged (0 errors, 83 warnings).
+boss_sweep not run -- nothing live calls any of these functions.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/engine/combat.js                                | 30 +++++++
+ tools/tests/run_all.js                             |  1 +
+ .../tier2_item12_exclusive_ability_pair_ledger.js  | 97 ++++++++++++++++++++++
+ 3 files changed, 128 insertions(+)
