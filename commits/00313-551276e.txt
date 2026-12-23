@@ -1,0 +1,13 @@
+range: a46d4821fac441488ac5c542cc93382776188406..551276e1e1310ac8966c5800e05cb7c154f89aad
+=== 551276e1e1310ac8966c5800e05cb7c154f89aad 2026-12-23 00:48:12 +0000
+Fix stale Hamstring doc comment left over from step 3
+registerModifier("effect:hamstring")'s own notes field still described
+the old permanent once-per-fight effect after step 3 made it a timed,
+reapplicable status.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/modifiers.js | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
