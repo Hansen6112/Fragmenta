@@ -2646,6 +2646,14 @@ const ITEM_DEFS = {
   "Warleader's Heavy Shield": { slot: "offhand", tier: 4, bonuses: { def: 7 }, source: "monster", region: "sanguivorum" },
   "Militia Warleader Cloak": { slot: "cloak", tier: 2, bonuses: { def: 3 }, source: "monster", region: "sanguivorum" },
   "Militia Rallying Standard": { slot: "trinkets", tier: 2, bonuses: { accuracy: 3 }, effects: ["sang_iag_ie010_rallying_standard"], source: "monster", region: "sanguivorum" },
+
+  // Ability Tree Framework step 4 (23 Dec), placeholder: "respec uses
+  // a rare item plus gold... a respec_token item and a gold cost of
+  // 100 x level, until the Items chat names the real item and price."
+  // source "placeholder" (tools/audit.js's own RESERVED_ITEM_SOURCES)
+  // -- deliberately no real delivery path yet, same as any other
+  // reserved/not-yet-built content tag.
+  "a respec token": { slot: "consumable", tier: 1, bonuses: {}, respecToken: true, source: "placeholder" },
 };
 
 // Derived at load time: every "monster"-sourced item, grouped by tier, for

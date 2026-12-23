@@ -74,6 +74,25 @@ function isTreeAvailable(state, classId, tree) {
 // own tree ring -- no name, no node data); an advanced tree only once
 // unlocked (nothing shown at all before that -- it isn't part of the
 // ring the way a secret tree is, so there's no slot to hint at).
+// Step 4: a full reset. Every point refunded (sum of every learned
+// rank -- 1 ability point per rank, same rate learnNode charged),
+// every fork/exclusive pair unlocked again (clearing learnedNodes
+// clears every lock canLearnNode derives from it), discoveries KEPT
+// -- discoveredTrees/unlockedAdvanced are untouched on purpose. An
+// advanced tree's own story-flag half of its unlock stays set, but
+// isAdvancedTreeUnlocked's base-points half will correctly report
+// locked again until the player re-spends enough in the base tree --
+// that's the intended "live check" behavior (step 3), not undone
+// here. The gold/item cost itself is the caller's job (parser.js's
+// cmdRespec) -- this only performs the reset once payment is settled.
+function respecAbilityTrees(state) {
+  const refund = Object.values(state.learnedNodes).reduce((sum, rank) => sum + (rank || 0), 0);
+  state.abilityPoints += refund;
+  state.learnedNodes = {};
+  state.passives = [];
+  return refund;
+}
+
 function visibleTreeRows(state, classId) {
   const rows = [];
   for (const tree of getClassTrees(classId)) {

@@ -380,6 +380,11 @@ const RESERVED_ITEM_SOURCES = new Set([
   "ancient_vault", "hidden_vault", "hidden_temple", "ancient_temple",
   "ancient_titan", "forgotten_library", "lost_capital", "ancient_fortress",
   "hidden_river_shrine", "hidden_archive", "secret_encounter",
+  // Ability Tree Framework step 4 (23 Dec): the respec item itself is
+  // explicitly a stand-in ("a respec_token item... until the Items
+  // chat names the real item and price," Tree Rules handoff) -- it
+  // has no real delivery path on purpose, not an oversight.
+  "placeholder",
 ]);
 // R1: source is neither live nor reserved — catches a new or misspelled source.
 for (const [n, d] of Object.entries(ITEM_DEFS)) {

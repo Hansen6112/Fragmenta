@@ -82,6 +82,7 @@ const VERB_SYNONYMS = {
   train: ["train"],
   discovertree: ["discovertree"],
   unlockflag: ["unlockflag"],
+  respec: ["respec"],
   gather: ["gather", "forage"],
   hunt: ["hunt", "track"],
   reclaim: ["reclaim", "retrieve"],
@@ -318,6 +319,8 @@ async function handleInput(rawInput, state) {
     case "unlockflag":
       if (!DEV_MODE) return ["That's not a command this world responds to. Everything here is menu- or button-driven — check what's available to you."];
       return cmdUnlockAdvancedFlag(arg, state);
+    case "respec":
+      return cmdRespec(state);
     case "gather":
       return cmdGather(state);
     case "hunt":
@@ -1236,6 +1239,25 @@ function cmdUnlockAdvancedFlag(arg, state) {
   const id = arg.trim();
   setAdvancedStoryFlag(state, id);
   return [`(dev) unlockedAdvanced["${id}"] = true.`];
+}
+
+// Ability Tree Framework (Tree Rules handoff, 23 Dec), step 4: respec.
+// Costs "a respec token" (a placeholder item -- source "placeholder",
+// data/items.js -- until the Items chat names the real item/price)
+// plus 100 x level gold, refused in combat. respecAbilityTrees
+// (engine/abilitytrees.js) does the actual full reset once payment is
+// taken; discoveries are never touched here.
+function cmdRespec(state) {
+  if (state.combat) return ["You can't respec your ability trees in combat."];
+  if (Object.keys(state.learnedNodes).length === 0) return ["You haven't spent any ability points yet."];
+  const idx = state.inventory.indexOf("a respec token");
+  if (idx < 0) return ["You need a respec token to do this."];
+  const cost = 100 * state.level;
+  if (state.gold < cost) return [`Respeccing also costs ${cost} gold (you have ${state.gold}).`];
+  state.inventory.splice(idx, 1);
+  state.gold -= cost;
+  const refund = respecAbilityTrees(state);
+  return [`You respec your ability trees. ${refund} point(s) refunded (${state.abilityPoints} ability points available). Your discoveries remain.`];
 }
 
 // Terrain-keyed raw materials (data/gathering.js's GATHERABLE_BY_TERRAIN),
@@ -2622,7 +2644,8 @@ function cmdHelp() {
     "separate from ability points.",
     "Ability trees: trees (view ability points and every tree available",
     "to your class), train <ability> to spend a point raising a node's",
-    "rank.",
+    "rank. respec fully refunds every point spent (your discoveries",
+    "stay), outside combat, for a respec token plus gold.",
     "Almost everything above also has its own button in the interface —",
     "typing it out by hand is never required except for naming things",
     "and answering the shop's 'how many?' prompt.",
