@@ -24,10 +24,10 @@ function record(code, description, fn) {
   ledger.push({ code, description, pass: passed && errors === 0, errors, detail });
 }
 
-record("ATF1-GETCLASSTREES-RETURNS-STUB-TREE-01", "getClassTrees(\"stub_class\") returns the one stub tree", () => {
+record("ATF1-GETCLASSTREES-RETURNS-STUB-TREES-01", "getClassTrees(\"stub_class\") returns both stub trees (the plain one and, since step 2, the advanced fork one)", () => {
   const sb = buildSandbox(true);
   const trees = sb.G("getClassTrees")("stub_class");
-  return { pass: Array.isArray(trees) && trees.length === 1 && trees[0].id === "stub_tree", trees };
+  return { pass: Array.isArray(trees) && trees.some((t) => t.id === "stub_tree") && trees.some((t) => t.id === "stub_advanced_tree"), trees: trees.map((t) => t.id) };
 });
 
 record("ATF1-GETCLASSTREES-UNKNOWN-CLASS-RETURNS-EMPTY-01", "getClassTrees on an unknown classId returns an empty array, not a throw", () => {
@@ -40,7 +40,7 @@ record("ATF1-GETTREEBYID-AND-GETNODEBYID-01", "getTreeById/getNodeById resolve t
   const sb = buildSandbox(true);
   const tree = sb.G("getTreeById")("stub_class", "stub_tree");
   const node = sb.G("getNodeById")("stub_class", "stub_tree", "stub_rank_node");
-  return { pass: !!tree && !!node && node.tier === 1 && node.maxRank === 3, tree: tree && tree.id, node };
+  return { pass: !!tree && !!node && node.tier === 1 && node.maxRank === 5, tree: tree && tree.id, node };
 });
 
 record("ATF1-GETNODEBYID-MISSING-NODE-RETURNS-NULL-01", "getNodeById returns null, not a throw, for a nonexistent node id", () => {

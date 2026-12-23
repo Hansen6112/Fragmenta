@@ -799,7 +799,17 @@ function buildSandbox(switchOn) {
   // one name so swapping it for a real ability-tree check, once Player
   // Abilities lands, is a one-line change here, not a rewrite of every
   // row in reference_policy.js.
+  // Ability Tree Framework step 2: a tree-granted ability (one whose
+  // id is an actual node in CLASS_TREES[s.class]) is "known" the
+  // moment its rank is >= 1, regardless of Knowledge -- the
+  // knowledgeReq path below is only for the abilities that still gate
+  // on it today (feint/decoy/ambush/disarm/element/apothecary). No
+  // real class tree exists yet, so findClassTreeNode never matches for
+  // any real s.class today -- this falls through to the unchanged
+  // knowledgeReq check for every ability that exists today.
   function referenceKnows(s, abilityId) {
+    const treeNode = G("findClassTreeNode")(s.class, abilityId);
+    if (treeNode) return !!(s.learnedNodes && s.learnedNodes[treeNode.id] > 0);
     const def = abilityDefForId(abilityId);
     return !!def && s.knowledge >= (def.knowledgeReq || 0);
   }

@@ -29,6 +29,17 @@ function skillPointsEarnedAtLevel(level) {
   return n;
 }
 
+// Ability Tree Framework (Tree Rules handoff, 23 Dec): the total
+// ability points a character has earned by `level` -- 0 at creation,
+// 1 at every level from 2 to 25 (24 total). Used by GameState.gainXp's
+// own incremental awards (cross-checked against this by test, never
+// computed FROM it there) and by GameState.fromJSON to grant a
+// pre-existing save's own earned total, same discipline as
+// skillPointsEarnedAtLevel above.
+function abilityPointsEarnedAtLevel(level) {
+  return Math.max(0, Math.min(level, 25) - 1);
+}
+
 // Scales off the creature's own encounter level (falling back to the
 // player's level for the handful of quest/job-tied creatures that skip
 // the level roll entirely — see engine/combat.js startCombat) and its

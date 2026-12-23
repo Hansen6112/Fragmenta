@@ -281,6 +281,17 @@ class GameState {
     this.skillPoints = 1;
     this.professionRanks = {}; // PROFESSIONS id -> rank (0-PROFESSION_MAX_RANK); an absent key means rank 0
     this.professionRank5Quests = {}; // PROFESSIONS id -> true once that profession's own rank-5 quest is done; no such quest exists yet, so every rank 5 is unreachable today -- a structural stub, not a design decision
+    // Ability Tree Framework (Tree Rules handoff, 23 Dec), step 2:
+    // ability points, separate from skillPoints above -- 1 per level,
+    // every level from 2 to 25 (24 total; denser than skillPoints' own
+    // odd-level cadence, and starts one level earlier). 0 at creation;
+    // gainXp's level-up loop grants the rest (abilityPointsEarnedAtLevel,
+    // engine/leveling.js, same cross-checked-by-test-only discipline as
+    // skillPointsEarnedAtLevel). Spent via `train` (engine/
+    // abilitytrees.js's learnNode) raising an ability-tree node's rank.
+    this.abilityPoints = 0;
+    this.learnedNodes = {}; // ability-tree node id -> rank (0/absent = not learned); respec (step 4) resets this to {} and refunds abilityPoints in full
+    this.passives = []; // every learned node's own id, kept in sync by learnNode/respec -- read by the modifier registry's sourceActiveOn (source.kind "passive", js/data/modifiers.js)
     this.atk = BASE_ATK;
     this.def = BASE_DEF;
     this.maxHealth = BASE_HEALTH;
@@ -664,6 +675,12 @@ class GameState {
       // other at runtime, only cross-checked by test).
       if (this.level >= 3 && this.level <= 25 && this.level % 2 === 1) this.skillPoints += 1;
       if (this.level === 10 || this.level === 12) this.skillPoints += 1;
+      // Ability Tree Framework step 2: 1 ability point every level
+      // from 2 to 25 (abilityPointsEarnedAtLevel always matches the
+      // sum of every award made on the way there -- cross-checked by
+      // test, never computed from each other at runtime, same as
+      // skillPoints/skillPointsEarnedAtLevel above).
+      if (this.level >= 2 && this.level <= 25) this.abilityPoints += 1;
       this.recomputeStats(true);
       Events.emit("player.leveledUp", { newLevel: this.level, state: this });
       lines.push(`*** Level up! You are now level ${this.level}. ***`);
@@ -815,6 +832,9 @@ class GameState {
       skillPoints: this.skillPoints,
       professionRanks: this.professionRanks,
       professionRank5Quests: this.professionRank5Quests,
+      abilityPoints: this.abilityPoints,
+      learnedNodes: this.learnedNodes,
+      passives: this.passives,
     };
   }
 
@@ -835,6 +855,16 @@ class GameState {
     // it at the constructor's empty default, same as a brand-new
     // character -- there's no rank to have paid for retroactively.
     if (data.skillPoints == null) s.skillPoints = skillPointsEarnedAtLevel(s.level);
+    // Ability Tree Framework step 2: a save from before abilityPoints
+    // existed grants the full total this character's level has earned
+    // (abilityPointsEarnedAtLevel, engine/leveling.js), with nothing
+    // learned -- same "existing saves" rule skillPoints above already
+    // established. learnedNodes/passives have nothing to keep for
+    // free either (neither field existed before this, so Object.assign
+    // already left the constructor's empty defaults).
+    if (data.abilityPoints == null) s.abilityPoints = abilityPointsEarnedAtLevel(s.level);
+    if (!s.learnedNodes || typeof s.learnedNodes !== "object") s.learnedNodes = {};
+    if (!Array.isArray(s.passives)) s.passives = [];
     // Player Abilities Engine Build List item 4: a save from before
     // activeElement existed has no opinion recorded -- default it to the
     // same element every pre-existing mage/bruise has always effectively

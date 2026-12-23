@@ -100,16 +100,22 @@ const CLASS_TREES = {
       name: "Stub Tree",
       classId: "stub_class",
       kind: "visible",
-      // maxRanks below are sized so every tier gate is structurally
-      // reachable (M8, tools/audit.js checks this): tier1 nodes sum to
-      // 4 (>= tier2's gate of 3), tier1+2 sum to 8 (>= tier3's gate),
-      // tier1+2+3 sum to 14 (>= the capstone's gate) -- not a realistic
-      // 8-node tree's own rank spread, just enough arithmetic to prove
-      // the check actually fires on a tree that DOESN'T add up (see
-      // this file's own test, tools/tests/attreeframework_step1_*.js).
+      // maxRanks below are sized so every tier gate is reachable by
+      // ACTUAL spending, not just M8's own structural sum (which only
+      // checks that every lower-tier node's maxRank adds up, without
+      // knowing stub_pair_a/b are mutually exclusive -- a real tree
+      // must never rely on summing BOTH sides of an exclusive pair to
+      // clear a gate, since a real character can only ever take one):
+      // tier1 alone (root 1 + rank_node 5 = 6) plus just ONE exclusive
+      // side (pair_a's own 2) already clears tier3's gate of 8, and
+      // adding the modifier node's 6 clears the capstone's gate of 14
+      // -- not a realistic 8-node tree's own rank spread, just enough
+      // arithmetic to prove the gates (and M8's own check) actually
+      // fire on a tree that DOESN'T add up (see this file's own test,
+      // tools/tests/atframework_step1_*.js/atframework_step2_*.js).
       nodes: [
         makeNode({ id: "stub_root", name: "Stub Root Node", tier: 1 }),
-        makeNode({ id: "stub_rank_node", name: "Stub Rank Node", tier: 1, maxRank: 3, prereq: "stub_root" }),
+        makeNode({ id: "stub_rank_node", name: "Stub Rank Node", tier: 1, maxRank: 5, prereq: "stub_root" }),
         makeNode({ id: "stub_pair_a", name: "Stub Pair Node A", tier: 2, maxRank: 2, prereq: "stub_rank_node", exclusiveWith: ["stub_pair_b"] }),
         makeNode({ id: "stub_pair_b", name: "Stub Pair Node B", tier: 2, maxRank: 2, prereq: "stub_rank_node", exclusiveWith: ["stub_pair_a"] }),
         makeNode({
@@ -120,6 +126,27 @@ const CLASS_TREES = {
           }],
         }),
         makeNode({ id: "stub_capstone", name: "Stub Capstone Node", tier: 4, maxRank: 3, prereq: "stub_modifier_node" }),
+      ],
+    }),
+    // Ability Tree Framework step 2 (23 Dec): a second stub tree,
+    // "advanced" kind, purely to exercise fork-locking (canLearnNode,
+    // engine/abilitytrees.js) and later step 3's own advanced-unlock
+    // check -- one shared root, then a fork. A real advanced tree's
+    // own unlock gets its own class-specific storyFlag/baseTree once
+    // step 3 lands; these values are placeholders no real save can
+    // ever satisfy (stub_class isn't a playable class).
+    makeTree({
+      id: "stub_advanced_tree",
+      name: "Stub Advanced Tree",
+      classId: "stub_class",
+      kind: "advanced",
+      unlock: { type: "advanced", storyFlag: "stub_advanced_flag", baseTree: "stub_tree", basePoints: 8 },
+      nodes: [
+        makeNode({ id: "stub_adv_root", name: "Stub Advanced Root Node", tier: 1 }),
+        makeNode({ id: "stub_fork_a1", name: "Stub Fork A Node 1", tier: 1, fork: "a", prereq: "stub_adv_root" }),
+        makeNode({ id: "stub_fork_a2", name: "Stub Fork A Node 2", tier: 1, fork: "a", prereq: "stub_fork_a1" }),
+        makeNode({ id: "stub_fork_b1", name: "Stub Fork B Node 1", tier: 1, fork: "b", prereq: "stub_adv_root" }),
+        makeNode({ id: "stub_fork_b2", name: "Stub Fork B Node 2", tier: 1, fork: "b", prereq: "stub_fork_b1" }),
       ],
     }),
   ],
@@ -134,6 +161,17 @@ function getTreeById(classId, treeId) {
 function getNodeById(classId, treeId, nodeId) {
   const tree = getTreeById(classId, treeId);
   return tree ? tree.nodes.find((n) => n.id === nodeId) || null : null;
+}
+// Finds a node by id across every tree for a class, without needing
+// to already know which tree it's in -- referenceKnows (tools/sim/
+// sim_common.js) uses this to tell a tree-granted ability apart from
+// the knowledgeReq-gated ones it already checks.
+function findClassTreeNode(classId, nodeId) {
+  for (const tree of getClassTrees(classId)) {
+    const node = tree.nodes.find((n) => n.id === nodeId);
+    if (node) return node;
+  }
+  return null;
 }
 // Flattened for the audit and for anything that needs to walk every
 // node across every tree/class at once.

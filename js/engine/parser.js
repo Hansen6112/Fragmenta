@@ -74,6 +74,8 @@ const VERB_SYNONYMS = {
   craft: ["craft", "brew", "concoct"],
   learn: ["learn", "study"],
   profession: ["profession", "professions"],
+  trees: ["trees"],
+  train: ["train"],
   gather: ["gather", "forage"],
   hunt: ["hunt", "track"],
   reclaim: ["reclaim", "retrieve"],
@@ -300,6 +302,10 @@ async function handleInput(rawInput, state) {
       return cmdLearn(arg, state);
     case "profession":
       return cmdProfession(arg, state);
+    case "trees":
+      return cmdTrees(arg, state);
+    case "train":
+      return cmdTrain(arg, state);
     case "gather":
       return cmdGather(state);
     case "hunt":
@@ -1157,6 +1163,45 @@ function cmdProfession(arg, state) {
   state.skillPoints -= 1;
   state.professionRanks[id] = rank + 1;
   return [`${p.name} advances to rank ${rank + 1}. (Skill points remaining: ${state.skillPoints})`];
+}
+
+// Ability Tree Framework (Tree Rules handoff, 23 Dec), step 2. `trees`
+// alone lists every tree for the player's class -- "visible" kind
+// only for now (a secret tree's own slot and an advanced tree's own
+// story-flag gate are step 3's job; neither kind exists yet, so this
+// filter changes nothing today). `train <ability>` spends an ability
+// point raising that node's rank (js/engine/abilitytrees.js's
+// learnNode). Named `train`, not the handoff's own literal `learn`
+// -- "learn" already means studying a carried recipe/schematic
+// document (cmdLearn above), a different system entirely.
+function cmdTrees(arg, state) {
+  const trees = getClassTrees(state.class).filter((t) => t.kind === "visible");
+  const lines = ["== Ability Trees ==", `Ability points: ${state.abilityPoints}`];
+  if (!trees.length) {
+    lines.push("No ability trees are available for your class yet.");
+    return lines;
+  }
+  for (const tree of trees) {
+    const spent = pointsSpentInTree(state, state.class, tree.id);
+    const tiersOpen = treeTiersOpen(state, state.class, tree.id);
+    lines.push(`${tree.name}: ${spent} point(s) spent -- tiers open: ${tiersOpen.join(", ")}`);
+  }
+  lines.push("(train <ability> to spend a point)");
+  return lines;
+}
+
+function cmdTrain(arg, state) {
+  if (!arg) return ["Train what?"];
+  const needle = arg.trim().toLowerCase();
+  const trees = getClassTrees(state.class).filter((t) => t.kind === "visible");
+  for (const tree of trees) {
+    const node = tree.nodes.find((n) => n.id.toLowerCase() === needle || n.name.toLowerCase() === needle || n.name.toLowerCase().includes(needle));
+    if (!node) continue;
+    const result = learnNode(state, state.class, tree.id, node.id);
+    if (!result.ok) return [result.reason];
+    return [`${node.name} advances to rank ${result.rank}/${node.maxRank}. (Ability points remaining: ${state.abilityPoints})`];
+  }
+  return [`No ability matches "${arg}".`];
 }
 
 // Terrain-keyed raw materials (data/gathering.js's GATHERABLE_BY_TERRAIN),
@@ -2541,6 +2586,9 @@ function cmdHelp() {
     "Professions: profession (view skill points and ranks), profession",
     "<name> to spend a point raising a rank. Points come from leveling,",
     "separate from ability points.",
+    "Ability trees: trees (view ability points and every tree available",
+    "to your class), train <ability> to spend a point raising a node's",
+    "rank.",
     "Almost everything above also has its own button in the interface —",
     "typing it out by hand is never required except for naming things",
     "and answering the shop's 'how many?' prompt.",
