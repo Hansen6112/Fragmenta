@@ -1,0 +1,377 @@
+[
+ {
+  "reg": "STATUS_EFFECTS",
+  "id": "lancer_disarm_r1",
+  "type": "added"
+ },
+ {
+  "reg": "STATUS_EFFECTS",
+  "id": "lancer_disarm_r2",
+  "type": "added"
+ },
+ {
+  "reg": "ENEMY_ABILITIES",
+  "id": "reckless_charge",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "chargeOrPounce",
+    "new": true
+   }
+  ]
+ },
+ {
+  "reg": "ENEMY_ABILITIES",
+  "id": "dominant_charge",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "chargeOrPounce",
+    "new": true
+   }
+  ]
+ },
+ {
+  "reg": "ENEMY_ABILITIES",
+  "id": "overrun",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "chargeOrPounce",
+    "new": true
+   }
+  ]
+ },
+ {
+  "reg": "ENEMY_ABILITIES",
+  "id": "pounce",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "chargeOrPounce",
+    "new": true
+   }
+  ]
+ },
+ {
+  "reg": "ENEMY_ABILITIES",
+  "id": "shadow_pounce",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "chargeOrPounce",
+    "new": true
+   }
+  ]
+ },
+ {
+  "reg": "ENEMY_ABILITIES",
+  "id": "leap",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "chargeOrPounce",
+    "new": true
+   }
+  ]
+ },
+ {
+  "reg": "ENEMY_ABILITIES",
+  "id": "chitin_charge",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "chargeOrPounce",
+    "new": true
+   }
+  ]
+ },
+ {
+  "reg": "ENEMY_ABILITIES",
+  "id": "charge",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "chargeOrPounce",
+    "new": true
+   }
+  ]
+ },
+ {
+  "reg": "ENEMY_ABILITIES",
+  "id": "somersault_charge",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "chargeOrPounce",
+    "new": true
+   }
+  ]
+ },
+ {
+  "reg": "ENEMY_ABILITIES",
+  "id": "diving_pounce",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "chargeOrPounce",
+    "new": true
+   }
+  ]
+ },
+ {
+  "reg": "PIPELINE_FORMULAS",
+  "id": "setTheSpearCounter",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "tree:lancer:balanced_grip",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "tree:lancer:keep_away",
+  "type": "added"
+ },
+ {
+  "reg": "CLASS_TREES",
+  "id": "scout",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "2",
+    "new": {
+     "id": "lancer",
+     "name": "Lancer",
+     "classId": "scout",
+     "kind": "visible",
+     "unlock": null,
+     "nodes": [
+      {
+       "id": "balanced_grip",
+       "name": "Balanced Grip",
+       "tier": 1,
+       "maxRank": 3,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null
+      },
+      {
+       "id": "lunge",
+       "name": "Lunge",
+       "tier": 1,
+       "maxRank": 2,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 2,
+        "action": {
+         "name": "Lunge",
+         "actorKinds": [
+          "player"
+         ],
+         "actionType": "attack",
+         "targeting": "singleEnemy",
+         "toHit": "roll",
+         "formula": "playerCore",
+         "damageType": "inherit",
+         "atkPctByRank": [
+          1.3,
+          1.5
+         ],
+         "ignoresCover": true,
+         "missLine": "[fn]",
+         "missProvokesRiposte": true,
+         "flavorLine": "[fn]",
+         "onHitEffectsForm": "gated",
+         "arenaRiposte": true,
+         "runsLowHealthChecks": true,
+         "followupForm": "gated"
+        }
+       },
+       "immuneTo": null
+      },
+      {
+       "id": "disarm",
+       "name": "Disarm",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "lunge",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 4,
+        "action": {
+         "name": "Disarm",
+         "actorKinds": [
+          "player"
+         ],
+         "actionType": "attack",
+         "targeting": "singleEnemy",
+         "toHit": "roll",
+         "formula": "playerCore",
+         "damageType": "inherit",
+         "atkPctByRank": [
+          0.7,
+          0.7
+         ],
+         "onHitChanceEffect": {
+          "chance": 1,
+          "hookName": "inflictStatusOnHit",
+          "statusIdByRank": [
+           "lancer_disarm_r1",
+           "lancer_disarm_r2"
+          ]
+         },
+         "missLine": "[fn]",
+         "missProvokesRiposte": true,
+         "flavorLine": "[fn]",
+         "onHitEffectsForm": "gated",
+         "arenaRiposte": true,
+         "runsLowHealthChecks": true,
+         "followupForm": "gated"
+        }
+       },
+       "immuneTo": null
+      },
+      {
+       "id": "keep_away",
+       "name": "Keep Away",
+       "tier": 2,
+       "maxRank": 3,
+       "prereq": "balanced_grip",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null
+      },
+      {
+       "id": "sweep",
+       "name": "Sweep",
+       "tier": 3,
+       "maxRank": 2,
+       "prereq": "disarm",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 4,
+        "action": {
+         "name": "Sweep",
+         "actorKinds": [
+          "player"
+         ],
+         "actionType": "attack",
+         "targeting": "packSplash",
+         "toHit": "roll",
+         "formula": "playerCore",
+         "damageType": "inherit",
+         "atkPctByRank": [
+          0.8,
+          1
+         ],
+         "splashAtkPctByRank": [
+          0.8,
+          1
+         ],
+         "splashFrontRowOnly": true,
+         "onHitChanceEffect": {
+          "chance": 1,
+          "hookName": "inflictStatusOnHit",
+          "statusId": "off_balance"
+         },
+         "missLine": "[fn]",
+         "missProvokesRiposte": true,
+         "flavorLine": "[fn]",
+         "onHitEffectsForm": "gated",
+         "arenaRiposte": true,
+         "runsLowHealthChecks": true,
+         "followupForm": "gated"
+        }
+       },
+       "immuneTo": null
+      },
+      {
+       "id": "set_the_spear",
+       "name": "Set the Spear",
+       "tier": 3,
+       "maxRank": 3,
+       "prereq": "keep_away",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null
+      },
+      {
+       "id": "long_reach",
+       "name": "Long Reach",
+       "tier": 3,
+       "maxRank": 1,
+       "prereq": "sweep",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null
+      },
+      {
+       "id": "impaler",
+       "name": "Impaler",
+       "tier": 4,
+       "maxRank": 2,
+       "prereq": "long_reach",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 6,
+        "action": {
+         "name": "Impaler",
+         "actorKinds": [
+          "player"
+         ],
+         "actionType": "attack",
+         "targeting": "singleEnemy",
+         "toHit": "roll",
+         "damageType": "piercing",
+         "formula": "playerCore",
+         "atkPctByRank": [
+          2,
+          2.4
+         ],
+         "piercesToColumnBehind": true,
+         "splashAtkPctByRank": [
+          0.5,
+          0.5
+         ],
+         "onHitChanceEffect": {
+          "chance": 1,
+          "hookName": "inflictStatusOnHit",
+          "statusId": "pinned"
+         },
+         "missLine": "[fn]",
+         "missProvokesRiposte": true,
+         "flavorLine": "[fn]",
+         "onHitEffectsForm": "gated",
+         "arenaRiposte": true,
+         "runsLowHealthChecks": true,
+         "followupForm": "gated"
+        }
+       },
+       "immuneTo": null
+      }
+     ]
+    }
+   }
+  ]
+ }
+]

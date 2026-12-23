@@ -1,0 +1,79 @@
+range: 4c5480047cca7ebab36822284d4e0fdc0494f666..5a8eb03b18284bce0be87e8d6cba9fc1f877f4ec
+=== 5a8eb03b18284bce0be87e8d6cba9fc1f877f4ec 2026-12-23 17:24:10 +0000
+Scout class trees: Lancer.
+The 3rd of Scout's 3 visible trees -- reach, control, and punishing
+predictable enemy openers: spears, disarms, and counters against
+charges. 8 nodes, 18 points: Balanced Grip, Lunge, Disarm, Keep Away,
+Sweep, Set the Spear, Long Reach, Impaler.
+
+New generic engine primitives, all Tier 1-2 primitives, no per-ability
+code:
+- chargeOrPounce: a new boolean flag on an enemy ability def, tagged by
+  hand on the real charge/pounce/leap content (reckless_charge,
+  dominant_charge, overrun, pounce, shadow_pounce, leap, chitin_charge,
+  charge, somersault_charge, diving_pounce) and exposed onto
+  resolveEnemyActiveAbility's returned ctx -- the missing Combat
+  dependency the Scout doc's own engine table flagged for Set the Spear.
+- resolveSetTheSpearCounter (pipeline.js): mirrors
+  resolveCountercutCounterPlayer's shape, extended with a {lines,
+  killed} return since this counter fires BEFORE the charging enemy's
+  own attack rolls, not after a miss -- wired into
+  resolveEnemyAttackOnPlayer right after the pre-existing trap check,
+  with the same early-return-on-kill shape.
+- effectiveEnemyAtk now reads enemyStatusPctStatTotal(slot, "atkPct")
+  multiplicatively, the atkPct sibling of effectiveEnemyDefense's own
+  defPct read. atkPct was already declared on several existing enemy
+  statuses (intimidated, fear, sang_iag_poison, predators_presence,
+  lingering_regret) but never actually read before now -- this makes
+  those live as a side effect, not just Disarm's own new statuses.
+  Checked boss_sweep and balance_gate before/after this fix in
+  isolation: identical flagged-boss count (18) both ways at this n/seed,
+  no measurable shift.
+- action.ignoresCover (Lunge): forces a hit's own cover mitigation to 0
+  regardless of the target's position.
+- backRowMeleeOutgoingMultiplier (formation.js) now takes a Long Reach
+  bypass: a player wielding a polearm with that node learned skips the
+  back-row melee outgoing penalty entirely, cover's own defender-side
+  benefit untouched.
+- rollToHit.attacker's ctx widened with action.delivery (Keep Away: an
+  enemy's melee-only Accuracy penalty).
+- action.splashFrontRowOnly (Sweep): restricts packSplash's existing
+  splash-target set to F-column positions.
+- action.piercesToColumnBehind (Impaler): adds the real enemy directly
+  behind the primary (same column, back row) as a 2nd target, reusing
+  resolver.js's existing generic multi-target tail
+  (resolvePlayerSplashTargets) with a flat splashAtkPctByRank -- no new
+  resolver code needed.
+
+Disarm (the tree's own tier-2 node) inflicts a new lancer_disarm_r1/r2
+status (-20%/-30% atkPct, refreshing, 2 rounds) -- a separate ability
+from the pre-ability-tree "disarm" Tactic (tactics.js), which stays
+untouched.
+
+Flagged to Tyler rather than renamed, per the standing naming-collision
+rule: this tree's own "Disarm" node name collides with the pre-existing
+enemy ability disarm_swipe ("Disarm", enemyabilities.js). node
+tools/audit.js reports this one M8 error (and
+atframework_step1_schema_and_loader_ledger.js's own live-wiring check
+mirrors it) until that's resolved -- every other check is clean.
+
+tools/tests/scout_lancer_ledger.js (13/13), registered in run_all.js.
+Suite: 1397/1554 (only the pre-existing phase1_step1b-e parity-harness
+flake family and the one flagged Disarm-collision test fail beyond
+that). Audit: 1 error (the flagged collision above), 83 warnings
+(unchanged baseline).
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/abilitytrees.js            | 143 +++++++++++++++++++++
+ js/data/actions.js                 |  15 +++
+ js/data/enemyabilities.js          |  41 ++++--
+ js/data/modifiers.js               |  23 ++++
+ js/engine/combat.js                |  19 ++-
+ js/engine/formation.js             |  13 +-
+ js/engine/pipeline.js              |  98 +++++++++++++-
+ tools/tests/run_all.js             |   1 +
+ tools/tests/scout_lancer_ledger.js | 256 +++++++++++++++++++++++++++++++++++++
+ 9 files changed, 595 insertions(+), 14 deletions(-)
