@@ -52,25 +52,6 @@ function rowOfPosition(position) {
   return position[0] === "F" ? "front" : "back";
 }
 
-// §2.1: a minimal enemy-status write -- "Rooted for 1 round," capped by
-// the existing boss control-resistance filters (Ability-tree engine
-// rules item 5, 18 Dec: controlResistStatusId/controlResistStatusTurns,
-// built as "the hook point a future one checks before applying to any
-// target," never called by anything until now since no enemy-status
-// mechanism existed at all). Deliberately NOT wired into any per-round
-// tick loop -- nothing reads an enemy status for ANY mechanical effect
-// yet either (confirmed: no creature.statuses reference anywhere in
-// js/ before this file), so a decay mechanism would be pure guesswork.
-// Whichever future step gives an enemy status a real consumer should
-// add the tick-down then, not here.
-function applyStatusToEnemyCreature(creature, statusId, turns) {
-  if (!statusId || !(turns > 0)) return;
-  const resistedId = controlResistStatusId(creature, statusId);
-  const resistedTurns = controlResistStatusTurns(creature, turns, resistedId);
-  creature.statuses = creature.statuses || {};
-  creature.statuses[resistedId] = { turnsLeft: resistedTurns };
-}
-
 // §2.1: "when it resolves... the trap deals its damage and applies its
 // status to the attacker. The attack then continues as normal, unless
 // the trap killed the attacker." "Damage: from the owner's Attack at
@@ -97,7 +78,14 @@ function triggerRowTrap(state, row, enemySlot) {
   const dmg = Math.round(mitigate(rawDmg, creature.def || 0));
   enemySlot.hp -= dmg;
   const lines = [`A hidden trap springs on ${withThe(creature.name, false)} for ${dmg} damage!`];
-  applyStatusToEnemyCreature(creature, trap.status, trap.statusTurns);
+  // Enemy status system spec v0.2 step 4 (22 Dec): absorbed into the
+  // real status bag via applyEnemyStatus -- same boss control-resistance
+  // capping the old one-off applyStatusToEnemyCreature did itself, now
+  // handled inside applyEnemyStatus for every enemy-status application,
+  // not just this one. A trap with no status (opts.status unset) is a
+  // no-op either way: applyEnemyStatus's own getStatusEffect lookup on a
+  // falsy id returns null, same as the old `!statusId` guard did.
+  if (trap.status) applyEnemyStatus(enemySlot, trap.status, { turns: trap.statusTurns, appliedBy: trap.owner });
   let killed = false;
   if (enemySlot.hp <= 0 && enemySlot.alive) {
     lines.push(...resolveKill(state, creature));

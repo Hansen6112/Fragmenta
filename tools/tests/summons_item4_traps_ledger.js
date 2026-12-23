@@ -187,6 +187,18 @@ record("SUM4-MELEE-AOE-TRIGGERS-TRAPPED-ROW-ONCE-01", "a melee area attack hitti
   return { pass: dmgDealt > 0 && !(s.combat && s.combat.traps && s.combat.traps.length), dmgDealt, trapsLeft: s.combat && s.combat.traps && s.combat.traps.length };
 });
 
+record("SUM4-TRAP-STATUS-LANDS-IN-REAL-BAG-01", "Enemy status system spec v0.2 step 4: a triggered trap's status (Bear Trap's Rooted) lands in the real status bag via applyEnemyStatus, not a dead creature.statuses field", () => {
+  const sb = buildSandbox(true);
+  const s = makeState(sb);
+  sb.seedRandom(1);
+  sb.G("startCombat")(s, "gloomhawk", 20);
+  sb.G("setTrap")(s, BEAR_TRAP);
+  const enemy = s.combat.enemies[0];
+  sb.G("resolveEnemyAttackOnPlayer")(s, enemy.creatureObj, 2, 0, null);
+  const entry = enemy.statuses && enemy.statuses.rooted;
+  return { pass: !!entry && entry.turnsLeft === BEAR_TRAP.statusTurns && entry.appliedBy === "player" && !enemy.creatureObj.statuses, entry };
+});
+
 // ---- Tripwire ----
 
 record("SUM4-TRIPWIRE-NOOP-WITHOUT-FLAG-01", "maybeSetTripwireAtFightStart is a no-op when state.flags.hasTripwire isn't set -- true for every fight today, since nothing sets it yet", () => {
