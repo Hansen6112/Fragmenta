@@ -835,9 +835,16 @@ function buildSandbox(switchOn) {
     // REFERENCE_POLICY naming a real id (same "no sim code change"
     // promise this file's header already makes for every other row),
     // not a change here.
+    //
+    // Enemy status system spec v0.2 (22 Dec), step 5: same pattern for
+    // "the reference policy can apply a status from a policy row" --
+    // .status names the statusId plus any applyEnemyStatus opts
+    // (turns/stacks/...); id, infrastructure only, no real ability
+    // table entry carries it yet.
     const def = abilityDefForId(abilityId);
     if (def && def.summon) return () => G("createSummon")(s, Object.assign({ ownerRole: "player" }, def.summon));
     if (def && def.trap) return () => G("setTrap")(s, Object.assign({ ownerRole: "player" }, def.trap));
+    if (def && def.status) return () => G("applyEnemyStatus")(G("activeEnemySlot")(s.combat), def.status.id, Object.assign({ appliedBy: "player" }, def.status));
     if (TACTICS_T[abilityId]) {
       const callName = { ambush: "useAmbush", feint: "useFeint", disarm: "useDisarm", decoy: "useDecoy" }[abilityId];
       return () => G(callName)(s);

@@ -835,6 +835,49 @@ for (const [id, s] of Object.entries(STATUS_EFFECTS)) {
   if (s.dot && !DAMAGE_TYPES_SET.has(s.damageType)) err("damage-type", `STATUS_EFFECTS.${id} has a dot but no valid damageType (D1)`);
 }
 
+// Enemy status system spec v0.2 step 5: every literal status id reaching
+// the enemy bag -- either through applyEnemyStatus's own call sites, or
+// a step 2/step-2-era direct write (the byte-identical legacy migrations
+// for burning/bleed/chilled/frozen, which bypass applyEnemyStatus on
+// purpose -- see enemystatus.js's own header and frostOnHit's comment in
+// actions.js) -- must (a) name a real STATUS_EFFECTS key (catches a
+// typo'd id that would otherwise just silently no-op at runtime via
+// applyEnemyStatus's own unknownStatus guard, never surfacing as a test
+// failure) and (b) not carry the project's turns:99 "permanent" sentinel
+// unless it's on an escalation chain ("No status is permanent... The
+// audit rejects any turns: 99 status reaching an enemy except those
+// that escalate," spec v0.2 §1.4). A dynamic id (traps.js's
+// trap.status, a configurable field, not a fixed literal) can't be
+// checked statically here -- still caught at runtime by
+// applyEnemyStatus's own unknownStatus guard.
+{
+  const enemyStatusWriteIds = new Set();
+  const APPLY_ENEMY_STATUS_RE = /\bapplyEnemyStatus\s*\(\s*[^,]+,\s*["']([A-Za-z_]\w*)["']/g;
+  const DIRECT_BAG_WRITE_RE = /\.statuses\.(\w+)\s*=\s*\{/g;
+  const BAG_ALIAS_WRITE_RE = /\bbag\.(\w+)\s*=\s*\{\s*turnsLeft/g;
+  for (const file of Object.keys(sources)) {
+    const text = sources[file];
+    for (const re of [APPLY_ENEMY_STATUS_RE, DIRECT_BAG_WRITE_RE, BAG_ALIAS_WRITE_RE]) {
+      re.lastIndex = 0;
+      let m;
+      while ((m = re.exec(text))) enemyStatusWriteIds.add(m[1]);
+    }
+  }
+  // §1.4: "No status is permanent. The audit rejects any turns: 99
+  // status reaching an enemy except those that escalate (Constrict,
+  // Blight Seed), which cap through escalation." 99 is this codebase's
+  // own sentinel for "doesn't expire through ticking" (confirmed:
+  // constrict/blight_seed are the only two STATUS_EFFECTS entries with
+  // turns:99 today, both escalatesTo); a missing turns value isn't this
+  // same bug (applyEnemyStatus's own default (finalDef.turns != null ?
+  // ... : 2) already falls back to a real, finite 2, never permanent).
+  for (const id of enemyStatusWriteIds) {
+    const def = STATUS_EFFECTS[id];
+    if (!def) { err("enemy-status", `a status id "${id}" is applied to an enemy but is not a STATUS_EFFECTS key`); continue; }
+    if (def.turns === 99 && !def.escalatesTo) err("enemy-status", `STATUS_EFFECTS.${id} reaches an enemy with turns:99 (permanent) and no escalatesTo -- permanent statuses on enemies are only allowed on an escalation chain (§1.4)`);
+  }
+}
+
 // D2: every dmgTags map (BESTIARY creatures, ALLY_DEFS, mercenary
 // templates) has valid keys (DAMAGE_TYPES members) and valid values
 // (immune/resist/normal/weak). Nothing has a dmgTags map yet (that's the
