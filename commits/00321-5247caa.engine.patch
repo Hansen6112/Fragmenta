@@ -1,0 +1,83 @@
+diff --git a/js/engine/combat.js b/js/engine/combat.js
+index 40d41fb..31acc45 100644
+--- a/js/engine/combat.js
++++ b/js/engine/combat.js
+@@ -193,6 +193,11 @@ const PLAYER_FIELDS = [
+   // the player side (Nightblade, Predator's Way's Aunel, Slipstream's
+   // Gone in the Mist, Riftwalker's Exodus).
+   "concealed",
++  // Engine Build List Tier 2 item 4 (23 Dec): getForcedTaunt's own flag
++  // for the player side (Bulwark's Challenge, Spellblade's Bastion of
++  // the Rivers, Summoner's Standing Guard) -- the ally/summon side
++  // already had tauntTurnsLeft.
++  "tauntTurnsLeft",
+ ];
+ 
+ // Step 1h-iii: the explicit player combat store. Captures each
+@@ -3643,9 +3648,13 @@ function pickEnemyAttackTarget(state, delivery) {
+   // (Shielding Presence/Champion's Challenge/Last Bastion) overrides the
+   // random split below entirely, for as long as it's active. A fading
+   // ally can never hold one (startAllyFading clears tauntTurnsLeft), so
+-  // getForcedAllyTarget can never return one here.
+-  const forcedAlly = getForcedAllyTarget(state);
+-  if (forcedAlly) return { kind: "ally", ally: forcedAlly };
++  // getForcedAllyTarget can never return one here. Tier 2 item 4 (23
++  // Dec) generalizes this to the player too, via getForcedTaunt --
++  // combat.player.tauntTurnsLeft defaults to 0 and nothing sets it yet,
++  // so this is byte-identical to the old direct getForcedAllyTarget
++  // call for every existing fight.
++  const forcedTaunt = getForcedTaunt(state);
++  if (forcedTaunt) return forcedTaunt;
+   const dlv = delivery || "melee";
+   // Summons and traps spec v0.2 (22 Dec), §1.5: summons are candidates
+   // here like any other ally -- no code change needed for that, a
+@@ -4838,6 +4847,13 @@ function beginTurn(holder) {
+   // ever runs for a kit-bearing ally, i.e. Hadrian, which this effect is
+   // explicitly NOT restricted to).
+   if ((state.allyProtectionCooldown || 0) > 0) state.allyProtectionCooldown -= 1;
++  // Tier 2 item 4 (23 Dec): the player's own taunt (Bulwark's Challenge,
++  // Spellblade's Bastion of the Rivers, Summoner's Standing Guard),
++  // ticked the same unconditional, every-round, not-kit-gated way as
++  // allyProtectionCooldown just above -- tickCompanionCombatTimers'
++  // own ally.tauntTurnsLeft decrement only ever runs for a kit-bearing
++  // ally, which the player obviously never is.
++  if (combat.player.tauntTurnsLeft > 0) combat.player.tauntTurnsLeft -= 1;
+   aliveAllies(state).forEach((ally) => {
+     tickAllyBuffs(ally);
+     // R1b: an ally's own actionCounter -- the direct parallel of
+@@ -6760,6 +6776,7 @@ function startCombat(holder, creatureIdOrObject, preRolledLevel) {
+     actionCounter: 0, // Heartwood Vitality's every-third-action counter
+     lastElementSwitchRound: -1, // Player Abilities Engine Build List item 4 (23 Dec): the actionCounter value switchActiveElement reserved its switch for; -1 means "never switched this fight"
+     concealed: false, // Tier 2 item 2 (23 Dec): isConcealed's own flag for the player side
++    tauntTurnsLeft: 0, // Tier 2 item 4 (23 Dec): getForcedTaunt's own flag for the player side
+     lastStandUsed: false, // gates Last Stand's (Legendary) 1-HP cheat-death
+     lastStandAtkBonus: 0, // Last Stand's +5 Attack, granted once triggered
+     momentumStacks: 0, // Momentum's (Legendary) stacking damage bonus, capped at 5
+diff --git a/js/engine/companion.js b/js/engine/companion.js
+index 62bc786..22e6fde 100644
+--- a/js/engine/companion.js
++++ b/js/engine/companion.js
+@@ -209,6 +209,23 @@ function getForcedAllyTarget(state) {
+   }
+   return null;
+ }
++// Engine Build List Tier 2 item 4 (23 Dec): "today only allies can do
++// this (getForcedAllyTarget); generalise it to the player and
++// summons." Summons needed no change -- a living summon already sits
++// in aliveAllies(state) with its own tauntTurnsLeft, so
++// getForcedAllyTarget above already covers one. Only the player was
++// missing a slot to hold a taunt at all (combat.player.tauntTurnsLeft,
++// tier 2 item 4's own new PLAYER_FIELDS entry). Checked first, same
++// "every taunt source shares a single taunt status" precedence this
++// file's own getForcedAllyTarget comment already documents -- in
++// practice at most one of player/ally/summon ever actually holds one.
++// pickEnemyAttackTarget (combat.js) calls this instead of
++// getForcedAllyTarget directly.
++function getForcedTaunt(state) {
++  if (state.combat && state.combat.player.tauntTurnsLeft > 0) return { kind: "player" };
++  const forcedAlly = getForcedAllyTarget(state);
++  return forcedAlly ? { kind: "ally", ally: forcedAlly } : null;
++}
+ 
+ // "Highest Danger Class tier present" — Target Switching's own source of
+ // truth, reused here for both target selection and the opener rule.

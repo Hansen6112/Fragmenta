@@ -1,0 +1,39 @@
+range: 90a18f0ae9da3f3084f70a59c77026fb778a771b..5247caa174f857e27c504c5ebb99792cab493259
+=== 5247caa174f857e27c504c5ebb99792cab493259 2026-12-23 04:52:56 +0000
+Engine Build List Tier 2 item 4: player taunts
+Generalizes getForcedAllyTarget (ally-only today) to the player, per
+the handoff's own "today only allies can do this; generalise it to the
+player and summons" -- serves Bulwark's Challenge, Spellblade's Bastion
+of the Rivers, Summoner's Standing Guard.
+
+Summons needed no change: a living summon already sits in aliveAllies
+with its own tauntTurnsLeft, so getForcedAllyTarget already covers one.
+Only the player was missing a slot to hold a taunt at all:
+
+- combat.player.tauntTurnsLeft (new PLAYER_FIELDS entry, defaults to 0)
+- getForcedTaunt (js/engine/companion.js): checks the player first,
+  then falls back to getForcedAllyTarget -- pickEnemyAttackTarget now
+  calls this instead of getForcedAllyTarget directly
+- beginTurn ticks it down every round, the same unconditional,
+  not-kit-gated cadence allyProtectionCooldown already uses (companion.js's
+  own ally-side decrement only runs for a kit-bearing ally)
+
+Nothing live sets combat.player.tauntTurnsLeft -- no tree ability
+exists -- so every existing fight's forced-target check is unchanged.
+6 new tests. Suite 1239/1239, audit unchanged (0 errors, 83 warnings).
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/engine/combat.js                                | 23 +++++-
+ js/engine/companion.js                             | 17 ++++
+ tools/tests/phase1_step1b_pipeline_parity.js       |  7 +-
+ tools/tests/phase1_step1c_ally_pipeline_parity.js  |  7 +-
+ .../phase1_step1d_ally_attack_pipeline_parity.js   |  7 +-
+ ...hase1_step1e_i_player_attack_pipeline_parity.js |  7 +-
+ .../phase1_step1e_ii_tactics_pipeline_parity.js    |  7 +-
+ .../phase1_step1e_iii_elements_pipeline_parity.js  |  7 +-
+ tools/tests/run_all.js                             |  1 +
+ tools/tests/tier2_item4_player_taunts_ledger.js    | 94 ++++++++++++++++++++++
+ 10 files changed, 168 insertions(+), 9 deletions(-)
