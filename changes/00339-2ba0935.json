@@ -1,0 +1,263 @@
+[
+ {
+  "reg": "MODIFIERS",
+  "id": "tree:warrior:onslaught:pressing_advance:0",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "tree:warrior:onslaught:press_the_gap:0",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "tree:warrior:onslaught:battle_rhythm:0",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "tree:warrior:onslaught:unending_onslaught:0",
+  "type": "added"
+ },
+ {
+  "reg": "CLASS_TREES",
+  "id": "warrior",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "2",
+    "new": {
+     "id": "onslaught",
+     "name": "Onslaught",
+     "classId": "warrior",
+     "kind": "visible",
+     "unlock": null,
+     "nodes": [
+      {
+       "id": "pressing_advance",
+       "name": "Pressing Advance",
+       "tier": 1,
+       "maxRank": 3,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": [
+        {
+         "hook": "calculateDamage.outgoing",
+         "order": 52,
+         "bucket": "stacking",
+         "value": "[fn]",
+         "notes": "Pressing Advance: +3/4/5% damage per stack (built/cleared in applyActionTypeTracking, combat.js), up to 5 stacks."
+        }
+       ],
+       "ability": null,
+       "immuneTo": null
+      },
+      {
+       "id": "twin_strike",
+       "name": "Twin Strike",
+       "tier": 1,
+       "maxRank": 2,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 2,
+        "action": {
+         "name": "Twin Strike",
+         "actorKinds": [
+          "player"
+         ],
+         "actionType": "attack",
+         "targeting": "singleEnemy",
+         "toHit": "roll",
+         "formula": "playerCore",
+         "atkPctByRank": [
+          0.65,
+          0.75
+         ],
+         "extraHits": [
+          {
+           "atkPctByRank": [
+            0.65,
+            0.75
+           ],
+           "useOffhandType": true
+          }
+         ],
+         "missLine": "[fn]",
+         "missProvokesRiposte": true,
+         "flavorLine": "[fn]",
+         "onHitEffectsForm": "gated",
+         "arenaRiposte": true,
+         "runsLowHealthChecks": true,
+         "followupForm": "gated"
+        }
+       },
+       "immuneTo": null
+      },
+      {
+       "id": "dual_wield_training",
+       "name": "Dual-Wield Training",
+       "tier": 2,
+       "maxRank": 3,
+       "prereq": "pressing_advance",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null
+      },
+      {
+       "id": "press_the_gap",
+       "name": "Press the Gap",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "twin_strike",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": [
+        {
+         "hook": "calculateDamage.outgoing",
+         "order": 53,
+         "bucket": "conditional",
+         "value": "[fn]",
+         "when": "[fn]",
+         "notes": "Press the Gap: +30/50% damage if an ally hit the same target this round."
+        }
+       ],
+       "ability": {
+        "cooldown": 3,
+        "action": {
+         "name": "Press the Gap",
+         "actorKinds": [
+          "player"
+         ],
+         "actionType": "attack",
+         "targeting": "singleEnemy",
+         "toHit": "roll",
+         "formula": "playerCore",
+         "missLine": "[fn]",
+         "missProvokesRiposte": true,
+         "flavorLine": "[fn]",
+         "onHitEffectsForm": "gated",
+         "arenaRiposte": true,
+         "runsLowHealthChecks": true,
+         "followupForm": "gated"
+        }
+       },
+       "immuneTo": null
+      },
+      {
+       "id": "storm_of_steel",
+       "name": "Storm of Steel",
+       "tier": 3,
+       "maxRank": 2,
+       "prereq": "press_the_gap",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 4,
+        "action": {
+         "name": "Storm of Steel",
+         "actorKinds": [
+          "player"
+         ],
+         "actionType": "attack",
+         "targeting": "randomSpread",
+         "toHit": "roll",
+         "formula": "playerCore",
+         "randomSpreadHits": {
+          "countByRank": [
+           4,
+           5
+          ],
+          "atkPct": 0.5
+         },
+         "missLine": "[fn]",
+         "flavorLine": "[fn]",
+         "onHitEffectsForm": "gated",
+         "runsLowHealthChecks": true,
+         "followupForm": "gated"
+        }
+       },
+       "immuneTo": null
+      },
+      {
+       "id": "battle_rhythm",
+       "name": "Battle Rhythm",
+       "tier": 3,
+       "maxRank": 3,
+       "prereq": "pressing_advance",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": [
+        {
+         "hook": "applyAndReact.onHitDealt",
+         "order": 50,
+         "bucket": null,
+         "behavior": "healOnEvent",
+         "params": {
+          "basis": "maxHp",
+          "pct": "[fn]"
+         },
+         "when": "[fn]",
+         "notes": "Battle Rhythm: at full Pressing Advance stacks, every hit you land heals 2/3/4% of max Health."
+        }
+       ],
+       "ability": null,
+       "immuneTo": null
+      },
+      {
+       "id": "iron_nerve",
+       "name": "Iron Nerve",
+       "tier": 3,
+       "maxRank": 1,
+       "prereq": "dual_wield_training",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": [
+        "intimidated",
+        "disoriented"
+       ]
+      },
+      {
+       "id": "unending_onslaught",
+       "name": "Unending Onslaught",
+       "tier": 4,
+       "maxRank": 2,
+       "prereq": "storm_of_steel",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": [
+        {
+         "hook": "stat.atk",
+         "order": 60,
+         "bucket": null,
+         "value": "[fn]",
+         "notes": "Paired Steel (passive half of Unending Onslaught): while dual-wielding, Attack gains 50/75% of the offhand weapon's own Attack bonus, on top of what it already grants."
+        }
+       ],
+       "ability": {
+        "cooldown": 6,
+        "selfTimedField": {
+         "field": "unendingOnslaughtTurnsLeft",
+         "turns": 3
+        }
+       },
+       "immuneTo": null
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "reg": "OFFHAND_WEAPON_CATEGORIES",
+  "type": "registry added"
+ }
+]

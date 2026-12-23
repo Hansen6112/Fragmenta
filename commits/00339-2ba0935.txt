@@ -1,0 +1,43 @@
+range: a77b7f8cd05beb76ac5885b03322ec185018cb96..2ba09359fe3682dbbe7abdc885bfc02fdfa9ebd4
+=== 2ba09359fe3682dbbe7abdc885bfc02fdfa9ebd4 2026-12-23 14:47:28 +0000
+Warrior class trees: Onslaught
+Third and final visible Warrior tree (Bulwark, Breaker now both in).
+8 nodes, 18 points: Pressing Advance, Twin Strike, Dual-Wield Training,
+Press the Gap, Storm of Steel, Battle Rhythm, Iron Nerve, Unending
+Onslaught (capstone).
+
+New generic primitives: isWieldingOffhandWeapon/
+equipmentOffhandWeaponDamageType (equipment.js); Pressing Advance's
+stack tracking folded into the existing applyActionTypeTracking;
+resolvePlayerExtraHits/resolveRandomSpreadAttack (resolver.js) as
+siblings to Breaker's resolvePlayerSplashTargets, covering same-target
+follow-up hits (Twin Strike, Dual-Wield Training, Unending Onslaught's
+own bonus strike) and independently-rolled random-spread attacks
+(Storm of Steel); alliesHitCountThisRound per-enemy-slot tracker for
+Press the Gap; the selfTimedField ability-effect shape for timed
+self-buffs with no roll. Battle Rhythm reuses the existing
+applyAndReact.onHitDealt hook and healOnEvent behavior.
+
+Three ambiguities in the doc were resolved with Tyler rather than
+guessed: Storm of Steel's random spread allows repeat targets, Press
+the Gap counts ally/companion hits only (not the player's own), and
+Unending Onslaught's doubling only applies to single-hit actions (does
+not stack with Twin Strike or Dual-Wield Training's own built-in
+second hit).
+
+24 new tests (warrior_onslaught_ledger.js), full suite and audit clean
+(0 errors/83 warnings, unchanged baseline).
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/abilitytrees.js                            | 146 ++++++++++
+ js/data/equipment.js                               |  17 ++
+ js/engine/combat.js                                |  49 +++-
+ js/engine/pipeline.js                              |  38 +++
+ js/engine/resolver.js                              | 140 +++++++--
+ ...tframework_step6_sim_reference_builds_ledger.js |  14 +-
+ tools/tests/run_all.js                             |   1 +
+ tools/tests/warrior_onslaught_ledger.js            | 314 +++++++++++++++++++++
+ 8 files changed, 692 insertions(+), 27 deletions(-)
