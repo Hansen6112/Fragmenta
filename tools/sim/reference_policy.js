@@ -88,10 +88,38 @@ const REFERENCE_POLICY = {
     { ability: "challenge", requiresHostileEnemy: true, condition: { type: "always" } },
     { ability: "hold_fast", requiresHostileEnemy: true, condition: { type: "always" } },
   ],
+  // Scout class trees (23 Dec): same wiring Warrior's own block above
+  // describes -- these rows let a marksman/skirmisher/lancer-primary
+  // reference build actually pick its own tree actives once learned,
+  // via the same generic findClassTreeNode-first dispatch. "feint" and
+  // "disarm" already existed below as the legacy TACTICS_T fallback;
+  // their own conditions are now the plural fields/tags form (see
+  // referenceConditionHolds, sim_common.js) specifically because
+  // Skirmisher's tree Feint and Lancer's tree Disarm each reuse the
+  // SAME ability id as a legacy tactic but track their own pending-
+  // buff/debuff state under a different field/tag -- one row now
+  // correctly recognizes either path. "decoy" needed no such fix
+  // (always-true condition, nothing path-specific to check). Ordered
+  // per class by the same "hard-hitting single-target/AoE first, then
+  // other actives, utility/debuff last" judgment call as Warrior's own
+  // list -- a defensible sensible-player order, not a claim of optimal
+  // play.
   scout: [
     { ability: "ambush", requiresHostileEnemy: true, condition: { type: "firstTurn" } },
-    { ability: "feint", requiresHostileEnemy: true, condition: { type: "noPendingBuff", field: "nextAttackBonus" } },
-    { ability: "disarm", requiresHostileEnemy: true, condition: { type: "enemyNotDebuffed", tag: "disarmed" } },
+    // Marksman
+    { ability: "deadeye", requiresHostileEnemy: true, condition: { type: "always" } },
+    { ability: "volley", requiresHostileEnemy: true, condition: { type: "always" } },
+    { ability: "aimed_shot", requiresHostileEnemy: true, condition: { type: "always" } },
+    { ability: "pinning_shot", requiresHostileEnemy: true, condition: { type: "enemyNotDebuffed", tags: ["pinned"] } },
+    // Skirmisher (feint/decoy below, shared with the legacy fallback)
+    { ability: "untouchable", requiresHostileEnemy: true, condition: { type: "always" } },
+    { ability: "blade_dance", requiresHostileEnemy: true, condition: { type: "always" } },
+    // Lancer (disarm below, shared with the legacy fallback)
+    { ability: "impaler", requiresHostileEnemy: true, condition: { type: "always" } },
+    { ability: "sweep", requiresHostileEnemy: true, condition: { type: "always" } },
+    { ability: "lunge", requiresHostileEnemy: true, condition: { type: "always" } },
+    { ability: "feint", requiresHostileEnemy: true, condition: { type: "noPendingBuff", fields: ["nextAttackBonus", "pendingNextAttackBuff"] } },
+    { ability: "disarm", requiresHostileEnemy: true, condition: { type: "enemyNotDebuffed", tags: ["disarmed", "lancer_disarm_r1", "lancer_disarm_r2"] } },
     { ability: "decoy", requiresHostileEnemy: true, condition: { type: "always" } },
   ],
   apothecary: [

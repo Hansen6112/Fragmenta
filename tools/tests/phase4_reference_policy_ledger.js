@@ -106,6 +106,43 @@ record("P4RP-DUMMY-ROW-DRIVES-CHOICE-01", "a brand-new row, prepended to REFEREN
   return { pass: !!picked && picked.key === "decoy", picked: picked && picked.key };
 });
 
+record("P4RP-CONDITION-NOPENDINGBUFF-PLURAL-FIELDS-01", "Scout class trees (23 Dec): noPendingBuff's plural `fields` form reports true only when EVERY listed field is falsy -- Skirmisher's tree Feint (pendingNextAttackBuff) and the legacy tactic (nextAttackBonus) share one row now", () => {
+  const sb = buildSandbox();
+  const sNeither = { combat: { player: {} } };
+  const sLegacyOnly = { combat: { player: { nextAttackBonus: 0.6 } } };
+  const sTreeOnly = { combat: { player: { pendingNextAttackBuff: { pct: 0.6 } } } };
+  const fields = ["nextAttackBonus", "pendingNextAttackBuff"];
+  const holdsWhenNeither = sb.referenceConditionHolds(sNeither, { type: "noPendingBuff", fields });
+  const notWhenLegacyPending = sb.referenceConditionHolds(sLegacyOnly, { type: "noPendingBuff", fields });
+  const notWhenTreePending = sb.referenceConditionHolds(sTreeOnly, { type: "noPendingBuff", fields });
+  return { pass: holdsWhenNeither === true && notWhenLegacyPending === false && notWhenTreePending === false, holdsWhenNeither, notWhenLegacyPending, notWhenTreePending };
+});
+
+record("P4RP-CONDITION-ENEMYNOTDEBUFFED-PLURAL-TAGS-01", "Scout class trees (23 Dec): enemyNotDebuffed's plural `tags` form reports debuffed if ANY listed tag is active -- Lancer's tree Disarm (lancer_disarm_r1/r2) and the legacy tactic (disarmed) share one row now", () => {
+  const sb = buildSandbox();
+  const enemySlot = (statuses) => ({ statuses: statuses || {} });
+  const combatNone = { enemies: [enemySlot({})], activeIndex: 0 };
+  const combatLegacy = { enemies: [enemySlot({ disarmed: { turns: 2 } })], activeIndex: 0 };
+  const combatTree = { enemies: [enemySlot({ lancer_disarm_r1: { turns: 2 } })], activeIndex: 0 };
+  const tags = ["disarmed", "lancer_disarm_r1", "lancer_disarm_r2"];
+  const notDebuffedWhenNone = sb.referenceConditionHolds({ combat: combatNone }, { type: "enemyNotDebuffed", tags });
+  const debuffedByLegacy = sb.referenceConditionHolds({ combat: combatLegacy }, { type: "enemyNotDebuffed", tags });
+  const debuffedByTree = sb.referenceConditionHolds({ combat: combatTree }, { type: "enemyNotDebuffed", tags });
+  return { pass: notDebuffedWhenNone === true && debuffedByLegacy === false && debuffedByTree === false, notDebuffedWhenNone, debuffedByLegacy, debuffedByTree };
+});
+
+record("P4RP-CONDITION-SINGULAR-FIELD-TAG-STILL-WORK-01", "the original singular field/tag form (Warrior's own real rows) is unchanged by the plural generalization", () => {
+  const sb = buildSandbox();
+  const sPending = { combat: { player: { nextAttackBonus: 0.6 } } };
+  const sClear = { combat: { player: {} } };
+  const notWhenPending = sb.referenceConditionHolds(sPending, { type: "noPendingBuff", field: "nextAttackBonus" });
+  const holdsWhenClear = sb.referenceConditionHolds(sClear, { type: "noPendingBuff", field: "nextAttackBonus" });
+  const enemySlot = (statuses) => ({ statuses: statuses || {} });
+  const combatDebuffed = { enemies: [enemySlot({ disarmed: { turns: 2 } })], activeIndex: 0 };
+  const debuffed = sb.referenceConditionHolds({ combat: combatDebuffed }, { type: "enemyNotDebuffed", tag: "disarmed" });
+  return { pass: notWhenPending === false && holdsWhenClear === true && debuffed === false, notWhenPending, holdsWhenClear, debuffed };
+});
+
 record("P4RP-CONDITION-ALLY-HP-BELOW-GENERIC-01", "referenceConditionHolds correctly evaluates allyHpBelow against a party -- one of the three condition types no real row uses today, proven generic via a direct check rather than only the dummy-row test above", () => {
   const sb = buildSandbox();
   const lowAlly = { alive: true, health: 10, maxHealth: 100, fading: false };

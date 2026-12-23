@@ -827,13 +827,36 @@ function buildSandbox(switchOn) {
     switch (condition.type) {
       case "always": return true;
       case "firstTurn": return !s.combat.turnTaken;
-      case "noPendingBuff": return !s.combat.player[condition.field];
+      // Scout class trees (23 Dec): Skirmisher's own tree Feint reuses
+      // pendingNextAttackBuff (Red Tithe's slot), a DIFFERENT field than
+      // the legacy tactic's nextAttackBonus -- same id ("feint"),
+      // different state once dispatched through the tree path
+      // (referenceAbilityFn/referenceKnows above). `fields` (plural, an
+      // array) checks every listed field and is "no pending buff" only
+      // if ALL are falsy, so one condition row covers a tree-path OR
+      // legacy-path cast correctly regardless of which one a given
+      // reference build actually has learned. `field` (singular) stays
+      // supported unchanged for rows (Warrior's own "feint") that only
+      // ever run the legacy path.
+      case "noPendingBuff": {
+        const fields = condition.fields || [condition.field];
+        return fields.every((f) => !s.combat.player[f]);
+      }
       // Enemy status system spec v0.2 step 3 (LIVE, Tyler 22 Dec):
       // Disarm's own permanent "disarmed" slot field is gone -- the tag
       // now names a status bag id, checked via enemyHasStatus, which is
       // also correctly "currently active" rather than "ever applied"
       // (matching Disarm's own reapplicable-once-expired behavior).
-      case "enemyNotDebuffed": return !G("enemyHasStatus")(G("activeEnemySlot")(s.combat), condition.tag);
+      // Lancer's own tree Disarm (23 Dec) inflicts a DIFFERENT status id
+      // (lancer_disarm_r1/r2, not "disarmed") -- same id collision as
+      // Feint above; `tags` (plural, an array) checks every listed tag
+      // and reports "debuffed" if ANY is active, so the same row covers
+      // a tree-path OR legacy-path cast. `tag` (singular) stays
+      // supported unchanged for any row that only ever runs one path.
+      case "enemyNotDebuffed": {
+        const tags = condition.tags || [condition.tag];
+        return !tags.some((t) => G("enemyHasStatus")(G("activeEnemySlot")(s.combat), t));
+      }
       case "selfHpBelow": return Math.max(0, s.health) / s.maxHealth < condition.pct;
       case "allyHpBelow": return (s.party || []).some((a) => a.alive && Math.max(0, a.health) / a.maxHealth < condition.pct);
       case "allyFading": return (s.party || []).some((a) => a.alive && a.fading);
