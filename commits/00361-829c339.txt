@@ -1,0 +1,52 @@
+range: cc0d988b32b2e58b50b215b2a65cccdbb5901e41..829c33978ceea7ce25c10f437ba57be968481c31
+=== 829c33978ceea7ce25c10f437ba57be968481c31 2026-12-24 02:10:29 +0000
+Bruise class trees: Slipstream
+8 nodes, 18 points to master, 3 actives (Slip, Passing Strike, Gone in
+the Mist) + 5 passives (Quickstep, Fleetfoot Escape, First Move, Hard
+to Pin, Blur). All on Tier 1-2 primitives, no per-ability engine code.
+
+Built on formation.js's own Formation/Ambush spec v0.2 step 5 position-
+movement primitives (moveOrSwapPosition/getUnitPosition), already built
+and tested anticipating this exact tree by name. Adds one new generic
+helper (oppositeRowPosition) plus combat.js's performPlayerRowChange,
+the single choke point every row-change source (Slip, Passing Strike,
+Gone in the Mist's free "shift") routes through -- also where Blur's
+Agility buff fires, reusing the exact playerBuffs.agi bag Evocation's
+Air rider already writes.
+
+Gone in the Mist reuses the real Concealed state (Tier 2 item 2)
+exactly as-is -- this is its first real setter. "Attacking doesn't
+break it" needed no new code: the only two things that ever clear
+combat.player.concealed today are both gated on something this cast
+never sets.
+
+New: treeFlatStatBonus(state, "speed") folded into this.speed
+(state.js), mirroring the existing Magic entry; a new "shift" parser
+verb for the capstone's free, cooldown-independent row change --
+standalone from Slip's own node, since Slip's 2-round cooldown would
+still block a repeat cast even if its own resolver were made free.
+
+bruise_slipstream_ledger.js: 24/24 (tier gates + all 3 actives + all 5
+passives). Full suite: 1665/1820 (1641/1796 baseline + 24 new, no
+regressions beyond the pre-existing phase1 flake family). Audit clean
+(0 errors, 83 warnings). balance_gate (bruise:slipstream primary,
+bandit_warlord anchor, n=20, seed=1): no crashes, no floor violations,
+70.0% boss win rate (within the 50-75% target band). boss_sweep: exit
+0, clean.
+
+No naming collisions, no doc ambiguities requiring a guess.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/abilitytrees.js                 | 135 ++++++++++++
+ js/data/modifiers.js                    |   7 +
+ js/engine/combat.js                     | 139 ++++++++++++-
+ js/engine/formation.js                  |  10 +
+ js/engine/parser.js                     |   6 +
+ js/engine/pipeline.js                   |   9 +
+ js/engine/state.js                      |   2 +-
+ tools/tests/bruise_slipstream_ledger.js | 350 ++++++++++++++++++++++++++++++++
+ tools/tests/run_all.js                  |   1 +
+ 9 files changed, 655 insertions(+), 4 deletions(-)
