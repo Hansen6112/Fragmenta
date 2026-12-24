@@ -1,0 +1,30 @@
+diff --git a/js/engine/parser.js b/js/engine/parser.js
+index d4dbf29..390cc84 100644
+--- a/js/engine/parser.js
++++ b/js/engine/parser.js
+@@ -240,8 +240,24 @@ async function handleInput(rawInput, state) {
+         if (redirect.redirected) return redirect.lines;
+       }
+     }
+-    if (apothecaryAbilityMatch) return useApothecaryAbility(state, apothecaryAbilityMatch.key, apothecaryAbilityMatch.rest);
++    // Apothecary gear-fix follow-up (24 Dec): Tonics' Rousing Tonic/
++    // Fortify and Remedies' Field Triage reuse the SAME ids/names as
++    // three entries in the older Knowledge-gated APOTHECARY_ABILITIES
++    // table (data/tactics.js) -- same precedent as Skirmisher's Feint/
++    // Lancer's Disarm reusing a legacy tactic's own id, and that
++    // precedent's own rule is "the tree node wins once learned."
++    // matchTreeAbilityVerb only ever returns a match for a node with
++    // learnedNodes[nodeId] > 0, so checking it FIRST here is sufficient
++    // to honor that rule: learned -> tree wins; not learned -> this is
++    // null and apothecaryAbilityMatch (if any) still falls through
++    // below, unchanged, for every Apothecary ability with no tree
++    // equivalent (Clear Focus/Fleet Step/Steady Grip) and for anyone
++    // who hasn't learned Tonics/Remedies yet. Was the other way around
++    // until now -- confirmed that had let the legacy Knowledge-scaled
++    // version run unconditionally, even fully learned, for every real
++    // fight (abilityUses audit, task #35).
+     if (treeAbilityMatch) return useTreeAbility(state, treeAbilityMatch.nodeId, treeAbilityMatch.rest);
++    if (apothecaryAbilityMatch) return useApothecaryAbility(state, apothecaryAbilityMatch.key, apothecaryAbilityMatch.rest);
+     if (verb === "fight") return playerAttack(state);
+     if (verb === "flee") return attemptFlee(state);
+     // Slipstream's Gone in the Mist (24 Dec): a free, cooldown-free row

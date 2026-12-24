@@ -1,0 +1,33 @@
+range: afd981927505b21d09697bc9807bc8feca34f1bc..6e3e3664ced5732b685463a96d3cdda8cd204c69
+=== 6e3e3664ced5732b685463a96d3cdda8cd204c69 2026-12-24 23:44:46 +0000
+Fix Apothecary dispatch: tree Rousing Tonic/Fortify/Field Triage never fired
+handleInput (parser.js) checked apothecaryAbilityMatch before
+treeAbilityMatch, so typing/clicking any of these three names always
+ran the old Knowledge-gated APOTHECARY_ABILITIES version (data/
+tactics.js) -- the real Tonics/Remedies tree nodes of the same name
+were completely unreachable, no matter how many points were spent on
+them. useApothecaryAbility reads APOTHECARY_ABILITIES[key] directly
+and never consults learnedNodes, so nothing downstream of that
+dispatch point could have caught this.
+
+matchTreeAbilityVerb only ever matches a node the player has actually
+learned (rank > 0), so checking it first is sufficient: learned -> the
+tree mechanic wins (matches the precedent already established for
+Skirmisher's Feint/Lancer's Disarm, and what reference_policy.js's own
+comment already claimed was happening); not learned -> falls through
+to the unchanged legacy path, for these three names and for every
+other Apothecary ability with no tree equivalent (Clear Focus/Fleet
+Step/Steady Grip).
+
+Found via task #35's abilityUses audit (fork) while investigating why
+Toxins' own actives barely fired in testing; confirmed directly by
+tracing useApothecaryAbility/availableActionNames/buildCombatMenu
+before fixing, and verified both branches (learned -> tree buff;
+unlearned -> legacy buff) against the real engine.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/engine/parser.js | 18 +++++++++++++++++-
+ 1 file changed, 17 insertions(+), 1 deletion(-)
