@@ -118,6 +118,12 @@ function makeTree(spec) {
     // null for every other tree -- treeTierUnlocked falls back to the
     // shared TREE_TIER_GATES table whenever this is null/sparse.
     tierGates: spec.tierGates || null,
+    // Offerendi (24 Dec): { tier, element } -- once `tier` points are
+    // spent in this tree, learnNode (engine/abilitytrees.js) sets
+    // state.primaryElement to `element`, stashing the original for
+    // respecAbilityTrees to restore. null for every other tree today.
+    // Only Offerendi declares it.
+    attunementAtTier: spec.attunementAtTier || null,
   };
 }
 
@@ -2331,6 +2337,188 @@ const CLASS_TREES = {
             },
             notes: "Hand of the Kabal: for 3 rounds, your spells deal +15/25% more damage.",
           }],
+        }),
+      ],
+    }),
+    // Offerendi, the Path of Faith (24 Dec): Mage's secret 4th tree.
+    // Every spell here deals Divine damage regardless of the caster's
+    // own active element -- damageType: "divine" directly, not the
+    // "fromActiveElement" sentinel Evocation's own spells use -- and
+    // carries no rider (Divine has none, same as every other
+    // non-starting attunement in ATTUNEMENT_TAG_PAIRS, damagetypes.js).
+    // 16 points to master (3+2+2+2+2+2+1+2), no tierGates override
+    // needed: tier 3's default gate (8) and tier 4's (14) already
+    // match the doc's own "tier 3 at 8 points, capstone at 14" exactly.
+    makeTree({
+      id: "offerendi",
+      name: "Offerendi, the Path of Faith",
+      classId: "mage",
+      kind: "secret",
+      unlock: { type: "discovery" },
+      // attunementAtTier (new, generic tree-level field, makeTree below):
+      // once `tier` points are spent in THIS tree, state.primaryElement
+      // becomes `element` -- "reaching tier 3 changes the caster's
+      // attunement to Divine (resist Divine, weak to Spirit)," read by
+      // learnNode off the EXISTING ATTUNEMENT_TAG_PAIRS.divine entry
+      // (damagetypes.js) already committed in anticipation of exactly
+      // this ("a later system that grants [divine] as state.primaryElement
+      // reads this same table") -- no new resist/weak table needed.
+      // state.activeElement (which element spells/riders draw from) is
+      // untouched either way, per the doc's own "riders and active
+      // element unchanged." respecAbilityTrees restores the original
+      // element the same way it already undoes Twin Attunement's own
+      // secondaryElement grant.
+      attunementAtTier: { tier: 3, element: "divine" },
+      nodes: [
+        makeNode({
+          id: "offering", name: "Offering", tier: 1, maxRank: 3,
+          ability: {
+            cooldown: 2,
+            action: {
+              name: "Offering", actorKinds: ["player"], actionType: "attack", targeting: "singleEnemy",
+              toHit: "roll", formula: "playerCore", damageType: "divine",
+              magicPctByRank: [0.90, 1.05, 1.20],
+              missLine: (state, creature) => [`Your offering goes unanswered — ${withThe(creature.name, false)} isn't touched.`, ...riposteCounterOnPlayer(state, creature)],
+              missProvokesRiposte: true,
+              flavorLine: (state, creature) => [`A shard of pale light falls upon ${withThe(creature.name, false)}.`],
+              onHitEffectsForm: "gated",
+              arenaRiposte: true,
+              runsLowHealthChecks: true,
+              followupForm: "gated",
+            },
+          },
+        }),
+        // Fervor: the SAME "reroll and keep the higher of two rolls"
+        // shape as Arcane Convergence (modifiers.js, gear) on the real
+        // calculateDamage.baseRoll hook that entry's own header already
+        // built for exactly this kind of reuse -- rank 2 rerolls twice
+        // (keeps the best of three), rather than a second, parallel
+        // mechanic. Bare passive (no ability/modifiers field here,
+        // the_blooding/bow_training convention): its own standalone
+        // "always"-sourced registry entry lives in modifiers.js.
+        makeNode({ id: "fervor", name: "Fervor", tier: 1, maxRank: 2 }),
+        makeNode({
+          id: "duress", name: "Duress", tier: 2, maxRank: 2, prereq: "fervor",
+          modifiers: [{
+            hook: "calculateDamage.outgoing", order: 46, bucket: "conditional", holders: ["player"],
+            value: (ctx) => {
+              const rank = ctx.holder.learnedNodes.duress || 0;
+              if (!rank) return 0;
+              const pct = ctx.holder.health / ctx.holder.maxHealth;
+              if (pct <= 0.25) return rank >= 2 ? 0.20 : 0.12;
+              if (pct <= 0.50) return rank >= 2 ? 0.10 : 0.06;
+              return 0;
+            },
+            notes: "Duress: +6/10% spell damage below 50% Health, +12/20% below 25% (rank 1/2) -- live off state.health/maxHealth, same threshold-read shape as calculateDamage.baseRoll's own belowPct checks elsewhere in modifiers.js, just two stacked thresholds instead of one.",
+          }],
+        }),
+        makeNode({
+          id: "benediction", name: "Benediction", tier: 2, maxRank: 2, prereq: "offering",
+          ability: {
+            cooldown: 4,
+            // Same cleanseFriendly shape Field Triage (Remedies) already
+            // established -- heal+cleanse in one cast, just non-zero at
+            // BOTH ranks (Field Triage's own rank 1 is cleanse-only;
+            // Benediction is "heal+cleanse" at its core from rank 1).
+            cleanseFriendly: { healPctByRank: [0.15, 0.25] },
+          },
+        }),
+        makeNode({
+          id: "judgment", name: "Judgment", tier: 3, maxRank: 2, prereq: "duress",
+          ability: {
+            cooldown: 5,
+            action: {
+              name: "Judgment", actorKinds: ["player"], actionType: "attack", targeting: "singleEnemy",
+              toHit: "roll", formula: "playerCore", damageType: "divine",
+              magicPctByRank: [1.10, 1.30],
+              // missingHealthMagicPctPerTenth (new, generic action-level
+              // field, pipeline.js's isSpell branch): "+X% Magic per 10%
+              // of max Health missing," read right alongside
+              // magicPctByRank itself -- same missing-health-tenths
+              // shape The Blooding (modifiers.js) established for a
+              // live OUTGOING multiplier, folded into magicPct here
+              // instead since Judgment's whole number is what scales,
+              // not a bonus layered on top of an unrelated hit.
+              missingHealthMagicPctPerTenth: [0.06, 0.09],
+              missLine: (state, creature) => [`Your judgment falls short — ${withThe(creature.name, false)} isn't where you expected.`, ...riposteCounterOnPlayer(state, creature)],
+              missProvokesRiposte: true,
+              flavorLine: (state, creature) => [`Judgment descends on ${withThe(creature.name, false)}.`],
+              onHitEffectsForm: "gated",
+              arenaRiposte: true,
+              runsLowHealthChecks: true,
+              followupForm: "gated",
+            },
+          },
+        }),
+        makeNode({
+          id: "overreach", name: "Overreach", tier: 3, maxRank: 2, prereq: "benediction",
+          ability: {
+            cooldown: 4,
+            // selfHarmChanceThenNextAttackBuff (new, generic node-ability
+            // field, combat.js): Red Tithe's own selfHealthCostThenNextAttackBuff
+            // sibling -- the SAME pendingNextAttackBuff slot (now consumed
+            // by pipeline.js's isSpell branch too, not just the physical
+            // one), but the self-harm is a CHANCE rather than a
+            // guaranteed cost, per the doc's "a self-harm chance." No
+            // forceDamageType: whichever spell this buffs already
+            // carries its own damage type.
+            selfHarmChanceThenNextAttackBuff: { chancePct: 0.35, costPct: 0.15, pctByRank: [0.40, 0.60] },
+          },
+        }),
+        // Martyr's Resolve: "once per fight a lethal hit leaves you at 1
+        // Health" -- the real, generalized Tier 2 item 5 primitive
+        // (checkDeathPrevention's own cheatDeath runHook dispatch,
+        // combat.js), the SAME shared per-fight floor
+        // (combat.player.cheatDeathFloorUsed) Elder Bark/Last Stand/
+        // Between Worlds/Avatar of Fate/Avatar of Devotion's followup
+        // already share -- no second, redundant used-flag of its own.
+        // Bare passive, standalone "always"-sourced cheatDeath entry in
+        // modifiers.js (the_blooding/bow_training convention), 1 rank
+        // per the doc.
+        makeNode({ id: "martyrs_resolve", name: "Martyr's Resolve", tier: 3, maxRank: 1, prereq: "benediction" }),
+        makeNode({
+          id: "answered_prayer", name: "Answered Prayer", tier: 4, maxRank: 2, prereq: "judgment",
+          ability: {
+            cooldown: 7,
+            action: {
+              name: "Answered Prayer", actorKinds: ["player"], actionType: "attack", targeting: "packSplash",
+              toHit: "roll", formula: "playerCore", damageType: "divine",
+              magicPctByRank: [1.70, 2.00], splashMagicPctByRank: [1.70, 2.00],
+              // doublesBelowCasterHpPct (new, generic action-level
+              // field, pipeline.js's isSpell branch): "doubled below 25%
+              // Health" -- a discrete doubling at a fixed threshold,
+              // unlike Judgment's smooth per-tenth scaling just above,
+              // so it's its own field rather than reusing
+              // missingHealthMagicPctPerTenth. Generic by name/shape in
+              // case a future heal-side primitive wants the same
+              // threshold -- nothing else reads it today.
+              doublesBelowCasterHpPct: 0.25,
+              missLine: (state, creature) => [`Your prayer goes unanswered — ${withThe(creature.name, false)} isn't where you expected.`, ...riposteCounterOnPlayer(state, creature)],
+              missProvokesRiposte: true,
+              flavorLine: (state, creature) => [`Divine light erupts across the battlefield, falling hardest on ${withThe(creature.name, false)}.`],
+              onHitEffectsForm: "gated",
+              arenaRiposte: true,
+              runsLowHealthChecks: true,
+              followupForm: "gated",
+            },
+            // Doc ambiguity, flagged rather than guessed (see this
+            // commit's own message / the coordinator's final report):
+            // the doc describes Answered Prayer as BOTH "area Divine
+            // damage" AND "party heal" in one capstone cast. Every
+            // node's ability dispatches through EXACTLY ONE of the
+            // attack path (usePlayerAction/resolver.js) or the utility
+            // path (useTreeUtilityAbility) -- useTreeAbility's own
+            // dispatch (combat.js) is a strict if(node.ability.action)
+            // .../else branch, not a combinable both. Built here as the
+            // attack half only (matching every OTHER class's own
+            // capstone being a damage/attack node -- Elemental Apex,
+            // Hand of the Kabal); the party-heal half is NOT built,
+            // since bolting a party-wide heal onto an attack node would
+            // need a new generic "this attack also fires a utility
+            // effect" dispatch primitive that doesn't exist today, and
+            // this tree's own ground rules ask new primitives to be
+            // checked, not assumed.
+          },
         }),
       ],
     }),

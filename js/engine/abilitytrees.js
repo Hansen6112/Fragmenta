@@ -96,6 +96,15 @@ function respecAbilityTrees(state) {
   // treatment as statusImmune below. Checked BEFORE learnedNodes is
   // wiped so this never touches a secondaryElement set any other way.
   if (state.learnedNodes.twin_attunement > 0) state.secondaryElement = null;
+  // Offerendi (24 Dec): same wholesale treatment, same reasoning --
+  // the tier-3 Divine attunement swap (learnNode's own
+  // tree.attunementAtTier branch above) is reachable/undoable state,
+  // not a permanent pick either. Checked before the wipe for the same
+  // reason Twin Attunement's own check is.
+  if (state.flags.attunementOverride) {
+    state.primaryElement = state.flags.attunementOverride.originalElement;
+    state.flags.attunementOverride = null;
+  }
   state.abilityPoints += refund;
   state.learnedNodes = {};
   state.passives = [];
@@ -189,6 +198,21 @@ function learnNode(state, classId, treeId, nodeId) {
     // redundant call) never re-prompts someone who already has one.
     if (node.grantsSecondaryElementChoice && state.primaryElement && !state.secondaryElement) {
       state.flags.pendingTwinAttunementChoice = true;
+    }
+  }
+  // Offerendi (24 Dec): tree.attunementAtTier -- unconditional (not
+  // inside the currentRank===0 block above), since crossing the tier's
+  // own point threshold can happen on ANY spend, including a rank-up of
+  // an already-learned node, not just a brand-new node's first rank.
+  // Guarded on !state.flags.attunementOverride so it only ever stashes
+  // the ORIGINAL element once; respecAbilityTrees restores and clears
+  // it. state.activeElement is deliberately untouched -- see that
+  // field's own tree-level comment (data/abilitytrees.js).
+  if (tree.attunementAtTier && !state.flags.attunementOverride) {
+    const spent = pointsSpentInTree(state, classId, treeId);
+    if (treeTierUnlocked(spent, tree.attunementAtTier.tier, tree.tierGates)) {
+      state.flags.attunementOverride = { treeId, originalElement: state.primaryElement };
+      state.primaryElement = tree.attunementAtTier.element;
     }
   }
   return { ok: true, reason: null, node, rank: currentRank + 1 };

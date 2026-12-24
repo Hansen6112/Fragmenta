@@ -3035,6 +3035,24 @@ registerModifier("effect:arcane_convergence", {
   when: null, holders: ["player"], state: null, rerollAdvantage: true,
   notes: "Arcane Convergence: rolls magic-2..magic+2 a second time and keeps the higher of the two, exactly matching today's `base = Math.max(base, randInt(magic - 2, magic + 2))`. Isolated to the player (today's own scope -- enemy elemental attacks use a different, non-quadratic formula; companions have their own separate damage path).",
 });
+// Offerendi's Fervor (24 Dec): the SAME "reroll and keep the higher"
+// shape as Arcane Convergence just above, on the real player (not
+// gear) -- rank 2 rerolls TWICE (keeps the best of three total rolls),
+// by just running the max-against-a-fresh-roll step rank times rather
+// than a second, parallel mechanic. rerollAdvantage: true, same Phase
+// 4 tag. Bare passive (no ability/modifiers field on the node itself).
+registerModifier("tree:offerendi:fervor", {
+  source: { kind: "always" },
+  hook: "calculateDamage.baseRoll", order: 15, bucket: null,
+  value: (ctx) => {
+    const rank = Math.min((ctx.holder.learnedNodes && ctx.holder.learnedNodes.fervor) || 0, 2);
+    let base = ctx.base;
+    for (let i = 0; i < rank; i++) base = Math.max(base, randInt(ctx.magic - 2, ctx.magic + 2));
+    return base;
+  },
+  behavior: null, params: null, when: null, holders: ["player"], state: null, rerollAdvantage: true,
+  notes: "Fervor: rank 1 rerolls once (keeps the higher of two), rank 2 rerolls twice more (keeps the best of three) -- exactly Arcane Convergence's own formula, just looped by rank instead of a fixed single reroll.",
+});
 // Patient Aim: a Rule 1 upgrade of Feint's own bonus (1.6x -> 1.75x),
 // per Tyler's own ruling -- "also outside the buckets" like Arcane
 // Convergence above, since Feint's bonus itself is Rule-3 territory
@@ -5802,6 +5820,24 @@ registerModifier("set:Regalia of the Woven Thread:6:avatar_of_fate_save", {
   hook: "cheatDeath", order: 40, bucket: null, value: null, behavior: "avatarOfFateSave", params: null,
   when: (ctx) => ctx.holder.combat.player.avatarOfFateTurns > 0 && !ctx.holder.combat.player.avatarOfFateSaveUsed, holders: ["player"], state: null,
   notes: "Avatar of Fate's 1-HP save half: only available while its own 4-round window is active (avatarOfFateTurns, granted by set:Regalia of the Woven Thread:6:avatar_of_fate_trigger's own onLowHealth entry), on top of (not instead of) the three once-per-fight saves above -- last branch of the chain. Keyed distinctly from both set:Regalia of the Woven Thread:6 (the crit-damage M1 placeholder) and :avatar_of_fate_trigger (the window-grant entry) -- same set tier, three unrelated dispatch points.",
+});
+// Offerendi's Martyr's Resolve (24 Dec): "once per fight a lethal hit
+// leaves you at 1 Health" -- the first PLAYER ability-tree node to
+// register on this chain (every entry above is gear/sets). Bare
+// passive (no ability/modifiers field on the node itself -- the_blooding/
+// bow_training convention): reads ctx.holder.learnedNodes directly,
+// source:{kind:"always"}. No used-flag of its own: checkDeathPrevention's
+// own combat.player.cheatDeathFloorUsed (Tier 2 item 5's shared floor,
+// set the instant ANY branch's msg fires) already covers it.
+registerBehavior("martyrsResolveSave", (ctx) => {
+  ctx.holder.health = 1;
+  return { stop: true, msg: `Martyr's Resolve — your faith refuses to let this be the end. 1 Health.` };
+});
+registerModifier("tree:offerendi:martyrs_resolve", {
+  source: { kind: "always" },
+  hook: "cheatDeath", order: 50, bucket: null, value: null, behavior: "martyrsResolveSave", params: null,
+  when: (ctx) => (ctx.holder.learnedNodes && ctx.holder.learnedNodes.martyrs_resolve > 0), holders: ["player"], state: null,
+  notes: "Martyr's Resolve: once per fight, a lethal hit instead leaves the player at 1 Health. Last real branch of checkDeathPrevention's own chain before Avatar of Devotion's follow-up (order 999) -- order 50 keeps it after every gear-based save, an arbitrary but harmless position since the shared floor flag means at most one branch ever fires per fight regardless of order.",
 });
 // Avatar of Devotion's own FOLLOW-UP: not a branch of the chain itself
 // (it never sets health to 1 on its own) -- a reaction to WHICHEVER

@@ -169,6 +169,7 @@ const LEDGERS = [
   "mage_evocation_ledger.js",
   "mage_warding_ledger.js",
   "mage_kabal_discipline_ledger.js",
+  "mage_offerendi_ledger.js",
 ];
 
 function waitForServer(url, timeoutMs) {

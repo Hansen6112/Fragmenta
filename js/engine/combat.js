@@ -9159,7 +9159,7 @@ function resolveTreeUtilityAbilityCooldown(state, node, nodeId) {
 function useTreeUtilityAbility(holder, nodeId, targetArg) {
   const state = holder;
   const node = findAnyClassTreeNode(nodeId);
-  if (!node || !node.ability || (!node.ability.taunt && !node.ability.partyBuff && !node.ability.selfTimedField && !node.ability.freeAction && !node.ability.oncePerFight && !node.ability.selfHealthCostThenNextAttackBuff && !node.ability.nextAttackBuff && !node.ability.oathOfConviction && !node.ability.healFriendly && !node.ability.cleanseFriendly && !node.ability.buffFriendly && !node.ability.tempHealthFriendly && !node.ability.tempHealthParty && !node.ability.elementalWardFriendly && !node.ability.dispelEnemy && !node.ability.counterspellArm)) return ["Nothing to use."];
+  if (!node || !node.ability || (!node.ability.taunt && !node.ability.partyBuff && !node.ability.selfTimedField && !node.ability.freeAction && !node.ability.oncePerFight && !node.ability.selfHealthCostThenNextAttackBuff && !node.ability.selfHarmChanceThenNextAttackBuff && !node.ability.nextAttackBuff && !node.ability.oathOfConviction && !node.ability.healFriendly && !node.ability.cleanseFriendly && !node.ability.buffFriendly && !node.ability.tempHealthFriendly && !node.ability.tempHealthParty && !node.ability.elementalWardFriendly && !node.ability.dispelEnemy && !node.ability.counterspellArm)) return ["Nothing to use."];
   if (!state.combat) return ["There's nothing here to use that on."];
   const rank = state.learnedNodes[nodeId] || 0;
   if (rank < 1) return ["You haven't learned that yet."];
@@ -9399,6 +9399,24 @@ function applyTreeUtilityAbilityEffect(state, node, rank, creature, ally) {
     const pct = cfg.pctByRank[Math.min(rank, cfg.pctByRank.length) - 1];
     state.combat.player.pendingNextAttackBuff = { pct, forceDamageType: cfg.forceDamageType };
     lines.push(`${node.name} draws on your own blood for ${cost} Health -- your next attack strikes harder and burns.`);
+  }
+  // Offerendi's Overreach (24 Dec): Red Tithe's own shape just above,
+  // but the self-harm is a CHANCE, not a guaranteed cost -- the doc's
+  // "a self-harm chance." Writes the same pendingNextAttackBuff slot,
+  // with no forceDamageType (pipeline.js's isSpell branch, widened by
+  // this same tree, never reads that field -- the buffed spell keeps
+  // its own damage type).
+  if (a.selfHarmChanceThenNextAttackBuff) {
+    const cfg = a.selfHarmChanceThenNextAttackBuff;
+    const pct = cfg.pctByRank[Math.min(rank, cfg.pctByRank.length) - 1];
+    if (Math.random() < cfg.chancePct) {
+      const cost = Math.max(1, Math.round(state.health * cfg.costPct));
+      lines.push(...applySelfHealthCost(state, cost));
+      if (!state.combat || state.health <= 0) return lines;
+      lines.push(`${node.name} overdraws your own power -- it burns for ${cost} Health.`);
+    }
+    state.combat.player.pendingNextAttackBuff = { pct };
+    lines.push(`${node.name} charges your next spell to strike harder.`);
   }
   // Skirmisher's Feint (23 Dec): the SAME pendingNextAttackBuff slot
   // Red Tithe writes just above, minus the Health cost and the forced

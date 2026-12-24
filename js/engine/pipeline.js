@@ -2335,7 +2335,29 @@ function rollPlayerDamageCoreForPipeline(actor, target, ctx, activeElement, acti
     // itself down by rank, before the ±2 variance roll, same point in
     // the formula atkPctByRank scales atk at in the physical branch.
     const magicPctByRank = action && action.magicPctByRank;
-    const magicPct = magicPctByRank ? magicPctByRank[Math.min((state.learnedNodes && state.learnedNodes[action.id]) || 1, magicPctByRank.length) - 1] : 1;
+    let magicPct = magicPctByRank ? magicPctByRank[Math.min((state.learnedNodes && state.learnedNodes[action.id]) || 1, magicPctByRank.length) - 1] : 1;
+    // Offerendi's Judgment (24 Dec): a generic action-level field --
+    // "+X% Magic per 10% of max Health missing," rank-indexed the same
+    // way magicPctByRank itself is. Folded into magicPct directly
+    // (Judgment's whole damage number scales, not a bonus layered on
+    // top via a separate outgoing modifier) -- same missing-health-
+    // tenths shape The Blooding (modifiers.js) already established.
+    const missingHealthPctByRank = action && action.missingHealthMagicPctPerTenth;
+    if (missingHealthPctByRank) {
+      const perTenth = missingHealthPctByRank[Math.min((state.learnedNodes && state.learnedNodes[action.id]) || 1, missingHealthPctByRank.length) - 1];
+      const missingPct = Math.max(0, 1 - state.health / state.maxHealth);
+      magicPct += Math.floor(missingPct * 10) * perTenth;
+    }
+    // Offerendi's Answered Prayer (24 Dec): "doubled below 25% Health"
+    // -- a discrete doubling at a fixed threshold, action.doublesBelowCasterHpPct,
+    // unlike Judgment's smooth per-tenth scaling just above. Generic by
+    // name/shape in case a future heal-side primitive wants the same
+    // threshold -- nothing else reads it today (see this tree's own
+    // commit message for why Answered Prayer's own "party heal" half
+    // isn't built).
+    if (action && action.doublesBelowCasterHpPct != null && state.health / state.maxHealth < action.doublesBelowCasterHpPct) {
+      magicPct *= 2;
+    }
     const magic = Math.round(effectiveMagic(state) * magicPct);
     let base = randInt(magic - 2, magic + 2);
     base = calculateBaseRollAdvantage(state, "player", { holder: state, role: "player", base, magic });
@@ -2394,6 +2416,19 @@ function rollPlayerDamageCoreForPipeline(actor, target, ctx, activeElement, acti
     }
     if (state.combat.player.avatarOfCreationTurns > 0) {
       state.combat.player.avatarOfCreationMagicStacks = (state.combat.player.avatarOfCreationMagicStacks || 0) + 2;
+    }
+    // Offerendi's Overreach (24 Dec): pendingNextAttackBuff's own
+    // "pct" half, now consumed here too -- previously only the
+    // physical branch below read it (Red Tithe, a Warrior ability,
+    // never reaches this isSpell branch at all), so widening this was
+    // a safe no-op for every existing caster until Overreach became
+    // the first SPELL-side writer of the same slot. forceDamageType
+    // deliberately NOT read here -- a spell's own damageType (fromActiveElement/
+    // divine/fixed) always wins; Overreach itself never sets that field.
+    if (pendingNextAttackBuff) {
+      dmg = Math.max(1, Math.round(dmg * (1 + pendingNextAttackBuff.pct)));
+      state.combat.player.pendingNextAttackBuff = null;
+      state.combat.player.concealed = false;
     }
     resolvedDamageType = spellDType;
   } else {
