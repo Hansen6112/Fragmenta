@@ -1119,19 +1119,34 @@ function calculateAbilityIncomingMultiplier(holder, holderRole, ctx) {
 // calculateDamage.cap (2d increment 3, Tyler 19 Nov): a damage-VALUE
 // cap, not a percentage multiplier -- applied after every reduction AND
 // the tag system (Rule 3: synergy/tags/caps sit outside the damage
-// buckets, and are never themselves capped). "The first entry that
-// actually caps wins" -- same first-stop shape as rollToHit.defender's
-// miss chain -- since Unyielding Wall (player) and Perfect Fleshcraft
-// (enemy) can never both be relevant to the same hit (different holder
-// roles), but the shape generalizes if that ever changes. Every member
-// is a `behavior` (not a bare value): both existing cap functions have a
+// buckets, and are never themselves capped). Every member is a
+// `behavior` (not a bare value): both existing cap functions have a
 // real state write (Unyielding Wall's cooldown) or read per-fight gear
 // data (Perfect Fleshcraft's creature.passives), so there's no pure-math
 // case for a plain value here yet.
+//
+// Juggernaut's Immovable (24 Dec): takes the SMALLEST numeric result,
+// not the first -- this used to be "first entry wins" on the reasoning
+// that Unyielding Wall (player) and Perfect Fleshcraft (enemy) could
+// never both be relevant to one hit (different holder roles), which
+// was true until Immovable became a second real player-side member at
+// order 20, after Unyielding Wall's order 10. Unyielding Wall's own
+// behavior (applyUnyieldingWall, combat.js) ALWAYS returns a number --
+// `dmg` unchanged while its 3-round cooldown is up, same as a real cap
+// -- so "first wins" let a live Unyielding Wall on cooldown silently
+// suppress Immovable's own always-on cap for that hit. Both cap at the
+// identical 25% of max Health today, so in practice this only changes
+// the result when Unyielding Wall is on cooldown and Immovable isn't
+// (Immovable has none); it costs nothing when only one member is
+// active, or when both would already agree.
 function applyDamageCap(holder, holderRole, ctx) {
   const results = runHook("calculateDamage.cap", holder, holderRole, ctx);
-  for (const r of results) if (typeof r.result === "number") return r.result;
-  return ctx.edmg;
+  let capped = null;
+  for (const r of results) {
+    if (typeof r.result !== "number") continue;
+    if (capped === null || r.result < capped) capped = r.result;
+  }
+  return capped === null ? ctx.edmg : capped;
 }
 
 // calculateDamage.intercept (ability-tree engine rules, item 1, 18
@@ -2635,7 +2650,7 @@ registerModifier("passive:immovable", {
   hook: "calculateDamage.cap", order: 20, bucket: null, value: null,
   behavior: "immovableCap", params: null,
   when: null, holders: ["player"], state: null,
-  notes: "Immovable (Warrior/Juggernaut, Tier 2 item 13, 23 Dec): 'No single hit can take more than 25% of your max Health,' no cooldown unlike Unyielding Wall. Gated the same way every other 'passive' source is -- sourceActiveOn's own state.passives.includes('immovable') check -- and nothing grants that passive id yet (no ability-tree point-allocation system exists in this engine, item 12's own finding), so this is a safe no-op today. order 20, after Unyielding Wall's order 10: applyDamageCap's own 'first numeric result wins' dispatch means a future player with both would only ever see Unyielding Wall's own number -- deliberately left unresolved until Immovable is a real, purchasable node (see applyImmovableCap's own header, combat.js).",
+  notes: "Immovable (Warrior/Juggernaut, Tier 2 item 13, 23 Dec; wired as a real purchasable node 24 Dec). 'No single hit can take more than 25% of your max Health,' no cooldown unlike Unyielding Wall. Gated the same way every other 'passive' source is -- sourceActiveOn's own state.passives.includes('immovable') check. order 20, after Unyielding Wall's order 10, no longer a problem now that applyDamageCap takes the smallest numeric result rather than the first -- see that function's own header (this file) for why.",
 });
 
 // ---- 2d, increment 3b (19 Nov): calculateDamage.incoming, enemy-holder
