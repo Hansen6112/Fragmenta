@@ -1,0 +1,1046 @@
+diff --git a/js/engine/abilitytrees.js b/js/engine/abilitytrees.js
+index 0e7da2d..37f5554 100644
+--- a/js/engine/abilitytrees.js
++++ b/js/engine/abilitytrees.js
+@@ -282,12 +282,11 @@ function learnNode(state, classId, treeId, nodeId) {
+ // across every tree for this class whose own def carries `ability`
+ // (js/data/abilitytrees.js's makeNode -- a passive-only node like
+ // stub_rank_node never qualifies). Cooldown is read straight out of
+-// state.combat.cooldowns, the SAME dict Feint/Decoy/Disarm already
+-// use (engine/combat.js) -- a tree-granted active is just another
+-// key in that dict, nothing new to tick. No real cast behavior
+-// exists yet (no class tree is real), so nothing here ever WRITES a
+-// cooldown; this only reads whatever's already there, same as a
+-// Tactic the player hasn't used yet reading 0.
++// state.combat.cooldowns (engine/combat.js) -- a tree-granted active
++// is just another key in that dict, nothing new to tick. For Warrior/
++// Scout this is now the only source of actives in combat (Tier 1 item
++// 1, 24 Dec, removed the old Feint/Decoy/Ambush/Disarm tactics that
++// used to coexist alongside it).
+ function learnedActiveAbilities(state, classId) {
+   const out = [];
+   for (const [nodeId, rank] of Object.entries(state.learnedNodes || {})) {
+diff --git a/js/engine/combat.js b/js/engine/combat.js
+index 084b635..21d1caa 100644
+--- a/js/engine/combat.js
++++ b/js/engine/combat.js
+@@ -123,7 +123,7 @@ const PLAYER_FIELDS = [
+   "avatarOfKnowledgeUsed", "avatarOfPassingUsed", "avatarOfRenewalUsed", "avatarOfTimeUsed",
+   "avatarOfWarUsed", "endlessStudyKeys", "firstPhysicalAttackDone", "holdTheLineUsed",
+   "hourglassReserveReady", "lastActionType", "lastElementUsed", "loveEnduresUsed",
+-  "nextAttackBonus", "noviceFreeCastUsed", "perfectMemoryKeys", "perfectTimingUsed",
++  "noviceFreeCastUsed", "perfectMemoryKeys", "perfectTimingUsed",
+   "rallyTheLineUsed", "recentActionKeys", "rootedResolveUsed", "spellCastCounter",
+   "surgingConduitUsesLeft", "swiftPassageReady", "tacticalMemoryUsed",
+   // Step 1g-iii: batch 1 of the 117-field move -- once-per-fight/cooldown
+@@ -1744,7 +1744,7 @@ function bleedExploitationMultiplier(state) {
+ }
+ 
+ // Siege Corps's 6pc set bonus grants a one-shot +2 Attack "next turn"
+-// whenever Brace fires (see useFeint/useElementAbility's earth case) —
++// whenever Brace fires (see useElementAbility's earth case) —
+ // consumed by whichever physical damage roll comes next, wherever that is.
+ // 2e §3 follow-up (20 Nov): the charge itself now lives in the
+ // registry's own entry state ("set:Siege Corps:6"), not a flat
+@@ -1930,13 +1930,14 @@ function avatarOfKnowledgeMatchupOverride(state, matchup) {
+ }
+ 
+ // Endless Study (Divine Regalia — Codex of Infinite Horizons): the FIRST
+-// time each DISTINCT ability/tactic is used in a fight grants +2 Magic
++// time each DISTINCT ability is used in a fight grants +2 Magic
+ // permanently for that fight, capped at +20 (10 distinct actions) — more
+-// than any single character actually has access to (at most ~5 fighter
+-// tactics or ~4 mage elements), so the cap is generous headroom rather
+-// than a real constraint. Called from every action's entry point
+-// (playerAttack, useFeint/useDecoy/useAmbush/useDisarm, useElementAbility)
+-// with its own distinguishing key.
++// than any single character actually has access to (at most a handful
++// of tree actives or ~4 mage elements), so the cap is generous headroom
++// rather than a real constraint. Called from every action's entry point
++// (playerAttack, useTreeUtilityAbility, usePlayerAction's own generic
++// path for a roll-based tree active, useElementAbility) with its own
++// distinguishing key.
+ function applyEndlessStudy(state, actionKey) {
+   // 2g: the hasEffect gate was redundant -- runHookEntry below already
+   // checks source presence (sourceActiveOn) before dispatching, via the
+@@ -2274,14 +2275,20 @@ function applyWanderersReward(holder, actionKey) {
+ }
+ 
+ // Perfect Memory (Divine Regalia — Robes of Endless Record): the first
+-// time each DISTINCT Tactic or Elemental Ability is used in a fight
+-// grants +2 Knowledge permanently for that combat, capped at +16 (8
+-// distinct actions) — Endless Study's exact shape, but scoped to
+-// Tactics/Elemental Abilities only (never plain Attack, unlike Endless
+-// Study/Wanderer's Reward's broader actionKey), so it uses its own
+-// separate tracking list rather than piggybacking on
+-// combat.player.endlessStudyKeys. Called only from the tactic/elemental-ability
+-// action functions, never from playerAttack.
++// time each DISTINCT Elemental Ability is used in a fight grants +2
++// Knowledge permanently for that combat, capped at +16 (8 distinct
++// actions) — Endless Study's exact shape, but scoped to Elemental
++// Abilities only (never plain Attack, unlike Endless Study/Wanderer's
++// Reward's broader actionKey), so it uses its own separate tracking
++// list rather than piggybacking on combat.player.endlessStudyKeys.
++// Dispatched only via def.usesPerfectMemory (resolver.js), which only
++// ELEMENT_ABILITIES entries set — before the old Tactics' removal (Tier
++// 1 item 1, 24 Dec) Feint/Decoy/Ambush/Disarm also counted; no tree
++// active sets usesPerfectMemory today, so for a Warrior/Scout wearing
++// this set, Perfect Memory's own Knowledge grant is currently
++// unreachable (flagged to Tyler, not decided here -- whether a tree
++// active should set this flag is an itemization call, not a removal
++// mechanic).
+ function applyPerfectMemory(holder, actionKey) {
+   const state = holder;
+   // 2g: see applyWanderersReward's own note just above. M2 close-out
+@@ -2290,10 +2297,11 @@ function applyPerfectMemory(holder, actionKey) {
+   if (!state.combat.player.perfectMemoryKeys) state.combat.player.perfectMemoryKeys = [];
+   // Migrated (task 40, 24 Nov) -- see modifiers.js's own
+   // effect:perfect_memory/perfectMemoryGrant, dispatched BY KEY at this
+-  // function's own 5-of-8 real call sites (Feint/Decoy/Ambush/Disarm/
+-  // element cast, plus resolver.js's generic kit path conditionally on
+-  // def.usesPerfectMemory -- basic attack/apothecary never call this
+-  // function at all, unchanged).
++  // function's own real call sites (element cast, plus resolver.js's
++  // generic kit path conditionally on def.usesPerfectMemory -- basic
++  // attack/apothecary never call this function at all, unchanged). The
++  // old Feint/Decoy/Ambush/Disarm tactics were the other 4 call sites
++  // before their removal (Tier 1 item 1, 24 Dec).
+   return runHookEntry("effect:perfect_memory", state, "player", { state, holder: state, role: "player", actionKey });
+ }
+ 
+@@ -7418,14 +7426,17 @@ function applyDodgeBlockNegateBonuses(state) {
+   return lines;
+ }
+ 
+-// Resolves a cooldowns object key (a tactic id or an element id) to its
+-// display name — TACTICS and ELEMENT_ABILITIES are both keyed by id with
+-// their own .name, so this works for either a fighter's or a mage's
+-// currently-cooling-down technique.
++// Resolves a cooldowns object key (an element id, an Apothecary ability
++// id, or a tree node id) to its display name — ELEMENT_ABILITIES and
++// APOTHECARY_ABILITIES are both keyed by id with their own .name, so
++// this works for a mage's or an Apothecary's currently-cooling-down
++// technique; anything else (a tree node id) falls through to
++// findAnyClassTreeNode below.
+ function cooldownDisplayName(key) {
+-  if (TACTICS[key]) return TACTICS[key].name;
+   if (ELEMENT_ABILITIES[key]) return ELEMENT_ABILITIES[key].name;
+   if (APOTHECARY_ABILITIES[key]) return APOTHECARY_ABILITIES[key].name;
++  const node = findAnyClassTreeNode(key);
++  if (node) return node.name;
+   return key;
+ }
+ 
+@@ -7464,14 +7475,10 @@ function availableActionNames(state) {
+       .filter((id) => apothecaryAbilityAvailable(state, id))
+       .map((id) => APOTHECARY_ABILITIES[id].name.toLowerCase());
+   }
+-  // Bulwark (23 Dec): a class's own learned tree actives (Shield Slam,
+-  // Challenge, Hold Fast, ...) listed alongside its Knowledge tactics --
+-  // Tier 1 item 1 (deferred) would eventually remove tactics for
+-  // Warrior/Scout specifically, but until that lands both coexist.
+-  return [
+-    ...unlockedTactics(state).filter((id) => tacticAvailable(state, id)).map((id) => TACTICS[id].name.toLowerCase()),
+-    ...learnedActiveAbilities(state, state.class).filter((node) => treeAbilityAvailable(state, node.id)).map((node) => node.name.toLowerCase()),
+-  ];
++  // Tier 1 item 1 (24 Dec, live): the old Knowledge-gated Feint/Decoy/
++  // Ambush/Disarm tactics are gone -- Warrior/Scout now list only their
++  // own learned tree actives here, same as every other class already did.
++  return learnedActiveAbilities(state, state.class).filter((node) => treeAbilityAvailable(state, node.id)).map((node) => node.name.toLowerCase());
+ }
+ 
+ // Slipstream (24 Dec): the one choke point every row-change source
+@@ -7914,22 +7921,6 @@ function useTreeAbility(state, nodeId, targetArg) {
+   return useTreeUtilityAbility(state, nodeId, targetArg);
+ }
+ 
+-function tacticAvailable(state, tacticId) {
+-  if (!state.combat) return false;
+-  const t = TACTICS[tacticId];
+-  // Trailblazer (Divine Regalia) / Avatar of Freedom (Regalia of the
+-  // Endless Horizon 6pc): both bypass every gate here except cooldown —
+-  // kept consistent with the actual useX functions' own bypassed checks.
+-  const bypass = activationRestrictionsBypassed(state);
+-  if (state.knowledge < t.knowledgeReq && !bypass) return false;
+-  if (tacticId === "ambush") return bypass || !state.combat.turnTaken;
+-  // Enemy status system spec v0.2 step 3 (LIVE): the "disarmed" status is
+-  // reapplicable once it expires -- this now gates on it being currently
+-  // active, not on Disarm ever having landed at all.
+-  if (tacticId === "disarm" && enemyHasStatus(activeEnemySlot(state.combat), "disarmed") && !bypass) return false;
+-  return (state.combat.cooldowns[tacticId] || 0) <= 0;
+-}
+-
+ function apothecaryAbilityAvailable(state, key) {
+   if (!state.combat) return false;
+   const a = APOTHECARY_ABILITIES[key];
+@@ -8063,10 +8054,12 @@ function buildCombatMenu(state, stage) {
+ 
+   if (stage === "attack") {
+     options.push({ label: "Attack", command: "fight" });
+-    // Tactics / element abilities — identical source list and identical
+-    // availability check as availableActionNames()/tacticAvailable(). The
+-    // typed verb for a mage ability is the ability's own NAME (handleInput
+-    // resolves it through ELEMENT_VERB_TO_KEY), not the element key itself.
++    // Element abilities / Apothecary kit / tree actives — identical
++    // source list and identical availability check as
++    // availableActionNames(). The typed verb for a mage ability is the
++    // ability's own NAME (handleInput resolves it through
++    // ELEMENT_VERB_TO_KEY), not the element key itself; a tree active's
++    // typed verb is likewise just its own name (matchTreeAbilityVerb).
+     if (state.flags.isMage) {
+       [state.primaryElement, state.secondaryElement]
+         .filter(Boolean)
+@@ -8089,10 +8082,14 @@ function buildCombatMenu(state, stage) {
+           else options.push({ label: a.name, command: a.name.toLowerCase() });
+         });
+     } else {
+-      unlockedTactics(state)
+-        .filter((id) => tacticAvailable(state, id))
+-        .forEach((id) => {
+-          options.push({ label: TACTICS[id].name, command: id });
++      // Tier 1 item 1 (24 Dec, live): Warrior/Scout no longer have the
++      // old Feint/Decoy/Ambush/Disarm tactics to list here -- their own
++      // learned tree actives take that slot instead, same bare-name
++      // button convention the Mage branch above already uses.
++      learnedActiveAbilities(state, state.class)
++        .filter((node) => treeAbilityAvailable(state, node.id))
++        .forEach((node) => {
++          options.push({ label: node.name, command: node.name.toLowerCase() });
+         });
+     }
+     return options;
+@@ -8471,7 +8468,6 @@ function startCombat(holder, creatureIdOrObject, preRolledLevel) {
+     ambushState: "none",
+     partySurpriseRoundPending: false,
+     enemyActedFirstThisRound: false, // set by resolveSpeedInitiative when Speed wins any enemy the first move this round; Stone's Patience's next-attack bonus
+-    nextAttackBonus: false, // set by Feint, consumed by the next hit
+     defBuffTurns: 0, // Stoneskin duration remaining
+     defBuffAmount: 0, // Stoneskin's defense bonus
+     evasionTurns: 0, // Windcut duration remaining
+@@ -9414,9 +9410,9 @@ function checkAvatarOfRenewal(holder, holderRole) {
+ // convention used everywhere a duration wasn't specified. On activation,
+ // every current cooldown is zeroed immediately; for the window's 3
+ // rounds, every attack deals +25% damage (rollPlayerDamage), buff
+-// durations don't decay (beginTurn), and new Ability/Tactic cooldowns
+-// cost 0 (see the cooldown-assignment sites in useFeint/useDecoy/
+-// useDisarm/useElementAbility). Its "debuff durations on you decrease
++// durations don't decay (beginTurn), and new Ability cooldowns cost 0
++// (see the cooldown-assignment sites in useTreeUtilityAbility/
++// usePlayerAction/useElementAbility). Its "debuff durations on you decrease
+ // twice as fast" clause is inert — no debuffs exist on the player side —
+ // and "you cannot be Stunned" is trivially already true — there's no
+ // player-stun mechanic to begin with (only enemies can be stunned, via
+@@ -9432,7 +9428,7 @@ function checkAvatarOfRenewal(holder, holderRole) {
+ // (set:Regalia of the Eternal Hour:6, calculateDamage.outgoing) is
+ // widened in the same slice via modifierStateHost. Two further
+ // clauses -- the frozen-buff-duration read (beginTurn) and the
+-// new-cooldowns-cost-0 read (useFeint/useDecoy/useDisarm/
++// new-cooldowns-cost-0 read (useTreeUtilityAbility/usePlayerAction/
+ // useElementAbility) -- stay player-only and untouched: both are
+ // player-specific action/buff bookkeeping with no ally-side storage to
+ // extend into, so an ally's own buffs (ally.buffs, via tickAllyBuffs)
+@@ -9980,115 +9976,17 @@ function applyFirstKingdomCooldown(cooldown) {
+   return Math.max(1, cooldown - 1);
+ }
+ 
+-// Whether the player's Class grants Tactics (Feint/Decoy/Ambush/Disarm) —
+-// true only for Warrior/Scout. Widened from the old `state.flags.isMage`
+-// check (which only ever ruled OUT Mage/Bruise) since Apothecary is a
+-// third non-Tactics Class: its own ability lives entirely separate from
+-// this, gated by classHasApothecary below instead.
+-function classHasTactics(state) {
+-  const cls = CLASSES[state.class];
+-  return !!cls && !!cls.usesTactics;
+-}
+-
+ function classHasApothecary(state) {
+   const cls = CLASSES[state.class];
+   return !!cls && !!cls.usesApothecary;
+ }
+ 
+-function useFeint(holder) {
+-  const state = holder;
+-  // M2 close-out (30 Nov): param renamed state -> holder -- genuinely
+-  // player-only (the player's own Tactic command handler), `const
+-  // state = holder` alias keeps the rest unchanged.
+-  if (!state.combat) return ["There's nothing here to feint at."];
+-  if (!classHasTactics(state)) return ["Feinting isn't how your training works. Try your class's own ability instead."];
+-  let creature = getCombatCreature(state);
+-  if (creature.friendly) return [`${withThe(creature.name, true)} isn't fighting you. A feint would be wasted.`];
+-  if (state.combat.player.nextAttackBonus) return [`You're already coiled for a strike — feint again once you've used it.`];
+-  const t = TACTICS.feint;
+-  if (state.knowledge < t.knowledgeReq && !activationRestrictionsBypassed(state)) return [`You don't know how to feint yet. (needs Knowledge ${t.knowledgeReq}+)`];
+-  // Perfect Recall (Artifact): the gate itself is skipped entirely, rather
+-  // than zeroing state.combat.cooldowns.feint — cooldowns still accrue
+-  // normally underneath (so losing the effect mid-fight falls back to
+-  // whatever's actually stored), they just never block the next use.
+-  if ((state.combat.cooldowns.feint || 0) > 0 && !hasModifier(holder, "player", "effect:perfect_recall")) return [`Feint is still recovering — ${state.combat.cooldowns.feint} more turn(s).`];
+-
+-  const out = beginTurn(state);
+-  // beginTurn can itself end the fight now — a burn/bleed tick on a
+-  // non-active pack member can finish it off (and, if it was the last one
+-  // standing, the whole encounter) before the player's own action runs.
+-  if (!state.combat) return out;
+-  state.combat.turnTaken = true;
+-  if (activeEnemySlot(state.combat).hp <= 0) {
+-    out.push(...resolveKill(state, creature));
+-    if (!state.combat || state.health <= 0) return out;
+-    creature = getCombatCreature(state);
+-  }
+-  out.push(...resolveSpeedInitiative(state, creature));
+-  // !state.combat: a faster enemy's pre-emptive strike inside
+-  // resolveSpeedInitiative can trigger the dungeon rescue, which heals
+-  // the player back up and ends combat outright — checking health alone
+-  // would miss that and let this function keep going into further
+-  // combat-only logic (e.g. resolveRemainingInitiativeActions) with state.combat
+-  // already null.
+-  if (!state.combat || state.health <= 0) return out;
+-  out.push(...applyEndlessStudy(state, "feint"), ...applyWanderersReward(state, "feint"), ...applyActionTypeTracking(state, "tactic"), ...applyPerfectMemory(state, "feint"));
+-  consumeTrailblazer(state);
+-  state.combat.player.nextAttackBonus = true;
+-  let feintMemory;
+-  if (state.combat.player.avatarOfTimeTurns > 0) {
+-    feintMemory = { cooldown: 0, fired: false };
+-  } else if (applyPerfectTiming(state)) {
+-    feintMemory = { cooldown: 0, fired: false };
+-  } else if (state.combat.player.swiftPassageReady) {
+-    state.combat.player.swiftPassageReady = false;
+-    feintMemory = { cooldown: 0, fired: false };
+-  } else if (state.combat.player.hourglassReserveReady) {
+-    state.combat.player.hourglassReserveReady = false;
+-    feintMemory = { cooldown: 0, fired: false };
+-  } else {
+-    let baseCooldown = hasModifier(holder, "player", "effect:feinting_edge") ? 1 : t.cooldown;
+-    if (hasModifier(holder, "player", "set:First Kingdom:6") || hasModifier(holder, "player", "effect:master_strategist")) baseCooldown = applyFirstKingdomCooldown(baseCooldown);
+-    feintMemory = applyTacticalMemory(state, baseCooldown);
+-  }
+-  // Borrowed Seconds (Divine Regalia — Epochkeeper): refunds 50% of
+-  // whatever cooldown was just computed above (a no-op if it's already 0
+-  // from one of the free-cast sources above).
+-  if (borrowedSecondsActive(state) && feintMemory.cooldown > 0) {
+-    feintMemory.cooldown = Math.round(feintMemory.cooldown / 2);
+-  }
+-  state.combat.cooldowns.feint = feintMemory.cooldown;
+-
+-  out.push(`You feint — ${withThe(creature.name, false)} doesn't bite, but your next strike will land hard.`);
+-  if (feintMemory.cooldown === 0 && !feintMemory.fired) out.push(`Perfect Timing — this move cost nothing.`);
+-  if (feintMemory.fired) out.push(`Old instincts kick in — Feint recovers faster this time.`);
+-  // Legion's Disciplined Formation (6pc, redefined): a one-shot +3
+-  // Defense against THIS same retaliation, functionally identical to
+-  // Brace — the two stack if somehow both are active.
+-  // Brace/Legion:6/Siege Corps:6 (2e-2, 23 Nov): all three now dispatch
+-  // from this one runOnActionUsed call (Legion:6's own line prints via
+-  // its own behavior's return, order:1, same position it always held
+-  // relative to Siege Corps:6's own silent effect) -- consumeRetaliationDefBonus
+-  // reads the combined banked total right after, same as Earth's own copy.
+-  out.push(...runOnActionUsed(state, "player", { holder: state, role: "player", actionTags: TACTICS.feint.action.tags, actionId: "feint" }));
+-  const retaliation = resolveRemainingInitiativeActions(state, creature, 2, consumeRetaliationDefBonus(state, "player"));
+-  out.push(...retaliation.lines);
+-  if (state.health > 0) out.push(...lowHealthTriggerChecks(state));
+-  if (retaliation.damage === 0 && state.combat) out.push(...applyDodgeBlockNegateBonuses(state), ...applyLaughingGaleMissBonuses(state), ...applyEndlessHorizonEvasionBonuses(state));
+-  if ((retaliation.damage === 0 || (state.combat && state.combat.player.avatarOfWarTurns > 0)) && state.combat) out.push(...maybeRiposte(state, creature));
+-  const tl = tacticsLine(state);
+-  if (tl) out.push(tl);
+-  return checkReflectDeath(state, out);
+-}
+-
+-
+-
+-
+ // Apothecary's kit (data/tactics.js's APOTHECARY_ABILITIES) — a
+-// deliberately simpler cousin of Feint/Decoy/Ambush/Disarm above: same
+-// Knowledge gate + cooldown + turn/retaliation shape, without the Perfect
+-// Timing/Tactical Memory/Borrowed Seconds/First Kingdom cooldown-
+-// reduction stack Tactics get, since none of that itemization is written
++// deliberately simpler cousin of the old Feint/Decoy/Ambush/Disarm
++// tactics (removed, Tier 1 item 1, 24 Dec): same Knowledge gate +
++// cooldown + turn/retaliation shape, without the Perfect Timing/
++// Tactical Memory/Borrowed Seconds/First Kingdom cooldown-reduction
++// stack Tactics got, since none of that itemization is written
+ // with a support buff in mind. `targetArg` is whatever followed the
+ // ability's own name in the typed/menu command — empty for self, or
+ // "on <ally>" (matchApothecaryAbilityVerb/the combat-menu's own target
+@@ -10106,9 +10004,9 @@ function useApothecaryAbility(holder, key, targetArg) {
+   if (!state.combat) return [`Nothing to ${a.name.toLowerCase()} outside a fight. Try 'explore' if you're looking for one.`];
+   if (!classHasApothecary(state)) return [`${a.name} isn't something your training covers. Try your class's own ability instead.`];
+   if (state.knowledge < a.knowledgeReq && !activationRestrictionsBypassed(state)) return [`You don't know that yet. (needs Knowledge ${a.knowledgeReq}+)`];
+-  // 2g: swapped the raw hasEffect for hasModifier, same registry-aware
+-  // presence check Feint's own cooldown gate (useFeint, above) already
+-  // uses. M2 close-out (30 Nov): param renamed state -> holder.
++  // 2g: swapped the raw hasEffect for hasModifier, the same registry-aware
++  // presence check pattern used throughout this file for other cooldown
++  // gates. M2 close-out (30 Nov): param renamed state -> holder.
+   if ((state.combat.cooldowns[key] || 0) > 0 && !hasModifier(holder, "player", "effect:perfect_recall")) return [`${a.name} is still recovering — ${state.combat.cooldowns[key]} more turn(s).`];
+ 
+   const onMatch = (targetArg || "").trim().match(/^on\s+(.+)$/i);
+@@ -10137,11 +10035,11 @@ function useApothecaryAbility(holder, key, targetArg) {
+   if (!state.combat || state.health <= 0) return out;
+   // Step 1e §4 gap fix: useApothecaryAbility never called applyEndlessStudy/
+   // applyWanderersReward/applyActionTypeTracking at all, unlike every other
+-  // player action (playerAttack/useDecoy/useAmbush/useDisarm/
++  // player action (playerAttack/useTreeUtilityAbility/usePlayerAction/
+   // useElementAbility all call this same trio right here, before
+   // consumeTrailblazer). applyPerfectMemory is deliberately NOT added --
+-  // its own header scopes it to Tactics/Elemental Abilities only, never
+-  // Attack, and by that same exclusion, never Apothecary either.
++  // its own header scopes it to Elemental Abilities only, never Attack,
++  // and by that same exclusion, never Apothecary either.
+   // applyActionTypeTracking's own 3rd argument is documented as one of
+   // exactly "attack"/"tactic"/"elemental" -- apothecary abilities don't fit
+   // any of those, so this introduces a 4th category, "apothecary", which
+diff --git a/js/engine/parser.js b/js/engine/parser.js
+index 3e64510..d4dbf29 100644
+--- a/js/engine/parser.js
++++ b/js/engine/parser.js
+@@ -50,11 +50,7 @@ const VERB_SYNONYMS = {
+   contracts: ["contracts", "guildcontracts"],
+   accept: ["accept", "claim"],
+   sign: ["sign"],
+-  feint: ["feint"],
+-  decoy: ["decoy"],
+-  ambush: ["ambush"],
+   shift: ["shift"],
+-  disarm: ["disarm"],
+   ignite: ["ignite"],
+   torrent: ["torrent"],
+   stoneskin: ["stoneskin"],
+@@ -248,15 +244,11 @@ async function handleInput(rawInput, state) {
+     if (treeAbilityMatch) return useTreeAbility(state, treeAbilityMatch.nodeId, treeAbilityMatch.rest);
+     if (verb === "fight") return playerAttack(state);
+     if (verb === "flee") return attemptFlee(state);
+-    if (verb === "feint") return useFeint(state);
+-    if (verb === "decoy") return useDecoy(state);
+-    if (verb === "ambush") return useAmbush(state);
+     // Slipstream's Gone in the Mist (24 Dec): a free, cooldown-free row
+     // change, standalone from Slip's own node -- see useShift's own
+     // header (combat.js) for why this couldn't just be Slip with a
+     // free-action bypass.
+     if (verb === "shift") return useShift(state);
+-    if (verb === "disarm") return useDisarm(state);
+     if (ELEMENT_VERB_TO_KEY[verb]) return useElementAbility(state, ELEMENT_VERB_TO_KEY[verb]);
+     if (verb === "target") return useTarget(state, arg);
+     if (verb === "use") return useItem(state, arg);
+@@ -446,10 +438,6 @@ async function handleInput(rawInput, state) {
+       if (hadrianDecline) return hadrianDecline;
+       return ["Decline what, exactly?"];
+     }
+-    case "feint":
+-    case "decoy":
+-    case "ambush":
+-    case "disarm":
+     case "ignite":
+     case "torrent":
+     case "stoneskin":
+@@ -2063,12 +2051,19 @@ function cmdSkills(state) {
+     return lines;
+   }
+ 
+-  const lines = [`== Tactics == (Knowledge: ${state.knowledge})`];
+-  for (const t of Object.values(TACTICS)) {
+-    const unlocked = state.knowledge >= t.knowledgeReq;
+-    const status = unlocked ? "unlocked" : `locked — needs Knowledge ${t.knowledgeReq}`;
+-    lines.push(`- ${t.name} (${status}): ${t.description}`);
++  // Tier 1 item 1 (24 Dec): the old Knowledge-gated Tactics list this
++  // branch used to show is gone -- every class's actives now come from
++  // its own ability trees, so this just lists what's been learned so
++  // far (same source as the in-combat `abilities` menu). Cooldowns only
++  // exist mid-fight, so they aren't shown here.
++  const learned = learnedActiveAbilities(state, state.class);
++  if (learned.length === 0) return ["You have no combat-usable abilities learned yet. Spend ability points with `trees` to learn some."];
++  const lines = ["== Learned Abilities =="];
++  for (const node of learned) {
++    lines.push(`- ${node.name} (rank ${state.learnedNodes[node.id]}/${node.maxRank})`);
+   }
++  lines.push("");
++  lines.push("See `trees` for the full tree layout, or `abilities` mid-fight for cooldowns.");
+   return lines;
+ }
+ 
+@@ -2758,9 +2753,11 @@ function cmdHelp() {
+     "buy <number>, sell <item>. Stock varies by nation and rotates every",
+     "few days, so it's worth checking back. Shops keep morning/afternoon",
+     "hours — closed by evening.",
+-    "Tactics: skills (list what Knowledge has unlocked). Warriors/Scouts use",
+-    "feint/decoy/ambush/disarm alongside fight/flee once unlocked. Mages",
+-    "fight through their chosen element instead — every spell carries that",
++    "Combat kit: skills (list what you've learned). Every class fights",
++    "through its own ability trees — spend points with 'trees' outside",
++    "combat, then use a learned active alongside fight/flee once you have",
++    "it ('abilities' mid-fight to page through them with cooldowns). Mages",
++    "also fight through their chosen element — every spell carries that",
+     "element's rider. Train Kabal Discipline's Twin Attunement to open a",
+     "second element ('choose <element>' once it's learned); switching your",
+     "active element between them is always a free action.",
+diff --git a/js/engine/pipeline.js b/js/engine/pipeline.js
+index 2434282..cb4d2c9 100644
+--- a/js/engine/pipeline.js
++++ b/js/engine/pipeline.js
+@@ -2255,21 +2255,20 @@ function resolveRiposteCounterByEnemyOnAlly(state, enemySlot, ally) {
+  * to prepend, since calculateDamage doesn't build lines directly anywhere
+  * in this file.
+  */
+-// Step 1e-ii (handoff §2's tactics row): Decoy/Ambush/Disarm share the
++// Step 1e-ii (handoff §2's tactics row, historical): the old Decoy/
++// Ambush/Disarm tactics (removed, Tier 1 item 1, 24 Dec) shared the
+ // SAME accuracy formula as the basic attack (attackConnects against
+ // effectivePlayerAccuracy/creature.agi, no action-specific modifier) --
+-// only the miss LINE differs per action, and only the basic attack's
+-// own miss provokes riposteCounterOnPlayer. Decoy/Ambush/Disarm never
+-// did (useDecoyLegacy/useAmbushLegacy/useDisarmLegacy's own miss
+-// branches never call it), preserved exactly, not "completed."
++// only the miss LINE differed per action, and only the basic attack's
++// own miss provoked riposteCounterOnPlayer; the others never did.
+ // Step 1e completion handoff (9 Nov 2026 follow-up): reads only the
+ // action definition's own declared `missLine` function -- never
+-// action.id. Every attack-shaped player action (basic_attack, the four
+-// Tactics, the seven pipelined elements) declares its own missLine in
+-// js/data/actions.js or js/data/tactics.js/elementabilities.js's own
+-// `action` block. missProvokesRiposte is true for basic_attack only (the
+-// only action whose miss line includes riposteCounterOnPlayer -- none of
+-// the others ever called it, confirmed by reading each Legacy function).
++// action.id. Every attack-shaped player action (basic_attack, every
++// roll-based tree active, the seven pipelined elements) declares its
++// own missLine in js/data/actions.js, js/data/abilitytrees.js's own
++// `ability.action` block, or elementabilities.js's own `action` block.
++// missProvokesRiposte is true for basic_attack only (the only action
++// whose miss line includes riposteCounterOnPlayer).
+ function rollToHitPlayerActor(actor, target, action, ctx) {
+   const state = ctx.state;
+   const enemySlot = target.store;
+@@ -2328,39 +2327,32 @@ function rollToHitPlayerActor(actor, target, action, ctx) {
+   return { hit: true };
+ }
+ 
+-// Step 1e-ii: Decoy/Ambush/Disarm share this EXACT core formula with the
+-// basic attack (rollPlayerDamage's own body, unchanged in substance,
+-// with the same two stat()-purity peek/defer splits from 1e-i) -- only
+-// each action's own POST-processing (below the core) and how it's
+-// reported externally differ, matching useDecoyLegacy/useAmbushLegacy/
+-// useDisarmLegacy exactly:
+-//   - None of the three ever pick a specific element the way the basic
+-//     attack does (pickElement, in playerAttack's own orchestrator) --
+-//     useDecoyLegacy/useAmbushLegacy/useDisarmLegacy all call
+-//     rollPlayerDamage(state, creature) with NO third argument, so
+-//     activeElement is always undefined for them, even for a mage.
+-//     (The internal isSpell branch still runs for a mage regardless --
+-//     that's state.flags.isMage/state.primaryElement, not activeElement
+-//     -- just with an undefined element fed into elementMultiplier,
+-//     exactly as before.)
+-//   - All three always report "physical" for lastDamageType/the
+-//     on-hit-effects gate, regardless of whether THIS hit's own
+-//     internal formula took the physical or the spell branch --
+-//     useDecoyLegacy/useAmbushLegacy/useDisarmLegacy hardcode
+-//     "physical" and call applyPhysicalOnHitEffects unconditionally,
+-//     unlike the basic attack's own isPhysical-gated versions of both.
+-//     A real, pre-existing asymmetry for a mage using a tactic,
+-//     preserved exactly, not "completed" to match the basic attack.
++// Step 1e-ii (historical): the old Decoy/Ambush/Disarm tactics (removed,
++// Tier 1 item 1, 24 Dec) shared this EXACT core formula with the basic
++// attack (rollPlayerDamage's own body, unchanged in substance, with the
++// same two stat()-purity peek/defer splits from 1e-i) -- only each
++// action's own POST-processing (below the core) and how it was reported
++// externally differed:
++//   - None of the three ever picked a specific element the way the
++//     basic attack does (pickElement, in playerAttack's own
++//     orchestrator) -- they called rollPlayerDamage(state, creature)
++//     with no third argument, so activeElement was always undefined for
++//     them, even for a mage. (The internal isSpell branch still ran for
++//     a mage regardless -- that's state.flags.isMage/state.primaryElement,
++//     not activeElement -- just with an undefined element fed into
++//     elementMultiplier.)
++//   - All three always reported "physical" for lastDamageType/the
++//     on-hit-effects gate, regardless of whether that hit's own
++//     internal formula took the physical or the spell branch -- a real
++//     asymmetry for a mage using a tactic, unlike the basic attack's
++//     own isPhysical-gated versions of both.
+ //   - Only the basic attack's own post-processing (applyOpeningReach,
+-//     Borrowed Seconds, Feint) applies; each tactic has its own, from
+-//     its own ORIGINAL code, applied in the same order: Decoy wraps the
+-//     core result in applyOpeningReach unconditionally (no isPhysical
+-//     gate — another instance of the same asymmetry above, since
+-//     applyOpeningReach's own state.combat.player.firstPhysicalAttackDone flag
+-//     gets consumed here regardless of branch); Ambush multiplies by
+-//     ambushMultiplier then Borrowed Seconds's flat +15% (no cooldown
+-//     to refund); Disarm multiplies by a flat 0.7 then applies Opening
+-//     Reach, same unconditional gate as Decoy.
++//     Borrowed Seconds) applies today; each tactic had its own: Decoy
++//     wrapped the core result in applyOpeningReach unconditionally (no
++//     isPhysical gate); Ambush multiplied by its own damage multiplier
++//     then Borrowed Seconds's flat +15% (no cooldown to refund); Disarm
++//     multiplied by a flat 0.7 then applied Opening Reach, same
++//     unconditional gate as Decoy.
+ // Siege Corps purity (isPhysical, internal) and the Sure Foundation
+ // peek/defer gate below are UNAFFECTED by any of this — they track the
+ // core formula's own true internal branch for all four actions, exactly
+@@ -2544,12 +2536,11 @@ function rollPlayerDamageCoreForPipeline(actor, target, ctx, activeElement, acti
+   // Kar'Mhal's Rite's Red Tithe (23 Dec): a generic one-shot "pending
+   // next attack" buff, consumed by whichever hit reaches this shared
+   // core first (basic attack or any tree active) -- NOT a round-ticked
+-  // playerBuffs entry (those decay by round; this decays by use), and
+-  // NOT Feint's own nextAttackBonus (that's a hardcoded boolean + its
+-  // own basic_attack-only consumesFeintBonus gate). resolvedDamageType
+-  // is read by applyAndReact.onHitDealt below (Ash and Ember's own new
+-  // chance-to-Burn entry) -- declared here, not inside either branch,
+-  // since spellDType/weaponDType are each block-scoped to their own branch.
++  // playerBuffs entry (those decay by round; this decays by use).
++  // resolvedDamageType is read by applyAndReact.onHitDealt below (Ash
++  // and Ember's own new chance-to-Burn entry) -- declared here, not
++  // inside either branch, since spellDType/weaponDType are each
++  // block-scoped to their own branch.
+   const pendingNextAttackBuff = state.combat.player.pendingNextAttackBuff;
+   let resolvedDamageType;
+   if (isSpell) {
+@@ -2949,8 +2940,8 @@ function rollPlayerDamageCoreForPipeline(actor, target, ctx, activeElement, acti
+ // Step 1e completion handoff: reads only the action definition's own
+ // declared fields (openingReach/extraDamageMultiplierFn/
+ // usesOrchestratorDmgMult/extraElementMultiplier/borrowedSecondsBonusInDamage/
+-// consumesFeintBonus/reportPhysical) -- never action.id. Each field's
+-// value, per action, is set in js/data/actions.js or js/data/tactics.js/
++// reportPhysical) -- never action.id. Each field's
++// value, per action, is set in js/data/actions.js or
+ // elementabilities.js's own `action` block; see js/data/actions.js's own
+ // header for what each one means and which action used to need which
+ // `action.id === ...` branch for it (Flurry's own second-roll note
+@@ -3014,17 +3005,9 @@ function calculateDamagePlayerActor(actor, target, action, ctx, hitInfo) {
+   // the old inline condition was false, same single Math.round either way.
+   if (action.borrowedSecondsBonusInDamage) dmg = calculateLateOutgoingMultiplier(state, "player", { holder: state, role: "player", edmg: dmg, bucketTotals: action._bucketTotals || (action._bucketTotals = {}) }, "borrowedSeconds").edmg;
+ 
+-  let feintBonusApplied = false;
+-  if (action.consumesFeintBonus && state.combat.player.nextAttackBonus) {
+-    const feintMult = feintMultiplier(state, "player");
+-    dmg = Math.round(dmg * feintMult);
+-    state.combat.player.nextAttackBonus = false;
+-    feintBonusApplied = true;
+-  }
+-
+   const reportPhysical = action.reportPhysical === "coreBranch" ? physicalBranch : true;
+ 
+-  return { shortCircuit: false, edmg: dmg, kind: "enemy", isPhysical: physicalBranch, reportPhysical, feintBonusApplied, activeElement };
++  return { shortCircuit: false, edmg: dmg, kind: "enemy", isPhysical: physicalBranch, reportPhysical, activeElement };
+ }
+ 
+ function applyAndReactPlayerActor(actor, target, dmgInfo, ctx, action) {
+@@ -3109,11 +3092,13 @@ function applyAndReactPlayerActor(actor, target, dmgInfo, ctx, action) {
+     // spellcaster's basic attack until now).
+     if (isPhysical && edmg > 0 && action.arenaRiposte) lines.push(...arenaRiposteCounterOnPlayer(state, creature));
+   } else {
+-    // Decoy/Ambush/Disarm (onHitEffectsForm: "unconditional"): no
+-    // isPhysical gate, and no Arena Riposte at all -- useDecoyLegacy/
+-    // useAmbushLegacy/useDisarmLegacy never call
+-    // arenaRiposteCounterOnPlayer, only playerAttackLegacy does.
+-    // Preserved exactly.
++    // onHitEffectsForm: "unconditional" -- no isPhysical gate, and no
++    // Arena Riposte at all. No current action declares this (every
++    // roll-based action today uses "gated"); the old Decoy/Ambush/
++    // Disarm tactics did, before their removal (Tier 1 item 1, 24 Dec)
++    // -- none of them ever called arenaRiposteCounterOnPlayer, only
++    // playerAttack does. Left in place for a future action that might
++    // need the unconditional form again.
+     lines.push(...applyPhysicalOnHitEffects(state, creature));
+     // M1 close-out (30 Nov): dispatched by key (effect:evasive_release,
+     // modifiers.js) at this exact position -- see that entry's own note.
+@@ -3414,8 +3399,23 @@ function playerAttack(state) {
+   if (state.health > 0) out.push(...lowHealthTriggerChecks(state));
+   if (retaliation.damage === 0 && state.combat) out.push(...applyDodgeBlockNegateBonuses(state), ...applyLaughingGaleMissBonuses(state), ...applyEndlessHorizonEvasionBonuses(state));
+   if ((retaliation.damage === 0 || (state.combat && state.combat.player.avatarOfWarTurns > 0)) && state.combat) out.push(...maybeRiposte(state, creature));
+-  const tl = tacticsLine(state);
+-  if (tl) out.push(tl);
++  // Tier 1 item 1 (24 Dec): tacticsLine(state) can now genuinely return
++  // null here (a plain-build warrior/scout, a single enemy, and no
++  // consumable has nothing left to list) -- previously impossible, since
++  // Warrior/Scout always had at least one legacy Tactic listed. Falls
++  // back to the bare prompt, same as startCombat's own identical
++  // `tacticsLine(state) || "(fight / flee)"` fallback, so this specific
++  // end-of-turn prompt line is never silently dropped. NOT applied to
++  // this file's useElementAbility or to any other tacticsLine call site
++  // (combat.js, resolver.js): those are reachable by a mage mid-fight
++  // with every element on cooldown, which could already make
++  // tacticsLine return null before Tier 1 item 1 existed (mages never
++  // had Tactics in the first place) -- adding the fallback there would
++  // change already-correct, pre-existing behavior for an unrelated
++  // class, not fix anything this item broke (confirmed: doing so once
++  // broke phase1_step1e_iii's frozen-fixture parity on exactly that
++  // scenario; reverted).
++  out.push(tacticsLine(state) || "(fight / flee)");
+   // §1.6 row 3: a timed summon (Ossuary skeletons) expires at the END
+   // of the owner's turn -- after its own final action above, not
+   // before. No-ops for a summon with no expiresInRounds set.
+@@ -3429,298 +3429,13 @@ function playerAttack(state) {
+   return checkReflectDeath(state, out);
+ }
+ 
+-// ---- Orchestrators: Decoy/Ambush/Disarm (combat.js's "decoy"/"ambush"/
+-// "disarm" verbs, step 1e-ii). Feint (useFeint, combat.js) is NOT
+-// migrated: it never rolls to hit or deals damage at all (a pure
+-// self-buff + cooldown setup — nextAttackBonus/the "Your feint pays
+-// off" bonus it grants is consumed inside calculateDamagePlayerActor's
+-// basic_attack branch above, already wired in step 1e-i), so it has no
+-// five-step shape to move onto — same precedent as Hadrian's own
+-// non-damage Actives (Shielding Presence et al.) staying untouched in
+-// step 1d. Everything NOT part of the five-step pipeline itself (the
+-// tactic's own gating/cooldown/flavor setup, the rest of the round's
+-// initiative order, low-health/evasion/Riposte checks where each
+-// tactic's own original code has them) stays exactly where
+-// useDecoyLegacy/useAmbushLegacy/useDisarmLegacy had it.
+-function useDecoy(holder) {
+-  const state = holder;
+-  // M2 close-out (30 Nov): param renamed state -> holder -- genuinely
+-  // player-only, `const state = holder` alias.
+-  if (!state.combat) return ["There's nothing here to use that on."];
+-  if (!classHasTactics(state)) return ["Decoys aren't how your training works. Try your class's own ability instead."];
+-  let creature = getCombatCreature(state);
+-  if (creature.friendly) return [`${withThe(creature.name, true)} isn't attacking you. No need for a decoy.`];
+-  const t = TACTICS.decoy;
+-  if (state.knowledge < t.knowledgeReq && !activationRestrictionsBypassed(state)) return [`You don't know that tactic yet. (needs Knowledge ${t.knowledgeReq}+)`];
+-  if ((state.combat.cooldowns.decoy || 0) > 0 && !hasModifier(holder, "player", "effect:perfect_recall")) return [`Decoy is still recovering — ${state.combat.cooldowns.decoy} more turn(s).`];
+-
+-  const out = beginTurn(state);
+-  if (!state.combat) return out;
+-  state.combat.turnTaken = true;
+-  if (activeEnemySlot(state.combat).hp <= 0) {
+-    out.push(...resolveKill(state, creature));
+-    if (!state.combat || state.health <= 0) return out;
+-    creature = getCombatCreature(state);
+-  }
+-  out.push(...resolveSpeedInitiative(state, creature));
+-  if (!state.combat || state.health <= 0) return out;
+-  const decoyedIndex = state.combat.activeIndex;
+-  out.push(...applyEndlessStudy(state, "decoy"), ...applyWanderersReward(state, "decoy"), ...applyActionTypeTracking(state, "tactic"), ...applyPerfectMemory(state, "decoy"));
+-  consumeTrailblazer(state);
+-  let decoyMemory;
+-  if (state.combat.player.avatarOfTimeTurns > 0) {
+-    decoyMemory = { cooldown: 0, fired: false };
+-  } else if (applyPerfectTiming(state)) {
+-    decoyMemory = { cooldown: 0, fired: false };
+-  } else if (state.combat.player.swiftPassageReady) {
+-    state.combat.player.swiftPassageReady = false;
+-    decoyMemory = { cooldown: 0, fired: false };
+-  } else if (state.combat.player.hourglassReserveReady) {
+-    state.combat.player.hourglassReserveReady = false;
+-    decoyMemory = { cooldown: 0, fired: false };
+-  } else {
+-    let baseCooldown = t.cooldown;
+-    if (hasModifier(holder, "player", "set:First Kingdom:6") || hasModifier(holder, "player", "effect:master_strategist")) baseCooldown = applyFirstKingdomCooldown(baseCooldown);
+-    decoyMemory = applyTacticalMemory(state, baseCooldown);
+-  }
+-  if (borrowedSecondsActive(state) && decoyMemory.cooldown > 0) {
+-    decoyMemory.cooldown = Math.round(decoyMemory.cooldown / 2);
+-  }
+-  state.combat.cooldowns.decoy = decoyMemory.cooldown;
+-
+-  out.push(`You plant a decoy — ${withThe(creature.name, false)} takes the bait.`);
+-  if (decoyMemory.cooldown === 0 && !decoyMemory.fired) out.push(`Perfect Timing — this move cost nothing.`);
+-  if (decoyMemory.fired) out.push(`Old instincts kick in — Decoy recovers faster this time.`);
+-
+-  // Same stale-creature shim playerAttack's own comment explains --
+-  // see pipeline.js's step 1e-i header.
+-  const enemySlot = {
+-    creatureObj: creature,
+-    get hp() { return activeEnemySlot(state.combat).hp; },
+-    set hp(v) { activeEnemySlot(state.combat).hp = v; },
+-    get maxHp() { return activeEnemySlot(state.combat).maxHp; },
+-    get lastDamageType() { return activeEnemySlot(state.combat).lastDamageType; },
+-    set lastDamageType(v) { activeEnemySlot(state.combat).lastDamageType = v; },
+-  };
+-  const actor = makePlayerCombatant(state);
+-  const target = makeEnemyCombatant(state, enemySlot, state.combat.activeIndex);
+-  const action = getActionDef("decoy");
+-  const ctx = { state, pendingAction: action, target };
+-  const chosen = chooseAction(actor, ctx);
+-  const targets = chooseTargets(actor, chosen, ctx);
+-  const hitInfo = rollToHit(actor, targets[0], chosen, ctx);
+-  if (!hitInfo.hit) {
+-    out.push(...hitInfo.result.lines);
+-  } else {
+-    const dmgInfo = calculateDamage(actor, targets[0], chosen, ctx, hitInfo);
+-    const result = applyAndReact(actor, targets[0], dmgInfo, ctx, chosen);
+-    out.push(...result.lines);
+-    if (result.killed) {
+-      if (!state.combat || state.health <= 0) return out;
+-      creature = getCombatCreature(state);
+-    }
+-  }
+-
+-  const decoyedEnemy = state.combat.enemies[decoyedIndex];
+-  if (decoyedEnemy && decoyedEnemy.alive) {
+-    out.push(`${withThe(decoyedEnemy.creatureObj.name, true)} wastes its attack on the decoy — you take no damage this turn.`);
+-  }
+-  const retaliation = resolveRemainingInitiativeActions(state, creature, 2, 0, decoyedIndex);
+-  out.push(...retaliation.lines);
+-  // Step 1e §4 gap fix: useDecoyLegacy never called lowHealthTriggerChecks
+-  // at all -- every other migrated player action does (playerAttack/
+-  // useDisarm/useElementAbility all gate it on state.health > 0, right
+-  // here, before their own dodge/Riposte follow-ups). Decoy's own
+-  // unconditional dodge/Riposte follow-up call just below is untouched --
+-  // only the missing lowHealthTriggerChecks call is being added.
+-  if (state.health > 0) out.push(...lowHealthTriggerChecks(state));
+-  out.push(...maybeRiposte(state, creature), ...applyDodgeBlockNegateBonuses(state), ...applyLaughingGaleMissBonuses(state), ...applyEndlessHorizonEvasionBonuses(state));
+-  const tl = tacticsLine(state);
+-  if (tl) out.push(tl);
+-  return checkReflectDeath(state, out);
+-}
+-
+-function useAmbush(state) {
+-  if (!state.combat) return ["There's nothing here to ambush."];
+-  if (!classHasTactics(state)) return ["Ambush isn't how your training works. Try your class's own ability instead."];
+-  let creature = getCombatCreature(state);
+-  if (creature.friendly) return [`${withThe(creature.name, true)} hasn't given you a reason to ambush it.`];
+-  const t = TACTICS.ambush;
+-  const ambushBypass = activationRestrictionsBypassed(state);
+-  if (state.knowledge < t.knowledgeReq && !ambushBypass) return [`You don't know that tactic yet. (needs Knowledge ${t.knowledgeReq}+)`];
+-  if (state.combat.turnTaken && !ambushBypass) return [`The moment's passed — ambush only works as your opening move.`];
+-
+-  const out = beginTurn(state);
+-  if (!state.combat) return out;
+-  state.combat.turnTaken = true;
+-  if (activeEnemySlot(state.combat).hp <= 0) {
+-    out.push(...resolveKill(state, creature));
+-    if (!state.combat || state.health <= 0) return out;
+-    creature = getCombatCreature(state);
+-  }
+-  out.push(...resolveSpeedInitiative(state, creature));
+-  if (!state.combat || state.health <= 0) return out;
+-  out.push(...applyEndlessStudy(state, "ambush"), ...applyWanderersReward(state, "ambush"), ...applyActionTypeTracking(state, "tactic"), ...applyPerfectMemory(state, "ambush"));
+-  consumeTrailblazer(state);
+-  const ambushedIndex = state.combat.activeIndex;
+-
+-  const enemySlot = {
+-    creatureObj: creature,
+-    get hp() { return activeEnemySlot(state.combat).hp; },
+-    set hp(v) { activeEnemySlot(state.combat).hp = v; },
+-    get maxHp() { return activeEnemySlot(state.combat).maxHp; },
+-    get lastDamageType() { return activeEnemySlot(state.combat).lastDamageType; },
+-    set lastDamageType(v) { activeEnemySlot(state.combat).lastDamageType = v; },
+-  };
+-  const actor = makePlayerCombatant(state);
+-  const target = makeEnemyCombatant(state, enemySlot, state.combat.activeIndex);
+-  const action = getActionDef("ambush");
+-  const ctx = { state, pendingAction: action, target };
+-  const chosen = chooseAction(actor, ctx);
+-  const targets = chooseTargets(actor, chosen, ctx);
+-  const hitInfo = rollToHit(actor, targets[0], chosen, ctx);
+-  if (!hitInfo.hit) {
+-    out.push(...hitInfo.result.lines);
+-  } else {
+-    const dmgInfo = calculateDamage(actor, targets[0], chosen, ctx, hitInfo);
+-    const result = applyAndReact(actor, targets[0], dmgInfo, ctx, chosen);
+-    out.push(...result.lines);
+-    if (result.killed) {
+-      if (!state.combat || state.health <= 0) return out;
+-      creature = getCombatCreature(state);
+-    }
+-  }
+-
+-  // Step 1e §4 gap fix: Ambush's own original never called
+-  // lowHealthTriggerChecks/applyDodgeBlockNegateBonuses/maybeRiposte/the
+-  // evasion-bonus trio at all -- now added. Using Decoy's own UNCONDITIONAL
+-  // form here, not playerAttack/useDisarm's gated
+-  // "retaliation.damage === 0" form: Ambush (like Decoy) passes
+-  // ambushedIndex as resolveRemainingInitiativeActions' excludeIndex, which
+-  // is ALWAYS the same enemy resolveRemainingInitiativeActions captured as
+-  // its own callerActiveIndex at entry (nothing moves activeIndex between
+-  // the two on a non-kill hit) -- so that enemy is excluded from acting
+-  // AND is the only one whose damage the function would ever attribute to
+-  // `retaliation.damage` (see its own `if (i === callerActiveIndex)
+-  // activeDamage = result.damage` line). retaliation.damage is therefore
+-  // always null, never 0, for an excludeIndex-shaped action -- the gated
+-  // form would be silent dead code here, confirmed by this step's own
+-  // P1E-II-A-DODGEBLOCK-FIX-01 test failing against it before this was
+-  // caught. playerAttack/useDisarm don't pass an excludeIndex, so the
+-  // gated form stays meaningful for them.
+-  const retaliation = resolveRemainingInitiativeActions(state, creature, 2, 0, ambushedIndex);
+-  out.push(...retaliation.lines);
+-  if (state.health > 0) out.push(...lowHealthTriggerChecks(state));
+-  out.push(...maybeRiposte(state, creature), ...applyDodgeBlockNegateBonuses(state), ...applyLaughingGaleMissBonuses(state), ...applyEndlessHorizonEvasionBonuses(state));
+-  const tl = tacticsLine(state);
+-  if (tl) out.push(tl);
+-  return checkReflectDeath(state, out);
+-}
+-
+-function useDisarm(holder) {
+-  const state = holder;
+-  // M2 close-out (30 Nov): param renamed state -> holder -- genuinely
+-  // player-only, `const state = holder` alias.
+-  if (!state.combat) return ["There's nothing here to disarm."];
+-  if (!classHasTactics(state)) return ["Disarm isn't how your training works. Try your class's own ability instead."];
+-  let creature = getCombatCreature(state);
+-  if (creature.friendly) return [`${withThe(creature.name, true)} isn't armed against you. Nothing to disarm.`];
+-  const t = TACTICS.disarm;
+-  const disarmBypass = activationRestrictionsBypassed(state);
+-  if (state.knowledge < t.knowledgeReq && !disarmBypass) return [`You don't know that tactic yet. (needs Knowledge ${t.knowledgeReq}+)`];
+-  // Enemy status system spec v0.2 step 3 (LIVE, Tyler 22 Dec): Disarm is
+-  // no longer a permanent once-per-fight lock -- it's blocked only while
+-  // the "disarmed" status is still active on the enemy, and reapplying
+-  // it (once that status expires) is allowed, refreshing the timer via
+-  // applyEnemyStatus's own refresh-to-larger rule.
+-  if (enemyHasStatus(activeEnemySlot(state.combat), "disarmed") && !disarmBypass) return [`It's already disarmed.`];
+-  if ((state.combat.cooldowns.disarm || 0) > 0 && !hasModifier(holder, "player", "effect:perfect_recall")) return [`Disarm is still recovering — ${state.combat.cooldowns.disarm} more turn(s).`];
+-
+-  const out = beginTurn(state);
+-  if (!state.combat) return out;
+-  state.combat.turnTaken = true;
+-  if (activeEnemySlot(state.combat).hp <= 0) {
+-    out.push(...resolveKill(state, creature));
+-    if (!state.combat || state.health <= 0) return out;
+-    creature = getCombatCreature(state);
+-  }
+-  out.push(...resolveSpeedInitiative(state, creature));
+-  if (!state.combat || state.health <= 0) return out;
+-  out.push(...applyEndlessStudy(state, "disarm"), ...applyWanderersReward(state, "disarm"), ...applyActionTypeTracking(state, "tactic"), ...applyPerfectMemory(state, "disarm"));
+-  consumeTrailblazer(state);
+-  let disarmMemory;
+-  if (state.combat.player.avatarOfTimeTurns > 0) {
+-    disarmMemory = { cooldown: 0, fired: false };
+-  } else if (applyPerfectTiming(state)) {
+-    disarmMemory = { cooldown: 0, fired: false };
+-  } else if (state.combat.player.swiftPassageReady) {
+-    state.combat.player.swiftPassageReady = false;
+-    disarmMemory = { cooldown: 0, fired: false };
+-  } else if (state.combat.player.hourglassReserveReady) {
+-    state.combat.player.hourglassReserveReady = false;
+-    disarmMemory = { cooldown: 0, fired: false };
+-  } else {
+-    let baseCooldown = t.cooldown;
+-    if (hasModifier(holder, "player", "set:First Kingdom:6") || hasModifier(holder, "player", "effect:master_strategist")) baseCooldown = applyFirstKingdomCooldown(baseCooldown);
+-    disarmMemory = applyTacticalMemory(state, baseCooldown);
+-  }
+-  if (borrowedSecondsActive(state) && disarmMemory.cooldown > 0) {
+-    disarmMemory.cooldown = Math.round(disarmMemory.cooldown / 2);
+-  }
+-  state.combat.cooldowns.disarm = disarmMemory.cooldown;
+-  applyEnemyStatus(activeEnemySlot(state.combat), "disarmed", { turns: 2, appliedBy: "player" });
+-
+-  out.push(`You disarm ${withThe(creature.name, false)} — its attacks will be noticeably weaker for a while.`);
+-  if (disarmMemory.cooldown === 0 && !disarmMemory.fired) out.push(`Perfect Timing — this move cost nothing.`);
+-  if (disarmMemory.fired) out.push(`Old instincts kick in — Disarm recovers faster this time.`);
+-
+-  const enemySlot = {
+-    creatureObj: creature,
+-    get hp() { return activeEnemySlot(state.combat).hp; },
+-    set hp(v) { activeEnemySlot(state.combat).hp = v; },
+-    get maxHp() { return activeEnemySlot(state.combat).maxHp; },
+-    get lastDamageType() { return activeEnemySlot(state.combat).lastDamageType; },
+-    set lastDamageType(v) { activeEnemySlot(state.combat).lastDamageType = v; },
+-  };
+-  const actor = makePlayerCombatant(state);
+-  const target = makeEnemyCombatant(state, enemySlot, state.combat.activeIndex);
+-  const action = getActionDef("disarm");
+-  const ctx = { state, pendingAction: action, target };
+-  const chosen = chooseAction(actor, ctx);
+-  const targets = chooseTargets(actor, chosen, ctx);
+-  const hitInfo = rollToHit(actor, targets[0], chosen, ctx);
+-  if (!hitInfo.hit) {
+-    out.push(...hitInfo.result.lines);
+-  } else {
+-    const dmgInfo = calculateDamage(actor, targets[0], chosen, ctx, hitInfo);
+-    const result = applyAndReact(actor, targets[0], dmgInfo, ctx, chosen);
+-    out.push(...result.lines);
+-    if (result.killed) {
+-      if (!state.combat || state.health <= 0) return out;
+-      creature = getCombatCreature(state);
+-    }
+-  }
+-
+-  // Unconditional on whether the follow-up hit landed -- useDisarmLegacy's
+-  // own guardBonus never gated on that either, unlike the basic attack's.
+-  const guardBonus = hasEffect(state, "guarded_strike") ? 2 : 0;
+-  const retaliation = resolveRemainingInitiativeActions(state, creature, 2, guardBonus);
+-  out.push(...retaliation.lines);
+-  if (state.health > 0) out.push(...lowHealthTriggerChecks(state));
+-  if (retaliation.damage === 0 && state.combat) out.push(...applyDodgeBlockNegateBonuses(state), ...applyLaughingGaleMissBonuses(state), ...applyEndlessHorizonEvasionBonuses(state));
+-  if ((retaliation.damage === 0 || (state.combat && state.combat.player.avatarOfWarTurns > 0)) && state.combat) out.push(...maybeRiposte(state, creature));
+-  const tl = tacticsLine(state);
+-  if (tl) out.push(tl);
+-  return checkReflectDeath(state, out);
+-}
+-
+ // ---- Orchestrator: element abilities (combat.js's "ignite"/"drench"/
+ // "stoneskin"/"shock"/"corrode"/"force"/"blink"/"windcut" verbs --
+ // elementKey "fire"/"water"/"earth"/"lightning"/"acid"/"force"/
+ // "transportation"/"air" -- step 1e-iii). Stoneskin (earth) is a no-
+-// target, no-damage self-buff -- same shape as Feint (step 1e-ii), so
+-// it never reaches the pipeline, handled inline below exactly as
+-// useElementAbilityLegacy's own switch branch. The other seven go
++// target, no-damage self-buff, so it never reaches the pipeline,
++// handled inline below exactly as useElementAbilityLegacy's own
++// switch branch. The other seven go
+ // through chooseAction -> chooseTargets -> rollToHit -> calculateDamage
+ // -> applyAndReact (rollToHitPlayerActor/calculateDamagePlayerActor/
+ // applyAndReactPlayerActor, above), dispatching on action.id === the
+@@ -3886,8 +3601,8 @@ function useElementAbility(holder, elementKey) {
+     out.push(`Your skin hardens to something between flesh and stone — your defenses surge for the next few turns.`);
+     // 2e §3 follow-up (20 Nov): Siege Corps:6, dispatched via the
+     // registry (applyAndReact.onActionUsed, "appliesBraceDefense" tag) --
+-    // same call as useFeint's own, matching today's exact pair of
+-    // conditions (the entry's own behavior still checks Brace's own presence on the holder).
++    // same shape as the enemy/ally Brace dispatch sites (combat.js), the
++    // entry's own behavior still checking Brace's own presence on the holder.
+     // Passes only ["appliesBraceDefense"] here (not the full earth tags
+     // array, which also carries "elementAbility" -- Seedbearer's own
+     // dispatch already ran once, earlier, right after resolveSpeedInitiative;
+diff --git a/js/engine/resolver.js b/js/engine/resolver.js
+index 0d1a9e2..a51d383 100644
+--- a/js/engine/resolver.js
++++ b/js/engine/resolver.js
+@@ -4,23 +4,26 @@
+  *
+  * usePlayerAction(state, actionId) runs any "standard-shaped" player
+  * action definition (js/data/actions.js's getActionDef) through the same
+- * sequence every existing orchestrator (playerAttack/useDecoy/useAmbush/
+- * useDisarm/useElementAbility) already follows by hand: gate checks,
+- * beginTurn/kill-check/resolveSpeedInitiative, the tracking trio(+quad),
+- * the shared cooldown chain, the five-step pipeline, then the standard
+- * tail (retaliation, low-health checks, the follow-up block, the tactics
+- * line, Reflect Death).
++ * sequence every existing orchestrator (playerAttack/useElementAbility)
++ * already follows by hand: gate checks, beginTurn/kill-check/
++ * resolveSpeedInitiative, the tracking trio(+quad), the shared cooldown
++ * chain, the five-step pipeline, then the standard tail (retaliation,
++ * low-health checks, the follow-up block, the tactics line, Reflect
++ * Death).
+  *
+- * This does NOT replace those five functions -- each still has its own
+- * small, already-verified body, including shape quirks this generic
+- * version deliberately doesn't attempt to cover: excludeIndex exclusion
+- * (Decoy/Ambush), Earth's no-pipeline self-buff, the elements' own kill-
+- * after-synergy-and-Spell-Echo ordering. It exists so a BRAND NEW action
+- * with the standard shape (no quirks) can be driven end to end without
+- * writing a new orchestrator function at all -- which is what the step
+- * 1e completion handoff's own test-strike proof (§4) needs to
+- * demonstrate: registering a definition is enough, on its own, to make
+- * a new skill playable.
++ * This does NOT replace those orchestrator functions -- each still has
++ * its own small, already-verified body, including shape quirks this
++ * generic version deliberately doesn't attempt to cover: Earth's no-
++ * pipeline self-buff, the elements' own kill-after-synergy-and-Spell-
++ * Echo ordering. It exists so a BRAND NEW action with the standard shape
++ * (no quirks) can be driven end to end without writing a new
++ * orchestrator function at all -- which is what the step 1e completion
++ * handoff's own test-strike proof (§4) needs to demonstrate: registering
++ * a definition is enough, on its own, to make a new skill playable.
++ * (The old Decoy/Ambush/Disarm tactics also used excludeIndex exclusion
++ * and this same resolver path, before their removal, Tier 1 item 1, 24
++ * Dec -- Skirmisher's own Decoy tree node still uses excludeIndex,
++ * dispatched the same way.)
+  */
+ function usePlayerAction(holder, actionId) {
+   const state = holder;
+@@ -237,12 +240,12 @@ function usePlayerAction(holder, actionId) {
+   // "your target wastes its attack on a decoy while you attack
+   // normally" -- read by name exactly like requiresShield/
+   // selfDebuffOnCast above, not by action identity. Passes the
+-  // targeted enemy's own index as excludeIndex, the SAME mechanism
+-  // useDecoyLegacy's own migrated core (pipeline.js's useDecoy) already
+-  // uses -- that enemy simply skips its turn this round, same as
+-  // resolveRemainingInitiativeActions' own excludeIndex contract.
+-  // undefined for every other action (the 5th arg is already optional
+-  // and unused everywhere else), so this is byte-identical elsewhere.
++  // targeted enemy's own index as excludeIndex -- that enemy simply
++  // skips its turn this round, same as resolveRemainingInitiativeActions'
++  // own excludeIndex contract. undefined for every other action (the
++  // 5th arg is already optional and unused everywhere else), so this is
++  // byte-identical elsewhere. (The old universal Decoy tactic used this
++  // same mechanism before its removal, Tier 1 item 1, 24 Dec.)
+   const retaliation = resolveRemainingInitiativeActions(state, creature, 2, guardBonus, def.excludesTargetFromRetaliation ? targetIndexForRetaliationExclusion : undefined);
+   if (def.excludesTargetFromRetaliation && state.combat) {
+     const decoyed = state.combat.enemies[targetIndexForRetaliationExclusion];

@@ -1,0 +1,128 @@
+range: f26f78b989fa313afcfd8d434f1ddde607385d8a..d5facc3157073df2fb971340a0400b05b725696c
+=== d5facc3157073df2fb971340a0400b05b725696c 2026-12-24 19:25:43 +0000
+Remove the legacy Tactics system (Feint/Decoy/Ambush/Disarm) -- Tier 1 item 1
+Per Tyler's explicit instruction (24 Dec): Warrior and Scout now work
+entirely through their ability trees' learned actives, the same as every
+other class, with no legacy Knowledge-gated Tactics fallback. js/data/
+tactics.js's TACTICS table and unlockedTactics() are deleted; combat.js's
+useFeint and pipeline.js's useDecoy/useAmbush/useDisarm are deleted;
+classHasTactics/tacticAvailable, nextAttackBonus/consumesFeintBonus, and
+sets.js's feintMultiplier were already confirmed dead and removed; parser.js's
+feint/decoy/ambush/disarm verb dispatch and cmdHelp's Tactics paragraph are
+gone; actions.js's getActionDef no longer falls back to TACTICS.
+
+This sweep finishes the remaining cleanup: every live sb.G("TACTICS") call
+and TACTICS_T lookup table reference in the sim test harness (sim_common.js,
+reference_policy.js) and in tools/audit.js, tools/harden_inherited_damagetype.js,
+and four ledger tests was fixed or removed, since the table no longer exists.
+Dead REFERENCE_POLICY rows (ambush entirely; warrior's feint/decoy/disarm,
+which have no tree-node replacement) were dropped; Scout's real Skirmisher/
+Lancer tree-node rows were kept. phase1_step1e_ii_tactics_pipeline_parity.js
+(tested useDecoy/useDisarm directly) is deleted outright.
+
+Fixing the above surfaced four more Phase 1 pipeline-parity regressions, all
+direct, unavoidable consequences of this same removal: phase1_step1b/c/d's
+own frozen-oracle comparisons needed 'nextAttackBonus' added to their
+PHASE2_AMENDMENT1_OMIT_KEYS list (the field only ever existed on the frozen
+side now). phase1_step1e_i needed the same fix, plus: (a) a text-normalization
+rule for the now-stale "(fight / flee / feint / decoy)" prompt suffix a
+plain-build warrior's frozen fixture still expects (tacticsLine() can now
+return null in that case, same "known, approved difference" treatment this
+file already gives the Hamstring wording tweak), and (b) outright removal of
+its two FEINT-mechanic tests (P1E-I-FEINT-01/-PATIENTAIM-01, and their fixture
+entries), which set the now-dead nextAttackBonus flag directly -- parallel to
+why step1e-ii was deleted wholesale. playerAttack's own tacticsLine call site
+gets a `|| "(fight / flee)"` fallback so that end-of-turn prompt line is never
+silently dropped for a plain-build warrior/scout; this fallback is NOT applied
+to any other tacticsLine call site (useElementAbility, resolver.js's generic
+usePlayerAction, useItem/rallyAlly/attemptFlee/useApothecaryAbility/
+useTreeUtilityAbility) since those are reachable by a mage mid-fight with
+every element on cooldown, a case that could already return null before this
+item existed (mages never had Tactics) -- confirmed by reverting an earlier,
+over-broad version of this fix that briefly broke step1e-iii's frozen parity
+on exactly that scenario.
+
+js/data/modifiers.js's own notes are updated, comment-only, to flag four
+newly-discovered player-facing regressions this removal causes with no
+mechanic fix applied here (each explicitly left for Tyler's own call):
+effect:feinting_edge's player-side dispatch (several real weapons/gloves/
+rings), set:Legion:6's entire "Disciplined Formation" bonus, effect:brace's
+Feint half (Earth's own cast still works), and effect:patient_aim's upgrade
+of Feint's multiplier (several real Scout bow/glove items) are all now dead
+code with no live call site reading them.
+
+Verified: fresh server md5sum-matches the working tree for every touched
+engine/data file; node tools/tests/run_all.js now reports suite: 2151/2152,
+audit: 3 error(s)/83 warning(s) -- the single remaining suite failure and all
+3 audit errors are the pre-existing, unrelated Hunt Master naming collision
+(Apex Predator/Coordinated Strike/Press the Advantage); node tools/audit.js
+run directly confirms the same. Final repo-wide grep for TACTICS/useFeint/
+useDecoy/useAmbush/useDisarm/unlockedTactics/classHasTactics/tacticAvailable
+turns up only historical/changelog-style prose already judged safe to leave,
+plus tools/combat_field_ledger.js's unrelated, standalone migration-tracking
+tool (never calls these names, just keys a report by them).
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/abilitytrees.js                            |  23 +-
+ js/data/actions.js                                 | 127 +++---
+ js/data/classes.js                                 |  12 +-
+ js/data/damagetypes.js                             |  10 +-
+ js/data/enemyabilities.js                          |   4 -
+ js/data/modifiers.js                               | 118 +++--
+ js/data/sets.js                                    |  11 +-
+ js/data/tactics.js                                 | 101 +----
+ js/engine/abilitytrees.js                          |  11 +-
+ js/engine/combat.js                                | 240 +++-------
+ js/engine/parser.js                                |  37 +-
+ js/engine/pipeline.js                              | 429 +++---------------
+ js/engine/resolver.js                              |  47 +-
+ tools/audit.js                                     |   9 +-
+ tools/harden_inherited_damagetype.js               |  31 +-
+ tools/sim/reference_policy.js                      |  57 +--
+ tools/sim/sim_common.js                            |  74 +--
+ tools/tests/apothecary_action_tracking_ledger.js   |   2 +-
+ .../tests/enemystatus_item5_sim_support_ledger.js  |  40 +-
+ ...se1_step1e_i_player_attack_pipeline_parity.json | 222 +--------
+ tools/tests/formation_item2_delivery_ledger.js     |  12 +-
+ tools/tests/phase1_step1b_pipeline_parity.js       |   2 +-
+ tools/tests/phase1_step1c_ally_pipeline_parity.js  |   2 +-
+ .../phase1_step1d_ally_attack_pipeline_parity.js   |   2 +-
+ ...hase1_step1e_i_player_attack_pipeline_parity.js |  32 +-
+ .../phase1_step1e_ii_tactics_pipeline_parity.js    | 497 ---------------------
+ .../phase1_step1e_iii_elements_pipeline_parity.js  |   2 +-
+ tools/tests/phase4_4b_sensible_player_ledger.js    |  10 +-
+ tools/tests/phase4_reference_policy_ledger.js      |  36 +-
+ tools/tests/run_all.js                             |   1 -
+ tools/tests/summons_item5_sim_support_ledger.js    |  42 +-
+ 31 files changed, 548 insertions(+), 1695 deletions(-)
+=== 5e062e6ad77c570edd673d7b9f0480e54de601b8 2026-12-24 18:35:14 +0000
+Refreeze step1e-iii's Lightning/Force/Air fixtures for the approved rider redesign
+P1E-III-LIGHTNING-01/KILL-01, P1E-III-FORCE-01, and P1E-III-AIR-01 were
+comparing against a frozen oracle that predates an intentional, already-
+shipped redesign of these three elemental on-hit riders (js/data/actions.js's
+lightningOnHit/forceOnHit/airOnHit, each citing the Mage Ability Trees doc
+and prior approval): Lightning's double-hit became a single hit + "shocked"
+status, Force's action-loss stun became a "stagger" debuff, and Air's evasion
+window became a flat +10 Agility buff. resultMatch was false (the actual
+line text differs, by design), not a snapshot-infrastructure issue -- these
+four needed their frozen expected values replaced with the current engine's
+own live output, not another omit-key addition.
+
+Captured the new result/snap pairs directly from the live engine (same
+scenario setup the test itself uses) and spliced them into the fixture JSON
+in place of the stale ones. Verified the JSON's other 16 entries are
+byte-identical to before. Updated the four tests' own descriptions to
+describe the current mechanic. step1e-iii is now 20/20; step1b/c/d/e-i
+remain fully passing. step1e-ii's 21 failures are unrelated (a Decoy/Disarm
+dispatch-priority bug, out of scope here).
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ ...phase1_step1e_iii_elements_pipeline_parity.json | 190 +--------------------
+ .../phase1_step1e_iii_elements_pipeline_parity.js  |   8 +-
+ 2 files changed, 5 insertions(+), 193 deletions(-)
