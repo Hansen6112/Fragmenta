@@ -8,13 +8,15 @@
  * damageType (the same live engine, same test the audit itself runs --
  * not a hand-maintained id list that could drift from it), and inserts
  * `damageType: "inherit", ` into that entry's own single-line object
- * literal in js/data/enemyabilities.js. PLAYER_ACTION_DEFS.basic_attack,
- * TACTICS.decoy/ambush/disarm, and ENEMY_BASIC_ATTACK_DEF got the same
- * field by hand (5 entries, each multi-line or composed via
- * Object.assign -- not worth a general-purpose rewriter for 5 call
- * sites) and are NOT touched by this script; it only confirms they
- * already have it before exiting, so a stale run doesn't silently
- * regress them.
+ * literal in js/data/enemyabilities.js. PLAYER_ACTION_DEFS.basic_attack
+ * and ENEMY_BASIC_ATTACK_DEF got the same field by hand (multi-line or
+ * composed via Object.assign -- not worth a general-purpose rewriter
+ * for 2 call sites) and are NOT touched by this script; it only
+ * confirms they already have it before exiting, so a stale run doesn't
+ * silently regress them. TACTICS.decoy/ambush/disarm used to be 3 more
+ * such entries, hand-patched the same way -- TACTICS itself is gone
+ * per Tyler's Tier 1 item 1 call (24 Dec), so there's nothing left to
+ * confirm for them.
  *
  *   node tools/harden_inherited_damagetype.js            # apply
  *   node tools/harden_inherited_damagetype.js --check    # verify only, no write
@@ -91,20 +93,15 @@ if (!CHECK_ONLY) {
   console.log(`wrote ${filePath}`);
 }
 
-// The 5 hand-patched entries (not this script's job) -- just confirm
-// they're already in place.
+// The 2 hand-patched entries (not this script's job) -- just confirm
+// they're already in place. (TACTICS.decoy/ambush/disarm were 3 more,
+// dropped here now that TACTICS itself is gone, Tier 1 item 1, 24 Dec.)
 const handPatched = [
   ["js/data/actions.js", "PLAYER_ACTION_DEFS.basic_attack"],
-  ["js/data/tactics.js", "TACTICS.decoy"],
-  ["js/data/tactics.js", "TACTICS.ambush"],
-  ["js/data/tactics.js", "TACTICS.disarm"],
   ["js/data/enemyabilities.js", "ENEMY_BASIC_ATTACK_DEF"],
 ];
 const basicAttackDType = vm.runInContext("getActionDef('basic_attack')", ctx).damageType;
-const decoyDType = vm.runInContext("TACTICS.decoy.action.damageType", ctx);
-const ambushDType = vm.runInContext("TACTICS.ambush.action.damageType", ctx);
-const disarmDType = vm.runInContext("TACTICS.disarm.action.damageType", ctx);
 const enemyBasicDType = vm.runInContext("ENEMY_BASIC_ATTACK_DEF.damageType", ctx);
-const handOk = [basicAttackDType, decoyDType, ambushDType, disarmDType, enemyBasicDType].every((v) => v === "inherit");
-console.log(`hand-patched 5 entries already in place: ${handOk}`, { basicAttackDType, decoyDType, ambushDType, disarmDType, enemyBasicDType });
+const handOk = [basicAttackDType, enemyBasicDType].every((v) => v === "inherit");
+console.log(`hand-patched 2 entries already in place: ${handOk}`, { basicAttackDType, enemyBasicDType });
 if (!handOk) process.exit(1);

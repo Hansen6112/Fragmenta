@@ -50,11 +50,7 @@ const VERB_SYNONYMS = {
   contracts: ["contracts", "guildcontracts"],
   accept: ["accept", "claim"],
   sign: ["sign"],
-  feint: ["feint"],
-  decoy: ["decoy"],
-  ambush: ["ambush"],
   shift: ["shift"],
-  disarm: ["disarm"],
   ignite: ["ignite"],
   torrent: ["torrent"],
   stoneskin: ["stoneskin"],
@@ -248,15 +244,11 @@ async function handleInput(rawInput, state) {
     if (treeAbilityMatch) return useTreeAbility(state, treeAbilityMatch.nodeId, treeAbilityMatch.rest);
     if (verb === "fight") return playerAttack(state);
     if (verb === "flee") return attemptFlee(state);
-    if (verb === "feint") return useFeint(state);
-    if (verb === "decoy") return useDecoy(state);
-    if (verb === "ambush") return useAmbush(state);
     // Slipstream's Gone in the Mist (24 Dec): a free, cooldown-free row
     // change, standalone from Slip's own node -- see useShift's own
     // header (combat.js) for why this couldn't just be Slip with a
     // free-action bypass.
     if (verb === "shift") return useShift(state);
-    if (verb === "disarm") return useDisarm(state);
     if (ELEMENT_VERB_TO_KEY[verb]) return useElementAbility(state, ELEMENT_VERB_TO_KEY[verb]);
     if (verb === "target") return useTarget(state, arg);
     if (verb === "use") return useItem(state, arg);
@@ -446,10 +438,6 @@ async function handleInput(rawInput, state) {
       if (hadrianDecline) return hadrianDecline;
       return ["Decline what, exactly?"];
     }
-    case "feint":
-    case "decoy":
-    case "ambush":
-    case "disarm":
     case "ignite":
     case "torrent":
     case "stoneskin":
@@ -2063,12 +2051,19 @@ function cmdSkills(state) {
     return lines;
   }
 
-  const lines = [`== Tactics == (Knowledge: ${state.knowledge})`];
-  for (const t of Object.values(TACTICS)) {
-    const unlocked = state.knowledge >= t.knowledgeReq;
-    const status = unlocked ? "unlocked" : `locked — needs Knowledge ${t.knowledgeReq}`;
-    lines.push(`- ${t.name} (${status}): ${t.description}`);
+  // Tier 1 item 1 (24 Dec): the old Knowledge-gated Tactics list this
+  // branch used to show is gone -- every class's actives now come from
+  // its own ability trees, so this just lists what's been learned so
+  // far (same source as the in-combat `abilities` menu). Cooldowns only
+  // exist mid-fight, so they aren't shown here.
+  const learned = learnedActiveAbilities(state, state.class);
+  if (learned.length === 0) return ["You have no combat-usable abilities learned yet. Spend ability points with `trees` to learn some."];
+  const lines = ["== Learned Abilities =="];
+  for (const node of learned) {
+    lines.push(`- ${node.name} (rank ${state.learnedNodes[node.id]}/${node.maxRank})`);
   }
+  lines.push("");
+  lines.push("See `trees` for the full tree layout, or `abilities` mid-fight for cooldowns.");
   return lines;
 }
 
@@ -2758,9 +2753,11 @@ function cmdHelp() {
     "buy <number>, sell <item>. Stock varies by nation and rotates every",
     "few days, so it's worth checking back. Shops keep morning/afternoon",
     "hours — closed by evening.",
-    "Tactics: skills (list what Knowledge has unlocked). Warriors/Scouts use",
-    "feint/decoy/ambush/disarm alongside fight/flee once unlocked. Mages",
-    "fight through their chosen element instead — every spell carries that",
+    "Combat kit: skills (list what you've learned). Every class fights",
+    "through its own ability trees — spend points with 'trees' outside",
+    "combat, then use a learned active alongside fight/flee once you have",
+    "it ('abilities' mid-fight to page through them with cooldowns). Mages",
+    "also fight through their chosen element — every spell carries that",
     "element's rider. Train Kabal Discipline's Twin Attunement to open a",
     "second element ('choose <element>' once it's learned); switching your",
     "active element between them is always a free action.",

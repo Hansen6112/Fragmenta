@@ -1,6 +1,6 @@
 // Step 1e §4 gap fix: useApothecaryAbility never called applyEndlessStudy/
 // applyWanderersReward/applyActionTypeTracking at all, unlike every other
-// player action (playerAttack/useDecoy/useAmbush/useDisarm/
+// player action (playerAttack/useTreeUtilityAbility/usePlayerAction/
 // useElementAbility). This isn't a pipeline-migration step (apothecary
 // abilities have no target/hit-roll/damage shape -- see pipeline.js's own
 // header), so there's no Legacy/new split and no checkParity oracle here --

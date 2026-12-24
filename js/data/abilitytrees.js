@@ -1273,13 +1273,11 @@ const CLASS_TREES = {
               // attack normally" -- a new, generic, declared field on
               // usePlayerAction (resolver.js) that passes the targeted
               // enemy's own index as resolveRemainingInitiativeActions'
-              // excludeIndex, the same mechanism useDecoyLegacy's own
-              // migrated core (pipeline.js's useDecoy) already uses for
-              // the universal tactic. This tree node is a separate,
-              // independent ability from that legacy tactic (its own
-              // ranks/cooldowns per the doc), not a replacement for it
-              // -- Warrior and any Scout who hasn't learned this node
-              // still have the old Knowledge-gated Decoy tactic.
+              // excludeIndex. This absorbed the old universal Decoy
+              // tactic's own equivalent mechanism (the Knowledge-gated
+              // tactics system was removed entirely, Tier 1 item 1, 24
+              // Dec) -- this tree node's own ranks/cooldowns are per
+              // the doc, not inherited from what it replaced.
               excludesTargetFromRetaliation: true,
               missLine: (state, creature) => [`Your decoy doesn't hold ${withThe(creature.name, false)}'s attention -- the attack still goes wide.`, ...riposteCounterOnPlayer(state, creature)],
               missProvokesRiposte: true,
@@ -1401,10 +1399,11 @@ const CLASS_TREES = {
               // (js/data/enemyabilities.js), the atkPct sibling of
               // Breaker's own sunder_armor_r1/r2, picked by rank via
               // statusIdByRank (same mechanism Pinning Shot already
-              // uses). This is a SEPARATE ability from the legacy
-              // Knowledge-gated "disarm" tactic (tactics.js) -- its own
-              // ranks/cooldown, not a replacement; a Warrior or a Scout
-              // who hasn't learned this node still has the old tactic.
+              // uses). This absorbed the old universal Disarm tactic's
+              // role (the Knowledge-gated tactics system was removed
+              // entirely, Tier 1 item 1, 24 Dec) -- this node's own
+              // ranks/cooldown are per the doc, not inherited from what
+              // it replaced.
               onHitChanceEffect: { chance: 1, hookName: "inflictStatusOnHit", statusIdByRank: ["lancer_disarm_r1", "lancer_disarm_r2"] },
               missLine: (state, creature) => [`Your disarming strike goes wide -- ${withThe(creature.name, false)} isn't where you expected.`, ...riposteCounterOnPlayer(state, creature)],
               missProvokesRiposte: true,
@@ -5014,7 +5013,7 @@ function allClassTreeNodes() {
 
 // Bulwark (23 Dec): getActionDef (js/data/actions.js) needs to resolve
 // a tree-granted active by id alone -- it has no classId in scope (an
-// action id is just a string key), the same way TACTICS/
+// action id is just a string key), the same way
 // APOTHECARY_ABILITIES/ELEMENT_ABILITIES are looked up today. Node ids
 // are unique across every class already (the naming audit, M8, would
 // catch a same-id node before this could ever see two candidates), so

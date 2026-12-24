@@ -611,16 +611,19 @@ for (const f of P3_FILES) {
 // ---- action definitions (Combat Rebuild Phase 1, step 1e completion
 // handoff, 9 Nov 2026 follow-up: P2/P4) ----
 // P2: every action definition (js/data/actions.js's PLAYER_ACTION_DEFS,
-// plus TACTICS/APOTHECARY_ABILITIES/ELEMENT_ABILITIES' own `action`
+// plus APOTHECARY_ABILITIES/ELEMENT_ABILITIES' own `action`
 // blocks) is complete -- targeting/toHit/actionType declared, damage (or
 // null) consistent with toHit, and every formula/hook it names actually
 // exists. test_strike is deliberately absent from this list: its own
 // proof registers that definition at runtime, specifically so it never
 // appears in the real game's data tables (and therefore never reaches
-// this audit either).
+// this audit either). TACTICS (the legacy Feint/Decoy/Ambush/Disarm
+// table) was removed per Tyler's Tier 1 item 1 call (24 Dec) -- its
+// replacements are class-tree nodes, already covered by
+// audit_ability_trees.js.
 const PIPELINE_HOOK_NAMES = new Set(Object.keys(G("PIPELINE_HOOKS")));
 const PIPELINE_FORMULA_NAMES = new Set(Object.keys(G("PIPELINE_FORMULAS")));
-const ACTION_TABLE_NAMES = ["PLAYER_ACTION_DEFS", "TACTICS", "APOTHECARY_ABILITIES", "ELEMENT_ABILITIES"];
+const ACTION_TABLE_NAMES = ["PLAYER_ACTION_DEFS", "APOTHECARY_ABILITIES", "ELEMENT_ABILITIES"];
 for (const tableName of ACTION_TABLE_NAMES) {
   const table = G(tableName);
   for (const id of Object.keys(table)) {

@@ -1,8 +1,9 @@
 /*
  * FRAGMENTA — Classes
- * Class supplies a character's combat kit (Tactics / Elemental abilities /
- * Apothecary buffs — see engine/combat.js's classHasTactics/classHasApothecary
- * and state.flags.isMage) and the *shape* of automatic per-level growth,
+ * Class supplies a character's combat kit (ability tree actives /
+ * Elemental abilities / Apothecary buffs — see engine/combat.js's
+ * classHasApothecary and state.flags.isMage) and the *shape* of
+ * automatic per-level growth,
  * mirroring how data/creaturetags.js's ARCHETYPES shapes an enemy's growth
  * on top of its species base. Race (data/races.js) supplies only flat
  * starting stats with no growth effect; Origin (data/origins.js) layers a
@@ -57,7 +58,6 @@ const CLASSES = {
   warrior: {
     name: "Warrior",
     tagline: "Hits hardest, stands longest — a straightforward answer to most problems.",
-    usesTactics: true,
     usesApothecary: false,
     isMage: false,
     growthMult: { atk: 1.3, def: 1.25, health: 1.3, magic: 0.2, knowledge: 0.8 },
@@ -66,7 +66,6 @@ const CLASSES = {
   scout: {
     name: "Scout",
     tagline: "Fast, precise, and gone before the fight settles into a fair one.",
-    usesTactics: true,
     usesApothecary: false,
     isMage: false,
     growthMult: { atk: 0.9, def: 0.8, health: 0.85, magic: 0.3, knowledge: 1.1 },
@@ -81,7 +80,6 @@ const CLASSES = {
   apothecary: {
     name: "Apothecary",
     tagline: "Keeps a party standing and knows more than it hits for.",
-    usesTactics: false,
     usesApothecary: true,
     isMage: false,
     // Tree-rules item 6a (18 Dec, live): magic growthMult 0.7 -> 1.1,
@@ -95,7 +93,6 @@ const CLASSES = {
   mage: {
     name: "Mage",
     tagline: "Tower-trained, registered, and drawing on a discipline most people never touch.",
-    usesTactics: false,
     usesApothecary: false,
     isMage: true,
     // Tree-rules item 6a (18 Dec, live): magic growthMult 1.2 -> 1.6 --
@@ -106,7 +103,6 @@ const CLASSES = {
   bruise: {
     name: "Bruise",
     tagline: "Self-taught, unregistered, and always ready to be somewhere else in a hurry.",
-    usesTactics: false,
     usesApothecary: false,
     isMage: true,
     // Tree-rules item 6a (18 Dec, live): magic growthMult 1.0 -> 1.35 --

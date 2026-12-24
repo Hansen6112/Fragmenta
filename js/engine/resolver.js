@@ -4,23 +4,26 @@
  *
  * usePlayerAction(state, actionId) runs any "standard-shaped" player
  * action definition (js/data/actions.js's getActionDef) through the same
- * sequence every existing orchestrator (playerAttack/useDecoy/useAmbush/
- * useDisarm/useElementAbility) already follows by hand: gate checks,
- * beginTurn/kill-check/resolveSpeedInitiative, the tracking trio(+quad),
- * the shared cooldown chain, the five-step pipeline, then the standard
- * tail (retaliation, low-health checks, the follow-up block, the tactics
- * line, Reflect Death).
+ * sequence every existing orchestrator (playerAttack/useElementAbility)
+ * already follows by hand: gate checks, beginTurn/kill-check/
+ * resolveSpeedInitiative, the tracking trio(+quad), the shared cooldown
+ * chain, the five-step pipeline, then the standard tail (retaliation,
+ * low-health checks, the follow-up block, the tactics line, Reflect
+ * Death).
  *
- * This does NOT replace those five functions -- each still has its own
- * small, already-verified body, including shape quirks this generic
- * version deliberately doesn't attempt to cover: excludeIndex exclusion
- * (Decoy/Ambush), Earth's no-pipeline self-buff, the elements' own kill-
- * after-synergy-and-Spell-Echo ordering. It exists so a BRAND NEW action
- * with the standard shape (no quirks) can be driven end to end without
- * writing a new orchestrator function at all -- which is what the step
- * 1e completion handoff's own test-strike proof (§4) needs to
- * demonstrate: registering a definition is enough, on its own, to make
- * a new skill playable.
+ * This does NOT replace those orchestrator functions -- each still has
+ * its own small, already-verified body, including shape quirks this
+ * generic version deliberately doesn't attempt to cover: Earth's no-
+ * pipeline self-buff, the elements' own kill-after-synergy-and-Spell-
+ * Echo ordering. It exists so a BRAND NEW action with the standard shape
+ * (no quirks) can be driven end to end without writing a new
+ * orchestrator function at all -- which is what the step 1e completion
+ * handoff's own test-strike proof (§4) needs to demonstrate: registering
+ * a definition is enough, on its own, to make a new skill playable.
+ * (The old Decoy/Ambush/Disarm tactics also used excludeIndex exclusion
+ * and this same resolver path, before their removal, Tier 1 item 1, 24
+ * Dec -- Skirmisher's own Decoy tree node still uses excludeIndex,
+ * dispatched the same way.)
  */
 function usePlayerAction(holder, actionId) {
   const state = holder;
@@ -237,12 +240,12 @@ function usePlayerAction(holder, actionId) {
   // "your target wastes its attack on a decoy while you attack
   // normally" -- read by name exactly like requiresShield/
   // selfDebuffOnCast above, not by action identity. Passes the
-  // targeted enemy's own index as excludeIndex, the SAME mechanism
-  // useDecoyLegacy's own migrated core (pipeline.js's useDecoy) already
-  // uses -- that enemy simply skips its turn this round, same as
-  // resolveRemainingInitiativeActions' own excludeIndex contract.
-  // undefined for every other action (the 5th arg is already optional
-  // and unused everywhere else), so this is byte-identical elsewhere.
+  // targeted enemy's own index as excludeIndex -- that enemy simply
+  // skips its turn this round, same as resolveRemainingInitiativeActions'
+  // own excludeIndex contract. undefined for every other action (the
+  // 5th arg is already optional and unused everywhere else), so this is
+  // byte-identical elsewhere. (The old universal Decoy tactic used this
+  // same mechanism before its removal, Tier 1 item 1, 24 Dec.)
   const retaliation = resolveRemainingInitiativeActions(state, creature, 2, guardBonus, def.excludesTargetFromRetaliation ? targetIndexForRetaliationExclusion : undefined);
   if (def.excludesTargetFromRetaliation && state.combat) {
     const decoyed = state.combat.enemies[targetIndexForRetaliationExclusion];

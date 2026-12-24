@@ -282,12 +282,11 @@ function learnNode(state, classId, treeId, nodeId) {
 // across every tree for this class whose own def carries `ability`
 // (js/data/abilitytrees.js's makeNode -- a passive-only node like
 // stub_rank_node never qualifies). Cooldown is read straight out of
-// state.combat.cooldowns, the SAME dict Feint/Decoy/Disarm already
-// use (engine/combat.js) -- a tree-granted active is just another
-// key in that dict, nothing new to tick. No real cast behavior
-// exists yet (no class tree is real), so nothing here ever WRITES a
-// cooldown; this only reads whatever's already there, same as a
-// Tactic the player hasn't used yet reading 0.
+// state.combat.cooldowns (engine/combat.js) -- a tree-granted active
+// is just another key in that dict, nothing new to tick. For Warrior/
+// Scout this is now the only source of actives in combat (Tier 1 item
+// 1, 24 Dec, removed the old Feint/Decoy/Ambush/Disarm tactics that
+// used to coexist alongside it).
 function learnedActiveAbilities(state, classId) {
   const out = [];
   for (const [nodeId, rank] of Object.entries(state.learnedNodes || {})) {

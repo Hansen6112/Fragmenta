@@ -688,15 +688,6 @@ function ambushMultiplier(holder, holderRole) {
   return resolveUpgradedValue("effect:ambush", base, holder, holderRole || "player", "max");
 }
 
-// Feint's own damage bonus: base 1.6x; Patient Aim raises it to 1.75x.
-// Tag "effect:feint" -- same Rule 3 ("class mechanics stay outside the
-// buckets, same as an action's own dmgMult") as Ambush's own tag above;
-// Feint's bonus is consumed only when action.consumesFeintBonus &&
-// combat.player.nextAttackBonus, never through calculateDamage.outgoing.
-function feintMultiplier(state, holderRole) {
-  return resolveUpgradedValue("effect:feint", 1.6, state, holderRole || "player", "max");
-}
-
 // Armor Crack's flat Defense ignored: base 2 (only relevant with the item
 // effect equipped); Siege Corps 4pc doubles it to 4.
 function armorCrackAmount(holder) {
@@ -769,7 +760,7 @@ function hasColdproof(holder) {
 // Torrent (Water)'s self-heal percentage of damage dealt: base 50%;
 // Leviathan 6pc raises it to 75%.
 // 2e-2 (22 Nov, Tyler): a Rule 1 upgrade of Water's own base self-heal %,
-// same shape as feintMultiplier's own "effect:feint" upgrade -- "action:water"
+// same shape as ambushMultiplier's own "effect:ambush" upgrade -- "action:water"
 // is a pure virtual tag (no base registry entry; Water's own self-heal is
 // the element's own action behavior, not an EFFECT_DEFS/SETS bonus, so
 // there's nothing else to key it to). Leviathan:6's own upgrade entry

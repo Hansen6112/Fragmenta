@@ -4,9 +4,11 @@
 // and-non-escalating status id reaching an enemy. Infrastructure only,
 // same technique summons_item5_sim_support_ledger.js already
 // established for its own .summon/.trap dispatch: no real
-// TACTICS/APOTHECARY_ABILITIES/ELEMENT_ABILITIES entry carries a
-// .status field yet, so every test below proves the PLUMBING using a
-// temporary, restored-in-finally stub.
+// APOTHECARY_ABILITIES/ELEMENT_ABILITIES entry carries a .status field
+// yet (TACTICS, used for this same purpose before Tyler's Tier 1 item 1
+// removal, 24 Dec, is gone -- APOTHECARY_ABILITIES's own Rousing Tonic
+// is this file's stand-in now), so every test below proves the PLUMBING
+// using a temporary, restored-in-finally stub.
 const { buildSandbox } = require("../sim/sim_common.js");
 const { REFERENCE_POLICY } = require("../sim/reference_policy.js");
 
@@ -33,9 +35,9 @@ record("ES5-POLICY-ROW-APPLIES-A-STATUS-01", "a policy row naming an ability who
   s.recomputeStats(false);
   sb.seedRandom(1);
   sb.G("startCombat")(s, "gloomhawk", 20);
-  const TACTICS = sb.G("TACTICS");
-  const realDef = TACTICS.decoy;
-  const dummyRow = { ability: "decoy", requiresHostileEnemy: true, condition: { type: "always" } };
+  const APOTHECARY_ABILITIES = sb.G("APOTHECARY_ABILITIES");
+  const realDef = APOTHECARY_ABILITIES.rousing_tonic;
+  const dummyRow = { ability: "rousing_tonic", requiresHostileEnemy: true, condition: { type: "always" } };
   REFERENCE_POLICY.warrior.unshift(dummyRow);
   let picked;
   try {
@@ -48,23 +50,27 @@ record("ES5-POLICY-ROW-APPLIES-A-STATUS-01", "a policy row naming an ability who
   }
   const slot = sb.G("activeEnemySlot")(s.combat);
   const entry = slot.statuses && slot.statuses.rooted;
-  return { pass: !!picked && picked.key === "decoy" && !!entry && entry.turnsLeft === 2 && entry.appliedBy === "player", entry };
+  return { pass: !!picked && picked.key === "rousing_tonic" && !!entry && entry.turnsLeft === 2 && entry.appliedBy === "player", entry };
 });
 
 record("ES5-PLAIN-ABILITY-ROWS-UNCHANGED-BY-STATUS-CHECK-01", "an ordinary ability def with no .status still dispatches through its normal table branch -- the new check is additive, not a detour for everything", () => {
   const sb = buildSandbox(true);
-  const GameState = sb.G("GameState");
-  const ORIGINS = sb.G("ORIGINS");
-  const s = new GameState();
-  s.race = "human"; s.class = "warrior"; s.origin = Object.keys(ORIGINS)[0]; s.level = 20; s.knowledge = 20;
-  s.recomputeStats(false);
+  sb.seedRandom(1);
+  const s = sb.makePlayer("mage", 20);
+  sb.equipPlayer(s, 20, sb.gearFor);
+  s.knowledge = 20;
   sb.seedRandom(1);
   sb.G("startCombat")(s, "gloomhawk", 20);
-  const picked = sb.sensibleClassAction(s, "warrior");
-  // The real warrior policy's first eligible row today is ambush
-  // (firstTurn) -- confirms the ordinary dispatch path (useAmbush) is
-  // untouched by this step's change, with zero stubbing.
-  return { pass: !!picked && picked.key === "ambush" };
+  const picked = sb.sensibleClassAction(s, "mage");
+  // A plain mage with no ability-tree build has no learned tree
+  // actives, so every mage tree row falls through and the real policy's
+  // only eligible row left is $primaryElement -- confirms the ordinary
+  // dispatch path (useElementAbility) is untouched by this step's
+  // change, with zero stubbing. (Tier 1 item 1, 24 Dec: this used to be
+  // a warrior expecting "ambush", TACTICS's own first-turn tactic --
+  // TACTICS is gone with no fallback, so that row can never fire
+  // anymore for any class.)
+  return { pass: !!picked && picked.key === s.primaryElement };
 });
 
 const passed = ledger.filter((l) => l.pass).length;

@@ -178,18 +178,27 @@ const MOD_HOOKS = [
   // nothing else is registered on either hook.
   "attempt.start", "attempt.end",
   // cooldown.set (2e-3, 25 Nov, Tyler): the "resolve this cast's own
-  // cooldown" moment -- useFeint/useDecoy/useDisarm/resolver.js's shared
-  // Tactics sequence and useElementAbility's own mage-flavored sequence
-  // (both pipeline.js/combat.js). Every member here is dispatched BY KEY,
-  // at its own real, pre-existing position in one of those two already-
-  // factored sequences (never hook fan-out -- several members share this
-  // hook name purely for M1 bookkeeping while their real order/short-
-  // circuit shape stays whatever the untouched surrounding code already
-  // does). Covers the gate-bypass (Perfect Recall), the once-per-fight
-  // free-cast sources (Perfect Timing, Hourglass Reserve, Swift Passage,
-  // River's Favor/Novitiate:6), and the flat/probabilistic reducers
-  // (Feinting Edge, Master Strategist/First Kingdom:6, Tactical Memory,
-  // Conduit Mastery, Conduit Ease, Eureka, Universal Understanding).
+  // cooldown" moment -- resolver.js's shared usePlayerAction sequence
+  // (every roll-based action dispatched through getActionDef, class-
+  // tree actives included) and useElementAbility's own mage-flavored
+  // sequence (both pipeline.js/combat.js). Every member here is
+  // dispatched BY KEY, at its own real, pre-existing position in one of
+  // those two already-factored sequences (never hook fan-out -- several
+  // members share this hook name purely for M1 bookkeeping while their
+  // real order/short-circuit shape stays whatever the untouched
+  // surrounding code already does). Covers the gate-bypass (Perfect
+  // Recall), the once-per-fight free-cast sources (Perfect Timing,
+  // Hourglass Reserve, Swift Passage, River's Favor/Novitiate:6), and
+  // the flat/probabilistic reducers (Feinting Edge, Master Strategist/
+  // First Kingdom:6, Tactical Memory, Conduit Mastery, Conduit Ease,
+  // Eureka, Universal Understanding). Tier 1 item 1 (24 Dec): this used
+  // to also cover useFeint/useDecoy/useDisarm's own shared Tactics
+  // sequence (combat.js/pipeline.js) -- all three are gone, and Feinting
+  // Edge's own player-side dispatch went with them (see its own entry,
+  // Group A below); every other member here still dispatches correctly
+  // through resolver.js's generic sequence, which a class-tree active
+  // (Skirmisher's Feint/Decoy, Lancer's Disarm included) also runs
+  // through.
   "cooldown.set",
   // statusTick.incoming (2d increment 3, Tyler 19 Nov, Bucket Review §3):
   // Ashward's own home -- a DoT-style status reduction read when a status
@@ -3097,17 +3106,21 @@ registerModifier("tree:offerendi:fervor", {
 // calculateDamage.outgoing). `upgrades: "effect:feint"` is a pure
 // virtual tag (no base "effect:feint" registry entry exists, same as
 // "effect:ambush"/"effect:executioner.threshold" before them) -- only
-// feintMultiplier's own resolveUpgradedValue call ever reads it. `hook`/
-// `bucket: null` are required fields on every entry but never consulted
-// for an `upgrades` entry (M3 exempts them, same as every other Rule 1
-// entry); `calculateDamage.outgoing` here is nominal, matching the
-// family this upgrade conceptually belongs to.
+// feintMultiplier's own resolveUpgradedValue call used to read it.
+// Tier 1 item 1 (24 Dec): feintMultiplier is deleted outright along with
+// the rest of the legacy Tactics system, and confirmed via grep that
+// nothing else ever calls resolveUpgradedValue("effect:feint", ...) --
+// Skirmisher's tree Feint node doesn't either. So this entire entry is
+// now DEAD: Patient Aim (granted by many real Scout bow/glove items,
+// js/data/items.js) does nothing for the player anymore, same
+// regression class as effect:feinting_edge/set:Legion:6/effect:brace's
+// Feint half elsewhere in this file. Flagged to Tyler, not decided here.
 registerModifier("effect:patient_aim", {
   source: { kind: "effect", id: "patient_aim" },
   upgrades: "effect:feint",
   hook: "calculateDamage.outgoing", order: 999, bucket: null, value: 1.75, behavior: null,
   when: null, holders: ["player"], state: null,
-  notes: "Feint bonus upgrade: 1.6x -> 1.75x.",
+  notes: "Feint bonus upgrade: 1.6x -> 1.75x. Tier 1 item 1 (24 Dec): DEAD -- see this entry's header comment above for the full regression.",
 });
 // Decisive Impact (sang_mil_ie005): once-per-fight +8%, enemy-holder,
 // a real calculateDamage.outgoing bucket entry per Tyler's own ruling
@@ -3293,9 +3306,11 @@ registerModifier("effect:master_of_arms", {
 // dispatches (2e-1 through 2e-5 build out the rest, onHitDealt/onKill/
 // etc). Fires whenever a TAGGED action resolves, hit or miss -- entries
 // match via `when` reading ctx.actionTags (the acting action's own
-// static `tags` array: ELEMENT_ABILITIES.*.action.tags/TACTICS.feint.action.tags),
-// not a per-action id check, so dispatch stays generic even though
-// only two call sites exist today (useElementAbility, useFeint). Lines
+// static `tags` array, e.g. ELEMENT_ABILITIES.*.action.tags), not a
+// per-action id check, so dispatch stays generic even though only a
+// handful of call sites exist today (useElementAbility's own
+// resolution, plus the Brace-defense dispatch for enemy/ally/Earth).
+// Lines
 // are optional per entry (most behaviors here return nothing); returns
 // the concatenation of whatever every matching entry's own behavior
 // produced, pushed by the caller the same way applyEndlessStudy/
@@ -3579,7 +3594,7 @@ registerModifier("effect:brace", {
   source: { kind: "effect", id: "brace" },
   hook: "applyAndReact.onActionUsed", order: 10, bucket: null, value: null, behavior: "braceGrant", params: null,
   when: (ctx) => ctx.actionTags.includes("appliesBraceDefense"), holders: ["player", "enemy", "ally"], state: null,
-  notes: "Brace. Banks Defense (3; 5 for the player with Stonewarden:4, Rule 1 upgrade below) against this same target's immediate retaliation. Player: Feint's/Earth's own cast, the existing onActionUsed dispatch (pipeline.js:2483, combat.js's useFeint). Enemy: a pure summon or any dmgMult:0 active (combat.js, 'Brace, generalized' -- no equivalent named action, so this dispatch is added at that same real trigger). Ally: Defensive/Support stance (combat.js's allyDefensiveAction/allySupportAction, same addition).",
+  notes: "Brace. Banks Defense (3; 5 for the player with Stonewarden:4, Rule 1 upgrade below) against this same target's immediate retaliation. Player: used to be Feint's/Earth's own cast, the onActionUsed dispatch (combat.js's useFeint, pipeline.js's Earth branch) -- Tier 1 item 1 (24 Dec) deleted useFeint outright with no replacement dispatch (Skirmisher's tree Feint never calls runOnActionUsed at all), so the player only still reaches this effect via Earth's own cast now (pipeline.js), never via Feint; flagged to Tyler, not decided here. Enemy: a pure summon or any dmgMult:0 active (combat.js, 'Brace, generalized' -- no equivalent named action, so this dispatch is added at that same real trigger). Ally: Defensive/Support stance (combat.js's allyDefensiveAction/allySupportAction, same addition).",
 });
 registerModifier("set:Stonewarden:4", {
   source: { kind: "set", id: "Stonewarden:4", setName: "Stonewarden", tier: 4 },
@@ -3596,7 +3611,7 @@ registerModifier("set:Legion:6", {
   source: { kind: "set", id: "Legion:6", setName: "Legion", tier: 6 },
   hook: "applyAndReact.onActionUsed", order: 1, bucket: null, value: null, behavior: "legion6Grant", params: null,
   when: (ctx) => ctx.actionId === "feint" && (ctx.role === "player" || COMBAT_UNIFY.R1), holders: ["player", "ally"], state: null,
-  notes: "Legion 6pc (Disciplined Formation): a flat, ADDITIVE +3 Defense against Feint's own retaliation -- functionally identical to Brace, and stacks with it if somehow both are active (combat.js's own comment), NOT a magnitude upgrade of Brace's value (unlike Stonewarden:4, which genuinely is one). Feint-only, unlike Brace (which also applies to Earth) -- `actionId` is a new ctx field only Feint's own dispatch call sets, added specifically so this entry doesn't also fire on Earth's cast (Earth passes the same bare ['appliesBraceDefense'] actionTags array Feint does, so actionTags alone can't tell them apart). order:1 so its own flavor line keeps printing before Siege Corps:6's own (silent) effect, matching today's exact output order (Legion:6's own check ran before the original runOnActionUsed call existed at all).",
+  notes: "Legion 6pc (Disciplined Formation): a flat, ADDITIVE +3 Defense against Feint's own retaliation -- functionally identical to Brace, and stacks with it if somehow both are active (combat.js's own comment), NOT a magnitude upgrade of Brace's value (unlike Stonewarden:4, which genuinely is one). Feint-only, unlike Brace (which also applies to Earth) -- `actionId` is a ctx field only Feint's own old dispatch call ever set, added specifically so this entry doesn't also fire on Earth's cast (Earth passes the same bare ['appliesBraceDefense'] actionTags array Feint used to, so actionTags alone can't tell them apart). Tier 1 item 1 (24 Dec) deleted that Feint dispatch outright with nothing setting actionId:'feint' anywhere in its place (confirmed directly: no call site in the engine sets it anymore, Skirmisher's tree Feint included) -- this `when` can now never hold, so the whole set bonus is DEAD for every holder. Flagged to Tyler, not decided here. order:1 so its own flavor line keeps printing before Siege Corps:6's own (silent) effect, matching the exact output order from when this dispatch still fired.",
 });
 registerBehavior("sureFoundationGrant", (ctx) => {
   const host = modifierStateHost(ctx.holder, ctx.role);
@@ -4951,7 +4966,7 @@ registerModifier("effect:perfect_memory", {
   hook: "applyAndReact.onActionUsed", order: 10, bucket: null, value: null, behavior: "perfectMemoryGrant", params: null,
   when: (ctx) => !ctx.holder.combat.player.perfectMemoryKeys.includes(ctx.actionKey) && (ctx.holder.combat.player.perfectMemoryKnowledgeBonus || 0) < 16,
   holders: ["player"], state: null,
-  notes: "Perfect Memory (task 40, 24 Nov): first use of each distinct Tactic/Elemental Ability this fight grants +2 Knowledge permanently, capped +16 -- never plain Attack (unlike Endless Study/Wanderer's Reward), its own separate tracking list. No flatStat() wrapping on the Knowledge grant -- matches today's own code exactly (Knowledge isn't PLAYER_STAT_SCALE'd the way Magic/Attack are). Same by-key dispatch choice/reasoning as effect:endless_study above -- see its notes. Dispatched at only 5 of the 8 real sites (Feint/Decoy/Ambush/Disarm/element cast, plus resolver.js's generic kit path conditionally on def.usesPerfectMemory) -- basic attack/apothecary never call applyPerfectMemory at all, unchanged.",
+  notes: "Perfect Memory (task 40, 24 Nov): first use of each distinct Elemental Ability this fight grants +2 Knowledge permanently, capped +16 -- never plain Attack (unlike Endless Study/Wanderer's Reward), its own separate tracking list. No flatStat() wrapping on the Knowledge grant -- matches today's own code exactly (Knowledge isn't PLAYER_STAT_SCALE'd the way Magic/Attack are). Same by-key dispatch choice/reasoning as effect:endless_study above -- see its notes. Dispatched only via resolver.js's generic kit path, conditionally on def.usesPerfectMemory -- only ELEMENT_ABILITIES entries set that flag; basic attack/apothecary/tree actives never call applyPerfectMemory. Before the old Tactics' removal (Tier 1 item 1, 24 Dec), Feint/Decoy/Ambush/Disarm also set it; no tree active has picked that up, so this set bonus is currently unreachable for a Warrior/Scout wearer (flagged to Tyler, not decided here).",
 });
 registerBehavior("everForwardGrant", (ctx) => {
   const state = ctx.state;
@@ -5482,18 +5497,24 @@ registerModifier("set:Regalia of the Laughing Gale:4", {
 // ================= 2e-3 (25 Nov): the cooldown-reaction cluster =================
 // Recon (fork, 25 Nov) confirmed the catalogue's "applyAndReact.* /
 // chooseAction -- REVIEW" guess was simply wrong for every row below --
-// none of these touch chooseAction. The real dispatch points are
-// useFeint/useDecoy/useDisarm (Group A, an already-factored, IDENTICAL
+// none of these touch chooseAction. The real dispatch point for Group A
+// was useFeint/useDecoy/useDisarm (an already-factored, IDENTICAL
 // sequence duplicated at 3 call sites, plus resolver.js's generic
-// usePlayerAction as a 4th) and useElementAbility (Group B, a parallel
-// but structurally DIFFERENT mage-flavored sequence -- independent `if`
-// statements, not one if/else-if chain). Every entry here is dispatched
-// either via the pre-existing named helper functions (applyPerfectTiming/
-// applyTacticalMemory, combat.js, kept at their exact original call
-// sites and signatures) or via hasModifier at the exact site the raw
-// hasEffect/hasSetTier call used to sit -- never a new generic fan-out,
-// since each real site's own surrounding arithmetic/short-circuit shape
-// is the actual effect and must stay byte-identical.
+// usePlayerAction as a 4th); useElementAbility (Group B, a parallel but
+// structurally DIFFERENT mage-flavored sequence -- independent `if`
+// statements, not one if/else-if chain) is unaffected. Every entry here
+// is dispatched either via the pre-existing named helper functions
+// (applyPerfectTiming/applyTacticalMemory, combat.js, kept at their
+// exact original call sites and signatures) or via hasModifier at the
+// exact site the raw hasEffect/hasSetTier call used to sit -- never a
+// new generic fan-out, since each real site's own surrounding
+// arithmetic/short-circuit shape is the actual effect and must stay
+// byte-identical. Tier 1 item 1 (24 Dec): useFeint/useDecoy/useDisarm
+// themselves are gone -- resolver.js's generic usePlayerAction is now
+// Group A's ONLY surviving dispatch point (see its own header just
+// below), still exercised by any class-tree active that declares
+// ability.action, Skirmisher's Feint/Decoy and Lancer's Disarm
+// included.
 
 // ---- Group C: once-per-combat free-cooldown charges, seeded outside
 // any cast's own resolution ----
@@ -5510,26 +5531,37 @@ registerModifier("effect:swift_passage", {
   notes: "Swift Passage (Divine Regalia -- Windstep Boots): defeating an enemy queues a free-cooldown charge for the player's NEXT fight, via the pre-existing Events.on('enemy.killed'/'combat.started') pub/sub bus (combat.js) -- kept as-is per Tyler's 25 Nov ruling (same parallel-dispatch-system acceptance LOW_HEALTH_REACTIONS got before 2e-1); only this entry's own hasEffect check (inside the 'enemy.killed' handler) moved to hasModifier. Consumed inline at every cooldown call site (combat.player.swiftPassageReady, a flag READ, not a hasEffect call, left untouched).",
 });
 
-// ---- Group A: Feint/Decoy/Disarm/resolver.js's shared Tactic cooldown
-// sequence (useFeint combat.js; useDecoy/useDisarm pipeline.js;
-// usePlayerAction resolver.js) ----
+// ---- Group A: resolver.js's shared tree-active/elemental-ability
+// cooldown sequence (usePlayerAction resolver.js) ----
+// Tier 1 item 1 (24 Dec): this group used to be Feint/Decoy/Disarm's
+// own shared Tactic cooldown sequence (useFeint combat.js; useDecoy/
+// useDisarm pipeline.js), both long gone -- resolver.js's generic
+// usePlayerAction, which every roll-based class-tree active (any node
+// with ability.action, Skirmisher's Feint/Decoy and Lancer's Disarm
+// included) ALSO goes through via getActionDef's cooldownKey, already
+// carries this exact same sequence (perfect_recall/perfect_timing/
+// master_strategist/First Kingdom:6/tactical_memory), so every entry
+// below still fires correctly for those tree actives with no change
+// needed here -- confirmed directly against resolver.js's own code,
+// not assumed. The one exception is effect:feinting_edge, flagged on
+// its own entry below.
 registerModifier("effect:perfect_recall", {
   source: { kind: "effect", id: "perfect_recall" },
   hook: "cooldown.set", order: 1, bucket: null, value: true, behavior: null,
   when: null, holders: ["player"], state: null,
-  notes: "Perfect Recall (Artifact): skips the 'still recovering' gate entirely for Feint/Decoy/Disarm/resolver.js's generic Tactic path (NOT useElementAbility, which has no such check -- confirmed directly against its real code) -- cooldowns still accrue normally underneath. Presence-only is correct: the call site's own early-return IS the complete behavior.",
+  notes: "Perfect Recall (Artifact): skips the 'still recovering' gate entirely for resolver.js's generic cooldownKey path (NOT useElementAbility, which has no such check -- confirmed directly against its real code) -- cooldowns still accrue normally underneath. Presence-only is correct: the call site's own early-return IS the complete behavior.",
 });
 registerModifier("effect:feinting_edge", {
   source: { kind: "effect", id: "feinting_edge" },
   hook: "cooldown.set", order: 10, bucket: null, value: true, behavior: null,
   when: null, holders: ["player", "enemy", "ally"], state: null,
-  notes: "Feinting Edge: Feint-only override to a flat 1-round cooldown (player, useFeint, combat.js -- Decoy/Disarm/resolver.js's generic path have no such override, confirmed directly: they start from t.cooldown/def.cooldown plain). Generalized for enemy (resolveEnemyActiveAbility, combat.js) and ally (useHadrianActive, companion.js) as a proportional flat -1 instead (a flat override-to-1 would be a wildly bigger effect on a 5-7 round enemy Active than Feint's own 2-round one) -- holders widened to match code that already existed before this task (a catalogue correction, not R1/R2). Every site keeps its own inline arithmetic; this entry is presence-only (hasModifier) at all three.",
+  notes: "Feinting Edge: Feint-only override to a flat 1-round cooldown -- used to live inline in useFeint (combat.js). Tier 1 item 1 (24 Dec) deleted useFeint outright and did NOT carry this override into resolver.js's generic cooldownKey path (confirmed directly: resolver.js never reads effect:feinting_edge) or into Skirmisher's tree Feint node, so the player-side half of this effect is now DEAD -- every item that grants it (several real weapons/gloves/rings, js/data/items.js) still describes 'Feint's cooldown drops from 2 turns to 1' but nothing dispatches it anymore. Flagged to Tyler, not decided here: this needs either a real Skirmisher-Feint call site or the item text/catalogue updated to match. Enemy (resolveEnemyActiveAbility, combat.js) and ally (useHadrianActive, companion.js) sides are untouched by this and still work, each with its own proportional flat -1 instead (a flat override-to-1 would be a wildly bigger effect on a 5-7 round enemy Active than Feint's own 2-round one was) -- holders stay widened to match that pre-existing enemy/ally code. This entry is presence-only (hasModifier) at both surviving sites.",
 });
 registerModifier("effect:master_strategist", {
   source: { kind: "effect", id: "master_strategist" },
   hook: "cooldown.set", order: 20, bucket: null, value: true, behavior: null,
   when: null, holders: ["player"], state: null,
-  notes: "Master Strategist (Mythic) and First Kingdom:6 (set:First Kingdom:6, below) are both a flat, unconditional -1 to every Tactic's cooldown, OR-gated (either or both present still only -1 once) -- applyFirstKingdomCooldown (combat.js) stays the untouched pure helper; only the two hasModifier presence reads feeding its call move here.",
+  notes: "Master Strategist (Mythic) and First Kingdom:6 (set:First Kingdom:6, below) are both a flat, unconditional -1 to every resolver.js-dispatched action's cooldown (every tree active with ability.action, plus every Elemental Ability), OR-gated (either or both present still only -1 once) -- applyFirstKingdomCooldown (combat.js) stays the untouched pure helper; only the two hasModifier presence reads feeding its call move here.",
 });
 registerModifier("set:First Kingdom:6", {
   source: { kind: "set", id: "First Kingdom:6", setName: "First Kingdom", tier: 6 },
@@ -5547,7 +5579,7 @@ registerModifier("effect:perfect_timing", {
   source: { kind: "effect", id: "perfect_timing" },
   hook: "cooldown.set", order: 30, bucket: null, value: null, behavior: "perfectTimingFire", params: null,
   when: null, holders: ["player"], state: null,
-  notes: "Perfect Timing (Mythic): the first Tactic/Ability used each fight ignores its cooldown entirely -- once-per-fight, combat.player.perfectTimingUsed kept as the literal flat field name (frozen-fixture-safe, same precedent as Sure Foundation/retaliationDef). Dispatched through applyPerfectTiming(state) -- combat.js, SAME name/signature/call sites as before this task, only its internal body now reads runHookEntryValue instead of raw hasEffect+flag. Takes priority over First Kingdom/Master Strategist's flat reduction and Tactical Memory's probabilistic one (both moot once cooldown is already 0) -- today's own if/else-if chain position, unchanged; this entry's own job is only the presence+once-per-fight check.",
+  notes: "Perfect Timing (Mythic): the first cooldown-bearing action used each fight ignores its cooldown entirely -- once-per-fight, combat.player.perfectTimingUsed kept as the literal flat field name (frozen-fixture-safe, same precedent as Sure Foundation/retaliationDef). Dispatched through applyPerfectTiming(state) -- combat.js, SAME name/signature/call sites as before this task, only its internal body now reads runHookEntryValue instead of raw hasEffect+flag. Takes priority over First Kingdom/Master Strategist's flat reduction and Tactical Memory's probabilistic one (both moot once cooldown is already 0) -- today's own if/else-if chain position, unchanged; this entry's own job is only the presence+once-per-fight check.",
 });
 registerBehavior("tacticalMemoryFire", (ctx) => {
   const host = modifierStateHost(ctx.holder, ctx.role);
@@ -5563,7 +5595,7 @@ registerModifier("effect:tactical_memory", {
   source: { kind: "effect", id: "tactical_memory" },
   hook: "cooldown.set", order: 40, bucket: null, value: null, behavior: "tacticalMemoryFire", params: null,
   when: null, holders: ["player", "enemy", "ally"], state: null,
-  notes: "Tactical Memory: probabilistic -1 to the Tactic/Active just resolved, once per fight, rate from tacticalMemoryChance (player only -- Examiner:6/First Kingdom:4 push 20%->50%, Rule 1) or a fixed 20% (enemy/ally, no upgrade source exists for either -- confirmed directly). holders widened to enemy/ally to match code that already existed before this task (catalogue correction, same as Feinting Edge above). For the PLAYER, dispatched through applyTacticalMemory(state, cooldown) -- combat.js, SAME name/signature/call sites as before, only its internal body changed. For enemy/ally, dispatched inline at resolveEnemyActiveAbility (combat.js)/useHadrianActive (companion.js) -- NOT through this same behavior path: those two sites store the once-per-fight flag on the per-fight enemy SLOT record (combat.enemies[i]), a DIFFERENT object from the equipment-bearing creatureObj that hasEffect/sourceActiveOn must read (confirmed directly: resolveEnemyActiveAbility's own `enemy` and `creature` params are genuinely different objects; `hasEffect(enemy,...)` would silently return false, no .equipment on the slot). Routing the real state write through modifierStateHost(holder,'enemy') would therefore need `holder` to BE the slot, which breaks the presence check -- so enemy/ally keep their own original inline flag+roll+math, with only the raw hasEffect call swapped for hasModifier(creature,'enemy',...). This entry's own `tacticalMemoryFire` behavior is reached ONLY via the player-side wrapper functions.",
+  notes: "Tactical Memory: probabilistic -1 to the action just resolved, once per fight, rate from tacticalMemoryChance (player only -- Examiner:6/First Kingdom:4 push 20%->50%, Rule 1) or a fixed 20% (enemy/ally, no upgrade source exists for either -- confirmed directly). holders widened to enemy/ally to match code that already existed before this task (catalogue correction, same as Feinting Edge above). For the PLAYER, dispatched through applyTacticalMemory(state, cooldown) -- combat.js, SAME name/signature/call sites as before, only its internal body changed. For enemy/ally, dispatched inline at resolveEnemyActiveAbility (combat.js)/useHadrianActive (companion.js) -- NOT through this same behavior path: those two sites store the once-per-fight flag on the per-fight enemy SLOT record (combat.enemies[i]), a DIFFERENT object from the equipment-bearing creatureObj that hasEffect/sourceActiveOn must read (confirmed directly: resolveEnemyActiveAbility's own `enemy` and `creature` params are genuinely different objects; `hasEffect(enemy,...)` would silently return false, no .equipment on the slot). Routing the real state write through modifierStateHost(holder,'enemy') would therefore need `holder` to BE the slot, which breaks the presence check -- so enemy/ally keep their own original inline flag+roll+math, with only the raw hasEffect call swapped for hasModifier(creature,'enemy',...). This entry's own `tacticalMemoryFire` behavior is reached ONLY via the player-side wrapper functions.",
 });
 registerModifier("set:Examiner:6", {
   source: { kind: "set", id: "Examiner:6", setName: "Examiner", tier: 6 },

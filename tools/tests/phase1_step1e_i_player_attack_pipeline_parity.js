@@ -195,7 +195,7 @@ const frozenIn = JSON.parse(fs.readFileSync(FIXTURE_PATH, 'utf8'));
     // these fields' own values (the per-tree ledger tests do that) --
     // it only keeps THIS comparison, whose whole point is the pre-tree
     // pipeline's behavior, from failing on their mere presence.
-    const PHASE2_AMENDMENT1_OMIT_KEYS = ['chill', 'modifierState', 'burn', 'bleed', 'enemyStunCharges', 'disarmed', 'corroded', 'hamstringApplied', 'enemyAtkPenalty', 'enemyDefPenalty', 'activeElement', 'lastElementSwitchRound', 'concealed', 'tauntTurnsLeft', 'pendingPartingShotCritPct', 'unboundStepPendingExtraAction', 'rendTheVeilTurns', 'pendingPurgeBonusPct', 'pendingUtilityElementChoice', 'singleTauntCreature', 'singleTauntTurnsLeft', 'punishingBlockStacks', 'interposeUsedThisRound', 'lastWallUsesThisCombat', 'pressingAdvanceStacks', 'unendingOnslaughtTurnsLeft', 'pendingNextAttackBuff', 'karMhalChosenTurnsLeft', 'oathOfConvictionSworn', 'bloodiedResolveUsedThisRound', 'tookDamageThisRound', 'patientDrawStacks', 'weakPointCritPreroll', 'pendingCritChanceMultiplier', 'countercutUsedThisRound', 'firstEnemyAttackResolved', 'untouchableTurnsLeft', 'deepfireVolatilityStacks', 'packedPowderFraction', 'pendingGethakUnboundBonusPct', 'wildcastingStrain', 'wildcastingStrainLastRound', 'mustSkipNextAction', 'unboundTurnsLeft', 'pendingOverflowMagicPctBonus', 'pendingSlipAccDebuffPts', 'goneInTheMistTurnsLeft', 'rage', 'frenzyTurnsLeft', 'frenzyAutoAttackInFlight', 'pendingBerserkerRageBonusPct', 'pendingBerserkerGambleHits', 'perHitCritChanceBonusInFlight', 'bracedForImpactTurns', 'ironMountainUsedThisFight', 'ironMountainTurns', 'titansStrideTurns', 'titansStrideHealthBonusApplied', 'openingActUsedThisFight', 'pendingOpeningActBonusPct', 'pendingTwiceTheKnifeFollowup', 'masterOfShadowsTurnsLeft', 'huntersMarkTargetIndex', 'pendingCoordinatedStrikeBonusDmg', 'packInstinctBonusPct', 'apexPredatorUsedThisFight', 'runThemDownTurns', 'counterspellArmed', 'alliesHitCountThisRound'];
+    const PHASE2_AMENDMENT1_OMIT_KEYS = ['chill', 'modifierState', 'burn', 'bleed', 'enemyStunCharges', 'disarmed', 'corroded', 'hamstringApplied', 'enemyAtkPenalty', 'enemyDefPenalty', 'activeElement', 'lastElementSwitchRound', 'concealed', 'tauntTurnsLeft', 'pendingPartingShotCritPct', 'unboundStepPendingExtraAction', 'rendTheVeilTurns', 'pendingPurgeBonusPct', 'pendingUtilityElementChoice', 'singleTauntCreature', 'singleTauntTurnsLeft', 'punishingBlockStacks', 'interposeUsedThisRound', 'lastWallUsesThisCombat', 'pressingAdvanceStacks', 'unendingOnslaughtTurnsLeft', 'pendingNextAttackBuff', 'nextAttackBonus', 'karMhalChosenTurnsLeft', 'oathOfConvictionSworn', 'bloodiedResolveUsedThisRound', 'tookDamageThisRound', 'patientDrawStacks', 'weakPointCritPreroll', 'pendingCritChanceMultiplier', 'countercutUsedThisRound', 'firstEnemyAttackResolved', 'untouchableTurnsLeft', 'deepfireVolatilityStacks', 'packedPowderFraction', 'pendingGethakUnboundBonusPct', 'wildcastingStrain', 'wildcastingStrainLastRound', 'mustSkipNextAction', 'unboundTurnsLeft', 'pendingOverflowMagicPctBonus', 'pendingSlipAccDebuffPts', 'goneInTheMistTurnsLeft', 'rage', 'frenzyTurnsLeft', 'frenzyAutoAttackInFlight', 'pendingBerserkerRageBonusPct', 'pendingBerserkerGambleHits', 'perHitCritChanceBonusInFlight', 'bracedForImpactTurns', 'ironMountainUsedThisFight', 'ironMountainTurns', 'titansStrideTurns', 'titansStrideHealthBonusApplied', 'openingActUsedThisFight', 'pendingOpeningActBonusPct', 'pendingTwiceTheKnifeFollowup', 'masterOfShadowsTurnsLeft', 'huntersMarkTargetIndex', 'pendingCoordinatedStrikeBonusDmg', 'packInstinctBonusPct', 'apexPredatorUsedThisFight', 'runThemDownTurns', 'counterspellArmed', 'alliesHitCountThisRound'];
     // Maps a Phase 2 Amendment 1 registry entry's live modifierState
     // value back onto the flat field name it replaced, so normalizeSnap
     // actually compares it against the frozen oracle's own value at that
@@ -354,7 +354,19 @@ const frozenIn = JSON.parse(fs.readFileSync(FIXTURE_PATH, 'utf8'));
         // not a bug, so the frozen OLD side is normalized to match before
         // comparing (same "known, approved difference" treatment
         // normalizeSnap already gives PHASE2_AMENDMENT1_OMIT_KEYS).
-        const normalizeResultText = (x) => JSON.stringify(x).replace(/for the rest of this fight/g, 'for a while');
+        // Tier 1 item 1 (24 Dec): the legacy Tactics system (Feint/Decoy/
+        // Ambush/Disarm) is gone, with no fallback -- a plain warrior with
+        // no learned ability-tree active, a single enemy, and no usable
+        // consumable now has nothing left for tacticsLine() to list, so
+        // the end-of-turn prompt line reads "(fight / flee)" instead of
+        // the frozen oracle's "(fight / flee / feint / decoy)". A
+        // deliberate, approved wording/content change (the Tactics system
+        // itself is gone, not a bug in how the prompt is built), so it
+        // gets the exact same "known, approved difference" normalization
+        // treatment as the Hamstring wording tweak just above.
+        const normalizeResultText = (x) => JSON.stringify(x)
+          .replace(/for the rest of this fight/g, 'for a while')
+          .replace(/ \/ feint \/ decoy\)/g, ')');
         const resultMatch = normalizeResultText(oldRun.result) === normalizeResultText(newRun.result);
         const snapMatch = normalizeSnap(oldRun.snap) === normalizeSnap(newRun.snap);
         const control = effectControlCheck(newFn, scenario);
@@ -422,15 +434,13 @@ const frozenIn = JSON.parse(fs.readFileSync(FIXTURE_PATH, 'utf8'));
       mutate: (s) => { s.combat.player.actionCounter = 3; },
       seq: LOW,
     });
-    checkParity('P1E-I-FEINT-01', 'A pending Feint bonus (nextAttackBonus) applies its 1.6x and is consumed', playerAttack, {
-      seq: LOW,
-      mutate: (s) => { s.combat.player.nextAttackBonus = true; },
-    });
-    checkParity('P1E-I-FEINT-PATIENTAIM-01', 'Patient Aim raises the Feint multiplier to 1.75x', playerAttack, {
-      effects: ['patient_aim'],
-      mutate: (s) => { s.combat.player.nextAttackBonus = true; },
-      seq: LOW,
-    });
+    // P1E-I-FEINT-01 and P1E-I-FEINT-PATIENTAIM-01 removed (Tier 1 item 1,
+    // 24 Dec): both set s.combat.player.nextAttackBonus = true directly to
+    // exercise the legacy Feint-bonus multiplier -- that field is now read
+    // nowhere in the live engine, so setting it does nothing, and the
+    // scenario has no real-world equivalent left to test (parallel to
+    // phase1_step1e_ii_tactics_pipeline_parity.js's own full-file removal
+    // for testing useDecoy/useDisarm directly).
 
     // ============ Kill / non-kill reactions ============
     checkParity('P1E-I-KILL-01', 'A lethal hit kills via resolveKill and re-targets the survivor', playerAttack, {

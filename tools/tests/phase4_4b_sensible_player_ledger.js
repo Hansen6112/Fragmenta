@@ -82,12 +82,18 @@ record("P4B-SENSIBLE-NO-CRASH-ALL-CLASSES-01", "runFightSensible runs clean (no 
 });
 
 // ---- runFightSensible: ability usage per class ----
-record("P4B-SENSIBLE-TACTICS-CLASS-USES-ABILITY-01", "A Warrior at a knowledge-eligible level actually uses a Tactic (not just basic attacks) against a real living anchor", () => {
+// Tier 1 item 1 (24 Dec): the old Knowledge-gated Tactics (Feint/Decoy/
+// Ambush/Disarm) this test originally named are gone with no fallback
+// -- a Warrior now only has a real ability to use beyond basic attacks
+// once a tree build has actually learned one, so this proves the same
+// "not just basic attacks" claim via a real Breaker-primary reference
+// build instead of raw Knowledge.
+record("P4B-SENSIBLE-TACTICS-CLASS-USES-ABILITY-01", "A Warrior with a real ability-tree build actually uses a tree active (not just basic attacks) against a real living anchor", () => {
   const [easyId] = Object.entries(sb.BESTIARY).find(([id, t]) => !t.scriptedOnly && !t.friendly && !t.special && !t.statsAreFinal && t.dangerClass === "normal") || [];
   sb.seedRandom(seed);
   let total = 0;
   for (let i = 0; i < 10; i++) {
-    const r = sb.runFightSensible({ cls: "warrior", L: 14, spawn: easyId, party: false, maxRounds: 200 });
+    const r = sb.runFightSensible({ cls: "warrior", L: 14, spawn: easyId, party: false, maxRounds: 200, abilityBuildPrimaryTree: "breaker" });
     total += Object.values(r.abilityUses).reduce((a, b) => a + b, 0);
   }
   return { pass: total > 0, total };

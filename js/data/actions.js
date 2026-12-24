@@ -3,8 +3,8 @@
  * completion handoff, 9 Nov 2026).
  *
  * Every player action's actual BEHAVIOR (not its menu text/Knowledge
- * gate, which already lived in TACTICS/APOTHECARY_ABILITIES/
- * ELEMENT_ABILITIES) is declared here as data, under each entry's own
+ * gate, which already lived in APOTHECARY_ABILITIES/ELEMENT_ABILITIES)
+ * is declared here as data, under each entry's own
  * `action` block, plus PLAYER_ACTION_DEFS for the handful of actions
  * with no existing table (basic_attack, and test-only actions). The
  * five-step pipeline (js/engine/pipeline.js) and the generic resolver
@@ -25,35 +25,39 @@
  *                             applyWanderersReward/applyPerfectMemory key
  *                             off (Endless Study/Wanderer's Reward/Perfect
  *                             Memory)
- *   usesPerfectMemory      false -- Perfect Memory is scoped to Tactics/
- *                             Elemental Abilities only, never Attack or
- *                             Apothecary (its own header, combat.js)
- *   consumesTrailblazer    false -- true for every Tactic/Elemental
- *                             Ability (not the plain Attack)
+ *   usesPerfectMemory      false -- Perfect Memory is scoped to Elemental
+ *                             Abilities only, never Attack or Apothecary
+ *                             (its own header, combat.js)
+ *   consumesTrailblazer    false -- true for every Elemental Ability
+ *                             (not the plain Attack)
  *   toHit                  "none" -- "roll" (goes through the five-step
  *                             pipeline) | "none" (a pure self/ally effect,
  *                             runs `effects` directly, no pipeline call)
  *   missLine(state,creature) -> string[]   -- only read when toHit:"roll"
  *   missProvokesRiposte    false -- only basic_attack is true
- *   excludesTargetFromRound false -- Decoy/Ambush: the targeted enemy is
- *                             excluded from this round's remaining
- *                             initiative (resolveRemainingInitiativeActions'
- *                             excludeIndex)
+ *   excludesTargetFromRound false -- excludes the targeted enemy from
+ *                             this round's remaining initiative
+ *                             (resolveRemainingInitiativeActions'
+ *                             excludeIndex). No current action sets this
+ *                             (the old Decoy/Ambush tactics did, before
+ *                             their removal, Tier 1 item 1, 24 Dec).
  *   formula                null -- name of a PIPELINE_FORMULAS entry
  *   picksElement            false -- only basic_attack calls pickElement()
  *                             itself (a mage's basic attack can land on
  *                             any of up to 3 known elements; every other
  *                             action never sets activeElement at all)
  *   openingReach            "none" -- "physicalGated" (basic_attack) |
- *                             "unconditional" (Decoy/Disarm) | "none"
- *   extraDamageMultiplierFn (state) => number, default () => 1 --
- *                             Disarm: () => 0.7 (Ambush's own multiplier
- *                             moved to lateOutgoingGroup below, 2d close-out)
- *   lateOutgoingGroup       undefined -- "ambush" (Ambush only): dispatches
+ *                             "unconditional" | "none"
+ *   extraDamageMultiplierFn (state) => number, default () => 1. No
+ *                             current action sets this (the old Disarm
+ *                             tactic did, before its removal).
+ *   lateOutgoingGroup       undefined -- dispatches
  *                             calculateLateOutgoingMultiplier for the named
  *                             group at this same slot, in place of
  *                             extraDamageMultiplierFn, so the multiplier is
- *                             registry-driven ("effect:ambush_mastery")
+ *                             registry-driven. No current action sets this
+ *                             (the old Ambush tactic did, via "ambush" --
+ *                             "effect:ambush_mastery" -- before its removal).
  *   usesOrchestratorDmgMult false -- true for every pipelined element
  *                             (dmgMult is computed once by the orchestrator
  *                             from synergy/Focus/Surge and carried on the
@@ -61,20 +65,18 @@
  *                             definition)
  *   extraElementMultiplier  1 -- Transportation's own extra ×1.3, on top
  *                             of the orchestrator dmgMult
- *   borrowedSecondsBonusInDamage false -- true only for basic_attack/
- *                             ambush (no cooldown to refund, so Borrowed
- *                             Seconds grants +15% damage to the hit
- *                             instead -- every cooldown-bearing action
- *                             gets the refund in the generic resolver's
- *                             shared cooldown chain instead)
- *   consumesFeintBonus      false -- basic_attack only
+ *   borrowedSecondsBonusInDamage false -- true only for basic_attack (no
+ *                             cooldown to refund, so Borrowed Seconds
+ *                             grants +15% damage to the hit instead --
+ *                             every cooldown-bearing action gets the
+ *                             refund in the generic resolver's shared
+ *                             cooldown chain instead)
  *   reportPhysical          "always" -- "coreBranch" (basic_attack: report
  *                             whichever branch the core formula actually
- *                             took) | "always" (Decoy/Ambush/Disarm always
- *                             report "physical" regardless of branch)
+ *                             took) | "always"
  *   elementOnHit            null -- name of a PIPELINE_HOOKS entry for an
  *                             element's own on-hit effect (burn/heal/
- *                             corrode/stun/evasion/Flurry's second roll).
+ *                             corrode/stagger/Agility buff/Flurry's shock).
  *                             When set, applyAndReactPlayerActor takes the
  *                             element shape entirely (lastDamageType =
  *                             this action's own id, no kill resolution --
@@ -83,22 +85,19 @@
  *   flavorLine(state,creature,edmg,dmgInfo) -> string[] -- only read for
  *                             non-element actions
  *   onHitEffectsForm        "unconditional" -- "gated" (basic_attack:
- *                             isPhysical-gated) | "unconditional" (Decoy/
- *                             Ambush/Disarm)
+ *                             isPhysical-gated) | "unconditional"
  *   arenaRiposte            false -- basic_attack only
- *   evasiveReleaseCheck     false -- ambush only
+ *   evasiveReleaseCheck     false -- no current action sets this (the old
+ *                             Decoy/Ambush/Disarm tactics did, before
+ *                             their removal)
  *   runsLowHealthChecks     false
- *   followupForm            "none" -- "gated" (playerAttack/Disarm/
- *                             elements' retaliation.damage===0 form) |
- *                             "unconditional" (Decoy/Ambush's own form --
- *                             see pipeline.js's own comment on why the
- *                             gated form is dead code for an
- *                             excludesTargetFromRound action) | "none"
+ *   followupForm            "none" -- "gated" (playerAttack/elements'
+ *                             retaliation.damage===0 form) | "unconditional"
+ *                             | "none"
  *
- * Buff/heal/cleanse-shaped actions (toHit:"none" -- Feint, every
- * Apothecary ability, test-only analogues) use a different, smaller set
- * of fields: see useAction's own "toHit === 'none'" branch in
- * js/engine/resolver.js.
+ * Buff/heal/cleanse-shaped actions (toHit:"none" -- every Apothecary
+ * ability, test-only analogues) use a different, smaller set of fields:
+ * see useAction's own "toHit === 'none'" branch in js/engine/resolver.js.
  */
 
 // ---- basic_attack: the one player action with no existing data table ----
@@ -124,14 +123,8 @@ const PLAYER_ACTION_DEFS = {
     picksElement: true,
     openingReach: "physicalGated",
     borrowedSecondsBonusInDamage: true,
-    consumesFeintBonus: true,
     reportPhysical: "coreBranch",
-    flavorLine: (state, creature, edmg, dmgInfo) => {
-      const lines = [];
-      if (dmgInfo.feintBonusApplied) lines.push("Your feint pays off —");
-      lines.push(attackFlavorLine(state, creature, edmg, dmgInfo.activeElement));
-      return lines;
-    },
+    flavorLine: (state, creature, edmg, dmgInfo) => [attackFlavorLine(state, creature, edmg, dmgInfo.activeElement)],
     onHitEffectsForm: "gated",
     arenaRiposte: true,
     runsLowHealthChecks: true,
@@ -169,16 +162,19 @@ const PLAYER_ACTION_DEFS = {
 };
 
 // Bulwark (23 Dec): a class-tree node with an `ability.action` block
-// (js/data/abilitytrees.js's makeNode) is a 5th source, looked up by id
-// exactly like TACTICS/APOTHECARY_ABILITIES/ELEMENT_ABILITIES already
-// are -- findAnyClassTreeNode (engine-independent of which class the
-// player actually is, same as this whole function already is) returns
-// null for every id that isn't a tree node at all, so this never
-// shadows a real TACTICS/APOTHECARY_ABILITIES/ELEMENT_ABILITIES id.
-// Only a node whose `ability` carries its own `action` sub-block
-// resolves here -- Challenge/Hold Fast (taunt/party-buff shaped, no
-// roll) are dispatched by useTreeUtilityAbility (engine/combat.js)
-// instead, never through here.
+// (js/data/abilitytrees.js's makeNode) is a source here, looked up by
+// id exactly like PLAYER_ACTION_DEFS/APOTHECARY_ABILITIES/
+// ELEMENT_ABILITIES already are -- findAnyClassTreeNode (engine-
+// independent of which class the player actually is, same as this
+// whole function already is) returns null for every id that isn't a
+// tree node at all, so this never shadows a real
+// APOTHECARY_ABILITIES/ELEMENT_ABILITIES/PLAYER_ACTION_DEFS id (no two
+// of those tables, nor any class tree's own node ids, ever collide --
+// the naming audit, tools/audit_ability_trees.js, enforces it). Only
+// a node whose `ability` carries its own `action` sub-block resolves
+// here -- Challenge/Hold Fast (taunt/party-buff shaped, no roll) are
+// dispatched by useTreeUtilityAbility (engine/combat.js) instead,
+// never through here.
 function treeAbilityOuter(id) {
   const node = findAnyClassTreeNode(id);
   if (!node || !node.ability || !node.ability.action) return null;
@@ -188,22 +184,7 @@ function treeAbilityOuter(id) {
   return { name: node.name, cooldown: node.ability.cooldown, cooldownByRank: node.ability.cooldownByRank, action: node.ability.action };
 }
 function getActionDef(id) {
-  // Skirmisher's Decoy (23 Dec): the doc's own words -- Skirmisher
-  // "absorbs the legacy Feint and Decoy" -- mean the tree node is
-  // meant to win over the pre-existing universal Tactic of the same
-  // id once a Scout has actually learned it; treeAbilityOuter(id)
-  // checked BEFORE TACTICS[id] (moved ahead of the whole chain, not
-  // just TACTICS, so it also wins over a same-named
-  // APOTHECARY_ABILITIES/ELEMENT_ABILITIES/PLAYER_ACTION_DEFS entry,
-  // the same direction a future collision should resolve) makes that
-  // real: findAnyClassTreeNode only ever matches a real class-tree
-  // node id, so this changes nothing for any id that isn't also a tree
-  // node's own id -- today, only "decoy" is both. Flagged to Tyler in
-  // the Skirmisher commit rather than silently renamed, per the
-  // standing naming-collision rule; this is the dispatch-priority fix
-  // that makes the doc's own "absorbs" intent actually take effect,
-  // not a rename.
-  const outer = treeAbilityOuter(id) || PLAYER_ACTION_DEFS[id] || TACTICS[id] || APOTHECARY_ABILITIES[id] || ELEMENT_ABILITIES[id];
+  const outer = treeAbilityOuter(id) || PLAYER_ACTION_DEFS[id] || APOTHECARY_ABILITIES[id] || ELEMENT_ABILITIES[id];
   if (!outer) return null;
   // Skirmisher's Decoy (23 Dec): a node whose cooldown varies by rank
   // (cooldownByRank, no flat cooldown at all) still needs a real

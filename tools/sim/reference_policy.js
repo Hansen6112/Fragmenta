@@ -16,10 +16,10 @@
  * against a captured sweep) -- this is a refactor into data, not a
  * behavior change.
  *
- * ability: a real TACTICS/APOTHECARY_ABILITIES id, or the placeholder
- * "$primaryElement" (mage/bruise only -- resolved to s.primaryElement
- * at evaluation time, since which element ability a character has
- * depends on the character, not the class).
+ * ability: a real class-tree node id, APOTHECARY_ABILITIES id, or the
+ * placeholder "$primaryElement" (mage/bruise only -- resolved to
+ * s.primaryElement at evaluation time, since which element ability a
+ * character has depends on the character, not the class).
  *
  * requiresHostileEnemy: true for every row that must short-circuit
  * the WHOLE class (not just this one row) when the active enemy is
@@ -67,10 +67,12 @@ const REFERENCE_POLICY = {
   // buff (best popped proactively before a string of attacks), then
   // the remaining actives, with the taunt/party-mitigation utility
   // actives last since they're situational and don't deal damage.
-  // Ahead of the pre-tree ambush/feint/disarm/decoy rows below: those
-  // are the OLDER TACTICS_T ids (still real, still worth using when
-  // no tree ability happens to be off cooldown), kept as the existing
-  // fallback priority, unchanged.
+  // Tier 1 item 1 (24 Dec): the pre-tree ambush/feint/disarm/decoy rows
+  // this comment used to describe here (the legacy, Knowledge-gated
+  // TACTICS table) are gone -- Warrior has no tree node reusing any of
+  // those ids (Skirmisher's Feint/Decoy and Lancer's Disarm are both
+  // Scout-only, below), and Ambush was never replaced by any tree
+  // active at all, so none of the four belong in this list anymore.
   warrior: [
     { ability: "breaking_point", requiresHostileEnemy: true, condition: { type: "always" } },
     { ability: "storm_of_steel", requiresHostileEnemy: true, condition: { type: "always" } },
@@ -81,31 +83,30 @@ const REFERENCE_POLICY = {
     { ability: "sunder_armor", requiresHostileEnemy: true, condition: { type: "always" } },
     { ability: "press_the_gap", requiresHostileEnemy: true, condition: { type: "always" } },
     { ability: "shield_slam", requiresHostileEnemy: true, condition: { type: "always" } },
-    { ability: "ambush", requiresHostileEnemy: true, condition: { type: "firstTurn" } },
-    { ability: "feint", requiresHostileEnemy: true, condition: { type: "noPendingBuff", field: "nextAttackBonus" } },
-    { ability: "disarm", requiresHostileEnemy: true, condition: { type: "enemyNotDebuffed", tag: "disarmed" } },
-    { ability: "decoy", requiresHostileEnemy: true, condition: { type: "always" } },
     { ability: "challenge", requiresHostileEnemy: true, condition: { type: "always" } },
     { ability: "hold_fast", requiresHostileEnemy: true, condition: { type: "always" } },
   ],
   // Scout class trees (23 Dec): same wiring Warrior's own block above
   // describes -- these rows let a marksman/skirmisher/lancer-primary
   // reference build actually pick its own tree actives once learned,
-  // via the same generic findClassTreeNode-first dispatch. "feint" and
-  // "disarm" already existed below as the legacy TACTICS_T fallback;
-  // their own conditions are now the plural fields/tags form (see
-  // referenceConditionHolds, sim_common.js) specifically because
-  // Skirmisher's tree Feint and Lancer's tree Disarm each reuse the
-  // SAME ability id as a legacy tactic but track their own pending-
-  // buff/debuff state under a different field/tag -- one row now
-  // correctly recognizes either path. "decoy" needed no such fix
-  // (always-true condition, nothing path-specific to check). Ordered
-  // per class by the same "hard-hitting single-target/AoE first, then
-  // other actives, utility/debuff last" judgment call as Warrior's own
-  // list -- a defensible sensible-player order, not a claim of optimal
-  // play.
+  // via the same generic findClassTreeNode-first dispatch. Tier 1 item
+  // 1 (24 Dec): "feint" and "disarm" used to also exist as the legacy
+  // TACTICS fallback below Ambush in this list -- TACTICS is gone with
+  // no fallback, and Ambush had no tree replacement at all, so it's
+  // been dropped outright; "feint"/"disarm" stay exactly where they
+  // were, now reachable ONLY through Skirmisher's tree Feint and
+  // Lancer's tree Disarm (their own conditions are already the plural
+  // fields/tags form -- see referenceConditionHolds, sim_common.js --
+  // since both once had to also recognize the legacy tactic's own
+  // pending-buff/debuff field/tag; that second path is now unreachable
+  // but harmless to leave, since `fields`/`tags` just checks one more
+  // falsy field/tag that will never actually be set). "decoy" needed no
+  // such fix (always-true condition, nothing path-specific to check).
+  // Ordered per class by the same "hard-hitting single-target/AoE
+  // first, then other actives, utility/debuff last" judgment call as
+  // Warrior's own list -- a defensible sensible-player order, not a
+  // claim of optimal play.
   scout: [
-    { ability: "ambush", requiresHostileEnemy: true, condition: { type: "firstTurn" } },
     // The Predator's Way's Rau-Mael: a 6-round-CD capstone finisher,
     // prioritized above every other active -- resolveExecute's own
     // threshold/boss-exemption decision (combat.js) means taking it
@@ -117,10 +118,10 @@ const REFERENCE_POLICY = {
     { ability: "volley", requiresHostileEnemy: true, condition: { type: "always" } },
     { ability: "aimed_shot", requiresHostileEnemy: true, condition: { type: "always" } },
     { ability: "pinning_shot", requiresHostileEnemy: true, condition: { type: "enemyNotDebuffed", tags: ["pinned"] } },
-    // Skirmisher (feint/decoy below, shared with the legacy fallback)
+    // Skirmisher (feint/decoy below)
     { ability: "untouchable", requiresHostileEnemy: true, condition: { type: "always" } },
     { ability: "blade_dance", requiresHostileEnemy: true, condition: { type: "always" } },
-    // Lancer (disarm below, shared with the legacy fallback)
+    // Lancer (disarm below)
     { ability: "impaler", requiresHostileEnemy: true, condition: { type: "always" } },
     { ability: "sweep", requiresHostileEnemy: true, condition: { type: "always" } },
     { ability: "lunge", requiresHostileEnemy: true, condition: { type: "always" } },

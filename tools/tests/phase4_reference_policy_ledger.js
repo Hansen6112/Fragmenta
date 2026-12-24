@@ -39,8 +39,16 @@ function record(code, description, fn) {
 // (picked.fn() with no args > basic attack). Captured once from the
 // current (sole, data-driven) implementation and frozen here.
 const GOLDEN_SWEEPS = {
-  warrior: ["feint", null, null, "feint"],
-  scout: ["feint", null, null],
+  // Tier 1 item 1 (24 Dec): re-frozen now that TACTICS (Feint's own
+  // Knowledge-gated form, what this plain L12-no-build sweep used to
+  // reach) is gone with no fallback -- Skirmisher's tree Feint is the
+  // only way to know "feint" now, and this sweep applies no ability-
+  // tree build, so sensibleClassAction never picks anything here
+  // anymore; the player (no Feint damage bonus to lean on either) dies
+  // to bandit_warlord before either sweep reaches its old length, which
+  // is why these two are shorter than before.
+  warrior: [null, null, null],
+  scout: [null],
   // Apothecary class trees (23 Dec): re-frozen now that fortify/
   // field_triage are wired into REFERENCE_POLICY.apothecary too -- at
   // L12 with no ability-tree build, the fresh player only ever KNOWS
@@ -95,17 +103,21 @@ record("P4RP-DUMMY-ROW-DRIVES-CHOICE-01", "a brand-new row, prepended to REFEREN
   sb.G("setForcedAmbushState")("none"); // same reasoning as runSweep above
   sb.G("startCombat")(s, "bandit_warlord", 12);
   if (!s.combat) return { pass: false, reason: "combat did not start" };
-  // At L12 the player doesn't yet know decoy (knowledgeReq 12 > their
-  // actual Knowledge) -- bump Knowledge so every real row is known,
-  // isolating the test to priority + condition evaluation, which is
-  // what this test is actually about. Force the player below 50% HP
-  // and prepend a dummy row reusing "decoy" under a brand-new condition
-  // never used by today's real rows -- it should now win priority
-  // purely because it's first in the list and its condition holds,
-  // with zero changes to sim_common.js.
+  // Tier 1 item 1 (24 Dec): this used to reuse "decoy" -- TACTICS
+  // (decoy's own Knowledge-gated form) is gone with no fallback, and
+  // "decoy" is now a Skirmisher-only tree node a plain warrior can
+  // never know, so it can no longer stand in here. "rousing_tonic"
+  // (a real, still-Knowledge-gated APOTHECARY_ABILITIES id) plays the
+  // same role: bump Knowledge so every real row is known, isolating the
+  // test to priority + condition evaluation, which is what this test is
+  // actually about. Force the player below 50% HP and prepend a dummy
+  // row reusing "rousing_tonic" under a brand-new condition never used
+  // by today's real rows -- it should now win priority purely because
+  // it's first in the list and its condition holds, with zero changes
+  // to sim_common.js.
   s.knowledge = 20;
   s.health = Math.floor(s.maxHealth * 0.4);
-  const dummyRow = { ability: "decoy", requiresHostileEnemy: true, condition: { type: "selfHpBelow", pct: 0.5 } };
+  const dummyRow = { ability: "rousing_tonic", requiresHostileEnemy: true, condition: { type: "selfHpBelow", pct: 0.5 } };
   REFERENCE_POLICY.warrior.unshift(dummyRow);
   let picked;
   try {
@@ -113,7 +125,7 @@ record("P4RP-DUMMY-ROW-DRIVES-CHOICE-01", "a brand-new row, prepended to REFEREN
   } finally {
     REFERENCE_POLICY.warrior.shift(); // restore the real table unconditionally, even on failure
   }
-  return { pass: !!picked && picked.key === "decoy", picked: picked && picked.key };
+  return { pass: !!picked && picked.key === "rousing_tonic", picked: picked && picked.key };
 });
 
 record("P4RP-CONDITION-NOPENDINGBUFF-PLURAL-FIELDS-01", "Scout class trees (23 Dec): noPendingBuff's plural `fields` form reports true only when EVERY listed field is falsy -- Skirmisher's tree Feint (pendingNextAttackBuff) and the legacy tactic (nextAttackBonus) share one row now", () => {

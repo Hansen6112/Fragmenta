@@ -62,11 +62,13 @@ record("FORM2-ALLY-ENEMY-DELIVERY-DEFAULT-01", "allyBasicAttackDelivery is alway
   };
 });
 
-record("FORM2-ACTION-DELIVERY-TACTICS-01", "Decoy/Ambush/Disarm (Warrior/Scout-only) all declare delivery: melee", () => {
-  const sb = buildSandbox(true);
-  const TACTICS = sb.G("TACTICS");
-  return { pass: ["decoy", "ambush", "disarm"].every((id) => TACTICS[id].action.delivery === "melee"), TACTICS: Object.fromEntries(["decoy", "ambush", "disarm"].map((id) => [id, TACTICS[id].action.delivery])) };
-});
+// FORM2-ACTION-DELIVERY-TACTICS-01 (removed, Tier 1 item 1, 24 Dec): the
+// old Decoy/Ambush/Disarm tactics this test covered are gone. Their
+// class-tree replacements (Skirmisher's Decoy, Lancer's Disarm) -- and
+// every other roll-based tree active in the game -- don't declare a
+// `delivery` field at all yet (flagged to Tyler separately: this is a
+// pre-existing gap across all 63 tree actives, not specific to this
+// removal, so it isn't fixed here).
 
 record("FORM2-ACTION-DELIVERY-ELEMENTS-01", "Every pipelined element ability declares delivery: spell", () => {
   const sb = buildSandbox(true);
