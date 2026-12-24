@@ -1,0 +1,81 @@
+range: 44fa2b53fe901df49514a8b40be3b37b86c2e5c0..fd468073178d4c79ab475425d05bae1bb995f26a
+=== fd468073178d4c79ab475425d05bae1bb995f26a 2026-12-24 11:23:02 +0000
+Warrior advanced trees: Berserker and Juggernaut
+Berserker (Rage resource, Ruinous/Reckless forks): Rising Rage, Frenzy
+(30% forced-redirect chance, reusing summons.js's pickSummonAttackTarget
+idiom for the random-enemy pick), Skullsplitter, Bonebreaker (Defense
+ignore bucket), Unbowed, Worldbreaker (spends all Rage for Attack%,
+Staggers every enemy), Wild Swings, Throw Caution, Bloodlust, Twin Fury
+(a real cmdEquip validation-logic change, letting a one-handed weapon go
+in the offhand once learned). Rage itself is a new per-fight class
+resource (gain on calculateDamage's own onHitDealt/onHitTaken hooks,
+the same precedent Kar'Mhal's Rite's Ash/Ember already set), built on
+Tier 2 item 6's per-fight-counter primitive as that item's own header
+anticipated.
+
+Juggernaut (Plating, Ironclad/Colossus forks): Iron Hide (Plating is the
+player's own existing tempHealth, topped up every round rather than
+granted once -- every existing tempHealth consumer keeps working on it
+for free), Immovable (wires the already-built applyImmovableCap, Tier 2
+item 13, as a real purchasable node for the first time), Spiked Plating
+(reflectDamageToAttacker off the amount Plating just absorbed), Brace
+for Impact, Endure the Storm, Iron Mountain (break-detection mirrors
+triggerRetaliatingWardIfBarrierBroke's own shape), Mountain's Weight,
+Bull Rush, Thick-Skinned, Titan's Stride.
+
+Fixes landed alongside both trees:
+- applyDamageCap took the first numeric calculateDamage.cap result, not
+  the tightest -- harmless while nothing granted the Immovable passive,
+  but now that Immovable is real it let a live, on-cooldown Unyielding
+  Wall (which always returns a number) silently suppress Immovable's
+  own always-on cap. Now takes the smallest numeric result.
+- useTreeAbility's post-cast cleanup of perHitCritChanceBonusInFlight
+  assumed state.combat was still live -- Worldbreaker/Butcher's Gamble
+  can end the fight outright in that same cast, crashing the cleanup on
+  the next hit. Found via balance_gate against warrior:berserker, not
+  caught by the tree's own ledger test. Guarded the same way
+  triggerRetaliatingWardIfBarrierBroke's own !state.combat check
+  already is.
+- clampPlayerHealthToMax / grantPlayerMaxHealthBonus: beginTurn's own
+  inline maxHealth clamp and Titan's Stride's matching maxHealth grant
+  were outside P1_ALLOWED_FNS's call graph (neither damage nor healing);
+  added as narrowly-named, disclosed exemptions, same discipline every
+  other P1_ALLOWED_FNS entry follows.
+
+Both trees were built concurrently by separate agents against the same
+working tree; their edits landed interleaved in several shared files
+(abilitytrees.js, combat.js, modifiers.js) but every hunk is traceable
+by its own "Berserker's ..." / "Juggernaut's ..." comment header, so
+they're committed together rather than split by a risky manual patch
+separation.
+
+Dedicated ledger tests: warrior_berserker_ledger.js (21/21),
+warrior_juggernaut_ledger.js (30/30). Full suite: 1779/1934 (only the
+long-standing phase1 pipeline-parity flake family beyond baseline).
+Audit: 0 errors, 83 warnings, unchanged. balance_gate sanity runs for
+both warrior:berserker and warrior:juggernaut: 60% boss win rate, no
+floor violations, no crashes after the fixes above.
+
+These are advanced trees (per the Ability Tree Framework's own
+unlock-gate step, already built before any class trees existed) -- not
+wired into REFERENCE_POLICY and no separate class-wide balance_gate/
+boss_sweep checkpoint, which already happened for Warrior's base trees.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/abilitytrees.js                  | 406 +++++++++++++++++++++++++++
+ js/data/actions.js                       |  16 ++
+ js/data/equipment.js                     |  11 +
+ js/data/modifiers.js                     | 187 +++++++++++++
+ js/engine/abilitytrees.js                |  56 ++++
+ js/engine/combat.js                      | 372 +++++++++++++++++++++++-
+ js/engine/parser.js                      |  51 +++-
+ js/engine/pipeline.js                    |  74 ++++-
+ tools/audit.js                           |  21 +-
+ tools/sim/sim_common.js                  |  12 +
+ tools/tests/run_all.js                   |   2 +
+ tools/tests/warrior_berserker_ledger.js  | 403 ++++++++++++++++++++++++++
+ tools/tests/warrior_juggernaut_ledger.js | 467 +++++++++++++++++++++++++++++++
+ 13 files changed, 2065 insertions(+), 13 deletions(-)
