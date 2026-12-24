@@ -1,0 +1,29 @@
+range: 34d5408e228fa063a6c21f42a79ae73b88e7e453..d1db7307720dec03b9f747cc5bcc1af9bef80558
+=== d1db7307720dec03b9f747cc5bcc1af9bef80558 2026-12-24 22:06:19 +0000
+Resolve Hunt Master's 3 naming collisions by renaming, per Tyler's ruling
+Apex Predator -> Apex Hunter, Coordinated Strike -> Pre-Planned Strike,
+Press the Advantage -> Seize the Opening. All three Hunt Master tree
+nodes collided by display name with a pre-existing enemy ability of the
+same name (js/data/enemyabilities.js, unchanged) -- Tyler's call was to
+rename the tree side rather than exempt the collision, the same rule's
+other resolution path already used for Lancer/Disarm.
+
+Only each node's display `name` field changed; ids (apex_predator,
+coordinated_strike, press_the_advantage) are untouched, so every
+id-keyed reference (learnedNodes, useTreeAbility, runHookEntry,
+modifiers.js registry keys) needed no change. Updated the prose in
+abilitytrees.js/modifiers.js's own comments and
+scout_hunt_master_ledger.js's header that referred to the old names or
+to the collision as still-unresolved.
+
+Suite 2175/2175, audit 0 errors (83 warnings, unchanged) -- the first
+fully clean state since Bulwark.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/abilitytrees.js                 | 16 ++++++++--------
+ js/data/modifiers.js                    | 14 +++++++-------
+ tools/tests/scout_hunt_master_ledger.js | 32 ++++++++++++++++++--------------
+ 3 files changed, 33 insertions(+), 29 deletions(-)

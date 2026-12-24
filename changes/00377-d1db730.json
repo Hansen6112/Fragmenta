@@ -1,0 +1,586 @@
+[
+ {
+  "reg": "MODIFIERS",
+  "id": "passive:apex_predator",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "notes",
+    "old": "Apex Predator: once per combat, at/below 50% Health, +15% Attack/+10 Accuracy/+10 Agility for the fight. See passive:cornered's own note.",
+    "new": "Apex Hunter: once per combat, at/below 50% Health, +15% Attack/+10 Accuracy/+10 Agility for the fight. See passive:cornered's own note."
+   }
+  ]
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "tree:scout:pack_instinct",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "notes",
+    "old": "Pack Instinct: +10% Attack while any ally is alive and acting beside you, extended permanently by Press the Advantage.",
+    "new": "Pack Instinct: +10% Attack while any ally is alive and acting beside you, extended permanently by Seize the Opening."
+   }
+  ]
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "tree:scout:coordinated_strike_bonus",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "notes",
+    "old": "Coordinated Strike: adds the one-shot ally-Attack-derived bonus stashed at cast time, then clears it.",
+    "new": "Pre-Planned Strike: adds the one-shot ally-Attack-derived bonus stashed at cast time, then clears it."
+   }
+  ]
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "tree:scout:press_the_advantage",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "notes",
+    "old": "Press the Advantage: hitting an already Rooted/Staggered/Slowed enemy permanently extends Pack Instinct's own bonus by +5%/+8%.",
+    "new": "Seize the Opening: hitting an already Rooted/Staggered/Slowed enemy permanently extends Pack Instinct's own bonus by +5%/+8%."
+   }
+  ]
+ },
+ {
+  "reg": "CLASS_TREES",
+  "id": "scout",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "4",
+    "old": {
+     "id": "hunt_master",
+     "name": "Hunt Master",
+     "classId": "scout",
+     "kind": "advanced",
+     "unlock": {
+      "type": "advanced",
+      "storyFlag": "hunt_master_awakening",
+      "baseTrees": [
+       "marksman",
+       "lancer"
+      ],
+      "basePoints": 8
+     },
+     "nodes": [
+      {
+       "id": "hunters_mark",
+       "name": "Hunter's Mark",
+       "tier": 1,
+       "maxRank": 1,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 3,
+        "huntersMark": true
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "pack_instinct",
+       "name": "Pack Instinct",
+       "tier": 1,
+       "maxRank": 1,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "snare_shot",
+       "name": "Snare Shot",
+       "tier": 2,
+       "maxRank": 1,
+       "prereq": "hunters_mark",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 4,
+        "action": {
+         "name": "Snare Shot",
+         "actorKinds": [
+          "player"
+         ],
+         "actionType": "attack",
+         "targeting": "singleEnemy",
+         "toHit": "roll",
+         "damageType": "piercing",
+         "formula": "playerCore",
+         "atkPctByRank": [
+          1
+         ],
+         "onHitChanceEffect": {
+          "chance": 1,
+          "hookName": "inflictStatusOnHit",
+          "statusId": "rooted",
+          "turnsByRank": [
+           2
+          ]
+         },
+         "missLine": "[fn]",
+         "missProvokesRiposte": true,
+         "flavorLine": "[fn]",
+         "onHitEffectsForm": "gated",
+         "arenaRiposte": true,
+         "runsLowHealthChecks": true,
+         "followupForm": "gated"
+        }
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": {
+        "treeId": "marksman",
+        "points": 8
+       },
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "kill_zone",
+       "name": "Kill Zone",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "snare_shot",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": [
+        {
+         "hook": "calculateDamage.outgoing",
+         "order": 55,
+         "bucket": "conditional",
+         "value": "[fn]",
+         "when": "[fn]",
+         "notes": "Kill Zone: +15%/25% damage vs a Rooted, Staggered, or Slowed target, by rank. Playtest watch item (doc's own wording): compounds with every other Scout Rooted/Staggered/Slowed synergy against the same conditional bucket -- flagged, not pre-nerfed, same bucket Deepfire Alchemy/other conditional-damage entries already share without a cross-tree cap."
+        }
+       ],
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": {
+        "treeId": "marksman",
+        "points": 8
+       },
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "relentless_tracking",
+       "name": "Relentless Tracking",
+       "tier": 3,
+       "maxRank": 2,
+       "prereq": "kill_zone",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": {
+        "treeId": "marksman",
+        "points": 8
+       },
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "apex_predator",
+       "name": "Apex Predator",
+       "tier": 4,
+       "maxRank": 2,
+       "prereq": "relentless_tracking",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": {
+        "treeId": "marksman",
+        "points": 8
+       },
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "coordinated_strike",
+       "name": "Coordinated Strike",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "pack_instinct",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 4,
+        "coordinatedStrike": {
+         "pctByRank": [
+          0.5,
+          0.75
+         ]
+        }
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": {
+        "treeId": "lancer",
+        "points": 8
+       },
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "alphas_resolve",
+       "name": "Alpha's Resolve",
+       "tier": 2,
+       "maxRank": 1,
+       "prereq": "coordinated_strike",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": {
+        "treeId": "lancer",
+        "points": 8
+       },
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "press_the_advantage",
+       "name": "Press the Advantage",
+       "tier": 3,
+       "maxRank": 2,
+       "prereq": "alphas_resolve",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": {
+        "treeId": "lancer",
+        "points": 8
+       },
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "run_them_down",
+       "name": "Run Them Down",
+       "tier": 4,
+       "maxRank": 1,
+       "prereq": "press_the_advantage",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 6,
+        "runThemDown": {
+         "turns": 3
+        }
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": {
+        "treeId": "lancer",
+        "points": 8
+       },
+       "maxHealthPctBonus": null
+      }
+     ],
+     "tierGates": {
+      "2": 2,
+      "3": 5,
+      "4": 7
+     },
+     "attunementAtTier": null
+    },
+    "new": {
+     "id": "hunt_master",
+     "name": "Hunt Master",
+     "classId": "scout",
+     "kind": "advanced",
+     "unlock": {
+      "type": "advanced",
+      "storyFlag": "hunt_master_awakening",
+      "baseTrees": [
+       "marksman",
+       "lancer"
+      ],
+      "basePoints": 8
+     },
+     "nodes": [
+      {
+       "id": "hunters_mark",
+       "name": "Hunter's Mark",
+       "tier": 1,
+       "maxRank": 1,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 3,
+        "huntersMark": true
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "pack_instinct",
+       "name": "Pack Instinct",
+       "tier": 1,
+       "maxRank": 1,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "snare_shot",
+       "name": "Snare Shot",
+       "tier": 2,
+       "maxRank": 1,
+       "prereq": "hunters_mark",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 4,
+        "action": {
+         "name": "Snare Shot",
+         "actorKinds": [
+          "player"
+         ],
+         "actionType": "attack",
+         "targeting": "singleEnemy",
+         "toHit": "roll",
+         "damageType": "piercing",
+         "formula": "playerCore",
+         "atkPctByRank": [
+          1
+         ],
+         "onHitChanceEffect": {
+          "chance": 1,
+          "hookName": "inflictStatusOnHit",
+          "statusId": "rooted",
+          "turnsByRank": [
+           2
+          ]
+         },
+         "missLine": "[fn]",
+         "missProvokesRiposte": true,
+         "flavorLine": "[fn]",
+         "onHitEffectsForm": "gated",
+         "arenaRiposte": true,
+         "runsLowHealthChecks": true,
+         "followupForm": "gated"
+        }
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": {
+        "treeId": "marksman",
+        "points": 8
+       },
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "kill_zone",
+       "name": "Kill Zone",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "snare_shot",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": [
+        {
+         "hook": "calculateDamage.outgoing",
+         "order": 55,
+         "bucket": "conditional",
+         "value": "[fn]",
+         "when": "[fn]",
+         "notes": "Kill Zone: +15%/25% damage vs a Rooted, Staggered, or Slowed target, by rank. Playtest watch item (doc's own wording): compounds with every other Scout Rooted/Staggered/Slowed synergy against the same conditional bucket -- flagged, not pre-nerfed, same bucket Deepfire Alchemy/other conditional-damage entries already share without a cross-tree cap."
+        }
+       ],
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": {
+        "treeId": "marksman",
+        "points": 8
+       },
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "relentless_tracking",
+       "name": "Relentless Tracking",
+       "tier": 3,
+       "maxRank": 2,
+       "prereq": "kill_zone",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": {
+        "treeId": "marksman",
+        "points": 8
+       },
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "apex_predator",
+       "name": "Apex Hunter",
+       "tier": 4,
+       "maxRank": 2,
+       "prereq": "relentless_tracking",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": {
+        "treeId": "marksman",
+        "points": 8
+       },
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "coordinated_strike",
+       "name": "Pre-Planned Strike",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "pack_instinct",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 4,
+        "coordinatedStrike": {
+         "pctByRank": [
+          0.5,
+          0.75
+         ]
+        }
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": {
+        "treeId": "lancer",
+        "points": 8
+       },
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "alphas_resolve",
+       "name": "Alpha's Resolve",
+       "tier": 2,
+       "maxRank": 1,
+       "prereq": "coordinated_strike",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": {
+        "treeId": "lancer",
+        "points": 8
+       },
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "press_the_advantage",
+       "name": "Seize the Opening",
+       "tier": 3,
+       "maxRank": 2,
+       "prereq": "alphas_resolve",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": {
+        "treeId": "lancer",
+        "points": 8
+       },
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "run_them_down",
+       "name": "Run Them Down",
+       "tier": 4,
+       "maxRank": 1,
+       "prereq": "press_the_advantage",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 6,
+        "runThemDown": {
+         "turns": 3
+        }
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": {
+        "treeId": "lancer",
+        "points": 8
+       },
+       "maxHealthPctBonus": null
+      }
+     ],
+     "tierGates": {
+      "2": 2,
+      "3": 5,
+      "4": 7
+     },
+     "attunementAtTier": null
+    }
+   }
+  ]
+ }
+]
