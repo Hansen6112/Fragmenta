@@ -2786,8 +2786,19 @@ function applyEnemyOnHitTakenPassives(state, creature, dmgDealt) {
 // yet (no tree ability exists to), so the 9 old signature abilities'
 // basic-attack flavoring is untouched by this item.
 function pickElement(state) {
-  const known = [state.primaryElement, state.secondaryElement, state.tertiaryElement].filter(Boolean);
-  if (known.length <= 1) return state.primaryElement;
+  // tree.attunementAtTier (Offerendi, then Necromancer) overwrites
+  // state.primaryElement with an attunement-only value (divine/
+  // necrotic) that has no ELEMENTS entry -- "the active element is
+  // unchanged" (that mechanism's own doc language) means a basic
+  // attack's own random element pick should keep drawing from the
+  // REAL element underneath, stashed at state.flags.attunementOverride.
+  // originalElement for exactly this kind of read (abilitytrees.js
+  // also uses it to restore on respec). Without this, a basic attack
+  // from a tier-3+ Offerendi/Necromancer character crashed the instant
+  // this function's own random pick landed on primaryElement.
+  const primary = (state.flags.attunementOverride && state.flags.attunementOverride.originalElement) || state.primaryElement;
+  const known = [primary, state.secondaryElement, state.tertiaryElement].filter(Boolean);
+  if (known.length <= 1) return primary;
   return known[Math.floor(Math.random() * known.length)];
 }
 
@@ -7306,6 +7317,17 @@ function apothecaryPotencyMultiplier(state, isSelfCast) {
 function elementAbilityAvailable(state, elementKey) {
   if (!state.combat) return false;
   const a = ELEMENT_ABILITIES[elementKey];
+  // tree.attunementAtTier (Offerendi, then Necromancer) can swap
+  // state.primaryElement to an attunement-only value (divine/necrotic/
+  // spirit, elements.js's ATTUNEMENT_ONLY_ELEMENTS) that was
+  // deliberately left out of ELEMENT_ABILITIES too -- same reasoning
+  // ce50d82's fix gives for leaving it out of ELEMENTS: there's no
+  // legacy signature ability for an attunement a player never chose.
+  // availableActionNames' own filter (just above this function) feeds
+  // state.primaryElement straight in here on every startCombat, so
+  // this crashed in real play, not just display -- ce50d82 only
+  // caught the display call sites.
+  if (!a) return false;
   const bypass = activationRestrictionsBypassed(state);
   if (state.knowledge < a.knowledgeReq && !bypass) return false;
   // Enemy status system spec v0.2 step 3 (LIVE): same "currently active,
