@@ -2523,6 +2523,163 @@ const CLASS_TREES = {
       ],
     }),
   ],
+  // Bruise class trees (24 Dec): shares the Mage's element riders and
+  // active-element switch (classes.js's own isMage: true for Bruise)
+  // but none of the Mage's own trees. Prereq/tier shape below mirrors
+  // Evocation's own 2/2/3/1 split across tiers 1-4 (18 points total).
+  bruise: [
+    makeTree({
+      id: "wildcasting",
+      name: "Wildcasting",
+      classId: "bruise",
+      kind: "visible",
+      nodes: [
+        makeNode({
+          id: "raw_bolt", name: "Raw Bolt", tier: 1, maxRank: 3,
+          ability: {
+            cooldown: 2,
+            action: {
+              name: "Raw Bolt", actorKinds: ["player"], actionType: "attack", targeting: "singleEnemy",
+              toHit: "roll", formula: "playerCore", damageType: "fromActiveElement",
+              magicPctByRank: [1.20, 1.30, 1.40],
+              appliesRiderChance: 1,
+              addsWildcastingStrain: 1,
+              missLine: (state, creature) => [`Your bolt goes wide — ${withThe(creature.name, false)} isn't where you expected.`, ...riposteCounterOnPlayer(state, creature)],
+              missProvokesRiposte: true,
+              flavorLine: (state, creature) => [ELEMENTS[state.activeElement].verb(withThe(creature.name, false)) + "."],
+              onHitEffectsForm: "gated",
+              arenaRiposte: true,
+              runsLowHealthChecks: true,
+              followupForm: "gated",
+            },
+          },
+        }),
+        makeNode({
+          id: "untamed", name: "Untamed", tier: 1, maxRank: 3,
+          modifiers: [{
+            hook: "calculateDamage.outgoing", order: 46, bucket: "stacking", holders: ["player"],
+            value: (ctx) => {
+              const rank = ctx.holder.learnedNodes.untamed || 0;
+              if (!rank || !ctx.isSpell || !ctx.holder.combat) return 0;
+              const strain = currentWildcastingStrain(ctx.holder);
+              return strain * [0.04, 0.06, 0.08][Math.min(rank, 3) - 1];
+            },
+            notes: "Untamed: each point of current Strain adds +4/6/8% spell damage, by rank (the doc's own '+20/30/40% at 5' is the illustrative value at Strain's default cap -- read live and uncapped by this node itself, so Ragged Conduit's own raised cap naturally scales it further; a judgment call, not an ambiguity worth escalating, same category as Volatility's own per-stack reading). Same stacking-bucket shape as Volatility's own live-counter-scaling entry above, mirrored deliberately.",
+          }],
+        }),
+        makeNode({
+          id: "wild_surge", name: "Wild Surge", tier: 2, maxRank: 2, prereq: "raw_bolt",
+          ability: {
+            cooldown: 4,
+            action: {
+              name: "Wild Surge", actorKinds: ["player"], actionType: "attack", targeting: "packSplash", splashSameRowOnly: true,
+              toHit: "roll", formula: "playerCore", damageType: "fromActiveElement",
+              magicPctByRank: [0.70, 0.85], splashMagicPctByRank: [0.70, 0.85],
+              appliesRiderChance: 1,
+              addsWildcastingStrain: 2,
+              missLine: (state, creature) => [`Your surge goes wide — ${withThe(creature.name, false)} isn't where you expected.`, ...riposteCounterOnPlayer(state, creature)],
+              missProvokesRiposte: true,
+              flavorLine: (state) => [`Raw ${ELEMENTS[state.activeElement].name} tears loose across the row, half out of your control.`],
+              onHitEffectsForm: "gated",
+              arenaRiposte: true,
+              runsLowHealthChecks: true,
+              followupForm: "gated",
+            },
+          },
+        }),
+        makeNode({
+          id: "hard_lessons", name: "Hard Lessons", tier: 2, maxRank: 2, prereq: "untamed",
+          modifiers: [{
+            hook: "calculateDamage.incoming", order: 57, bucket: "incomingMitigation", holders: ["player"],
+            value: (ctx) => {
+              const rank = ctx.holder.learnedNodes.hard_lessons || 0;
+              if (!rank || !ctx.holder.combat || !ctx.holder.combat.player.mustSkipNextAction) return 1;
+              return 1 - [0.15, 0.30][Math.min(rank, 2) - 1];
+            },
+            notes: "Hard Lessons: while Exhausted (mustSkipNextAction true -- the same flag Exhaustion's own skip-next-action primitive sets, not a second redundant 'isExhausted' field), take 15/30% less damage, by rank. calculateDamage.incoming entries return a multiplier directly (1 = no change), same convention as Attunement Mastery's own entry.",
+          }],
+        }),
+        makeNode({
+          id: "overflow", name: "Overflow", tier: 3, maxRank: 2, prereq: "wild_surge",
+          ability: {
+            cooldown: 5,
+            action: {
+              name: "Overflow", actorKinds: ["player"], actionType: "attack", targeting: "singleEnemy",
+              toHit: "roll", formula: "playerCore", damageType: "fromActiveElement",
+              // Base 60% for both ranks; the "+30/40% per Strain spent"
+              // half is this cast's own frozen addsStashedMagicPctBonus
+              // (useTreeAbility stashes pendingOverflowMagicPctBonus
+              // right before this resolves -- see that site's own
+              // comment). spendsWildcastingStrain deliberately excludes
+              // this from addsWildcastingStrain's own gain path: "spends
+              // all Strain without Exhausting you" means this cast adds
+              // none of its own.
+              magicPctByRank: [0.60, 0.60],
+              addsStashedMagicPctBonus: "pendingOverflowMagicPctBonus",
+              spendsWildcastingStrain: true,
+              appliesRiderChance: 1,
+              missLine: (state, creature) => [`Overflow slips from your grasp — ${withThe(creature.name, false)} isn't where you expected.`, ...riposteCounterOnPlayer(state, creature)],
+              missProvokesRiposte: true,
+              flavorLine: (state) => [`Every scrap of raw ${ELEMENTS[state.activeElement].name} you're holding pours out at once.`],
+              onHitEffectsForm: "gated",
+              arenaRiposte: true,
+              runsLowHealthChecks: true,
+              followupForm: "gated",
+            },
+          },
+        }),
+        makeNode({
+          id: "ragged_conduit", name: "Ragged Conduit", tier: 3, maxRank: 2, prereq: "hard_lessons",
+          // Bare node: "Exhaustion triggers at 6/7 Strain instead of 5"
+          // lives in wildcastingStrainCap (combat.js), which reads
+          // learnedNodes.ragged_conduit directly and generically --
+          // same "effect lives elsewhere, node stays bare" convention
+          // as Deepened Element/Quick Hands.
+        }),
+        makeNode({
+          id: "scattershot", name: "Scattershot", tier: 3, maxRank: 2, prereq: "wild_surge",
+          ability: {
+            cooldown: 4,
+            action: {
+              name: "Scattershot", actorKinds: ["player"], actionType: "attack", targeting: "randomBolts", boltCountRange: [3, 5],
+              toHit: "roll", formula: "playerCore", damageType: "fromActiveElement",
+              magicPctByRank: [0.40, 0.50], splashMagicPctByRank: [0.40, 0.50],
+              appliesRiderChance: 0.25,
+              addsWildcastingStrain: 1,
+              missLine: (state, creature) => [`Your bolts scatter wide — ${withThe(creature.name, false)} isn't where you expected.`, ...riposteCounterOnPlayer(state, creature)],
+              missProvokesRiposte: true,
+              flavorLine: (state) => [`A wild spray of ${ELEMENTS[state.activeElement].name} bolts leaps from your hands.`],
+              onHitEffectsForm: "gated",
+              arenaRiposte: true,
+              runsLowHealthChecks: true,
+              followupForm: "gated",
+            },
+          },
+        }),
+        makeNode({
+          id: "unbound", name: "Unbound", tier: 4, maxRank: 2, prereq: "overflow",
+          ability: {
+            cooldown: 6,
+            // "For 2/3 rounds, Strain has no cap and can't Exhaust you.
+            // When it ends, you're Exhausted and Strain resets." The
+            // window itself is the same selfTimedField convention
+            // Unending Onslaught/Hand of the Kabal already use
+            // (turnsByRank, since the duration scales by rank); the
+            // expiry side effect lives in beginTurn's own
+            // unboundTurnsLeft decrement (combat.js), mirroring
+            // avatarOfKnowledgeTurns' own decrement-with-expiry-effect
+            // shape. This cast deliberately omits addsWildcastingStrain
+            // -- a capstone that temporarily frees you from the cap
+            // shouldn't also be feeding the same counter it's disabling.
+            selfTimedField: {
+              field: "unboundTurnsLeft", turnsByRank: [2, 3],
+              message: (turns) => `Your magic spills past every limit — for ${turns} round(s), Strain cannot cap or Exhaust you.`,
+            },
+          },
+        }),
+      ],
+    }),
+  ],
 };
 
 function getClassTrees(classId) {

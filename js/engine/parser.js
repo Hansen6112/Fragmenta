@@ -191,6 +191,21 @@ async function handleInput(rawInput, state) {
     ) {
       return resolveDownedRound(state);
     }
+    // Wildcasting's Exhaustion (24 Dec): the SAME "no verb below is the
+    // player's to use" shape as playerDowned just above, for a single
+    // CONSUMED effect instead of an ongoing state -- cleared here,
+    // before dispatch, so a later action in the same fight isn't
+    // skipped twice. Tier 2 item 6's own header flagged this as a
+    // future shared primitive ("the lose-next-action effect built for
+    // the Juggernaut's Bull Rush"); Juggernaut hasn't been built yet,
+    // so this is mustSkipNextAction's first real setter.
+    if (
+      state.combat.player.mustSkipNextAction &&
+      verb !== "status" && verb !== "look" && verb !== "inventory" && verb !== "equipment" && verb !== "skills" && verb !== "choose" && verb !== "party" && verb !== "stance" && verb !== "formation"
+    ) {
+      state.combat.player.mustSkipNextAction = false;
+      return resolveSkippedPlayerAction(state, `You're Exhausted — your body won't answer this round.`);
+    }
     if (apothecaryAbilityMatch) return useApothecaryAbility(state, apothecaryAbilityMatch.key, apothecaryAbilityMatch.rest);
     if (treeAbilityMatch) return useTreeAbility(state, treeAbilityMatch.nodeId, treeAbilityMatch.rest);
     if (verb === "fight") return playerAttack(state);

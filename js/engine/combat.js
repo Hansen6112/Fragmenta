@@ -225,6 +225,10 @@ const PLAYER_FIELDS = [
   // Deepfire Alchemy's Volatility/Packed Powder/Gethak Unbound (23 Dec):
   // see combat.player's own init-literal comments below.
   "deepfireVolatilityStacks", "packedPowderFraction", "pendingGethakUnboundBonusPct",
+  // Wildcasting's Strain/Exhaustion/Overflow/Unbound (24 Dec): see
+  // combat.player's own init-literal comments below.
+  "wildcastingStrain", "wildcastingStrainLastRound", "mustSkipNextAction",
+  "unboundTurnsLeft", "pendingOverflowMagicPctBonus",
 ];
 
 // Step 1h-iii: the explicit player combat store. Captures each
@@ -5227,6 +5231,19 @@ function beginTurn(holder) {
   // pipeline.js's appliesRiderChance dispatch) just READ
   // handOfTheKabalTurnsLeft directly.
   if (combat.player.handOfTheKabalTurnsLeft > 0) combat.player.handOfTheKabalTurnsLeft -= 1;
+  // Wildcasting's Unbound (24 Dec capstone): same decrement-with-expiry-
+  // side-effect shape as avatarOfKnowledgeTurns/avatarOfChaosTurns
+  // above -- while active, wildcastingStrainCap (combat.js) reads this
+  // directly and returns Infinity; the moment it naturally expires,
+  // "you're Exhausted and Strain resets" fires here, the doc's own
+  // stated price for the window, not a side door around Exhaustion.
+  if (combat.player.unboundTurnsLeft > 0) {
+    combat.player.unboundTurnsLeft -= 1;
+    if (combat.player.unboundTurnsLeft === 0) {
+      resetCounter(combat.player, "wildcastingStrain");
+      combat.player.mustSkipNextAction = true;
+    }
+  }
   aliveAllies(state).forEach((ally) => {
     lines.push(...tickAllyBuffs(ally, state));
     // R1b: an ally's own actionCounter -- the direct parallel of
@@ -5808,6 +5825,62 @@ function spendAllCounter(holder, field, minimum) {
 }
 function resetCounter(holder, field) {
   holder[field] = 0;
+}
+
+// Wildcasting's Strain (24 Dec): the per-fight counter item 6's own
+// header named this tree for explicitly. Decay ("drops by 1 at the end
+// of any turn you don't cast a Wildcasting spell") is applied LAZILY
+// here rather than hooked into every player action front door
+// (usePlayerAction/useTreeAbility/useTreeUtilityAbility/playerAttack/
+// useElementAbility/... all call beginTurn once per action, but none
+// of them know "did THIS action add Strain" generically) -- compared
+// against combat.player.actionCounter, already incremented once per
+// action by beginTurn (see its own header comment), so every read or
+// gain catches Strain up to the current round first. gainWildcastingStrain
+// is the only writer besides this decay, and it stamps
+// wildcastingStrainLastRound itself so the SAME round's own gain is
+// never immediately re-decayed by a later read in that round.
+function currentWildcastingStrain(state) {
+  const p = state.combat.player;
+  const elapsed = (p.actionCounter || 0) - (p.wildcastingStrainLastRound || 0);
+  if (elapsed > 0) {
+    decayCounter(p, "wildcastingStrain", elapsed);
+    p.wildcastingStrainLastRound = p.actionCounter;
+  }
+  return p.wildcastingStrain || 0;
+}
+// Ragged Conduit (23 Dec doc, tier 3): "Exhaustion triggers at 6/7
+// Strain instead of 5" -- read by rank directly, same as every other
+// sibling-node-rank read elsewhere in this series. Unbound (capstone):
+// "Strain has no cap and can't Exhaust you" for its own timed window
+// (unboundTurnsLeft, selfTimedField) -- checked first since it
+// overrides Ragged Conduit's own raised cap entirely, not stacks with it.
+function wildcastingStrainCap(state) {
+  if (state.combat.player.unboundTurnsLeft > 0) return Infinity;
+  return 5 + ((state.learnedNodes && state.learnedNodes.ragged_conduit) || 0);
+}
+// Called from useTreeAbility right before a Wildcasting spell's own
+// usePlayerAction resolves (same "stack added on cast, not on hit"
+// timing Deepfire's Volatility gain already established). At cap,
+// Exhaustion fires immediately: the counter resets and the player's
+// own next action is skipped (mustSkipNextAction, resolved generically
+// by parser.js/resolveSkippedPlayerAction, the same shape
+// resolveDownedRound already uses for "no verb below is the player's
+// to use" -- this tree's own doc explicitly calls out that this is a
+// future shared primitive, "the lose-next-action effect built for the
+// Juggernaut's Bull Rush": Juggernaut hasn't been built yet, so
+// Wildcasting's Exhaustion is this primitive's first real caller, not
+// a borrower of Juggernaut's own tree data).
+function gainWildcastingStrain(state, amount) {
+  currentWildcastingStrain(state);
+  const p = state.combat.player;
+  const result = gainCounter(p, "wildcastingStrain", amount, wildcastingStrainCap(state));
+  p.wildcastingStrainLastRound = p.actionCounter;
+  if (result.atCap) {
+    resetCounter(p, "wildcastingStrain");
+    p.mustSkipNextAction = true;
+  }
+  return { ...result, exhausted: !!result.atCap };
 }
 
 // Engine Build List Tier 2 item 7 (23 Dec): "free actions... still to
@@ -6971,6 +7044,37 @@ function useTreeAbility(state, nodeId, targetArg) {
       const pctPerStack = [0.15, 0.20][Math.min(rank, 2) - 1];
       state.combat.player.pendingGethakUnboundBonusPct = stacksSpent * pctPerStack;
     }
+    // Wildcasting's Strain (24 Dec): action.addsWildcastingStrain is a
+    // new, generic, declared field (the amount by which THIS spell
+    // raises Strain -- 1 for most of the tree's own actives, 2 for
+    // Wild Surge) read the same "by name, not by action identity" way
+    // action.bomb/spendsVolatility are just above. gainWildcastingStrain
+    // (combat.js, alongside gainCounter) handles the atCap->Exhaustion
+    // trigger itself. Overflow/Unbound deliberately omit this field --
+    // see each node's own comment (abilitytrees.js) for why.
+    if (node.ability.action.addsWildcastingStrain) {
+      const gain = gainWildcastingStrain(state, node.ability.action.addsWildcastingStrain);
+      if (gain.exhausted) preLines.push(`Strain overwhelms you — you're Exhausted.`);
+    }
+    // Wildcasting's Overflow (24 Dec): "spends all Strain without
+    // Exhausting you" -- spendAllCounter directly, never touching
+    // gainWildcastingStrain's own atCap check, so there is no
+    // Exhaustion side effect to bypass in the first place. The spent
+    // amount is frozen into pendingOverflowMagicPctBonus (same "spend
+    // once, every packSplash target reads the identical frozen number"
+    // shape as pendingGethakUnboundBonusPct just above), folded
+    // directly into magicPct by pipeline.js's own generic
+    // addsStashedMagicPctBonus field rather than a calculateDamage.outgoing
+    // modifier -- at high Strain (up to 7, with Ragged Conduit) the
+    // intended range comfortably exceeds every modifier bucket's own cap.
+    if (node.ability.action.spendsWildcastingStrain) {
+      currentWildcastingStrain(state);
+      const strainSpent = spendAllCounter(state.combat.player, "wildcastingStrain").spent;
+      state.combat.player.wildcastingStrainLastRound = state.combat.player.actionCounter;
+      const rank = state.learnedNodes[nodeId] || 1;
+      const pctPerStrain = [0.30, 0.40][Math.min(rank, 2) - 1];
+      state.combat.player.pendingOverflowMagicPctBonus = strainSpent * pctPerStrain;
+    }
     return [...preLines, ...usePlayerAction(state, nodeId)];
   }
   return useTreeUtilityAbility(state, nodeId, targetArg);
@@ -7571,6 +7675,11 @@ function startCombat(holder, creatureIdOrObject, preRolledLevel) {
     deepfireVolatilityStacks: 0, // Deepfire Alchemy's Volatility (23 Dec): Tier 2 item 6's own per-fight counter primitive (gainCounter/spendAllCounter), +1 per bomb thrown (useTreeAbility), capped at 5, read by this tree's own calculateDamage.outgoing entry and by Gethak Unbound's pre-cast spend
     packedPowderFraction: 0, // Deepfire Alchemy's Packed Powder (23 Dec): stashed by useTreeAbility right before a packedPowderSplashEligible cast (Velth Charge only) -- 0 (no splash) unless Packed Powder is learned, read by resolvePlayerSplashTargets to derive that cast's own splash pct; left set between casts, harmless, same as actionIdInFlight
     pendingGethakUnboundBonusPct: 0, // Deepfire Alchemy's Gethak Unbound (23 Dec): the capstone's own one-shot "+15/20% per stack spent" bonus, computed and frozen by useTreeAbility right before the cast (spending Volatility ONCE) so every packSplash target in that same cast reads the identical value instead of each independently re-spending a live counter
+    wildcastingStrain: 0, // Wildcasting's Strain (24 Dec): Tier 2 item 6's own per-fight counter primitive, gained via gainWildcastingStrain/decayed lazily via currentWildcastingStrain (both combat.js, alongside gainCounter)
+    wildcastingStrainLastRound: 0, // the actionCounter value Strain was last gained, decayed, or spent at -- currentWildcastingStrain's own "how many rounds owed" comparison
+    mustSkipNextAction: false, // Tier 2 item 6's own flagged future primitive ("the lose-next-action effect built for the Juggernaut's Bull Rush") -- Wildcasting's Exhaustion is its first real caller; consumed by parser.js's own check, resolved by resolveSkippedPlayerAction
+    unboundTurnsLeft: 0, // Wildcasting's Unbound (24 Dec capstone): while > 0, wildcastingStrainCap returns Infinity; ticked alongside handOfTheKabalTurnsLeft above, with its own expiry side effect (forces Exhaustion, resets Strain)
+    pendingOverflowMagicPctBonus: 0, // Wildcasting's Overflow (24 Dec): the one-shot "+30/40% per Strain spent" bonus, computed and frozen by useTreeAbility right before the cast (spending Strain ONCE), folded into magicPct directly by pipeline.js's own addsStashedMagicPctBonus field
     lastStandUsed: false, // gates Last Stand's (Legendary) 1-HP cheat-death
     lastStandAtkBonus: 0, // Last Stand's +5 Attack, granted once triggered
     momentumStacks: 0, // Momentum's (Legendary) stacking damage bonus, capped at 5
@@ -8787,6 +8896,33 @@ function resolveDownedRound(state) {
   if (!state.combat) return ["There's nothing here to fight."];
   let creature = getCombatCreature(state);
   const out = [`You can only watch — the fight isn't yours to finish anymore.`];
+  out.push(...beginTurn(state));
+  if (!state.combat) return out;
+  if (activeEnemySlot(state.combat).hp <= 0) {
+    out.push(...resolveKill(state, creature));
+    if (!state.combat) return out;
+    creature = getCombatCreature(state);
+  }
+  out.push(...resolveSpeedInitiative(state, creature));
+  if (!state.combat) return out;
+  const retaliation = resolveRemainingInitiativeActions(state, creature, 2, 0);
+  out.push(...retaliation.lines);
+  return out;
+}
+
+// Wildcasting's Exhaustion (24 Dec, Tier 2 item 6's own header):
+// mirrors resolveDownedRound's exact shape just above (beginTurn, a
+// kill-check, resolveSpeedInitiative, the standard retaliation tail)
+// for a single CONSUMED "lose your next action" effect instead of an
+// ongoing state -- parser.js's own check clears mustSkipNextAction
+// before calling this, the same way its playerDowned check never
+// re-enters resolveDownedRound mid-resolution. flavorLine is the
+// caller's own line (Exhaustion's wording differs from being downed);
+// a future Juggernaut Bull Rush reuses this same function with its own.
+function resolveSkippedPlayerAction(state, flavorLine) {
+  if (!state.combat) return [flavorLine];
+  let creature = getCombatCreature(state);
+  const out = [flavorLine];
   out.push(...beginTurn(state));
   if (!state.combat) return out;
   if (activeEnemySlot(state.combat).hp <= 0) {

@@ -370,7 +370,16 @@ function chooseTargets(actor, action, ctx) {
       const state = ctx.state;
       const alive = ctx.allEnemies.filter((e) => e.alive);
       const extraBolts = [];
-      for (let i = 0; i < (action.boltCount || 1) - 1 && alive.length; i++) {
+      // Wildcasting's Scattershot (24 Dec): "3-5 bolts" -- a random
+      // COUNT, not Elemental Barrage's own fixed boltCount: 3. A new,
+      // optional, declared action.boltCountRange ([min, max]), rolled
+      // ONCE here (not per bolt) so the total stays fixed for this one
+      // cast; boltCount itself stays untouched and still drives every
+      // existing randomBolts action that doesn't declare a range.
+      const resolvedBoltCount = action.boltCountRange
+        ? action.boltCountRange[0] + Math.floor(Math.random() * (action.boltCountRange[1] - action.boltCountRange[0] + 1))
+        : (action.boltCount || 1);
+      for (let i = 0; i < resolvedBoltCount - 1 && alive.length; i++) {
         const pick = alive[Math.floor(Math.random() * alive.length)];
         extraBolts.push(makeEnemyCombatant(state, pick, state.combat.enemies.indexOf(pick)));
       }
@@ -2357,6 +2366,19 @@ function rollPlayerDamageCoreForPipeline(actor, target, ctx, activeElement, acti
     // isn't built).
     if (action && action.doublesBelowCasterHpPct != null && state.health / state.maxHealth < action.doublesBelowCasterHpPct) {
       magicPct *= 2;
+    }
+    // Wildcasting's Overflow (24 Dec): action.addsStashedMagicPctBonus
+    // names a one-shot combat.player field (useTreeAbility stashes it
+    // right before this cast, same "spend once, freeze the bonus"
+    // shape pendingGethakUnboundBonusPct already established) to fold
+    // directly into magicPct -- same "whole damage number scales, not
+    // a bonus layered on via a separate outgoing modifier" shape
+    // Judgment's own missingHealthMagicPctPerTenth uses just above.
+    // Not a calculateDamage.outgoing modifier: Overflow's own intended
+    // range (up to ~280% at 7 Strain with Ragged Conduit) is well
+    // beyond every modifier bucket's own cap (burst's 1.50 included).
+    if (action && action.addsStashedMagicPctBonus) {
+      magicPct += state.combat.player[action.addsStashedMagicPctBonus] || 0;
     }
     const magic = Math.round(effectiveMagic(state) * magicPct);
     let base = randInt(magic - 2, magic + 2);
