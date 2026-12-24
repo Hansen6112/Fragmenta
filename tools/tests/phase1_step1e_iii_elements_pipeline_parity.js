@@ -379,10 +379,10 @@ const frozenIn = JSON.parse(fs.readFileSync(FIXTURE_PATH, 'utf8'));
     checkParity('P1E-III-EARTH-FOCUS-01', 'Earth: Elemental Focus raises the Defense buff', useElementAbilityWrap, {
       element: 'earth', seq: MID, effects: ['elemental_focus'],
     });
-    checkParity('P1E-III-LIGHTNING-01', 'Lightning (Flurry): both hits land on a tough target', useElementAbilityWrap, {
+    checkParity('P1E-III-LIGHTNING-01', 'Lightning (Flurry): a hit on a tough target applies the "shocked" enemy status (one combined line, not a double hit -- Mage Ability Trees doc)', useElementAbilityWrap, {
       element: 'lightning', seq: LOW, mutate: (s, creature) => { s.combat.enemies[0].hp = 100000; s.combat.enemies[0].maxHp = 100000; },
     });
-    checkParity('P1E-III-LIGHTNING-KILL-01', "Lightning: the first hit alone kills -- the second hit never fires (activeEnemySlot(state.combat).hp > 0 gate)", useElementAbilityWrap, {
+    checkParity('P1E-III-LIGHTNING-KILL-01', "Lightning: a kill still reports the shocked-status flavor line on the killing hit", useElementAbilityWrap, {
       element: 'lightning', seq: LOW, mutate: (s, creature) => { s.combat.enemies[0].hp = 1; s.combat.enemies[0].maxHp = 1; },
     });
     checkParity('P1E-III-LIGHTNING-MISS-01', 'Lightning: a miss skips both hits entirely', useElementAbilityWrap, { element: 'lightning', seq: HIGH });
@@ -411,9 +411,9 @@ const frozenIn = JSON.parse(fs.readFileSync(FIXTURE_PATH, 'utf8'));
         activeResult: active.result, expiredEntry: expired.s.combat.enemies[0].statuses.corrosion,
       };
     });
-    checkParity('P1E-III-FORCE-01', 'Force (Concuss): a hit stuns the enemy via tryApplyEnemyStun', useElementAbilityWrap, { element: 'force', seq: LOW });
+    checkParity('P1E-III-FORCE-01', 'Force (Concuss): a hit applies the "stagger" status (-8 Defense/-15 Speed, 2 turns) instead of the old action-loss stun -- Mage Ability Trees doc', useElementAbilityWrap, { element: 'force', seq: LOW });
     checkParity('P1E-III-TRANSPORT-01', 'Transportation (Blink): a hit applies its own 1.3x multiplier', useElementAbilityWrap, { element: 'transportation', seq: LOW });
-    checkParity('P1E-III-AIR-01', 'Air (Windcut): a hit grants a 2-turn evasion window', useElementAbilityWrap, { element: 'air', seq: LOW });
+    checkParity('P1E-III-AIR-01', 'Air (Windcut): a hit grants a flat +10 Agility buff for 1 round instead of the old 2-turn evasion window -- Mage Ability Trees doc', useElementAbilityWrap, { element: 'air', seq: LOW });
 
     // ============ Shared purity fixes (checked once, via fire) ============
     checkParity('P1E-III-BANKEDDEF-01', "Fire: the enemy's banked Brace/Guarded Strike Defense is peeked and consumed exactly once", useElementAbilityWrap, {
