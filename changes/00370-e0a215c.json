@@ -1,0 +1,534 @@
+[
+ {
+  "reg": "CLASS_TREES",
+  "id": "bruise",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "5",
+    "old": {
+     "id": "riftwalker",
+     "name": "Riftwalker",
+     "classId": "bruise",
+     "kind": "advanced",
+     "unlock": {
+      "type": "advanced",
+      "storyFlag": "riftwalker_awakening",
+      "baseTrees": [
+       "slipstream",
+       "hedgecraft"
+      ],
+      "basePoints": 8
+     },
+     "nodes": [
+      {
+       "id": "step_between",
+       "name": "Step Between",
+       "tier": 1,
+       "maxRank": 1,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": "severance",
+       "modifiers": null,
+       "ability": {
+        "cooldown": 2,
+        "freeAction": true,
+        "stepBetween": true
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "untouchable_footing",
+       "name": "Untouchable Footing",
+       "tier": 1,
+       "maxRank": 1,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": "anchor_breaker",
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "rift_strike",
+       "name": "Rift Strike",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "step_between",
+       "exclusiveWith": null,
+       "fork": "severance",
+       "modifiers": null,
+       "ability": {
+        "cooldown": 4,
+        "action": {
+         "name": "Rift Strike",
+         "actorKinds": [
+          "player"
+         ],
+         "actionType": "attack",
+         "targeting": "singleEnemy",
+         "toHit": "roll",
+         "formula": "playerCore",
+         "damageType": "physical",
+         "atkPctByRank": [
+          1.5,
+          1.75
+         ],
+         "cannotBeCountered": true,
+         "missLine": "[fn]",
+         "missProvokesRiposte": true,
+         "flavorLine": "[fn]",
+         "onHitEffectsForm": "gated",
+         "arenaRiposte": true,
+         "runsLowHealthChecks": true,
+         "followupForm": "gated"
+        }
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": {
+        "treeId": "slipstream",
+        "points": 8
+       },
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "momentary_absence",
+       "name": "Momentary Absence",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "step_between",
+       "exclusiveWith": null,
+       "fork": "severance",
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": {
+        "treeId": "slipstream",
+        "points": 8
+       },
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "parting_shot",
+       "name": "Parting Shot",
+       "tier": 3,
+       "maxRank": 2,
+       "prereq": "rift_strike",
+       "exclusiveWith": null,
+       "fork": "severance",
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "unbound_step",
+       "name": "Unbound Step",
+       "tier": 4,
+       "maxRank": 2,
+       "prereq": "parting_shot",
+       "exclusiveWith": null,
+       "fork": "severance",
+       "modifiers": null,
+       "ability": {
+        "cooldown": 5,
+        "unboundStep": true
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "severing_cut",
+       "name": "Severing Cut",
+       "tier": 2,
+       "maxRank": 1,
+       "prereq": "untouchable_footing",
+       "exclusiveWith": null,
+       "fork": "anchor_breaker",
+       "modifiers": null,
+       "ability": {
+        "action": {
+         "name": "Severing Cut",
+         "actorKinds": [
+          "player"
+         ],
+         "actionType": "attack",
+         "targeting": "singleEnemy",
+         "toHit": "roll",
+         "formula": "playerCore",
+         "damageType": "physical",
+         "atkPctByRank": [
+          1,
+          1
+         ],
+         "onHitChanceEffect": {
+          "chance": 1,
+          "hookName": "riftwalkerSeveringCut"
+         },
+         "missLine": "[fn]",
+         "missProvokesRiposte": true,
+         "flavorLine": "[fn]",
+         "onHitEffectsForm": "gated",
+         "arenaRiposte": true,
+         "runsLowHealthChecks": true,
+         "followupForm": "gated"
+        }
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": {
+        "treeId": "hedgecraft",
+        "points": 8
+       },
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "grounding_rift",
+       "name": "Grounding Rift",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "untouchable_footing",
+       "exclusiveWith": null,
+       "fork": "anchor_breaker",
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": {
+        "treeId": "hedgecraft",
+        "points": 8
+       },
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "echo_of_elsewhere",
+       "name": "Echo of Elsewhere",
+       "tier": 3,
+       "maxRank": 1,
+       "prereq": "grounding_rift",
+       "exclusiveWith": null,
+       "fork": "anchor_breaker",
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "rend_the_veil",
+       "name": "Rend the Veil",
+       "tier": 4,
+       "maxRank": 1,
+       "prereq": "echo_of_elsewhere",
+       "exclusiveWith": null,
+       "fork": "anchor_breaker",
+       "modifiers": null,
+       "ability": {
+        "cooldown": 6,
+        "selfTimedField": {
+         "field": "rendTheVeilTurns",
+         "turns": 3,
+         "message": "[fn]"
+        }
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      }
+     ],
+     "tierGates": {
+      "2": 2,
+      "3": 7,
+      "4": 8
+     },
+     "attunementAtTier": null
+    },
+    "new": {
+     "id": "riftwalker",
+     "name": "Riftwalker",
+     "classId": "bruise",
+     "kind": "advanced",
+     "unlock": {
+      "type": "advanced",
+      "storyFlag": "riftwalker_awakening",
+      "baseTrees": [
+       "slipstream",
+       "hedgecraft"
+      ],
+      "basePoints": 8
+     },
+     "nodes": [
+      {
+       "id": "step_between",
+       "name": "Step Between",
+       "tier": 1,
+       "maxRank": 1,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 2,
+        "freeAction": true,
+        "stepBetween": true
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "untouchable_footing",
+       "name": "Untouchable Footing",
+       "tier": 1,
+       "maxRank": 1,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "rift_strike",
+       "name": "Rift Strike",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "step_between",
+       "exclusiveWith": null,
+       "fork": "severance",
+       "modifiers": null,
+       "ability": {
+        "cooldown": 4,
+        "action": {
+         "name": "Rift Strike",
+         "actorKinds": [
+          "player"
+         ],
+         "actionType": "attack",
+         "targeting": "singleEnemy",
+         "toHit": "roll",
+         "formula": "playerCore",
+         "damageType": "physical",
+         "atkPctByRank": [
+          1.5,
+          1.75
+         ],
+         "cannotBeCountered": true,
+         "missLine": "[fn]",
+         "missProvokesRiposte": true,
+         "flavorLine": "[fn]",
+         "onHitEffectsForm": "gated",
+         "arenaRiposte": true,
+         "runsLowHealthChecks": true,
+         "followupForm": "gated"
+        }
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": {
+        "treeId": "slipstream",
+        "points": 8
+       },
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "momentary_absence",
+       "name": "Momentary Absence",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "step_between",
+       "exclusiveWith": null,
+       "fork": "severance",
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": {
+        "treeId": "slipstream",
+        "points": 8
+       },
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "parting_shot",
+       "name": "Parting Shot",
+       "tier": 3,
+       "maxRank": 2,
+       "prereq": "rift_strike",
+       "exclusiveWith": null,
+       "fork": "severance",
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "unbound_step",
+       "name": "Unbound Step",
+       "tier": 4,
+       "maxRank": 2,
+       "prereq": "parting_shot",
+       "exclusiveWith": null,
+       "fork": "severance",
+       "modifiers": null,
+       "ability": {
+        "cooldown": 5,
+        "unboundStep": true
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "severing_cut",
+       "name": "Severing Cut",
+       "tier": 2,
+       "maxRank": 1,
+       "prereq": "untouchable_footing",
+       "exclusiveWith": null,
+       "fork": "anchor_breaker",
+       "modifiers": null,
+       "ability": {
+        "action": {
+         "name": "Severing Cut",
+         "actorKinds": [
+          "player"
+         ],
+         "actionType": "attack",
+         "targeting": "singleEnemy",
+         "toHit": "roll",
+         "formula": "playerCore",
+         "damageType": "physical",
+         "atkPctByRank": [
+          1,
+          1
+         ],
+         "onHitChanceEffect": {
+          "chance": 1,
+          "hookName": "riftwalkerSeveringCut"
+         },
+         "missLine": "[fn]",
+         "missProvokesRiposte": true,
+         "flavorLine": "[fn]",
+         "onHitEffectsForm": "gated",
+         "arenaRiposte": true,
+         "runsLowHealthChecks": true,
+         "followupForm": "gated"
+        }
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": {
+        "treeId": "hedgecraft",
+        "points": 8
+       },
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "grounding_rift",
+       "name": "Grounding Rift",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "untouchable_footing",
+       "exclusiveWith": null,
+       "fork": "anchor_breaker",
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": {
+        "treeId": "hedgecraft",
+        "points": 8
+       },
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "echo_of_elsewhere",
+       "name": "Echo of Elsewhere",
+       "tier": 3,
+       "maxRank": 1,
+       "prereq": "grounding_rift",
+       "exclusiveWith": null,
+       "fork": "anchor_breaker",
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "rend_the_veil",
+       "name": "Rend the Veil",
+       "tier": 4,
+       "maxRank": 1,
+       "prereq": "echo_of_elsewhere",
+       "exclusiveWith": null,
+       "fork": "anchor_breaker",
+       "modifiers": null,
+       "ability": {
+        "cooldown": 6,
+        "selfTimedField": {
+         "field": "rendTheVeilTurns",
+         "turns": 3,
+         "message": "[fn]"
+        }
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      }
+     ],
+     "tierGates": {
+      "2": 2,
+      "3": 5,
+      "4": 6
+     },
+     "attunementAtTier": null
+    }
+   }
+  ]
+ }
+]

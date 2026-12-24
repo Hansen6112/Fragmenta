@@ -1,0 +1,63 @@
+range: ba4803ecce1635669dde82c48adac9295d1f0ef2..e0a215cfc2e7024469c2402753b7cb55038b54e0
+=== e0a215cfc2e7024469c2402753b7cb55038b54e0 2026-12-24 12:39:23 +0000
+Fix canLearnNode's fork-exclusivity lock (silently inert since Berserker)
+canLearnNode's fork lock computed "the opposite fork" as
+node.fork === "a" ? "b" : "a" -- correct only for the original stub
+test tree's own literal "a"/"b" fork ids. Every real advanced tree uses
+descriptive fork names (Berserker's ruinous/reckless, Juggernaut has no
+fork field at all, Old Magic's echoes/scholars_grip, Riftwalker's
+severance/anchor_breaker), so that expression always evaluated to "a",
+forkNodeIds(tree, "a") always returned an empty array on these trees,
+and the lock never fired -- a player could freely learn nodes from
+BOTH forks of Berserker, Old Magic, or Riftwalker at once. Found while
+reviewing Riftwalker's own commit for clean cross-fork attribution.
+Generalized to "every node in this tree on a different fork than this
+one," which reduces to the exact same a<->b behavior the stub tree
+already exercised.
+
+Fixing this exposed two further bugs it had been masking:
+
+- Riftwalker's two Root nodes (Step Between, Untouchable Footing) were
+  mistagged fork:"severance"/fork:"anchor_breaker" instead of the
+  fork:null every other advanced tree's own shared Root nodes use
+  (Berserker's Rising Rage/Frenzy, Juggernaut's Iron Hide/Immovable,
+  etc.) -- harmless while the lock was inert, but would have locked a
+  Riftwalker out of whichever Root node they didn't learn first. Fixed
+  to fork:null.
+
+- Riftwalker's own tierGates (3:7, 4:8) assumed a player could mix
+  points across both forks to clear a gate -- impossible once the lock
+  actually fires. Checked per-fork, maxing root + every tier-2 node
+  within ONE fork tops out at 6 points for Severance and 5 for Anchor
+  Breaker; a 7-point tier-3 gate was unreachable by either fork alone.
+  Corrected to {2:2, 3:5, 4:6} -- the smaller fork's own ceiling at
+  each tier, so both forks can always clear each gate.
+
+bruise_riftwalker_ledger.js's own RIFTWALKER-TIER-3-AND-4-CAPSTONES-...
+test manufactured the exact mixed-fork state the lock now correctly
+rejects (via the file's own learnedNodes-mutating learn() bypass, not
+through learnNode itself) and its sibling tier-gate-data test still
+asserted the old 7/8 values; both rewritten to verify each fork
+reaches its own capstone entirely on single-fork points, and the data
+test to check against 5/6. 25/25.
+
+Verified: all six advanced-tree ledger tests still green (Berserker
+21/21, Juggernaut 30/30, Nightblade 23/23, Hunt Master 24/24, Old Magic
+26/26, Riftwalker 25/25) -- Berserker/Old Magic needed no test changes,
+confirming their own tests never actually exercised the cross-fork
+case. Full suite: 1876/2032, zero regressions. Audit: 3 errors (the
+pre-existing, already-reported Hunt Master naming collisions, nothing
+new), 83 warnings, unchanged. balance_gate sanity re-runs for
+warrior:berserker, bruise:old_magic, and bruise:riftwalker: all clean,
+same win rates as before the fix (the reference-build sim already
+commits to one fork naturally, so correctly enforcing the lock didn't
+change simulated behavior for these particular builds).
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/abilitytrees.js                 | 35 +++++++++++++++++++++++---
+ js/engine/abilitytrees.js               | 14 +++++++----
+ tools/tests/bruise_riftwalker_ledger.js | 44 +++++++++++++++++++--------------
+ 3 files changed, 65 insertions(+), 28 deletions(-)
