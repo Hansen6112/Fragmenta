@@ -197,7 +197,28 @@ const REFERENCE_POLICY = {
     { ability: "counterspell", requiresHostileEnemy: true, condition: { type: "always" } },
     { ability: "$primaryElement", requiresHostileEnemy: true, condition: { type: "always" } },
   ],
+  // Bruise class trees (24 Dec): Wildcasting/Slipstream/Hedgecraft are
+  // all in. Same two ordering rules the Apothecary/Mage checkpoints
+  // established: every requiresHostileEnemy:false row before every
+  // true row, AND within the false group, the one real HP-gated row
+  // (hedge_mending) before the "always" rows -- an always row ahead of
+  // it would starve it out, the same reasoning panacea/mending_draught
+  // sit ahead of Tonics' own always rows above. $primaryElement (the
+  // pre-tree basic Magic attack) stays last, as the ultimate fallback.
   bruise: [
+    { ability: "hedge_mending", requiresHostileEnemy: false, condition: { type: "selfHpBelow", pct: 0.7 } },
+    { ability: "jury_rigged_ward", requiresHostileEnemy: false, condition: { type: "always" } },
+    { ability: "unbound", requiresHostileEnemy: false, condition: { type: "always" } },
+    { ability: "gone_in_the_mist", requiresHostileEnemy: false, condition: { type: "always" } },
+    { ability: "slip", requiresHostileEnemy: false, condition: { type: "always" } },
+    { ability: "turn_the_tables", requiresHostileEnemy: true, condition: { type: "always" } },
+    { ability: "scattershot", requiresHostileEnemy: true, condition: { type: "always" } },
+    { ability: "wild_surge", requiresHostileEnemy: true, condition: { type: "always" } },
+    { ability: "overflow", requiresHostileEnemy: true, condition: { type: "always" } },
+    { ability: "passing_strike", requiresHostileEnemy: true, condition: { type: "always" } },
+    { ability: "raw_bolt", requiresHostileEnemy: true, condition: { type: "always" } },
+    { ability: "purloin", requiresHostileEnemy: true, condition: { type: "always" } },
+    { ability: "flash", requiresHostileEnemy: true, condition: { type: "always" } },
     { ability: "$primaryElement", requiresHostileEnemy: true, condition: { type: "always" } },
   ],
 };
