@@ -3526,6 +3526,553 @@ const CLASS_TREES = {
         }),
       ],
     }),
+    // Spellblade (24 Dec, advanced): "a Mage who fights with a
+    // weapon" -- Root(3) + Bladecaller(7) + Aegis(7) = 10 nodes, same
+    // {3:6, 4:8} sparse tierGates shape every ~10-point advanced tree
+    // uses, verified per fork before writing a single test (the
+    // Riftwalker lesson, e0a215c's own header): Bladecaller's own
+    // ceiling through tier 2 is root(3)+arc_edge(2)+flicker_step(1)=6,
+    // Aegis's is root(3)+self_ward(2)+warded_strikes(2)=7 -- smaller
+    // is 6, so tier 3 is reachable by both; through tier 3,
+    // Bladecaller is 6+storm_of_blades(2)=8, Aegis is 7+unbroken_focus(1)=8
+    // -- both exactly 8, so tier 4 is reachable by both with zero
+    // spare room (consistent with "about 10 points" covering a FULL
+    // single-fork climb, same as every prior advanced tree).
+    makeTree({
+      id: "spellblade",
+      name: "Spellblade",
+      classId: "mage",
+      kind: "advanced",
+      unlock: { type: "advanced", storyFlag: "spellblade_awakening", baseTrees: ["evocation", "warding"], basePoints: 8 },
+      tierGates: { 3: 6, 4: 8 },
+      nodes: [
+        // Spellstrike: "your Magic basic attack also adds 75% of your
+        // weapon's Attack" -- bare node, read by rollPlayerDamageCoreForPipeline's
+        // isSpell branch (pipeline.js) via basic_attack's own generic
+        // secondaryAtkPctByRankOfNode field (js/data/actions.js), not a
+        // hardcoded action.id check in pipeline.js itself (P4).
+        makeNode({ id: "spellstrike", name: "Spellstrike", tier: 1, maxRank: 1, fork: null }),
+        makeNode({
+          id: "blade_channel", name: "Blade Channel", tier: 1, maxRank: 2, fork: null,
+          ability: {
+            cooldown: 3,
+            action: {
+              name: "Blade Channel", actorKinds: ["player"], actionType: "attack", targeting: "singleEnemy",
+              toHit: "roll", formula: "playerCore", damageType: "fromActiveElement",
+              // "100% Attack plus 80/100% Magic" -- magicPctByRank is
+              // the spell-branch half, secondaryAtkPctByRank (new,
+              // generic, this tree's own field -- see pipeline.js's
+              // header on it) is the weapon-Attack half, both folded
+              // into the SAME blended "magic" total before the +-2
+              // variance roll.
+              magicPctByRank: [0.80, 1.00],
+              secondaryAtkPctByRank: [1.0, 1.0],
+              // Warded Strikes (Aegis): "Blade Channel gives you a
+              // barrier equal to 20/30% of the damage it deals" -- the
+              // pctByRank here is indexed by WARDED STRIKES' own rank,
+              // not Blade Channel's (see pipeline.js's own header on
+              // this field), so it's declared once on Blade Channel's
+              // action regardless of whether Warded Strikes is ever
+              // learned -- a no-op (otherRank 0) until it is.
+              selfBarrierPctOfDamageDealtByRankOfNode: { node: "warded_strikes", pctByRank: [0.20, 0.30] },
+              appliesRiderChance: 1,
+              missLine: (state, creature) => [`Your blade goes wide — ${withThe(creature.name, false)} isn't where you expected.`, ...riposteCounterOnPlayer(state, creature)],
+              missProvokesRiposte: true,
+              flavorLine: (state, creature) => [`Steel and ${ELEMENTS[state.activeElement].name} meet as you drive the blow home against ${withThe(creature.name, false)}.`],
+              onHitEffectsForm: "gated",
+              arenaRiposte: true,
+              runsLowHealthChecks: true,
+              followupForm: "gated",
+            },
+          },
+        }),
+        // Bladecaller (8 points in Evocation): offense.
+        makeNode({
+          id: "arc_edge", name: "Arc Edge", tier: 2, maxRank: 2, prereq: "blade_channel", fork: "bladecaller",
+          crossTreePrereq: { treeId: "evocation", points: 8 },
+          // Bare node: "basic attacks have a 15/25% chance to apply
+          // your rider" lives in the appliesRiderChance dispatch
+          // (pipeline.js), read via basic_attack's own generic
+          // appliesRiderChanceByRankOfNode field (js/data/actions.js,
+          // naming this node), since basic_attack itself never declares
+          // a base chance for any class.
+        }),
+        makeNode({
+          id: "flicker_step", name: "Flicker Step", tier: 2, maxRank: 1, prereq: "blade_channel", fork: "bladecaller",
+          crossTreePrereq: { treeId: "evocation", points: 8 },
+          // Bare node: "+15 Agility for 1 round after Blade Channel"
+          // lives in useTreeAbility's own post-cast section (combat.js),
+          // keyed on nodeId === "blade_channel" -- same "a specific
+          // OTHER ability resolving triggers a side-buff" shape as
+          // Slipstream's Blur.
+        }),
+        makeNode({
+          id: "storm_of_blades", name: "Storm of Blades", tier: 3, maxRank: 2, prereq: "arc_edge", fork: "bladecaller",
+          crossTreePrereq: { treeId: "evocation", points: 8 },
+          ability: {
+            cooldown: 4,
+            action: {
+              // "Every front-row enemy" read as "every enemy in the
+              // target's row" -- the same packSplash+splashSameRowOnly
+              // convention Elemental Burst/Wild Surge/Athek Pot already
+              // use for "every enemy in a row," not a target-independent
+              // literal front row (no such targeting mode exists in the
+              // engine today). Flagged as an interpretation, not
+              // guessed silently.
+              name: "Storm of Blades", actorKinds: ["player"], actionType: "attack", targeting: "packSplash", splashSameRowOnly: true,
+              toHit: "roll", formula: "playerCore", damageType: "fromActiveElement",
+              magicPctByRank: [0.70, 0.85], splashMagicPctByRank: [0.70, 0.85],
+              secondaryAtkPctByRank: [1.0, 1.0],
+              missLine: (state, creature) => [`Your blade goes wide — ${withThe(creature.name, false)} isn't where you expected.`, ...riposteCounterOnPlayer(state, creature)],
+              missProvokesRiposte: true,
+              flavorLine: (state) => [`You carve a storm of ${ELEMENTS[state.activeElement].name}-touched steel across the row.`],
+              onHitEffectsForm: "gated",
+              arenaRiposte: true,
+              runsLowHealthChecks: true,
+              followupForm: "gated",
+            },
+          },
+        }),
+        makeNode({
+          id: "elemental_avatar", name: "Elemental Avatar", tier: 4, maxRank: 2, prereq: "storm_of_blades", fork: "bladecaller",
+          crossTreePrereq: { treeId: "evocation", points: 8 },
+          ability: {
+            cooldown: 6,
+            // "For 3 rounds, your basic attacks always apply your
+            // rider and deal +20/30% more" -- the timed window itself
+            // is the same selfTimedField convention Hand of the
+            // Kabal/Unbound already use; the guaranteed-rider half
+            // lives in the appliesRiderChance dispatch (pipeline.js),
+            // read via basic_attack's own generic
+            // appliesRiderChanceGuaranteedWhileField (both naming
+            // elementalAvatarTurnsLeft); the damage bonus is applied
+            // directly in pipeline.js rather than via a
+            // calculateDamage.outgoing modifier, since that bucket's
+            // ctx never carries the action object -- see
+            // damageBonusPctByRankOfNodeWhileField's own header
+            // (js/data/actions.js) for why this bonus specifically
+            // needs it (basic attacks only, not every spell), and why
+            // neither of these fields is a P4 action-identity check
+            // (both are data read off basic_attack's own action def,
+            // not a branch on action.id inside pipeline.js itself).
+            selfTimedField: {
+              field: "elementalAvatarTurnsLeft", turns: 3,
+              message: (turns, rank) => `Your blade becomes an extension of the ${["", "primary", "primary"][Math.min(rank, 2)]} element — for ${turns} round(s), every basic attack carries your rider and deals ${[20, 30][Math.min(rank, 2) - 1]}% more damage.`,
+            },
+          },
+        }),
+        // Aegis (8 points in Warding): a warded melee tank.
+        makeNode({
+          id: "self_ward", name: "Self-Ward", tier: 2, maxRank: 2, prereq: "blade_channel", fork: "aegis",
+          crossTreePrereq: { treeId: "warding", points: 8 },
+          // Bare node: "you start every fight with a barrier of
+          // 10/15% of your max Health" lives in
+          // maybeApplySelfWardAtFightStart (combat.js), the same
+          // fight-start hook-point shape as Thaun's Shadow/Tripwire.
+        }),
+        makeNode({
+          id: "warded_strikes", name: "Warded Strikes", tier: 2, maxRank: 2, prereq: "blade_channel", fork: "aegis",
+          crossTreePrereq: { treeId: "warding", points: 8 },
+          // Bare node: its own effect is declared statically on Blade
+          // Channel's own action (selfBarrierPctOfDamageDealtByRankOfNode),
+          // read generically by this node's OWN rank in pipeline.js --
+          // see Blade Channel's own comment on that field.
+        }),
+        makeNode({
+          id: "unbroken_focus", name: "Unbroken Focus", tier: 3, maxRank: 1, prereq: "self_ward", fork: "aegis",
+          crossTreePrereq: { treeId: "warding", points: 8 },
+          modifiers: [{
+            hook: "calculateDamage.outgoing", order: 49, bucket: "conditional", holders: ["player"],
+            value: (ctx) => {
+              // ctx.holder === state for a player context (every other
+              // modifier's own construction confirms this), but the
+              // REAL one-buffer tempHealth value every absorption call
+              // actually reads/writes lives at state.combat.player.tempHealth
+              // (consumeTempHealthBuffer/grantTempHealthBuffer's own
+              // call sites, combat.js), NOT state.tempHealth itself --
+              // found and fixed before committing, caught by a direct
+              // manual test that set state.tempHealth and got a false
+              // pass until cross-checked against the real absorption
+              // path's own holder.
+              const rank = ctx.holder.learnedNodes.unbroken_focus || 0;
+              if (!rank || !ctx.isSpell || !(ctx.holder.combat && ctx.holder.combat.player.tempHealth > 0)) return 0;
+              return 0.10;
+            },
+            notes: "Unbroken Focus: +10% spell damage while you have a barrier (combat.player.tempHealth > 0).",
+          }],
+        }),
+        makeNode({
+          id: "bastion_of_the_rivers", name: "Bastion of the Rivers", tier: 4, maxRank: 2, prereq: "unbroken_focus", fork: "aegis",
+          crossTreePrereq: { treeId: "warding", points: 8 },
+          ability: {
+            cooldown: 6,
+            // "Enemies' single-target attacks are drawn to you" is the
+            // existing taunt primitive (Bulwark's Challenge), scope
+            // "all" every rank (not "single", unlike Challenge's own
+            // scopeByRank) since the doc names no single-target
+            // exception. "You regain a barrier... each round" is the
+            // new grantsRecurringSelfBarrier field (combat.js) --
+            // grants the first barrier immediately, then re-grants it
+            // every round for the same duration via tickPlayerBuffs'
+            // new barrierPctPerTurn key.
+            taunt: { turns: 3, scopeByRank: ["all", "all"] },
+            grantsRecurringSelfBarrier: { turns: 3, pctByRank: [0.10, 0.15] },
+          },
+        }),
+      ],
+    }),
+    // Summoner (24 Dec, advanced): "Magical summons from the bestiary,"
+    // the Mage's THIRD advanced tree (the lore's own exception to
+    // "about 2 per class"). Shares the player-summon system built for
+    // the Bruise's Necromancer (summons.js -- createSummon/
+    // livingSummonsForOwner/destroySummon/the formation-position
+    // machinery, all reused verbatim; constructs skip only the
+    // "needs a corpse" gating Raise Sul-Keth has, since they're a
+    // plain once-per-fight cast, not a raise-from-a-kill).
+    //
+    // Root shape, resolved rather than guessed: every OTHER advanced
+    // tree splits into two forks at tier 2, below a SHARED tier-1 root
+    // both forks can reach. Summoner's own root is different -- "the
+    // path is chosen at the root through an exclusive pair" -- so
+    // summon_construct/bind_familiars themselves carry `fork` (not
+    // null, unlike every other tree's own Root nodes), and
+    // canLearnNode's own generic fork-exclusivity lock (fixed 24 Dec,
+    // e0a215c -- "every node in this tree on a different fork than
+    // this one") already does exactly what "taking one locks the other
+    // and its fork" asks for, with zero new code: taking
+    // summon_construct (fork: "constructs") blocks bind_familiars
+    // (fork: "familiars") the same way it blocks every other
+    // Constructs-fork node's opposite number. The OTHER exclusive-pair
+    // primitive this engagement already has (exclusiveWith/
+    // canTakeExclusiveNode, used by Apothecary's Attendant's Instinct/
+    // Self-Reliant) is a same-TIER sibling lock, a different shape --
+    // not needed here at all. Binding Sigil stays `fork: null` (the
+    // one node both paths genuinely share), matching every other
+    // advanced tree's own shared-Root convention.
+    //
+    // Points: Binding Sigil(1) + either root active(2) = 3 (matches
+    // Berserker's own root total, so tier 2's gate stays the default
+    // 3, no override needed); each fork's own 3 non-capstone nodes
+    // total 5 (2+1+2 for Constructs, 1+2+2 for Familiars) + a 2-point
+    // capstone = 10 points per path total, matching the doc's own "10
+    // points per path" exactly. tierGates: {3:6, 4:8} -- 6 is root(3)
+    // + each fork's own cheaper tier-2 node pair (Constructs:
+    // reinforced_carvings 2 + standing_guard 1 = 3; Familiars:
+    // shared_sight 1 + deepened_bond 2 = 3; either way 3+3=6), 8 is
+    // that same total plus either fork's own single tier-3 node (2),
+    // so both forks clear both gates on their own points alone, the
+    // same per-fork reachability check Riftwalker's own correction
+    // (e0a215c) established.
+    //
+    // Doc ambiguities, flagged rather than guessed:
+    // - Binding Sigil's own described effect ("creations fight outside
+    //   the party cap and act after you; if you fall, they fall") is
+    //   already unconditional, built-in summons.js behavior for EVERY
+    //   summon (the party-cap exclusion, resolveSummonActions' own
+    //   after-the-owner timing, fallOwnerSummons) -- there's no
+    //   existing toggle point to gate any of that behind a learned
+    //   node, and retrofitting one for a single flavor passive is out
+    //   of this tree's own scope. Built as a bare, structural gate
+    //   node instead (spend 1 point to open either root active below
+    //   it) -- its own in-fiction description matches what summoning
+    //   already does regardless, rather than literally changing
+    //   anything.
+    // - "Resummon 5 rounds after it's destroyed" (Construct) only
+    //   fires for a construct destroyed IN COMBAT (triggerConstruct-
+    //   ResummonTimerIfConstructFell, combat.js) -- not one lost
+    //   because its owner fell, and never "also calls a second
+    //   construct" again (Twin Sentinels' own +1 count is read only at
+    //   the actual CAST, summonConstructForPlayer's dispatch branch,
+    //   combat.js) -- a resummon replaces exactly the one body that
+    //   was lost. If no formation position is free when the timer
+    //   expires, the resummon is simply dropped (createSummon's own
+    //   universal "no room" behavior), not retried.
+    // - "A fallen familiar returns next fight" (Familiar) is read as
+    //   "dying mid-fight doesn't shrink your own count for NEXT time
+    //   you cast Bind Familiars" (i.e. nothing is permanently lost) --
+    //   not as new persistent cross-fight character state, which
+    //   nothing else in this engine has; summonFamiliarsForPlayer
+    //   always recomputes the full count fresh off the CURRENT learned
+    //   ranks every time it's cast.
+    // - "Very high Agility" (Familiar) has no number in the doc --
+    //   summons.js's own SUMMON_KIND_FACTORS.familiar.agi is already
+    //   2.0x the owner's current Agility (set before this tree existed,
+    //   per that table's own header), read here unchanged rather than
+    //   introducing a second, tree-specific multiplier.
+    makeTree({
+      id: "summoner",
+      name: "Summoner",
+      classId: "mage",
+      kind: "advanced",
+      unlock: { type: "advanced", storyFlag: "summoner_awakening", baseTrees: ["kabal_discipline", "warding"], basePoints: 8 },
+      tierGates: { 3: 6, 4: 8 },
+      nodes: [
+        // Bare structural gate -- see this tree's own header comment on
+        // why its described effect needs no code of its own.
+        makeNode({ id: "binding_sigil", name: "Binding Sigil", tier: 1, maxRank: 1 }),
+        makeNode({
+          id: "summon_construct", name: "Summon Construct", tier: 1, maxRank: 2, prereq: "binding_sigil", fork: "constructs",
+          ability: { oncePerFight: true, summonConstructForPlayer: true },
+        }),
+        makeNode({
+          id: "bind_familiars", name: "Bind Familiars", tier: 1, maxRank: 2, prereq: "binding_sigil", fork: "familiars",
+          ability: { oncePerFight: true, summonFamiliarsForPlayer: true },
+        }),
+        makeNode({
+          id: "reinforced_carvings", name: "Reinforced Carvings", tier: 2, maxRank: 2, prereq: "summon_construct", fork: "constructs",
+          crossTreePrereq: { treeId: "warding", points: 8 },
+          modifiers: [{
+            hook: "calculateDamage.incoming", order: 59, bucket: "incomingMitigation", holders: ["ally"],
+            value: (ctx) => {
+              if (!ctx.holder.summon || ctx.holder.summonKind !== "construct" || ctx.holder.owner !== "player") return 1;
+              const rank = (ctx.state.learnedNodes && ctx.state.learnedNodes.reinforced_carvings) || 0;
+              if (!rank) return 1;
+              return 1 - [0.10, 0.20][Math.min(rank, 2) - 1];
+            },
+            notes: "Reinforced Carvings: your constructs take 10/20% less damage -- Sigil Bone's own exact dual-holder calculateDamage.incoming shape (Necromancer), scoped to summonKind === \"construct\" instead of \"skeleton\". The 'repair 5% Health each round' half is a separate per-round tick (tickConstructRegen, summons.js), flat regardless of rank -- the doc gives only one number for it, unlike the damage reduction's own 10/20.",
+          }],
+        }),
+        // Standing Guard: bare node, read directly by
+        // applyStandingGuardRedirect/lowestHealthFriendlyForStandingGuard
+        // (combat.js) -- see those functions' own header for how this
+        // redirects an incoming single-target attack without touching
+        // pickEnemyAttackTarget's own weighted-draw math or its single
+        // Math.random() call.
+        makeNode({ id: "standing_guard", name: "Standing Guard", tier: 2, maxRank: 1, prereq: "summon_construct", fork: "constructs", crossTreePrereq: { treeId: "warding", points: 8 } }),
+        // Elemental Carvings: bare node, read directly by
+        // resolveOneSummonAction (summons.js) -- see that function's
+        // own header for the damage-type-always/rider-by-chance split
+        // and why it reuses Elementist's infusedElement bag for the
+        // former but applyActiveElementRider (the player's own real
+        // rider hooks) for the latter.
+        makeNode({ id: "elemental_carvings", name: "Elemental Carvings", tier: 3, maxRank: 2, prereq: "reinforced_carvings", fork: "constructs", crossTreePrereq: { treeId: "warding", points: 8 } }),
+        // Twin Sentinels (capstone): bare node, read directly by
+        // summonConstructForPlayer's own dispatch (combat.js, the
+        // count) and constructStatsForRank (combat.js, rank 2's own
+        // +20% max Health, applied to every construct including a
+        // later resummon -- see that function's own header).
+        makeNode({ id: "twin_sentinels", name: "Twin Sentinels", tier: 4, maxRank: 2, prereq: "elemental_carvings", fork: "constructs", crossTreePrereq: { treeId: "warding", points: 8 } }),
+        makeNode({
+          id: "shared_sight", name: "Shared Sight", tier: 2, maxRank: 1, prereq: "bind_familiars", fork: "familiars",
+          crossTreePrereq: { treeId: "evocation", points: 8 },
+          modifiers: [{
+            hook: "rollToHit.attacker", order: 11, bucket: "conditional", holders: ["player"],
+            value: (ctx) => (ctx.holder.learnedNodes.shared_sight > 0) ? 10 : 0,
+            notes: "Shared Sight: +10 Accuracy, unconditional (not spell-gated the way Focused Mind's own rollToHit.attacker entry is -- \"seeing through their eyes\" isn't tied to casting). order 11, one past Focused Mind's own 10 -- both are flat adds, so order between them never actually matters, kept monotonic for a future reader regardless.",
+          }],
+        }),
+        makeNode({
+          id: "deepened_bond", name: "Deepened Bond", tier: 2, maxRank: 2, prereq: "bind_familiars", fork: "familiars",
+          crossTreePrereq: { treeId: "evocation", points: 8 },
+          // Bare node: summonFamiliarsForPlayer (combat.js) reads this
+          // rank directly at CAST time to pick 20/25/30% Magic for the
+          // familiar's own per-round Attack -- snapshotted once, the
+          // same "stats are fixed at summon time" convention every
+          // other summon stat already follows (summons.js's own
+          // header), not re-read live every round.
+        }),
+        makeNode({
+          id: "breath_that_remains", name: "Breath That Remains", tier: 3, maxRank: 2, prereq: "deepened_bond", fork: "familiars",
+          crossTreePrereq: { treeId: "evocation", points: 8 },
+          // Bare node: read directly by resolveOneSummonAction
+          // (summons.js) -- a familiar hit has a 25/50% chance to
+          // apply Chilled, the SAME real STATUS_EFFECTS entry the
+          // Mage's own Frost rider uses.
+        }),
+        makeNode({
+          id: "swarm_of_echoes", name: "Swarm of Echoes", tier: 4, maxRank: 2, prereq: "breath_that_remains", fork: "familiars",
+          crossTreePrereq: { treeId: "evocation", points: 8 },
+          modifiers: [{
+            hook: "calculateDamage.outgoing", order: 47, bucket: "conditional", holders: ["ally"],
+            value: (ctx) => {
+              if (!ctx.holder.summon || ctx.holder.summonKind !== "familiar" || ctx.holder.owner !== "player") return 0;
+              const rank = (ctx.state.learnedNodes && ctx.state.learnedNodes.swarm_of_echoes) || 0;
+              return rank >= 2 ? 0.25 : 0;
+            },
+            notes: "Swarm of Echoes rank 2: familiars deal +25%. Rank 1's own '+1 familiar' (the capstone's first half) is read directly by summonFamiliarsForPlayer (combat.js) at cast time, not here -- this entry is only the rank-2 damage bonus. ctx.state.learnedNodes read directly (Sigil Bone's own precedent) since a familiar summon has no learnedNodes of its own.",
+          }],
+        }),
+      ],
+    }),
+    // Kabal Inquisitor (24 Dec, Mage advanced): "the Kabal's hand
+    // against other mages" -- Nullifier (defense against magic) and
+    // Spellbreaker (offense against casters) forks. "Metaphysical
+    // damage" (Null Field/Mage Hunter) reuses DAMAGE_TYPE_FAMILIES.metaphysical
+    // verbatim (damagetypes.js: force/spatial/spirit/necrotic/divine) --
+    // the doc's own word already names an existing family exactly, no
+    // new classification needed. Both forks are symmetric: root (Suppress
+    // maxRank2 + Kabal Writ maxRank1 = 3) + 4 points at tier 2 (two
+    // maxRank2 nodes each) + 1 at tier 3 + 2 at tier 4 (capstone) = 10
+    // either way. tierGates computed per-fork per the fork-lock fix's
+    // own lesson (Riftwalker, e0a215c): {2:3 (root fully spent), 3:7
+    // (root+tier2), 4:8 (root+tier2+tier3)} -- reachable by EITHER fork
+    // alone since both tie exactly.
+    makeTree({
+      id: "kabal_inquisitor",
+      name: "Kabal Inquisitor",
+      classId: "mage",
+      kind: "advanced",
+      unlock: { type: "advanced", storyFlag: "kabal_inquisitor_awakening", baseTrees: ["kabal_discipline", "warding"], basePoints: 8 },
+      tierGates: { 2: 3, 3: 7, 4: 8 },
+      nodes: [
+        // Suppress: an attack action (usePlayerAction path), not a tree
+        // utility ability -- same dispatch shape as Improvised Rune/
+        // Binding Glyph. Doc ambiguity, flagged rather than guessed: the
+        // doc doesn't explicitly say Suppress applies the caster's
+        // element rider (unlike Evocation/Warding's own actives, which
+        // say so explicitly for every active). Read as an ordinary
+        // elemental spell per the Mage's own base ground rule ("every
+        // spell uses the active element and carries its rider" --
+        // Element riders table, Mage doc) since nothing here says
+        // otherwise, rather than assuming a silent exception.
+        makeNode({
+          id: "suppress", name: "Suppress", tier: 1, maxRank: 2, fork: null,
+          ability: {
+            cooldown: 4,
+            action: {
+              name: "Suppress", actorKinds: ["player"], actionType: "attack", targeting: "singleEnemy",
+              toHit: "roll", formula: "playerCore", damageType: "fromActiveElement",
+              magicPctByRank: [0.70, 0.70],
+              appliesRiderChance: 1,
+              // "the target's ability cooldowns go up by 1/2 rounds" --
+              // raiseTargetCooldownsOnHit (new, actions.js's own
+              // PIPELINE_HOOKS) loops the target's own creature.actives
+              // and raises each via raiseEnemyAbilityCooldown (combat.js)
+              // -- a no-op for a beast with no actives, matching the
+              // doc's own "most situational... against beasts" callout.
+              onHitChanceEffect: { chance: 1, hookName: "raiseTargetCooldownsOnHit", raiseByRank: [1, 2] },
+              missLine: (state, creature) => [`Your suppression fizzles -- ${withThe(creature.name, false)} isn't where you expected.`, ...riposteCounterOnPlayer(state, creature)],
+              missProvokesRiposte: true,
+              flavorLine: (state, creature) => [`A binding word of power settles over ${withThe(creature.name, false)}, smothering its next casting.`],
+              onHitEffectsForm: "gated",
+              arenaRiposte: true,
+              runsLowHealthChecks: true,
+              followupForm: "gated",
+            },
+          },
+        }),
+        makeNode({
+          id: "kabal_writ", name: "Kabal Writ", tier: 1, maxRank: 1, fork: null,
+          modifiers: [{
+            hook: "calculateDamage.outgoing", order: 48, bucket: "conditional", holders: ["player"],
+            value: (ctx) => {
+              const rank = ctx.holder.learnedNodes.kabal_writ || 0;
+              if (!rank || !ctx.creature) return 0;
+              const slot = enemySlotForCreature(ctx.state, ctx.creature);
+              if (!slot || !slot.priorAbilityUseFlags || !Object.keys(slot.priorAbilityUseFlags).length) return 0;
+              return 0.10;
+            },
+            notes: "Kabal Writ: +10% damage against enemies that have used an ability this fight. priorAbilityUseFlags (combat.js's resolveEnemyActiveAbility) is already set true for every ability a creature successfully selects and is never cleared for this purpose (Final Exchange's own requiresPriorAbilityUse is the only consumer that clears a single key) -- any non-empty bag means 'has cast at least one ability this fight.'",
+          }],
+        }),
+        makeNode({
+          id: "null_field", name: "Null Field", tier: 2, maxRank: 2, fork: "nullifier", prereq: "kabal_writ",
+          crossTreePrereq: { treeId: "warding", points: 8 },
+          ability: {
+            cooldown: 5,
+            partyBuff: { buffKey: "nullFieldReductionPct", turns: 2, selfPctByRank: [0.15, 0.25], allyPctByRank: [0.15, 0.25] },
+          },
+          modifiers: [{
+            hook: "calculateDamage.incoming", order: 59, bucket: "incomingMitigation", holders: ["player", "ally"],
+            value: (ctx) => {
+              const bag = ctx.role === "ally" ? (ctx.holder.buffs || {}) : ((ctx.holder.combat && ctx.holder.combat.player.playerBuffs) || {});
+              const entry = bag.nullFieldReductionPct;
+              if (!entry) return 1;
+              const family = damageFamily(ctx.damageType);
+              if (family !== "elemental" && family !== "metaphysical") return 1;
+              return 1 - entry.amount;
+            },
+            notes: "Null Field: for 2 rounds, friendlies take 15/25% less elemental/metaphysical damage. 'Metaphysical' reuses DAMAGE_TYPE_FAMILIES.metaphysical verbatim -- the doc's own word already names this existing family. applyPartyBuffKey (combat.js, Kar'Mhal's Rite's War-Chant precedent) writes the same amount to self and every ally via a custom buffKey; this entry's own bag-read mirrors Elemental Skin's dual-holder convention (Warding) exactly.",
+          }],
+        }),
+        makeNode({
+          id: "siphon_ward", name: "Siphon Ward", tier: 2, maxRank: 2, fork: "nullifier", prereq: "kabal_writ",
+          crossTreePrereq: { treeId: "warding", points: 8 },
+          // Bare node: "when Dispel removes a buff, gain a barrier" is
+          // read directly off state.learnedNodes.siphon_ward inside
+          // Dispel's own dispatch (useTreeUtilityAbility, combat.js's
+          // a.dispelEnemy branch) -- see that site's own comment for the
+          // "once per cast, not per buff removed" interpretation.
+        }),
+        makeNode({
+          id: "insulated", name: "Insulated", tier: 3, maxRank: 1, fork: "nullifier", prereq: "null_field", immuneTo: ["shocked", "chilled"],
+        }),
+        makeNode({
+          id: "edict_of_silence", name: "Edict of Silence", tier: 4, maxRank: 2, fork: "nullifier", prereq: "insulated",
+          ability: {
+            cooldown: 6,
+            raiseAllEnemyCooldownsByRank: [1, 2],
+          },
+        }),
+        makeNode({
+          id: "reflective_counter", name: "Reflective Counter", tier: 2, maxRank: 2, fork: "spellbreaker", prereq: "kabal_writ",
+          crossTreePrereq: { treeId: "kabal_discipline", points: 8 },
+          // Bare node: "when Counterspell cancels an ability, its user
+          // takes 50/80% of that ability's damage" is dispatched inline
+          // inside resolveEnemySingleTargetAttempt's own counterspellArmed
+          // branch (combat.js) via resolveReflectiveCounter (pipeline.js).
+          // Doc ambiguity, flagged: the cancellation fires before any
+          // target/hit roll exists for the cancelled ability, so "that
+          // ability's damage" is read as its own raw/nominal power
+          // (effectiveEnemyAtk + abilityPower, combat.js -- the same
+          // pre-mitigation calc actions.js's own ally-target enemy-
+          // ability branch already uses), not a mitigated number against
+          // a specific defender.
+        }),
+        makeNode({
+          id: "mage_hunter", name: "Mage Hunter", tier: 2, maxRank: 2, fork: "spellbreaker", prereq: "kabal_writ",
+          crossTreePrereq: { treeId: "kabal_discipline", points: 8 },
+          modifiers: [{
+            hook: "calculateDamage.outgoing", order: 48, bucket: "conditional", holders: ["player"],
+            value: (ctx) => {
+              const rank = ctx.holder.learnedNodes.mage_hunter || 0;
+              if (!rank || !ctx.creature) return 0;
+              if (!creatureHasElementalOrMetaphysicalAbility(ctx.creature)) return 0;
+              return [0, 0.10, 0.20][Math.min(rank, 2)];
+            },
+            notes: "Mage Hunter: +10/20% damage against enemies whose abilities deal elemental or metaphysical damage. Same 'metaphysical' reading as Null Field's. creatureHasElementalOrMetaphysicalAbility (new, enemyabilities.js) checks the creature's own creature.actives for any ability whose damageType falls in either family -- false for a beast with no actives, matching the doc's own 'most situational... against beasts' callout.",
+          }],
+        }),
+        makeNode({
+          id: "quickened_counter", name: "Quickened Counter", tier: 3, maxRank: 1, fork: "spellbreaker", prereq: "reflective_counter",
+          // Bare node: "Counterspell's cooldown is 1 round shorter" is
+          // read directly off state.learnedNodes.quickened_counter inside
+          // resolveTreeUtilityAbilityCooldown (combat.js) -- a flat -1 on
+          // top of Counterspell's own per-rank cooldownByRank.
+        }),
+        makeNode({
+          id: "unmaking", name: "Unmaking", tier: 4, maxRank: 2, fork: "spellbreaker", prereq: "quickened_counter",
+          ability: {
+            cooldown: 6,
+            action: {
+              name: "Unmaking", actorKinds: ["player"], actionType: "attack", targeting: "singleEnemy",
+              toHit: "roll", formula: "playerCore", damageType: "fromActiveElement",
+              magicPctByRank: [2.00, 2.40],
+              appliesRiderChance: 1,
+              unmakingConditionalBonus: true,
+              onHitChanceEffect: { chance: 1, hookName: "raiseTargetCooldownIfAny" },
+              missLine: (state, creature) => [`Your unmaking unravels early -- ${withThe(creature.name, false)} isn't where you expected.`, ...riposteCounterOnPlayer(state, creature)],
+              missProvokesRiposte: true,
+              flavorLine: (state, creature) => [`You speak ${withThe(creature.name, false)}'s undoing, and the air itself seems to agree.`],
+              onHitEffectsForm: "gated",
+              arenaRiposte: true,
+              runsLowHealthChecks: true,
+              followupForm: "gated",
+            },
+          },
+          modifiers: [{
+            hook: "calculateDamage.outgoing", order: 49, bucket: "conditional", holders: ["player"],
+            value: (ctx) => {
+              if (!(ctx.action && ctx.action.unmakingConditionalBonus) || !ctx.creature) return 0;
+              const slot = enemySlotForCreature(ctx.state, ctx.creature);
+              const anyOnCooldown = slot && slot.abilityCooldowns && (ctx.creature.actives || []).some((id) => slot.abilityCooldowns[id] > 0);
+              return anyOnCooldown ? 0.50 : 0;
+            },
+            notes: "Unmaking: +50% damage if the target has an ability on cooldown. Scoped to Unmaking's own cast only via ctx.action.unmakingConditionalBonus (same action-level marker convention as Berserker's ctx.action.spendsRage) so this never leaks onto any other player attack. The companion '+2 cooldown' raise (same predicate, read independently since this fires post-damage) lives in raiseTargetCooldownIfAny (actions.js) -- picks the ability with the LEAST remaining cooldown among the target's actives (closest to being available again, so the most worth delaying further), the doc naming only 'an ability' with no stated tie-break; flagged as an interpretation.",
+          }],
+        }),
+      ],
+    }),
   ],
   // Bruise class trees (24 Dec): shares the Mage's element riders and
   // active-element switch (classes.js's own isMage: true for Bruise)

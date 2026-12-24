@@ -201,6 +201,25 @@ function resolveOneSummonAction(state, summon) {
   const action = { kit: null, ability: null, formula: "allyPlain", delivery: summon.delivery };
   const ctx = { state, pendingAction: action, target };
 
+  // Summoner's Elemental Carvings (Mage advanced, 24 Dec): "Your
+  // constructs hit in your active element" -- unconditional, every
+  // hit, read dynamically (not snapshotted at summon time) since the
+  // player's own active element can switch mid-fight. Reuses the SAME
+  // infusedElement bag/consumer Elementist's Infuse Weapon/Elemental
+  // Communion already built (allyInfusedDamageType, pipeline.js) --
+  // appliesStatusOnHit stays false here on purpose; the "chance of your
+  // rider" half (below, after the hit resolves) is a materially
+  // different shape (several riders grant something to the PLAYER, not
+  // a status on the target -- Water's self-heal, Air's self-buff -- so
+  // it dispatches through applyActiveElementRider, the player's own
+  // real rider hooks, rather than infusedElement's single-statusId
+  // field, which can't express those).
+  const elementalCarvingsRank = (summon.summonKind === "construct" && summon.owner === "player") ? ((state.learnedNodes && state.learnedNodes.elemental_carvings) || 0) : 0;
+  if (elementalCarvingsRank > 0 && state.activeElement) {
+    summon.buffs = summon.buffs || {};
+    summon.buffs.infusedElement = { damageType: state.activeElement, pctBonus: 0, turns: null, statusId: null, appliesStatusOnHit: false };
+  }
+
   const chosen = chooseAction(actor, ctx);
   const targets = chooseTargets(actor, chosen, ctx);
   const hitInfo = rollToHit(actor, targets[0], chosen, ctx);
@@ -208,6 +227,25 @@ function resolveOneSummonAction(state, summon) {
 
   const dmgInfo = calculateDamage(actor, targets[0], chosen, ctx, hitInfo);
   const result = applyAndReact(actor, targets[0], dmgInfo, ctx, chosen);
+  if (elementalCarvingsRank > 0 && dmgInfo.edmg > 0 && enemySlot.alive) {
+    const chance = [0.25, 0.5][Math.min(elementalCarvingsRank, 2) - 1];
+    if (Math.random() < chance) {
+      result.lines.push(...applyActiveElementRider({ state, actor, target, enemySlot, creature: enemySlot.creatureObj, edmg: dmgInfo.edmg, action, dmgInfo, pipelineCtx: ctx }).lines);
+    }
+  }
+  // Summoner's Breath That Remains (Mage advanced, 24 Dec): "Familiar
+  // hits have a 25%/50% chance to apply Chilled" -- the SAME real
+  // STATUS_EFFECTS entry the Mage's own Frost rider already uses, via
+  // the generic applyEnemyStatus entry point every other tree's own
+  // direct status application (Rot/Tainted Cloud/etc.) goes through.
+  const breathThatRemainsRank = (summon.summonKind === "familiar" && summon.owner === "player") ? ((state.learnedNodes && state.learnedNodes.breath_that_remains) || 0) : 0;
+  if (breathThatRemainsRank > 0 && dmgInfo.edmg > 0 && enemySlot.alive) {
+    const chance = [0.25, 0.5][Math.min(breathThatRemainsRank, 2) - 1];
+    if (Math.random() < chance) {
+      const statusResult = applyEnemyStatus(enemySlot, "chilled", { appliedBy: "player" });
+      if (statusResult.applied) result.lines.push(`${summon.name}'s touch leaves ${withThe(enemySlot.creatureObj.name, false)} Chilled.`);
+    }
+  }
   return result.lines;
 }
 
@@ -256,6 +294,56 @@ function tickSummonExpiries(state, ownerRole) {
       lines.push(...destroySummon(state, summon, { reason: "expired", line: `${summon.name}'s time is up, and it crumbles away.` }));
     }
   }
+  return lines;
+}
+
+// Summoner's Construct path (Mage advanced, 24 Dec): companion tick to
+// the one above, for combat.js's own constructResummonTimers queue
+// (started by triggerConstructResummonTimerIfConstructFell, combat.js,
+// whenever a player-owned construct is destroyed in combat). Ticks
+// every pending timer down by 1; when one reaches 0, attempts ONE
+// resummon via summonOnePlayerConstruct (combat.js) -- a resummon that
+// fails for lack of a free formation position is simply dropped, same
+// "failure doesn't retry" convention createSummon's own position check
+// already follows everywhere else in this file, rather than leaving
+// the timer queued forever waiting for room. ownerRole-scoped the same
+// way tickSummonExpiries is, though only "player" can own anything
+// today (§1.1).
+// Summoner's Reinforced Carvings (Mage advanced, 24 Dec): "repair 5% of
+// their Health each round" -- flat 5%, same at either rank (only the
+// damage-reduction half of this node scales by rank, see its own
+// calculateDamage.incoming entry, abilitytrees.js); gated on rank > 0
+// so either rank grants it. Ticked alongside the other two per-round
+// summon effects (same pipeline.js call site).
+function tickConstructRegen(state, ownerRole) {
+  if (!((state.learnedNodes && state.learnedNodes.reinforced_carvings) > 0)) return [];
+  const lines = [];
+  for (const summon of livingSummonsForOwner(state, ownerRole)) {
+    if (summon.summonKind !== "construct") continue;
+    if (summon.health >= summon.maxHealth) continue;
+    const healed = Math.max(1, Math.round(summon.maxHealth * 0.05));
+    summon.health = Math.min(summon.maxHealth, summon.health + healed);
+    lines.push(`${summon.name} knits itself back together, repairing ${healed} Health.`);
+  }
+  return lines;
+}
+
+function tickConstructResummonTimers(state, ownerRole) {
+  if (ownerRole !== "player" || !state.combat || !state.combat.player) return [];
+  const timers = state.combat.player.constructResummonTimers;
+  if (!timers || !timers.length) return [];
+  const lines = [];
+  const remaining = [];
+  for (const timer of timers) {
+    timer.roundsLeft -= 1;
+    if (timer.roundsLeft > 0) {
+      remaining.push(timer);
+      continue;
+    }
+    const result = summonOnePlayerConstruct(state);
+    lines.push(...result.lines);
+  }
+  state.combat.player.constructResummonTimers = remaining;
   return lines;
 }
 

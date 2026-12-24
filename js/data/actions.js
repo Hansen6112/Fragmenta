@@ -136,6 +136,35 @@ const PLAYER_ACTION_DEFS = {
     arenaRiposte: true,
     runsLowHealthChecks: true,
     followupForm: "gated",
+    // Spellblade (24 Dec): three fields declared here, generically, so
+    // pipeline.js's own step functions never need to branch on
+    // action.id to single out the basic attack (P4 -- no action-identity
+    // checks there). Each names the OTHER node whose own learned rank
+    // (or, for the third, a live combat.player field) gates and scales
+    // it; all three are a complete no-op for every class/build that
+    // doesn't have the matching node learned, since basic_attack is the
+    // one action every class shares.
+    //  - Spellstrike: "your Magic basic attack also adds 75% of your
+    //    weapon's Attack" -- read by rollPlayerDamageCoreForPipeline's
+    //    isSpell branch the same way Blade Channel's own
+    //    secondaryAtkPctByRank is, but keyed off a DIFFERENT node's rank
+    //    (spellstrike, not basic_attack's own learnedNodes entry, which
+    //    doesn't exist) since this is a class-tree bonus layered onto an
+    //    action that isn't itself a tree node.
+    secondaryAtkPctByRankOfNode: { node: "spellstrike", pctByRank: [0.75] },
+    //  - Arc Edge: "basic attacks have a 15/25% chance to apply your
+    //    rider" -- read by the appliesRiderChance dispatch alongside
+    //    action.appliesRiderChance (which basic_attack itself never
+    //    otherwise declares, by design, for any class).
+    appliesRiderChanceByRankOfNode: { node: "arc_edge", chanceByRank: [0.15, 0.25] },
+    //  - Elemental Avatar: "for 3 rounds, basic attacks always apply
+    //    your rider and deal +20/30% more" -- the guaranteed-rider half
+    //    reads the SAME field the appliesRiderChance dispatch already
+    //    checks for Arc Edge; the damage-bonus half is read directly in
+    //    applyAndReactPlayerActor's isSpell branch (that dispatch has no
+    //    equivalent "guaranteed chance" concept to piggyback on).
+    appliesRiderChanceGuaranteedWhileField: "elementalAvatarTurnsLeft",
+    damageBonusPctByRankOfNodeWhileField: { node: "elemental_avatar", field: "elementalAvatarTurnsLeft", pctByRank: [0.20, 0.30] },
   },
 };
 
@@ -575,6 +604,53 @@ const PIPELINE_HOOKS = {
     grantTaunt(state.combat.player, 1);
     lines.push("Every enemy's fury turns on you.");
     return { dmg: 0, lines };
+  },
+
+  // Kabal Inquisitor's Suppress (24 Dec, Mage advanced): "the target's
+  // ability cooldowns go up by 1/2 rounds." onHitChanceEffect dispatch
+  // (same family inflictStatusOnHit above already uses), reading
+  // h.action.onHitChanceEffect.raiseByRank (index 0 = rank 1, same
+  // byRank-inside-the-config convention turnsByRank established) and
+  // raising EVERY ability in h.creature.actives via
+  // raiseEnemyAbilityCooldown (combat.js) -- a safe no-op for a beast
+  // with no actives at all (the doc's own "most situational... against
+  // beasts" callout), and for an active already past its own
+  // isControlResistant/pendingWindup protection (that check lives
+  // inside raiseEnemyAbilityCooldown itself, same as every other caller).
+  raiseTargetCooldownsOnHit(h) {
+    const cfg = h.action.onHitChanceEffect;
+    const rank = (h.state.learnedNodes && h.state.learnedNodes[h.action.id]) || 1;
+    const amount = cfg.raiseByRank[Math.min(rank, cfg.raiseByRank.length) - 1];
+    const slot = h.enemySlot;
+    if (!slot || !h.creature.actives || !h.creature.actives.length) return [];
+    let any = false;
+    for (const id of h.creature.actives) {
+      if (raiseEnemyAbilityCooldown(slot, id, amount).applied) any = true;
+    }
+    return any ? [`${withThe(h.creature.name, false)}'s readiness falters under the suppression.`] : [];
+  },
+
+  // Kabal Inquisitor's Unmaking capstone (24 Dec): "if the target has an
+  // ability on cooldown, ... that cooldown goes up by 2." The doc names
+  // only "an ability" (singular, unspecified which one), so this picks
+  // the one with the LEAST remaining cooldown among h.creature.actives
+  // -- the ability closest to being available again, and therefore the
+  // one most worth delaying further -- flagged as an interpretation,
+  // not stated explicitly by the doc. The companion +50% damage check
+  // (same predicate, read independently at damage-calc time since this
+  // hook only fires AFTER damage is already resolved) lives on the
+  // node's own calculateDamage.outgoing modifier, abilitytrees.js.
+  raiseTargetCooldownIfAny(h) {
+    const slot = h.enemySlot;
+    if (!slot || !h.creature.actives || !h.creature.actives.length) return [];
+    let bestId = null, bestCd = Infinity;
+    for (const id of h.creature.actives) {
+      const cd = (slot.abilityCooldowns && slot.abilityCooldowns[id]) || 0;
+      if (cd > 0 && cd < bestCd) { bestCd = cd; bestId = id; }
+    }
+    if (!bestId) return [];
+    if (!raiseEnemyAbilityCooldown(slot, bestId, 2).applied) return [];
+    return [`${withThe(h.creature.name, false)}'s unravelling readiness slips further away.`];
   },
 };
 
@@ -1403,3 +1479,17 @@ const PIPELINE_FORMULAS = {
     return { shortCircuit: false, edmg, kind: action.elementKey };
   },
 };
+
+// Kabal Inquisitor's Reflective Counter (24 Dec, Mage advanced): "when
+// Counterspell cancels an ability, its user takes 50/80% of that
+// ability's damage." Dispatched via resolveReflectiveCounter
+// (pipeline.js), reusing spellEchoReaction's own formula directly
+// (action.castDamageDealt/echoMultiplier/elementKey) rather than a
+// near-duplicate -- the math is identical ("a flat fraction of an
+// already-known damage number, through steps 4-5 only, no accuracy
+// roll"), just computed from the cancelled ability's own estimated raw
+// power (effectiveEnemyAtk + abilityPower, combat.js -- the cancellation
+// fires before any real target/hit roll exists for the cancelled
+// ability, so there's no mitigated number to reuse) instead of a prior
+// cast's.
+PIPELINE_FORMULAS.reflectiveCounterReaction = PIPELINE_FORMULAS.spellEchoReaction;

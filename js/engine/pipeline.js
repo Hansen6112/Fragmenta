@@ -1999,6 +1999,35 @@ function resolveSetTheSpearCounter(state, creature, pct) {
 // see applyAndReactReactionOnEnemy's own header for why. Called from
 // useElementAbility, which keeps its own gate (hasEffect/chance roll)
 // outside the pipeline.
+// ---- Orchestrator: Kabal Inquisitor's Reflective Counter (24 Dec, Mage
+// advanced) -- "when Counterspell cancels an ability, its user takes
+// 50/80% of that ability's damage." Same shape as resolveSpellEchoOnEnemy
+// just below (flat fraction of a pre-computed damage number, through
+// steps 4-5 only, no accuracy roll) -- `power` is computed by the
+// caller (resolveEnemySingleTargetAttempt, combat.js) at the point
+// Counterspell cancels the ability, since no real target/hit exists yet
+// to mitigate against.
+function resolveReflectiveCounter(state, creature, power, pct) {
+  const actor = makePlayerCombatant(state);
+  const target = findEnemyCombatant(state, creature);
+  const action = {
+    formula: "reflectiveCounterReaction",
+    toHit: "none", isReaction: true,
+    castDamageDealt: power, echoMultiplier: pct, elementKey: "physical",
+    flavorLine: (creature, edmg) => `Reflective Counter turns the cancelled casting back on ${withThe(creature.name, false)} for ${edmg} damage.`,
+  };
+  const ctx = { state, pendingAction: action, target };
+
+  const chosen = chooseAction(actor, ctx);
+  const targets = chooseTargets(actor, chosen, ctx);
+  const hitInfo = rollToHit(actor, targets[0], chosen, ctx);
+  if (!hitInfo.hit) return hitInfo.result.lines; // dead code: toHit "none" always hits
+
+  const dmgInfo = calculateDamage(actor, targets[0], chosen, ctx, hitInfo);
+  const result = applyAndReact(actor, targets[0], dmgInfo, ctx, chosen);
+  return result.lines;
+}
+
 function resolveSpellEchoOnEnemy(state, creature, castDamageDealt, elementKey) {
   const actor = makePlayerCombatant(state);
   const target = findEnemyCombatant(state, creature);
@@ -2568,7 +2597,46 @@ function rollPlayerDamageCoreForPipeline(actor, target, ctx, activeElement, acti
     if (action && action.addsStashedMagicPctBonus) {
       magicPct += state.combat.player[action.addsStashedMagicPctBonus] || 0;
     }
-    const magic = Math.round(effectiveMagic(state) * magicPct);
+    let magic = Math.round(effectiveMagic(state) * magicPct);
+    // Spellblade's Spellstrike (24 Dec): "your Magic basic attack also
+    // adds 75% of your weapon's Attack". Declared generically on
+    // basic_attack's own action def (action.secondaryAtkPctByRankOfNode,
+    // js/data/actions.js) rather than branched on action.id here (P4 --
+    // no action-identity checks in this file) -- the same "byRankOfNode"
+    // shape as Blade Channel's own selfBarrierPctOfDamageDealtByRankOfNode
+    // just below: a field naming the OTHER node whose own learned rank
+    // gates and scales it, read generically, so this is a no-op for
+    // every action that doesn't declare it. stat(state, actor, "atk") is
+    // the same pure accessor the physical branch's own atkPctByRank term
+    // reads below in this file.
+    const spellstrikeCfg = action && action.secondaryAtkPctByRankOfNode;
+    if (spellstrikeCfg) {
+      const otherRank = (state.learnedNodes && state.learnedNodes[spellstrikeCfg.node]) || 0;
+      if (otherRank > 0) {
+        const pct = spellstrikeCfg.pctByRank[Math.min(otherRank, spellstrikeCfg.pctByRank.length) - 1];
+        magic += Math.round(stat(state, actor, "atk") * pct);
+      }
+    }
+    // Spellblade's Blade Channel/Storm of Blades (24 Dec): "100% Attack
+    // plus N% Magic in your active element" -- the first Mage action to
+    // blend two scaling stats in one hit (every prior hybrid action
+    // picked ONE). action.secondaryAtkPctByRank is a new, generic,
+    // rank-indexed field, same declared-field convention as
+    // magicPctByRank/atkPctByRank -- adds a weapon-Attack term directly
+    // into this spell's own "magic" total before the +-2 variance roll,
+    // so it rides the SAME multiplier/mitigation/outgoing pipeline as
+    // the rest of the hit (not a separate outgoing modifier --
+    // "the weapon adds to Magic rather than replacing it," the doc's
+    // own framing, describes one blended stat total, not two
+    // independent damage instances). `magic` widened from const to let
+    // to allow both this and Spellstrike's own addition above; every
+    // existing caller (no Spellstrike, no secondaryAtkPctByRank) is
+    // byte-identical since neither branch above ever fires for them.
+    const secondaryAtkPctByRank = action && action.secondaryAtkPctByRank;
+    if (secondaryAtkPctByRank) {
+      const secondaryAtkPct = secondaryAtkPctByRank[Math.min((state.learnedNodes && state.learnedNodes[action.id]) || 1, secondaryAtkPctByRank.length) - 1];
+      magic += Math.round(stat(state, actor, "atk") * secondaryAtkPct);
+    }
     let base = randInt(magic - 2, magic + 2);
     base = calculateBaseRollAdvantage(state, "player", { holder: state, role: "player", base, magic });
     const multiplier = 1 + magic / 60;
@@ -2645,6 +2713,24 @@ function rollPlayerDamageCoreForPipeline(actor, target, ctx, activeElement, acti
       dmg = Math.max(1, Math.round(dmg * (1 + pendingNextAttackBuff.pct)));
       state.combat.player.pendingNextAttackBuff = null;
       state.combat.player.concealed = false;
+    }
+    // Spellblade's Elemental Avatar (24 Dec capstone): "for 3 rounds,
+    // your basic attacks... deal +20/30%" -- applied here directly
+    // (not via a calculateDamage.outgoing modifier bucket entry, the
+    // usual convention for a timed window's damage bonus, e.g. Hand of
+    // the Kabal) because that bucket's own ctx never carries the
+    // action object, only isSpell/damageType -- it has no way to tell
+    // "this hit is specifically the basic attack" apart from any other
+    // spell, which this bonus needs (the doc names only basic attacks,
+    // not every spell, unlike Hand of the Kabal's own +15/25%). Declared
+    // generically on basic_attack's own action def
+    // (action.damageBonusPctByRankOfNodeWhileField, js/data/actions.js)
+    // rather than branched on action.id here (P4) -- a no-op for any
+    // action that doesn't declare it.
+    const avatarDmgCfg = action.damageBonusPctByRankOfNodeWhileField;
+    if (avatarDmgCfg && state.combat.player[avatarDmgCfg.field] > 0) {
+      const rank = (state.learnedNodes && state.learnedNodes[avatarDmgCfg.node]) || 0;
+      if (rank > 0) dmg = Math.max(1, Math.round(dmg * (1 + avatarDmgCfg.pctByRank[Math.min(rank, avatarDmgCfg.pctByRank.length) - 1])));
     }
     dmg = applyNightbladeConcealedAttackBonuses(state, dmg);
     maybeBreakNightbladeConcealmentOnAttack(state);
@@ -3042,6 +3128,26 @@ function applyAndReactPlayerActor(actor, target, dmgInfo, ctx, action) {
   if (action.onHitChanceEffect && edmg > 0 && Math.random() < action.onHitChanceEffect.chance) {
     lines.push(...PIPELINE_HOOKS[action.onHitChanceEffect.hookName]({ state, actor, target, enemySlot, creature, edmg, action, dmgInfo, pipelineCtx: ctx }));
   }
+  // Spellblade's Warded Strikes (24 Dec): "Blade Channel gives you a
+  // barrier equal to 20/30% of the damage it deals" -- a new, generic,
+  // declared field (action.selfBarrierPctOfDamageDealtByRankOfNode: the
+  // OTHER node (Warded Strikes) whose OWN rank indexes the pctByRank
+  // array declared alongside it, since the % scales with Warded
+  // Strikes being learned, not with Blade Channel's own rank; same
+  // cross-node-field convention as appliesRiderChanceOverrideIfNodeRank
+  // just below). Read right here where edmg (the real, post-mitigation
+  // damage this hit just dealt) is already known. grantTempHealthBuffer
+  // is the one-buffer-per-friendly primitive (Item 5) -- Math.max-
+  // merges against whatever Self-Ward/a prior cast already left,
+  // rather than stacking additively.
+  if (action.selfBarrierPctOfDamageDealtByRankOfNode && edmg > 0 && actor.kind === "player") {
+    const cfg = action.selfBarrierPctOfDamageDealtByRankOfNode;
+    const otherRank = state.learnedNodes[cfg.node] || 0;
+    if (otherRank > 0) {
+      const pct = cfg.pctByRank[Math.min(otherRank, cfg.pctByRank.length) - 1];
+      grantTempHealthBuffer(state.combat.player, Math.round(edmg * pct));
+    }
+  }
   // Mage class trees (23 Dec), Evocation: applyActiveElementRider
   // (combat.js) existed since Item 4 but nothing ever called it -- this
   // is its first real caller. Same { chance, ... } shape as
@@ -3055,10 +3161,31 @@ function applyAndReactPlayerActor(actor, target, dmgInfo, ctx, action) {
   // rank generically, the same cross-node-field convention as
   // waivesActionCostIfLearned/secondTargetIfNodeRank elsewhere in this
   // series, rather than hardcoding "elemental_burst checks deepened_element".
-  if (action.appliesRiderChance != null && edmg > 0) {
+  // Spellblade's Arc Edge/Elemental Avatar (24 Dec): "your basic
+  // attacks have a 15/25% chance to apply your rider" / "always apply
+  // your rider" for 3 rounds. basic_attack never declares its own
+  // appliesRiderChance (a plain weapon swing carries no rider by
+  // default, by design, for every class) -- declared generically on
+  // basic_attack's own action def instead (action.appliesRiderChanceByRankOfNode
+  // / action.appliesRiderChanceGuaranteedWhileField, js/data/actions.js)
+  // rather than branched on action.id here (P4 -- no action-identity
+  // checks in this file), the same "byRankOfNode"/"WhileField" shape as
+  // this file's own selfBarrierPctOfDamageDealtByRankOfNode and
+  // elementalAvatarDamageBonus just below -- a no-op for any action
+  // that doesn't declare these fields. Not folded into
+  // appliesRiderChanceOverrideIfNodeRank, which only widens an action
+  // that ALREADY declares a base chance.
+  const arcEdgeCfg = action.appliesRiderChanceByRankOfNode;
+  const arcEdgeRank = arcEdgeCfg && state.learnedNodes && (state.learnedNodes[arcEdgeCfg.node] || 0);
+  const avatarField = action.appliesRiderChanceGuaranteedWhileField;
+  const elementalAvatarActive = avatarField && state.combat.player[avatarField] > 0;
+  if ((action.appliesRiderChance != null || arcEdgeRank || elementalAvatarActive) && edmg > 0) {
     const override = action.appliesRiderChanceOverrideIfNodeRank;
     const overrideActive = override && (state.learnedNodes[override.node] || 0) >= override.minRank;
-    const chance = overrideActive ? override.chance : action.appliesRiderChance;
+    const chance = elementalAvatarActive ? 1
+      : overrideActive ? override.chance
+      : arcEdgeRank ? arcEdgeCfg.chanceByRank[Math.min(arcEdgeRank, arcEdgeCfg.chanceByRank.length) - 1]
+      : action.appliesRiderChance;
     if (Math.random() < chance) {
       lines.push(...applyActiveElementRider({ state, actor, target, enemySlot, creature, edmg, action, dmgInfo, pipelineCtx: ctx }).lines);
     }
@@ -3293,6 +3420,12 @@ function playerAttack(state) {
   // of the owner's turn -- after its own final action above, not
   // before. No-ops for a summon with no expiresInRounds set.
   if (state.combat) out.push(...tickSummonExpiries(state, "player"));
+  // Summoner's Construct path (Mage advanced, 24 Dec): the resummon-
+  // after-5-rounds timer ticks alongside the expiry check just above,
+  // same end-of-turn timing -- see tickConstructResummonTimers' own
+  // header (summons.js).
+  if (state.combat) out.push(...tickConstructResummonTimers(state, "player"));
+  if (state.combat) out.push(...tickConstructRegen(state, "player"));
   return checkReflectDeath(state, out);
 }
 

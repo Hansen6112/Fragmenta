@@ -182,6 +182,9 @@ const LEDGERS = [
   "bruise_riftwalker_ledger.js",
   "apothecary_plague_doctor_ledger.js",
   "apothecary_elementist_ledger.js",
+  "mage_summoner_ledger.js",
+  "mage_kabal_inquisitor_ledger.js",
+  "mage_spellblade_ledger.js",
 ];
 
 function waitForServer(url, timeoutMs) {

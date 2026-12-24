@@ -1611,6 +1611,25 @@ function getEnemyAbility(id) {
   return entry.type === "active" ? Object.assign({}, ENEMY_ACTIVE_ACTION_SHAPE, entry) : entry;
 }
 
+// Kabal Inquisitor's Mage Hunter (24 Dec, Mage advanced): "+10/20%
+// damage against enemies whose abilities deal elemental or metaphysical
+// damage." Checks the creature's OWN declared actives (never its
+// current cooldown state, unlike Kabal Writ's own "has used" check) for
+// any ability whose damageType falls in either family -- damageFamily
+// (damagetypes.js) reuses the doc's own "metaphysical" word verbatim,
+// no new classification. False for a beast with no actives at all,
+// matching the doc's own "most situational... against beasts" callout
+// for this whole tree.
+function creatureHasElementalOrMetaphysicalAbility(creature) {
+  if (!creature || !creature.actives || !creature.actives.length) return false;
+  return creature.actives.some((id) => {
+    const a = getEnemyAbility(id);
+    if (!a || !a.damageType || a.damageType === "inherit") return false;
+    const family = damageFamily(a.damageType);
+    return family === "elemental" || family === "metaphysical";
+  });
+}
+
 // Content Load handoff §3 (off by default): a status entry carrying its
 // own `v2` sub-object (venom, sang_iag_poison) gets it merged in only
 // when the switch is on -- DAMAGE_TYPES_V2 isn't defined yet when

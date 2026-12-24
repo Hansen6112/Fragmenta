@@ -668,6 +668,15 @@ function tickPlayerBuffs(state) {
       const { lines: hLines } = healFighter(state, "player", amount, "lingering_salve", { state });
       lines.push(...hLines);
     }
+    // Spellblade's Bastion of the Rivers (24 Dec): the recurring half
+    // of "you regain a barrier... each round" for 3 rounds -- same
+    // "read before turns-- below, so the last round still fires"
+    // shape as healPctPerTurn/drainMaxHpPctPerTurn just above. Routes
+    // through grantTempHealthBuffer (the one-buffer primitive), so a
+    // bigger barrier already in place from elsewhere is never clobbered.
+    if (buffs[key].barrierPctPerTurn && state.combat) {
+      grantTempHealthBuffer(state.combat.player, Math.round(state.maxHealth * buffs[key].barrierPctPerTurn));
+    }
     buffs[key].turns -= 1;
     if (buffs[key].turns <= 0) delete buffs[key];
   }
@@ -3552,7 +3561,22 @@ function resolveEnemySingleTargetAttempt(state, creatureObj, atkSpread, extraDef
     const protectedWindup = isControlResistant(creatureObj) && slot && slot.bossState && slot.bossState.pendingWindup === abilityCtx.id;
     if (!protectedWindup) {
       state.combat.player.counterspellArmed = false;
-      return { lines: [`Counterspell unravels ${withThe(creatureObj.name, false)}'s ${abilityCtx.name} before it ever takes shape.`], damage: null };
+      const lines = [`Counterspell unravels ${withThe(creatureObj.name, false)}'s ${abilityCtx.name} before it ever takes shape.`];
+      // Kabal Inquisitor's Reflective Counter (24 Dec): "its user takes
+      // 50/80% of that ability's damage." Computed HERE, before any
+      // real target/hit roll ever exists for the cancelled ability --
+      // effectiveEnemyAtk + abilityPower is the same pre-mitigation
+      // "ability's own raw power" calc actions.js's own ally-target
+      // enemy-ability branch already uses, read directly since there's
+      // no mitigated number against a real defender to reuse (flagged
+      // as an interpretation in this tree's own commit report).
+      const reflectiveCounterRank = state.learnedNodes && state.learnedNodes.reflective_counter;
+      if (reflectiveCounterRank) {
+        const pct = [0.50, 0.80][Math.min(reflectiveCounterRank, 2) - 1];
+        const power = abilityPower(effectiveEnemyAtk(state, creatureObj), (abilityCtx.dmgMult != null ? abilityCtx.dmgMult : 1));
+        lines.push(...resolveReflectiveCounter(state, creatureObj, power, pct));
+      }
+      return { lines, damage: null };
     }
   }
   const target = pickEnemyAttackTarget(state, enemyAttackDelivery(creatureObj, abilityCtx), creatureObj);
@@ -4056,7 +4080,15 @@ function expandFamiliarCandidate(state, chosen) {
 // still don't (the mocked-out test callers), falls back to "melee"
 // here, which reproduces every position factor at 1.0 for a creature
 // still in its default (step-1) placement group.
+// Summoner's Standing Guard (24 Dec): thin wrapper around the real
+// selection logic (now pickEnemyAttackTargetCore, renamed, body
+// otherwise byte-identical) so the redirect above can run on the
+// RESULT without touching any of the weighted-draw math or its single
+// Math.random() call.
 function pickEnemyAttackTarget(state, delivery, attackerCreature) {
+  return applyStandingGuardRedirect(state, pickEnemyAttackTargetCore(state, delivery, attackerCreature));
+}
+function pickEnemyAttackTargetCore(state, delivery, attackerCreature) {
   // Companion Ability Engine (engine/companion.js): a taunt in effect
   // (Shielding Presence/Champion's Challenge/Last Bastion) overrides the
   // random split below entirely, for as long as it's active. A fading
@@ -4940,7 +4972,142 @@ function destroySummon(state, summon, opts = {}) {
   summon.health = 0;
   Events.emit("summon.destroyed", { summon, state, reason: opts.reason || "health" });
   if (opts.silent) return [];
-  return [opts.line || `${summon.name} is destroyed.`, ...triggerBoneBurstIfSkeletonFell(state, summon)];
+  return [opts.line || `${summon.name} is destroyed.`, ...triggerBoneBurstIfSkeletonFell(state, summon), ...triggerConstructResummonTimerIfConstructFell(state, summon, opts)];
+}
+
+// Summoner's Construct path (Mage advanced, 24 Dec): "Resummon 5 rounds
+// after it's destroyed." Only a construct destroyed IN COMBAT (health
+// reaching 0 -- opts.reason === "health", destroySummon's own default)
+// starts a timer; one lost because its owner fell (opts.reason ===
+// "ownerFell") or the fight simply ended (opts.silent, already
+// short-circuited above) never does -- there's no benefit to a
+// resummon in either case. Pushes one entry per fallen construct onto
+// state.combat.player.constructResummonTimers (an array, not a single
+// counter, since Twin Sentinels can have two constructs out at once and
+// each should resummon independently on its own 5-round clock) --
+// ticked down by tickConstructResummonTimers, called alongside
+// tickSummonExpiries (pipeline.js).
+function triggerConstructResummonTimerIfConstructFell(state, summon, opts) {
+  if (!state.combat || summon.owner !== "player" || summon.summonKind !== "construct") return [];
+  if ((opts && opts.reason) !== "health") return [];
+  if (!((state.learnedNodes && state.learnedNodes.summon_construct) > 0)) return [];
+  state.combat.player.constructResummonTimers = state.combat.player.constructResummonTimers || [];
+  state.combat.player.constructResummonTimers.push({ roundsLeft: 5 });
+  return [];
+}
+
+// Summoner (24 Dec): a construct's Health/Attack at the given rank of
+// Summon Construct -- "rank 1 a single-piece suit with 50% of your max
+// Health and Attack equal to 30% of your Magic; rank 2 a segmented suit
+// with 65%/40%." Twin Sentinels rank 2's own "+20% max Health" (both
+// constructs) is folded in here, not just at the initial cast, so a
+// RESUMMONED construct (triggerConstructResummonTimerIfConstructFell's
+// own timer, below) gets the same bonus a freshly-cast one would --
+// it's a permanent passive on every construct you have, not a one-shot
+// cast-time bonus.
+function constructStatsForRank(state, rank) {
+  const healthPct = [0.50, 0.65][Math.min(rank, 2) - 1];
+  const atkPct = [0.30, 0.40][Math.min(rank, 2) - 1];
+  let maxHealth = Math.max(1, Math.round(state.maxHealth * healthPct));
+  const atk = Math.max(1, Math.round(stat(state, makePlayerCombatant(state), "magic") * atkPct));
+  const twinRank = (state.learnedNodes && state.learnedNodes.twin_sentinels) || 0;
+  if (twinRank >= 2) maxHealth = Math.round(maxHealth * 1.2);
+  return { maxHealth, atk };
+}
+
+// Summoner's Summon Construct (24 Dec, "once per fight"): Twin
+// Sentinels (any rank) doubles the count to 2, per its own "Summon
+// Construct calls a second construct." Used both by the actual cast
+// (applyTreeUtilityAbilityEffect's summonConstructForPlayer branch) and
+// by a resummon timer expiring (tickConstructResummonTimers) -- a
+// resummon only ever replaces ONE lost body (see that function's own
+// header for why), so `count` defaults to 1 and the cast site is the
+// only caller that passes 2.
+function summonOnePlayerConstruct(state) {
+  const rank = (state.learnedNodes && state.learnedNodes.summon_construct) || 0;
+  if (!rank) return { created: false, lines: [] };
+  const { maxHealth, atk } = constructStatsForRank(state, rank);
+  return createSummon(state, { kind: "construct", name: "Animated Construct", health: maxHealth, maxHealth, atk, ownerRole: "player" });
+}
+function summonConstructsForPlayer(state, count) {
+  const lines = [];
+  for (let i = 0; i < count; i++) {
+    const result = summonOnePlayerConstruct(state);
+    lines.push(...result.lines);
+    if (!result.created) break;
+  }
+  return lines;
+}
+
+// Summoner's Bind Familiars (24 Dec): "1/2 spirit familiars, each with
+// 15% of your max Health and very high Agility, dealing 20% Magic as
+// Frost damage to a random enemy each round." "Very high Agility" has
+// no number in the doc -- picked as 2x the player's own current Agility
+// (summons.js's own SUMMON_KIND_FACTORS.familiar.agi is already exactly
+// 2.0 for this reason, snapshotted off the owner the same way every
+// other summon stat is -- see that table's own header comment), the
+// same order of magnitude Scout's own Agility-boosting actives
+// (Quickstep/Blur, +2-20) operate in relative to a baseline, scaled up
+// rather than left at parity since "very high" is explicitly meant to
+// read as faster than the player, not merely fast. Swarm of Echoes (any
+// rank) adds a third familiar on top of Bind Familiars' own 1/2; rank 2's
+// own "+25% damage" is a flat outgoing modifier (modifiers.js), not a
+// count change, so it isn't read here.
+function summonFamiliarsForPlayer(state, rank) {
+  const lines = [];
+  const baseCount = [1, 2][Math.min(rank, 2) - 1];
+  const swarmRank = (state.learnedNodes && state.learnedNodes.swarm_of_echoes) || 0;
+  const count = baseCount + (swarmRank > 0 ? 1 : 0);
+  const maxHealth = Math.max(1, Math.round(state.maxHealth * 0.15));
+  // Deepened Bond (24 Dec): "your familiars deal 25%/30% Magic instead
+  // of 20%" -- read at CAST time (bare node, no ability/modifiers field
+  // of its own), the same snapshot-once convention every other summon
+  // stat already follows (summons.js's own header).
+  const deepenedBondRank = (state.learnedNodes && state.learnedNodes.deepened_bond) || 0;
+  const atkPct = deepenedBondRank > 0 ? [0.25, 0.30][Math.min(deepenedBondRank, 2) - 1] : 0.20;
+  const atk = Math.max(1, Math.round(stat(state, makePlayerCombatant(state), "magic") * atkPct));
+  for (let i = 0; i < count; i++) {
+    const result = createSummon(state, { kind: "familiar", name: "Spirit Familiar", health: maxHealth, maxHealth, atk, ownerRole: "player" });
+    lines.push(...result.lines);
+    if (!result.created) break;
+  }
+  return lines;
+}
+
+// Summoner's Standing Guard (24 Dec): "Your constructs draw
+// single-target attacks aimed at your lowest-Health friendly." A
+// NARROWER redirect than the existing player-taunt primitive
+// (getForcedTaunt, pickEnemyAttackTarget's own first check above) --
+// Standing Guard only intercepts an attack that would otherwise have
+// landed on the CURRENT lowest-Health friendly, not every attack, so it
+// can't just set tauntTurnsLeft on the construct. Implemented as a
+// post-hoc redirect on pickEnemyAttackTarget's own RESULT (see that
+// function's own thin-wrapper split below) rather than a change to its
+// weighted-draw math, specifically to leave the "exactly one
+// Math.random() call" invariant that function's own header is explicit
+// about completely untouched -- this adds zero rolls.
+function lowestHealthFriendlyForStandingGuard(state) {
+  const candidates = [];
+  if (!state.playerDowned) candidates.push({ ref: "player", pct: state.health / state.maxHealth });
+  for (const a of aliveAllies(state)) candidates.push({ ref: a, pct: a.health / a.maxHealth });
+  if (!candidates.length) return null;
+  candidates.sort((x, y) => x.pct - y.pct);
+  // A construct that happens to BE the lowest-Health friendly is its
+  // own no-op redirect below (result.ally already points at it), not
+  // excluded from candidacy here -- excluding it would wrongly make
+  // the player "the lowest" by default whenever no other real ally is
+  // out, regardless of the player's own actual relative Health.
+  return candidates[0].ref;
+}
+function applyStandingGuardRedirect(state, result) {
+  if (!((state.learnedNodes && state.learnedNodes.standing_guard) > 0)) return result;
+  const guards = livingSummonsForOwner(state, "player").filter((s) => s.summonKind === "construct");
+  if (!guards.length) return result;
+  const lowest = lowestHealthFriendlyForStandingGuard(state);
+  if (!lowest) return result;
+  const targetIsLowest = (result.kind === "player" && lowest === "player") || (result.kind === "ally" && result.ally === lowest);
+  if (!targetIsLowest) return result;
+  return Object.assign({}, result, { kind: "ally", ally: guards[0] });
 }
 
 // Necromancer's Bone Burst (24 Dec): "when one of your skeletons
@@ -6552,6 +6719,21 @@ function maybeApplyThaunsShadowAtFightStart(state) {
   }
   return lines;
 }
+// Spellblade's Self-Ward (24 Dec): "you start every fight with a
+// barrier of 10/15% of your max Health" -- the SAME fight-start hook-
+// point shape as maybeApplyThaunsShadowAtFightStart just above (called
+// once, right alongside it, from the same `!creature.friendly &&
+// state.combat` guard). grantTempHealthBuffer is the one-buffer
+// primitive (Item 5); a fresh fight's own tempHealth is always 0
+// (startCombat's own reset, Item 5's header), so this never needs to
+// compare against a leftover value from the previous fight.
+function maybeApplySelfWardAtFightStart(state) {
+  const rank = (state.learnedNodes && state.learnedNodes.self_ward) || 0;
+  if (!rank || !state.combat) return [];
+  const pct = [0, 0.10, 0.15][Math.min(rank, 2)];
+  grantTempHealthBuffer(state.combat.player, Math.round(state.maxHealth * pct));
+  return [`A ward you wove before the fight even began settles over you.`];
+}
 // Cooldown raises: at most +1 round per ability per application. No
 // mechanic that raises an ENEMY's own ability cooldown exists in js/
 // yet -- this is the hook point a future one calls with the raise it
@@ -7714,6 +7896,19 @@ function useTreeAbility(state, nodeId, targetArg) {
     // fight was still live" shape as triggerRetaliatingWardIfBarrierBroke's
     // own !state.combat guard (companion.js) already fixed for.
     if (state.combat) state.combat.player.perHitCritChanceBonusInFlight = 0;
+    // Spellblade's Flicker Step (24 Dec): "+15 Agility for 1 round
+    // after Blade Channel" -- a post-cast self-buff keyed on THIS node
+    // id, the same "a specific OTHER ability resolving triggers a
+    // side-buff" shape as Slipstream's own Blur (performPlayerRowChange),
+    // just keyed on the node id directly rather than a row-change
+    // choke point, since nothing but Blade Channel itself needs to
+    // trigger it. Same { amount, turns } shape, Math.max-merged, as
+    // Blur's own write. No-op without state.combat (Blade Channel can
+    // end the fight outright too, same reasoning as the cleanup above).
+    if (nodeId === "blade_channel" && state.learnedNodes.flicker_step && state.combat) {
+      const existing = state.combat.player.playerBuffs.agi;
+      state.combat.player.playerBuffs.agi = { amount: Math.max(existing ? existing.amount : 0, 15), turns: 1 };
+    }
     return result;
   }
   return useTreeUtilityAbility(state, nodeId, targetArg);
@@ -8652,6 +8847,7 @@ function startCombat(holder, creatureIdOrObject, preRolledLevel) {
   if (!creature.friendly && state.combat) {
     lines.push(...maybeSetTripwireAtFightStart(state));
     lines.push(...maybeApplyThaunsShadowAtFightStart(state));
+    lines.push(...maybeApplySelfWardAtFightStart(state));
   }
   if (creature.friendly) {
     lines.push(`It does not seem hostile. (try: talk, examine, or leave)`);
@@ -9989,12 +10185,19 @@ function useApothecaryAbility(holder, key, targetArg) {
 function resolveTreeUtilityAbilityCooldown(state, node, nodeId) {
   if (!node.ability.cooldownByRank) return node.ability.cooldown;
   const rank = (state.learnedNodes && state.learnedNodes[nodeId]) || 1;
-  return node.ability.cooldownByRank[Math.min(rank, node.ability.cooldownByRank.length) - 1];
+  let cd = node.ability.cooldownByRank[Math.min(rank, node.ability.cooldownByRank.length) - 1];
+  // Kabal Inquisitor's Quickened Counter (24 Dec): "Counterspell's
+  // cooldown is 1 round shorter" -- a flat cross-node reduction on top
+  // of Counterspell's own per-rank cooldownByRank, the one case of
+  // "another node shortens THIS node's cooldown" so far; kept inline
+  // rather than a new generic field since nothing else needs this shape.
+  if (nodeId === "counterspell" && state.learnedNodes && state.learnedNodes.quickened_counter) cd = Math.max(1, cd - 1);
+  return cd;
 }
 function useTreeUtilityAbility(holder, nodeId, targetArg) {
   const state = holder;
   const node = findAnyClassTreeNode(nodeId);
-  if (!node || !node.ability || (!node.ability.taunt && !node.ability.partyBuff && !node.ability.selfTimedField && !node.ability.freeAction && !node.ability.oncePerFight && !node.ability.selfHealthCostThenNextAttackBuff && !node.ability.selfHarmChanceThenNextAttackBuff && !node.ability.nextAttackBuff && !node.ability.oathOfConviction && !node.ability.healFriendly && !node.ability.cleanseFriendly && !node.ability.buffFriendly && !node.ability.tempHealthFriendly && !node.ability.tempHealthParty && !node.ability.elementalWardFriendly && !node.ability.dispelEnemy && !node.ability.counterspellArm && !node.ability.changesRow && !node.ability.nextIncomingAttackAccDebuffByRank && !node.ability.purloinEnemy && !node.ability.inflictOnEnemy && !node.ability.inflictOnEnemyRow && !node.ability.raiseSkeletonFromCorpse && !node.ability.raiseSkeletonsFromAllCorpses && !node.ability.titansStride && !node.ability.entersConcealed && !node.ability.huntersMark && !node.ability.coordinatedStrike && !node.ability.runThemDown && !node.ability.recollectsLastElementalAbility && !node.ability.recollectsLastThreeElementalAbilities && !node.ability.stepBetween && !node.ability.unboundStep && !node.ability.moveStatusToEnemy && !node.ability.copyStatusesToOtherEnemies && !node.ability.selfHealthCostThenHealFriendly && !node.ability.infuseElementFriendly && !node.ability.elementalWardFriendlyChoice && !node.ability.infuseElementParty && !node.ability.triggersElementistReactionOnEveryMarked)) return ["Nothing to use."];
+  if (!node || !node.ability || (!node.ability.taunt && !node.ability.partyBuff && !node.ability.selfTimedField && !node.ability.freeAction && !node.ability.oncePerFight && !node.ability.selfHealthCostThenNextAttackBuff && !node.ability.selfHarmChanceThenNextAttackBuff && !node.ability.nextAttackBuff && !node.ability.oathOfConviction && !node.ability.healFriendly && !node.ability.cleanseFriendly && !node.ability.buffFriendly && !node.ability.tempHealthFriendly && !node.ability.tempHealthParty && !node.ability.elementalWardFriendly && !node.ability.dispelEnemy && !node.ability.counterspellArm && !node.ability.changesRow && !node.ability.nextIncomingAttackAccDebuffByRank && !node.ability.purloinEnemy && !node.ability.inflictOnEnemy && !node.ability.inflictOnEnemyRow && !node.ability.raiseSkeletonFromCorpse && !node.ability.raiseSkeletonsFromAllCorpses && !node.ability.titansStride && !node.ability.entersConcealed && !node.ability.huntersMark && !node.ability.coordinatedStrike && !node.ability.runThemDown && !node.ability.recollectsLastElementalAbility && !node.ability.recollectsLastThreeElementalAbilities && !node.ability.stepBetween && !node.ability.unboundStep && !node.ability.moveStatusToEnemy && !node.ability.copyStatusesToOtherEnemies && !node.ability.selfHealthCostThenHealFriendly && !node.ability.infuseElementFriendly && !node.ability.elementalWardFriendlyChoice && !node.ability.infuseElementParty && !node.ability.triggersElementistReactionOnEveryMarked && !node.ability.raiseAllEnemyCooldownsByRank)) return ["Nothing to use."];
   if (!state.combat) return ["There's nothing here to use that on."];
   const rank = state.learnedNodes[nodeId] || 0;
   if (rank < 1) return ["You haven't learned that yet."];
@@ -10289,6 +10492,24 @@ function applyTreeUtilityAbilityEffect(state, node, rank, creature, ally) {
       grantTaunt(state.combat.player, turns);
       lines.push(`Every enemy's attention locks onto you -- ${node.name} forces the whole pack to target you for ${turns} round(s).`);
     }
+  }
+  // Spellblade's Bastion of the Rivers (24 Dec): the recurring-barrier
+  // HALF of "you regain a barrier of 10/15% each round" for 3 rounds --
+  // the taunt half above (a.taunt, unchanged) already covers "enemies'
+  // single-target attacks are drawn to you." Grants the first barrier
+  // immediately (this round), then stashes a playerBuffs entry with a
+  // NEW generic key, barrierPctPerTurn, so tickPlayerBuffs (this file)
+  // re-grants it every subsequent round through grantTempHealthBuffer
+  // -- the SAME one-buffer-per-friendly primitive (Item 5) Self-Ward/
+  // Warded Strikes already use, so repeated grants across the window
+  // never stack additively, only Math.max.
+  if (a.grantsRecurringSelfBarrier) {
+    const pct = a.grantsRecurringSelfBarrier.pctByRank[Math.min(rank, a.grantsRecurringSelfBarrier.pctByRank.length) - 1];
+    const turns = a.grantsRecurringSelfBarrier.turns;
+    grantTempHealthBuffer(state.combat.player, Math.round(state.maxHealth * pct));
+    const existing = state.combat.player.playerBuffs.bastionBarrier;
+    state.combat.player.playerBuffs.bastionBarrier = { barrierPctPerTurn: pct, turns: Math.max(existing ? existing.turns : 0, turns) };
+    lines.push(`A barrier of river-light settles over you -- it renews itself for ${turns} more round(s).`);
   }
   // Onslaught's Unending Onslaught (23 Dec): a THIRD generic
   // ability-effect shape, alongside taunt/partyBuff above -- a flat
@@ -10730,7 +10951,38 @@ function applyTreeUtilityAbilityEffect(state, node, rank, creature, ally) {
       lines.push(removeAll
         ? `${node.name} tears every active self-buff from ${withThe(creature.name, false)}.`
         : `${node.name} strips a self-buff from ${withThe(creature.name, false)}.`);
+      // Kabal Inquisitor's Siphon Ward (24 Dec): "when Dispel removes a
+      // buff, you gain a barrier of 10/15% of your max Health." Fires
+      // ONCE per successful Dispel cast that removed at least one buff,
+      // not once per buff removed -- the doc's "a buff," singular, reads
+      // as "a successful Dispel," not a per-buff multiplier (removeAll
+      // can strip several at once); flagged as an interpretation. Same
+      // grantTempHealthBuffer/barrierStrengthMultiplier primitive every
+      // other barrier in this engagement already uses.
+      const siphonWardRank = state.learnedNodes && state.learnedNodes.siphon_ward;
+      if (siphonWardRank) {
+        const pct = [0.10, 0.15][Math.min(siphonWardRank, 2) - 1];
+        const amount = Math.max(1, Math.round(state.maxHealth * pct * barrierStrengthMultiplier(state)));
+        grantTempHealthBuffer(state.combat.player, amount);
+        lines.push(`Siphon Ward wraps you in ${amount} Temporary Health.`);
+      }
     }
+  }
+  // Kabal Inquisitor's Edict of Silence capstone (24 Dec): "every
+  // enemy's ability cooldowns go up by 1/2 rounds." Same
+  // raiseEnemyAbilityCooldown primitive Suppress's own onHitChanceEffect
+  // uses (actions.js), looped over every LIVING enemy's own
+  // creatureObj.actives -- a safe no-op for any enemy with none.
+  if (a.raiseAllEnemyCooldownsByRank) {
+    const amount = a.raiseAllEnemyCooldownsByRank[Math.min(rank, a.raiseAllEnemyCooldownsByRank.length) - 1];
+    let any = false;
+    for (const enemy of state.combat.enemies) {
+      if (!enemy.alive) continue;
+      for (const id of (enemy.creatureObj && enemy.creatureObj.actives) || []) {
+        if (raiseEnemyAbilityCooldown(enemy, id, amount).applied) any = true;
+      }
+    }
+    lines.push(any ? `${node.name} unravels every enemy's readiness at once.` : `${node.name} finds nothing left to delay.`);
   }
   // Hedgecraft's Purloin (24 Dec): "steal one/two active self-buffs
   // from an enemy onto yourself." Same removeEnemySelfBuff primitive
@@ -10920,6 +11172,22 @@ function applyTreeUtilityAbilityEffect(state, node, rank, creature, ally) {
     const atk = Math.max(1, Math.round(stat(state, makePlayerCombatant(state), "magic") * atkPct));
     const result = raiseCorpsesAsSkeletons(state, cfg.maxCount, { name: "Sul-Keth", health: maxHealth, maxHealth, atk, expiresInRounds: cfg.expiresInRounds });
     lines.push(...result.lines);
+  }
+  // Summoner's Summon Construct (Mage advanced, 24 Dec, "once per
+  // fight"): Twin Sentinels (any rank, see its own bare-passive node)
+  // doubles the cast's own count to 2 -- summonConstructsForPlayer's
+  // own header (combat.js) explains why a resummon later never passes
+  // 2 itself.
+  if (a.summonConstructForPlayer) {
+    const twinRank = (state.learnedNodes && state.learnedNodes.twin_sentinels) || 0;
+    lines.push(...summonConstructsForPlayer(state, twinRank > 0 ? 2 : 1));
+  }
+  // Summoner's Bind Familiars (Mage advanced, 24 Dec, "once per
+  // fight"): summonFamiliarsForPlayer (combat.js) folds in Swarm of
+  // Echoes' own "+1 familiar" directly, reading rank off `rank` here
+  // (Bind Familiars' own learned rank, 1 or 2 -- "1/2 familiars").
+  if (a.summonFamiliarsForPlayer) {
+    lines.push(...summonFamiliarsForPlayer(state, rank));
   }
   // Hunt Master's Hunter's Mark (24 Dec): stores the CURRENT active
   // enemy's own slot index (not a creature reference) as the Marked
