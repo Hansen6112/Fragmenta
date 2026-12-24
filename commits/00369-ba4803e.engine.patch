@@ -1,0 +1,463 @@
+diff --git a/js/engine/combat.js b/js/engine/combat.js
+index 3a6c203..79a6f0e 100644
+--- a/js/engine/combat.js
++++ b/js/engine/combat.js
+@@ -3154,6 +3154,23 @@ function buildInitiativeOrder(state) {
+ // early strike, fastest first, not just the active one.
+ function resolveSpeedInitiative(state, creature) {
+   const combat = state.combat;
++  // Riftwalker's Unbound Step (24 Dec capstone): "this round, act
++  // twice." This function is the engine's one real round-boundary --
++  // every per-round reset below plus the whole enemy/ally turn loop --
++  // called as the LAST step of every player-action resolver
++  // (state.combat.turnTaken = true; ...resolveSpeedInitiative(...),
++  // this file, ~10 call sites). Short-circuiting it ENTIRELY for the
++  // first of Unbound Step's two actions means none of that runs yet --
++  // the round genuinely hasn't ended -- so the player is simply
++  // prompted for a second action, and THAT action's own call reaches
++  // this function normally, consuming nothing stale (every per-round
++  // flag this function would have reset moved zero ticks, exactly as
++  // if the first action had never called this at all). One-shot,
++  // cleared the instant it's read.
++  if (combat && combat.player.unboundStepPendingExtraAction) {
++    combat.player.unboundStepPendingExtraAction = false;
++    return [];
++  }
+   combat.enemyActedFirstThisRound = false;
+   // Onslaught's Press the Gap (23 Dec): per-enemy-slot "an ally hit
+   // this target this round" counter, reset alongside every other
+@@ -5437,6 +5454,11 @@ function beginTurn(holder) {
+   // iron_mountain_reduction, modifiers.js) just stops applying once
+   // this hits 0.
+   if (combat.player.ironMountainTurns > 0) combat.player.ironMountainTurns -= 1;
++  // Riftwalker's Rend the Veil (24 Dec capstone): plain decrement, no
++  // expiry side effect -- the back-row-melee-penalty bypass it gates
++  // (backRowMeleeOutgoingMultiplier, formation.js) just stops applying
++  // once this hits 0, same shape as ironMountainTurns just above.
++  if (combat.player.rendTheVeilTurns > 0) combat.player.rendTheVeilTurns -= 1;
+   // Juggernaut's Iron Hide (24 Dec): see applyPlatingGain's own header
+   // for why this reuses tempHealth directly rather than a new field.
+   lines.push(...applyPlatingGain(state));
+@@ -6140,11 +6162,17 @@ function grantPlayerMaxHealthBonus(state, bonus) {
+ // is the only writer besides this decay, and it stamps
+ // wildcastingStrainLastRound itself so the SAME round's own gain is
+ // never immediately re-decayed by a later read in that round.
++// Old Magic's Waste Not (24 Dec): "Strain decays 20%/35% slower" -- a
++// multiplier on elapsed (the number of actions since the last decay),
++// not a flat reduction, so it still decays by whole-ish amounts at low
++// elapsed rather than ever rounding all the way down to a no-op.
+ function currentWildcastingStrain(state) {
+   const p = state.combat.player;
+   const elapsed = (p.actionCounter || 0) - (p.wildcastingStrainLastRound || 0);
+   if (elapsed > 0) {
+-    decayCounter(p, "wildcastingStrain", elapsed);
++    const wasteNotRank = (state.learnedNodes && state.learnedNodes.waste_not) || 0;
++    const decayMult = wasteNotRank > 0 ? 1 - [0.20, 0.35][Math.min(wasteNotRank, 2) - 1] : 1;
++    decayCounter(p, "wildcastingStrain", elapsed * decayMult);
+     p.wildcastingStrainLastRound = p.actionCounter;
+   }
+   return p.wildcastingStrain || 0;
+@@ -6155,9 +6183,17 @@ function currentWildcastingStrain(state) {
+ // "Strain has no cap and can't Exhaust you" for its own timed window
+ // (unboundTurnsLeft, selfTimedField) -- checked first since it
+ // overrides Ragged Conduit's own raised cap entirely, not stacks with it.
++// Old Magic's Latent Reservoir (24 Dec): "+15%/25% max Strain cap" --
++// a multiplier on the WHOLE base+Ragged-Conduit cap, applied after
++// Ragged Conduit's own flat add (a cross-tree bonus layering on top of
++// a same-tree flat increase, same order Titan's Stride's own "doubles
++// Mountain's Weight" layers on top of that node's own by-rank value).
+ function wildcastingStrainCap(state) {
+   if (state.combat.player.unboundTurnsLeft > 0) return Infinity;
+-  return 5 + ((state.learnedNodes && state.learnedNodes.ragged_conduit) || 0);
++  const base = 5 + ((state.learnedNodes && state.learnedNodes.ragged_conduit) || 0);
++  const reservoirRank = (state.learnedNodes && state.learnedNodes.latent_reservoir) || 0;
++  const reservoirPct = reservoirRank > 0 ? [0.15, 0.25][Math.min(reservoirRank, 2) - 1] : 0;
++  return Math.round(base * (1 + reservoirPct));
+ }
+ // Called from useTreeAbility right before a Wildcasting spell's own
+ // usePlayerAction resolves (same "stack added on cast, not on hit"
+@@ -7275,8 +7311,32 @@ function performPlayerRowChange(state) {
+     const existing = state.combat.player.playerBuffs.agi;
+     state.combat.player.playerBuffs.agi = { amount: Math.max(existing ? existing.amount : 0, amount), turns: 1 };
+   }
++  notifyPlayerPositionChanged(state);
+   return { moved: true, lines: [] };
+ }
++// Riftwalker's Parting Shot (24 Dec): "whenever you change row or
++// position, your next attack gains +15/25% crit chance." A SEPARATE
++// choke point from performPlayerRowChange's own one ("every row-change
++// source routes through this," that function's own header) is needed
++// because Step Between (applyTreeUtilityAbilityEffect, above) moves the
++// player to an arbitrary ally's position via moveOrSwapPosition
++// directly, never through performPlayerRowChange (which only ever
++// targets oppositeRowPosition) -- but the doc's own trigger is "change
++// row OR position," not "use Slip specifically," so both sources need
++// to notify the SAME pending bonus. Stashed (not applied immediately)
++// since the triggering move is never itself an attack; consumed by
++// stat.critChance's own tree:riftwalker:parting_shot entry
++// (modifiers.js) the instant a real crit roll actually happens, same
++// "one-shot pending bonus, cleared by the reader" shape Marksman's
++// Deadeye already established for pendingCritChanceMultiplier
++// (critMultiplier, this file).
++function notifyPlayerPositionChanged(state) {
++  if (!state.combat) return;
++  const rank = state.learnedNodes && state.learnedNodes.parting_shot;
++  if (!rank) return;
++  const pct = [0.15, 0.25][Math.min(rank, 2) - 1];
++  state.combat.player.pendingPartingShotCritPct = Math.max(state.combat.player.pendingPartingShotCritPct || 0, pct);
++}
+ 
+ // Slipstream's Gone in the Mist (24 Dec): "you can change rows for
+ // free each turn" -- genuinely NOT the same shape as an existing
+@@ -7597,6 +7657,20 @@ function useTreeAbility(state, nodeId, targetArg) {
+         applyEnemyStatus(slot, cfg.statusId, { turns: cfg.turns, appliedBy: "player" });
+       }
+     }
++    // Riftwalker's Rift Strike (24 Dec): "cannot be countered" --
++    // merges cannotBeCountered onto the SAME pendingNextAttackBuff slot
++    // Predator's Way's Aunel already writes (combat.js's only two
++    // enemy-counters-the-player mechanisms both read it, per that
++    // node's own comment) rather than a new field. Preserves whatever
++    // pct/forceDamageType a DIFFERENT, unrelated source may already have
++    // pending (Aunel/Red Tithe/Feint) instead of overwriting it outright
++    // -- pct defaults to 0 so Rift Strike's own damage, which comes
++    // entirely from its own atkPctByRank, isn't double-boosted by this
++    // slot's unrelated flat-pct consumption in rollPlayerDamageCoreForPipeline.
++    if (node.ability.action.cannotBeCountered) {
++      const existing = state.combat.player.pendingNextAttackBuff;
++      state.combat.player.pendingNextAttackBuff = { pct: (existing && existing.pct) || 0, forceDamageType: existing && existing.forceDamageType, cannotBeCountered: true };
++    }
+     const result = [...preLines, ...usePlayerAction(state, nodeId)];
+     // Found via balance_gate (not this tree's own ledger test): Butcher's
+     // Gamble/Worldbreaker's own cast can end the fight outright (the
+@@ -8244,6 +8318,9 @@ function startCombat(holder, creatureIdOrObject, preRolledLevel) {
+     packInstinctBonusPct: 0, // Hunt Master's Press the Advantage (24 Dec): "+5/8% to Pack Instinct's own bonus, permanently for the fight" per already-Rooted/Staggered/Slowed enemy hit -- a permanent-for-the-fight stacking counter, same shape as temperedSteelStacks/everyChoiceAtkStacks, read directly by tree:scout:pack_instinct (modifiers.js) rather than a second competing modifier entry
+     apexPredatorUsedThisFight: 0, // Hunt Master's Apex Predator (24 Dec capstone): once/twice per fight by rank, same 0/1/2-counter shape ironMountainUsedThisFight already established (not a boolean, since rank 2 can trigger twice) -- incremented directly by rollPlayerDamageCoreForPipeline's own floor-save check (pipeline.js)
+     runThemDownTurns: 0, // Hunt Master's Run Them Down (24 Dec capstone): "3 rounds: attacks against the Marked target cannot miss and always crit" -- read by rollToHitPlayerActor (pipeline.js, the to-hit bypass) and critMultiplier/peekPlayerCritChance (combat.js, the guaranteed-crit bypass), both gated additionally on combat.activeIndex === huntersMarkTargetIndex so the window only ever applies against the Marked enemy, never every target
++    pendingPartingShotCritPct: 0, // Riftwalker's Parting Shot (24 Dec): the +15/25% crit-chance bonus granted on a row/position change, stashed by notifyPlayerPositionChanged (this file) until the player's own next real crit roll consumes it (tree:riftwalker:parting_shot, modifiers.js, stat.critChance)
++    unboundStepPendingExtraAction: false, // Riftwalker's Unbound Step (24 Dec capstone): "this round, act twice" -- set true by applyTreeUtilityAbilityEffect's own a.unboundStep branch, consumed as a one-shot short-circuit by resolveSpeedInitiative (this file, see that function's own header) and read a second time by backRowMeleeOutgoingMultiplier (formation.js) to cover the same one round's own "ignores position restrictions" half
++    rendTheVeilTurns: 0, // Riftwalker's Rend the Veil (24 Dec capstone): 3-round window -- every attack ignores the back-row melee penalty (backRowMeleeOutgoingMultiplier, formation.js), decremented plainly by beginTurn the same way bracedForImpactTurns is
+     lastStandUsed: false, // gates Last Stand's (Legendary) 1-HP cheat-death
+     lastStandAtkBonus: 0, // Last Stand's +5 Attack, granted once triggered
+     momentumStacks: 0, // Momentum's (Legendary) stacking damage bonus, capped at 5
+@@ -9873,7 +9950,7 @@ function resolveTreeUtilityAbilityCooldown(state, node, nodeId) {
+ function useTreeUtilityAbility(holder, nodeId, targetArg) {
+   const state = holder;
+   const node = findAnyClassTreeNode(nodeId);
+-  if (!node || !node.ability || (!node.ability.taunt && !node.ability.partyBuff && !node.ability.selfTimedField && !node.ability.freeAction && !node.ability.oncePerFight && !node.ability.selfHealthCostThenNextAttackBuff && !node.ability.selfHarmChanceThenNextAttackBuff && !node.ability.nextAttackBuff && !node.ability.oathOfConviction && !node.ability.healFriendly && !node.ability.cleanseFriendly && !node.ability.buffFriendly && !node.ability.tempHealthFriendly && !node.ability.tempHealthParty && !node.ability.elementalWardFriendly && !node.ability.dispelEnemy && !node.ability.counterspellArm && !node.ability.changesRow && !node.ability.nextIncomingAttackAccDebuffByRank && !node.ability.purloinEnemy && !node.ability.inflictOnEnemy && !node.ability.inflictOnEnemyRow && !node.ability.raiseSkeletonFromCorpse && !node.ability.raiseSkeletonsFromAllCorpses && !node.ability.titansStride && !node.ability.entersConcealed && !node.ability.huntersMark && !node.ability.coordinatedStrike && !node.ability.runThemDown)) return ["Nothing to use."];
++  if (!node || !node.ability || (!node.ability.taunt && !node.ability.partyBuff && !node.ability.selfTimedField && !node.ability.freeAction && !node.ability.oncePerFight && !node.ability.selfHealthCostThenNextAttackBuff && !node.ability.selfHarmChanceThenNextAttackBuff && !node.ability.nextAttackBuff && !node.ability.oathOfConviction && !node.ability.healFriendly && !node.ability.cleanseFriendly && !node.ability.buffFriendly && !node.ability.tempHealthFriendly && !node.ability.tempHealthParty && !node.ability.elementalWardFriendly && !node.ability.dispelEnemy && !node.ability.counterspellArm && !node.ability.changesRow && !node.ability.nextIncomingAttackAccDebuffByRank && !node.ability.purloinEnemy && !node.ability.inflictOnEnemy && !node.ability.inflictOnEnemyRow && !node.ability.raiseSkeletonFromCorpse && !node.ability.raiseSkeletonsFromAllCorpses && !node.ability.titansStride && !node.ability.entersConcealed && !node.ability.huntersMark && !node.ability.coordinatedStrike && !node.ability.runThemDown && !node.ability.recollectsLastElementalAbility && !node.ability.recollectsLastThreeElementalAbilities && !node.ability.stepBetween && !node.ability.unboundStep)) return ["Nothing to use."];
+   if (!state.combat) return ["There's nothing here to use that on."];
+   const rank = state.learnedNodes[nodeId] || 0;
+   if (rank < 1) return ["You haven't learned that yet."];
+@@ -9904,7 +9981,7 @@ function useTreeUtilityAbility(holder, nodeId, targetArg) {
+   // a loner, clear of Remedies and Warding"), so they skip ally
+   // resolution entirely rather than letting an "on <name>" arg redirect
+   // a friendly-targeted ability the way every other one here can.
+-  if (!node.ability.selfOnly && (node.ability.healFriendly || node.ability.cleanseFriendly || node.ability.buffFriendly || node.ability.tempHealthFriendly || node.ability.elementalWardFriendly)) {
++  if (!node.ability.selfOnly && (node.ability.healFriendly || node.ability.cleanseFriendly || node.ability.buffFriendly || node.ability.tempHealthFriendly || node.ability.elementalWardFriendly || node.ability.stepBetween)) {
+     const onMatch = (targetArg || "").trim().match(/^on\s+(.+)$/i);
+     if (onMatch) {
+       ally = findAlly(state, onMatch[1]);
+@@ -10006,6 +10083,43 @@ function applyTreeUtilityAbilityEffect(state, node, rank, creature, ally) {
+       lines.push(`${node.name} fails to find the shadows this time.`);
+     }
+   }
++  // Old Magic's Recollection (24 Dec): reads lastElementalAbilityUsed
++  // (pipeline.js's own calculateDamagePlayerActor, the same capture
++  // Twin Casting/Arcane Bleed read) and replays it through
++  // resolveOldMagicElementalProc (pipeline.js) at 60%/75% effect. "Reach
++  // for a memory of magic, but nothing answers" when nothing's been
++  // cast yet this fight -- still spends the turn/cooldown, same
++  // "resolves safely, just for nothing" posture Turn the Tables' own
++  // uncaptured case already established, not a crash or a refusal.
++  if (a.recollectsLastElementalAbility) {
++    const last = state.combat.player.lastElementalAbilityUsed;
++    if (!last) {
++      lines.push(`You reach for a memory of magic, but nothing answers -- you haven't cast anything elemental yet this fight.`);
++    } else {
++      const pct = a.recollectsLastElementalAbility.pctByRank[Math.min(rank, a.recollectsLastElementalAbility.pctByRank.length) - 1];
++      lines.push(`You recall the shape of your last cast, and ${(last.name || "it").toLowerCase()} answers again.`);
++      lines.push(...resolveOldMagicElementalProc(state, creature, last.damageDealt, pct, last.elementKey));
++    }
++  }
++  // Old Magic's Grand Recollection (24 Dec capstone): "recast your last
++  // THREE DISTINCT element-dealing abilities, each at 50% effect" --
++  // lastElementalAbilitiesUsed is already capped at 3 and deduped by
++  // name at write time (pipeline.js), so this just replays however
++  // many entries are actually in it (0-2 early in a fight, same
++  // "resolves safely, just for less" posture Recollection's own empty
++  // case takes, not an error).
++  if (a.recollectsLastThreeElementalAbilities) {
++    const hist = state.combat.player.lastElementalAbilitiesUsed || [];
++    if (!hist.length) {
++      lines.push(`You reach back through every spell you've cast this fight, but nothing answers -- you haven't cast anything elemental yet.`);
++    } else {
++      lines.push(`You reach back through every spell you've cast this fight, and they answer in turn.`);
++      for (const entry of hist) {
++        lines.push(...resolveOldMagicElementalProc(state, creature, entry.damageDealt, a.recollectsLastThreeElementalAbilities.pct, entry.elementKey));
++        if (!state.combat) break;
++      }
++    }
++  }
+   // Juggernaut's Titan's Stride (24 Dec capstone): its OWN bespoke
+   // shape, not selfTimedField -- "+20/30% max Health" can't ride any
+   // existing stat-multiplier hook (maxHealth has none; see
+@@ -10027,6 +10141,50 @@ function applyTreeUtilityAbilityEffect(state, node, rank, creature, ally) {
+     state.combat.player.titansStrideTurns = a.titansStride.turns;
+     lines.push(`Titan's Stride surges through you -- for ${a.titansStride.turns} round(s), you grow larger, your Health swelling, Plating and Mountain's Weight redoubled.`);
+   }
++  // Riftwalker's Step Between (24 Dec): "swap positions with any ally
++  // instantly, free action." moveOrSwapPosition (formation.js) already
++  // does exactly this -- it swaps the mover with WHOEVER occupies the
++  // target position, ally or not -- so the only real work here is
++  // resolving which ally was named and reading their own CURRENT
++  // position before calling it (ally's own position can't be assumed,
++  // unlike Slip's fixed oppositeRowPosition target). No ally named, or
++  // the named ally is already standing where the player is (impossible
++  // in practice, kept as a defensive no-op the same way
++  // moveOrSwapPosition's own same-position guard already is) --
++  // returns a plain line rather than crashing. `freeAction` (declared
++  // on this node) is what actually keeps it from costing the turn;
++  // this branch only moves bodies.
++  if (a.stepBetween) {
++    if (!ally) {
++      lines.push(`Step between whom? Try "step between on <ally>."`);
++    } else {
++      const allyUnit = { kind: "ally", ally };
++      const target = getUnitPosition(allyUnit, state);
++      const result = moveOrSwapPosition({ kind: "player" }, target, state);
++      if (!result.ok) {
++        lines.push(`There's nowhere to step -- you're already there.`);
++      } else {
++        lines.push(`You blink past ${ally.name}, trading places in an instant.`);
++        notifyPlayerPositionChanged(state);
++      }
++    }
++  }
++  // Riftwalker's Unbound Step (24 Dec capstone): "this round, act
++  // twice, in any row, ignoring position restrictions entirely." The
++  // "act twice" half is unboundStepPendingExtraAction, consumed by
++  // resolveSpeedInitiative's own short-circuit (combat.js, see that
++  // function's header) the NEXT time it would run -- i.e. right after
++  // THIS cast's own turn-ending call, so the round doesn't actually
++  // end and the player is prompted for a second action normally. The
++  // "ignoring position restrictions" half rides the exact same
++  // rendTheVeilTurns bypass Rend the Veil uses (backRowMeleeOutgoingMultiplier,
++  // formation.js) for this one round only, via the pending-extra-action
++  // flag itself -- no separate timer needed since both halves share the
++  // identical one-round lifetime.
++  if (a.unboundStep) {
++    state.combat.player.unboundStepPendingExtraAction = true;
++    lines.push(`Reality shears open around you -- you can act again this round, unbound by row or position.`);
++  }
+   // Slipstream's Slip (24 Dec): both of its own two declared effects
+   // -- a.changesRow and a.nextIncomingAttackAccDebuffByRank -- are
+   // generic and independent, so a node (or a future one) can declare
+diff --git a/js/engine/formation.js b/js/engine/formation.js
+index 753a80a..1d7ad63 100644
+--- a/js/engine/formation.js
++++ b/js/engine/formation.js
+@@ -235,6 +235,16 @@ function backRowMeleeOutgoingMultiplier(delivery, side, position, state) {
+   // reuses the Scout doc's own example verbatim ("A Scout with a
+   // greataxe [two_handed] gets Balanced Grip but not Long Reach").
+   if (side === "player" && state.learnedNodes && state.learnedNodes.long_reach && isWieldingWeaponCategory(state, "polearm")) return 1;
++  // Riftwalker's Rend the Veil / Unbound Step (24 Dec): "every attack
++  // ignores row and position restrictions entirely." Investigated
++  // against the live engine, not guessed: this penalty is the ONLY
++  // restriction anywhere that blocks or penalizes a player's own
++  // attack by row/position (confirmed -- nothing else gates an action
++  // outright on combat.player.position), so bypassing it fully
++  // satisfies the doc's wording for both abilities. Same scope as Long
++  // Reach's own bypass just above: outgoing only, never the defender-
++  // side cover benefit (coverIncomingMitigation/coverAccuracyBonus).
++  if (side === "player" && state.combat && (state.combat.player.rendTheVeilTurns > 0 || state.combat.player.unboundStepPendingExtraAction)) return 1;
+   return 1 - BACK_ROW_MELEE_PENALTY;
+ }
+ 
+diff --git a/js/engine/pipeline.js b/js/engine/pipeline.js
+index f1a2784..6ec7964 100644
+--- a/js/engine/pipeline.js
++++ b/js/engine/pipeline.js
+@@ -1084,7 +1084,22 @@ function resolveEnemyAttackOnPlayer(state, creature, atkSpread, extraDef, abilit
+ 
+   const targets = chooseTargets(actor, chosen, ctx);
+   const hitInfo = rollToHit(actor, targets[0], chosen, ctx);
+-  if (!hitInfo.hit) return { lines: [...trapLines, ...hitInfo.result.lines], damage: hitInfo.result.damage };
++  if (!hitInfo.hit) {
++    // Riftwalker's Echo of Elsewhere (24 Dec): "when you dodge, a
++    // phantom copy retaliates for 30% of your Attack." First real
++    // dispatch of applyAndReact.onMiss (declared in MOD_HOOKS,
++    // modifiers.js, never fired anywhere before this tree) -- this is
++    // the plain "a regular enemy attack against the player missed"
++    // case, deliberately NOT the same hook surface as
++    // applyAndReact.onZeroDamage/onEvade (both scoped only to the
++    // player's own retaliation-after-attacking chain, 5 call sites
++    // unrelated to this one) so existing gear (Every Choice Matters,
++    // Threads of Consequence, ...) can't silently widen its own
++    // trigger surface onto every regular enemy miss by reusing this
++    // branch.
++    const onMissLines = runReactionHook("applyAndReact.onMiss", state, "player", { state, holder: state, role: "player", creature });
++    return { lines: [...trapLines, ...hitInfo.result.lines, ...onMissLines], damage: hitInfo.result.damage };
++  }
+ 
+   const dmgInfo = calculateDamage(actor, targets[0], chosen, ctx, hitInfo);
+   if (dmgInfo.shortCircuit) return { lines: [...trapLines, ...dmgInfo.result.lines], damage: dmgInfo.result.damage };
+@@ -1974,6 +1989,38 @@ function resolveSpellEchoOnEnemy(state, creature, castDamageDealt, elementKey) {
+   return result.lines;
+ }
+ 
++// ---- Orchestrator: Old Magic (24 Dec, Bruise advanced) -- every one of
++// its own "also deal a fraction of some other damage number, through
++// steps 4-5 only, no accuracy roll" effects (Twin Casting's automatic
++// elemental-cast repeat, Recollection/Grand Recollection's manual
++// recast of a past elemental hit, Flicker of the Old Ways/Improvised
++// Rune's elemental proc riding a MELEE hit) share this one orchestrator,
++// a thin generalization of resolveSpellEchoOnEnemy just above --
++// action.echoMultiplier (actions.js's own spellEchoReaction, generalized
++// the same call) picks the fraction instead of a hardcoded 0.5.
++// deferKillCheck: true for the same reason resolveSpellEchoOnEnemy's own
++// header gives -- the CALLER still owns the one real kill check for its
++// own main hit, immediately after calling this.
++function resolveOldMagicElementalProc(state, creature, baseDamage, pct, elementKey, flavorLine) {
++  if (!(baseDamage > 0) || !state.combat) return [];
++  const actor = makePlayerCombatant(state);
++  const target = findEnemyCombatant(state, creature);
++  const action = {
++    formula: "spellEchoReaction",
++    toHit: "none", isReaction: true, deferKillCheck: true,
++    castDamageDealt: baseDamage, elementKey, echoMultiplier: pct, isOldMagicEcho: true,
++    flavorLine: flavorLine || ((c, edmg) => `A trace of ${ELEMENTS[elementKey].name.toLowerCase()} lashes out for ${edmg} more damage.`),
++  };
++  const ctx = { state, pendingAction: action, target };
++  const chosen = chooseAction(actor, ctx);
++  const targets = chooseTargets(actor, chosen, ctx);
++  const hitInfo = rollToHit(actor, targets[0], chosen, ctx);
++  if (!hitInfo.hit) return hitInfo.result.lines; // dead code: toHit "none" always hits
++  const dmgInfo = calculateDamage(actor, targets[0], chosen, ctx, hitInfo);
++  const result = applyAndReact(actor, targets[0], dmgInfo, ctx, chosen);
++  return result.lines;
++}
++
+ // ---- Orchestrator: Riposte, generalized for an enemy wearer (step
+ // 1f-iii §4) -- a free 0.5x follow-up when the PLAYER's own attack
+ // misses, through steps 2-5 with the target fixed to the player. A
+@@ -2345,7 +2392,22 @@ function rollPlayerDamageCoreForPipeline(actor, target, ctx, activeElement, acti
+   // ever fires for a rider-applying cast, never a plain physical attack
+   // that happens to be thrown while Spatial is active.
+   const ignoresCoverViaSpatialRider = action && action.appliesRiderChance != null && state.activeElement === "transportation";
+-  const coverMit = (action && action.ignoresCover) || ignoresCoverViaSpatialRider ? 0 : coverIncomingMitigation(action && action.delivery, "enemy", enemySlot.position, state);
++  // Riftwalker's Grounding Rift (24 Dec): "enemies you've hit this
++  // fight have their own position-based bonuses reduced 20%/35%."
++  // Confirmed NOT a no-op -- coverIncomingMitigation (just above) is
++  // the one real position-based bonus an enemy gets against the
++  // player's own attacks today. A PARTIAL multiplicative reduction,
++  // not a full bypass like Lunge/Spatial's ignoresCover just above, so
++  // it rides the SAME coverMit variable rather than a second ignores-
++  // style flag. enemySlot.groundingRiftMarked is set a few lines down,
++  // once this hit actually lands, by the FIRST hit against this
++  // specific enemy each fight -- a round-tripped read against the
++  // enemy this very hit is landing on works because the marker only
++  // ever needs to persist to every hit AFTER the first, never this one.
++  const groundingRiftRank = state.learnedNodes && state.learnedNodes.grounding_rift;
++  const groundingRiftPct = (enemySlot.groundingRiftMarked && groundingRiftRank) ? [0.20, 0.35][Math.min(groundingRiftRank, 2) - 1] : 0;
++  const coverMit = ((action && action.ignoresCover) || ignoresCoverViaSpatialRider ? 0 : coverIncomingMitigation(action && action.delivery, "enemy", enemySlot.position, state)) * (1 - groundingRiftPct);
++  if (groundingRiftRank) enemySlot.groundingRiftMarked = true;
+ 
+   // 2d, increment 3b (19 Nov): dispatched via the registry's own
+   // calculateDamage.incoming entries for the enemy holder, instead of
+@@ -2983,6 +3045,75 @@ function applyAndReactPlayerActor(actor, target, dmgInfo, ctx, action) {
+       state.activeElement = savedElement;
+     }
+   }
++  // Old Magic (24 Dec, Bruise advanced), Echoes fork: every ability
++  // tagged damageType: "fromActiveElement" (every real "elemental cast"
++  // a Bruise has -- Wildcasting's own Raw Bolt/Wild Surge/Scattershot,
++  // plus any other tree's fromActiveElement actives) writes its own
++  // resolved hit here, read back by Recollection/Grand Recollection
++  // below as "the last element-dealing ability used." A capped (3),
++  // most-recent-first, deduped-by-name history list, not just a single
++  // field, for Grand Recollection's own "last THREE DISTINCT" -- a
++  // single field would only ever answer Recollection's own question.
++  // lastOldMagicEcho guards against Twin Casting firing off its OWN
++  // echo (resolveOldMagicElementalProc's synthetic action is marked
++  // isOldMagicEcho below) -- the doc's own playtest-watch items don't
++  // ask for a runaway chain, and the conservative reading (no chain)
++  // is the one taken here, flagged rather than silently assumed.
++  if (action.damageType === "fromActiveElement" && edmg > 0 && !action.isOldMagicEcho) {
++    const entry = { name: action.name, damageDealt: edmg, elementKey: state.activeElement };
++    state.combat.player.lastElementalAbilityUsed = entry;
++    const hist = state.combat.player.lastElementalAbilitiesUsed || [];
++    state.combat.player.lastElementalAbilitiesUsed = [entry, ...hist.filter((h) => h.name !== entry.name)].slice(0, 3);
++    // Twin Casting (24 Dec): "10%/18% chance any elemental cast repeats
++    // at 40% effect" -- an AUTOMATIC trigger, independent of
++    // Recollection's own manual recast; both read/write the history
++    // above but never call each other.
++    const twinRank = (state.learnedNodes && state.learnedNodes.twin_casting) || 0;
++    if (twinRank > 0 && Math.random() < [0.10, 0.18][Math.min(twinRank, 2) - 1]) {
++      lines.push(...resolveOldMagicElementalProc(state, creature, edmg, 0.40, entry.elementKey,
++        (c, e) => `The cast echoes of its own accord for ${e} more damage.`));
++    }
++    // Arcane Bleed (24 Dec): "elemental hits also apply a 3-round DoT
++    // worth 15%/25% of the hit" -- dotPerTurn (enemystatus.js's own
++    // per-application override field, "set by whichever ability/rider/
++    // item applied it") carries the fraction-of-THIS-hit magnitude a
++    // static STATUS_EFFECTS entry can't express on its own, same
++    // pattern Hunt Master's Relentless Tracking/Nightblade's Creeping
++    // Dread both already needed for a per-rank (not per-hit) magnitude.
++    const bleedRank = (state.learnedNodes && state.learnedNodes.arcane_bleed) || 0;
++    if (bleedRank > 0) {
++      const pct = [0.15, 0.25][Math.min(bleedRank, 2) - 1];
++      // enemySlot (this function's own target.store) is a snapshot taken
++      // before this hit's own resolution, not the live slot -- fireOnHit's
++      // own burning write (just above, this same function) goes through
++      // activeEnemySlot(state.combat) for exactly this reason, and this
++      // status write follows that same proven-live reference instead.
++      applyEnemyStatus(activeEnemySlot(state.combat), "arcane_bleed", { turns: 3, appliedBy: "player", dotPerTurn: Math.max(1, Math.round(edmg * pct)) });
++    }
++  }
++  // Old Magic, Root: Flicker of the Old Ways ("melee attacks have a 15%
++  // chance to also deal half damage of your primary element") -- gated
++  // on the COMPLEMENT of the branch just above (damageType !==
++  // "fromActiveElement"), so it never fires on the player's own actual
++  // elemental casts, only basic attacks and other physical tree actives.
++  // Improvised Rune (Scholar's Grip) is its OWN active with a GUARANTEED
++  // proc instead of a 15% roll -- action.oldMagicRunePctByRank, read by
++  // rank the same "declared field on the casting action" way every
++  // other by-rank active field in this series is, rather than gated on
++  // a learned-node chance at all.
++  if (action.damageType !== "fromActiveElement" && edmg > 0) {
++    const flickerRank = (state.learnedNodes && state.learnedNodes.flicker_of_the_old_ways) || 0;
++    if (flickerRank > 0 && Math.random() < 0.15) {
++      lines.push(...resolveOldMagicElementalProc(state, creature, edmg, 0.50, state.primaryElement,
++        (c, e) => `A flicker of the old ways answers, for ${e} more damage.`));
++    }
++    if (action.oldMagicRunePctByRank) {
++      const rank = (state.learnedNodes && state.learnedNodes.improvised_rune) || 1;
++      const pct = action.oldMagicRunePctByRank[Math.min(rank, action.oldMagicRunePctByRank.length) - 1];
++      lines.push(...resolveOldMagicElementalProc(state, creature, edmg, pct, state.primaryElement,
++        (c, e) => `The rune you scrawled flares, for ${e} more damage.`));
++    }
++  }
+   return { lines, damage: edmg, killed: false, isPhysicalHit: isPhysical };
+ }
+ 
+diff --git a/js/engine/resolver.js b/js/engine/resolver.js
+index 93b8488..0d1a9e2 100644
+--- a/js/engine/resolver.js
++++ b/js/engine/resolver.js
+@@ -93,6 +93,15 @@ function usePlayerAction(holder, actionId) {
+       if (memory.fired) out.push(`Old instincts kick in — ${def.name} recovers faster this time.`);
+     }
+     if (borrowedSecondsActive(state) && cooldown > 0) cooldown = Math.round(cooldown / 2);
++    // Old Magic's Battle Scholar (24 Dec): "Elemental ability cooldowns
++    // reduced 15%/25%" -- scoped to def.damageType === "fromActiveElement"
++    // (every real "elemental ability" a Bruise can cast), same %-of-cooldown
++    // shape as Borrowed Seconds' own halving just above, layered after it
++    // rather than instead of it.
++    if (def.damageType === "fromActiveElement" && cooldown > 0) {
++      const battleScholarRank = (state.learnedNodes && state.learnedNodes.battle_scholar) || 0;
++      if (battleScholarRank > 0) cooldown = Math.round(cooldown * (1 - [0.15, 0.25][Math.min(battleScholarRank, 2) - 1]));
++    }
+     state.combat.cooldowns[def.cooldownKey] = cooldown;
+     if (cooldown === 0) out.push(`Perfect Timing — this move cost nothing.`);
+   }

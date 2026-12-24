@@ -1,0 +1,102 @@
+range: 34bdb85dc1e0edf6e0031ed224129a9024576de5..ba4803ecce1635669dde82c48adac9295d1f0ef2
+=== ba4803ecce1635669dde82c48adac9295d1f0ef2 2026-12-24 12:28:06 +0000
+Bruise advanced trees: Old Magic and Riftwalker
+Old Magic (Wildcasting/Hedgecraft): the Bruise who never stopped being
+a Mage. Echoes recasts recent elemental hits at a fraction of effect
+(Recollection/Twin Casting/Arcane Bleed/Grand Recollection), Scholar's
+Grip folds elemental procs into melee (Battle Scholar/Improvised
+Rune/Waste Not/Unified Theory). New generalization:
+resolveOldMagicElementalProc (pipeline.js) generalizes Spell Echo's own
+0.5 multiplier into action.echoMultiplier, reused by every one of this
+tree's "recast at X% effect" nodes.
+
+Riftwalker (Slipstream/Hedgecraft): positioning and mobility. Severance
+(Step Between, Rift Strike, Momentary Absence, Parting Shot, Unbound
+Step) and Anchor Breaker (Untouchable Footing, Severing Cut, Grounding
+Rift, Echo of Elsewhere, Rend the Veil). Every ability is reused
+primitives, not new engine mechanics, except one: Unbound Step's "act
+twice this round" is genuinely new engine territory (nothing in this
+engine previously granted a second action in the same round) -- it
+short-circuits resolveSpeedInitiative's own round-boundary body for
+the first of its two actions.
+
+Reused primitives, not new code: moveOrSwapPosition (Step Between's
+ally swap, already handles swapping with whoever holds the target
+position); pendingNextAttackBuff (Rift Strike's "cannot be countered,"
+merged onto the same slot Predator's Way's Aunel already writes --
+Rift Strike inherits whatever pre-existing limitation that slot has
+against Arena Riposte specifically, flagged below, not a new one);
+blockFlatChance on rollToHit.defender's miss phase (Momentary Absence,
+same mechanism Guided Footsteps/Blessing of Freedom already use);
+removeEnemySelfBuff via onHitChanceEffect/PIPELINE_HOOKS, Bull Rush's
+exact precedent (Severing Cut); coverIncomingMitigation, confirmed NOT
+a no-op -- the one real enemy-side position bonus in the engine, now
+partially reduced per marked enemy (Grounding Rift); and
+backRowMeleeOutgoingMultiplier's existing bypass, Lancer's Long Reach
+precedent (Rend the Veil / Unbound Step's "ignores row and position
+restrictions").
+
+New, narrow engine surface: notifyPlayerPositionChanged (combat.js),
+called from both performPlayerRowChange and Step Between, feeding
+Parting Shot's one-shot crit-chance bonus. applyAndReact.onMiss wired
+for the first time (declared in MOD_HOOKS, never dispatched before
+this tree) at resolveEnemyAttackOnPlayer's own miss branch -- Echo of
+Elsewhere's phantom counter-strike (reflectDamageToAttacker, Tier 2
+item 10's own primitive) deliberately does NOT reuse
+onZeroDamage/onEvade, which are scoped to the player's own retaliation
+chain only and would otherwise silently widen several existing gear
+effects' trigger surface onto every regular enemy miss.
+
+Flagged, not fixed (out of scope for this commit):
+- Predator's Way's Aunel vs. Arena Riposte: pendingNextAttackBuff may
+  already be nulled by damage calc before arenaRiposteCounterOnPlayer's
+  own cannotBeCountered check runs, a pre-existing ordering question
+  scout_predators_way_ledger.js's own Aunel test never actually
+  exercises (it calls riposteCounterOnPlayer directly, sidestepping the
+  full pipeline order). Rift Strike inherits this, doesn't introduce it.
+- canLearnNode's fork-exclusivity check (engine/abilitytrees.js) is
+  hardcoded to literal fork ids "a"/"b" (`node.fork === "a" ? "b" :
+  "a"`), so every advanced tree using descriptive fork names --
+  Berserker (ruinous/reckless), Juggernaut (ironclad/colossus), Old
+  Magic (echoes/scholars_grip), and now Riftwalker (severance/
+  anchor_breaker) -- gets no real fork-lock enforcement today. Riftwalker
+  uses the same established convention as every other shipped advanced
+  tree; not fixed here since it would touch already-shipped, tested
+  trees' behavior.
+- Unbound Step's rank 1/2 effect text is identical ("act twice..."),
+  no stated numeric difference between ranks, mirroring Master of
+  Shadows' (Nightblade) own identical-text precedent.
+- "Hedgecraft-type damage" (Severing Cut) read as physical, Hedgecraft's
+  own basic kit never attributed to any other damage type; the doc
+  doesn't define the term.
+- Riftwalker's tier-2 gate overridden to 2 (not the default 3) --
+  step_between(1)+untouchable_footing(1) only offers 2 points, unlike
+  Old Magic's own symmetric 1+2=3 root. Tier 3/4 gates (7/8) are
+  reachable only by mixing points across both branches, the same
+  already-shipped pattern Old Magic's own echoes/scholars_grip forks
+  already rely on.
+
+bruise_old_magic_ledger.js: 26/26. bruise_riftwalker_ledger.js: 25/25.
+Full suite: 1876/2032 (was 1825/1981; both ledgers add exactly their
+own tests, zero regressions). Audit: 3 errors (all pre-existing Hunt
+Master naming collisions, not new), 83 warnings (unchanged baseline).
+balance_gate --classes bruise --abilityBuild bruise:riftwalker
+--anchors bandit_warlord: boss win 70.0% (target 50-75%), 0 floor
+violations.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/abilitytrees.js                 | 285 +++++++++++++++++++++
+ js/data/actions.js                      |  25 +-
+ js/data/enemyabilities.js               |  12 +
+ js/data/modifiers.js                    | 124 +++++++++
+ js/engine/combat.js                     | 166 +++++++++++-
+ js/engine/formation.js                  |  10 +
+ js/engine/pipeline.js                   | 135 +++++++++-
+ js/engine/resolver.js                   |   9 +
+ tools/tests/bruise_old_magic_ledger.js  | 433 ++++++++++++++++++++++++++++++++
+ tools/tests/bruise_riftwalker_ledger.js | 422 +++++++++++++++++++++++++++++++
+ tools/tests/run_all.js                  |   2 +
+ 11 files changed, 1616 insertions(+), 7 deletions(-)
