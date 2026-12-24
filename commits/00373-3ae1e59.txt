@@ -1,0 +1,18 @@
+range: 6703de08b37bf8512648a7eb85f9fa2cf074db72..3ae1e598422dd75dc1b2fe60ab3f9168d32b308a
+=== 3ae1e598422dd75dc1b2fe60ab3f9168d32b308a 2026-12-24 16:47:46 +0000
+Fix Summoner ledger flake: Breath That Remains checked only one enemy slot
+pickSummonAttackTarget sends a familiar at a uniformly random ALIVE
+enemy (unlike a construct, which prefers the active target), but
+stoneback_beetle spawns a 5-wide swarm and the test only boosted HP
+on, and only checked Chilled on, the active slot. About 1 in 7 runs
+had Bind Familiars' attacks land on a different slot than the one the
+test was watching. Pinned the fixture to a single enemy instead of
+padding the retry loop -- confirmed deterministic across 200
+standalone trials and 15 full test-file runs.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ tools/tests/mage_summoner_ledger.js | 10 ++++++++++
+ 1 file changed, 10 insertions(+)
