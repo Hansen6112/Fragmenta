@@ -1,0 +1,20 @@
+range: d1db7307720dec03b9f747cc5bcc1af9bef80558..afd981927505b21d09697bc9807bc8feca34f1bc
+=== afd981927505b21d09697bc9807bc8feca34f1bc 2026-12-24 23:09:42 +0000
+Add ability_use_report.js: abilityUses-per-active audit tool (task #35)
+Diagnostic tool Tyler's own ruling required before any real balance
+measurement: for a given class+tree reference build, runs N fights and
+reports total abilityUses for every real active the tree has, flagging
+any with no REFERENCE_POLICY row at all (structurally unreachable) vs.
+a row that just never fired this run. Covers all 15 base-tree builds
+by default, or a --builds filter for a quick check against any tree
+including the 11 advanced ones.
+
+No other files changed; this is new tooling only. Findings from running
+it are reported separately, not yet acted on pending Tyler's review.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ tools/sim/ability_use_report.js | 132 ++++++++++++++++++++++++++++++++++++++++
+ 1 file changed, 132 insertions(+)
