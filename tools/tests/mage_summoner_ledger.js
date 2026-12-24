@@ -80,6 +80,16 @@ function freshMageInCombat(sb, element, L) {
   s.activeElement = element || "fire";
   s.recomputeStats(false);
   sb.G("startCombat")(s, "stoneback_beetle", L || 20);
+  // stoneback_beetle spawns a 5-wide swarm, not a single enemy. Every
+  // other advanced-tree ledger file gets away with checking only
+  // activeEnemySlot() because their own actives either hit the active
+  // target directly or don't attack at all -- but pickSummonAttackTarget
+  // (summons.js) sends a FAMILIAR at a uniformly random ALIVE enemy
+  // (unlike a construct, which prefers the active one), so Bind
+  // Familiars' own attacks -- and this file's own single-enemy-shaped
+  // assertions (activeEnemySlot's health/statuses) -- need a real
+  // single-enemy fight, not survivable-by-retry-loop padding.
+  s.combat.enemies.length = 1;
   s.health = 1000; s.maxHealth = 1000;
   sb.G("activeEnemySlot")(s.combat).hp = 100000;
   sb.G("activeEnemySlot")(s.combat).maxHp = 100000;
