@@ -2432,6 +2432,12 @@ function rollPlayerDamageCoreForPipeline(actor, target, ctx, activeElement, acti
     const spellDType = DAMAGE_TYPES_V2
       ? (action && action.damageType === "fromElementChoice" ? state.combat.player.pendingElementChoiceDamageType
         : action && action.damageType === "fromActiveElement" ? elementKeyToDamageType(state.activeElement)
+        // Hedgecraft's Turn the Tables (24 Dec): a fourth sentinel,
+        // same shape as fromElementChoice just above -- the captured
+        // enemy ability's own damageType, stashed at cast time
+        // (useTreeAbility, combat.js) since it varies per fight rather
+        // than being a fixed string baked into the node.
+        : action && action.damageType === "fromLastTurnedAbility" ? state.combat.player.pendingTurnTheTablesDamageType
         : action && action.damageType && action.damageType !== "inherit" ? action.damageType : elementKeyToDamageType(activeElement))
       : null;
     const spellMitigateDef = DAMAGE_TYPES_V2 ? resistingDefenseValue(spellDType, effDef, creature.magic) : effDef;
@@ -2501,7 +2507,14 @@ function rollPlayerDamageCoreForPipeline(actor, target, ctx, activeElement, acti
     const atk = Math.round(stat(state, actor, "atk") * atkPct);
     const base = mitigate(randInt(Math.max(1, atk - 2), atk + 2), weaponMitigateDef);
     state.combat.player.weaponAttackCounter = (state.combat.player.weaponAttackCounter || 0) + 1;
-    outgoing = calculateOutgoingMultiplier(state, "player", { state, holder: state, role: "player", creature, isSpell: false, atk, effDef, damageType: weaponDType, defenderHp: activeEnemySlot(state.combat).hp, defenderMaxHp: activeEnemySlot(state.combat).maxHp, bucketTotals: action._bucketTotals || (action._bucketTotals = {}) });
+    // Hedgecraft's Scrapper (24 Dec): `action` threaded into this ctx
+    // for the first time -- a plain object-literal addition, not a new
+    // dispatch path -- so a modifier can read ctx.action.id directly
+    // (getActionDef("basic_attack")'s own registry id, playerAttack's
+    // own construction) rather than guessing "basic attack" from
+    // isSpell: false alone, which a future physical (non-spell,
+    // non-basic) player active would also satisfy.
+    outgoing = calculateOutgoingMultiplier(state, "player", { state, holder: state, role: "player", creature, isSpell: false, action, atk, effDef, damageType: weaponDType, defenderHp: activeEnemySlot(state.combat).hp, defenderMaxHp: activeEnemySlot(state.combat).maxHp, bucketTotals: action._bucketTotals || (action._bucketTotals = {}) });
     dmg = Math.max(1, Math.round(base * outgoing.total * enemyCombinedDmgReductionRatio(creature.dmgReduction, coverMit) * sangMit));
     if (DAMAGE_TYPES_V2) dmg = Math.round(dmg * dmgTagMultiplier(creature, weaponDType));
     if (state.combat.player.avatarOfCreationTurns > 0) {

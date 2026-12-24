@@ -3317,6 +3317,25 @@ function resolveEnemyAction(state, creatureObj, atkSpread, extraDef) {
     return { lines: [`${withThe(creatureObj.name, true)} is still reeling and doesn't attack.`], damage: 0 };
   }
   const abilityCtx = resolveEnemyActiveAbility(state, creatureObj);
+  // Hedgecraft's Turn the Tables (24 Dec): captures the last NAMED
+  // enemy ability used against the party this fight (dmgMult/
+  // damageType/name only -- the doc-sanctioned damage-only replay, see
+  // that node's own comment in abilitytrees.js for why non-damage side
+  // effects aren't carried over). Set unconditionally once an ability
+  // is CHOSEN here, regardless of hit/miss or which party member ends
+  // up targeted -- matches "used," not "landed." A plain basic attack
+  // (abilityCtx null) never overwrites a real prior capture, so Turn
+  // the Tables always has the last REAL ability to replay, not "no
+  // ability was used this round." Boss-kit creatures (resolveBossTurn,
+  // just above) have their own separate resolver and are NOT captured
+  // here -- a real, narrow scope limit, flagged rather than silently
+  // assumed: Turn the Tables has nothing to replay from a boss's own
+  // named kit abilities, only from an ordinary enemy ability used
+  // earlier in the same fight (including by the boss itself, if its
+  // kit ever falls through to this path).
+  if (abilityCtx) {
+    state.combat.lastEnemyAbilityUsed = { name: abilityCtx.name, dmgMult: abilityCtx.dmgMult, damageType: abilityCtx.damageType };
+  }
   // packAuraBuff/selfBuff/selfDebuff/healSelfPct (Guarded Stance, Committed
   // Assault, Heavy Commitment, Focused Rally, Defensive Command, Resolute
   // Command, Adaptive Orders, Breakthrough Order, ...): the cost or
@@ -5902,6 +5921,16 @@ function wildcastingStrainCap(state) {
 // Juggernaut's Bull Rush": Juggernaut hasn't been built yet, so
 // Wildcasting's Exhaustion is this primitive's first real caller, not
 // a borrower of Juggernaut's own tree data).
+// Hedgecraft's Old Tricks (24 Dec): "the first time (rank 1) or first
+// two times (rank 2) you'd become Exhausted each fight, you don't;
+// Strain still resets." A cross-tree passive with no Hedgecraft-side
+// call site of its own -- it modifies WILDCASTING's own mechanism, the
+// same "read by rank, right here" shape Ragged Conduit's cap-raise
+// already uses a few lines below in wildcastingStrainCap. oldTricksUsed
+// is a plain per-fight count (not the passiveOnceFlags dict shape,
+// since a rank-2 Old Tricks needs up to 2 charges, not a single
+// used/unused flag), lazily created on first Exhaustion the same way
+// freeActionsUsed is lazily created on first free action.
 function gainWildcastingStrain(state, amount) {
   currentWildcastingStrain(state);
   const p = state.combat.player;
@@ -5909,6 +5938,11 @@ function gainWildcastingStrain(state, amount) {
   p.wildcastingStrainLastRound = p.actionCounter;
   if (result.atCap) {
     resetCounter(p, "wildcastingStrain");
+    const oldTricksRank = (state.learnedNodes && state.learnedNodes.old_tricks) || 0;
+    if (oldTricksRank > 0 && (p.oldTricksUsed || 0) < oldTricksRank) {
+      p.oldTricksUsed = (p.oldTricksUsed || 0) + 1;
+      return { ...result, exhausted: false, oldTricksSaved: true };
+    }
     p.mustSkipNextAction = true;
   }
   return { ...result, exhausted: !!result.atCap };
@@ -7139,6 +7173,7 @@ function useTreeAbility(state, nodeId, targetArg) {
     if (node.ability.action.addsWildcastingStrain) {
       const gain = gainWildcastingStrain(state, node.ability.action.addsWildcastingStrain);
       if (gain.exhausted) preLines.push(`Strain overwhelms you — you're Exhausted.`);
+      else if (gain.oldTricksSaved) preLines.push(`Strain overwhelms you, but old habits catch you before you fall -- Strain resets, and you're still standing.`);
     }
     // Wildcasting's Overflow (24 Dec): "spends all Strain without
     // Exhausting you" -- spendAllCounter directly, never touching
@@ -7166,6 +7201,31 @@ function useTreeAbility(state, nodeId, targetArg) {
     // other row-change source uses.
     if (node.ability.action.changesRow) {
       performPlayerRowChange(state);
+    }
+    // Hedgecraft's Turn the Tables (24 Dec): reads state.combat.
+    // lastEnemyAbilityUsed (captured in resolveEnemyAction, same file)
+    // and freezes this cast's own magicPct bonus + damageType into the
+    // SAME one-shot-stash shape Overflow/Gethak Unbound already use --
+    // pipeline.js's generic addsStashedMagicPctBonus/the
+    // fromLastTurnedAbility damageType sentinel read them back. Nothing
+    // captured yet this fight (lastEnemyAbilityUsed still unset, e.g.
+    // cast before any enemy has acted) leaves the stash at 0/undefined
+    // -- the attack still resolves (rolls to hit, same as any other
+    // cast), just for no real damage, with its own flavor line here
+    // instead of a crash.
+    if (node.ability.action.turnsTheTables) {
+      const captured = state.combat.lastEnemyAbilityUsed;
+      const cfg = node.ability.action.turnsTheTables;
+      const rank = state.learnedNodes[nodeId] || 1;
+      const pct = cfg.magicPctByRank[Math.min(rank, cfg.magicPctByRank.length) - 1];
+      if (captured) {
+        state.combat.player.pendingTurnTheTablesMagicPctBonus = (captured.dmgMult || 0) * pct;
+        state.combat.player.pendingTurnTheTablesDamageType = captured.damageType || "physical";
+      } else {
+        state.combat.player.pendingTurnTheTablesMagicPctBonus = 0;
+        state.combat.player.pendingTurnTheTablesDamageType = "physical";
+        preLines.push(`There's nothing to turn against them yet.`);
+      }
     }
     return [...preLines, ...usePlayerAction(state, nodeId)];
   }
@@ -9403,7 +9463,7 @@ function resolveTreeUtilityAbilityCooldown(state, node, nodeId) {
 function useTreeUtilityAbility(holder, nodeId, targetArg) {
   const state = holder;
   const node = findAnyClassTreeNode(nodeId);
-  if (!node || !node.ability || (!node.ability.taunt && !node.ability.partyBuff && !node.ability.selfTimedField && !node.ability.freeAction && !node.ability.oncePerFight && !node.ability.selfHealthCostThenNextAttackBuff && !node.ability.selfHarmChanceThenNextAttackBuff && !node.ability.nextAttackBuff && !node.ability.oathOfConviction && !node.ability.healFriendly && !node.ability.cleanseFriendly && !node.ability.buffFriendly && !node.ability.tempHealthFriendly && !node.ability.tempHealthParty && !node.ability.elementalWardFriendly && !node.ability.dispelEnemy && !node.ability.counterspellArm && !node.ability.changesRow && !node.ability.nextIncomingAttackAccDebuffByRank)) return ["Nothing to use."];
+  if (!node || !node.ability || (!node.ability.taunt && !node.ability.partyBuff && !node.ability.selfTimedField && !node.ability.freeAction && !node.ability.oncePerFight && !node.ability.selfHealthCostThenNextAttackBuff && !node.ability.selfHarmChanceThenNextAttackBuff && !node.ability.nextAttackBuff && !node.ability.oathOfConviction && !node.ability.healFriendly && !node.ability.cleanseFriendly && !node.ability.buffFriendly && !node.ability.tempHealthFriendly && !node.ability.tempHealthParty && !node.ability.elementalWardFriendly && !node.ability.dispelEnemy && !node.ability.counterspellArm && !node.ability.changesRow && !node.ability.nextIncomingAttackAccDebuffByRank && !node.ability.purloinEnemy && !node.ability.inflictOnEnemy)) return ["Nothing to use."];
   if (!state.combat) return ["There's nothing here to use that on."];
   const rank = state.learnedNodes[nodeId] || 0;
   if (rank < 1) return ["You haven't learned that yet."];
@@ -9429,7 +9489,12 @@ function useTreeUtilityAbility(holder, nodeId, targetArg) {
   // does -- an empty/no "on ..." arg means self, a match means that
   // ally, no match is a real error (never silently falls back to self).
   let ally = null;
-  if (node.ability.healFriendly || node.ability.cleanseFriendly || node.ability.buffFriendly || node.ability.tempHealthFriendly || node.ability.elementalWardFriendly) {
+  // Hedgecraft (24 Dec): selfOnly -- Hedge Mending/Jury-Rigged Ward are
+  // "yourself only" by the doc's own design (SKL-007's "keep the Bruise
+  // a loner, clear of Remedies and Warding"), so they skip ally
+  // resolution entirely rather than letting an "on <name>" arg redirect
+  // a friendly-targeted ability the way every other one here can.
+  if (!node.ability.selfOnly && (node.ability.healFriendly || node.ability.cleanseFriendly || node.ability.buffFriendly || node.ability.tempHealthFriendly || node.ability.elementalWardFriendly)) {
     const onMatch = (targetArg || "").trim().match(/^on\s+(.+)$/i);
     if (onMatch) {
       ally = findAlly(state, onMatch[1]);
@@ -9856,6 +9921,50 @@ function applyTreeUtilityAbilityEffect(state, node, rank, creature, ally) {
         ? `${node.name} tears every active self-buff from ${withThe(creature.name, false)}.`
         : `${node.name} strips a self-buff from ${withThe(creature.name, false)}.`);
     }
+  }
+  // Hedgecraft's Purloin (24 Dec): "steal one/two active self-buffs
+  // from an enemy onto yourself." Same removeEnemySelfBuff primitive
+  // dispelEnemy just above already uses -- the doc's own verb is
+  // "steal," so the enemy loses it the same way Dispel does, just
+  // redirected onto the player's playerBuffs bag instead of discarded.
+  // Filtered to amount > 0 since enemy.selfBuffs also carries an
+  // enemy's own self-DEBUFFs (applyEnemySelfModifier's comment) through
+  // the identical array; stealing one of those would hand the player a
+  // debuff. "One/two" with no stated ordering preference reads as
+  // "repeat the single steal, up to count times," each pass taking
+  // whichever qualifying entry removeEnemySelfBuff's own default (no
+  // filterFn beyond the amount check) returns.
+  if (a.purloinEnemy) {
+    const enemySlot = activeEnemySlot(state.combat);
+    const count = a.purloinEnemy.countByRank[Math.min(rank, a.purloinEnemy.countByRank.length) - 1];
+    let stolen = 0;
+    for (let i = 0; i < count; i++) {
+      const buff = removeEnemySelfBuff(enemySlot, (b) => b.amount > 0);
+      if (!buff) break;
+      const existing = state.combat.player.playerBuffs[buff.stat];
+      state.combat.player.playerBuffs[buff.stat] = { amount: Math.max(existing ? existing.amount : 0, buff.amount), turns: buff.turnsLeft };
+      stolen++;
+    }
+    lines.push(stolen > 0
+      ? `${node.name} tears ${stolen > 1 ? "buffs" : "a buff"} from ${withThe(creature.name, false)} and onto yourself.`
+      : `${withThe(creature.name, true)} has no active self-buff to steal.`);
+  }
+  // Hedgecraft's Flash (24 Dec): "a blinding flare: one enemy is
+  // Disoriented for 1/2 rounds" -- a pure status-only utility active,
+  // no damage roll. New generic field (inflictOnEnemy) since every
+  // other member of this function is a buff/heal/cleanse/dispel, none
+  // a hostile status; routes through applyEnemyStatus (enemystatus.js),
+  // "the one function every enemy-side status application goes
+  // through" per its own header -- immunity/boss control resistance
+  // are both automatic.
+  if (a.inflictOnEnemy) {
+    const cfg = a.inflictOnEnemy;
+    const turns = cfg.turnsByRank[Math.min(rank, cfg.turnsByRank.length) - 1];
+    const enemySlot = activeEnemySlot(state.combat);
+    const result = applyEnemyStatus(enemySlot, cfg.status, { turns, appliedBy: "player" });
+    const def = getStatusEffect(cfg.status);
+    const label = def ? def.name : cfg.status;
+    lines.push(result.applied ? `${node.name} dazzles ${withThe(creature.name, false)} -- ${label}.` : `${withThe(creature.name, true)} resists the flare.`);
   }
   // Kabal Discipline's Counterspell (23 Dec): arms a plain boolean
   // reaction flag, consumed the next time resolveEnemySingleTargetAttempt

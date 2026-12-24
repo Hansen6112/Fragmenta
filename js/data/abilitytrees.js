@@ -2814,6 +2814,200 @@ const CLASS_TREES = {
         }),
       ],
     }),
+    // Hedgecraft (24 Dec), Bruise's 3rd and final visible tree. "Ties
+    // the other trees together": Old Tricks reads into Wildcasting's
+    // own gainWildcastingStrain (combat.js), Borrowed Element reuses
+    // Twin Attunement's grantsSecondaryElementChoice verbatim.
+    makeTree({
+      id: "hedgecraft",
+      name: "Hedgecraft",
+      classId: "bruise",
+      kind: "visible",
+      nodes: [
+        makeNode({
+          id: "hedge_mending", name: "Hedge Mending", tier: 1, maxRank: 2,
+          ability: {
+            cooldown: 3,
+            // selfOnly (24 Dec, new generic field): "yourself only" --
+            // useTreeUtilityAbility's own ally-resolution ("on <name>")
+            // is gated on this before it ever parses targetArg for a
+            // healFriendly/tempHealthFriendly node, so a player can't
+            // redirect this one the way Remedies' own Mending Draught
+            // allows. Jury-Rigged Ward (below) is this tree's other
+            // user -- the doc's own reasoning: "keep the Bruise a
+            // loner and clear of Remedies and Warding."
+            selfOnly: true,
+            healFriendly: { pctByRank: [0.12, 0.18] },
+          },
+        }),
+        makeNode({
+          id: "flash", name: "Flash", tier: 1, maxRank: 2,
+          ability: {
+            cooldown: 3,
+            // inflictOnEnemy (24 Dec, new generic field): a pure
+            // status-only utility active with no damage roll at all --
+            // genuinely missing until now (every existing attack-shaped
+            // inflict rides a damage hit; every existing utility-shaped
+            // effect in applyTreeUtilityAbilityEffect is a buff/heal/
+            // cleanse/dispel, none a hostile status). Routes through
+            // applyEnemyStatus (enemystatus.js), "the one function
+            // every enemy-side status application goes through" per
+            // its own header -- immunity/boss control resistance are
+            // both automatic, no Flash-specific carve-out.
+            inflictOnEnemy: { status: "disoriented", turnsByRank: [1, 2] },
+          },
+        }),
+        makeNode({
+          id: "purloin", name: "Purloin", tier: 2, maxRank: 2, prereq: "flash",
+          ability: {
+            cooldown: 4,
+            // purloinEnemy (24 Dec, new generic field): "steal one/two
+            // ACTIVE self-buffs from an enemy onto yourself." Reuses
+            // removeEnemySelfBuff verbatim (Warding's Dispel/Kabal
+            // Discipline precedent) rather than a new "copy" primitive
+            // -- the doc's own verb is "steal," i.e. the enemy loses
+            // it, matching Dispel exactly, just redirected onto the
+            // player instead of discarded. Filtered to amount > 0:
+            // enemy.selfBuffs also carries an enemy's own SELF-debuffs
+            // (Reckless Charge's -Defense, etc., applyEnemySelfModifier's
+            // own comment) through the identical array -- stealing one
+            // of those would hand the player a debuff, not a buff.
+            // Judgment call, not escalated: "one/two" buffs with no
+            // stated ordering preference reads as "repeat the single-
+            // steal process N times," each pass taking whichever
+            // qualifying entry removeEnemySelfBuff's own default
+            // (no filterFn beyond the amount check) returns.
+            purloinEnemy: { countByRank: [1, 2] },
+          },
+        }),
+        makeNode({
+          id: "jury_rigged_ward", name: "Jury-Rigged Ward", tier: 2, maxRank: 2, prereq: "hedge_mending",
+          ability: {
+            cooldown: 4,
+            // selfOnly: see hedge_mending's own comment. No Steady
+            // Will-equivalent scaling exists for Bruise and none is
+            // added -- a flat grant, "one per friendly, larger
+            // applies" already baked into tempHealthFriendly/
+            // consumeTempHealthBuffer's own one-buffer-rule semantics.
+            selfOnly: true,
+            tempHealthFriendly: { pctByRank: [0.10, 0.15] },
+          },
+        }),
+        makeNode({
+          id: "scrapper", name: "Scrapper", tier: 2, maxRank: 2, prereq: "hedge_mending",
+          modifiers: [{
+            hook: "calculateDamage.outgoing", order: 46, bucket: "stacking", holders: ["player"],
+            // Scrapper: "+10/20% basic attack damage" -- gated on
+            // ctx.action.id === "basic_attack" (getActionDef's own
+            // registry id, playerAttack's own `Object.assign({},
+            // getActionDef("basic_attack"), ...)`), NOT on ctx.isSpell
+            // being false: Hedgecraft/Wildcasting/Slipstream have no
+            // physical (non-spell, non-basic) player actives today, but
+            // a future one would wrongly get this bonus under an
+            // isSpell-only gate. action is newly threaded into the
+            // isSpell:false calculateOutgoingMultiplier call's own ctx
+            // (pipeline.js) for exactly this read -- a plain object-
+            // literal addition, not a new dispatch path.
+            value: (ctx) => {
+              const rank = ctx.holder.learnedNodes.scrapper || 0;
+              if (!rank || !ctx.action || ctx.action.id !== "basic_attack") return null;
+              return [0.10, 0.20][Math.min(rank, 2) - 1];
+            },
+            notes: "Scrapper: +10/20% basic attack damage only, read off ctx.action.id === 'basic_attack' (new, threaded through pipeline.js's own non-spell outgoing-multiplier ctx). stacking bucket, same convention every other flat outgoing-damage-pct passive in this engagement uses.",
+          }],
+        }),
+        makeNode({
+          id: "borrowed_element", name: "Borrowed Element", tier: 3, maxRank: 1, prereq: "scrapper",
+          // Bare node: "opens a second element (no new attunement)" is
+          // grantsSecondaryElementChoice verbatim -- the SAME generic
+          // field/flag the Mage's Twin Attunement (tree:kabal_discipline:
+          // twin_attunement) already uses, reused rather than
+          // duplicated. Already mechanically "no new attunement" by
+          // construction: it only ever writes state.secondaryElement,
+          // never touching primaryElement or the resist/weak tables.
+          // Shares pendingTwinAttunementChoice and the sim's own
+          // auto-resolve for it (tools/sim/sim_common.js, commit
+          // 0c6fef4) -- no further sim work needed for Borrowed Element
+          // because of this reuse.
+          grantsSecondaryElementChoice: true,
+        }),
+        makeNode({
+          id: "old_tricks", name: "Old Tricks", tier: 3, maxRank: 2, prereq: "purloin",
+          // Bare node: "the first time (rank 1) or first two times
+          // (rank 2) you'd become Exhausted each fight, you don't;
+          // Strain still resets" lives inside gainWildcastingStrain
+          // itself (combat.js), read by learnedNodes.old_tricks the
+          // same by-rank lookup Ragged Conduit's own cap-raise already
+          // uses in that same function -- no Hedgecraft-side call site,
+          // since this modifies WILDCASTING's mechanism, not something
+          // Old Tricks itself ever triggers.
+        }),
+        makeNode({
+          id: "patchwork_casting", name: "Patchwork Casting", tier: 3, maxRank: 3, prereq: "jury_rigged_ward",
+          modifiers: [{
+            hook: "calculateDamage.outgoing", order: 47, bucket: "stacking", holders: ["player"],
+            // Patchwork Casting: "+10/15/20% on your next spell after
+            // you switch your active element." lastElementSwitchRound
+            // === actionCounter is switchActiveElement's own documented
+            // signal for "did the player switch for THIS cast?" (combat.js,
+            // written specifically anticipating this node by name) --
+            // self-expiring with no separate flag, since actionCounter
+            // moves on the following cast. isSpell-gated: a switch
+            // immediately followed by a basic attack (no element
+            // involved) doesn't consume or benefit from it.
+            value: (ctx) => {
+              const rank = ctx.holder.learnedNodes.patchwork_casting || 0;
+              if (!rank || !ctx.isSpell) return null;
+              const p = ctx.holder.combat && ctx.holder.combat.player;
+              if (!p || p.lastElementSwitchRound !== p.actionCounter) return null;
+              return [0.10, 0.15, 0.20][Math.min(rank, 3) - 1];
+            },
+            notes: "Patchwork Casting: +10/15/20% on the first spell cast after switching active element, read off lastElementSwitchRound === actionCounter (switchActiveElement's own pre-built signal, combat.js). stacking bucket, same convention as Untamed/Scrapper.",
+          }],
+        }),
+        makeNode({
+          id: "turn_the_tables", name: "Turn the Tables", tier: 4, maxRank: 2, prereq: "patchwork_casting",
+          ability: {
+            cooldown: 6,
+            // Doc-sanctioned scope decision, not escalated (see the
+            // doc's own words: "under watch... its usefulness is
+            // judged in the playtest... Fallback if it's too costly:
+            // steal every self-buff from every enemy at once"): built
+            // as the DAMAGE-ONLY replay of the last enemy ability used
+            // against the party this fight, at 60/80% power -- any
+            // non-damage side effect the original ability also had
+            // (inflict/bonusVsStatus/healOnHitPct/...) is NOT
+            // replayed. Full-fidelity replay of an arbitrary enemy
+            // ability's COMPLETE effect set would need new per-ability
+            // engine code (a second resolver matching every one of
+            // resolveEnemyActiveAbility's own fields), crossing this
+            // engagement's own "no new per-ability engine code" rule;
+            // this keeps the capstone inside existing primitives
+            // (addsStashedMagicPctBonus, the fromElementChoice-style
+            // damageType sentinel chain) at the cost of the non-damage
+            // half of "casts it back." Flagged plainly in this commit
+            // for Tyler's own playtest judgment, per the doc's explicit
+            // invitation to adjust.
+            action: {
+              name: "Turn the Tables", actorKinds: ["player"], actionType: "attack", targeting: "singleEnemy",
+              toHit: "roll", formula: "playerCore", damageType: "fromLastTurnedAbility",
+              // Base magicPctByRank stays 0 -- the real number comes
+              // entirely from the stash below (turnsTheTables reads
+              // the captured ability's own dmgMult, which this node's
+              // static data has no way to know ahead of time).
+              magicPctByRank: [0, 0],
+              addsStashedMagicPctBonus: "pendingTurnTheTablesMagicPctBonus",
+              turnsTheTables: { magicPctByRank: [0.60, 0.80] },
+              missLine: (state, creature) => [`Your stolen gambit goes wide — ${withThe(creature.name, false)} isn't where you expected.`],
+              flavorLine: (state, creature) => [`You hurl ${withThe(creature.name, false)}'s own trick back at it.`],
+              onHitEffectsForm: "gated",
+              runsLowHealthChecks: true,
+              followupForm: "gated",
+            },
+          },
+        }),
+      ],
+    }),
   ],
 };
 
