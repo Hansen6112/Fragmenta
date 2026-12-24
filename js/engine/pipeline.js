@@ -599,6 +599,15 @@ function rollToHit(actor, target, action, ctx) {
   creature.bankedAttackAccBonusTurnsLeft = 0;
   creature.bankedAttackDmgMultBonus = 0;
   creature.duelistMeasurePendingTarget = null;
+  // Slipstream's Slip (24 Dec): consumed the moment the next single-
+  // target enemy attack against the player rolls -- this function is
+  // reached only from resolveEnemySingleTargetAttempt's own single-
+  // target callers (resolveEnemySingleTargetAttempt itself, the
+  // counterOnHit reaction above), matching the doc's "next single-
+  // target attack" wording. Cleared regardless of hit or miss, same
+  // as every other one-shot "consumed by the next roll" field on this
+  // object (pendingNextAttackBuff's own outgoing-side equivalent).
+  combat.player.pendingSlipAccDebuffPts = 0;
   // Formation spec v0.1 step 3 (18 Dec), §1.4: see the ally-target
   // branch's own identical line, above.
   const enemyCoverAcc = coverAccuracyBonus("enemy", actor.ref.position, state);

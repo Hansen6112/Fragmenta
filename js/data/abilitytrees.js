@@ -2679,6 +2679,141 @@ const CLASS_TREES = {
         }),
       ],
     }),
+    // Slipstream (24 Dec), Bruise's 2nd visible tree. Built on
+    // js/engine/formation.js's own Formation/Ambush spec v0.2 step 5
+    // position-movement primitives (moveOrSwapPosition/getUnitPosition/
+    // oppositeRowPosition), already built and tested anticipating this
+    // exact tree by name -- see combat.js's own performPlayerRowChange,
+    // the one choke point every row-change source here routes through.
+    makeTree({
+      id: "slipstream",
+      name: "Slipstream",
+      classId: "bruise",
+      kind: "visible",
+      nodes: [
+        makeNode({
+          id: "quickstep", name: "Quickstep", tier: 1, maxRank: 3,
+          // Bare node: "+2/4/6 Speed" lives in flatStatBonusByRank,
+          // read generically by treeFlatStatBonus (engine/state.js,
+          // now folded into this.speed the same way Kabal Training's
+          // own +Magic already is) -- same "effect lives elsewhere,
+          // node stays bare" convention Ragged Conduit/Deepened Element
+          // use.
+          flatStatBonusByRank: { stat: "speed", amountByRank: [2, 4, 6] },
+        }),
+        makeNode({
+          id: "slip", name: "Slip", tier: 1, maxRank: 2, prereq: "quickstep",
+          ability: {
+            cooldown: 2,
+            // Both of Slip's own effects are generic, declared fields,
+            // not an action -- this is a utility ability (useTreeUtilityAbility),
+            // not an attack. changesRow routes through
+            // performPlayerRowChange (combat.js); nextIncomingAttackAccDebuffByRank
+            // sets pendingSlipAccDebuffPts, consumed by
+            // tree:slipstream:slip_acc_debuff (modifiers.js) the moment
+            // the next single-target enemy attack on the player rolls.
+            changesRow: true,
+            nextIncomingAttackAccDebuffByRank: [25, 35],
+          },
+        }),
+        makeNode({
+          id: "fleetfoot_escape", name: "Fleetfoot Escape", tier: 2, maxRank: 2, prereq: "slip",
+          // Bare node: "+20/35% chance to flee" lives in
+          // fleeChanceBonus (combat.js), read directly by
+          // learnedNodes.fleetfoot_escape -- attemptFlee isn't a
+          // calculateDamage/stat dispatch, so there's no generic hook
+          // to register against; same bare-and-read-elsewhere shape as
+          // Quickstep/Blur/Hard to Pin on this same tree.
+        }),
+        makeNode({
+          id: "passing_strike", name: "Passing Strike", tier: 2, maxRank: 3, prereq: "slip",
+          ability: {
+            cooldown: 3,
+            action: {
+              name: "Passing Strike", actorKinds: ["player"], actionType: "attack", targeting: "singleEnemy",
+              toHit: "roll", formula: "playerCore", damageType: "fromActiveElement",
+              magicPctByRank: [0.90, 1.00, 1.10],
+              appliesRiderChance: 1,
+              // "Change rows and cast... as one action" -- the row
+              // change itself happens in useTreeAbility's own dispatch,
+              // before usePlayerAction resolves the cast (see that
+              // site's own comment, combat.js), not declared here.
+              changesRow: true,
+              missLine: (state, creature) => [`You reposition, but your strike goes wide — ${withThe(creature.name, false)} isn't where you expected.`, ...riposteCounterOnPlayer(state, creature)],
+              missProvokesRiposte: true,
+              flavorLine: (state, creature) => [`You slide to the other row and ${ELEMENTS[state.activeElement].verb(withThe(creature.name, false))}.`],
+              onHitEffectsForm: "gated",
+              arenaRiposte: true,
+              runsLowHealthChecks: true,
+              followupForm: "gated",
+            },
+          },
+        }),
+        makeNode({
+          id: "first_move", name: "First Move", tier: 3, maxRank: 2, prereq: "fleetfoot_escape",
+          // Rank 1's "always act first in round 1" is bare -- lives in
+          // buildInitiativeOrder's own firstMoveActsFirst check
+          // (combat.js), since actsFirst is conditional on round 1, not
+          // just on being learned, which doesn't fit hasModifier's
+          // presence-only contract. Rank 2's own "+10% damage that
+          // round" is a real, generic calculateDamage.outgoing entry,
+          // reading the same actionCounter === 1 condition
+          // independently.
+          modifiers: [{
+            hook: "calculateDamage.outgoing", order: 49, bucket: "conditional", holders: ["player"],
+            value: (ctx) => {
+              const rank = ctx.holder.learnedNodes.first_move || 0;
+              if (rank < 2 || !ctx.holder.combat || ctx.holder.combat.player.actionCounter !== 1) return 0;
+              return 0.10;
+            },
+            notes: "First Move rank 2: +10% damage in round 1 only (actionCounter === 1, the same idiom buildInitiativeOrder's own firstMoveActsFirst check uses) -- independent of whether this specific cast is the one that actually acted first; the doc ties the bonus to the ROUND, not to the act-first effect's own trigger.",
+          }],
+        }),
+        makeNode({
+          id: "hard_to_pin", name: "Hard to Pin", tier: 3, maxRank: 1, prereq: "passing_strike", immuneTo: ["rooted", "slowed", "pinned"],
+          // Bare node: immuneTo is read generically by learnNode/
+          // respecAbilityTrees (engine/abilitytrees.js), the same
+          // established convention Unstoppable/Steadfast/Iron Nerve/
+          // Hawk's Eye already use.
+        }),
+        makeNode({
+          id: "blur", name: "Blur", tier: 3, maxRank: 3, prereq: "first_move",
+          // Bare node: "+10/15/20 Agility for 1 round after you change
+          // rows" lives in performPlayerRowChange (combat.js), the one
+          // choke point every row-change source calls -- a direct write
+          // into playerBuffs.agi, the SAME buff-bag key Evocation's Air
+          // rider already uses (Math.max-merged), not a new modifier.
+        }),
+        makeNode({
+          id: "gone_in_the_mist", name: "Gone in the Mist", tier: 4, maxRank: 2, prereq: "blur",
+          ability: {
+            cooldown: 6,
+            // "Concealed for 1/2 rounds (attacking doesn't break it),
+            // and you can change rows for free each turn." The window
+            // itself is the selfTimedField convention every other
+            // capstone here uses; alsoSetsTrueField holds
+            // combat.player.concealed true for its duration (cleared on
+            // expiry, beginTurn) -- the real Tier 2 item 2 Concealed
+            // state, reused exactly, not reimplemented. "Attacking
+            // doesn't break it" needs no extra code: the only two
+            // things that ever clear .concealed today (a taunt;
+            // Aunel's own pendingNextAttackBuff-consumption sites) are
+            // both gated on something this cast never sets. The free
+            // row change is parser.js's own "shift" verb
+            // (useShift, combat.js), gated on goneInTheMistTurnsLeft >
+            // 0 -- NOT Slip made free, since Slip's own 2-round
+            // cooldown would still block a repeat cast regardless of
+            // whether its OWN resolver skipped the turn cost (see
+            // useShift's own header for why).
+            selfTimedField: {
+              field: "goneInTheMistTurnsLeft", turnsByRank: [1, 2],
+              message: (turns) => `The mist closes around you -- for ${turns} round(s), you're Concealed, and the ground shifts freely beneath you.`,
+            },
+            alsoSetsTrueField: "concealed",
+          },
+        }),
+      ],
+    }),
   ],
 };
 

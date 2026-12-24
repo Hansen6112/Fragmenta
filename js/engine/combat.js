@@ -229,6 +229,9 @@ const PLAYER_FIELDS = [
   // combat.player's own init-literal comments below.
   "wildcastingStrain", "wildcastingStrainLastRound", "mustSkipNextAction",
   "unboundTurnsLeft", "pendingOverflowMagicPctBonus",
+  // Slipstream's Slip/Gone in the Mist (24 Dec): see combat.player's
+  // own init-literal comments below.
+  "pendingSlipAccDebuffPts", "goneInTheMistTurnsLeft",
 ];
 
 // Step 1h-iii: the explicit player combat store. Captures each
@@ -3041,7 +3044,21 @@ function buildInitiativeOrder(state) {
   // renaming the SIGNATURE to "holder" would be wrong here. `playerHolder`
   // is the same object, named for what this one call actually needs.
   const playerHolder = state;
-  entries.push({ kind: "player", group: 0, speed: effectivePlayerSpeedForInitiative(state), actsFirst: hasModifier(playerHolder, "player", "effect:unhurried_step") });
+  // Slipstream's First Move (24 Dec): "you always act first in the
+  // first round" -- doesn't fit hasModifier's own presence-only
+  // contract (it's conditional on being round 1, not just on the node
+  // being learned), so read directly here, the same "bare passive read
+  // outside the generic dispatch" convention this engagement already
+  // uses for mechanics with no matching generic shape. actionCounter
+  // === 1 is the established "this is the player's first action this
+  // fight" idiom (combat.js's own calculateStatBonus-adjacent callers,
+  // e.g. Heartwood Vitality) -- true for exactly round 1, since
+  // beginTurn increments it once per player action before this ever
+  // runs. Rank 2's own "+10% damage that round" is a separate
+  // calculateDamage.outgoing entry (modifiers.js) reading the same
+  // condition independently.
+  const firstMoveActsFirst = (state.learnedNodes.first_move || 0) > 0 && state.combat.player.actionCounter === 1;
+  entries.push({ kind: "player", group: 0, speed: effectivePlayerSpeedForInitiative(state), actsFirst: hasModifier(playerHolder, "player", "effect:unhurried_step") || firstMoveActsFirst });
   combat.enemies.forEach((e, i) => {
     if (!e.alive || !e.creatureObj || e.creatureObj.friendly) return;
     entries.push({ kind: "enemy", ref: e, index: i, group: 1, speed: effectiveEnemySpeed(e), actsFirst: !!e.creatureObj.actsFirst });
@@ -5244,6 +5261,20 @@ function beginTurn(holder) {
       combat.player.mustSkipNextAction = true;
     }
   }
+  // Slipstream's Gone in the Mist (24 Dec capstone): same decrement-
+  // with-expiry shape as unboundTurnsLeft just above. concealed is set
+  // true once, at cast time, and held true for the whole window --
+  // "attacking doesn't break it" needs no extra handling, since the
+  // ONLY two things that ever clear combat.player.concealed today
+  // (endConcealmentOnTaunt; pipeline.js's own pendingNextAttackBuff-
+  // consumption sites, Aunel's "ends when you attack") are both gated
+  // on something this window's own cast never sets -- cleared here the
+  // moment the window naturally ends, the doc's own "Concealed for
+  // 1/2 rounds."
+  if (combat.player.goneInTheMistTurnsLeft > 0) {
+    combat.player.goneInTheMistTurnsLeft -= 1;
+    if (combat.player.goneInTheMistTurnsLeft === 0) combat.player.concealed = false;
+  }
   aliveAllies(state).forEach((ally) => {
     lines.push(...tickAllyBuffs(ally, state));
     // R1b: an ally's own actionCounter -- the direct parallel of
@@ -6929,6 +6960,59 @@ function availableActionNames(state) {
   ];
 }
 
+// Slipstream (24 Dec): the one choke point every row-change source
+// routes through -- Slip (useTreeUtilityAbility), Passing Strike
+// (useTreeAbility's action.changesRow), and Gone in the Mist's free
+// "shift" verb (parser.js) all call this directly instead of each
+// re-deriving the target position or re-checking Blur. Moves the
+// player to formation.js's oppositeRowPosition of its current slot via
+// moveOrSwapPosition (swapping with whoever's there, same as every
+// other caller of that primitive); on success, Blur's own "+10/15/20
+// Agility for 1 round" is granted here, the SAME playerBuffs.agi bag
+// Evocation's Air rider already writes (Math.max-merged, same
+// convention Untouchable/Kar'Mhal's Chosen already use for their own
+// playerBuffs keys) -- so it fires no matter which ability caused the
+// change. A failed move (e.g. the player isn't on the field, which
+// can't happen in a live fight, or an invalid position, which never
+// gets passed here) is silently a no-op; the caller's own cast still
+// resolves normally either way, same as moveOrSwapPosition's own
+// documented failure contract.
+function performPlayerRowChange(state) {
+  if (!state.combat) return { moved: false, lines: [] };
+  const playerUnit = { kind: "player" };
+  const from = getUnitPosition(playerUnit, state);
+  const target = oppositeRowPosition(from);
+  if (!target) return { moved: false, lines: [] };
+  const result = moveOrSwapPosition(playerUnit, target, state);
+  if (!result.ok) return { moved: false, lines: [] };
+  const blurRank = state.learnedNodes.blur || 0;
+  if (blurRank > 0) {
+    const amount = [10, 15, 20][Math.min(blurRank, 3) - 1];
+    const existing = state.combat.player.playerBuffs.agi;
+    state.combat.player.playerBuffs.agi = { amount: Math.max(existing ? existing.amount : 0, amount), turns: 1 };
+  }
+  return { moved: true, lines: [] };
+}
+
+// Slipstream's Gone in the Mist (24 Dec): "you can change rows for
+// free each turn" -- genuinely NOT the same shape as an existing
+// freeAction node (Oath of Conviction's own contract is "never calls
+// beginTurn or writes turnTaken," but Slip's own 2-round cooldown
+// would still block a repeat cast even if ITS resolver skipped the
+// turn cost -- the cooldown CHECK, useTreeUtilityAbility's own gate,
+// runs before any freeAction branch could bypass it). This is instead
+// a standalone command (parser.js's "shift" verb), independent of
+// Slip's own node/cooldown entirely, gated only on the capstone's own
+// window -- never calls beginTurn, never touches state.combat.cooldowns,
+// same "doesn't cost the turn" contract, just reached a different way.
+function useShift(state) {
+  if (!state.combat) return ["There's nothing here to do that."];
+  if (!(state.combat.player.goneInTheMistTurnsLeft > 0)) return ["There's nothing to shift away from right now."];
+  const result = performPlayerRowChange(state);
+  if (!result.moved) return [`You're already as far from ${withThe(getCombatCreature(state).name, false)} as the mist allows.`];
+  return [`You drift silently to the other row.`];
+}
+
 // Bulwark (23 Dec): the generic availability check for ANY class-tree
 // active -- cooldown (same perfect_recall bypass usePlayerAction/
 // useTreeUtilityAbility both already honor) plus requiresShield,
@@ -7074,6 +7158,14 @@ function useTreeAbility(state, nodeId, targetArg) {
       const rank = state.learnedNodes[nodeId] || 1;
       const pctPerStrain = [0.30, 0.40][Math.min(rank, 2) - 1];
       state.combat.player.pendingOverflowMagicPctBonus = strainSpent * pctPerStrain;
+    }
+    // Slipstream's Passing Strike (24 Dec): "change rows and cast...
+    // as one action" -- the row change happens BEFORE the cast
+    // resolves (same order the doc's own wording gives), through the
+    // shared performPlayerRowChange choke point (combat.js) every
+    // other row-change source uses.
+    if (node.ability.action.changesRow) {
+      performPlayerRowChange(state);
     }
     return [...preLines, ...usePlayerAction(state, nodeId)];
   }
@@ -7680,6 +7772,8 @@ function startCombat(holder, creatureIdOrObject, preRolledLevel) {
     mustSkipNextAction: false, // Tier 2 item 6's own flagged future primitive ("the lose-next-action effect built for the Juggernaut's Bull Rush") -- Wildcasting's Exhaustion is its first real caller; consumed by parser.js's own check, resolved by resolveSkippedPlayerAction
     unboundTurnsLeft: 0, // Wildcasting's Unbound (24 Dec capstone): while > 0, wildcastingStrainCap returns Infinity; ticked alongside handOfTheKabalTurnsLeft above, with its own expiry side effect (forces Exhaustion, resets Strain)
     pendingOverflowMagicPctBonus: 0, // Wildcasting's Overflow (24 Dec): the one-shot "+30/40% per Strain spent" bonus, computed and frozen by useTreeAbility right before the cast (spending Strain ONCE), folded into magicPct directly by pipeline.js's own addsStashedMagicPctBonus field
+    pendingSlipAccDebuffPts: 0, // Slipstream's Slip (24 Dec): -25/-35 Accuracy on the next single-target enemy attack this round; read by tree:slipstream:slip_acc_debuff's own rollToHit.attacker entry (modifiers.js, same "ctx.state read directly" shape as Unseen Opening), cleared at that same roll's call site (pipeline.js) regardless of hit or miss
+    goneInTheMistTurnsLeft: 0, // Slipstream's Gone in the Mist (24 Dec capstone): while > 0, sets/holds combat.player.concealed true (cleared on expiry, beginTurn) and gates the free "shift" verb (parser.js) that lets performPlayerRowChange run without costing the turn or a cooldown
     lastStandUsed: false, // gates Last Stand's (Legendary) 1-HP cheat-death
     lastStandAtkBonus: 0, // Last Stand's +5 Attack, granted once triggered
     momentumStacks: 0, // Momentum's (Legendary) stacking damage bonus, capped at 5
@@ -8937,6 +9031,20 @@ function resolveSkippedPlayerAction(state, flavorLine) {
   return out;
 }
 
+// Slipstream's Fleetfoot Escape (24 Dec): "+20/35% chance to flee a
+// fight" -- additive into attemptFlee's own already-clamped chance
+// formula, same slot state.stealthMod already occupies there (a
+// SEPARATE field, not a write into stealthMod itself, since that's a
+// persistent per-class base stat set once at character creation --
+// classes.js's own cls.stealthMod -- not something a tree rank should
+// permanently mutate). "attemptFlee already makes escaping Bosses/
+// World Bosses harder; that stays" -- this term is additive alongside
+// dangerPenalty, same as stealthMod, so it doesn't touch that logic.
+function fleeChanceBonus(state) {
+  const rank = state.learnedNodes.fleetfoot_escape || 0;
+  if (!rank) return 0;
+  return [0.20, 0.35][Math.min(rank, 2) - 1];
+}
 function attemptFlee(state) {
   if (!state.combat) return ["There's nothing to flee from."];
   // Formation/Ambush spec v0.2, step 6: "No fleeing during a surprise
@@ -8960,7 +9068,7 @@ function attemptFlee(state) {
   // fleeing a certain success or a certain failure.
   const levelGap = (creature.level || state.level) - state.level;
   const dangerPenalty = (dangerClassMultiplier(creature.dangerClass) - 1) * 0.1;
-  const chance = Math.max(0.05, Math.min(0.9, 0.6 - levelGap * 0.03 - dangerPenalty + (state.stealthMod || 0)));
+  const chance = Math.max(0.05, Math.min(0.9, 0.6 - levelGap * 0.03 - dangerPenalty + (state.stealthMod || 0) + fleeChanceBonus(state)));
   if (Math.random() < chance) {
     // Thalvora ambush (engine/arena.js): fleeing this specific fight
     // costs Hadrian his life, permanently, per Section 6's failure
@@ -9295,7 +9403,7 @@ function resolveTreeUtilityAbilityCooldown(state, node, nodeId) {
 function useTreeUtilityAbility(holder, nodeId, targetArg) {
   const state = holder;
   const node = findAnyClassTreeNode(nodeId);
-  if (!node || !node.ability || (!node.ability.taunt && !node.ability.partyBuff && !node.ability.selfTimedField && !node.ability.freeAction && !node.ability.oncePerFight && !node.ability.selfHealthCostThenNextAttackBuff && !node.ability.selfHarmChanceThenNextAttackBuff && !node.ability.nextAttackBuff && !node.ability.oathOfConviction && !node.ability.healFriendly && !node.ability.cleanseFriendly && !node.ability.buffFriendly && !node.ability.tempHealthFriendly && !node.ability.tempHealthParty && !node.ability.elementalWardFriendly && !node.ability.dispelEnemy && !node.ability.counterspellArm)) return ["Nothing to use."];
+  if (!node || !node.ability || (!node.ability.taunt && !node.ability.partyBuff && !node.ability.selfTimedField && !node.ability.freeAction && !node.ability.oncePerFight && !node.ability.selfHealthCostThenNextAttackBuff && !node.ability.selfHarmChanceThenNextAttackBuff && !node.ability.nextAttackBuff && !node.ability.oathOfConviction && !node.ability.healFriendly && !node.ability.cleanseFriendly && !node.ability.buffFriendly && !node.ability.tempHealthFriendly && !node.ability.tempHealthParty && !node.ability.elementalWardFriendly && !node.ability.dispelEnemy && !node.ability.counterspellArm && !node.ability.changesRow && !node.ability.nextIncomingAttackAccDebuffByRank)) return ["Nothing to use."];
   if (!state.combat) return ["There's nothing here to use that on."];
   const rank = state.learnedNodes[nodeId] || 0;
   if (rank < 1) return ["You haven't learned that yet."];
@@ -9403,6 +9511,21 @@ function applyPartyBuffKey(state, buffKey, selfPct, allyPct, turns, selfDrainMax
 function applyTreeUtilityAbilityEffect(state, node, rank, creature, ally) {
   const a = node.ability;
   const lines = [];
+  // Slipstream's Slip (24 Dec): both of its own two declared effects
+  // -- a.changesRow and a.nextIncomingAttackAccDebuffByRank -- are
+  // generic and independent, so a node (or a future one) can declare
+  // either alone or both together, same "sequential ifs, not an
+  // if/else chain" shape every other member of this function already
+  // uses.
+  if (a.changesRow) {
+    performPlayerRowChange(state);
+    lines.push(`You shift to the other row.`);
+  }
+  if (a.nextIncomingAttackAccDebuffByRank) {
+    const pts = a.nextIncomingAttackAccDebuffByRank[Math.min(rank, a.nextIncomingAttackAccDebuffByRank.length) - 1];
+    state.combat.player.pendingSlipAccDebuffPts = pts;
+    lines.push(`You're harder to pin down -- the next attack against you this round is less likely to land.`);
+  }
   if (a.taunt) {
     const scopeByRank = a.taunt.scopeByRank || ["all"];
     const scope = scopeByRank[Math.min(rank, scopeByRank.length) - 1];
@@ -9452,6 +9575,16 @@ function applyTreeUtilityAbilityEffect(state, node, rank, creature, ally) {
       const pct = a.dodgeChanceBuffPctByRank[Math.min(rank, a.dodgeChanceBuffPctByRank.length) - 1];
       const existing = state.combat.player.playerBuffs.dodgeChanceBuff;
       state.combat.player.playerBuffs.dodgeChanceBuff = { amount: Math.max(existing ? existing.amount : 0, pct), turns };
+    }
+    // Slipstream's Gone in the Mist (24 Dec): a THIRD sibling to
+    // atkBuffPctByRank/dodgeChanceBuffPctByRank -- a generic "also hold
+    // this plain boolean true for the window" field, named by the
+    // field it sets rather than tied to Concealed specifically, in
+    // case a future selfTimedField node wants the same shape for a
+    // different flag. beginTurn's own decrement (combat.js) clears it
+    // back to false on expiry.
+    if (a.alsoSetsTrueField) {
+      state.combat.player[a.alsoSetsTrueField] = true;
     }
     lines.push(a.selfTimedField.message ? a.selfTimedField.message(turns, rank) : `${node.name} surges through you -- for ${turns} round(s), every attack strikes twice.`);
   }

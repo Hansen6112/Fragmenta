@@ -482,6 +482,16 @@ function isMultiPositionEntity(unitRef) {
 // either the mover or (when swapping) the occupant being displaced
 // into the mover's old row -- "If no swap is possible, the move fails
 // and the rest of the ability still applies" is exactly this last case.
+// Slipstream's Slip/Passing Strike (24 Dec): "move to the other row,"
+// same column -- the one shape moveOrSwapPosition's own targetPosition
+// doesn't compute itself (it takes a target, it doesn't pick one).
+// Generic by name/shape, not tied to either ability -- Riftwalker's
+// own Shunt ("the target is moved to its other row") will want this
+// exact same lookup once that tree exists.
+function oppositeRowPosition(position) {
+  if (!position) return null;
+  return (position[0] === "F" ? "B" : "F") + position.slice(1);
+}
 function moveOrSwapPosition(unit, targetPosition, state) {
   if (!FORMATION_POSITIONS.includes(targetPosition)) return { ok: false, swapped: null };
   const side = unitSide(unit);

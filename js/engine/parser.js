@@ -53,6 +53,7 @@ const VERB_SYNONYMS = {
   feint: ["feint"],
   decoy: ["decoy"],
   ambush: ["ambush"],
+  shift: ["shift"],
   disarm: ["disarm"],
   ignite: ["ignite"],
   torrent: ["torrent"],
@@ -213,6 +214,11 @@ async function handleInput(rawInput, state) {
     if (verb === "feint") return useFeint(state);
     if (verb === "decoy") return useDecoy(state);
     if (verb === "ambush") return useAmbush(state);
+    // Slipstream's Gone in the Mist (24 Dec): a free, cooldown-free row
+    // change, standalone from Slip's own node -- see useShift's own
+    // header (combat.js) for why this couldn't just be Slip with a
+    // free-action bypass.
+    if (verb === "shift") return useShift(state);
     if (verb === "disarm") return useDisarm(state);
     if (ELEMENT_VERB_TO_KEY[verb]) return useElementAbility(state, ELEMENT_VERB_TO_KEY[verb]);
     if (verb === "target") return useTarget(state, arg);

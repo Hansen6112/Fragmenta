@@ -4091,6 +4091,13 @@ registerModifier("tree:skirmisher:unseen_opening", {
   holders: ["enemy"],
   notes: "Unseen Opening: the first enemy attack against the player each fight gets -20 Accuracy. Registered under holders:['enemy'] (this hook's enemy-as-attacker dispatch, pipeline.js's rollToHit) since that's the role this specific call site filters on, but the VALUE itself reads ctx.state -- the PLAYER's own state, widened onto this ctx specifically for this entry (see that call site's own header) -- rather than ctx.holder (the attacking creature), since this is a player passive, not an enemy effect. firstEnemyAttackResolved is read here (while still false for the very first attack) and set true immediately after, in pipeline.js itself, not here -- same split Weak Point's weakPointCritPreroll already uses between a value-read and its own state-owning call site.",
 });
+registerModifier("tree:slipstream:slip_acc_debuff", {
+  source: { kind: "always" },
+  hook: "rollToHit.attacker", order: 17, bucket: null,
+  value: (ctx) => (ctx.state && ctx.state.combat && ctx.state.combat.player.pendingSlipAccDebuffPts ? -ctx.state.combat.player.pendingSlipAccDebuffPts : 0),
+  holders: ["enemy"],
+  notes: "Slipstream's Slip: -25/-35 Accuracy on the next single-target enemy attack this round. Same shape as Unseen Opening just above (holders:['enemy'] for this hook's own dispatch role, ctx.state read directly for the player's own pending field) -- pendingSlipAccDebuffPts is set by Slip's own cast (combat.js's applyTreeUtilityAbilityEffect) and cleared at the roll's own call site (pipeline.js's resolveEnemyAttackOnPlayer), not here, same split firstEnemyAttackResolved uses.",
+});
 
 // ---- Lancer (23 Dec), Scout's 3rd and final visible tree. ----
 registerModifier("tree:lancer:balanced_grip", {
