@@ -1,0 +1,84 @@
+range: d5facc3157073df2fb971340a0400b05b725696c..34d5408e228fa063a6c21f42a79ae73b88e7e453
+=== 34d5408e228fa063a6c21f42a79ae73b88e7e453 2026-12-24 21:40:44 +0000
+Update stale effect:perfect_memory notes after the Magic rework
+The registry entry's own notes still described the pre-gear-fix
+mechanic (+2 Knowledge/cap 16, elemental-only, "unreachable, flagged
+to Tyler") even though perfectMemoryGrant itself was already correctly
+reworked to +1 Magic/cap 8 in 64330ef. Comment-only; no behavior change.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/modifiers.js | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+=== 64330ef0302e5c178bbe8f13b715be547d05f2a1 2026-12-24 21:34:36 +0000
+Items gear-fix: revive feinting_edge, brace, Legion:6, patient_aim, perfect_memory
+Five gear effects were left dead by the legacy Tactics removal (Tier 1
+item 1, 24 Dec): their only dispatch points were deleted with no
+replacement. Per the Items Design & Audit Lead's gear-fix doc
+(approved 16-17 Dec) and Tyler's own two clarifications on it (hook
+the real non-damaging dispatch points, not resolver.js alone; a free
+action still counts for Perfect Memory/Patient Aim but not Brace/
+Legion:6's defense bonus):
+
+- Feinting Edge: generalized from a dead Feint-only override into
+  "first use of each ability this fight, cooldown 1 shorter (min 1)",
+  via one shared helper called from every real player cooldown-setting
+  site (resolver.js, useTreeUtilityAbility, useApothecaryAbility,
+  useElementAbility).
+- Brace / Legion:6 (Disciplined Formation): now dispatched from every
+  real (turn-consuming) non-damaging cast -- useTreeUtilityAbility's
+  real branch, useApothecaryAbility, Earth's own cast -- via a new
+  by-key helper (applyBraceDefenseEffects), not the hook-wide
+  runOnActionUsed fan-out. That fan-out is shared by several OTHER
+  registry entries that don't gate on actionTags at all (Perfect
+  Memory, Wanderer's Reward, Endless Study, Ever Forward); a bare
+  appliesBraceDefense-only ctx would double-fire them. This also fixes
+  a latent pre-existing bug in Earth's own cast, which already had
+  this exact hazard. Also fixed: useTreeUtilityAbility/useApothecaryAbility
+  never actually threaded the granted bonus into the enemy's retaliation
+  roll (always passed a literal 0) -- now call consumeRetaliationDefBonus
+  the same way Earth's cast already did, so the bonus has a real effect.
+- Patient Aim: reworked from a dead upgrade of Feint's own multiplier
+  into a real primed/consumed "next attack deals 1.10x" mechanic, same
+  shape as Patient Draw. Priming is a plain field write (not routed
+  through the appliesBraceDefense dispatch), since it must still fire
+  on a free action unlike Brace/Legion:6.
+- Perfect Memory: now fires unconditionally from every real player
+  dispatch point instead of being gated by a flag only Elemental
+  Abilities set (reverses a prior deliberate Apothecary exclusion, per
+  the doc's own approval). Reworked from +2 Knowledge/cap 16 to +1
+  Magic/cap 8, feeding effectiveMagic directly instead of Expanding
+  Mind's Knowledge sum.
+
+Also fixes a phase1 pipeline-parity regression the new/renamed
+combat.player fields introduced (frozen-fixture OMIT_KEYS allowlists
+hadn't been updated) and a stale field-name reference in the batch-3
+field-move ledger test.
+
+New test: items_gearfix_dead_effects_ledger.js (23 checks) covers each
+effect's real dispatch points, the free-action split, the damaging-cast
+exclusion, Perfect Memory's cap, and the Brace/Legion:6 grant-then-
+consume wiring.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/effects.js                                 |   8 +-
+ js/data/modifiers.js                               |  63 ++--
+ js/data/sets.js                                    |   2 +-
+ js/engine/combat.js                                | 201 ++++++++++---
+ js/engine/pipeline.js                              |  36 ++-
+ js/engine/resolver.js                              |  14 +-
+ tools/combat_field_ledger.js                       |   2 +-
+ tools/tests/items_gearfix_dead_effects_ledger.js   | 316 +++++++++++++++++++++
+ tools/tests/phase1_step1b_pipeline_parity.js       |   2 +-
+ tools/tests/phase1_step1c_ally_pipeline_parity.js  |   2 +-
+ .../phase1_step1d_ally_attack_pipeline_parity.js   |   2 +-
+ ...hase1_step1e_i_player_attack_pipeline_parity.js |   2 +-
+ .../phase1_step1e_iii_elements_pipeline_parity.js  |   2 +-
+ .../phase1_step1g_v_field_move_batch3_ledger.js    |   2 +-
+ tools/tests/run_all.js                             |   1 +
+ 15 files changed, 572 insertions(+), 83 deletions(-)

@@ -1,0 +1,200 @@
+[
+ {
+  "reg": "EFFECT_DEFS",
+  "id": "patient_aim",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "description",
+    "old": "Feint's empowered attack multiplier increases from 1.6x to 1.75x.",
+    "new": "After a turn spent on an ability or spell that deals no damage, your next attack deals 1.10x damage."
+   }
+  ]
+ },
+ {
+  "reg": "EFFECT_DEFS",
+  "id": "feinting_edge",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "description",
+    "old": "Feint's cooldown drops from 2 turns to 1. Feint still can't be reused while its empowered strike is pending.",
+    "new": "The first time you use each ability in a fight, its cooldown starts 1 turn shorter (minimum 1)."
+   }
+  ]
+ },
+ {
+  "reg": "EFFECT_DEFS",
+  "id": "brace",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "description",
+    "old": "When you take a no-damage action (Feint, Stoneskin), gain +3 Defense against that same turn's retaliation.",
+    "new": "When you use an ability or spell that deals no damage, gain +3 Defense against that turn's retaliation."
+   }
+  ]
+ },
+ {
+  "reg": "EFFECT_DEFS",
+  "id": "perfect_memory",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "description",
+    "old": "The first time each distinct Tactic or Elemental Ability is used in a fight, permanently gain +2 Knowledge for that combat, capped at +16 (8 distinct actions). Never triggers on a plain Attack, unlike Endless Study's broader scope.",
+    "new": "The first time you use each distinct ability or spell in a fight, gain +1 Magic for that fight, up to +8. Never triggers on a plain Attack."
+   }
+  ]
+ },
+ {
+  "reg": "SETS",
+  "id": "Legion",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "2": {
+      "bonuses": {
+       "def": 2
+      },
+      "description": "+2 Defense"
+     },
+     "4": {
+      "special": "legion_shield_wall",
+      "description": "Shield Wall — all incoming damage -10%"
+     },
+     "6": {
+      "special": "legion_disciplined_formation",
+      "description": "Disciplined Formation — after using Feint, +3 Defense against that same retaliation"
+     },
+     "8": {
+      "effects": [
+       "hold_the_line"
+      ],
+      "description": "Hold the Line — first time below 30% Health each fight, +6 Defense for 2 turns"
+     }
+    },
+    "new": {
+     "2": {
+      "bonuses": {
+       "def": 2
+      },
+      "description": "+2 Defense"
+     },
+     "4": {
+      "special": "legion_shield_wall",
+      "description": "Shield Wall — all incoming damage -10%"
+     },
+     "6": {
+      "special": "legion_disciplined_formation",
+      "description": "Disciplined Formation — after using an ability or spell that deals no damage, +3 Defense against that turn's retaliation (stacks with Brace)"
+     },
+     "8": {
+      "effects": [
+       "hold_the_line"
+      ],
+      "description": "Hold the Line — first time below 30% Health each fight, +6 Defense for 2 turns"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "reg": "MODIFIER_BEHAVIORS",
+  "id": "patientAimConsumeOnOutgoing",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "effect:patient_aim",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "upgrades",
+    "old": "effect:feint"
+   },
+   {
+    "f": "order",
+    "old": 999,
+    "new": 49
+   },
+   {
+    "f": "bucket",
+    "old": null,
+    "new": "stacking"
+   },
+   {
+    "f": "value",
+    "old": 1.75
+   },
+   {
+    "f": "behavior",
+    "old": null,
+    "new": "patientAimConsumeOnOutgoing"
+   },
+   {
+    "f": "when",
+    "old": null
+   },
+   {
+    "f": "state",
+    "old": null
+   },
+   {
+    "f": "notes",
+    "old": "Feint bonus upgrade: 1.6x -> 1.75x. Tier 1 item 1 (24 Dec): DEAD -- see this entry's header comment above for the full regression.",
+    "new": "Patient Aim: after a turn spent on an ability or spell that deals no damage, the player's next attack deals 1.10x damage -- a +0.10 entry in the same stacking bucket Patient Draw uses just above, not a standalone multiply. Primed by applyPatientAimPriming (combat.js); see that function's own header for why priming is a plain field write rather than a registry dispatch."
+   }
+  ]
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "effect:brace",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "notes",
+    "old": "Brace. Banks Defense (3; 5 for the player with Stonewarden:4, Rule 1 upgrade below) against this same target's immediate retaliation. Player: used to be Feint's/Earth's own cast, the onActionUsed dispatch (combat.js's useFeint, pipeline.js's Earth branch) -- Tier 1 item 1 (24 Dec) deleted useFeint outright with no replacement dispatch (Skirmisher's tree Feint never calls runOnActionUsed at all), so the player only still reaches this effect via Earth's own cast now (pipeline.js), never via Feint; flagged to Tyler, not decided here. Enemy: a pure summon or any dmgMult:0 active (combat.js, 'Brace, generalized' -- no equivalent named action, so this dispatch is added at that same real trigger). Ally: Defensive/Support stance (combat.js's allyDefensiveAction/allySupportAction, same addition).",
+    "new": "Brace. Banks Defense (3; 5 for the player with Stonewarden:4, Rule 1 upgrade below) against this same target's immediate retaliation. Player: fires on any real (turn-consuming) non-damaging ability or spell cast, via the shared appliesBraceDefense tag -- Earth's own cast (pipeline.js), useTreeUtilityAbility's real dispatch, and useApothecaryAbility (combat.js) all send it. Items gear-fix (24 Dec): Tier 1 item 1 deleted the old useFeint dispatch outright; this `when` already matched generically on the tag rather than on action identity, so once the real non-damaging dispatch points were wired to send the tag again (useTreeUtilityAbility/useApothecaryAbility, which didn't before), this entry needed no mechanism change at all -- only this note was stale. Free actions and waived-cost casts deliberately do NOT send this tag (Tyler's own ruling, 24 Dec): no enemy turn happens that round to defend against. Enemy: a pure summon or any dmgMult:0 active (combat.js, 'Brace, generalized' -- no equivalent named action, so this dispatch is added at that same real trigger). Ally: Defensive/Support stance (combat.js's allyDefensiveAction/allySupportAction, same addition)."
+   }
+  ]
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "set:Legion:6",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "notes",
+    "old": "Legion 6pc (Disciplined Formation): a flat, ADDITIVE +3 Defense against Feint's own retaliation -- functionally identical to Brace, and stacks with it if somehow both are active (combat.js's own comment), NOT a magnitude upgrade of Brace's value (unlike Stonewarden:4, which genuinely is one). Feint-only, unlike Brace (which also applies to Earth) -- `actionId` is a ctx field only Feint's own old dispatch call ever set, added specifically so this entry doesn't also fire on Earth's cast (Earth passes the same bare ['appliesBraceDefense'] actionTags array Feint used to, so actionTags alone can't tell them apart). Tier 1 item 1 (24 Dec) deleted that Feint dispatch outright with nothing setting actionId:'feint' anywhere in its place (confirmed directly: no call site in the engine sets it anymore, Skirmisher's tree Feint included) -- this `when` can now never hold, so the whole set bonus is DEAD for every holder. Flagged to Tyler, not decided here. order:1 so its own flavor line keeps printing before Siege Corps:6's own (silent) effect, matching the exact output order from when this dispatch still fired.",
+    "new": "Legion 6pc (Disciplined Formation): a flat, ADDITIVE +3 Defense against that same turn's retaliation -- functionally identical to Brace, and stacks with it if somehow both are active (combat.js's own comment), NOT a magnitude upgrade of Brace's value (unlike Stonewarden:4, which genuinely is one). Items gear-fix (24 Dec): used to be gated on `ctx.actionId === 'feint'`, a field only Feint's own old dispatch call ever set -- dead once Tier 1 item 1 deleted that dispatch outright. Widened to match the same `appliesBraceDefense` tag Brace itself already keys off (above), rather than action identity -- Disciplined Formation was never meant to be narrower than Brace, it just happened to be wired to one specific action's dispatch before. Same free-action exclusion as Brace (Tyler's own ruling, 24 Dec). order:1 so its own flavor line keeps printing before Siege Corps:6's own (silent) effect, matching the exact output order from when this dispatch still fired."
+   }
+  ]
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "effect:perfect_memory",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "notes",
+    "old": "Perfect Memory (task 40, 24 Nov): first use of each distinct Elemental Ability this fight grants +2 Knowledge permanently, capped +16 -- never plain Attack (unlike Endless Study/Wanderer's Reward), its own separate tracking list. No flatStat() wrapping on the Knowledge grant -- matches today's own code exactly (Knowledge isn't PLAYER_STAT_SCALE'd the way Magic/Attack are). Same by-key dispatch choice/reasoning as effect:endless_study above -- see its notes. Dispatched only via resolver.js's generic kit path, conditionally on def.usesPerfectMemory -- only ELEMENT_ABILITIES entries set that flag; basic attack/apothecary/tree actives never call applyPerfectMemory. Before the old Tactics' removal (Tier 1 item 1, 24 Dec), Feint/Decoy/Ambush/Disarm also set it; no tree active has picked that up, so this set bonus is currently unreachable for a Warrior/Scout wearer (flagged to Tyler, not decided here).",
+    "new": "Perfect Memory (task 40, 24 Nov; reworked by the Items gear-fix, 24 Dec): first use of each distinct ability or spell this fight grants +1 Magic for the fight, capped +8 -- never plain Attack (unlike Endless Study/Wanderer's Reward), its own separate tracking list. No flatStat() wrapping on the Magic grant, same as the old Knowledge version. Same by-key dispatch choice/reasoning as effect:endless_study above -- see its notes. Dispatched unconditionally now (the old def.usesPerfectMemory gate is gone) from every real player ability/spell dispatch point -- resolver.js's generic kit path, useTreeUtilityAbility (including its free-action branch, per Tyler's own ruling that Perfect Memory still counts a free action even though Brace/Legion6 don't), useApothecaryAbility, and useElementAbility -- so a Warrior/Scout/Apothecary wearer reaches this bonus too now, not just a mage's elemental casts. Used to grant +2 Knowledge capped +16 and be unreachable outside elemental casts; see js/engine/combat.js's perfectMemoryMagicBonus field and effectiveMagic computation for where the renamed bonus now actually applies."
+   }
+  ]
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "effect:feinting_edge",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "notes",
+    "old": "Feinting Edge: Feint-only override to a flat 1-round cooldown -- used to live inline in useFeint (combat.js). Tier 1 item 1 (24 Dec) deleted useFeint outright and did NOT carry this override into resolver.js's generic cooldownKey path (confirmed directly: resolver.js never reads effect:feinting_edge) or into Skirmisher's tree Feint node, so the player-side half of this effect is now DEAD -- every item that grants it (several real weapons/gloves/rings, js/data/items.js) still describes 'Feint's cooldown drops from 2 turns to 1' but nothing dispatches it anymore. Flagged to Tyler, not decided here: this needs either a real Skirmisher-Feint call site or the item text/catalogue updated to match. Enemy (resolveEnemyActiveAbility, combat.js) and ally (useHadrianActive, companion.js) sides are untouched by this and still work, each with its own proportional flat -1 instead (a flat override-to-1 would be a wildly bigger effect on a 5-7 round enemy Active than Feint's own 2-round one was) -- holders stay widened to match that pre-existing enemy/ally code. This entry is presence-only (hasModifier) at both surviving sites.",
+    "new": "Feinting Edge: Items gear-fix (24 Dec, Items Design & Audit Lead doc, approved 17 Dec). Used to be a Feint-only override to a flat 1-round cooldown, living inline in useFeint (combat.js) -- dead on the player side since Tier 1 item 1 deleted useFeint outright. Reworked into a generic 'the first time you use each ability in a fight, its cooldown starts 1 turn shorter (minimum 1)' effect, tracked per-key in combat.player.feintingEdgeUsed, via a new shared helper (applyFeintingEdgeDiscount, combat.js) called from every real player cooldown-setting site (resolver.js's generic kit path, useTreeUtilityAbility, useApothecaryAbility, useElementAbility). That helper reads this entry's own presence the same `hasModifier` way the two surviving sites below already did -- this registry entry itself needed no change, only this note. Enemy (resolveEnemyActiveAbility, combat.js) and ally (useHadrianActive, companion.js) sides are untouched by this fix and still work, each with its own proportional flat -1 instead (a flat override-to-1 would be a wildly bigger effect on a 5-7 round enemy Active than Feint's own 2-round one was) -- holders stay widened to match that pre-existing enemy/ally code. This entry is presence-only (hasModifier) at all three surviving sites."
+   }
+  ]
+ }
+]
