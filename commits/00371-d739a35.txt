@@ -1,0 +1,102 @@
+range: e0a215cfc2e7024469c2402753b7cb55038b54e0..d739a35063788f01b452a901b3d5c0561dd7d423
+=== d739a35063788f01b452a901b3d5c0561dd7d423 2026-12-24 13:39:25 +0000
+Apothecary advanced trees: Plague Doctor and Elementist
+Plague Doctor (Contagion/Leechcraft forks): spreads the player's own
+statuses to other enemies and turns poison damage into party healing.
+Festering extends Venom/Corrosion duration and raises Venom's own stack
+cap per-caster (applyEnemyStatus's new maxStacksOverride, enemystatus.js).
+
+Elementist (Reactant/Infuser forks): elemental alchemy built on the six
+non-fire elements (fire stays with Deepfire Alchemy). Catalyst Vial is
+the root action, with an ability-level elementChoice choosing Water/
+Earth/Air. Reactant combines elemental statuses into bonus damage and
+named combos (Conduction: Drenched+Lightning Shocks the row; Flash
+Freeze: Drenched+Frost Freezes the target), with Chain Reaction
+splashing part of that bonus to nearby enemies and Cataclysm detonating
+every marked enemy at once. Infuser puts a chosen element on a friendly's
+weapon (Infuse Weapon), wards against one (Elemental Ward), rewards
+hitting that element's own weakness (Resonance), and extends the same
+infusion to the whole party in one cast (Elemental Communion).
+
+Two genuinely new engine primitives, both reused by this tree alone so
+far:
+- resolveUtilityElementChoice + a widened "on <ally> [as <element>]" /
+  bare "as <element>" parse (parser.js/combat.js) -- a utility
+  (non-roll) ability choosing an element at cast time, composable with
+  an optional ally target in the same command.
+- allyInfusedDamageType / maybeApplyAllyInfusedStatus (pipeline.js) --
+  an ally's own attack can now carry a damage-type override, via a
+  shared infusedElement buff-bag entry (ally.buffs or
+  state.combat.player.playerBuffs), distinct from state.activeElement
+  (which only ever overrides the CASTER's own attacks).
+
+Everything else reuses existing primitives: row-splash damage for
+Chain Reaction/Cataclysm (resolveEnemyDotTick, already used by Blight/
+reflectDamageToAttacker), Elemental Ward's own consumer (the Mage's
+pre-existing elementalWardPct bag/modifier, just keyed to a player
+choice instead of state.activeElement), and the fork-exclusivity/
+crossTreePrereq/tierGates machinery Old Magic, Riftwalker, Juggernaut
+and Plague Doctor already exercise. Root nodes (Attuned Reagents,
+Catalyst Vial) are tagged fork: null; tierGates {3:6, 4:8} is checked
+against this tree's own actual node costs via a real canLearnNode walk
+in the ledger test, not assumed.
+
+Design calls made where the doc left a mechanic ambiguous (flagging
+rather than guessing):
+- Elemental Reaction "uses up the status" -> immediate deletion.
+- Conduction/Flash Freeze fire IN ADDITION to the generic reaction
+  bonus, not as an exclusive alternative, checked as an unordered pair.
+- Unstable Compound's "two different elemental statuses" -> a fixed
+  Drenched+Crushed pair (the doc never says "your pick" here, unlike
+  Infuse Weapon's explicit wording).
+- Elemental Communion's "one element" for "every friendly" -> ONE
+  shared choice applied to the whole party in a single cast, not a
+  per-friendly independent choice.
+- Cataclysm's own detonation skips the Conduction/Flash Freeze re-check
+  (it has no incoming element of its own to pair against the consumed
+  status) -- a deliberate simplification, not a literal
+  re-implementation of the passive.
+- Chain Reaction's splash amount is approximated as half of the
+  reaction bonus's own fraction of the triggering hit, same derived-
+  splash convention Packed Powder/Tainted Cloud already established.
+- Resonance's own weakness check is structurally unreachable for an
+  ally's plain attack today (calculateOutgoingMultiplier's ally-side
+  call site never passes a damageType) -- flagged, not patched; Infuse
+  Weapon/Elemental Communion's flat % bonus is a separate, unconditional
+  modifier for exactly this reason, and Resonance is tested against the
+  player's own self-infused attack instead.
+
+Also fixes a real cross-fork bug Plague Doctor's own fork found: every
+prior --abilityBuild run against an ADVANCED primary tree (berserker,
+juggernaut, nightblade, hunt_master, old_magic, riftwalker) silently
+degraded to 0 points spent in that tree, because the sim harness never
+set the advanced-tree unlock flag or pre-spent the required base-tree
+points (tools/sim/sim_common.js). Confirmed directly against
+canLearnNode. balance_gate's own apothecary/bandit_warlord boss-win-rate
+shortfall (20% vs the 50-75% target) is unchanged with or without this
+fix or --abilityBuild apothecary:elementist -- a pre-existing Apothecary
+baseline condition, not caused by either tree.
+
+No naming collisions from either tree (audit.js: still exactly the 3
+pre-existing Hunt Master collisions, 83 warnings). Suite: 1936/2092,
+both new ledgers (41/41 Plague Doctor, 19/19 Elementist) green; the
+only other non-green suite entries are the pre-existing phase1
+pipeline-parity flake family and the known atframework_step1 flake.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/abilitytrees.js                        | 303 ++++++++++++
+ js/data/actions.js                             |  24 +-
+ js/data/enemyabilities.js                      |  88 ++--
+ js/data/modifiers.js                           | 322 +++++++++++++
+ js/engine/combat.js                            | 276 ++++++++++-
+ js/engine/enemystatus.js                       |   9 +-
+ js/engine/parser.js                            |  16 +-
+ js/engine/pipeline.js                          |  39 +-
+ tools/sim/sim_common.js                        |  43 ++
+ tools/tests/apothecary_elementist_ledger.js    | 392 ++++++++++++++++
+ tools/tests/apothecary_plague_doctor_ledger.js | 611 +++++++++++++++++++++++++
+ tools/tests/run_all.js                         |   2 +
+ 12 files changed, 2076 insertions(+), 49 deletions(-)

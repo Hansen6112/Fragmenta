@@ -1,0 +1,493 @@
+diff --git a/js/engine/combat.js b/js/engine/combat.js
+index 79a6f0e..52b471c 100644
+--- a/js/engine/combat.js
++++ b/js/engine/combat.js
+@@ -3915,6 +3915,18 @@ function resolveRemainingInitiativeActions(state, creature, atkSpread, extraDef,
+ function aliveAllies(state) {
+   return (state.party || []).filter((a) => a.alive);
+ }
++// Plague Doctor's Leech Draught (24 Dec): "heals your lowest-Health
++// friendly" -- the FRIENDLY-side sibling of pickLowestHpRecipient
++// above (that one reads ENEMY-shaped records, hp/maxHp/creatureObj;
++// a friendly uses health/maxHealth, aliveAllies' own shape). Always
++// finds at least the player (never empty -- self is never excluded),
++// so unlike pickLowestHpRecipient this never needs to handle "no
++// candidates." Returns {isSelf, holder}, the same shape healFriendly's
++// own per-target loop (Panacea) already builds.
++function pickLowestHpFriendly(state) {
++  const candidates = [{ isSelf: true, holder: state }, ...aliveAllies(state).map((a) => ({ isSelf: false, holder: a }))];
++  return candidates.reduce((lowest, c) => (c.holder.health / c.holder.maxHealth < lowest.holder.health / lowest.holder.maxHealth ? c : lowest));
++}
+ 
+ // Tier 2 item 2 (23 Dec): Concealed state -- a flag on the player
+ // (combat.player.concealed) or an ally (ally.concealed), serving
+@@ -7671,6 +7683,28 @@ function useTreeAbility(state, nodeId, targetArg) {
+       const existing = state.combat.player.pendingNextAttackBuff;
+       state.combat.player.pendingNextAttackBuff = { pct: (existing && existing.pct) || 0, forceDamageType: existing && existing.forceDamageType, cannotBeCountered: true };
+     }
++    // Plague Doctor's Purge (24 Dec): "removes every status from every
++    // friendly; one enemy takes 50% Poison damage per status removed" --
++    // the party-wide cleanse is unconditional (happens here, before the
++    // attack roll, same order as every other pre-cast side effect in
++    // this block), and its own total count freezes into
++    // pendingPurgeBonusPct the same one-shot way pendingGethakUnboundBonusPct
++    // does, so the follow-up attack (which CAN still miss) reads a fixed
++    // number rather than re-counting after the party's already been
++    // cleared. Reuses cleanseFriendlyStatuses (Remedies' Field Triage/
++    // Panacea's own cleanseEach) per target rather than a bespoke loop,
++    // just also tallies each call's own cleared-count for the bonus.
++    if (node.ability.action.cleansesAllFriendliesForPurge) {
++      let totalRemoved = 0;
++      const selfCount = Object.keys(state.combat.player.playerStatuses || {}).length;
++      totalRemoved += selfCount;
++      preLines.push(...cleanseFriendlyStatuses(state, null, node.name));
++      for (const ally of aliveAllies(state)) {
++        totalRemoved += Object.keys(ally.statuses || {}).length;
++        preLines.push(...cleanseFriendlyStatuses(state, ally, node.name));
++      }
++      state.combat.player.pendingPurgeBonusPct = totalRemoved * 0.5;
++    }
+     const result = [...preLines, ...usePlayerAction(state, nodeId)];
+     // Found via balance_gate (not this tree's own ledger test): Butcher's
+     // Gamble/Worldbreaker's own cast can end the fight outright (the
+@@ -8321,6 +8355,8 @@ function startCombat(holder, creatureIdOrObject, preRolledLevel) {
+     pendingPartingShotCritPct: 0, // Riftwalker's Parting Shot (24 Dec): the +15/25% crit-chance bonus granted on a row/position change, stashed by notifyPlayerPositionChanged (this file) until the player's own next real crit roll consumes it (tree:riftwalker:parting_shot, modifiers.js, stat.critChance)
+     unboundStepPendingExtraAction: false, // Riftwalker's Unbound Step (24 Dec capstone): "this round, act twice" -- set true by applyTreeUtilityAbilityEffect's own a.unboundStep branch, consumed as a one-shot short-circuit by resolveSpeedInitiative (this file, see that function's own header) and read a second time by backRowMeleeOutgoingMultiplier (formation.js) to cover the same one round's own "ignores position restrictions" half
+     rendTheVeilTurns: 0, // Riftwalker's Rend the Veil (24 Dec capstone): 3-round window -- every attack ignores the back-row melee penalty (backRowMeleeOutgoingMultiplier, formation.js), decremented plainly by beginTurn the same way bracedForImpactTurns is
++    pendingPurgeBonusPct: 0, // Plague Doctor's Purge (24 Dec): "50% Poison damage per status removed" -- the cleanse count is tallied and frozen ONCE by useTreeAbility right before the cast (same one-shot-stash shape as pendingGethakUnboundBonusPct), read by this node's own calculateDamage.outgoing entry (abilitytrees.js)
++    pendingUtilityElementChoice: null, // Elementist's Infuse Weapon/Elemental Ward/Elemental Communion (24 Dec): the player's own "as <element>" choice for a utility (non-roll) ability, stashed by useTreeUtilityAbility's widened "on <ally> [as <element>]"/bare "as <element>" parse right before applyTreeUtilityAbilityEffect runs -- same one-shot-stash convention as pendingElementChoiceStatusId/pendingElementChoiceDamageType (action-level elementChoice, useTreeAbility), just for a utility ability's own ability-level elementChoice instead of an action's.
+     lastStandUsed: false, // gates Last Stand's (Legendary) 1-HP cheat-death
+     lastStandAtkBonus: 0, // Last Stand's +5 Attack, granted once triggered
+     momentumStacks: 0, // Momentum's (Legendary) stacking damage bonus, capped at 5
+@@ -9314,9 +9350,13 @@ function resolveKill(state, creature) {
+   // exact same reason and from the exact same single funnel point --
+   // "an enemy died," not "you specifically killed it" (see this
+   // function's own comment just above for why killer-attribution stays
+-  // unbuilt). A safe no-op today: no registry entry declares hook:
+-  // "onKill" yet.
+-  runHook("onKill", state, "player", { state, holder: state, role: "player", enemy: creature });
++  // unbuilt). Was a true no-op (return value discarded) until Plague
++  // Doctor's Spreading Sickness (24 Dec) became its first real
++  // registrant with an actual output line -- captured into
++  // onKillHookResults here (before `out` even exists, a few lines down)
++  // and spliced into `out` right after it's declared, so a future
++  // second registrant's own line lands in the same place.
++  const onKillHookResults = runHook("onKill", state, "player", { state, holder: state, role: "player", enemy: creature });
+   // The enemy that died is always whichever one is currently "active" —
+   // every call site either has it as the caller's own target already, or
+   // (beginTurn's DOT tick, for a non-active pack member) explicitly points
+@@ -9335,6 +9375,10 @@ function resolveKill(state, creature) {
+   // state.combat out from under it.
+   const huntJobId = state.combat && state.combat.huntJobId;
+   const out = [`${deathFlavorLine(creature, state.combat && activeEnemySlot(state.combat).lastDamageType)} ${creature.combatNotes || ""}`.trim()];
++  for (const { result } of onKillHookResults) {
++    if (typeof result === "string") out.push(result);
++    else if (Array.isArray(result)) out.push(...result);
++  }
+   // Summoned enemies (summonSourceKey set — resolveEnemySummon) are
+   // reward-ineligible: no gold, no loot. Stated as an already-agreed rule
+   // in the Criminal Underworld equipment codex (Gate 5B.8) for its own
+@@ -9950,7 +9994,7 @@ function resolveTreeUtilityAbilityCooldown(state, node, nodeId) {
+ function useTreeUtilityAbility(holder, nodeId, targetArg) {
+   const state = holder;
+   const node = findAnyClassTreeNode(nodeId);
+-  if (!node || !node.ability || (!node.ability.taunt && !node.ability.partyBuff && !node.ability.selfTimedField && !node.ability.freeAction && !node.ability.oncePerFight && !node.ability.selfHealthCostThenNextAttackBuff && !node.ability.selfHarmChanceThenNextAttackBuff && !node.ability.nextAttackBuff && !node.ability.oathOfConviction && !node.ability.healFriendly && !node.ability.cleanseFriendly && !node.ability.buffFriendly && !node.ability.tempHealthFriendly && !node.ability.tempHealthParty && !node.ability.elementalWardFriendly && !node.ability.dispelEnemy && !node.ability.counterspellArm && !node.ability.changesRow && !node.ability.nextIncomingAttackAccDebuffByRank && !node.ability.purloinEnemy && !node.ability.inflictOnEnemy && !node.ability.inflictOnEnemyRow && !node.ability.raiseSkeletonFromCorpse && !node.ability.raiseSkeletonsFromAllCorpses && !node.ability.titansStride && !node.ability.entersConcealed && !node.ability.huntersMark && !node.ability.coordinatedStrike && !node.ability.runThemDown && !node.ability.recollectsLastElementalAbility && !node.ability.recollectsLastThreeElementalAbilities && !node.ability.stepBetween && !node.ability.unboundStep)) return ["Nothing to use."];
++  if (!node || !node.ability || (!node.ability.taunt && !node.ability.partyBuff && !node.ability.selfTimedField && !node.ability.freeAction && !node.ability.oncePerFight && !node.ability.selfHealthCostThenNextAttackBuff && !node.ability.selfHarmChanceThenNextAttackBuff && !node.ability.nextAttackBuff && !node.ability.oathOfConviction && !node.ability.healFriendly && !node.ability.cleanseFriendly && !node.ability.buffFriendly && !node.ability.tempHealthFriendly && !node.ability.tempHealthParty && !node.ability.elementalWardFriendly && !node.ability.dispelEnemy && !node.ability.counterspellArm && !node.ability.changesRow && !node.ability.nextIncomingAttackAccDebuffByRank && !node.ability.purloinEnemy && !node.ability.inflictOnEnemy && !node.ability.inflictOnEnemyRow && !node.ability.raiseSkeletonFromCorpse && !node.ability.raiseSkeletonsFromAllCorpses && !node.ability.titansStride && !node.ability.entersConcealed && !node.ability.huntersMark && !node.ability.coordinatedStrike && !node.ability.runThemDown && !node.ability.recollectsLastElementalAbility && !node.ability.recollectsLastThreeElementalAbilities && !node.ability.stepBetween && !node.ability.unboundStep && !node.ability.moveStatusToEnemy && !node.ability.copyStatusesToOtherEnemies && !node.ability.selfHealthCostThenHealFriendly && !node.ability.infuseElementFriendly && !node.ability.elementalWardFriendlyChoice && !node.ability.infuseElementParty && !node.ability.triggersElementistReactionOnEveryMarked)) return ["Nothing to use."];
+   if (!state.combat) return ["There's nothing here to use that on."];
+   const rank = state.learnedNodes[nodeId] || 0;
+   if (rank < 1) return ["You haven't learned that yet."];
+@@ -9981,13 +10025,31 @@ function useTreeUtilityAbility(holder, nodeId, targetArg) {
+   // a loner, clear of Remedies and Warding"), so they skip ally
+   // resolution entirely rather than letting an "on <name>" arg redirect
+   // a friendly-targeted ability the way every other one here can.
+-  if (!node.ability.selfOnly && (node.ability.healFriendly || node.ability.cleanseFriendly || node.ability.buffFriendly || node.ability.tempHealthFriendly || node.ability.elementalWardFriendly || node.ability.stepBetween)) {
+-    const onMatch = (targetArg || "").trim().match(/^on\s+(.+)$/i);
++  if (!node.ability.selfOnly && (node.ability.healFriendly || node.ability.cleanseFriendly || node.ability.buffFriendly || node.ability.tempHealthFriendly || node.ability.elementalWardFriendly || node.ability.stepBetween || node.ability.infuseElementFriendly || node.ability.elementalWardFriendlyChoice)) {
++    // Elementist's Infuse Weapon/Elemental Ward (24 Dec): the ally name
++    // and the element choice both live in the SAME rest tail ("on Aria
++    // as frost") -- widened to optionally capture a trailing " as
++    // <element>" group 2, stripped out of the ally-name capture itself
++    // (group 1 is now non-greedy) so findAlly never sees it. Every
++    // pre-existing friendly-targeted ability just never has group 2
++    // match (no ally name legitimately contains " as "), so this stays
++    // byte-identical for them.
++    const onMatch = (targetArg || "").trim().match(/^on\s+(.+?)(?:\s+as\s+(\S+))?$/i);
+     if (onMatch) {
+       ally = findAlly(state, onMatch[1]);
+       if (!ally) return [`No one in your party matches "${onMatch[1]}".`];
++      if (onMatch[2]) state.combat.player.pendingUtilityElementChoice = onMatch[2].toLowerCase();
++    } else {
++      const asMatch = (targetArg || "").trim().match(/^as\s+(\S+)$/i);
++      if (asMatch) state.combat.player.pendingUtilityElementChoice = asMatch[1].toLowerCase();
+     }
+   }
++  // Elemental Communion (24 Dec): party-wide, no ally to resolve at all --
++  // just the bare "as <element>" tail.
++  if (node.ability.infuseElementParty) {
++    const asMatch = (targetArg || "").trim().match(/^as\s+(\S+)$/i);
++    if (asMatch) state.combat.player.pendingUtilityElementChoice = asMatch[1].toLowerCase();
++  }
+   // Kar'Mhal's Rite's Oath of Conviction (23 Dec): a real free action --
+   // Tier 2 item 7's own header spells out the contract ("the action's
+   // own resolver simply never calls beginTurn or writes turnTaken") --
+@@ -10055,6 +10117,20 @@ function applyPartyBuffKey(state, buffKey, selfPct, allyPct, turns, selfDrainMax
+   });
+ }
+ 
++// Elementist's Infuse Weapon/Elemental Ward/Elemental Communion (24
++// Dec): resolves useTreeUtilityAbility's own one-shot
++// pendingUtilityElementChoice stash (set by that function's widened
++// "on <ally> [as <element>]"/bare "as <element>" parse) against an
++// ability's own declared vocabulary -- a plain array (Elemental Ward,
++// no statusId needed) or an object keyed by element (Infuse Weapon/
++// Elemental Communion's own {element: statusId} shape) both just need
++// "is this key present," so Object.keys() on either form (Array.isArray
++// check picks the right one) is enough.
++function resolveUtilityElementChoice(state, vocabulary, fallback) {
++  const requested = state.combat.player.pendingUtilityElementChoice;
++  const keys = Array.isArray(vocabulary) ? vocabulary : Object.keys(vocabulary);
++  return requested && keys.includes(requested) ? requested : fallback;
++}
+ // The actual mechanical effect behind useTreeUtilityAbility, factored
+ // out the same way applyApothecaryAbilityEffect is -- `rank` picks the
+ // right entry out of each *ByRank array (Framework convention: index 0
+@@ -10541,6 +10617,98 @@ function applyTreeUtilityAbilityEffect(state, node, rank, creature, ally) {
+     bag.elementalWardPct = { amount: Math.max(existing ? existing.amount : 0, pct), turns: cfg.turns, damageType: elementKeyToDamageType(state.activeElement) };
+     lines.push(isSelf ? `A ward of ${ELEMENTS[state.activeElement].name} settles over you, for ${cfg.turns} round(s).` : `A ward of ${ELEMENTS[state.activeElement].name} settles over ${ally.name}, for ${cfg.turns} round(s).`);
+   }
++  // Elementist's Infuse Weapon (24 Dec): "a friendly's attacks deal
++  // <element> damage ... at +5%/8%" -- a new bag entry (infusedElement,
++  // distinct from elementalWardPct above, which is an INCOMING
++  // mitigation, not an outgoing override) read by allyInfusedDamageType/
++  // maybeApplyAllyInfusedStatus (pipeline.js, the ally-attack damage-
++  // type override) and tree:elementist:resonance/infused_element_bonus
++  // (modifiers.js, the outgoing %). No status application for Infuse
++  // Weapon itself (appliesStatusOnHit: false) -- the doc never mentions
++  // one here, unlike Elemental Communion's own explicit "and their hits
++  // apply that element's status," below.
++  if (a.infuseElementFriendly) {
++    const cfg = a.infuseElementFriendly;
++    const pct = cfg.pctByRank[Math.min(rank, cfg.pctByRank.length) - 1];
++    const chosen = resolveUtilityElementChoice(state, cfg.elementChoice.vocabulary, cfg.elementChoice.default);
++    const isSelf = !ally;
++    const bag = isSelf ? state.combat.player.playerBuffs : (ally.buffs || (ally.buffs = {}));
++    bag.infusedElement = { damageType: chosen, pctBonus: pct, turns: cfg.turns, statusId: null, appliesStatusOnHit: false };
++    const label = chosen.charAt(0).toUpperCase() + chosen.slice(1);
++    lines.push(isSelf ? `Your weapon hums with infused ${label}, for ${cfg.turns} round(s).` : `${ally.name}'s weapon hums with infused ${label}, for ${cfg.turns} round(s).`);
++  }
++  // Elementist's Elemental Ward (24 Dec): the SAME elementalWardPct bag
++  // entry/consumer the Mage's own Elemental Skin (Warding, just above)
++  // already uses -- just keyed to a player-CHOSEN element
++  // (resolveUtilityElementChoice) instead of state.activeElement, since
++  // Elementist has no active-element switch of its own. "A reduction,
++  // not a resistance" (the doc's own words) is exactly what
++  // elementalWardPct's own consumer (tree:warding:elemental_skin_ward,
++  // abilitytrees.js) already does -- a flat 1-amount multiplier, not a
++  // dmgTags resist entry.
++  if (a.elementalWardFriendlyChoice) {
++    const cfg = a.elementalWardFriendlyChoice;
++    const pct = cfg.pctByRank[Math.min(rank, cfg.pctByRank.length) - 1];
++    const chosen = resolveUtilityElementChoice(state, cfg.elementChoice.vocabulary, cfg.elementChoice.default);
++    const isSelf = !ally;
++    const bag = isSelf ? state.combat.player.playerBuffs : (ally.buffs || (ally.buffs = {}));
++    const existingChoice = bag.elementalWardPct;
++    bag.elementalWardPct = { amount: Math.max(existingChoice ? existingChoice.amount : 0, pct), turns: cfg.turns, damageType: chosen };
++    const label = chosen.charAt(0).toUpperCase() + chosen.slice(1);
++    lines.push(isSelf ? `A ward of ${label} settles over you, for ${cfg.turns} round(s).` : `A ward of ${label} settles over ${ally.name}, for ${cfg.turns} round(s).`);
++  }
++  // Elementist's Elemental Communion (capstone, 24 Dec): "every friendly
++  // is infused with ONE element ... and their hits apply that element's
++  // status" -- one shared choice (the doc's own singular "one element"),
++  // applied to the player AND every living ally in one loop, mirroring
++  // tempHealthParty's own self+every-ally shape above in this same
++  // function. appliesStatusOnHit: true is what distinguishes this from
++  // Infuse Weapon's own infusedElement writes.
++  if (a.infuseElementParty) {
++    const cfg = a.infuseElementParty;
++    const pct = cfg.pctByRank[Math.min(rank, cfg.pctByRank.length) - 1];
++    const chosen = resolveUtilityElementChoice(state, cfg.elementChoice.vocabulary, cfg.elementChoice.default);
++    const statusId = cfg.elementChoice.vocabulary[chosen];
++    const communionEntry = { damageType: chosen, pctBonus: pct, turns: cfg.turns, statusId, appliesStatusOnHit: true };
++    state.combat.player.playerBuffs.infusedElement = communionEntry;
++    aliveAllies(state).forEach((a2) => { a2.buffs = a2.buffs || {}; a2.buffs.infusedElement = Object.assign({}, communionEntry); });
++    const label = chosen.charAt(0).toUpperCase() + chosen.slice(1);
++    lines.push(`${node.name} infuses the whole party with ${label}, for ${cfg.turns} round(s).`);
++  }
++  // Elementist's Cataclysm (capstone, 24 Dec): "Triggers a reaction on
++  // every enemy carrying one of your elemental statuses, at +25%/40%."
++  // Unlike the passive (Elemental Reaction), there's no second incoming
++  // element to compare against here -- this reads as "detonate
++  // whatever's already out there," so every qualifying enemy (any of
++  // ITS OWN player-applied elemental statuses) takes pctByRank of the
++  // player's own Magic directly, and that one status is consumed.
++  // Conduction/Flash Freeze are deliberately NOT re-checked here
++  // (flagged: Cataclysm has no incoming element of its own to pair
++  // against the consumed status the way a real hit does) -- a
++  // simplification, not an oversight.
++  if (a.triggersElementistReactionOnEveryMarked) {
++    const cfg = a.triggersElementistReactionOnEveryMarked;
++    const pct = cfg.pctByRank[Math.min(rank, cfg.pctByRank.length) - 1];
++    const magic = effectiveMagic(state);
++    let anyTriggered = false;
++    for (const markedSlot of state.combat.enemies.slice()) {
++      if (!state.combat || !markedSlot.alive || !markedSlot.statuses) continue;
++      const statusId = Object.keys(markedSlot.statuses).find((id) => {
++        if (!enemyStatusOwnedBy(markedSlot, id, "player")) return false;
++        const def = getStatusEffect(id);
++        return def && def.damageType && ELEMENTIST_ELEMENTS.includes(def.damageType);
++      });
++      if (!statusId) continue;
++      anyTriggered = true;
++      const consumedLabel = (getStatusEffect(statusId) || {}).name || statusId;
++      delete markedSlot.statuses[statusId];
++      const amount = Math.max(1, Math.round(magic * pct));
++      const idx = state.combat.enemies.indexOf(markedSlot);
++      const tick = resolveEnemyDotTick(state, markedSlot, idx, "tickStatusEnemy", (c, edmg) => `${withThe(c.name, true)}'s ${consumedLabel} detonates for ${edmg} damage.`, state.combat.activeIndex, amount, "elementist_cataclysm");
++      lines.push(...tick.lines);
++    }
++    if (!anyTriggered) lines.push("Nothing out there is primed to react.");
++  }
+   // Warding's Dispel (23 Dec): removes one ("which" omitted -- the most
+   // recently applied, removeEnemySelfBuff's own documented default) or
+   // every (rank 2) active self-buff from the active enemy -- reuses
+@@ -10645,6 +10813,77 @@ function applyTreeUtilityAbilityEffect(state, node, rank, creature, ally) {
+     }
+     lines.push(anyApplied ? `${node.name} spreads grave-cold rot through the row.` : `The row resists the rot.`);
+   }
++  // Plague Doctor's Bitter Cure (24 Dec): "removes one status from a
++  // friendly and puts it on an enemy; rank 2, two statuses" -- moves
++  // the FIRST N eligible statuses off the resolved friendly (ally, or
++  // self when no ally was named -- the same resolution healFriendly/
++  // cleanseFriendly already use), in whatever order Object.keys
++  // happens to return them (no "pick which one" sub-command exists
++  // anywhere in this engine's own tree-ability parsing). generalOnly
++  // filters to STATUS_EFFECTS' own new `general` flag (enemyabilities.js,
++  // "Bitter Cure moves only general statuses" -- the doc's own proposed
++  // rule). moveStatusOntoEnemy is Tier 2 item 1's own primitive, built
++  // with this exact ability named in its header comment.
++  if (a.moveStatusToEnemy) {
++    const cfg = a.moveStatusToEnemy;
++    const count = cfg.countByRank[Math.min(rank, cfg.countByRank.length) - 1];
++    const enemySlot = activeEnemySlot(state.combat);
++    const bag = ally ? (ally.statuses || {}) : (state.combat.player.playerStatuses || {});
++    const eligible = Object.keys(bag).filter((id) => !cfg.generalOnly || (getStatusEffect(id) || {}).general);
++    const chosen = eligible.slice(0, count);
++    const movedIds = [];
++    for (const statusId of chosen) {
++      const result = moveStatusOntoEnemy(ally || state, ally ? "ally" : "player", statusId, enemySlot, "player", node.name);
++      if (result.applied) movedIds.push(statusId);
++    }
++    lines.push(movedIds.length
++      ? `${node.name} draws the sickness from ${ally ? ally.name : "you"} and lashes it onto ${withThe(creature.name, false)}.`
++      : `${ally ? withThe(ally.name, true) : "You have"} nothing to cure.`);
++    lines.push(...maybeTriggerBloodletting(state, ally, movedIds));
++  }
++  // Plague Doctor's Pandemic (24 Dec capstone): "copies every status of
++  // yours on one enemy onto every other enemy, at 50%/75% of the
++  // remaining duration." copyStatusOntoEnemy is Pandemic's own named
++  // precedent in Tier 2 item 1's header (enemystatus.js); the source
++  // entry is deliberately left in place (unlike Bitter Cure's move) so
++  // the marked enemy keeps every status it already had.
++  if (a.copyStatusesToOtherEnemies) {
++    const cfg = a.copyStatusesToOtherEnemies;
++    const durationScale = cfg.durationScaleByRank[Math.min(rank, cfg.durationScaleByRank.length) - 1];
++    const sourceSlot = activeEnemySlot(state.combat);
++    const sourceIds = Object.keys(sourceSlot.statuses || {}).filter((id) => sourceSlot.statuses[id].appliedBy === "player");
++    let anyCopied = false;
++    for (const destSlot of state.combat.enemies) {
++      if (!destSlot.alive || destSlot === sourceSlot) continue;
++      for (const statusId of sourceIds) {
++        const result = copyStatusOntoEnemy(sourceSlot, "enemy", statusId, destSlot, "player", node.name, durationScale);
++        if (result.applied) anyCopied = true;
++      }
++    }
++    lines.push(anyCopied
++      ? `${node.name} unleashes every sickness clinging to ${withThe(creature.name, false)} across the whole enemy line.`
++      : `${withThe(creature.name, true)} carries nothing of yours to spread.`);
++  }
++  // Plague Doctor's Transfusion (24 Dec): "you lose 10% of your max
++  // Health; a friendly heals 20%/30% of its max Health" -- applySelfHealthCost
++  // is Volatility's own established self-cost primitive (Deepfire
++  // Alchemy); guarded the same way useTreeAbility's own Volatility
++  // overflow branch is (if the cost itself ends the fight, state.combat
++  // goes null and there's no one left to heal).
++  if (a.selfHealthCostThenHealFriendly) {
++    const cfg = a.selfHealthCostThenHealFriendly;
++    const healPct = cfg.healPctByRank[Math.min(rank, cfg.healPctByRank.length) - 1];
++    const costAmount = Math.max(1, Math.round(state.maxHealth * cfg.costPct));
++    lines.push(...applySelfHealthCost(state, costAmount));
++    if (state.combat && state.health > 0) {
++      const healTarget = ally || state;
++      const role = ally ? "ally" : "player";
++      const rawAmount = Math.max(1, Math.round(healTarget.maxHealth * healPct));
++      const { healed, lines: hLines } = healFighter(healTarget, role, rawAmount, `tree:${node.id}`, { state });
++      lines.push(ally ? `${node.name} mends ${ally.name}'s wounds, recovering ${healed} Health.` : `${node.name} mends your own wounds, recovering ${healed} Health.`);
++      lines.push(...hLines);
++    }
++  }
+   // Necromancer's Raise Sul-Keth/Ossuary (24 Dec): both raise one or
+   // more skeletons from this fight's own unused corpses (summons.js
+   // §1.7, built well before Necromancer existed, explicitly for this
+@@ -10808,12 +11047,33 @@ function cleanseFriendlyStatuses(state, ally, abilityName) {
+   if (!ally) {
+     const cleared = Object.keys(state.combat.player.playerStatuses);
+     cleared.forEach((s) => delete state.combat.player.playerStatuses[s]);
+-    return cleared.length ? [`${abilityName} clears you: ${cleared.join(", ")}.`] : [`${abilityName}, but nothing needed clearing on you.`];
++    return [...(cleared.length ? [`${abilityName} clears you: ${cleared.join(", ")}.`] : [`${abilityName}, but nothing needed clearing on you.`]), ...maybeTriggerBloodletting(state, null, cleared)];
+   }
+   if (!ally.statuses) ally.statuses = {};
+   const cleared = Object.keys(ally.statuses);
+   cleared.forEach((s) => delete ally.statuses[s]);
+-  return cleared.length ? [`${abilityName} clears ${ally.name}: ${cleared.join(", ")}.`] : [`${abilityName}, but nothing needed clearing on ${ally.name}.`];
++  return [...(cleared.length ? [`${abilityName} clears ${ally.name}: ${cleared.join(", ")}.`] : [`${abilityName}, but nothing needed clearing on ${ally.name}.`]), ...maybeTriggerBloodletting(state, ally, cleared)];
++}
++// Plague Doctor's Bloodletting (24 Dec): "Removing Bleeding or Venom
++// from a friendly also heals it 10%" -- a passive reaction to ANY
++// removal of those two specific statuses, not an active of its own, so
++// it hooks the two real removal points instead (this function, for a
++// blanket cleanse -- Field Triage/Panacea/Purge -- and Bitter Cure's
++// own moveStatusToEnemy branch below, the only other place a status is
++// ever deliberately stripped off a friendly). healFighter is called
++// directly (not through healOnEvent, which only ever heals ctx.holder)
++// since the healed target here is whichever friendly was just
++// cleansed, which can be an ally while the caster (Bloodletting's own
++// owner) is always the player.
++function maybeTriggerBloodletting(state, ally, removedStatusIds) {
++  if (!(state.learnedNodes && state.learnedNodes.bloodletting > 0)) return [];
++  if (!removedStatusIds.includes("bleed") && !removedStatusIds.includes("venom")) return [];
++  const target = ally || state;
++  const role = ally ? "ally" : "player";
++  const amount = Math.max(1, Math.round(target.maxHealth * 0.10));
++  const { healed, lines } = healFighter(target, role, amount, "bloodletting", { state });
++  if (healed <= 0) return lines;
++  return [`Bloodletting mends ${ally ? ally.name : "you"} for ${healed} Health as the sickness leaves.`, ...lines];
+ }
+ 
+ // v0.9 follow-up (Fortify, back when it was the only entry): was a
+diff --git a/js/engine/enemystatus.js b/js/engine/enemystatus.js
+index 18a3956..3c513d9 100644
+--- a/js/engine/enemystatus.js
++++ b/js/engine/enemystatus.js
+@@ -110,7 +110,14 @@ function applyEnemyStatus(slot, statusId, opts) {
+   let stacks = 1;
+   if (finalDef.stackable) {
+     const nextStacks = (finalExisting ? finalExisting.stacks : 0) + (escalated ? 0 : 1);
+-    stacks = Math.min(finalDef.maxStacks || 1, opts.stacks != null ? opts.stacks : Math.max(1, nextStacks));
++    // Plague Doctor's Festering (24 Dec): "Venom stacks to 4/5 instead
++    // of 3" -- a per-CASTER cap raise, not a change to Venom's own
++    // static table entry (which every other source of Venom still
++    // reads unmodified). opts.maxStacksOverride, when the caller
++    // passes one, replaces the table's own finalDef.maxStacks just for
++    // this application.
++    const cap = opts.maxStacksOverride != null ? opts.maxStacksOverride : (finalDef.maxStacks || 1);
++    stacks = Math.min(cap, opts.stacks != null ? opts.stacks : Math.max(1, nextStacks));
+   }
+   const turnsLeft = finalExisting && !escalated ? Math.max(finalExisting.turnsLeft, turns) : turns;
+   bag[finalId] = {
+diff --git a/js/engine/parser.js b/js/engine/parser.js
+index e8ed2ea..3e64510 100644
+--- a/js/engine/parser.js
++++ b/js/engine/parser.js
+@@ -156,12 +156,22 @@ function matchTreeAbilityVerb(lower, state) {
+     const node = findAnyClassTreeNode(nodeId);
+     if (!node || !node.ability) continue;
+     const phrase = node.name.toLowerCase();
+-    const friendlyTargeted = node.ability.healFriendly || node.ability.cleanseFriendly || node.ability.buffFriendly || node.ability.tempHealthFriendly || node.ability.elementalWardFriendly;
++    // Elementist's Infuse Weapon/Elemental Ward (24 Dec): both are
++    // friendly-targeted AND need a player-chosen element in the same
++    // command ("infuse weapon on Aria as frost") -- added to this same
++    // list so "on <ally>"'s rest tail is carried through for them too
++    // (useTreeUtilityAbility's own widened onMatch regex, combat.js,
++    // is what actually splits the ally name from the trailing element).
++    const friendlyTargeted = node.ability.healFriendly || node.ability.cleanseFriendly || node.ability.buffFriendly || node.ability.tempHealthFriendly || node.ability.elementalWardFriendly || node.ability.infuseElementFriendly || node.ability.elementalWardFriendlyChoice;
+     // Toxins' Reagent Flask (23 Dec): a roll-based action can ALSO take
+     // a rest tail now, for action.elementChoice's own "as <element>"
+     // (useTreeAbility, combat.js) -- same two-shape match, widened
+-    // rather than duplicated.
+-    const takesRestArg = friendlyTargeted || (node.ability.action && node.ability.action.elementChoice);
++    // rather than duplicated. Elemental Communion (24 Dec) is the first
++    // UTILITY ability (not friendly-targeted, no action.elementChoice
++    // either -- it's party-wide, no ally to resolve) that still needs a
++    // rest tail, for its own bare "as <element>" (no "on <ally>" half
++    // at all).
++    const takesRestArg = friendlyTargeted || (node.ability.action && node.ability.action.elementChoice) || node.ability.infuseElementParty;
+     if (lower === phrase) return { nodeId, rest: "" };
+     if (takesRestArg && lower.startsWith(phrase + " ")) return { nodeId, rest: lower.slice(phrase.length).trim() };
+   }
+diff --git a/js/engine/pipeline.js b/js/engine/pipeline.js
+index 6ec7964..4dea06d 100644
+--- a/js/engine/pipeline.js
++++ b/js/engine/pipeline.js
+@@ -1335,6 +1335,35 @@ function calculateDamageAllyActor(actor, target, action, ctx, hitInfo) {
+ // Step 1f-i: dispatches on action.formula, never action.kit's own
+ // truthiness. onHadrianKill is reached only through action.hooks.onKill
+ // (declared on the kit's own data) -- not called by name here.
++// Elementist's Infuse Weapon/Elemental Communion (24 Dec): "a
++// friendly's attacks deal <element> damage" -- genuinely new (distinct
++// from state.activeElement, which only ever overrides the CASTER's own
++// attacks, never an ally's). ally.buffs.infusedElement (written by
++// applyTreeUtilityAbilityEffect's own infuseElementFriendly/
++// infuseElementParty branches, combat.js) is read here, at the one
++// place every ally hit (kit or plain) already hardcodes
++// enemySlot.lastDamageType = "physical" -- every ally without the buff
++// gets the literal same "physical" string back, byte-identical.
++function allyInfusedDamageType(ally) {
++  const entry = ally.buffs && ally.buffs.infusedElement;
++  return entry ? entry.damageType : "physical";
++}
++// Elemental Communion's own "and their hits apply that element's
++// status for 1 round" half -- Infuse Weapon never sets
++// appliesStatusOnHit, so this is a no-op for it. Dispatched directly
++// here (not through applyAndReact.onHitDealt's generic registry) since
++// neither of this function's own onHitDealt ctx literals, below, carry
++// a damageType/creature pair for an ally dispatch today -- widening
++// that shape for one new effect wasn't worth it when the enemySlot/edmg
++// this needs are already locals right here.
++function maybeApplyAllyInfusedStatus(ally, enemySlot, edmg) {
++  const entry = ally.buffs && ally.buffs.infusedElement;
++  if (!entry || !entry.appliesStatusOnHit || !entry.statusId || edmg <= 0 || !enemySlot.alive) return [];
++  const result = applyEnemyStatus(enemySlot, entry.statusId, { turns: 1, appliedBy: "player" });
++  if (!result.applied) return [];
++  const label = (getStatusEffect(entry.statusId) || {}).name || entry.statusId;
++  return [`${ally.name}'s infused strike leaves ${withThe(enemySlot.creatureObj.name, false)} ${label}.`];
++}
+ function applyAndReactAllyActor(actor, target, dmgInfo, ctx, action) {
+   const state = ctx.state;
+   const ally = actor.ref;
+@@ -1354,7 +1383,8 @@ function applyAndReactAllyActor(actor, target, dmgInfo, ctx, action) {
+       grantSureFoundationCharge(creature, "enemy", { state, holder: creature, role: "enemy" });
+     }
+     enemySlot.hp -= edmg;
+-    enemySlot.lastDamageType = "physical";
++    enemySlot.lastDamageType = allyInfusedDamageType(ally);
++    const infusedLinesKit = maybeApplyAllyInfusedStatus(ally, enemySlot, edmg);
+     // Onslaught's Press the Gap (23 Dec): any real ally hit (kit or
+     // plain -- the other branch below does the same) marks this slot
+     // for the rest of the round, read generically by that node's own
+@@ -1381,7 +1411,7 @@ function applyAndReactAllyActor(actor, target, dmgInfo, ctx, action) {
+       : action.ability
+         ? [`${ally.name} lands ${action.ability.name} on ${withThe(creature.name, false)} for ${edmg} damage.`]
+         : [`${ally.name} strikes ${withThe(creature.name, false)} for ${edmg} damage.`];
+-    lines.push(...zeroDamageLinesKit);
++    lines.push(...zeroDamageLinesKit, ...infusedLinesKit);
+     let killed = false;
+     if (enemySlot.hp <= 0 && enemySlot.alive) {
+       lines.push(...killEnemyAsAlly(state, enemySlot));
+@@ -1413,14 +1443,15 @@ function applyAndReactAllyActor(actor, target, dmgInfo, ctx, action) {
+   consumeRetaliationDefBonus(creature, "enemy");
+   grantSureFoundationCharge(creature, "enemy", { state, holder: creature, role: "enemy" });
+   enemySlot.hp -= edmg;
+-  enemySlot.lastDamageType = "physical";
++  enemySlot.lastDamageType = allyInfusedDamageType(ally);
++  const infusedLinesPlain = maybeApplyAllyInfusedStatus(ally, enemySlot, edmg);
+   if (edmg > 0) enemySlot.alliesHitCountThisRound = (enemySlot.alliesHitCountThisRound || 0) + 1;
+   // R2b (30 Nov, item 1): same enemy-as-defender onZeroDamage dispatch
+   // as the kit branch above -- see that branch's own comment. (Here
+   // grantSureFoundationCharge just above runs unconditionally, so
+   // onHitTaken is already dispatched for "enemy" every time.)
+   const zeroDamageLinesPlain = COMBAT_UNIFY.R2 && edmg === 0 ? runReactionHook("applyAndReact.onZeroDamage", creature, "enemy", { state, holder: creature, role: "enemy" }) : [];
+-  const lines = [`${ally.name} strikes ${withThe(creature.name, false)} for ${edmg} damage.`, ...zeroDamageLinesPlain];
++  const lines = [`${ally.name} strikes ${withThe(creature.name, false)} for ${edmg} damage.`, ...zeroDamageLinesPlain, ...infusedLinesPlain];
+   // Guarded Strike ON THE ALLY ITSELF: banks +2 Defense against whatever
+   // hits this ally next — unconditional (no edmg > 0 guard in the
+   // original, unlike the enemy/ally-as-target versions elsewhere in

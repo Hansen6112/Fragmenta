@@ -1,0 +1,1085 @@
+[
+ {
+  "reg": "STATUS_EFFECTS",
+  "id": "bleed",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "general",
+    "new": true
+   }
+  ]
+ },
+ {
+  "reg": "STATUS_EFFECTS",
+  "id": "venom",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "general",
+    "new": true
+   }
+  ]
+ },
+ {
+  "reg": "STATUS_EFFECTS",
+  "id": "burning",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "general",
+    "new": true
+   }
+  ]
+ },
+ {
+  "reg": "STATUS_EFFECTS",
+  "id": "chilled",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "general",
+    "new": true
+   },
+   {
+    "f": "damageType",
+    "new": "frost"
+   }
+  ]
+ },
+ {
+  "reg": "STATUS_EFFECTS",
+  "id": "frozen",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "general",
+    "new": true
+   }
+  ]
+ },
+ {
+  "reg": "STATUS_EFFECTS",
+  "id": "slowed",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "general",
+    "new": true
+   }
+  ]
+ },
+ {
+  "reg": "STATUS_EFFECTS",
+  "id": "constrict",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "general",
+    "new": true
+   }
+  ]
+ },
+ {
+  "reg": "STATUS_EFFECTS",
+  "id": "restrained",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "general",
+    "new": true
+   }
+  ]
+ },
+ {
+  "reg": "STATUS_EFFECTS",
+  "id": "pinned",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "general",
+    "new": true
+   }
+  ]
+ },
+ {
+  "reg": "STATUS_EFFECTS",
+  "id": "buried",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "general",
+    "new": true
+   }
+  ]
+ },
+ {
+  "reg": "STATUS_EFFECTS",
+  "id": "drowsy",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "general",
+    "new": true
+   }
+  ]
+ },
+ {
+  "reg": "STATUS_EFFECTS",
+  "id": "asleep",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "general",
+    "new": true
+   }
+  ]
+ },
+ {
+  "reg": "STATUS_EFFECTS",
+  "id": "disoriented",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "general",
+    "new": true
+   }
+  ]
+ },
+ {
+  "reg": "STATUS_EFFECTS",
+  "id": "intimidated",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "general",
+    "new": true
+   }
+  ]
+ },
+ {
+  "reg": "STATUS_EFFECTS",
+  "id": "spatial_fracture",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "general",
+    "new": true
+   }
+  ]
+ },
+ {
+  "reg": "STATUS_EFFECTS",
+  "id": "unsteady",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "general",
+    "new": true
+   },
+   {
+    "f": "damageType",
+    "new": "air"
+   }
+  ]
+ },
+ {
+  "reg": "STATUS_EFFECTS",
+  "id": "off_balance",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "general",
+    "new": true
+   }
+  ]
+ },
+ {
+  "reg": "STATUS_EFFECTS",
+  "id": "corpse_rot",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "general",
+    "new": true
+   }
+  ]
+ },
+ {
+  "reg": "STATUS_EFFECTS",
+  "id": "rooted",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "general",
+    "new": true
+   }
+  ]
+ },
+ {
+  "reg": "STATUS_EFFECTS",
+  "id": "blight",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "general",
+    "new": true
+   }
+  ]
+ },
+ {
+  "reg": "STATUS_EFFECTS",
+  "id": "blight_seed",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "general",
+    "new": true
+   }
+  ]
+ },
+ {
+  "reg": "STATUS_EFFECTS",
+  "id": "soulbound",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "general",
+    "new": true
+   }
+  ]
+ },
+ {
+  "reg": "STATUS_EFFECTS",
+  "id": "fear",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "general",
+    "new": true
+   }
+  ]
+ },
+ {
+  "reg": "STATUS_EFFECTS",
+  "id": "stagger",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "general",
+    "new": true
+   }
+  ]
+ },
+ {
+  "reg": "STATUS_EFFECTS",
+  "id": "corrosion",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "general",
+    "new": true
+   }
+  ]
+ },
+ {
+  "reg": "STATUS_EFFECTS",
+  "id": "shocked",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "general",
+    "new": true
+   }
+  ]
+ },
+ {
+  "reg": "STATUS_EFFECTS",
+  "id": "drenched",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "general",
+    "new": true
+   }
+  ]
+ },
+ {
+  "reg": "STATUS_EFFECTS",
+  "id": "crushed",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "general",
+    "new": true
+   }
+  ]
+ },
+ {
+  "reg": "STATUS_EFFECTS",
+  "id": "obscured",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "general",
+    "new": true
+   }
+  ]
+ },
+ {
+  "reg": "STATUS_EFFECTS",
+  "id": "stunned",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "general",
+    "new": true
+   }
+  ]
+ },
+ {
+  "reg": "STATUS_EFFECTS",
+  "id": "disarmed",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "general",
+    "new": true
+   }
+  ]
+ },
+ {
+  "reg": "STATUS_EFFECTS",
+  "id": "hamstrung",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "general",
+    "new": true
+   }
+  ]
+ },
+ {
+  "reg": "MODIFIER_BEHAVIORS",
+  "id": "elementalReactionConsume",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIER_BEHAVIORS",
+  "id": "weakenedHostDirectApply",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIER_BEHAVIORS",
+  "id": "spreadingSicknessOnKill",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIER_BEHAVIORS",
+  "id": "leechDraughtHeal",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIER_BEHAVIORS",
+  "id": "blackRemedyHealSplit",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "tree:elementist:attuned_reagents_dmg",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "tree:elementist:elemental_reaction_bonus",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "tree:elementist:elemental_reaction_consume",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "tree:elementist:resonance",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "tree:elementist:infused_element_bonus",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "tree:apothecary:weakened_host",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "tree:apothecary:spreading_sickness",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "tree:apothecary:leech_draught",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "tree:apothecary:black_remedy_heal_split",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "tree:apothecary:plague_doctor:purge:0",
+  "type": "added"
+ },
+ {
+  "reg": "CLASS_TREES",
+  "id": "apothecary",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "4",
+    "new": {
+     "id": "plague_doctor",
+     "name": "Plague Doctor",
+     "classId": "apothecary",
+     "kind": "advanced",
+     "unlock": {
+      "type": "advanced",
+      "storyFlag": "plague_doctor_awakening",
+      "baseTrees": [
+       "toxins",
+       "remedies"
+      ],
+      "basePoints": 8
+     },
+     "nodes": [
+      {
+       "id": "bitter_cure",
+       "name": "Bitter Cure",
+       "tier": 1,
+       "maxRank": 2,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 3,
+        "moveStatusToEnemy": {
+         "countByRank": [
+          1,
+          2
+         ],
+         "generalOnly": true
+        }
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "weakened_host",
+       "name": "Weakened Host",
+       "tier": 1,
+       "maxRank": 1,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "spreading_sickness",
+       "name": "Spreading Sickness",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "bitter_cure",
+       "exclusiveWith": null,
+       "fork": "contagion",
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": {
+        "treeId": "toxins",
+        "points": 8
+       },
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "festering",
+       "name": "Festering",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "bitter_cure",
+       "exclusiveWith": null,
+       "fork": "contagion",
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": {
+        "treeId": "toxins",
+        "points": 8
+       },
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "purge",
+       "name": "Purge",
+       "tier": 3,
+       "maxRank": 1,
+       "prereq": "spreading_sickness",
+       "exclusiveWith": null,
+       "fork": "contagion",
+       "modifiers": [
+        {
+         "hook": "calculateDamage.outgoing",
+         "order": 48,
+         "bucket": "burst",
+         "holders": [
+          "player"
+         ],
+         "value": "[fn]",
+         "notes": "Purge: 50% Poison damage per status removed from a friendly this cast, read from the frozen one-shot pendingPurgeBonusPct useTreeAbility stashes right before this cast (same shape as Gethak Unbound's own pendingGethakUnboundBonusPct). Bucket: burst, matching Gethak Unbound's own reasoning for a capstone-style dump-everything hit, even though Purge itself is tier 3, not a capstone."
+        }
+       ],
+       "ability": {
+        "cooldown": 4,
+        "action": {
+         "name": "Purge",
+         "actorKinds": [
+          "player"
+         ],
+         "actionType": "attack",
+         "targeting": "singleEnemy",
+         "toHit": "roll",
+         "formula": "playerCore",
+         "forcesSpellBranch": true,
+         "damageType": "poison",
+         "cleansesAllFriendliesForPurge": true,
+         "magicPctByRank": [
+          0
+         ],
+         "missLine": "[fn]",
+         "missProvokesRiposte": true,
+         "flavorLine": "[fn]",
+         "onHitEffectsForm": "gated",
+         "arenaRiposte": true,
+         "runsLowHealthChecks": true,
+         "followupForm": "gated"
+        }
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "pandemic",
+       "name": "Pandemic",
+       "tier": 4,
+       "maxRank": 2,
+       "prereq": "purge",
+       "exclusiveWith": null,
+       "fork": "contagion",
+       "modifiers": null,
+       "ability": {
+        "cooldown": 6,
+        "copyStatusesToOtherEnemies": {
+         "durationScaleByRank": [
+          0.5,
+          0.75
+         ]
+        }
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "leech_draught",
+       "name": "Leech Draught",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "bitter_cure",
+       "exclusiveWith": null,
+       "fork": "leechcraft",
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": {
+        "treeId": "remedies",
+        "points": 8
+       },
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "bloodletting",
+       "name": "Bloodletting",
+       "tier": 2,
+       "maxRank": 1,
+       "prereq": "bitter_cure",
+       "exclusiveWith": null,
+       "fork": "leechcraft",
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": {
+        "treeId": "remedies",
+        "points": 8
+       },
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "transfusion",
+       "name": "Transfusion",
+       "tier": 3,
+       "maxRank": 2,
+       "prereq": "leech_draught",
+       "exclusiveWith": null,
+       "fork": "leechcraft",
+       "modifiers": null,
+       "ability": {
+        "cooldown": 4,
+        "selfHealthCostThenHealFriendly": {
+         "costPct": 0.1,
+         "healPctByRank": [
+          0.2,
+          0.3
+         ]
+        }
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "black_remedy",
+       "name": "Black Remedy",
+       "tier": 4,
+       "maxRank": 2,
+       "prereq": "transfusion",
+       "exclusiveWith": null,
+       "fork": "leechcraft",
+       "modifiers": null,
+       "ability": {
+        "cooldown": 6,
+        "action": {
+         "name": "Black Remedy",
+         "actorKinds": [
+          "player"
+         ],
+         "actionType": "attack",
+         "targeting": "singleEnemy",
+         "toHit": "roll",
+         "formula": "playerCore",
+         "forcesSpellBranch": true,
+         "damageType": "poison",
+         "magicPctByRank": [
+          1.2,
+          1.5
+         ],
+         "missLine": "[fn]",
+         "missProvokesRiposte": true,
+         "flavorLine": "[fn]",
+         "onHitEffectsForm": "gated",
+         "arenaRiposte": true,
+         "runsLowHealthChecks": true,
+         "followupForm": "gated"
+        }
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      }
+     ],
+     "tierGates": {
+      "3": 6,
+      "4": 8
+     },
+     "attunementAtTier": null
+    }
+   },
+   {
+    "f": "5",
+    "new": {
+     "id": "elementist",
+     "name": "Elementist",
+     "classId": "apothecary",
+     "kind": "advanced",
+     "unlock": {
+      "type": "advanced",
+      "storyFlag": "elementist_awakening",
+      "baseTrees": [
+       "toxins",
+       "tonics"
+      ],
+      "basePoints": 8
+     },
+     "nodes": [
+      {
+       "id": "attuned_reagents",
+       "name": "Attuned Reagents",
+       "tier": 1,
+       "maxRank": 1,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "catalyst_vial",
+       "name": "Catalyst Vial",
+       "tier": 1,
+       "maxRank": 2,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 2,
+        "action": {
+         "name": "Catalyst Vial",
+         "actorKinds": [
+          "player"
+         ],
+         "actionType": "attack",
+         "targeting": "singleEnemy",
+         "toHit": "roll",
+         "formula": "playerCore",
+         "forcesSpellBranch": true,
+         "damageType": "fromElementChoice",
+         "magicPctByRank": [
+          0.7,
+          0.85
+         ],
+         "elementChoice": {
+          "vocabulary": {
+           "water": {
+            "statusId": "drenched",
+            "damageType": "water"
+           },
+           "earth": {
+            "statusId": "crushed",
+            "damageType": "earth"
+           },
+           "air": {
+            "statusId": "unsteady",
+            "damageType": "air"
+           }
+          },
+          "default": "water"
+         },
+         "onHitChanceEffect": {
+          "chance": 1,
+          "hookName": "inflictStatusOnHit",
+          "statusIdFromPendingElementChoice": true,
+          "turnsByRank": [
+           1,
+           1
+          ]
+         },
+         "missLine": "[fn]",
+         "missProvokesRiposte": true,
+         "flavorLine": "[fn]",
+         "onHitEffectsForm": "gated",
+         "arenaRiposte": true,
+         "runsLowHealthChecks": true,
+         "followupForm": "gated"
+        }
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "elemental_reaction",
+       "name": "Elemental Reaction",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "catalyst_vial",
+       "exclusiveWith": null,
+       "fork": "reactant",
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": {
+        "treeId": "toxins",
+        "points": 8
+       },
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "chain_reaction",
+       "name": "Chain Reaction",
+       "tier": 3,
+       "maxRank": 2,
+       "prereq": "elemental_reaction",
+       "exclusiveWith": null,
+       "fork": "reactant",
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "unstable_compound",
+       "name": "Unstable Compound",
+       "tier": 2,
+       "maxRank": 1,
+       "prereq": "catalyst_vial",
+       "exclusiveWith": null,
+       "fork": "reactant",
+       "modifiers": null,
+       "ability": {
+        "cooldown": 4,
+        "action": {
+         "name": "Unstable Compound",
+         "actorKinds": [
+          "player"
+         ],
+         "actionType": "attack",
+         "targeting": "singleEnemy",
+         "toHit": "roll",
+         "formula": "playerCore",
+         "forcesSpellBranch": true,
+         "damageType": "water",
+         "magicPctByRank": [
+          0.4
+         ],
+         "onHitChanceEffect": {
+          "chance": 1,
+          "hookName": "inflictStatusOnHit",
+          "statusId": "drenched",
+          "turnsByRank": [
+           1
+          ],
+          "extraStatusId": "crushed",
+          "extraStatusTurnsByRank": [
+           1
+          ]
+         },
+         "missLine": "[fn]",
+         "missProvokesRiposte": true,
+         "flavorLine": "[fn]",
+         "onHitEffectsForm": "gated",
+         "arenaRiposte": true,
+         "runsLowHealthChecks": true,
+         "followupForm": "gated"
+        }
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": {
+        "treeId": "toxins",
+        "points": 8
+       },
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "cataclysm",
+       "name": "Cataclysm",
+       "tier": 4,
+       "maxRank": 2,
+       "prereq": "chain_reaction",
+       "exclusiveWith": null,
+       "fork": "reactant",
+       "modifiers": null,
+       "ability": {
+        "cooldown": 6,
+        "triggersElementistReactionOnEveryMarked": {
+         "pctByRank": [
+          0.25,
+          0.4
+         ]
+        }
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "infuse_weapon",
+       "name": "Infuse Weapon",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "attuned_reagents",
+       "exclusiveWith": null,
+       "fork": "infuser",
+       "modifiers": null,
+       "ability": {
+        "cooldown": 3,
+        "infuseElementFriendly": {
+         "pctByRank": [
+          0.05,
+          0.08
+         ],
+         "turns": 2,
+         "elementChoice": {
+          "vocabulary": [
+           "frost",
+           "lightning",
+           "water",
+           "acid",
+           "earth",
+           "air"
+          ],
+          "default": "water"
+         }
+        }
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": {
+        "treeId": "tonics",
+        "points": 8
+       },
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "elemental_ward",
+       "name": "Elemental Ward",
+       "tier": 3,
+       "maxRank": 2,
+       "prereq": "infuse_weapon",
+       "exclusiveWith": null,
+       "fork": "infuser",
+       "modifiers": null,
+       "ability": {
+        "cooldown": 4,
+        "elementalWardFriendlyChoice": {
+         "pctByRank": [
+          0.15,
+          0.25
+         ],
+         "turns": 2,
+         "elementChoice": {
+          "vocabulary": [
+           "fire",
+           "frost",
+           "lightning",
+           "water",
+           "acid",
+           "earth",
+           "air"
+          ],
+          "default": "fire"
+         }
+        }
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "resonance",
+       "name": "Resonance",
+       "tier": 2,
+       "maxRank": 1,
+       "prereq": "attuned_reagents",
+       "exclusiveWith": null,
+       "fork": "infuser",
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": {
+        "treeId": "tonics",
+        "points": 8
+       },
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "elemental_communion",
+       "name": "Elemental Communion",
+       "tier": 4,
+       "maxRank": 2,
+       "prereq": "elemental_ward",
+       "exclusiveWith": null,
+       "fork": "infuser",
+       "modifiers": null,
+       "ability": {
+        "cooldown": 6,
+        "infuseElementParty": {
+         "pctByRank": [
+          0.08,
+          0.12
+         ],
+         "turns": 2,
+         "elementChoice": {
+          "vocabulary": {
+           "water": "drenched",
+           "earth": "crushed",
+           "air": "unsteady",
+           "frost": "chilled",
+           "lightning": "shocked",
+           "acid": "corrosion"
+          },
+          "default": "water"
+         }
+        }
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      }
+     ],
+     "tierGates": {
+      "3": 6,
+      "4": 8
+     },
+     "attunementAtTier": null
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ELEMENTIST_ELEMENTS",
+  "type": "registry added"
+ }
+]
