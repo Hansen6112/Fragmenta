@@ -173,6 +173,7 @@ const LEDGERS = [
   "bruise_wildcasting_ledger.js",
   "bruise_slipstream_ledger.js",
   "bruise_hedgecraft_ledger.js",
+  "bruise_necromancer_ledger.js",
 ];
 
 function waitForServer(url, timeoutMs) {

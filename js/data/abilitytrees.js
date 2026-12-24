@@ -3008,6 +3008,111 @@ const CLASS_TREES = {
         }),
       ],
     }),
+    // Necromancer (24 Dec, secret): "raising the dead under the
+    // bestiary's rules." unlock/attunementAtTier/kind copied verbatim
+    // from Offerendi's own precedent (makeTree, abilitytrees.js) --
+    // same discovery-unlock shape, same tier-3 attunement-switch
+    // mechanism (ATTUNEMENT_ONLY_ELEMENTS.necrotic, elements.js, and
+    // damagetypes.js's own pre-built necrotic/divine resist-weak pair),
+    // same respec restoration path. No element rider (fixed Necrotic
+    // damage, never state.activeElement-derived) -- the one structural
+    // difference from every Wildcasting/Kabal Discipline spell, closer
+    // to Toxins' own fixed-damage-type actives.
+    makeTree({
+      id: "necromancer",
+      name: "Necromancer",
+      classId: "bruise",
+      kind: "secret",
+      unlock: { type: "discovery" },
+      attunementAtTier: { tier: 3, element: "necrotic" },
+      nodes: [
+        makeNode({
+          id: "withering_touch", name: "Withering Touch", tier: 1, maxRank: 2,
+          ability: {
+            cooldown: 2,
+            action: {
+              name: "Withering Touch", actorKinds: ["player"], actionType: "attack", targeting: "singleEnemy",
+              toHit: "roll", formula: "playerCore", damageType: "necrotic",
+              magicPctByRank: [1.10, 1.30],
+              onHitChanceEffect: { chance: 1, hookName: "inflictStatusOnHit", statusId: "blight" },
+              missLine: (state, creature) => [`Your withering grip finds nothing but air -- ${withThe(creature.name, false)} isn't where you expected.`, ...riposteCounterOnPlayer(state, creature)],
+              missProvokesRiposte: true,
+              flavorLine: (state, creature) => [`Your hand withers with grave-cold rot as you press it against ${withThe(creature.name, false)}.`],
+              onHitEffectsForm: "gated",
+              arenaRiposte: true,
+              runsLowHealthChecks: true,
+              followupForm: "gated",
+            },
+          },
+        }),
+        makeNode({
+          id: "grave_learning", name: "Grave Learning", tier: 1, maxRank: 3,
+          modifiers: [{
+            hook: "calculateDamage.outgoing", order: 46, bucket: "conditional", holders: ["player"],
+            value: (ctx) => {
+              const rank = ctx.holder.learnedNodes.grave_learning || 0;
+              if (!rank || ctx.damageType !== "necrotic") return 0;
+              return [0.05, 0.10, 0.15][Math.min(rank, 3) - 1];
+            },
+            notes: "Grave Learning: +5/10/15% Necrotic damage, gated on ctx.damageType (the hit's resolved damage type, same field tagValueOverride/dmgTagMultiplierForAttacker already read) rather than any action id list -- applies to Withering Touch and Rot alike, and to anything else Necrotic a future tree touch might add.",
+          }],
+        }),
+        makeNode({
+          id: "raise_sul_keth", name: "Raise Sul-Keth", tier: 2, maxRank: 2, prereq: "withering_touch",
+          ability: {
+            oncePerFight: true,
+            raiseSkeletonFromCorpse: { healthPctByRank: [0.40, 0.55], atkPctByRank: [0.30, 0.40] },
+          },
+        }),
+        makeNode({
+          id: "old_ways", name: "Old Ways", tier: 2, maxRank: 2, prereq: "grave_learning",
+          modifiers: [{
+            hook: "calculateDamage.tags", order: 51, bucket: "conditional", holders: ["player"],
+            value: (ctx) => {
+              const rank = ctx.holder.learnedNodes.old_ways || 0;
+              if (!rank || ctx.tag !== "resist" || ctx.damageType !== "necrotic") return null;
+              const lessPct = [0.20, 0.40][Math.min(rank, 2) - 1];
+              return 0.5 + 0.5 * lessPct;
+            },
+            notes: "Old Ways: your Necrotic damage ignores 20/40% of Necrotic resistance -- Trained Penetration's own exact mechanism (Kabal Discipline), scoped to ctx.damageType === \"necrotic\" instead of \"your element\" (necrotic is never state.activeElement-derived, so this can't reuse that node's own 'whatever element I'm casting' framing). order 51 (one past Trained Penetration's own 50) since calculateDamage.tags' dispatcher reads the FIRST matching numeric entry -- both are damageType-exclusive so order between them never actually matters, but keeping each tree's own tags entries monotonic avoids surprising a future reader.",
+          }],
+        }),
+        makeNode({
+          id: "sigil_bone", name: "Sigil Bone", tier: 3, maxRank: 2, prereq: "raise_sul_keth",
+          modifiers: [{
+            hook: "calculateDamage.incoming", order: 58, bucket: "incomingMitigation", holders: ["ally"],
+            value: (ctx) => {
+              if (!ctx.holder.summon || ctx.holder.summonKind !== "skeleton" || ctx.holder.owner !== "player") return 1;
+              const rank = (ctx.state.learnedNodes && ctx.state.learnedNodes.sigil_bone) || 0;
+              if (!rank) return 1;
+              return 1 - [0.15, 0.25][Math.min(rank, 2) - 1];
+            },
+            notes: "Sigil Bone: your skeletons take 15/25% less damage. holders:[\"ally\"] only (a skeleton is a state.party entry, never the player) -- Elemental Skin's own dual-holder incoming-mitigation entry is the precedent for ctx.holder being the raw ally/summon record here, with ctx.state.learnedNodes read directly since a summon has no learnedNodes of its own.",
+          }],
+        }),
+        makeNode({
+          id: "rot", name: "Rot", tier: 3, maxRank: 2, prereq: "old_ways",
+          ability: {
+            cooldown: 4,
+            inflictOnEnemyRow: { statusesByRank: [["blight"], ["blight", "corpse_rot"]] },
+          },
+        }),
+        makeNode({
+          id: "bone_burst", name: "Bone Burst", tier: 3, maxRank: 1, prereq: "sigil_bone",
+          // Bare node: triggerBoneBurstIfSkeletonFell (combat.js,
+          // destroySummon's own hook point) reads state.learnedNodes.
+          // bone_burst directly -- Old Tricks' (Hedgecraft) own "bare
+          // node, no ability/modifiers field at all" precedent.
+        }),
+        makeNode({
+          id: "ossuary", name: "Ossuary", tier: 4, maxRank: 2, prereq: "bone_burst",
+          ability: {
+            cooldown: 6,
+            raiseSkeletonsFromAllCorpses: { maxCount: 3, expiresInRounds: 3, healthPctByRank: [0.50, 0.70], atkPctByRank: [0.50, 0.70] },
+          },
+        }),
+      ],
+    }),
   ],
 };
 

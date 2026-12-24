@@ -4856,7 +4856,42 @@ function destroySummon(state, summon, opts = {}) {
   summon.health = 0;
   Events.emit("summon.destroyed", { summon, state, reason: opts.reason || "health" });
   if (opts.silent) return [];
-  return [opts.line || `${summon.name} is destroyed.`];
+  return [opts.line || `${summon.name} is destroyed.`, ...triggerBoneBurstIfSkeletonFell(state, summon)];
+}
+
+// Necromancer's Bone Burst (24 Dec): "when one of your skeletons
+// falls, it bursts for 60% Magic as Necrotic damage to its row" --
+// hooked here rather than via the Events.emit just above, since
+// Events' own header comment is explicit that a handler's return value
+// is never collected ("if a caller needs output text... call the
+// function directly instead"), and this needs to both print lines and
+// deal real damage. destroySummon's own opts.silent early-return above
+// already keeps this from firing during clearAllSummons' fight-end
+// cleanup (state.combat is gone by then anyway -- the guard below is
+// for the same reason, belt and suspenders). Reuses resolveEnemyDotTick
+// (the same self-contained "deal a precomputed flat amount, bypassing
+// outgoing modifiers" path reflectDamageToAttacker already uses) once
+// per living enemy in the fallen skeleton's row -- "blight" is borrowed
+// here purely as resolveEnemyDotTick's own damage-TYPE key (Blight's
+// own STATUS_EFFECTS entry already declares damageType: "necrotic",
+// enemyabilities.js), not as the Blight debuff itself; no debuff or DoT
+// is applied by this, only a one-time burst.
+function triggerBoneBurstIfSkeletonFell(state, summon) {
+  if (!state.combat || summon.owner !== "player" || summon.summonKind !== "skeleton") return [];
+  if (!((state.learnedNodes && state.learnedNodes.bone_burst) > 0)) return [];
+  const row = summon.position && summon.position[0];
+  if (!row) return [];
+  const actor = makePlayerCombatant(state);
+  const rawDmg = Math.max(1, Math.round(stat(state, actor, "magic") * 0.6));
+  const lines = [`${summon.name} bursts apart in a wave of grave-cold rot.`];
+  for (const enemySlot of [...state.combat.enemies]) {
+    if (!state.combat) break;
+    if (!enemySlot.alive || !enemySlot.position || enemySlot.position[0] !== row) continue;
+    const idx = state.combat.enemies.indexOf(enemySlot);
+    const tick = resolveEnemyDotTick(state, enemySlot, idx, "tickStatusEnemy", (creature, edmg) => `${withThe(creature.name, true)} takes ${edmg} necrotic damage from the blast.`, state.combat.activeIndex, rawDmg, "blight");
+    lines.push(...tick.lines);
+  }
+  return lines;
 }
 
 // Fight-end survival for every ally still fading when the fight ends in
@@ -9463,7 +9498,7 @@ function resolveTreeUtilityAbilityCooldown(state, node, nodeId) {
 function useTreeUtilityAbility(holder, nodeId, targetArg) {
   const state = holder;
   const node = findAnyClassTreeNode(nodeId);
-  if (!node || !node.ability || (!node.ability.taunt && !node.ability.partyBuff && !node.ability.selfTimedField && !node.ability.freeAction && !node.ability.oncePerFight && !node.ability.selfHealthCostThenNextAttackBuff && !node.ability.selfHarmChanceThenNextAttackBuff && !node.ability.nextAttackBuff && !node.ability.oathOfConviction && !node.ability.healFriendly && !node.ability.cleanseFriendly && !node.ability.buffFriendly && !node.ability.tempHealthFriendly && !node.ability.tempHealthParty && !node.ability.elementalWardFriendly && !node.ability.dispelEnemy && !node.ability.counterspellArm && !node.ability.changesRow && !node.ability.nextIncomingAttackAccDebuffByRank && !node.ability.purloinEnemy && !node.ability.inflictOnEnemy)) return ["Nothing to use."];
+  if (!node || !node.ability || (!node.ability.taunt && !node.ability.partyBuff && !node.ability.selfTimedField && !node.ability.freeAction && !node.ability.oncePerFight && !node.ability.selfHealthCostThenNextAttackBuff && !node.ability.selfHarmChanceThenNextAttackBuff && !node.ability.nextAttackBuff && !node.ability.oathOfConviction && !node.ability.healFriendly && !node.ability.cleanseFriendly && !node.ability.buffFriendly && !node.ability.tempHealthFriendly && !node.ability.tempHealthParty && !node.ability.elementalWardFriendly && !node.ability.dispelEnemy && !node.ability.counterspellArm && !node.ability.changesRow && !node.ability.nextIncomingAttackAccDebuffByRank && !node.ability.purloinEnemy && !node.ability.inflictOnEnemy && !node.ability.inflictOnEnemyRow && !node.ability.raiseSkeletonFromCorpse && !node.ability.raiseSkeletonsFromAllCorpses)) return ["Nothing to use."];
   if (!state.combat) return ["There's nothing here to use that on."];
   const rank = state.learnedNodes[nodeId] || 0;
   if (rank < 1) return ["You haven't learned that yet."];
@@ -9978,6 +10013,67 @@ function applyTreeUtilityAbilityEffect(state, node, rank, creature, ally) {
   if (a.counterspellArm) {
     state.combat.player.counterspellArmed = true;
     lines.push(`${node.name} wreathes your senses -- the next enemy ability aimed at your party will be unraveled before it lands.`);
+  }
+  // Necromancer's Rot (24 Dec): "every enemy in a row gets Blight;
+  // rank 2 also Corpse Rot" -- a new generic row-scoped sibling of
+  // inflictOnEnemy above (that one is single-target only), reusing the
+  // SAME applyEnemyStatus entry point. "corpse_rot" is a pre-existing
+  // STATUS_EFFECTS entry (enemyabilities.js, used today by Putrid Bite/
+  // Putrid Burst) -- a coincidental name match with the doc's own Rot
+  // rank 2, not built for this, but already a complete, independent
+  // Def debuff with no DoT, so it stacks alongside Blight's own DoT+
+  // debuff rather than replacing it.
+  if (a.inflictOnEnemyRow) {
+    const cfg = a.inflictOnEnemyRow;
+    const statuses = cfg.statusesByRank[Math.min(rank, cfg.statusesByRank.length) - 1];
+    const activePos = activeEnemySlot(state.combat).position;
+    const row = activePos && activePos[0];
+    let anyApplied = false;
+    for (const enemySlot of state.combat.enemies) {
+      if (!enemySlot.alive || !enemySlot.position || enemySlot.position[0] !== row) continue;
+      for (const statusId of statuses) {
+        const result = applyEnemyStatus(enemySlot, statusId, { appliedBy: "player" });
+        if (result.applied) anyApplied = true;
+      }
+    }
+    lines.push(anyApplied ? `${node.name} spreads grave-cold rot through the row.` : `The row resists the rot.`);
+  }
+  // Necromancer's Raise Sul-Keth/Ossuary (24 Dec): both raise one or
+  // more skeletons from this fight's own unused corpses (summons.js
+  // §1.7, built well before Necromancer existed, explicitly for this
+  // -- recordCorpse/raiseCorpseAsSkeleton/raiseCorpsesAsSkeletons).
+  // Health/Attack are computed here (the ability's own formula), per
+  // createSummon's own contract that it has no opinion on ability-
+  // specific numbers. "Attack equal to X% of your Magic" (doc, Raise
+  // Sul-Keth) -- Necromancer has no weapon-scaling kit, so this reads
+  // off the player's Magic stat directly, same stat Withering Touch's
+  // own magicPctByRank scales off.
+  if (a.raiseSkeletonFromCorpse) {
+    const cfg = a.raiseSkeletonFromCorpse;
+    const healthPct = cfg.healthPctByRank[Math.min(rank, cfg.healthPctByRank.length) - 1];
+    const atkPct = cfg.atkPctByRank[Math.min(rank, cfg.atkPctByRank.length) - 1];
+    const maxHealth = Math.max(1, Math.round(state.maxHealth * healthPct));
+    const atk = Math.max(1, Math.round(stat(state, makePlayerCombatant(state), "magic") * atkPct));
+    const result = raiseCorpseAsSkeleton(state, { name: "Sul-Keth", health: maxHealth, maxHealth, atk });
+    lines.push(...result.lines);
+  }
+  // Ossuary (24 Dec): "raise a skeleton from every enemy that has died
+  // this fight (up to 3)... at 50%/70% power" -- the doc gives Ossuary
+  // no separate Health/Attack base to scale a "power" multiplier
+  // against (it's a standalone capstone row, not a modifier on Raise
+  // Sul-Keth), so this reads "50%/70% power" as Ossuary's own complete
+  // Health/Attack formula -- 50/70% of max Health and Magic directly,
+  // the same shape Raise Sul-Keth's own two fields use. Flagged to
+  // Tyler in this commit message in case a different composition
+  // (e.g. 50/70% of Raise Sul-Keth's own rank-2 numbers) was intended.
+  if (a.raiseSkeletonsFromAllCorpses) {
+    const cfg = a.raiseSkeletonsFromAllCorpses;
+    const healthPct = cfg.healthPctByRank[Math.min(rank, cfg.healthPctByRank.length) - 1];
+    const atkPct = cfg.atkPctByRank[Math.min(rank, cfg.atkPctByRank.length) - 1];
+    const maxHealth = Math.max(1, Math.round(state.maxHealth * healthPct));
+    const atk = Math.max(1, Math.round(stat(state, makePlayerCombatant(state), "magic") * atkPct));
+    const result = raiseCorpsesAsSkeletons(state, cfg.maxCount, { name: "Sul-Keth", health: maxHealth, maxHealth, atk, expiresInRounds: cfg.expiresInRounds });
+    lines.push(...result.lines);
   }
   return lines;
 }
