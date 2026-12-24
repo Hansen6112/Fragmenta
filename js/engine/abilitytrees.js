@@ -28,10 +28,6 @@ function treeTiersOpen(state, classId, treeId) {
     .sort((a, b) => a - b);
 }
 
-function forkNodeIds(tree, fork) {
-  return tree.nodes.filter((n) => n.fork === fork).map((n) => n.id);
-}
-
 // Step 3: secret and advanced unlocks. A secret tree's own slot shows
 // empty and unnamed until discovered (no placeholder name/marker
 // anywhere -- the caller, cmdTrees, is what actually hides the name;
@@ -188,7 +184,15 @@ function canLearnNode(state, classId, treeId, nodeId) {
       return { ok: false, reason: `${node.name} is locked by an exclusive choice you've already made -- respec to free it.` };
     }
     if (node.fork) {
-      const oppositeIds = forkNodeIds(tree, node.fork === "a" ? "b" : "a");
+      // Was hardcoded to the stub tree's own "a"/"b" fork ids, so it
+      // silently never found an opposite fork (and never locked
+      // anything) on every real tree using descriptive fork names
+      // instead (Berserker's ruinous/reckless, Old Magic's
+      // echoes/scholars_grip, Riftwalker's severance/anchor_breaker) --
+      // found auditing Riftwalker's own commit (24 Dec). Generalized to
+      // "every node in this tree on a different fork than this one,"
+      // which reduces to the exact same a<->b behavior on the stub tree.
+      const oppositeIds = tree.nodes.filter((n) => n.fork && n.fork !== node.fork).map((n) => n.id);
       if (!canTakeExclusiveNode(state.learnedNodes, oppositeIds)) {
         return { ok: false, reason: `${node.name} is on the fork you didn't commit to -- respec to free it.` };
       }

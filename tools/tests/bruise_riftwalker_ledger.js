@@ -122,26 +122,32 @@ record("RIFTWALKER-NODE-POINT-TOTALS-AND-TIER-GATES-MATCH-THE-TREE-DATA-01", "ev
   const byId = (id) => tree.nodes.find((n) => n.id === id);
   const severanceTotal = byId("step_between").maxRank + byId("rift_strike").maxRank + byId("momentary_absence").maxRank + byId("parting_shot").maxRank + byId("unbound_step").maxRank;
   const anchorBreakerTotal = byId("untouchable_footing").maxRank + byId("severing_cut").maxRank + byId("grounding_rift").maxRank + byId("echo_of_elsewhere").maxRank + byId("rend_the_veil").maxRank;
-  return { pass: severanceTotal === 9 && anchorBreakerTotal === 6 && tree.tierGates[2] === 2 && tree.tierGates[3] === 7 && tree.tierGates[4] === 8, severanceTotal, anchorBreakerTotal, tierGates: tree.tierGates };
+  return { pass: severanceTotal === 9 && anchorBreakerTotal === 6 && tree.tierGates[2] === 2 && tree.tierGates[3] === 5 && tree.tierGates[4] === 6, severanceTotal, anchorBreakerTotal, tierGates: tree.tierGates };
 });
-record("RIFTWALKER-TIER-3-AND-4-CAPSTONES-UNLOCK-AT-THE-RIGHT-CUMULATIVE-TOTAL-01", "mixing points across both branches to clear each gate is exactly how Old Magic's own asymmetric forks already work -- parting_shot/echo_of_elsewhere refuse below 7 total points spent, unbound_step/rend_the_veil refuse below 8, both accept once real points (from either branch) clear the threshold", () => {
-  const sb = buildSandbox(true);
-  const s = freshBruiseInCombat(sb, 20);
-  s.abilityPoints = 20;
-  sb.G("setAdvancedStoryFlag")(s, "riftwalker_awakening");
-  spendPointsInTree(sb, s, "slipstream", 8);
-  spendPointsInTree(sb, s, "hedgecraft", 8);
-  learn(s, "step_between", 1); learn(s, "untouchable_footing", 1);
-  learn(s, "rift_strike", 2); learn(s, "momentary_absence", 2); // 6 cumulative -- still short of tier 3's gate of 7
-  const beforeTopUp = sb.G("canLearnNode")(s, "bruise", "riftwalker", "parting_shot");
-  learn(s, "severing_cut", 1); // +1 filler point from the other branch -- 7 cumulative
-  const afterTopUp = sb.G("canLearnNode")(s, "bruise", "riftwalker", "parting_shot");
-  const echoBefore = sb.G("canLearnNode")(s, "bruise", "riftwalker", "echo_of_elsewhere"); // needs grounding_rift, not learned yet -- should fail on prereq, not the gate
-  learn(s, "grounding_rift", 1); // +1 -- 8 cumulative, clears tier 4's gate too
-  const echoAfter = sb.G("canLearnNode")(s, "bruise", "riftwalker", "echo_of_elsewhere");
-  learn(s, "parting_shot", 1);
-  const unboundStep = sb.G("canLearnNode")(s, "bruise", "riftwalker", "unbound_step");
-  return { pass: beforeTopUp.ok === false && afterTopUp.ok === true && echoBefore.ok === false && echoAfter.ok === true && unboundStep.ok === true, beforeTopUp, afterTopUp, echoBefore, echoAfter, unboundStep };
+record("RIFTWALKER-TIER-3-AND-4-CAPSTONES-UNLOCK-AT-THE-RIGHT-CUMULATIVE-TOTAL-01", "each fork clears tier 3/4's own gates (5/6) entirely on points spent WITHIN that one fork plus the shared root -- not by mixing in the other fork's points, which canLearnNode's own fork-lock (this engine's standing rule) makes impossible the moment a real node from each side is learned. Corrected 24 Dec: the original version of this test manufactured exactly that impossible mixed state via the raw learn() bypass, which is what canLearnNode's fork-lock fix (abilitytrees.js) exposed as broken -- see this file's own header for the fuller story.", () => {
+  const sbA = buildSandbox(true);
+  const sA = freshBruiseInCombat(sbA, 20);
+  sA.abilityPoints = 20;
+  sbA.G("setAdvancedStoryFlag")(sA, "riftwalker_awakening");
+  spendPointsInTree(sbA, sA, "slipstream", 8);
+  learn(sA, "step_between", 1); learn(sA, "untouchable_footing", 1);
+  learn(sA, "rift_strike", 2); learn(sA, "momentary_absence", 2); // root 2 + severance tier2 4 = 6, already clears tier 3's gate of 5
+  const partingShot = sbA.G("canLearnNode")(sA, "bruise", "riftwalker", "parting_shot");
+  learn(sA, "parting_shot", 2); // +2 -- 8 cumulative, clears tier 4's gate of 6 too
+  const unboundStep = sbA.G("canLearnNode")(sA, "bruise", "riftwalker", "unbound_step");
+
+  const sbB = buildSandbox(true);
+  const sB = freshBruiseInCombat(sbB, 20);
+  sB.abilityPoints = 20;
+  sbB.G("setAdvancedStoryFlag")(sB, "riftwalker_awakening");
+  spendPointsInTree(sbB, sB, "hedgecraft", 8);
+  learn(sB, "step_between", 1); learn(sB, "untouchable_footing", 1);
+  const echoBefore = sbB.G("canLearnNode")(sB, "bruise", "riftwalker", "echo_of_elsewhere"); // needs grounding_rift, not learned yet -- should fail on prereq, not the gate
+  learn(sB, "severing_cut", 1); learn(sB, "grounding_rift", 2); // root 2 + anchor_breaker tier2 3 = 5, exactly clears tier 3's gate
+  const echoAfter = sbB.G("canLearnNode")(sB, "bruise", "riftwalker", "echo_of_elsewhere");
+  learn(sB, "echo_of_elsewhere", 1); // +1 -- 6 cumulative, exactly clears tier 4's gate of 6
+  const rendTheVeil = sbB.G("canLearnNode")(sB, "bruise", "riftwalker", "rend_the_veil");
+  return { pass: partingShot.ok === true && unboundStep.ok === true && echoBefore.ok === false && echoAfter.ok === true && rendTheVeil.ok === true, partingShot, unboundStep, echoBefore, echoAfter, rendTheVeil };
 });
 record("RIFTWALKER-UNLOCKED-BY-EITHER-BASE-TREE-01", "8 points in Slipstream alone, plus the story flag, unlocks Riftwalker -- Hedgecraft alone also does", () => {
   const sb = buildSandbox(true);

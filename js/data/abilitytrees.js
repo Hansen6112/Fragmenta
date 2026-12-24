@@ -3930,7 +3930,23 @@ const CLASS_TREES = {
       // down to 2 here rather than inventing a fictional rank-2 effect
       // for either node just to hit the default -- a structural fix,
       // not an ability-text one.
-      tierGates: { 2: 2, 3: 7, 4: 8 },
+      //
+      // Tier 3/4 gates corrected from 7/8 to 5/6 (24 Dec, alongside the
+      // canLearnNode fork-lock fix, this file's own header comment):
+      // 7/8 assumed a player could mix points across BOTH forks to
+      // clear a gate (root 2 + a few points from each side), which
+      // canLearnNode's fork-lock -- once actually enforced, see that
+      // fix -- makes impossible. Checked per-fork, maxing root + every
+      // reachable tier-2 node WITHIN ONE fork tops out at 6 points for
+      // Severance (root 2 + rift_strike 2 + momentary_absence 2) and 5
+      // for Anchor Breaker (root 2 + severing_cut 1 + grounding_rift 2)
+      // -- a 7-point tier-3 gate was unreachable by EITHER fork alone.
+      // 5 is the smaller fork's own ceiling, so both forks can always
+      // clear tier 3 with room to spare in Severance's case. Tier 4 at
+      // 6 is the same reasoning one tier up (Anchor Breaker's own
+      // total through tier 3 -- root 2 + tier2 3 + echo_of_elsewhere 1
+      // -- is exactly 6; Severance reaches 8, comfortably above it).
+      tierGates: { 2: 2, 3: 5, 4: 6 },
       nodes: [
         // Step Between: "swap positions with any ally instantly, free
         // action." Pure reuse of moveOrSwapPosition (formation.js) --
@@ -3943,8 +3959,19 @@ const CLASS_TREES = {
         // doc's own "free action" wording says nothing about a
         // cooldown either way, flagged as an assumption rather than
         // guessed silently as "none."
+        // Both tier-1 nodes are the doc's own shared "Root" branch --
+        // available regardless of which fork a point eventually
+        // commits to, the same fork:null convention every other
+        // advanced tree's own Root nodes already use (Berserker's
+        // Rising Rage/Frenzy, Juggernaut's Iron Hide/Immovable, etc.).
+        // Previously mistagged fork:"severance"/"anchor_breaker" --
+        // harmless while canLearnNode's own fork-lock was silently
+        // broken (see that function's own header, this file), but
+        // would have locked a player out of the OTHER root node the
+        // moment either was learned once that bug was fixed. Found
+        // and fixed alongside that fix (24 Dec).
         makeNode({
-          id: "step_between", name: "Step Between", tier: 1, maxRank: 1, fork: "severance",
+          id: "step_between", name: "Step Between", tier: 1, maxRank: 1, fork: null,
           ability: { cooldown: 2, freeAction: true, stepBetween: true },
         }),
         // Untouchable Footing: "+10% Dodge while in the back row." A
@@ -3952,7 +3979,7 @@ const CLASS_TREES = {
         // live-read off combat.player.position every time stat.dodgeChance
         // is aggregated, same tree:riftwalker:untouchable_footing entry
         // (modifiers.js).
-        makeNode({ id: "untouchable_footing", name: "Untouchable Footing", tier: 1, maxRank: 1, fork: "anchor_breaker" }),
+        makeNode({ id: "untouchable_footing", name: "Untouchable Footing", tier: 1, maxRank: 1, fork: null }),
         // Rift Strike: "blink behind the target and strike for 150%/175%
         // Attack; cannot be countered." atkPctByRank is the standard
         // "this active deals X% Attack as its own hit" field (Bull
