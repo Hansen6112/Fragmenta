@@ -243,6 +243,16 @@ const PLAYER_FIELDS = [
   // Temporary Health").
   "bracedForImpactTurns", "ironMountainUsedThisFight", "ironMountainTurns",
   "titansStrideTurns", "titansStrideHealthBonusApplied",
+  // Nightblade's Opening Act/Twice the Knife/Master of Shadows (24
+  // Dec): see combat.player's own init-literal comments below.
+  "openingActUsedThisFight", "pendingOpeningActBonusPct",
+  "pendingTwiceTheKnifeFollowup", "masterOfShadowsTurnsLeft",
+  // Hunt Master's Hunter's Mark/Coordinated Strike/Alpha's Resolve/
+  // Press the Advantage/Apex Predator/Run Them Down (24 Dec): see
+  // combat.player's own init-literal comments below.
+  "huntersMarkTargetIndex", "pendingCoordinatedStrikeBonusDmg",
+  "packInstinctBonusPct", "apexPredatorUsedThisFight",
+  "runThemDownTurns",
 ];
 
 // Step 1h-iii: the explicit player combat store. Captures each
@@ -1785,6 +1795,16 @@ function critMultiplier(state, isSpell) {
     combat.player.pendingCritChanceMultiplier = 1;
     return combat.player.avatarOfFateTurns > 0 ? 2.0 : 1.5;
   }
+  // Hunt Master's Run Them Down (24 Dec capstone): "3 rounds: attacks
+  // against the Marked target... always crit" -- a real guaranteed
+  // crit, same shape as Unlikely Outcome just above, but gated
+  // additionally on the active target actually being the Marked one
+  // (and NOT one-shot -- it stays true for every qualifying hit across
+  // the whole window, unlike unlikelyOutcomeGuaranteedCrit's own
+  // consume-once flag).
+  if (combat.player.runThemDownTurns > 0 && combat.activeIndex === combat.player.huntersMarkTargetIndex) {
+    return combat.player.avatarOfFateTurns > 0 ? 2.0 : 1.5;
+  }
   // Marksman's Weak Point (23 Dec): "critical hits ignore 25% Defense"
   // needs this hit's crit status decided BEFORE effective Defense is
   // computed (pipeline.js's own physical branch, well before this
@@ -1838,6 +1858,7 @@ function critMultiplier(state, isSpell) {
 function peekPlayerCritChance(state, isSpell) {
   const combat = state.combat;
   if (!combat) return 0;
+  if (combat.player.runThemDownTurns > 0 && combat.activeIndex === combat.player.huntersMarkTargetIndex) return 1;
   let chance = sumNumeric(runHook("stat.critChance", state, "player", { state, holder: state, role: "player", isSpell }));
   if (combat.player.avatarOfChaosTurns > 0) chance *= 2;
   if (combat.player.pendingCritChanceMultiplier && combat.player.pendingCritChanceMultiplier !== 1) {
@@ -5363,6 +5384,38 @@ function beginTurn(holder) {
     combat.player.goneInTheMistTurnsLeft -= 1;
     if (combat.player.goneInTheMistTurnsLeft === 0) combat.player.concealed = false;
   }
+  // Nightblade's Master of Shadows (24 Dec capstone): the same decrement-
+  // with-expiry shape as goneInTheMistTurnsLeft just above, and for the
+  // identical reason -- alsoSetsTrueField holds .concealed true for the
+  // whole window (useTreeUtilityAbility, applyTreeUtilityAbilityEffect's
+  // own selfTimedField dispatch), and pipeline.js's own new
+  // maybeBreakNightbladeConcealmentOnAttack already exempts this exact
+  // field, so "Concealment itself cannot break" needs no extra code
+  // here either -- only the natural end-of-window clear does.
+  if (combat.player.masterOfShadowsTurnsLeft > 0) {
+    combat.player.masterOfShadowsTurnsLeft -= 1;
+    if (combat.player.masterOfShadowsTurnsLeft === 0) combat.player.concealed = false;
+  }
+  // Nightblade's Creeping Dread (24 Dec): "each round you're Concealed,
+  // the active enemy's Accuracy drops 5/8%, stacking." Modeled as a
+  // real, stacking enemy-side status (creeping_dread, enemyabilities.js)
+  // rather than a bespoke counter -- applyEnemyStatus's own refresh-vs-
+  // stack handling (enemystatus.js) already does exactly "reapply
+  // refreshes duration, stacks up to maxStacks" for free, the same
+  // mechanism Bleed/Venom/Constrict already lean on, so a round where
+  // Concealed drops and comes back doesn't lose progress as long as the
+  // previous stacks haven't actually expired (turns: 2 -- one missed
+  // round of reapplication is forgiven, two in a row decays it).
+  // Deliberately uncapped at a high maxStacks (STATUS_EFFECTS' own
+  // table) rather than pre-nerfed -- the doc's own "Playtest watch
+  // items" names this exact snowball ("can make a single enemy nearly
+  // unable to act") as something Tyler wants to SEE in the playtest
+  // pass, not something this tree should quietly cap away first.
+  if (combat.player.concealed && (state.learnedNodes.creeping_dread || 0) > 0) {
+    const statusId = state.learnedNodes.creeping_dread >= 2 ? "creeping_dread_2" : "creeping_dread";
+    const slot = activeEnemySlot(combat);
+    if (slot) applyEnemyStatus(slot, statusId, { turns: 2, appliedBy: "player" });
+  }
   // Berserker's Frenzy (24 Dec): the same decrement-with-expiry-side-
   // effect shape as unboundTurnsLeft/goneInTheMistTurnsLeft above --
   // "Rage empties when it ends" is the doc's own stated price for the
@@ -5403,6 +5456,10 @@ function beginTurn(holder) {
       combat.player.titansStrideHealthBonusApplied = 0;
     }
   }
+  // Hunt Master's Run Them Down (24 Dec capstone): plain decrement, no
+  // expiry side effect -- rollToHitPlayerActor/critMultiplier just stop
+  // seeing the override once this hits 0.
+  if (combat.player.runThemDownTurns > 0) combat.player.runThemDownTurns -= 1;
   aliveAllies(state).forEach((ally) => {
     lines.push(...tickAllyBuffs(ally, state));
     // R1b: an ally's own actionCounter -- the direct parallel of
@@ -8178,6 +8235,15 @@ function startCombat(holder, creatureIdOrObject, preRolledLevel) {
     ironMountainTurns: 0, // Juggernaut's Iron Mountain (24 Dec): the 2-round 20% damage reduction window the break-trigger above opens -- read generically by tree:warrior:iron_mountain_reduction (modifiers.js), decremented alongside bracedForImpactTurns/titansStrideTurns below
     titansStrideTurns: 0, // Juggernaut's Titan's Stride (24 Dec capstone): 4-round window -- doubles Iron Hide's Plating gain (read directly, same as bracedForImpactTurns) and Mountain's Weight's bonus damage (tree:warrior:mountains_weight, modifiers.js); its own +20/30% max Health is the one piece that can't ride a stat-multiplier hook (maxHealth has no modifier hook at all -- see titansStrideHealthBonusApplied)
     titansStrideHealthBonusApplied: 0, // Juggernaut's Titan's Stride (24 Dec): the exact flat Health delta granted on cast (maxHealth has no multiplier hook to read a %-buff off of, unlike atk/def/magic) -- stashed here so beginTurn's own expiry can subtract back exactly what was added, no drift from maxHealth changing (gear, injury) mid-window
+    openingActUsedThisFight: false, // Nightblade's Opening Act (24 Dec): "the FIRST attack from Concealed each fight" -- a one-shot-per-fight gate, same boolean shape canUseFreeAction/markFreeActionUsed (Tier 2 item 7) already established for a once-per-fight check, checked/set by rollPlayerDamage right alongside pendingOpeningActBonusPct below
+    pendingOpeningActBonusPct: 0, // Nightblade's Opening Act: the rank's own +30/45% damage bonus, stashed by rollPlayerDamage the instant the first qualifying Concealed attack is identified, consumed as a flat post-multiply in BOTH of rollPlayerDamageCoreForPipeline's branches (pipeline.js) the same way pendingNextAttackBuff.pct already is -- kept as its OWN field rather than reusing that shared slot, since a Predator's Way/Nightblade hybrid could have Aunel's own pendingNextAttackBuff grant land on the SAME hit Opening Act qualifies for, and the two bonuses should stack rather than one silently overwriting the other
+    pendingTwiceTheKnifeFollowup: 0, // Nightblade's Twice the Knife (24 Dec capstone): set by rollPlayerDamage the instant Concealment actually breaks (not merely consumed) on an attack, if this node is learned -- consumed by the SAME two pipeline.js branches, approximating the doc's own "a second, smaller hit" as a flat +50% bonus on the very next attack rather than a genuinely separate hit/accuracy roll (flagged for Tyler -- see this tree's own commit message for why)
+    masterOfShadowsTurnsLeft: 0, // Nightblade's Master of Shadows (24 Dec capstone): the same selfTimedField/alsoSetsTrueField shape Gone in the Mist (Slipstream) already established for holding combat.player.concealed true across a timed window -- "every attack is treated as if made from Concealment" and "Concealment itself cannot break" both fall out for free: the former because every real Concealed-gated read (Opening Act, Exploit the Gap) just sees .concealed true like any other source; the latter because rollPlayerDamage's own new break-check is exempted the same way it already exempts goneInTheMistTurnsLeft
+    huntersMarkTargetIndex: null, // Hunt Master's Hunter's Mark (24 Dec): an INDEX into combat.enemies (not a creature reference), stable across the player's own target-switching -- see this tree's own commit message for why an index is the right identity to store. Set by useTreeAbility's own huntersMark branch to combat.activeIndex at cast time; never cleared on the marked enemy's death (a dead slot can never become active again, so every later `combat.activeIndex === huntersMarkTargetIndex` read just naturally stops matching)
+    pendingCoordinatedStrikeBonusDmg: 0, // Hunt Master's Coordinated Strike (24 Dec): the one-shot "50/75% of an ally's own Attack" bonus, computed and frozen by useTreeAbility right before the cast (same one-shot-stash shape as pendingBerserkerRageBonusPct), read by tree:scout:coordinated_strike_bonus (modifiers.js, calculateDamage.outgoing) and cleared right after
+    packInstinctBonusPct: 0, // Hunt Master's Press the Advantage (24 Dec): "+5/8% to Pack Instinct's own bonus, permanently for the fight" per already-Rooted/Staggered/Slowed enemy hit -- a permanent-for-the-fight stacking counter, same shape as temperedSteelStacks/everyChoiceAtkStacks, read directly by tree:scout:pack_instinct (modifiers.js) rather than a second competing modifier entry
+    apexPredatorUsedThisFight: 0, // Hunt Master's Apex Predator (24 Dec capstone): once/twice per fight by rank, same 0/1/2-counter shape ironMountainUsedThisFight already established (not a boolean, since rank 2 can trigger twice) -- incremented directly by rollPlayerDamageCoreForPipeline's own floor-save check (pipeline.js)
+    runThemDownTurns: 0, // Hunt Master's Run Them Down (24 Dec capstone): "3 rounds: attacks against the Marked target cannot miss and always crit" -- read by rollToHitPlayerActor (pipeline.js, the to-hit bypass) and critMultiplier/peekPlayerCritChance (combat.js, the guaranteed-crit bypass), both gated additionally on combat.activeIndex === huntersMarkTargetIndex so the window only ever applies against the Marked enemy, never every target
     lastStandUsed: false, // gates Last Stand's (Legendary) 1-HP cheat-death
     lastStandAtkBonus: 0, // Last Stand's +5 Attack, granted once triggered
     momentumStacks: 0, // Momentum's (Legendary) stacking damage bonus, capped at 5
@@ -9807,7 +9873,7 @@ function resolveTreeUtilityAbilityCooldown(state, node, nodeId) {
 function useTreeUtilityAbility(holder, nodeId, targetArg) {
   const state = holder;
   const node = findAnyClassTreeNode(nodeId);
-  if (!node || !node.ability || (!node.ability.taunt && !node.ability.partyBuff && !node.ability.selfTimedField && !node.ability.freeAction && !node.ability.oncePerFight && !node.ability.selfHealthCostThenNextAttackBuff && !node.ability.selfHarmChanceThenNextAttackBuff && !node.ability.nextAttackBuff && !node.ability.oathOfConviction && !node.ability.healFriendly && !node.ability.cleanseFriendly && !node.ability.buffFriendly && !node.ability.tempHealthFriendly && !node.ability.tempHealthParty && !node.ability.elementalWardFriendly && !node.ability.dispelEnemy && !node.ability.counterspellArm && !node.ability.changesRow && !node.ability.nextIncomingAttackAccDebuffByRank && !node.ability.purloinEnemy && !node.ability.inflictOnEnemy && !node.ability.inflictOnEnemyRow && !node.ability.raiseSkeletonFromCorpse && !node.ability.raiseSkeletonsFromAllCorpses && !node.ability.titansStride)) return ["Nothing to use."];
+  if (!node || !node.ability || (!node.ability.taunt && !node.ability.partyBuff && !node.ability.selfTimedField && !node.ability.freeAction && !node.ability.oncePerFight && !node.ability.selfHealthCostThenNextAttackBuff && !node.ability.selfHarmChanceThenNextAttackBuff && !node.ability.nextAttackBuff && !node.ability.oathOfConviction && !node.ability.healFriendly && !node.ability.cleanseFriendly && !node.ability.buffFriendly && !node.ability.tempHealthFriendly && !node.ability.tempHealthParty && !node.ability.elementalWardFriendly && !node.ability.dispelEnemy && !node.ability.counterspellArm && !node.ability.changesRow && !node.ability.nextIncomingAttackAccDebuffByRank && !node.ability.purloinEnemy && !node.ability.inflictOnEnemy && !node.ability.inflictOnEnemyRow && !node.ability.raiseSkeletonFromCorpse && !node.ability.raiseSkeletonsFromAllCorpses && !node.ability.titansStride && !node.ability.entersConcealed && !node.ability.huntersMark && !node.ability.coordinatedStrike && !node.ability.runThemDown)) return ["Nothing to use."];
   if (!state.combat) return ["There's nothing here to use that on."];
   const rank = state.learnedNodes[nodeId] || 0;
   if (rank < 1) return ["You haven't learned that yet."];
@@ -9920,6 +9986,26 @@ function applyPartyBuffKey(state, buffKey, selfPct, allyPct, turns, selfDrainMax
 function applyTreeUtilityAbilityEffect(state, node, rank, creature, ally) {
   const a = node.ability;
   const lines = [];
+  // Nightblade's Shadow Step/Vanishing Act (24 Dec): a new, generic,
+  // declared ability.entersConcealed field -- `true` enters Concealed
+  // unconditionally (Shadow Step), or { chancePctByRank } rolls a
+  // rank-indexed chance (Vanishing Act). Sets combat.player.concealed
+  // directly, the real Tier 2 item 2 field every other Concealed
+  // source (Aunel, Gone in the Mist) already writes -- no new state
+  // shape, just a new way to flip it on outside "the normal trigger"
+  // (the doc's own words) of Aunel's reactive on-kill proc, which was
+  // the only existing Scout-side way in before this tree.
+  if (a.entersConcealed) {
+    const entered = a.entersConcealed === true
+      ? true
+      : Math.random() < a.entersConcealed.chancePctByRank[Math.min(rank, a.entersConcealed.chancePctByRank.length) - 1];
+    if (entered) {
+      state.combat.player.concealed = true;
+      lines.push(`${node.name} -- you slip from sight, vanishing into Concealment.`);
+    } else {
+      lines.push(`${node.name} fails to find the shadows this time.`);
+    }
+  }
   // Juggernaut's Titan's Stride (24 Dec capstone): its OWN bespoke
   // shape, not selfTimedField -- "+20/30% max Health" can't ride any
   // existing stat-multiplier hook (maxHealth has none; see
@@ -10437,6 +10523,55 @@ function applyTreeUtilityAbilityEffect(state, node, rank, creature, ally) {
     const atk = Math.max(1, Math.round(stat(state, makePlayerCombatant(state), "magic") * atkPct));
     const result = raiseCorpsesAsSkeletons(state, cfg.maxCount, { name: "Sul-Keth", health: maxHealth, maxHealth, atk, expiresInRounds: cfg.expiresInRounds });
     lines.push(...result.lines);
+  }
+  // Hunt Master's Hunter's Mark (24 Dec): stores the CURRENT active
+  // enemy's own slot index (not a creature reference) as the Marked
+  // target's permanent identity for the fight -- see combat.player's
+  // own huntersMarkTargetIndex field comment for why an index, not an
+  // object reference, is the right persistence shape here.
+  if (a.huntersMark) {
+    if (!state.combat.enemies[state.combat.activeIndex] || !state.combat.enemies[state.combat.activeIndex].alive) {
+      lines.push(`There's nothing here to Mark.`);
+    } else {
+      state.combat.player.huntersMarkTargetIndex = state.combat.activeIndex;
+      lines.push(`You Mark ${withThe(activeEnemySlot(state.combat).creatureObj.name, false)} -- your every strike against it will find true.`);
+    }
+  }
+  // Hunt Master's Coordinated Strike (24 Dec): doc wording is "Call an
+  // ally to strike with you this round; ally deals 50%/75% of their
+  // own normal attack as bonus damage" -- read as a damage-REDIRECT
+  // (a flat bonus sized off the ally's own Attack stat, added to the
+  // PLAYER's own hit), not the free-action primitive (Tier 2 item 7,
+  // which grants the PLAYER an extra action, never an ally's), since
+  // "X% of THEIR OWN attack AS bonus damage" names a quantity derived
+  // from the ally, the same phrasing shape Spiked Plating's "X% of the
+  // damage your Plating absorbed" already uses for an unambiguous
+  // redirect. Flagged to Tyler in this tree's own commit message in
+  // case "ally strikes with you" was meant as a literal extra ally
+  // turn instead. Picks the first living ally deterministically (no
+  // "choose an ally" tail exists on any parser command today); a no-op
+  // with its own line if the player is solo.
+  if (a.coordinatedStrike) {
+    const allies = aliveAllies(state);
+    if (!allies.length) {
+      lines.push(`You have no one to call on.`);
+    } else {
+      const chosenAlly = allies[0];
+      const pct = a.coordinatedStrike.pctByRank[Math.min(rank, a.coordinatedStrike.pctByRank.length) - 1];
+      const bonus = Math.max(1, Math.round(stat(state, makeAllyCombatant(chosenAlly), "atk") * pct));
+      state.combat.player.pendingCoordinatedStrikeBonusDmg = bonus;
+      lines.push(`You call out to ${chosenAlly.name} -- the two of you strike as one.`);
+    }
+  }
+  // Hunt Master's Run Them Down (24 Dec capstone): opens the 3-round
+  // guaranteed-hit/guaranteed-crit window, read by rollToHitPlayerActor
+  // (pipeline.js) and critMultiplier/peekPlayerCritChance (combat.js) --
+  // see those call sites' own comments. Its OWN bespoke shape, not
+  // selfTimedField, since it needs the additional "only vs the Marked
+  // target" gate neither of selfTimedField's existing riders carries.
+  if (a.runThemDown) {
+    state.combat.player.runThemDownTurns = a.runThemDown.turns;
+    lines.push(`You run the Marked target down -- for ${a.runThemDown.turns} rounds, your attacks against it cannot miss, and always find the kill-spot.`);
   }
   return lines;
 }

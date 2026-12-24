@@ -1614,6 +1614,313 @@ const CLASS_TREES = {
         }),
       ],
     }),
+    // Hunt Master (24 Dec, advanced): Scout's "turns the fight into a
+    // hunt" tree -- Marksman/Lancer advanced, same unlock shape
+    // Berserker/Juggernaut (Warrior's own advanced trees) already
+    // established (setAdvancedStoryFlag/isAdvancedTreeUnlocked,
+    // tree.unlock.baseTrees, tierGates: {3:7, 4:8}).
+    //
+    // Hunter's Mark's own persistent target identity (huntersMarkTargetIndex,
+    // combat.js) is stored as an INDEX into combat.enemies, not a
+    // creature object reference -- combat.enemies is a stable,
+    // fixed-size array for the whole fight (dead enemies stay in place
+    // with alive:false, confirmed by reading aliveEnemies' own filter),
+    // the same identity-survives-target-switching shape
+    // reflectDamageToAttacker's own enemyIndex param already relies on
+    // (combat.js). Every later Hunt Master node that reads "is the
+    // active enemy the Marked one" just compares
+    // combat.activeIndex === combat.player.huntersMarkTargetIndex --
+    // no cleanup needed if the marked enemy dies, since a dead slot
+    // can never become active again.
+    //
+    // Doc ambiguity flagged, not guessed silently: Hunter's Mark/Kill
+    // Zone/Relentless Tracking all read "+10%/+15%/-5% Accuracy or
+    // Defense" with a literal percent sign, but this engine's own
+    // existing rollToHit.attacker entries (Duelist's Measure, Calculated
+    // Aim, Measured Aim, this file's own siblings, modifiers.js) use
+    // FLAT Accuracy-stat points (value: 8/10), not direct hit-chance
+    // percentage points -- hitChance's own header is explicit that each
+    // Accuracy point shifts hit chance by a fixed 3%, so "+10%
+    // Accuracy" and "+10 Accuracy" read identically through that lens
+    // and there's no existing "+X% Accuracy" (direct hit-chance-pp)
+    // convention anywhere to match instead. Read as "+10 flat Accuracy"
+    // for Hunter's Mark, matching the existing convention exactly;
+    // Relentless Tracking/Kill Zone's own "%" wording is unambiguous
+    // (Defense/damage really are percentage multipliers elsewhere), so
+    // only Hunter's Mark's Accuracy half needed this call. Flagged to
+    // Tyler in this tree's own commit message rather than silently
+    // picked.
+    makeTree({
+      id: "hunt_master",
+      name: "Hunt Master",
+      classId: "scout",
+      kind: "advanced",
+      unlock: { type: "advanced", storyFlag: "hunt_master_awakening", baseTrees: ["marksman", "lancer"], basePoints: 8 },
+      // Berserker/Juggernaut's own {3:7, 4:8} override leaves tier 2 at
+      // the shared default of 3, because their own root nodes total
+      // exactly 3 points (a maxRank-2 node plus a maxRank-1 node), AND
+      // because EACH of their forks independently sums to the tier-3/4
+      // gates on its own nodes alone (JUGGERNAUT-IRONCLAD-PATH-SUMS-TO-10,
+      // warrior_juggernaut_ledger.js) -- a player who only ever has
+      // crossTreePrereq points in ONE base tree can still clear every
+      // gate of the fork that unlocks.
+      // Hunt Master's own two Root nodes (Hunter's Mark, Pack Instinct)
+      // are BOTH maxRank 1 per the doc, only 2 points total, so tier 2
+      // needs its own override too. Tier 3/4 are ALSO lower than
+      // Berserker/Juggernaut's (5/7, not 7/8): Trapper's own path is
+      // Root(2) + Snare Shot(1) + Kill Zone(2) = 5 before Relentless
+      // Tracking (tier 3), + Relentless Tracking(2) = 7 before Apex
+      // Predator (tier 4); Pack Leader's own path is Root(2) +
+      // Coordinated Strike(2) + Alpha's Resolve(1) = 5 before Press the
+      // Advantage (tier 3), + Press the Advantage(2) = 7 before Run Them
+      // Down (tier 4) -- the same symmetric 2/5/7 for both forks, each
+      // reachable without any point in the OTHER fork.
+      tierGates: { 2: 2, 3: 5, 4: 7 },
+      nodes: [
+        // Hunter's Mark: bare active marker, ability.huntersMark below
+        // drives the actual cast (combat.js's applyTreeUtilityAbilityEffect,
+        // same generic node.ability-field dispatch every utility active
+        // in this engine already uses) -- "1 charge regenerating every
+        // 3 rounds" is, with only ONE charge ever in play, exactly a
+        // flat 3-round cooldown; no new "charge pool" primitive needed.
+        makeNode({
+          id: "hunters_mark", name: "Hunter's Mark", tier: 1, maxRank: 1,
+          ability: { cooldown: 3, huntersMark: true },
+        }),
+        // Pack Instinct: bare passive marker -- modifiers.js's own
+        // tree:scout:pack_instinct entry (calculateDamage.outgoing),
+        // gated on aliveAllies(ctx.state).length > 0. Press the
+        // Advantage (below) extends its effective magnitude permanently
+        // via combat.player.packInstinctBonusPct, read by that same
+        // entry, rather than a second competing modifier.
+        makeNode({ id: "pack_instinct", name: "Pack Instinct", tier: 1, maxRank: 1 }),
+        // ---- Trapper (8 points in Marksman) ----
+        makeNode({
+          id: "snare_shot", name: "Snare Shot", tier: 2, maxRank: 1, prereq: "hunters_mark",
+          crossTreePrereq: { treeId: "marksman", points: 8 },
+          ability: {
+            cooldown: 4,
+            action: {
+              name: "Snare Shot", actorKinds: ["player"], actionType: "attack", targeting: "singleEnemy",
+              toHit: "roll", damageType: "piercing", formula: "playerCore",
+              atkPctByRank: [1.0],
+              onHitChanceEffect: { chance: 1, hookName: "inflictStatusOnHit", statusId: "rooted", turnsByRank: [2] },
+              missLine: (state, creature) => [`Your snare-shot kicks up dust -- ${withThe(creature.name, false)} was never where you aimed.`, ...riposteCounterOnPlayer(state, creature)],
+              missProvokesRiposte: true,
+              flavorLine: (state, creature) => [`You put a weighted bolt down and under ${withThe(creature.name, false)}'s feet -- the line snaps taut, and it's Rooted.`],
+              onHitEffectsForm: "gated",
+              arenaRiposte: true,
+              runsLowHealthChecks: true,
+              followupForm: "gated",
+            },
+          },
+        }),
+        makeNode({
+          id: "kill_zone", name: "Kill Zone", tier: 2, maxRank: 2, prereq: "snare_shot",
+          crossTreePrereq: { treeId: "marksman", points: 8 },
+          modifiers: [{
+            hook: "calculateDamage.outgoing", order: 55, bucket: "conditional",
+            value: (ctx) => 1 + [0.15, 0.25][Math.min(ctx.holder.learnedNodes.kill_zone, 2) - 1],
+            when: (ctx) => {
+              const slot = ctx.state.combat && activeEnemySlot(ctx.state.combat);
+              return !!slot && (enemyHasStatus(slot, "rooted") || enemyHasStatus(slot, "stagger") || enemyHasStatus(slot, "slowed"));
+            },
+            notes: "Kill Zone: +15%/25% damage vs a Rooted, Staggered, or Slowed target, by rank. Playtest watch item (doc's own wording): compounds with every other Scout Rooted/Staggered/Slowed synergy against the same conditional bucket -- flagged, not pre-nerfed, same bucket Deepfire Alchemy/other conditional-damage entries already share without a cross-tree cap.",
+          }],
+        }),
+        makeNode({
+          id: "relentless_tracking", name: "Relentless Tracking", tier: 3, maxRank: 2, prereq: "kill_zone",
+          crossTreePrereq: { treeId: "marksman", points: 8 },
+        }),
+        makeNode({
+          id: "apex_predator", name: "Apex Predator", tier: 4, maxRank: 2, prereq: "relentless_tracking",
+          crossTreePrereq: { treeId: "marksman", points: 8 },
+        }),
+        // ---- Pack Leader (8 points in Lancer) ----
+        makeNode({
+          id: "coordinated_strike", name: "Coordinated Strike", tier: 2, maxRank: 2, prereq: "pack_instinct",
+          crossTreePrereq: { treeId: "lancer", points: 8 },
+          ability: { cooldown: 4, coordinatedStrike: { pctByRank: [0.50, 0.75] } },
+        }),
+        makeNode({ id: "alphas_resolve", name: "Alpha's Resolve", tier: 2, maxRank: 1, prereq: "coordinated_strike", crossTreePrereq: { treeId: "lancer", points: 8 } }),
+        makeNode({ id: "press_the_advantage", name: "Press the Advantage", tier: 3, maxRank: 2, prereq: "alphas_resolve", crossTreePrereq: { treeId: "lancer", points: 8 } }),
+        makeNode({
+          id: "run_them_down", name: "Run Them Down", tier: 4, maxRank: 1, prereq: "press_the_advantage",
+          crossTreePrereq: { treeId: "lancer", points: 8 },
+          ability: { cooldown: 6, runThemDown: { turns: 3 } },
+        }),
+      ],
+    }),
+    // Nightblade (24 Dec, advanced): Scout's "turns Concealed into a
+    // weapon" tree -- Skirmisher/Predator's Way advanced, same unlock
+    // shape Berserker/Juggernaut/Hunt Master already established
+    // (setAdvancedStoryFlag/isAdvancedTreeUnlocked, tree.unlock.baseTrees,
+    // tierGates: {3:7, 4:8}).
+    //
+    // Concealed state (Tier 2 item 2) had exactly ONE live entry point
+    // before this tree -- Predator's Way's Aunel, a reactive on-kill
+    // proc -- and no engine rule ever broke it on attack (Aunel's own
+    // pendingNextAttackBuff-consumption self-clears; Slipstream's Gone
+    // in the Mist deliberately holds it through an attack). Shadow
+    // Step/Vanishing Act are the first PROACTIVE entries (a new,
+    // generic ability.entersConcealed field, applyTreeUtilityAbilityEffect,
+    // combat.js); Opening Act/Twice the Knife are the first things that
+    // actually read "attacking while Concealed" as a damage bonus
+    // (pendingOpeningActBonusPct/pendingTwiceTheKnifeFollowup, stashed
+    // and consumed by two new small helpers both of
+    // rollPlayerDamageCoreForPipeline's branches call, pipeline.js) --
+    // which means THIS tree is also the one that has to decide whether
+    // attacking breaks Concealment at all, since nothing needed that
+    // rule to exist before. maybeBreakNightbladeConcealmentOnAttack
+    // (pipeline.js) is that new generic rule, exempting
+    // goneInTheMistTurnsLeft/masterOfShadowsTurnsLeft the same way Gone
+    // in the Mist's own doc text already asked for.
+    //
+    // Master of Shadows reuses selfTimedField/alsoSetsTrueField
+    // (Gone in the Mist's own precedent) verbatim -- "every attack
+    // treated as Concealment" and "cannot break" both fall out for
+    // free, with zero new dispatch code, the exact same way Gone in
+    // the Mist's own header already argued for its own window.
+    //
+    // Creeping Dread is a real stacking enemy-side status
+    // (creeping_dread/creeping_dread_2, enemyabilities.js -- two ids
+    // rather than one, since applyEnemyStatus's own stacking reads a
+    // FIXED per-stack debuff off the static table, not a rank passed
+    // at application time; rank picks which id beginTurn applies, never
+    // both on the same character) rather than a bespoke counter, so it
+    // rides applyEnemyStatus's existing refresh-vs-stack handling for
+    // free. Shrouded Execution adds a flat threshold bonus directly at
+    // pipeline.js's own executeFallback call site (no bucket hook wraps
+    // that local variable today); Grim Harvest is a real onKill
+    // registry hook (modifiers.js) refunding both of this tree's own
+    // cooldowns.
+    //
+    // Two doc ambiguities flagged, not guessed silently:
+    // 1. "Attacks against a Staggered OR EXPOSED enemy ignore X%
+    //    Defense" (Exploit the Gap) -- Stagger is a real, well-precedented
+    //    status (enemyHasStatus(slot, "stagger"), reused directly
+    //    below). "Exposed" has no definition ANYWHERE in this engine --
+    //    not a status in enemyabilities.js's STATUS_EFFECTS table, not
+    //    an enemy ability name, nothing. Built against Stagger only;
+    //    the Exposed half is commented out at its own registry entry
+    //    below rather than invented wholesale. Tyler needs to say what
+    //    creates Exposed (a new status? an existing enemy state under a
+    //    different name?) before it can be wired.
+    // 2. "Your next attack after breaking Concealment always deals a
+    //    second, smaller hit (50% damage)" (Twice the Knife) --
+    //    approximated as a flat +50% multiplier on that one hit (same
+    //    TOTAL damage as a genuinely separate 100%+50% two-roll
+    //    sequence) rather than an actual second hit/accuracy roll,
+    //    since no existing primitive rolls "one more hit" for an
+    //    arbitrary player action (only for an action that already
+    //    declares targeting: "randomBolts", e.g. Butcher's Gamble) and
+    //    building one bespoke for a single capstone wasn't a good use
+    //    of this tree's own time budget. Flagged for Tyler to confirm
+    //    the approximation is acceptable, or ask for a true second roll.
+    // 3. Silent Reload ("Reloading no longer costs a turn") -- this
+    //    engine has no reload/ammo mechanic anywhere (a repo-wide
+    //    case-insensitive search for "reload" turns up nothing in any
+    //    combat/parser/action file). Registered as a bare passive
+    //    marker, inert until a reload mechanic exists, same
+    //    "wired so a future source is actually reachable" convention
+    //    isConcealed's own header used for Concealed state itself
+    //    before Aunel existed.
+    makeTree({
+      id: "nightblade",
+      name: "Nightblade",
+      classId: "scout",
+      kind: "advanced",
+      unlock: { type: "advanced", storyFlag: "nightblade_awakening", baseTrees: ["skirmisher", "predators_way"], basePoints: 8 },
+      // tier 2's gate is lowered to 2 (shared default is 3): unlike
+      // Berserker/Juggernaut, whose own root offers exactly 3 points
+      // (e.g. Iron Hide rank 2 + Immovable rank 1), Nightblade's root
+      // is two genuinely rank-1 actives per the doc (Shadow Step,
+      // Silent Reload) -- only 2 points to spend before branching, so
+      // the tier 2 gate has to match that instead of inflating either
+      // root node's own rank just to hit the shared default.
+      tierGates: { 2: 2, 3: 7, 4: 8 },
+      nodes: [
+        makeNode({ id: "shadow_step", name: "Shadow Step", tier: 1, maxRank: 1, ability: { cooldown: 3, entersConcealed: true } }),
+        // Silent Reload: see this tree's own header, ambiguity 3 -- bare
+        // marker, no reload mechanic exists in this engine to hook.
+        makeNode({ id: "silent_reload", name: "Silent Reload", tier: 1, maxRank: 1 }),
+        // Opening Act: bare passive marker -- the +30/45% first-attack-
+        // from-Concealed bonus is stashed/consumed generically by
+        // maybeStashNightbladeOpeningActBonus/applyNightbladeConcealedAttackBonuses
+        // (pipeline.js), not a registry modifier (it's a one-shot per-
+        // fight event, the same pendingNextAttackBuff-style shape Red
+        // Tithe/Feint/Overreach already use, just its own independent
+        // field so it can stack with one of those on the same hit
+        // rather than overwrite it).
+        makeNode({
+          id: "opening_act", name: "Opening Act", tier: 2, maxRank: 2, prereq: "shadow_step",
+          crossTreePrereq: { treeId: "skirmisher", points: 8 },
+        }),
+        makeNode({
+          id: "vanishing_act", name: "Vanishing Act", tier: 2, maxRank: 2, prereq: "shadow_step",
+          crossTreePrereq: { treeId: "skirmisher", points: 8 },
+          ability: { cooldown: 5, entersConcealed: { chancePctByRank: [0.5, 0.75] } },
+        }),
+        // Exploit the Gap: see this tree's own header, ambiguity 1 --
+        // same inline node.modifiers convention Weight of Iron (Bulwark)
+        // already established for "a bonus against a Staggered enemy,"
+        // just on the defenseIgnore bucket instead of outgoing. Built
+        // against the real Stagger status only.
+        makeNode({
+          id: "exploit_the_gap", name: "Exploit the Gap", tier: 3, maxRank: 2, prereq: "opening_act",
+          modifiers: [{
+            hook: "calculateDamage.defenseIgnore", order: 25, bucket: "defenseIgnore",
+            value: (ctx) => {
+              const rank = ctx.holder.learnedNodes.exploit_the_gap || 0;
+              return [0, 0.20, 0.35][Math.min(rank, 2)];
+            },
+            when: (ctx) => {
+              const slot = enemySlotForCreature(ctx.holder, ctx.creature);
+              return !!slot && enemyHasStatus(slot, "stagger");
+            },
+            holders: ["player"],
+            notes: "Exploit the Gap: attacks against a Staggered enemy ignore 20/35% Defense. The doc's own 'or Exposed' half is NOT built -- no status or engine concept named Exposed exists anywhere in this codebase; flagged to Tyler in this tree's own commit rather than inventing one.",
+          }],
+        }),
+        // Twice the Knife: see this tree's own header, ambiguity 2 --
+        // approximated as a flat +50% bonus, bare marker (the field
+        // read is pendingTwiceTheKnifeFollowup, set generically by
+        // maybeBreakNightbladeConcealmentOnAttack whenever Concealment
+        // actually breaks and this node is learned, consumed by
+        // applyNightbladeConcealedAttackBonuses -- both pipeline.js).
+        makeNode({ id: "twice_the_knife", name: "Twice the Knife", tier: 4, maxRank: 1, prereq: "exploit_the_gap" }),
+        // Creeping Dread: bare passive marker -- the real stacking
+        // enemy-side status application lives in beginTurn (combat.js),
+        // gated on learnedNodes.creeping_dread and combat.player.concealed.
+        makeNode({
+          id: "creeping_dread", name: "Creeping Dread", tier: 2, maxRank: 2, prereq: "shadow_step",
+          crossTreePrereq: { treeId: "predators_way", points: 8 },
+        }),
+        // Shrouded Execution: bare passive marker -- the +5/10 point
+        // execute-threshold bonus is read directly off learnedNodes at
+        // pipeline.js's own executeFallback call site (Rau-Mael's), the
+        // only live executeFallback action today; no modifier bucket
+        // wraps that local threshold value.
+        makeNode({
+          id: "shrouded_execution", name: "Shrouded Execution", tier: 2, maxRank: 2, prereq: "shadow_step",
+          crossTreePrereq: { treeId: "predators_way", points: 8 },
+        }),
+        // Grim Harvest: bare passive marker -- modifiers.js's own
+        // tree:scout:grim_harvest entry (onKill hook) refunds both of
+        // this tree's own cooldowns (shadow_step, vanishing_act) when
+        // the kill lands while Concealed.
+        makeNode({ id: "grim_harvest", name: "Grim Harvest", tier: 3, maxRank: 1, prereq: "creeping_dread" }),
+        makeNode({
+          id: "master_of_shadows", name: "Master of Shadows", tier: 4, maxRank: 2, prereq: "grim_harvest",
+          ability: {
+            cooldown: 6,
+            selfTimedField: { field: "masterOfShadowsTurnsLeft", turnsByRank: [3, 3] },
+            alsoSetsTrueField: "concealed",
+            message: (turns) => `Master of Shadows falls over you -- for ${turns} round(s), every strike comes from the dark, and the dark will not let you go.`,
+          },
+        }),
+      ],
+    }),
   ],
   // Apothecary's Remedies (23 Dec): the first tree in the series that
   // heals rather than damages. Two brand-new generic engine primitives

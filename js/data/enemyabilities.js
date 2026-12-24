@@ -67,6 +67,18 @@ const STATUS_EFFECTS = {
   restrained: { name: "Restrained", debuff: { agi: -20 }, stackable: false, turns: 2 },
   pinned: { name: "Pinned", debuff: { spd: -20, agi: -15, acc: -10 }, stackable: false, turns: 2 },
   buried: { name: "Buried", debuff: { acc: -20 }, stackable: false, turns: 1 },
+  // Hunt Master's Relentless Tracking (24 Dec): "crits against a Marked
+  // target apply a stacking -5%/-8% Defense debuff, max 3 stacks" --
+  // the per-stack magnitude differs by the player's own learned rank,
+  // which a single stackable entry can't express (enemyStatusPctStatTotal,
+  // enemystatus.js, multiplies ONE static debuff.defPct by entry.stacks),
+  // so rank 1 and rank 2 are two separate ids; the inflicting hook
+  // (combat.js) picks whichever one the player's actual rank calls for.
+  // turns: 99 (effectively permanent for the fight, same convention
+  // Constricted/Blight Seed already use) -- the doc gives no expiry,
+  // only a 3-stack ceiling.
+  relentless_tracking_r1: { name: "Relentless Tracking", debuff: { defPct: -0.05 }, stackable: true, maxStacks: 3, turns: 99 },
+  relentless_tracking_r2: { name: "Relentless Tracking", debuff: { defPct: -0.08 }, stackable: true, maxStacks: 3, turns: 99 },
   // Drowsy's own "becomes Asleep at the end of the 2nd turn" transform,
   // and Asleep's skip-your-turn/+crit-chance clauses, have no engine hook
   // (nothing currently reads a status's escalatesAt/escalatesTo outside of
@@ -96,6 +108,19 @@ const STATUS_EFFECTS = {
   // flat -8, since effectivePlayerDef only ever reads a flat "def" delta
   // (see playerStatusStatTotal), not a percentage one.
   stagger: { name: "Stagger", debuff: { def: -8, spd: -15 }, stackable: false, turns: 2 },
+  // Nightblade's Creeping Dread (24 Dec): "each round you're Concealed,
+  // the active enemy's Accuracy drops 5/8%, stacking." Two separate
+  // ids, not one status read at two magnitudes -- applyEnemyStatus's
+  // own stacking (enemystatus.js) always multiplies a FIXED per-stack
+  // debuff off this static table by entry.stacks, with no way to pass
+  // a different magnitude at application time, so rank picks WHICH id
+  // beginTurn applies (combat.js) rather than both ever landing on the
+  // same character. maxStacks deliberately generous, not pre-capped --
+  // the doc's own "Playtest watch items" names this exact snowball
+  // ("can make a single enemy nearly unable to act") as something
+  // Tyler wants visible in the playtest pass.
+  creeping_dread: { name: "Creeping Dread", debuff: { acc: -5 }, stackable: true, maxStacks: 20, turns: 2 },
+  creeping_dread_2: { name: "Creeping Dread", debuff: { acc: -8 }, stackable: true, maxStacks: 20, turns: 2 },
   // Breaker's Sunder Armor (23 Dec): a real percentage Defense debuff
   // (not Stagger's own flat approximation above) -- effectiveEnemyDefense
   // (combat.js) reads defPct generically, the same way slowed's own

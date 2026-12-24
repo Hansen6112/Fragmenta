@@ -176,6 +176,8 @@ const LEDGERS = [
   "bruise_necromancer_ledger.js",
   "warrior_berserker_ledger.js",
   "warrior_juggernaut_ledger.js",
+  "scout_nightblade_ledger.js",
+  "scout_hunt_master_ledger.js",
 ];
 
 function waitForServer(url, timeoutMs) {

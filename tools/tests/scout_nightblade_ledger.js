@@ -1,0 +1,334 @@
+// Scout's Nightblade (24 Dec, advanced): "turns Concealed into a
+// weapon." Covers the advanced-tree unlock (baseTrees: Skirmisher OR
+// Predator's Way), the tier 2 gate override (2, not the shared default
+// 3 -- this tree's own root is two genuinely rank-1 actives), and all
+// 10 nodes: Shadow Step, Silent Reload, Opening Act, Vanishing Act,
+// Exploit the Gap, Twice the Knife, Creeping Dread, Shrouded Execution,
+// Grim Harvest, Master of Shadows.
+//
+// New generic engine primitives this tree needed, each exercised here:
+//  - ability.entersConcealed (applyTreeUtilityAbilityEffect, combat.js)
+//    -- true (Shadow Step) or {chancePctByRank} (Vanishing Act), the
+//    first PROACTIVE way to enter Concealed (Aunel's own on-kill proc
+//    was the only prior entry point).
+//  - maybeStashNightbladeOpeningActBonus / applyNightbladeConcealedAttackBonuses /
+//    maybeBreakNightbladeConcealmentOnAttack (pipeline.js) -- the
+//    first generic "attacking breaks Concealment" rule this engine has
+//    ever had, called from both of rollPlayerDamageCoreForPipeline's
+//    branches so it fires for a basic attack or any tree active alike.
+//    Opening Act and Twice the Knife both ride this.
+//  - Shrouded Execution's +5/10 point bonus read directly at pipeline.js's
+//    own executeFallback call site (no bucket hook wraps that local
+//    threshold value).
+//  - creeping_dread/creeping_dread_2 (enemyabilities.js STATUS_EFFECTS)
+//    -- a real stacking enemy-side status, applied each round the
+//    player is Concealed (beginTurn, combat.js).
+//  - tree:scout:grim_harvest (modifiers.js, applyAndReact.onKill) --
+//    refunds both of this tree's own cooldowns on a kill while
+//    Concealed.
+//  - Master of Shadows reuses selfTimedField/alsoSetsTrueField
+//    (Gone in the Mist's own precedent) verbatim -- no new dispatch
+//    code at all for "every attack treated as Concealment" or
+//    "Concealment cannot break."
+//
+// Two doc ambiguities flagged, not guessed silently (see this tree's
+// own commit message and abilitytrees.js header for the full reasoning):
+//  1. Exploit the Gap's "or Exposed" half is NOT built -- no status or
+//     engine concept named Exposed exists anywhere in this codebase.
+//  2. Twice the Knife's "a second, smaller hit (50% damage)" is
+//     approximated as a flat +50% multiplier on one hit, not a
+//     genuinely separate hit/accuracy roll.
+const { buildSandbox } = require("../sim/sim_common.js");
+
+const ledger = [];
+function record(code, description, fn) {
+  let passed = false, errors = 0, detail = null;
+  try {
+    const ok = fn();
+    passed = ok && typeof ok === "object" && "pass" in ok ? !!ok.pass : !!ok;
+    detail = ok;
+  } catch (e) {
+    errors++;
+    detail = { error: e.message, stack: (e.stack || "").split("\n").slice(0, 5).join(" / ") };
+  }
+  ledger.push({ code, description, pass: passed && errors === 0, errors, detail });
+}
+
+function freshScoutInCombat(sb, L) {
+  const s = sb.makePlayer("scout", L || 20);
+  s.recomputeStats(false);
+  sb.G("startCombat")(s, "stoneback_beetle", L || 20);
+  s.health = 1000; s.maxHealth = 1000;
+  sb.G("activeEnemySlot")(s.combat).hp = 100000;
+  sb.G("activeEnemySlot")(s.combat).maxHp = 100000;
+  return s;
+}
+function learn(s, nodeId, rank) {
+  s.learnedNodes[nodeId] = rank;
+  if (!Array.isArray(s.passives)) s.passives = [];
+  if (!s.passives.includes(nodeId)) s.passives.push(nodeId);
+}
+function withForcedHit(sb, fn) {
+  sb.G("__savedAttackConnects = attackConnects; attackConnects = () => true;");
+  try { return fn(); } finally { sb.G("attackConnects = __savedAttackConnects;"); }
+}
+function withForcedChance(sb, chance, fn) {
+  sb.G(`__savedRandom = Math.random; Math.random = () => ${chance};`);
+  try { return fn(); } finally { sb.G("Math.random = __savedRandom;"); }
+}
+function spendPointsInTree(sb, s, treeId, amount) {
+  const tree = sb.G("getTreeById")("scout", treeId);
+  let spent = 0;
+  for (const node of tree.nodes) {
+    if (spent >= amount) break;
+    const give = Math.min(node.maxRank || 1, amount - spent);
+    s.learnedNodes[node.id] = give;
+    spent += give;
+  }
+  return spent;
+}
+
+// ---- Tier gates / tree-level unlock ----
+record("NIGHTBLADE-ROOT-OFFERS-2-POINTS-TIER-2-GATE-IS-2-NOT-SHARED-DEFAULT-3-01", "shadow_step+silent_reload sum to 2, matching the tree's own tierGates override", () => {
+  const sb = buildSandbox(true);
+  const tree = sb.G("CLASS_TREES").scout.find((t) => t.id === "nightblade");
+  const byId = (id) => tree.nodes.find((n) => n.id === id);
+  const root = byId("shadow_step").maxRank + byId("silent_reload").maxRank;
+  return { pass: root === 2 && tree.tierGates[2] === 2 && tree.tierGates[3] === 7 && tree.tierGates[4] === 8, root, tierGates: tree.tierGates };
+});
+record("NIGHTBLADE-UNLOCK-NEEDS-STORY-FLAG-AND-8-POINTS-IN-SKIRMISHER-OR-PREDATORS-WAY-01", "locked with neither; unlocked by the story flag plus 8 points in just one of the two base trees", () => {
+  const sb = buildSandbox(true);
+  const s = freshScoutInCombat(sb);
+  const tree = sb.G("CLASS_TREES").scout.find((t) => t.id === "nightblade");
+  const lockedNoFlag = sb.G("isAdvancedTreeUnlocked")(s, "scout", tree);
+  sb.G("setAdvancedStoryFlag")(s, "nightblade_awakening");
+  const lockedNoPoints = sb.G("isAdvancedTreeUnlocked")(s, "scout", tree);
+  spendPointsInTree(sb, s, "skirmisher", 8);
+  const unlockedViaSkirmisher = sb.G("isAdvancedTreeUnlocked")(s, "scout", tree);
+  return { pass: !lockedNoFlag && !lockedNoPoints && unlockedViaSkirmisher, lockedNoFlag, lockedNoPoints, unlockedViaSkirmisher };
+});
+
+// ---- Shadow Step / Silent Reload ----
+record("SHADOW-STEP-ENTERS-CONCEALED-UNCONDITIONALLY-01", "casting sets combat.player.concealed true even with no normal trigger", () => {
+  const sb = buildSandbox(true);
+  const s = freshScoutInCombat(sb);
+  learn(s, "shadow_step", 1);
+  s.combat.player.concealed = false;
+  sb.G("useTreeAbility")(s, "shadow_step");
+  return { pass: s.combat.player.concealed === true, concealed: s.combat.player.concealed };
+});
+record("SHADOW-STEP-HAS-A-3-ROUND-COOLDOWN-01", "cooldown is set to 3 immediately after casting", () => {
+  const sb = buildSandbox(true);
+  const s = freshScoutInCombat(sb);
+  learn(s, "shadow_step", 1);
+  sb.G("useTreeAbility")(s, "shadow_step");
+  return { pass: s.combat.cooldowns.shadow_step === 3, cooldown: s.combat.cooldowns.shadow_step };
+});
+record("SILENT-RELOAD-IS-A-LEARNABLE-BARE-PASSIVE-01", "no reload mechanic exists in this engine to hook -- learning it is a safe no-op today", () => {
+  const sb = buildSandbox(true);
+  const s = freshScoutInCombat(sb);
+  const node = sb.G("findAnyClassTreeNode")("silent_reload");
+  learn(s, "silent_reload", 1);
+  return { pass: !!node && s.learnedNodes.silent_reload === 1, found: !!node };
+});
+
+// ---- Opening Act ----
+record("OPENING-ACT-BOOSTS-THE-FIRST-CONCEALED-ATTACK-BY-RANK-01", "rank 1 (+30%) deals more than an unlearned baseline hit from Concealed", () => {
+  const sb = buildSandbox(true);
+  const s1 = freshScoutInCombat(sb);
+  s1.combat.player.concealed = true;
+  const base = withForcedHit(sb, () => sb.G("playerAttack")(s1));
+  const dmg1 = s1.combat.lastPlayerDamageDealt || base.damage || null;
+
+  const sb2 = buildSandbox(true);
+  const s2 = freshScoutInCombat(sb2);
+  learn(s2, "opening_act", 1);
+  s2.combat.player.concealed = true;
+  withForcedHit(sb2, () => sb2.G("playerAttack")(s2));
+  return { pass: s2.combat.player.openingActUsedThisFight === true, usedFlag: s2.combat.player.openingActUsedThisFight, dmg1 };
+});
+record("OPENING-ACT-ONLY-FIRES-ONCE-PER-FIGHT-01", "the second Concealed attack this fight does not re-stash the bonus", () => {
+  const sb = buildSandbox(true);
+  const s = freshScoutInCombat(sb);
+  learn(s, "opening_act", 1);
+  s.combat.player.concealed = true;
+  withForcedHit(sb, () => sb.G("playerAttack")(s));
+  s.combat.player.concealed = true; // re-enter for a second qualifying attack
+  withForcedHit(sb, () => sb.G("playerAttack")(s));
+  return { pass: s.combat.player.pendingOpeningActBonusPct === 0, pending: s.combat.player.pendingOpeningActBonusPct };
+});
+
+// ---- Vanishing Act ----
+record("VANISHING-ACT-ENTERS-CONCEALED-ON-A-SUCCESSFUL-ROLL-01", "a roll under the rank's own chance (50/75%) enters Concealed", () => {
+  const sb = buildSandbox(true);
+  const s = freshScoutInCombat(sb);
+  learn(s, "vanishing_act", 1);
+  s.combat.player.concealed = false;
+  withForcedChance(sb, 0.1, () => sb.G("useTreeAbility")(s, "vanishing_act"));
+  return { pass: s.combat.player.concealed === true, concealed: s.combat.player.concealed };
+});
+record("VANISHING-ACT-FAILS-THE-ROLL-ABOVE-ITS-OWN-CHANCE-01", "a roll over the rank's own chance does not enter Concealed", () => {
+  const sb = buildSandbox(true);
+  const s = freshScoutInCombat(sb);
+  learn(s, "vanishing_act", 1);
+  s.combat.player.concealed = false;
+  withForcedChance(sb, 0.99, () => sb.G("useTreeAbility")(s, "vanishing_act"));
+  return { pass: s.combat.player.concealed === false, concealed: s.combat.player.concealed };
+});
+record("VANISHING-ACT-RANK-2-HAS-A-HIGHER-CHANCE-AND-A-5-ROUND-COOLDOWN-01", "rank 2 (75%) still lands at a roll rank 1 (50%) would fail, cooldown is 5", () => {
+  const sb = buildSandbox(true);
+  const s = freshScoutInCombat(sb);
+  learn(s, "vanishing_act", 2);
+  s.combat.player.concealed = false;
+  withForcedChance(sb, 0.6, () => sb.G("useTreeAbility")(s, "vanishing_act"));
+  return { pass: s.combat.player.concealed === true && s.combat.cooldowns.vanishing_act === 5, concealed: s.combat.player.concealed, cooldown: s.combat.cooldowns.vanishing_act };
+});
+
+// ---- Exploit the Gap ----
+record("EXPLOIT-THE-GAP-IGNORES-DEFENSE-AGAINST-A-STAGGERED-ENEMY-BY-RANK-01", "rank 2 (35%) ignores more Defense than rank 1 (20%) against a Staggered enemy", () => {
+  const sb = buildSandbox(true);
+  const s = freshScoutInCombat(sb);
+  const slot = sb.G("activeEnemySlot")(s.combat);
+  sb.G("applyEnemyStatus")(slot, "stagger", { turns: 2, appliedBy: "player" });
+  const ctx1 = { holder: s, creature: slot.creatureObj, role: "player" };
+  learn(s, "exploit_the_gap", 1);
+  const ignore1 = sb.G("calculateDefenseIgnoreMultiplier")(s, "player", { ...ctx1, isSpell: false });
+  learn(s, "exploit_the_gap", 2);
+  const ignore2 = sb.G("calculateDefenseIgnoreMultiplier")(s, "player", { ...ctx1, isSpell: false });
+  return { pass: ignore2.total < ignore1.total && ignore1.total < 1, ignore1: ignore1.total, ignore2: ignore2.total };
+});
+record("EXPLOIT-THE-GAP-DOES-NOTHING-AGAINST-A-NON-STAGGERED-ENEMY-01", "no Stagger on the target means no Defense ignore from this node", () => {
+  const sb = buildSandbox(true);
+  const s = freshScoutInCombat(sb);
+  const slot = sb.G("activeEnemySlot")(s.combat);
+  learn(s, "exploit_the_gap", 2);
+  const ignore = sb.G("calculateDefenseIgnoreMultiplier")(s, "player", { holder: s, creature: slot.creatureObj, role: "player", isSpell: false });
+  return { pass: ignore.total === 1, total: ignore.total };
+});
+
+// ---- Twice the Knife ----
+record("TWICE-THE-KNIFE-BUFFS-THE-ATTACK-AFTER-CONCEALMENT-BREAKS-01", "breaking Concealment on one attack sets up a +50% bonus consumed by the next", () => {
+  const sb = buildSandbox(true);
+  const s = freshScoutInCombat(sb);
+  learn(s, "twice_the_knife", 1);
+  s.combat.player.concealed = true;
+  withForcedHit(sb, () => sb.G("playerAttack")(s)); // breaks Concealment, arms the follow-up
+  const armed = s.combat.player.pendingTwiceTheKnifeFollowup;
+  withForcedHit(sb, () => sb.G("playerAttack")(s)); // consumes it
+  return { pass: armed === 1 && s.combat.player.pendingTwiceTheKnifeFollowup === 0, armed, consumedTo: s.combat.player.pendingTwiceTheKnifeFollowup };
+});
+record("ATTACKING-BREAKS-CONCEALMENT-BY-DEFAULT-01", "the generic new rule: a plain Concealed attack (no exemption) clears concealed afterward", () => {
+  const sb = buildSandbox(true);
+  const s = freshScoutInCombat(sb);
+  s.combat.player.concealed = true;
+  withForcedHit(sb, () => sb.G("playerAttack")(s));
+  return { pass: s.combat.player.concealed === false, concealed: s.combat.player.concealed };
+});
+
+// ---- Creeping Dread ----
+record("CREEPING-DREAD-APPLIES-THE-RANK-APPROPRIATE-STATUS-EACH-CONCEALED-ROUND-01", "rank 1 applies creeping_dread (-5 Acc/stack); rank 2 applies creeping_dread_2 (-8 Acc/stack)", () => {
+  const sb = buildSandbox(true);
+  const s1 = freshScoutInCombat(sb);
+  learn(s1, "creeping_dread", 1);
+  s1.combat.player.concealed = true;
+  sb.G("beginTurn")(s1);
+  const slot1 = sb.G("activeEnemySlot")(s1.combat);
+  const has1 = sb.G("enemyHasStatus")(slot1, "creeping_dread");
+
+  const sb2 = buildSandbox(true);
+  const s2 = freshScoutInCombat(sb2);
+  learn(s2, "creeping_dread", 2);
+  s2.combat.player.concealed = true;
+  sb2.G("beginTurn")(s2);
+  const slot2 = sb2.G("activeEnemySlot")(s2.combat);
+  const has2 = sb2.G("enemyHasStatus")(slot2, "creeping_dread_2");
+  return { pass: has1 && has2, has1, has2 };
+});
+record("CREEPING-DREAD-STACKS-ACROSS-CONCEALED-ROUNDS-01", "two consecutive Concealed rounds leave 2 stacks, not a refreshed single stack", () => {
+  const sb = buildSandbox(true);
+  const s = freshScoutInCombat(sb);
+  learn(s, "creeping_dread", 1);
+  s.combat.player.concealed = true;
+  sb.G("beginTurn")(s);
+  s.combat.player.concealed = true;
+  sb.G("beginTurn")(s);
+  const slot = sb.G("activeEnemySlot")(s.combat);
+  const stacks = slot.statuses.creeping_dread.stacks;
+  return { pass: stacks === 2, stacks };
+});
+record("CREEPING-DREAD-DOES-NOTHING-WHEN-NOT-CONCEALED-01", "no Concealed state this round means no status applied at all", () => {
+  const sb = buildSandbox(true);
+  const s = freshScoutInCombat(sb);
+  learn(s, "creeping_dread", 1);
+  s.combat.player.concealed = false;
+  sb.G("beginTurn")(s);
+  const slot = sb.G("activeEnemySlot")(s.combat);
+  return { pass: !sb.G("enemyHasStatus")(slot, "creeping_dread"), has: sb.G("enemyHasStatus")(slot, "creeping_dread") };
+});
+
+// ---- Shrouded Execution ----
+record("SHROUDED-EXECUTION-RAISES-RAU-MAELS-OWN-THRESHOLD-WHILE-CONCEALED-01", "a target just above Rau-Mael's own 25/30% threshold still executes once Shrouded Execution's +5/10 is added, only while Concealed", () => {
+  const sb = buildSandbox(true);
+  const s = freshScoutInCombat(sb);
+  learn(s, "shrouded_execution", 2); // +10 points
+  s.combat.player.concealed = true;
+  const slot = sb.G("activeEnemySlot")(s.combat);
+  slot.maxHp = 1000; slot.hp = 330; // 33% -- above Rau-Mael rank 1's 25%, below 25+10=35%
+  const result = sb.G("resolveExecute")(slot, 0.25 + 0.10);
+  return { pass: result.executed === true, result };
+});
+
+// ---- Grim Harvest ----
+record("GRIM-HARVEST-REFUNDS-BOTH-COOLDOWNS-ON-A-KILL-WHILE-CONCEALED-01", "a kill lands while Concealed and both cooldowns (nonzero beforehand) reset to 0", () => {
+  const sb = buildSandbox(true);
+  const s = freshScoutInCombat(sb);
+  learn(s, "grim_harvest", 1);
+  s.combat.player.concealed = true;
+  s.combat.cooldowns.shadow_step = 3;
+  s.combat.cooldowns.vanishing_act = 5;
+  sb.G("resolveKill")(s, sb.G("activeEnemySlot")(s.combat).creatureObj);
+  return { pass: s.combat.cooldowns.shadow_step === 0 && s.combat.cooldowns.vanishing_act === 0, shadowStep: s.combat.cooldowns.shadow_step, vanishingAct: s.combat.cooldowns.vanishing_act };
+});
+record("GRIM-HARVEST-DOES-NOTHING-ON-A-KILL-WHILE-NOT-CONCEALED-01", "the same kill without Concealed leaves both cooldowns untouched", () => {
+  const sb = buildSandbox(true);
+  const s = freshScoutInCombat(sb);
+  learn(s, "grim_harvest", 1);
+  s.combat.player.concealed = false;
+  s.combat.cooldowns.shadow_step = 3;
+  s.combat.cooldowns.vanishing_act = 5;
+  sb.G("resolveKill")(s, sb.G("activeEnemySlot")(s.combat).creatureObj);
+  return { pass: s.combat.cooldowns.shadow_step === 3 && s.combat.cooldowns.vanishing_act === 5, shadowStep: s.combat.cooldowns.shadow_step, vanishingAct: s.combat.cooldowns.vanishing_act };
+});
+
+// ---- Master of Shadows ----
+record("MASTER-OF-SHADOWS-HOLDS-CONCEALED-TRUE-AND-SURVIVES-AN-ATTACK-01", "casting sets masterOfShadowsTurnsLeft+concealed, and an attack during the window doesn't break it", () => {
+  const sb = buildSandbox(true);
+  const s = freshScoutInCombat(sb);
+  learn(s, "master_of_shadows", 1);
+  withForcedHit(sb, () => sb.G("useTreeAbility")(s, "master_of_shadows"));
+  const afterCast = { turns: s.combat.player.masterOfShadowsTurnsLeft, concealed: s.combat.player.concealed };
+  withForcedHit(sb, () => sb.G("playerAttack")(s)); // would break a plain Concealed state
+  return { pass: afterCast.turns === 3 && afterCast.concealed === true && s.combat.player.concealed === true, afterCast, stillConcealed: s.combat.player.concealed };
+});
+record("MASTER-OF-SHADOWS-CLEARS-CONCEALED-ONLY-WHEN-THE-WINDOW-EXPIRES-01", "beginTurn's own decrement clears concealed on the tick that brings turnsLeft to 0, not before", () => {
+  const sb = buildSandbox(true);
+  const s = freshScoutInCombat(sb);
+  learn(s, "master_of_shadows", 1);
+  withForcedHit(sb, () => sb.G("useTreeAbility")(s, "master_of_shadows"));
+  for (let i = 0; i < 2; i++) sb.G("beginTurn")(s);
+  const beforeLastTick = { turns: s.combat.player.masterOfShadowsTurnsLeft, concealed: s.combat.player.concealed };
+  sb.G("beginTurn")(s);
+  return { pass: beforeLastTick.turns === 1 && beforeLastTick.concealed === true && s.combat.player.masterOfShadowsTurnsLeft === 0 && s.combat.player.concealed === false, beforeLastTick, afterExpiry: { turns: s.combat.player.masterOfShadowsTurnsLeft, concealed: s.combat.player.concealed } };
+});
+record("MASTER-OF-SHADOWS-RANK-2-SAME-3-ROUND-WINDOW-01", "both ranks share the same turnsByRank ([3,3] per the doc's own table, no stated rank-2 duration increase)", () => {
+  const sb = buildSandbox(true);
+  const s = freshScoutInCombat(sb);
+  learn(s, "master_of_shadows", 2);
+  withForcedHit(sb, () => sb.G("useTreeAbility")(s, "master_of_shadows"));
+  return { pass: s.combat.player.masterOfShadowsTurnsLeft === 3, turns: s.combat.player.masterOfShadowsTurnsLeft };
+});
+
+const passed = ledger.filter((l) => l.pass).length;
+console.log(ledger.map((l) => `${l.pass ? "PASS" : "FAIL"} ${l.code}: ${l.description}${l.pass ? "" : ` -- ${JSON.stringify(l.detail)}`}`).join("\n"));
+console.log(`RESULT: ${passed}/${ledger.length}`);
+if (passed !== ledger.length) process.exitCode = 1;

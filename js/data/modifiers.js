@@ -4393,6 +4393,30 @@ registerModifier("tree:predators_way:kaeven_breaker", {
   params: null, when: null, holders: ["player"], state: null,
   notes: "Kaeven Breaker: a kill Fears every OTHER living enemy in that group for 1/2 rounds. ctx.creature is resolveKill's own dying creature (the applyAndReact.onKill ctx this hook is dispatched from, combat.js), excluded by identity since its own enemySlot.alive flag isn't flipped to false until just after this hook runs. Reuses the real fear status (enemyabilities.js) through the generic applyEnemyStatus, so boss control resistance (CONTROL_RESIST_SHORT_STATUSES, fixed this same window from a pre-existing 'feared' id typo to the real 'fear') and refresh-not-stack both apply automatically, no Kaeven-Breaker-specific carve-out.",
 });
+// Nightblade's Grim Harvest (24 Dec): same applyAndReact.onKill shape
+// as Predator's Way's own three entries just above (this tree's own
+// unlock needs base points in Predator's Way OR Skirmisher, so a
+// Nightblade character very plausibly already has one of these
+// learned too) -- a kill while Concealed refunds both of this tree's
+// own cooldowns. state.combat.cooldowns is keyed by node id directly
+// (treeAbilityAvailable's own read, combat.js), so zeroing both keys
+// is the entire refund; harmless if either was already at 0 or the
+// node itself was never learned (the key simply doesn't exist, and
+// treeAbilityAvailable's own (|| 0) already treats a missing key as
+// "ready").
+registerBehavior("grimHarvestOnKill", (ctx) => {
+  const rank = (ctx.holder.learnedNodes && ctx.holder.learnedNodes.grim_harvest) || 0;
+  if (!rank || !ctx.holder.combat || !ctx.holder.combat.player.concealed) return undefined;
+  ctx.holder.combat.cooldowns.shadow_step = 0;
+  ctx.holder.combat.cooldowns.vanishing_act = 0;
+  return [`Grim Harvest answers the kill -- taken from the shadows, it pays your escape back in full.`];
+});
+registerModifier("tree:scout:grim_harvest", {
+  source: { kind: "always" },
+  hook: "applyAndReact.onKill", order: 95, bucket: null, value: null, behavior: "grimHarvestOnKill",
+  params: null, when: null, holders: ["player"], state: null,
+  notes: "Grim Harvest: a kill while Concealed refunds the cooldown on both Shadow Step and Vanishing Act.",
+});
 // Tonics (23 Dec): the "defPctBuff" key's shared reader -- Fortify's own
 // buffFriendly writes it, Elixir of the Unbroken's own partyBuff.secondary
 // ALSO writes it, same two-writer/one-reader shape atkPctBuff's own entry
@@ -6998,4 +7022,138 @@ registerModifier("tree:warrior:mountains_weight", {
   },
   behavior: null, params: null, when: null, holders: ["player"], state: null,
   notes: "Mountain's Weight: attacks add 3/5% of max Health as flat bonus damage, doubled during Titan's Stride.",
+});
+
+// ================= Hunt Master (24 Dec, Scout advanced) =================
+// Hunter's Mark's own "+10% Accuracy and +10% critical chance vs the
+// Marked target" -- see this tree's own doc-ambiguity comment
+// (js/data/abilitytrees.js, right above makeTree({id:"hunt_master",...}))
+// for why "+10% Accuracy" is read as +10 flat Accuracy-stat points,
+// matching Duelist's Measure/Calculated Aim/Measured Aim's own
+// identical convention on this SAME hook, just above in this file.
+// Crit chance stays in its native decimal-percentage form (0.10),
+// since stat.critChance's own entries are already expressed that way
+// engine-wide (Avatar of Chaos's doubling, the 0.50 cap).
+function huntMasterTargetIsMarked(ctx) {
+  return !!(ctx.holder.combat && ctx.holder.combat.player.huntersMarkTargetIndex != null && ctx.holder.combat.activeIndex === ctx.holder.combat.player.huntersMarkTargetIndex);
+}
+registerModifier("tree:scout:hunters_mark_acc", {
+  source: { kind: "always" },
+  hook: "rollToHit.attacker", order: 18, bucket: null, value: 10,
+  when: (ctx) => !!(ctx.holder.learnedNodes && ctx.holder.learnedNodes.hunters_mark) && huntMasterTargetIsMarked(ctx),
+  behavior: null, params: null, holders: ["player"], state: null,
+  notes: "Hunter's Mark: +10 Accuracy against the Marked target, for the rest of the fight.",
+});
+registerModifier("tree:scout:hunters_mark_crit", {
+  source: { kind: "always" },
+  hook: "stat.critChance", order: 18, bucket: null, value: 0.10,
+  when: (ctx) => !!(ctx.holder.learnedNodes && ctx.holder.learnedNodes.hunters_mark) && huntMasterTargetIsMarked(ctx),
+  behavior: null, params: null, holders: ["player"], state: null,
+  notes: "Hunter's Mark: +10% critical chance against the Marked target, for the rest of the fight.",
+});
+// Pack Instinct: "+10% Attack while any ally is alive and acting
+// beside you" -- the conditional bucket (same bucket Kill Zone, just
+// above Hunt Master's own section header, already shares), gated on
+// aliveAllies(ctx.state).length > 0. Press the Advantage's own
+// permanent per-fight extension (packInstinctBonusPct, combat.player)
+// is read directly here rather than via a second competing modifier,
+// so the two can never double-count or fight over ordering.
+registerModifier("tree:scout:pack_instinct", {
+  source: { kind: "always" },
+  hook: "calculateDamage.outgoing", order: 56, bucket: "conditional",
+  value: (ctx) => 1 + 0.10 + (ctx.holder.combat ? (ctx.holder.combat.player.packInstinctBonusPct || 0) : 0),
+  when: (ctx) => !!(ctx.holder.learnedNodes && ctx.holder.learnedNodes.pack_instinct) && aliveAllies(ctx.state).length > 0,
+  behavior: null, params: null, holders: ["player"], state: null,
+  notes: "Pack Instinct: +10% Attack while any ally is alive and acting beside you, extended permanently by Press the Advantage.",
+});
+// Coordinated Strike's own one-shot bonus, stashed by useTreeAbility's
+// own coordinatedStrike branch (combat.js) the instant the cast
+// resolves -- read and cleared here the same one-shot way
+// pendingBerserkerRageBonusPct/Mountain's Weight's sibling flat-bonus
+// entries already are.
+registerModifier("tree:scout:coordinated_strike_bonus", {
+  source: { kind: "always" },
+  hook: "calculateDamage.outgoingFlatBonus", order: 11, bucket: null,
+  value: (ctx) => {
+    if (!ctx.holder.combat) return 0;
+    const bonus = ctx.holder.combat.player.pendingCoordinatedStrikeBonusDmg || 0;
+    ctx.holder.combat.player.pendingCoordinatedStrikeBonusDmg = 0;
+    return bonus;
+  },
+  behavior: null, params: null, when: null, holders: ["player"], state: null,
+  notes: "Coordinated Strike: adds the one-shot ally-Attack-derived bonus stashed at cast time, then clears it.",
+});
+// Relentless Tracking: "crits against a Marked target apply a
+// stacking -5%/-8% Defense debuff, max 3 stacks" -- applyEnemyStatus
+// (enemystatus.js) already auto-increments stacks on repeat calls for
+// a stackable status; rank 1/2's differing per-stack magnitude needs
+// two separate status ids (relentless_tracking_r1/_r2,
+// js/data/enemyabilities.js) since enemyStatusPctStatTotal multiplies
+// ONE static debuff value by stacks, with no room for a second,
+// rank-driven multiplier.
+registerBehavior("relentlessTrackingOnCrit", (ctx) => {
+  const holder = ctx.holder;
+  const rank = (holder.learnedNodes && holder.learnedNodes.relentless_tracking) || 0;
+  if (rank < 1 || !ctx.isCrit || !huntMasterTargetIsMarked(ctx)) return undefined;
+  const slot = activeEnemySlot(holder.combat);
+  if (slot) applyEnemyStatus(slot, rank >= 2 ? "relentless_tracking_r2" : "relentless_tracking_r1", { turns: 99, appliedBy: "player" });
+  return undefined;
+});
+registerModifier("tree:scout:relentless_tracking", {
+  source: { kind: "always" },
+  hook: "applyAndReact.onHitDealt", order: 35, bucket: null, value: null,
+  behavior: "relentlessTrackingOnCrit", params: null, when: null, holders: ["player"], state: null,
+  notes: "Relentless Tracking: a crit against the Marked target stacks a -5%/-8% Defense debuff on it, max 3 stacks.",
+});
+// Press the Advantage: "each enemy already Rooted, Staggered, or
+// Slowed that you hit extends Pack Instinct's bonus by +5%/+8%,
+// permanently for the fight" -- not restricted to the Marked target
+// (the doc's own wording is "each enemy," unlike Relentless Tracking),
+// so this checks whichever enemy was actually just hit, independent
+// of huntMasterTargetIsMarked. No cap given in the doc (unlike
+// Relentless Tracking's explicit 3-stack ceiling) -- the doc's own
+// playtest watch item already flags this compounding with every other
+// Rooted/Staggered/Slowed synergy, so it's left uncapped here too,
+// flagged rather than pre-nerfed.
+registerBehavior("pressTheAdvantageOnHit", (ctx) => {
+  const holder = ctx.holder;
+  const rank = (holder.learnedNodes && holder.learnedNodes.press_the_advantage) || 0;
+  if (rank < 1 || !holder.combat) return undefined;
+  const slot = activeEnemySlot(holder.combat);
+  if (!slot || !(enemyHasStatus(slot, "rooted") || enemyHasStatus(slot, "stagger") || enemyHasStatus(slot, "slowed"))) return undefined;
+  const pct = [0.05, 0.08][Math.min(rank, 2) - 1];
+  holder.combat.player.packInstinctBonusPct = (holder.combat.player.packInstinctBonusPct || 0) + pct;
+  return undefined;
+});
+registerModifier("tree:scout:press_the_advantage", {
+  source: { kind: "always" },
+  hook: "applyAndReact.onHitDealt", order: 36, bucket: null, value: null,
+  behavior: "pressTheAdvantageOnHit", params: null, when: null, holders: ["player"], state: null,
+  notes: "Press the Advantage: hitting an already Rooted/Staggered/Slowed enemy permanently extends Pack Instinct's own bonus by +5%/+8%.",
+});
+// Alpha's Resolve: "whenever an ally drops below 30% Health, gain
+// +15% Defense for 2 rounds" -- writes directly into
+// playerBuffs.defPctBuff, the SAME shared key Brace for Impact/Tonics'
+// Fortify already write (tree:tonics:def_pct_buff's own reader, just
+// Math.max-merging rather than stacking), so re-triggering while
+// already below 30% just refreshes the window instead of competing
+// with it. Dispatched off applyAndReact.onHitTaken's own single ally-
+// side call site (pipeline.js, site: "applyAllyDamage") -- no filter
+// needed, unlike the player-side version of this same hook, since
+// that site is the only one that ever fires for an ally.
+registerBehavior("alphasResolveOnAllyHitTaken", (ctx) => {
+  const state = ctx.state;
+  if (!state || !state.learnedNodes || !state.learnedNodes.alphas_resolve) return undefined;
+  const ally = ctx.holder;
+  if (!ally || !ally.maxHealth || ally.health / ally.maxHealth >= 0.30) return undefined;
+  const player = state.combat.player;
+  const existing = player.playerBuffs.defPctBuff;
+  player.playerBuffs.defPctBuff = { amount: Math.max(existing ? existing.amount : 0, 0.15), turns: 2 };
+  return undefined;
+});
+registerModifier("tree:scout:alphas_resolve", {
+  source: { kind: "always" },
+  hook: "applyAndReact.onHitTaken", order: 31, bucket: null, value: null,
+  behavior: "alphasResolveOnAllyHitTaken", params: null, when: null, holders: ["ally"], state: null,
+  notes: "Alpha's Resolve: an ally dropping below 30% Health grants the player +15% Defense for 2 rounds.",
 });

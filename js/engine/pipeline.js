@@ -2176,6 +2176,16 @@ function rollToHitPlayerActor(actor, target, action, ctx) {
   // action). No existing player action declares toHit: "none", so this
   // is a pure no-op for everything but Deadeye.
   if (action.toHit === "none") return { hit: true };
+  // Hunt Master's Run Them Down (24 Dec capstone): "3 rounds: attacks
+  // against the Marked target cannot miss" -- hitChance itself is
+  // hard-clamped to [0.10, 0.90] (its own header: "neither side can
+  // ever guarantee a hit or a miss purely by stacking one stat"), so a
+  // big Accuracy bonus can never actually guarantee anything; this is
+  // a real bypass, checked dynamically (not a static action.toHit
+  // field, since it only applies conditionally, against one specific
+  // target, for a timed window) right alongside Deadeye's own static
+  // bypass just above.
+  if (state.combat.player.runThemDownTurns > 0 && state.combat.activeIndex === state.combat.player.huntersMarkTargetIndex) return { hit: true };
   // Amendment 1: dispatches rollToHit.attacker for the player-as-attacker
   // side too -- no registry entry's holders include "player" today, so
   // this is always 0, byte-identical. Wired so a future entry (or a
@@ -2266,8 +2276,53 @@ function rollToHitPlayerActor(actor, target, action, ctx) {
 // invoked for a real player attack — see calculateDamage's own dispatch
 // order, which always routes actor.kind==="player" to
 // calculateDamagePlayerActor directly) changes nothing.
+// Nightblade's Opening Act/Twice the Knife/Concealment-breaks-on-
+// attack (24 Dec): three small helpers shared by both branches below
+// (spell and physical both reach this same core, see this function's
+// own call sites) so a concealed cast of ANY kind -- basic attack or
+// tree active -- sees identical behavior. Nothing in this engine
+// enforced "attacking breaks Concealment" before Nightblade existed:
+// every prior Concealed source either self-cleared (Aunel's own
+// pendingNextAttackBuff consumption, right below) or was deliberately
+// exempt (Gone in the Mist/Master of Shadows, both of which hold
+// .concealed true straight through an attack on purpose) -- so this
+// generic rule is new, and is itself exempted the same way for both.
+function maybeStashNightbladeOpeningActBonus(state) {
+  if (!state.combat.player.concealed || state.combat.player.openingActUsedThisFight) return;
+  const rank = state.learnedNodes.opening_act;
+  if (!rank) return;
+  state.combat.player.pendingOpeningActBonusPct = [0.3, 0.45][Math.min(rank, 2) - 1];
+  state.combat.player.openingActUsedThisFight = true;
+}
+function applyNightbladeConcealedAttackBonuses(state, dmg) {
+  if (state.combat.player.pendingOpeningActBonusPct) {
+    dmg = Math.max(1, Math.round(dmg * (1 + state.combat.player.pendingOpeningActBonusPct)));
+    state.combat.player.pendingOpeningActBonusPct = 0;
+  }
+  // Twice the Knife (24 Dec capstone): the doc's own "a second, smaller
+  // hit (50% damage)" is approximated as a flat +50% multiplier on this
+  // one hit, not a genuinely separate hit/accuracy roll -- numerically
+  // identical total damage (100% + 50% == 150%), but it can't miss
+  // independently, trigger its own on-hit effects, or show as a
+  // distinct line. Flagged for Tyler in this tree's own commit message
+  // rather than building a bespoke second-roll primitive for ANY
+  // player action (not just a declared multi-bolt ability) under this
+  // tree's own time budget.
+  if (state.combat.player.pendingTwiceTheKnifeFollowup) {
+    dmg = Math.max(1, Math.round(dmg * 1.5));
+    state.combat.player.pendingTwiceTheKnifeFollowup = 0;
+  }
+  return dmg;
+}
+function maybeBreakNightbladeConcealmentOnAttack(state) {
+  if (!state.combat.player.concealed) return;
+  if (state.combat.player.goneInTheMistTurnsLeft || state.combat.player.masterOfShadowsTurnsLeft) return;
+  state.combat.player.concealed = false;
+  if (state.learnedNodes.twice_the_knife) state.combat.player.pendingTwiceTheKnifeFollowup = 1;
+}
 function rollPlayerDamageCoreForPipeline(actor, target, ctx, activeElement, action) {
   const state = ctx.state;
+  maybeStashNightbladeOpeningActBonus(state);
   const enemySlot = target.store;
   const creature = enemySlot.creatureObj;
   // Formation spec v0.1 step 3 (18 Dec), §1.4: folded into the SAME
@@ -2498,6 +2553,8 @@ function rollPlayerDamageCoreForPipeline(actor, target, ctx, activeElement, acti
       state.combat.player.pendingNextAttackBuff = null;
       state.combat.player.concealed = false;
     }
+    dmg = applyNightbladeConcealedAttackBonuses(state, dmg);
+    maybeBreakNightbladeConcealmentOnAttack(state);
     resolvedDamageType = spellDType;
   } else {
     const armorCrack = armorCrackAmount(state);
@@ -2593,6 +2650,8 @@ function rollPlayerDamageCoreForPipeline(actor, target, ctx, activeElement, acti
       // .concealed in the first place.
       state.combat.player.concealed = false;
     }
+    dmg = applyNightbladeConcealedAttackBonuses(state, dmg);
+    maybeBreakNightbladeConcealmentOnAttack(state);
     resolvedDamageType = weaponDType;
   }
   // Formation spec v0.1 step 3 (18 Dec), §1.5: the attacker's OWN back-
@@ -2660,11 +2719,50 @@ function rollPlayerDamageCoreForPipeline(actor, target, ctx, activeElement, acti
   // onKill hook still fires exactly once, same as any other kill. A
   // boss/world_boss (resolveExecute's own exempt case) just keeps
   // whatever the normal 250% Attack roll already computed.
+  let realExecuteFiredThisHit = false;
   if (!isSpell && action && action.executeFallback) {
     const execRank = Math.min((state.learnedNodes && state.learnedNodes[action.id]) || 1, action.executeFallback.thresholdPctByRank.length);
-    const thresholdPct = action.executeFallback.thresholdPctByRank[execRank - 1];
+    // Nightblade's Shrouded Execution (24 Dec): "+5/10 percentage
+    // points while Concealed" on any execute threshold, Rau-Mael's own
+    // (the only executeFallback action that exists today) included. No
+    // modifier-bucket hook wraps thresholdPct (it's a local read here,
+    // not dispatched through calculateDamage.*), so this reads the
+    // learned node directly, the same way a handful of other single-
+    // purpose numeric reads elsewhere in this engine do (Twin
+    // Attunement's secondaryElement, Butcher's Gamble's hit count) when
+    // no existing bucket fits.
+    const shroudedExecutionBonus = state.combat.player.concealed && state.learnedNodes.shrouded_execution
+      ? [0.05, 0.10][Math.min(state.learnedNodes.shrouded_execution, 2) - 1] : 0;
+    const thresholdPct = action.executeFallback.thresholdPctByRank[execRank - 1] + shroudedExecutionBonus;
     const execResult = resolveExecute(activeEnemySlot(state.combat), thresholdPct);
-    if (execResult.executed) dmg = Math.max(dmg, activeEnemySlot(state.combat).hp);
+    if (execResult.executed) { dmg = Math.max(dmg, activeEnemySlot(state.combat).hp); realExecuteFiredThisHit = true; }
+  }
+  // Hunt Master's Apex Predator (24 Dec capstone): "your Marked target,
+  // if it would drop below 20% Health from your hit, instead drops to
+  // exactly 20%, once per fight (twice at rank 2 -- Iron Mountain's own
+  // once/twice-by-rank precedent, Juggernaut, since the doc's own
+  // effect column gives this capstone no second number to read
+  // instead); thereafter normal." Checked LAST, after every reduction
+  // AND Rau-Mael's own execute fallback just above (an execute forcing
+  // dmg up to a kill is a deliberate, separate mechanic this floor-save
+  // must never undo -- realExecuteFiredThisHit guards against it) -- a
+  // floor on the RESULTING health value, not a damage-value ceiling the
+  // way Immovable/Unyielding Wall/Perfect Fleshcraft's calculateDamage.cap
+  // members are, since it needs the target's CURRENT hp (not just
+  // maxHp) to know how far this hit would actually push it. No existing
+  // cap primitive reads current hp, so this is new, narrowly scoped to
+  // the one capstone that needs it.
+  if (!realExecuteFiredThisHit && state.learnedNodes.apex_predator && state.combat.activeIndex === state.combat.player.huntersMarkTargetIndex) {
+    const uses = state.combat.player.apexPredatorUsedThisFight || 0;
+    const maxUses = state.learnedNodes.apex_predator >= 2 ? 2 : 1;
+    if (uses < maxUses) {
+      const slot = activeEnemySlot(state.combat);
+      const floorHp = Math.round(slot.maxHp * 0.20);
+      if (slot.hp - dmg < floorHp) {
+        dmg = Math.max(0, slot.hp - floorHp);
+        state.combat.player.apexPredatorUsedThisFight = uses + 1;
+      }
+    }
   }
   return { dmg, physicalBranch: !isSpell };
 }
