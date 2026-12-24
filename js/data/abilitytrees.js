@@ -1669,9 +1669,9 @@ const CLASS_TREES = {
       // Berserker/Juggernaut's (5/7, not 7/8): Trapper's own path is
       // Root(2) + Snare Shot(1) + Kill Zone(2) = 5 before Relentless
       // Tracking (tier 3), + Relentless Tracking(2) = 7 before Apex
-      // Predator (tier 4); Pack Leader's own path is Root(2) +
-      // Coordinated Strike(2) + Alpha's Resolve(1) = 5 before Press the
-      // Advantage (tier 3), + Press the Advantage(2) = 7 before Run Them
+      // Hunter (tier 4); Pack Leader's own path is Root(2) +
+      // Pre-Planned Strike(2) + Alpha's Resolve(1) = 5 before Seize the
+      // Opening (tier 3), + Seize the Opening(2) = 7 before Run Them
       // Down (tier 4) -- the same symmetric 2/5/7 for both forks, each
       // reachable without any point in the OTHER fork.
       tierGates: { 2: 2, 3: 5, 4: 7 },
@@ -1688,8 +1688,8 @@ const CLASS_TREES = {
         }),
         // Pack Instinct: bare passive marker -- modifiers.js's own
         // tree:scout:pack_instinct entry (calculateDamage.outgoing),
-        // gated on aliveAllies(ctx.state).length > 0. Press the
-        // Advantage (below) extends its effective magnitude permanently
+        // gated on aliveAllies(ctx.state).length > 0. Seize the
+        // Opening (below) extends its effective magnitude permanently
         // via combat.player.packInstinctBonusPct, read by that same
         // entry, rather than a second competing modifier.
         makeNode({ id: "pack_instinct", name: "Pack Instinct", tier: 1, maxRank: 1 }),
@@ -1732,17 +1732,17 @@ const CLASS_TREES = {
           crossTreePrereq: { treeId: "marksman", points: 8 },
         }),
         makeNode({
-          id: "apex_predator", name: "Apex Predator", tier: 4, maxRank: 2, prereq: "relentless_tracking",
+          id: "apex_predator", name: "Apex Hunter", tier: 4, maxRank: 2, prereq: "relentless_tracking",
           crossTreePrereq: { treeId: "marksman", points: 8 },
         }),
         // ---- Pack Leader (8 points in Lancer) ----
         makeNode({
-          id: "coordinated_strike", name: "Coordinated Strike", tier: 2, maxRank: 2, prereq: "pack_instinct",
+          id: "coordinated_strike", name: "Pre-Planned Strike", tier: 2, maxRank: 2, prereq: "pack_instinct",
           crossTreePrereq: { treeId: "lancer", points: 8 },
           ability: { cooldown: 4, coordinatedStrike: { pctByRank: [0.50, 0.75] } },
         }),
         makeNode({ id: "alphas_resolve", name: "Alpha's Resolve", tier: 2, maxRank: 1, prereq: "coordinated_strike", crossTreePrereq: { treeId: "lancer", points: 8 } }),
-        makeNode({ id: "press_the_advantage", name: "Press the Advantage", tier: 3, maxRank: 2, prereq: "alphas_resolve", crossTreePrereq: { treeId: "lancer", points: 8 } }),
+        makeNode({ id: "press_the_advantage", name: "Seize the Opening", tier: 3, maxRank: 2, prereq: "alphas_resolve", crossTreePrereq: { treeId: "lancer", points: 8 } }),
         makeNode({
           id: "run_them_down", name: "Run Them Down", tier: 4, maxRank: 1, prereq: "press_the_advantage",
           crossTreePrereq: { treeId: "lancer", points: 8 },

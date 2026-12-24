@@ -6195,7 +6195,7 @@ registerModifier("passive:apex_predator", {
   source: { kind: "passive", id: "apex_predator" },
   hook: "turn.start", order: 3, bucket: null, value: null, behavior: "healthBelowPctSelfBuff",
   params: { selfBuff: { atkPct: 0.15, acc: 10, agi: 10 } }, when: null, holders: ["enemy"], state: null,
-  notes: "Apex Predator: once per combat, at/below 50% Health, +15% Attack/+10 Accuracy/+10 Agility for the fight. See passive:cornered's own note.",
+  notes: "Apex Hunter: once per combat, at/below 50% Health, +15% Attack/+10 Accuracy/+10 Agility for the fight. See passive:cornered's own note.",
 });
 registerModifier("passive:ancient_apex", {
   source: { kind: "passive", id: "ancient_apex" },
@@ -7104,7 +7104,7 @@ registerModifier("tree:scout:hunters_mark_crit", {
 // Pack Instinct: "+10% Attack while any ally is alive and acting
 // beside you" -- the conditional bucket (same bucket Kill Zone, just
 // above Hunt Master's own section header, already shares), gated on
-// aliveAllies(ctx.state).length > 0. Press the Advantage's own
+// aliveAllies(ctx.state).length > 0. Seize the Opening's own
 // permanent per-fight extension (packInstinctBonusPct, combat.player)
 // is read directly here rather than via a second competing modifier,
 // so the two can never double-count or fight over ordering.
@@ -7114,9 +7114,9 @@ registerModifier("tree:scout:pack_instinct", {
   value: (ctx) => 1 + 0.10 + (ctx.holder.combat ? (ctx.holder.combat.player.packInstinctBonusPct || 0) : 0),
   when: (ctx) => !!(ctx.holder.learnedNodes && ctx.holder.learnedNodes.pack_instinct) && aliveAllies(ctx.state).length > 0,
   behavior: null, params: null, holders: ["player"], state: null,
-  notes: "Pack Instinct: +10% Attack while any ally is alive and acting beside you, extended permanently by Press the Advantage.",
+  notes: "Pack Instinct: +10% Attack while any ally is alive and acting beside you, extended permanently by Seize the Opening.",
 });
-// Coordinated Strike's own one-shot bonus, stashed by useTreeAbility's
+// Pre-Planned Strike's own one-shot bonus, stashed by useTreeAbility's
 // own coordinatedStrike branch (combat.js) the instant the cast
 // resolves -- read and cleared here the same one-shot way
 // pendingBerserkerRageBonusPct/Mountain's Weight's sibling flat-bonus
@@ -7131,7 +7131,7 @@ registerModifier("tree:scout:coordinated_strike_bonus", {
     return bonus;
   },
   behavior: null, params: null, when: null, holders: ["player"], state: null,
-  notes: "Coordinated Strike: adds the one-shot ally-Attack-derived bonus stashed at cast time, then clears it.",
+  notes: "Pre-Planned Strike: adds the one-shot ally-Attack-derived bonus stashed at cast time, then clears it.",
 });
 // Relentless Tracking: "crits against a Marked target apply a
 // stacking -5%/-8% Defense debuff, max 3 stacks" -- applyEnemyStatus
@@ -7155,7 +7155,7 @@ registerModifier("tree:scout:relentless_tracking", {
   behavior: "relentlessTrackingOnCrit", params: null, when: null, holders: ["player"], state: null,
   notes: "Relentless Tracking: a crit against the Marked target stacks a -5%/-8% Defense debuff on it, max 3 stacks.",
 });
-// Press the Advantage: "each enemy already Rooted, Staggered, or
+// Seize the Opening: "each enemy already Rooted, Staggered, or
 // Slowed that you hit extends Pack Instinct's bonus by +5%/+8%,
 // permanently for the fight" -- not restricted to the Marked target
 // (the doc's own wording is "each enemy," unlike Relentless Tracking),
@@ -7179,7 +7179,7 @@ registerModifier("tree:scout:press_the_advantage", {
   source: { kind: "always" },
   hook: "applyAndReact.onHitDealt", order: 36, bucket: null, value: null,
   behavior: "pressTheAdvantageOnHit", params: null, when: null, holders: ["player"], state: null,
-  notes: "Press the Advantage: hitting an already Rooted/Staggered/Slowed enemy permanently extends Pack Instinct's own bonus by +5%/+8%.",
+  notes: "Seize the Opening: hitting an already Rooted/Staggered/Slowed enemy permanently extends Pack Instinct's own bonus by +5%/+8%.",
 });
 // Alpha's Resolve: "whenever an ally drops below 30% Health, gain
 // +15% Defense for 2 rounds" -- writes directly into

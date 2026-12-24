@@ -7,8 +7,8 @@
 // crossTreePrereq gating
 // Trapper on real points in Marksman specifically and Pack Leader on
 // Lancer specifically, and all 10 nodes: Hunter's Mark, Pack Instinct,
-// Snare Shot, Kill Zone, Relentless Tracking, Apex Predator,
-// Coordinated Strike, Alpha's Resolve, Press the Advantage, Run Them
+// Snare Shot, Kill Zone, Relentless Tracking, Apex Hunter,
+// Pre-Planned Strike, Alpha's Resolve, Seize the Opening, Run Them
 // Down.
 //
 // New generic engine primitives this tree needed, each exercised here:
@@ -29,21 +29,25 @@
 //    stacking enemy Defense debuff whose per-stack magnitude differs
 //    by the player's own rank, needing two status ids since
 //    enemyStatusPctStatTotal multiplies one static value by stacks.
-//  - packInstinctBonusPct (combat.player) -- Press the Advantage's own
+//  - packInstinctBonusPct (combat.player) -- Seize the Opening's own
 //    permanent-for-the-fight extension, read directly by Pack
 //    Instinct's own modifier rather than a second competing entry.
-//  - Coordinated Strike's damage-redirect reading (not the free-action
+//  - Pre-Planned Strike's damage-redirect reading (not the free-action
 //    primitive) -- see this tree's own doc-ambiguity comment,
 //    js/data/abilitytrees.js, for why.
 //  - Alpha's Resolve writes directly into the existing shared
 //    playerBuffs.defPctBuff key (Brace for Impact/Tonics' Fortify's own
 //    reader) from a NEW applyAndReact.onHitTaken (ally side) reaction.
 //
-// Flagged to Tyler (not renamed, per the standing naming-collision
-// rule): "Apex Predator", "Coordinated Strike", and "Press the
-// Advantage" each collide by name with a pre-existing enemy ability of
-// the same name (js/data/enemyabilities.js) -- tools/audit.js reports
-// all three as M8 errors and will keep reporting them until resolved.
+// Renamed by Tyler, 24 Dec (the standing naming-collision rule's other
+// resolution path -- rename rather than exempt): this tree's own
+// "Apex Predator", "Coordinated Strike", and "Press the Advantage"
+// each collided by name with a pre-existing enemy ability of the same
+// name (js/data/enemyabilities.js, unchanged) -- now "Apex Hunter",
+// "Pre-Planned Strike", and "Seize the Opening" respectively. ids
+// (apex_predator/coordinated_strike/press_the_advantage) are untouched,
+// only the display `name` field moved, so every id-keyed reference
+// below (learn/useTreeAbility/runHookEntry calls) needed no change.
 const { buildSandbox } = require("../sim/sim_common.js");
 
 const ledger = [];
@@ -149,7 +153,7 @@ record("HUNT-MASTER-TRAPPER-NEEDS-MARKSMAN-SPECIFICALLY-01", "crossTreePrereq re
   const afterMarksman = sb.G("learnNode")(s, "scout", "hunt_master", "snare_shot");
   return { pass: beforeMarksman.ok === false && afterMarksman.ok === true, beforeMarksman, afterMarksman };
 });
-record("HUNT-MASTER-PACK-LEADER-NEEDS-LANCER-SPECIFICALLY-01", "crossTreePrereq refuses Coordinated Strike via Marksman points even though the tree itself unlocked through Marksman", () => {
+record("HUNT-MASTER-PACK-LEADER-NEEDS-LANCER-SPECIFICALLY-01", "crossTreePrereq refuses Pre-Planned Strike via Marksman points even though the tree itself unlocked through Marksman", () => {
   const sb = buildSandbox(true);
   const s = sb.makePlayer("scout", 25);
   s.abilityPoints = 20;
@@ -185,7 +189,7 @@ record("HUNTERS-MARK-ACC-AND-CRIT-BONUS-ONLY-APPLY-TO-THE-MARKED-ENEMY-01", "rol
 });
 
 // ---- Pack Instinct ----
-record("PACK-INSTINCT-ADDS-10-PCT-ATTACK-ONLY-WHILE-AN-ALLY-IS-ALIVE-01", "the registered entry's own when() gates on a living ally, and its value() reads 1.10 (plus any Press the Advantage extension)", () => {
+record("PACK-INSTINCT-ADDS-10-PCT-ATTACK-ONLY-WHILE-AN-ALLY-IS-ALIVE-01", "the registered entry's own when() gates on a living ally, and its value() reads 1.10 (plus any Seize the Opening extension)", () => {
   const sb = buildSandbox(true);
   const s = freshScoutInCombat(sb);
   learn(s, "pack_instinct", 1);
@@ -260,7 +264,7 @@ record("RELENTLESS-TRACKING-RANK-2-USES-THE-8-PCT-STATUS-ID-01", "rank 2 inflict
   return { pass: !!slot.statuses.relentless_tracking_r2 && !slot.statuses.relentless_tracking_r1, statuses: Object.keys(slot.statuses) };
 });
 
-// ---- Apex Predator ----
+// ---- Apex Hunter ----
 record("APEX-PREDATOR-FLOORS-THE-MARKED-TARGET-AT-20-PCT-ONCE-PER-FIGHT-AT-RANK-1-01", "a basic attack that would drop the Marked target below 20% instead leaves it at exactly 20%, once", () => {
   const sb = buildSandbox(true);
   const s = freshScoutInCombat(sb);
@@ -302,7 +306,7 @@ record("APEX-PREDATOR-RANK-2-ALLOWS-A-SECOND-SAVE-THIS-FIGHT-01", "rank 2 raises
   return { pass: slot.hp === 200 && s.combat.player.apexPredatorUsedThisFight === 2, hp: slot.hp, uses: s.combat.player.apexPredatorUsedThisFight };
 });
 
-// ---- Coordinated Strike ----
+// ---- Pre-Planned Strike ----
 record("COORDINATED-STRIKE-STASHES-A-BONUS-SIZED-OFF-THE-FIRST-ALLYS-ATTACK-01", "rank 1 (50%) stashes half the chosen ally's own Attack stat; the stash is read once then cleared", () => {
   const sb = buildSandbox(true);
   const s = freshScoutInCombat(sb);
@@ -343,7 +347,7 @@ record("ALPHAS-RESOLVE-DOES-NOT-FIRE-ABOVE-THE-30-PCT-THRESHOLD-01", "an ally st
   return { pass: !s.combat.player.playerBuffs.defPctBuff };
 });
 
-// ---- Press the Advantage ----
+// ---- Seize the Opening ----
 record("PRESS-THE-ADVANTAGE-PERMANENTLY-EXTENDS-PACK-INSTINCTS-BONUS-01", "hitting an already Rooted enemy adds +5%/+8% to packInstinctBonusPct, read directly by Pack Instinct's own modifier", () => {
   const sb = buildSandbox(true);
   const s = freshScoutInCombat(sb);
