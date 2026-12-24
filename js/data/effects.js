@@ -26,9 +26,9 @@
 const EFFECT_DEFS = {
   // ---- Weapon and Combat Effects ----
   opening_reach: { name: "Opening Reach", category: "combat", description: "The first normal physical attack in a fight deals 1.15x damage. Doesn't trigger on Ambush, Blink, or elemental abilities." },
-  patient_aim: { name: "Patient Aim", category: "combat", description: "Feint's empowered attack multiplier increases from 1.6x to 1.75x." },
+  patient_aim: { name: "Patient Aim", category: "combat", description: "After a turn spent on an ability or spell that deals no damage, your next attack deals 1.10x damage." },
   armor_crack: { name: "Armor Crack", category: "combat", description: "Physical attacks ignore 2 points of the target's effective Defense (the target's actual Defense is unchanged)." },
-  feinting_edge: { name: "Feinting Edge", category: "combat", description: "Feint's cooldown drops from 2 turns to 1. Feint still can't be reused while its empowered strike is pending." },
+  feinting_edge: { name: "Feinting Edge", category: "combat", description: "The first time you use each ability in a fight, its cooldown starts 1 turn shorter (minimum 1)." },
   guarded_strike: { name: "Guarded Strike", category: "combat", description: "After a normal physical attack, gain +2 Defense against that enemy's immediate retaliation only." },
   riposte: { name: "Riposte", category: "combat", description: "When an enemy's retaliation deals zero damage (Decoy, evasion, or a complete miss), immediately land a free hit for 0.5x normal damage. Once per action." },
   crushing_impact: { name: "Crushing Impact", category: "combat", description: "Physical attacks deal 1.20x damage against enemies whose effective Defense exceeds your Attack." },
@@ -45,7 +45,7 @@ const EFFECT_DEFS = {
   // apply their penalty/stun to the ENEMY, not the player), so both are
   // inert until a future enemy ability targets the player that way.
   stalwart: { name: "Stalwart", category: "defense", description: "The first Attack penalty applied to you each fight is reduced by 2 (minimum 0). Currently inert — nothing in the game yet reduces the player's Attack." },
-  brace: { name: "Brace", category: "defense", description: "When you take a no-damage action (Feint, Stoneskin), gain +3 Defense against that same turn's retaliation." },
+  brace: { name: "Brace", category: "defense", description: "When you use an ability or spell that deals no damage, gain +3 Defense against that turn's retaliation." },
   evasive_guard: { name: "Evasive Guard", category: "defense", description: "Whenever an evasion effect causes a retaliation to miss, gain +1 Defense for the rest of the fight, up to +3." },
   spell_ward: { name: "Spell Ward", category: "defense", description: "Incoming elemental damage is multiplied by 0.90. Physical damage is unaffected." },
   concussion_guard: { name: "Concussion Guard", category: "defense", description: "The first stun that would affect you each fight is ignored. Currently inert — nothing in the game yet stuns the player." },
@@ -298,7 +298,7 @@ const EFFECT_DEFS = {
   // ---- Regalia of the Eternal Hour passives (Chronaeus) ----
   borrowed_seconds: { name: "Borrowed Seconds", category: "regalia", description: "Every 4th action refunds 50% of the cooldown it just set. If that action has no cooldown at all (a plain Attack or Ambush), it instead grants that hit +15% damage." },
   timeless_guard: { name: "Timeless Guard", category: "regalia", description: "The first incoming attack every 3 rounds deals 0 damage entirely — a full negation, not just a damage cap, on its own 3-round recharge." },
-  perfect_memory: { name: "Perfect Memory", category: "regalia", description: "The first time each distinct Tactic or Elemental Ability is used in a fight, permanently gain +2 Knowledge for that combat, capped at +16 (8 distinct actions). Never triggers on a plain Attack, unlike Endless Study's broader scope." },
+  perfect_memory: { name: "Perfect Memory", category: "regalia", description: "The first time you use each distinct ability or spell in a fight, gain +1 Magic for that fight, up to +8. Never triggers on a plain Attack." },
   moment_preserved: { name: "Moment Preserved", category: "regalia", description: "The first buff you receive cannot expire naturally — it remains until combat ends. Currently inert — this engine represents buffs as 3 shared Attack/Defense/Magic duration fields (Math.max-composed across every buff source in the game, by design), not a list of independently-tracked buff instances, so there's no way to exempt only 'the first' buff from decay without also freezing every later buff that happens to share the same field — the same re-architecture-scale limitation as Crafted Perfection/Perfected Craft/Threads Intertwined." },
   unhurried_step: { name: "Unhurried Step", category: "regalia", description: "Enemy Haste, Speed, or Turn-order manipulation has no effect on you. Turn order is normally decided by Speed — this effect guarantees you still act first regardless of how much faster the enemy is." },
   hourglass_reserve: { name: "Hourglass Reserve", category: "regalia", description: "Once per combat, resets the cooldown of the first Ability or Tactic used back to 0 immediately after it's set. No interactive 'choose which ability' system exists, so this applies automatically to whichever Ability/Tactic is used first, the same approximation Trailblazer's own 'first use' effects already make." },

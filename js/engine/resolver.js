@@ -65,7 +65,13 @@ function usePlayerAction(holder, actionId) {
 
   const trackingKey = def.trackingKey || actionId;
   out.push(...applyEndlessStudy(state, trackingKey), ...applyWanderersReward(state, trackingKey), ...applyActionTypeTracking(state, def.actionType));
-  if (def.usesPerfectMemory) out.push(...applyPerfectMemory(state, trackingKey));
+  // Items gear-fix (24 Dec): Perfect Memory used to fire here only when
+  // def.usesPerfectMemory was set (ELEMENT_ABILITIES' own flag); now
+  // called unconditionally, same as every other real player dispatch
+  // point (useTreeUtilityAbility/useApothecaryAbility/useElementAbility)
+  // -- the basic attack never reaches this generic kit path at all, so
+  // it still never counts, with no extra gate needed here.
+  out.push(...applyPerfectMemory(state, trackingKey));
   if (def.consumesTrailblazer) consumeTrailblazer(state);
 
   if (def.cooldownKey) {
@@ -105,7 +111,11 @@ function usePlayerAction(holder, actionId) {
       const battleScholarRank = (state.learnedNodes && state.learnedNodes.battle_scholar) || 0;
       if (battleScholarRank > 0) cooldown = Math.round(cooldown * (1 - [0.15, 0.25][Math.min(battleScholarRank, 2) - 1]));
     }
-    state.combat.cooldowns[def.cooldownKey] = cooldown;
+    // Items gear-fix (24 Dec): Feinting Edge's generic "first use of
+    // each ability this fight, cooldown 1 shorter (min 1)" -- a no-op
+    // when cooldown is already 0, so it never fights the "cost nothing"
+    // message just below.
+    state.combat.cooldowns[def.cooldownKey] = applyFeintingEdgeDiscount(state, def.cooldownKey, cooldown);
     if (cooldown === 0) out.push(`Perfect Timing — this move cost nothing.`);
   }
   // Breaker's Heavy Swing (23 Dec): a generic, declared self-debuff

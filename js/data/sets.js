@@ -119,7 +119,7 @@ const SETS = {
     bonuses: {
       2: { bonuses: { def: 2 }, description: "+2 Defense" },
       4: { special: "legion_shield_wall", description: "Shield Wall — all incoming damage -10%" },
-      6: { special: "legion_disciplined_formation", description: "Disciplined Formation — after using Feint, +3 Defense against that same retaliation" },
+      6: { special: "legion_disciplined_formation", description: "Disciplined Formation — after using an ability or spell that deals no damage, +3 Defense against that turn's retaliation (stacks with Brace)" },
       8: { effects: ["hold_the_line"], description: "Hold the Line — first time below 30% Health each fight, +6 Defense for 2 turns" },
     },
   },

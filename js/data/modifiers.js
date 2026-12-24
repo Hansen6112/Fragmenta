@@ -3099,28 +3099,37 @@ registerModifier("tree:offerendi:fervor", {
   behavior: null, params: null, when: null, holders: ["player"], state: null, rerollAdvantage: true,
   notes: "Fervor: rank 1 rerolls once (keeps the higher of two), rank 2 rerolls twice more (keeps the best of three) -- exactly Arcane Convergence's own formula, just looped by rank instead of a fixed single reroll.",
 });
-// Patient Aim: a Rule 1 upgrade of Feint's own bonus (1.6x -> 1.75x),
-// per Tyler's own ruling -- "also outside the buckets" like Arcane
-// Convergence above, since Feint's bonus itself is Rule-3 territory
-// (an action's own bonus multiplier, never dispatched through
-// calculateDamage.outgoing). `upgrades: "effect:feint"` is a pure
-// virtual tag (no base "effect:feint" registry entry exists, same as
-// "effect:ambush"/"effect:executioner.threshold" before them) -- only
-// feintMultiplier's own resolveUpgradedValue call used to read it.
-// Tier 1 item 1 (24 Dec): feintMultiplier is deleted outright along with
-// the rest of the legacy Tactics system, and confirmed via grep that
-// nothing else ever calls resolveUpgradedValue("effect:feint", ...) --
-// Skirmisher's tree Feint node doesn't either. So this entire entry is
-// now DEAD: Patient Aim (granted by many real Scout bow/glove items,
-// js/data/items.js) does nothing for the player anymore, same
-// regression class as effect:feinting_edge/set:Legion:6/effect:brace's
-// Feint half elsewhere in this file. Flagged to Tyler, not decided here.
+// Patient Aim: Items gear-fix (24 Dec, Items Design & Audit Lead doc,
+// approved 17 Dec). Used to be a Rule 1 upgrade of Feint's own bonus
+// multiplier (`upgrades: "effect:feint"`) -- dead since Tier 1 item 1
+// (24 Dec) deleted feintMultiplier along with the rest of the legacy
+// Tactics system. Reworked into its own real "primed by a non-damaging
+// cast, consumed on the next outgoing hit" mechanic -- the same
+// gain/consume shape tree:marksman:patient_draw above already
+// established, just gained by a single plain field write
+// (combat.player.patientAimPrimed, set by applyPatientAimPriming in
+// combat.js) instead of a per-round counter. Priming is a plain
+// function call at every real non-damaging dispatch point
+// (useTreeUtilityAbility including its free-action/waiver branches,
+// useApothecaryAbility, useElementAbility's Earth branch) rather than
+// routed through this file's own applyAndReact.onActionUsed/
+// appliesBraceDefense tag dispatch, because Patient Aim must still
+// fire on a free action (no enemy turn that round to defend against)
+// while Brace/Legion6 must NOT (Tyler's own ruling, 24 Dec) -- the two
+// can't share one dispatch call, so priming for this effect stays
+// outside the registry entirely; only consumption (below) is a real
+// registry entry, since it needs the generic outgoing-damage bucket.
+registerBehavior("patientAimConsumeOnOutgoing", (ctx) => {
+  const combatPlayer = ctx.holder.combat.player;
+  if (!combatPlayer.patientAimPrimed) return 0;
+  combatPlayer.patientAimPrimed = false;
+  return 0.10;
+});
 registerModifier("effect:patient_aim", {
   source: { kind: "effect", id: "patient_aim" },
-  upgrades: "effect:feint",
-  hook: "calculateDamage.outgoing", order: 999, bucket: null, value: 1.75, behavior: null,
-  when: null, holders: ["player"], state: null,
-  notes: "Feint bonus upgrade: 1.6x -> 1.75x. Tier 1 item 1 (24 Dec): DEAD -- see this entry's header comment above for the full regression.",
+  hook: "calculateDamage.outgoing", order: 49, bucket: "stacking", behavior: "patientAimConsumeOnOutgoing",
+  holders: ["player"],
+  notes: "Patient Aim: after a turn spent on an ability or spell that deals no damage, the player's next attack deals 1.10x damage -- a +0.10 entry in the same stacking bucket Patient Draw uses just above, not a standalone multiply. Primed by applyPatientAimPriming (combat.js); see that function's own header for why priming is a plain field write rather than a registry dispatch.",
 });
 // Decisive Impact (sang_mil_ie005): once-per-fight +8%, enemy-holder,
 // a real calculateDamage.outgoing bucket entry per Tyler's own ruling
@@ -3594,7 +3603,7 @@ registerModifier("effect:brace", {
   source: { kind: "effect", id: "brace" },
   hook: "applyAndReact.onActionUsed", order: 10, bucket: null, value: null, behavior: "braceGrant", params: null,
   when: (ctx) => ctx.actionTags.includes("appliesBraceDefense"), holders: ["player", "enemy", "ally"], state: null,
-  notes: "Brace. Banks Defense (3; 5 for the player with Stonewarden:4, Rule 1 upgrade below) against this same target's immediate retaliation. Player: used to be Feint's/Earth's own cast, the onActionUsed dispatch (combat.js's useFeint, pipeline.js's Earth branch) -- Tier 1 item 1 (24 Dec) deleted useFeint outright with no replacement dispatch (Skirmisher's tree Feint never calls runOnActionUsed at all), so the player only still reaches this effect via Earth's own cast now (pipeline.js), never via Feint; flagged to Tyler, not decided here. Enemy: a pure summon or any dmgMult:0 active (combat.js, 'Brace, generalized' -- no equivalent named action, so this dispatch is added at that same real trigger). Ally: Defensive/Support stance (combat.js's allyDefensiveAction/allySupportAction, same addition).",
+  notes: "Brace. Banks Defense (3; 5 for the player with Stonewarden:4, Rule 1 upgrade below) against this same target's immediate retaliation. Player: fires on any real (turn-consuming) non-damaging ability or spell cast, via the shared appliesBraceDefense tag -- Earth's own cast (pipeline.js), useTreeUtilityAbility's real dispatch, and useApothecaryAbility (combat.js) all send it. Items gear-fix (24 Dec): Tier 1 item 1 deleted the old useFeint dispatch outright; this `when` already matched generically on the tag rather than on action identity, so once the real non-damaging dispatch points were wired to send the tag again (useTreeUtilityAbility/useApothecaryAbility, which didn't before), this entry needed no mechanism change at all -- only this note was stale. Free actions and waived-cost casts deliberately do NOT send this tag (Tyler's own ruling, 24 Dec): no enemy turn happens that round to defend against. Enemy: a pure summon or any dmgMult:0 active (combat.js, 'Brace, generalized' -- no equivalent named action, so this dispatch is added at that same real trigger). Ally: Defensive/Support stance (combat.js's allyDefensiveAction/allySupportAction, same addition).",
 });
 registerModifier("set:Stonewarden:4", {
   source: { kind: "set", id: "Stonewarden:4", setName: "Stonewarden", tier: 4 },
@@ -3610,8 +3619,8 @@ registerBehavior("legion6Grant", (ctx) => {
 registerModifier("set:Legion:6", {
   source: { kind: "set", id: "Legion:6", setName: "Legion", tier: 6 },
   hook: "applyAndReact.onActionUsed", order: 1, bucket: null, value: null, behavior: "legion6Grant", params: null,
-  when: (ctx) => ctx.actionId === "feint" && (ctx.role === "player" || COMBAT_UNIFY.R1), holders: ["player", "ally"], state: null,
-  notes: "Legion 6pc (Disciplined Formation): a flat, ADDITIVE +3 Defense against Feint's own retaliation -- functionally identical to Brace, and stacks with it if somehow both are active (combat.js's own comment), NOT a magnitude upgrade of Brace's value (unlike Stonewarden:4, which genuinely is one). Feint-only, unlike Brace (which also applies to Earth) -- `actionId` is a ctx field only Feint's own old dispatch call ever set, added specifically so this entry doesn't also fire on Earth's cast (Earth passes the same bare ['appliesBraceDefense'] actionTags array Feint used to, so actionTags alone can't tell them apart). Tier 1 item 1 (24 Dec) deleted that Feint dispatch outright with nothing setting actionId:'feint' anywhere in its place (confirmed directly: no call site in the engine sets it anymore, Skirmisher's tree Feint included) -- this `when` can now never hold, so the whole set bonus is DEAD for every holder. Flagged to Tyler, not decided here. order:1 so its own flavor line keeps printing before Siege Corps:6's own (silent) effect, matching the exact output order from when this dispatch still fired.",
+  when: (ctx) => ctx.actionTags.includes("appliesBraceDefense") && (ctx.role === "player" || COMBAT_UNIFY.R1), holders: ["player", "ally"], state: null,
+  notes: "Legion 6pc (Disciplined Formation): a flat, ADDITIVE +3 Defense against that same turn's retaliation -- functionally identical to Brace, and stacks with it if somehow both are active (combat.js's own comment), NOT a magnitude upgrade of Brace's value (unlike Stonewarden:4, which genuinely is one). Items gear-fix (24 Dec): used to be gated on `ctx.actionId === 'feint'`, a field only Feint's own old dispatch call ever set -- dead once Tier 1 item 1 deleted that dispatch outright. Widened to match the same `appliesBraceDefense` tag Brace itself already keys off (above), rather than action identity -- Disciplined Formation was never meant to be narrower than Brace, it just happened to be wired to one specific action's dispatch before. Same free-action exclusion as Brace (Tyler's own ruling, 24 Dec). order:1 so its own flavor line keeps printing before Siege Corps:6's own (silent) effect, matching the exact output order from when this dispatch still fired.",
 });
 registerBehavior("sureFoundationGrant", (ctx) => {
   const host = modifierStateHost(ctx.holder, ctx.role);
@@ -4958,13 +4967,13 @@ registerModifier("effect:wanderers_reward", {
 registerBehavior("perfectMemoryGrant", (ctx) => {
   const combat = ctx.holder.combat;
   combat.player.perfectMemoryKeys.push(ctx.actionKey);
-  combat.player.perfectMemoryKnowledgeBonus = Math.min(16, (combat.player.perfectMemoryKnowledgeBonus || 0) + 2);
-  return `Perfect Memory — a new technique, remembered; +2 Knowledge (now +${combat.player.perfectMemoryKnowledgeBonus}).`;
+  combat.player.perfectMemoryMagicBonus = Math.min(8, (combat.player.perfectMemoryMagicBonus || 0) + 1);
+  return `Perfect Memory — a new technique, remembered; +1 Magic (now +${combat.player.perfectMemoryMagicBonus}).`;
 });
 registerModifier("effect:perfect_memory", {
   source: { kind: "effect", id: "perfect_memory" },
   hook: "applyAndReact.onActionUsed", order: 10, bucket: null, value: null, behavior: "perfectMemoryGrant", params: null,
-  when: (ctx) => !ctx.holder.combat.player.perfectMemoryKeys.includes(ctx.actionKey) && (ctx.holder.combat.player.perfectMemoryKnowledgeBonus || 0) < 16,
+  when: (ctx) => !ctx.holder.combat.player.perfectMemoryKeys.includes(ctx.actionKey) && (ctx.holder.combat.player.perfectMemoryMagicBonus || 0) < 8,
   holders: ["player"], state: null,
   notes: "Perfect Memory (task 40, 24 Nov): first use of each distinct Elemental Ability this fight grants +2 Knowledge permanently, capped +16 -- never plain Attack (unlike Endless Study/Wanderer's Reward), its own separate tracking list. No flatStat() wrapping on the Knowledge grant -- matches today's own code exactly (Knowledge isn't PLAYER_STAT_SCALE'd the way Magic/Attack are). Same by-key dispatch choice/reasoning as effect:endless_study above -- see its notes. Dispatched only via resolver.js's generic kit path, conditionally on def.usesPerfectMemory -- only ELEMENT_ABILITIES entries set that flag; basic attack/apothecary/tree actives never call applyPerfectMemory. Before the old Tactics' removal (Tier 1 item 1, 24 Dec), Feint/Decoy/Ambush/Disarm also set it; no tree active has picked that up, so this set bonus is currently unreachable for a Warrior/Scout wearer (flagged to Tyler, not decided here).",
 });
@@ -5555,7 +5564,7 @@ registerModifier("effect:feinting_edge", {
   source: { kind: "effect", id: "feinting_edge" },
   hook: "cooldown.set", order: 10, bucket: null, value: true, behavior: null,
   when: null, holders: ["player", "enemy", "ally"], state: null,
-  notes: "Feinting Edge: Feint-only override to a flat 1-round cooldown -- used to live inline in useFeint (combat.js). Tier 1 item 1 (24 Dec) deleted useFeint outright and did NOT carry this override into resolver.js's generic cooldownKey path (confirmed directly: resolver.js never reads effect:feinting_edge) or into Skirmisher's tree Feint node, so the player-side half of this effect is now DEAD -- every item that grants it (several real weapons/gloves/rings, js/data/items.js) still describes 'Feint's cooldown drops from 2 turns to 1' but nothing dispatches it anymore. Flagged to Tyler, not decided here: this needs either a real Skirmisher-Feint call site or the item text/catalogue updated to match. Enemy (resolveEnemyActiveAbility, combat.js) and ally (useHadrianActive, companion.js) sides are untouched by this and still work, each with its own proportional flat -1 instead (a flat override-to-1 would be a wildly bigger effect on a 5-7 round enemy Active than Feint's own 2-round one was) -- holders stay widened to match that pre-existing enemy/ally code. This entry is presence-only (hasModifier) at both surviving sites.",
+  notes: "Feinting Edge: Items gear-fix (24 Dec, Items Design & Audit Lead doc, approved 17 Dec). Used to be a Feint-only override to a flat 1-round cooldown, living inline in useFeint (combat.js) -- dead on the player side since Tier 1 item 1 deleted useFeint outright. Reworked into a generic 'the first time you use each ability in a fight, its cooldown starts 1 turn shorter (minimum 1)' effect, tracked per-key in combat.player.feintingEdgeUsed, via a new shared helper (applyFeintingEdgeDiscount, combat.js) called from every real player cooldown-setting site (resolver.js's generic kit path, useTreeUtilityAbility, useApothecaryAbility, useElementAbility). That helper reads this entry's own presence the same `hasModifier` way the two surviving sites below already did -- this registry entry itself needed no change, only this note. Enemy (resolveEnemyActiveAbility, combat.js) and ally (useHadrianActive, companion.js) sides are untouched by this fix and still work, each with its own proportional flat -1 instead (a flat override-to-1 would be a wildly bigger effect on a 5-7 round enemy Active than Feint's own 2-round one was) -- holders stay widened to match that pre-existing enemy/ally code. This entry is presence-only (hasModifier) at all three surviving sites.",
 });
 registerModifier("effect:master_strategist", {
   source: { kind: "effect", id: "master_strategist" },

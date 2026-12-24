@@ -3529,7 +3529,10 @@ function useElementAbility(holder, elementKey) {
   if (borrowedSecondsActive(state) && cooldown > 0) {
     cooldown = Math.round(cooldown / 2);
   }
-  state.combat.cooldowns[elementKey] = cooldown;
+  // Items gear-fix (24 Dec): Feinting Edge's generic "first use of each
+  // ability this fight, cooldown 1 shorter (min 1)" -- same shared
+  // helper every other real player cooldown-setting site uses now.
+  state.combat.cooldowns[elementKey] = applyFeintingEdgeDiscount(state, elementKey, cooldown);
   out.push(...runHookEntry("set:Regalia of the Endless Archive:4", state, "player", { state, holder: state, role: "player", elementKey }));
 
   const synergy = getSynergy(state, elementKey);
@@ -3603,11 +3606,32 @@ function useElementAbility(holder, elementKey) {
     // registry (applyAndReact.onActionUsed, "appliesBraceDefense" tag) --
     // same shape as the enemy/ally Brace dispatch sites (combat.js), the
     // entry's own behavior still checking Brace's own presence on the holder.
-    // Passes only ["appliesBraceDefense"] here (not the full earth tags
-    // array, which also carries "elementAbility" -- Seedbearer's own
-    // dispatch already ran once, earlier, right after resolveSpeedInitiative;
-    // it must not match again here).
-    out.push(...runOnActionUsed(state, "player", { holder: state, role: "player", actionTags: ["appliesBraceDefense"], actionId: "earth" }));
+    // Items gear-fix (24 Dec): used to call the raw hook-wide
+    // runOnActionUsed (passing only ["appliesBraceDefense"], not the
+    // full earth tags array, specifically to avoid re-matching
+    // Seedbearer's own dispatch -- already ran once, earlier, right
+    // after resolveSpeedInitiative). That avoided Seedbearer but missed
+    // a wider latent bug: this same hook is ALSO shared by several
+    // entries that don't gate on actionTags at all (Perfect Memory,
+    // Wanderer's Reward, Endless Study, Ever Forward) -- a bare
+    // appliesBraceDefense-only ctx with no real actionKey would
+    // spuriously re-fire THOSE too on every single Earth cast whenever
+    // the player had one of them equipped (confirmed directly: Perfect
+    // Memory's own +1-per-distinct-action grant fired TWICE per Earth
+    // cast, once correctly keyed "earth" via the explicit
+    // applyPerfectMemory call just above, once more with actionKey
+    // undefined via this bare dispatch). Re-pointed at
+    // applyBraceDefenseEffects (combat.js), which dispatches exactly
+    // Brace + Legion:6 + Siege Corps:6 by key instead of hook-wide, so
+    // this is now the correct, narrow fix rather than a workaround.
+    out.push(...applyBraceDefenseEffects(state));
+    // Items gear-fix (24 Dec): Patient Aim primes off the same real
+    // non-damaging cast as Brace/Legion:6 here (Earth is a real,
+    // turn-consuming action, never a free one, so there's no exclusion
+    // to apply -- unlike useTreeUtilityAbility's free-action/waiver
+    // branches). See applyPatientAimPriming's own header (combat.js)
+    // for why priming is a plain call, not routed through the tag above.
+    applyPatientAimPriming(state);
   } else {
     const enemySlot = {
       creatureObj: creature,

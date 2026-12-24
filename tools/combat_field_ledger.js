@@ -216,7 +216,7 @@ const PLAYER_FIELDS_STORAGE_MOVED = [
   "compassionsGraceDefStacks", "endlessCurrentStacks", "endlessStudyMagicBonus",
   "everyChoiceAtkStacks", "everyChoiceMagicStacks", "forestGuardianBonus",
   "groundbreakerDebuffs", "lastStandAtkBonus", "livingCurrentStacks", "livingSteelBonus",
-  "orderedMindDefStacks", "perfectMemoryKnowledgeBonus", "queenCarapaceBonus",
+  "orderedMindDefStacks", "perfectMemoryMagicBonus", "queenCarapaceBonus",
   "reinforcedDefStacks", "riverWardenMagicBonus", "sovereigntyTurnsLeft", "temperedSteelStacks",
   "unbrokenLineHitCount", "unwaveringDevotionStacks", "wallsEndureDefStacks",
   "whiteWatchRiposteDefBonus", "windsOfChangeAtk", "windsOfChangeDef", "windsOfChangeKnowledge",

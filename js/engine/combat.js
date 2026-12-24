@@ -126,6 +126,12 @@ const PLAYER_FIELDS = [
   "noviceFreeCastUsed", "perfectMemoryKeys", "perfectTimingUsed",
   "rallyTheLineUsed", "recentActionKeys", "rootedResolveUsed", "spellCastCounter",
   "surgingConduitUsesLeft", "swiftPassageReady", "tacticalMemoryUsed",
+  // Items gear-fix (24 Dec): Patient Aim's one-shot "primed by a non-
+  // damaging cast, consumed by the next attack" flag, and Feinting
+  // Edge's per-fight "which ability keys already got their one-time
+  // cooldown discount" list -- same once-per-fight shape as the flags
+  // just above.
+  "patientAimPrimed", "feintingEdgeUsed",
   // Step 1g-iii: batch 1 of the 117-field move -- once-per-fight/cooldown
   // flags (19 fields), moved as-is, no redesign of their own stacking/
   // duration logic.
@@ -160,7 +166,7 @@ const PLAYER_FIELDS = [
   "compassionsGraceDefStacks", "endlessCurrentStacks", "endlessStudyMagicBonus",
   "everyChoiceAtkStacks", "everyChoiceMagicStacks", "forestGuardianBonus",
   "groundbreakerDebuffs", "lastStandAtkBonus", "livingCurrentStacks", "livingSteelBonus",
-  "orderedMindDefStacks", "perfectMemoryKnowledgeBonus", "queenCarapaceBonus",
+  "orderedMindDefStacks", "perfectMemoryMagicBonus", "queenCarapaceBonus",
   // riverWardenMagicBonus moved off this list under Amendment 1 (Phase
   // 2 step 2c rework) -- see "set:River Warden:6"'s own registry entry.
   "reinforcedDefStacks", "sovereigntyTurnsLeft", "temperedSteelStacks",
@@ -1129,15 +1135,17 @@ function perfectBalanceBonus(state) {
 // (statBonus, calculateStatBonus) can call the exact same formula --
 // a live read off the CURRENT effective Knowledge stat (every 5 above
 // 50 grants +1 Magic), not a stacking/triggered bonus. Avatar of
-// Knowledge/Winds of Change/Avatar of Chaos/Perfect Memory all feed the
-// Knowledge input here, the same deliberate scope limit as before
-// (this formula only, not every knowledgeReq gate in the codebase).
+// Knowledge/Winds of Change/Avatar of Chaos all feed the Knowledge
+// input here, the same deliberate scope limit as before (this formula
+// only, not every knowledgeReq gate in the codebase). Items gear-fix
+// (24 Dec): Perfect Memory no longer feeds this -- it grants Magic
+// directly now (effectiveMagic's own perfectMemoryMagicBonus term).
 function expandingMindMagicBonus(state) {
   // 2g: only called from modifiers.js's own value fn for
   // effect:expanding_mind (statHook magic) -- already gated on source
   // presence, same reasoning as perfectBalanceBonus's own note above.
   const combat = state.combat;
-  const effectiveKnowledgeForExpandingMind = state.knowledge + ((combat && combat.player.knowledgeBuffAmount) || 0) + ((combat && combat.player.windsOfChangeKnowledge) || 0) + ((combat && combat.player.avatarOfChaosKnowledgeBonus) || 0) + ((combat && combat.player.perfectMemoryKnowledgeBonus) || 0);
+  const effectiveKnowledgeForExpandingMind = state.knowledge + ((combat && combat.player.knowledgeBuffAmount) || 0) + ((combat && combat.player.windsOfChangeKnowledge) || 0) + ((combat && combat.player.avatarOfChaosKnowledgeBonus) || 0);
   return Math.floor(Math.max(0, effectiveKnowledgeForExpandingMind - 50) / 5);
 }
 
@@ -1238,8 +1246,6 @@ function effectiveMagic(state) {
   // Expanding Mind's Knowledge input, alongside Avatar of Knowledge above —
   // the same deliberate scope limit (this formula only, not every
   // knowledgeReq gate in the codebase).
-  // Perfect Memory (Divine Regalia — Robes of Endless Record) also feeds
-  // this same Knowledge input, the same deliberate scope limit as above.
   const expandingMindMagic = calculateStatBonus(state, "player", "magic", { holder: state, role: "player" });
   const unwaveringDevotionMagic = ((combat && combat.player.unwaveringDevotionStacks) || 0) * 2;
   const windsOfChangeMagic = (combat && combat.player.windsOfChangeMagic) || 0;
@@ -1249,11 +1255,17 @@ function effectiveMagic(state) {
   // Calm Waters (Regalia): a temporary Magic bonus granted whenever
   // Cleansing Current clears a status — see applyStatusCleanseOnHeal.
   const calmWatersMagic = combat && combat.player.calmWatersTurns > 0 ? combat.player.calmWatersMagicBonus || 0 : 0;
+  // Perfect Memory (Divine Regalia — Robes of Endless Record): Items
+  // gear-fix (24 Dec) -- a flat +1 Magic per distinct ability/spell
+  // used this fight, capped at +8, applied directly here rather than
+  // through Expanding Mind's Knowledge sum (it used to feed Knowledge;
+  // it grants Magic now).
+  const perfectMemoryMagic = (combat && combat.player.perfectMemoryMagicBonus) || 0;
   // River Warden 6pc's stack now lives on its own registry entry's state
   // (Amendment 1, Phase 2 step 2c rework), not combat.player.riverWardenMagicBonus.
   const riverWardenMagic = combat ? (modifierStateFor(state, "player", "set:River Warden:6", MODIFIERS["set:River Warden:6"]).stacks || 0) : 0;
   // v0.11: flat stacks scale through flatStat; magicBuff is scaled at grant.
-  const total = state.magic + magicBuff + flatStat(riverWardenMagic + ((combat && combat.player.livingCurrentStacks) || 0) * 2 + everyChoiceMagic + endlessStudyMagic + expandingMindMagic + unwaveringDevotionMagic + windsOfChangeMagic + avatarOfChaosMagic + workRefinesMagic + avatarOfCreationMagic + calmWatersMagic);
+  const total = state.magic + magicBuff + flatStat(riverWardenMagic + ((combat && combat.player.livingCurrentStacks) || 0) * 2 + everyChoiceMagic + endlessStudyMagic + expandingMindMagic + unwaveringDevotionMagic + windsOfChangeMagic + avatarOfChaosMagic + workRefinesMagic + avatarOfCreationMagic + calmWatersMagic + perfectMemoryMagic);
   return Math.round(total * sovereigntyMultiplier(state));
 }
 
@@ -2275,20 +2287,22 @@ function applyWanderersReward(holder, actionKey) {
 }
 
 // Perfect Memory (Divine Regalia — Robes of Endless Record): the first
-// time each DISTINCT Elemental Ability is used in a fight grants +2
-// Knowledge permanently for that combat, capped at +16 (8 distinct
-// actions) — Endless Study's exact shape, but scoped to Elemental
-// Abilities only (never plain Attack, unlike Endless Study/Wanderer's
-// Reward's broader actionKey), so it uses its own separate tracking
-// list rather than piggybacking on combat.player.endlessStudyKeys.
-// Dispatched only via def.usesPerfectMemory (resolver.js), which only
-// ELEMENT_ABILITIES entries set — before the old Tactics' removal (Tier
-// 1 item 1, 24 Dec) Feint/Decoy/Ambush/Disarm also counted; no tree
-// active sets usesPerfectMemory today, so for a Warrior/Scout wearing
-// this set, Perfect Memory's own Knowledge grant is currently
-// unreachable (flagged to Tyler, not decided here -- whether a tree
-// active should set this flag is an itemization call, not a removal
-// mechanic).
+// time each DISTINCT ability or spell is used in a fight grants +1
+// Magic for that combat, capped at +8 (8 distinct actions) — Endless
+// Study's exact shape, but its own separate tracking list rather than
+// piggybacking on combat.player.endlessStudyKeys. Never plain Attack.
+// Items gear-fix (24 Dec, Items Design & Audit Lead doc, approved 16
+// Dec): used to be dispatched only via def.usesPerfectMemory
+// (resolver.js), which only ELEMENT_ABILITIES entries set, plus the
+// pre-removal Feint/Decoy/Ambush/Disarm -- now called unconditionally
+// from every real player ability/spell dispatch site (resolver.js's
+// generic path, useTreeUtilityAbility including its free-action/
+// waiver branches, useApothecaryAbility, useElementAbility, the last
+// of which already called this unconditionally for all 9 elements
+// before this fix and needed no change), so a Warrior/Scout's own tree
+// actives reach it again. Reworked from a Knowledge grant to a Magic
+// grant (modifiers.js's own perfectMemoryGrant/effect:perfect_memory) --
+// see effectiveMagic's own perfectMemoryMagicBonus term.
 function applyPerfectMemory(holder, actionKey) {
   const state = holder;
   // 2g: see applyWanderersReward's own note just above. M2 close-out
@@ -8641,9 +8655,11 @@ function startCombat(holder, creatureIdOrObject, preRolledLevel) {
     avatarOfRenewalTurns: 0, // Avatar of Renewal's temporary per-round-heal/reduced-damage-taken duration remaining
     // Timeless Guard's cooldown moved to its own registry entry's state
     // (Amendment 1, Phase 2 step 2c rework) -- modifierState below.
-    perfectMemoryKeys: [], // Perfect Memory's (Divine Regalia) list of distinct Tactics/Elemental Abilities already used this fight
-    perfectMemoryKnowledgeBonus: 0, // Perfect Memory's stacking +2 Knowledge per first-use, capped at 16 (8 distinct actions)
+    perfectMemoryKeys: [], // Perfect Memory's (Divine Regalia) list of distinct abilities/spells already used this fight
+    perfectMemoryMagicBonus: 0, // Perfect Memory's stacking +1 Magic per first-use, capped at 8 (8 distinct actions) -- Items gear-fix (24 Dec): was +2 Knowledge/capped 16 before this
     hourglassReserveReady: hasModifier(holder, "player", "effect:hourglass_reserve"), // Hourglass Reserve's (Divine Regalia) once-per-combat free-cooldown charge, available from combat start
+    patientAimPrimed: false, // Items gear-fix (24 Dec): Patient Aim's one-shot "next attack deals 1.10x" flag, set by a non-damaging cast, consumed and cleared by the next real outgoing hit
+    feintingEdgeUsed: [], // Items gear-fix (24 Dec): Feinting Edge's per-fight list of ability keys that already got their one-time cooldown discount
     avatarOfTimeUsed: false, // gates Avatar of Time's (Regalia of the Eternal Hour 6pc) below-25%-HP burst
     avatarOfTimeTurns: 0, // Avatar of Time's temporary all-cooldowns-zeroed/frozen-buffs/+25%-damage duration remaining
     cooldowns: {},
@@ -9976,6 +9992,70 @@ function applyFirstKingdomCooldown(cooldown) {
   return Math.max(1, cooldown - 1);
 }
 
+// Feinting Edge: Items gear-fix (24 Dec, Items Design & Audit Lead doc,
+// approved 17 Dec). Used to be a flat Feint-only override to a 1-round
+// cooldown (useFeint, combat.js, deleted under Tier 1 item 1); now a
+// generic "the first time you use EACH ability in a fight, its cooldown
+// starts 1 turn shorter (minimum 1)" -- one discount per distinct
+// ability key per fight, tracked in feintingEdgeUsed, applied at every
+// real player cooldown-setting site (resolver.js's generic kit path,
+// useTreeUtilityAbility, useApothecaryAbility, useElementAbility) via
+// this one shared helper rather than four duplicated checks. A cooldown
+// of 0 (already free from some other source) is left alone -- nothing
+// to shorten, and marking the key used here would waste this fight's
+// one-time discount on a cast that didn't need it.
+function applyFeintingEdgeDiscount(state, abilityKey, cooldown) {
+  if (cooldown <= 0 || !hasModifier(state, "player", "effect:feinting_edge")) return cooldown;
+  if (!state.combat.player.feintingEdgeUsed) state.combat.player.feintingEdgeUsed = [];
+  if (state.combat.player.feintingEdgeUsed.includes(abilityKey)) return cooldown;
+  state.combat.player.feintingEdgeUsed.push(abilityKey);
+  return Math.max(1, cooldown - 1);
+}
+
+// Patient Aim: Items gear-fix (24 Dec). Primes combat.player.
+// patientAimPrimed, consumed by modifiers.js's own effect:patient_aim/
+// patientAimConsumeOnOutgoing on the player's next outgoing damage
+// calc. A plain field write, not a registry dispatch -- Tyler's own
+// ruling (24 Dec) is that Patient Aim (like Perfect Memory) still
+// counts on a free action, unlike Brace/Legion6's appliesBraceDefense
+// tag dispatch, which deliberately does not fire for one (no enemy
+// turn happens that round to defend against) -- see modifiers.js's own
+// effect:patient_aim note for why that forces priming to live outside
+// the appliesBraceDefense dispatch entirely. Called at every real
+// non-damaging dispatch point, free actions and waived-cost casts
+// included: useTreeUtilityAbility (all three of its branches),
+// useApothecaryAbility, useElementAbility's Earth branch.
+function applyPatientAimPriming(state) {
+  if (hasModifier(state, "player", "effect:patient_aim")) state.combat.player.patientAimPrimed = true;
+}
+
+// Items gear-fix (24 Dec): dispatches exactly Brace + Legion:6 + Siege
+// Corps:6 by key (runHookEntry), NOT the full applyAndReact.onActionUsed
+// hook-wide fan-out (runOnActionUsed) -- that hook is shared by several
+// OTHER entries that don't gate on actionTags at all (Perfect Memory,
+// Wanderer's Reward, Endless Study, Ever Forward), so a bare
+// {actionTags:["appliesBraceDefense"]} ctx with no real actionKey would
+// double-fire them. Confirmed directly (this fix's own new test suite):
+// Earth's own pre-existing dispatch (useElementAbility, pipeline.js)
+// already had this exact latent bug, independent of this task --
+// re-pointed at this same safe helper below, since Perfect Memory is
+// one of the 5 effects this fix is about and the bug directly
+// undermines its own "+1 Magic per distinct action, capped at +8"
+// correctness (the cap still holds, just reached twice as fast as
+// intended on every Earth cast). Flagged to Tyler in this fix's own
+// report rather than silently folded in, since it's outside the gear-
+// fix doc's literal 5-effect list. Stonewarden:4 needs no separate call
+// here: it's a Rule 1 "upgrade" of Brace's own value, already resolved
+// inside braceGrant's own behavior via resolveUpgradedValue.
+function applyBraceDefenseEffects(state) {
+  const ctx = { holder: state, role: "player", actionTags: ["appliesBraceDefense"] };
+  return [
+    ...runHookEntry("effect:brace", state, "player", ctx),
+    ...runHookEntry("set:Legion:6", state, "player", ctx),
+    ...runHookEntry("set:Siege Corps:6", state, "player", ctx),
+  ];
+}
+
 function classHasApothecary(state) {
   const cls = CLASSES[state.class];
   return !!cls && !!cls.usesApothecary;
@@ -10037,9 +10117,11 @@ function useApothecaryAbility(holder, key, targetArg) {
   // applyWanderersReward/applyActionTypeTracking at all, unlike every other
   // player action (playerAttack/useTreeUtilityAbility/usePlayerAction/
   // useElementAbility all call this same trio right here, before
-  // consumeTrailblazer). applyPerfectMemory is deliberately NOT added --
-  // its own header scopes it to Elemental Abilities only, never Attack,
-  // and by that same exclusion, never Apothecary either.
+  // consumeTrailblazer). Items gear-fix (24 Dec): applyPerfectMemory used
+  // to be deliberately excluded here (its own header used to scope it to
+  // Elemental Abilities only) -- the gear-fix doc, approved by Tyler,
+  // reverses that exclusion: Perfect Memory now fires from every real
+  // player ability/spell dispatch site, Apothecary included.
   // applyActionTypeTracking's own 3rd argument is documented as one of
   // exactly "attack"/"tactic"/"elemental" -- apothecary abilities don't fit
   // any of those, so this introduces a 4th category, "apothecary", which
@@ -10047,13 +10129,31 @@ function useApothecaryAbility(holder, key, targetArg) {
   // 3-distinct-types window as its own distinct signal. That's an
   // interpretation call (the alternative would be folding it into
   // "tactic"), flagged here rather than guessed silently.
-  out.push(...applyEndlessStudy(state, key), ...applyWanderersReward(state, key), ...applyActionTypeTracking(state, "apothecary"));
+  out.push(...applyEndlessStudy(state, key), ...applyWanderersReward(state, key), ...applyActionTypeTracking(state, "apothecary"), ...applyPerfectMemory(state, key));
+  // Items gear-fix (24 Dec): Apothecary abilities are non-damaging by
+  // construction (heals/buffs only, applyApothecaryAbilityEffect never
+  // rolls to hit) -- every real (turn-consuming) cast here sends the
+  // same appliesBraceDefense tag Earth's cast already does, so Brace/
+  // Legion:6/Siege Corps:6 reach the Apothecary kit too (applyBraceDefenseEffects,
+  // not the raw hook-wide runOnActionUsed -- see that helper's own
+  // header for why). Patient Aim is primed the same way (see
+  // applyPatientAimPriming's own header for why that one is a plain
+  // call rather than routed through this tag).
+  out.push(...applyBraceDefenseEffects(state));
+  applyPatientAimPriming(state);
   consumeTrailblazer(state);
-  state.combat.cooldowns[key] = a.cooldown;
+  state.combat.cooldowns[key] = applyFeintingEdgeDiscount(state, key, a.cooldown);
   out.push(...applyApothecaryAbilityEffect(state, a, ally));
 
   if (!state.combat || state.health <= 0) return out;
-  const retaliation = resolveRemainingInitiativeActions(state, creature, 2, 0);
+  // Items gear-fix (24 Dec): used to pass a literal 0 here, so Brace/
+  // Legion:6's newly-granted braceBonusDef/legion6BonusDef (above) had
+  // no real effect -- nothing ever read or cleared them. useElementAbility's
+  // own Earth branch (pipeline.js) already threads consumeRetaliationDefBonus's
+  // return into this exact same 4th parameter; this call is non-damaging
+  // by construction (applyApothecaryAbilityEffect never rolls to hit),
+  // same category as Earth, so it needs the same wiring.
+  const retaliation = resolveRemainingInitiativeActions(state, creature, 2, consumeRetaliationDefBonus(state, "player"));
   out.push(...retaliation.lines);
   if (state.health > 0) out.push(...lowHealthTriggerChecks(state));
   if (retaliation.damage === 0 && state.combat) out.push(...applyDodgeBlockNegateBonuses(state), ...applyLaughingGaleMissBonuses(state), ...applyEndlessHorizonEvasionBonuses(state));
@@ -10158,7 +10258,15 @@ function useTreeUtilityAbility(holder, nodeId, targetArg) {
   // machinery below runs, so using it doesn't cost the player their turn.
   if (node.ability.freeAction) {
     if (node.ability.oncePerFight) markFreeActionUsed(state.combat.player, nodeId);
-    return applyTreeUtilityAbilityEffect(state, node, rank, getCombatCreature(state), ally);
+    // Items gear-fix (24 Dec): Perfect Memory/Patient Aim still count
+    // on a free action (Tyler's own ruling) -- Brace/Legion:6 deliberately
+    // do NOT fire here (no runOnActionUsed/appliesBraceDefense call in
+    // this branch), since no enemy turn happens this round to defend
+    // against (this branch returns before beginTurn/resolveSpeedInitiative/
+    // resolveRemainingInitiativeActions ever run).
+    const freeOut = applyPerfectMemory(state, nodeId);
+    applyPatientAimPriming(state);
+    return [...freeOut, ...applyTreeUtilityAbilityEffect(state, node, rank, getCombatCreature(state), ally)];
   }
   // Remedies' Quick Hands (23 Dec): a generic cross-node waiver -- a
   // DIFFERENT, already-learned node (not this one) can make THIS cast
@@ -10170,8 +10278,15 @@ function useTreeUtilityAbility(holder, nodeId, targetArg) {
   const waiverNodeId = node.ability.waivesActionCostIfLearned;
   if (waiverNodeId && (state.learnedNodes[waiverNodeId] || 0) > 0 && canUseFreeAction(state.combat.player, waiverNodeId)) {
     markFreeActionUsed(state.combat.player, waiverNodeId);
-    if (node.ability.cooldown || node.ability.cooldownByRank) state.combat.cooldowns[nodeId] = resolveTreeUtilityAbilityCooldown(state, node, nodeId);
-    return applyTreeUtilityAbilityEffect(state, node, rank, getCombatCreature(state), ally);
+    if (node.ability.cooldown || node.ability.cooldownByRank) state.combat.cooldowns[nodeId] = applyFeintingEdgeDiscount(state, nodeId, resolveTreeUtilityAbilityCooldown(state, node, nodeId));
+    // Items gear-fix (24 Dec): same free-action-shaped exclusion as
+    // above -- this branch also returns before beginTurn/
+    // resolveSpeedInitiative/resolveRemainingInitiativeActions run, so
+    // no appliesBraceDefense dispatch here either, but Perfect Memory/
+    // Patient Aim still count.
+    const waivedOut = applyPerfectMemory(state, nodeId);
+    applyPatientAimPriming(state);
+    return [...waivedOut, ...applyTreeUtilityAbilityEffect(state, node, rank, getCombatCreature(state), ally)];
   }
 
   let creature = getCombatCreature(state);
@@ -10185,14 +10300,28 @@ function useTreeUtilityAbility(holder, nodeId, targetArg) {
   }
   out.push(...resolveSpeedInitiative(state, creature));
   if (!state.combat || state.health <= 0) return out;
-  out.push(...applyEndlessStudy(state, nodeId), ...applyWanderersReward(state, nodeId), ...applyActionTypeTracking(state, "tactic"));
+  out.push(...applyEndlessStudy(state, nodeId), ...applyWanderersReward(state, nodeId), ...applyActionTypeTracking(state, "tactic"), ...applyPerfectMemory(state, nodeId));
+  // Items gear-fix (24 Dec): a real (turn-consuming) tree utility cast
+  // is non-damaging by construction (this function's own top-of-body
+  // gate only ever dispatches buff/heal/taunt/utility-shaped nodes,
+  // never a roll-based one -- those go through usePlayerAction/
+  // getActionDef instead), so every cast reaching this point sends the
+  // same appliesBraceDefense tag Earth's cast already does
+  // (applyBraceDefenseEffects, not the raw hook-wide runOnActionUsed --
+  // see that helper's own header for why).
+  out.push(...applyBraceDefenseEffects(state));
+  applyPatientAimPriming(state);
   consumeTrailblazer(state);
-  if (node.ability.cooldown || node.ability.cooldownByRank) state.combat.cooldowns[nodeId] = resolveTreeUtilityAbilityCooldown(state, node, nodeId);
+  if (node.ability.cooldown || node.ability.cooldownByRank) state.combat.cooldowns[nodeId] = applyFeintingEdgeDiscount(state, nodeId, resolveTreeUtilityAbilityCooldown(state, node, nodeId));
   if (node.ability.oncePerFight) markFreeActionUsed(state.combat.player, nodeId);
   out.push(...applyTreeUtilityAbilityEffect(state, node, rank, creature, ally));
 
   if (!state.combat || state.health <= 0) return out;
-  const retaliation = resolveRemainingInitiativeActions(state, creature, 2, 0);
+  // Items gear-fix (24 Dec): same fix as useApothecaryAbility's own
+  // identical call just above -- a literal 0 here meant Brace/Legion:6's
+  // newly-granted braceBonusDef/legion6BonusDef never actually mitigated
+  // anything. See that call's own note for the full reasoning.
+  const retaliation = resolveRemainingInitiativeActions(state, creature, 2, consumeRetaliationDefBonus(state, "player"));
   out.push(...retaliation.lines);
   if (state.health > 0) out.push(...lowHealthTriggerChecks(state));
   if (retaliation.damage === 0 && state.combat) out.push(...applyDodgeBlockNegateBonuses(state), ...applyLaughingGaleMissBonuses(state), ...applyEndlessHorizonEvasionBonuses(state));

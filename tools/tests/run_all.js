@@ -184,6 +184,7 @@ const LEDGERS = [
   "mage_summoner_ledger.js",
   "mage_kabal_inquisitor_ledger.js",
   "mage_spellblade_ledger.js",
+  "items_gearfix_dead_effects_ledger.js",
 ];
 
 function waitForServer(url, timeoutMs) {
