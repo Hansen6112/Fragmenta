@@ -1084,7 +1084,22 @@ function resolveEnemyAttackOnPlayer(state, creature, atkSpread, extraDef, abilit
 
   const targets = chooseTargets(actor, chosen, ctx);
   const hitInfo = rollToHit(actor, targets[0], chosen, ctx);
-  if (!hitInfo.hit) return { lines: [...trapLines, ...hitInfo.result.lines], damage: hitInfo.result.damage };
+  if (!hitInfo.hit) {
+    // Riftwalker's Echo of Elsewhere (24 Dec): "when you dodge, a
+    // phantom copy retaliates for 30% of your Attack." First real
+    // dispatch of applyAndReact.onMiss (declared in MOD_HOOKS,
+    // modifiers.js, never fired anywhere before this tree) -- this is
+    // the plain "a regular enemy attack against the player missed"
+    // case, deliberately NOT the same hook surface as
+    // applyAndReact.onZeroDamage/onEvade (both scoped only to the
+    // player's own retaliation-after-attacking chain, 5 call sites
+    // unrelated to this one) so existing gear (Every Choice Matters,
+    // Threads of Consequence, ...) can't silently widen its own
+    // trigger surface onto every regular enemy miss by reusing this
+    // branch.
+    const onMissLines = runReactionHook("applyAndReact.onMiss", state, "player", { state, holder: state, role: "player", creature });
+    return { lines: [...trapLines, ...hitInfo.result.lines, ...onMissLines], damage: hitInfo.result.damage };
+  }
 
   const dmgInfo = calculateDamage(actor, targets[0], chosen, ctx, hitInfo);
   if (dmgInfo.shortCircuit) return { lines: [...trapLines, ...dmgInfo.result.lines], damage: dmgInfo.result.damage };
@@ -1974,6 +1989,38 @@ function resolveSpellEchoOnEnemy(state, creature, castDamageDealt, elementKey) {
   return result.lines;
 }
 
+// ---- Orchestrator: Old Magic (24 Dec, Bruise advanced) -- every one of
+// its own "also deal a fraction of some other damage number, through
+// steps 4-5 only, no accuracy roll" effects (Twin Casting's automatic
+// elemental-cast repeat, Recollection/Grand Recollection's manual
+// recast of a past elemental hit, Flicker of the Old Ways/Improvised
+// Rune's elemental proc riding a MELEE hit) share this one orchestrator,
+// a thin generalization of resolveSpellEchoOnEnemy just above --
+// action.echoMultiplier (actions.js's own spellEchoReaction, generalized
+// the same call) picks the fraction instead of a hardcoded 0.5.
+// deferKillCheck: true for the same reason resolveSpellEchoOnEnemy's own
+// header gives -- the CALLER still owns the one real kill check for its
+// own main hit, immediately after calling this.
+function resolveOldMagicElementalProc(state, creature, baseDamage, pct, elementKey, flavorLine) {
+  if (!(baseDamage > 0) || !state.combat) return [];
+  const actor = makePlayerCombatant(state);
+  const target = findEnemyCombatant(state, creature);
+  const action = {
+    formula: "spellEchoReaction",
+    toHit: "none", isReaction: true, deferKillCheck: true,
+    castDamageDealt: baseDamage, elementKey, echoMultiplier: pct, isOldMagicEcho: true,
+    flavorLine: flavorLine || ((c, edmg) => `A trace of ${ELEMENTS[elementKey].name.toLowerCase()} lashes out for ${edmg} more damage.`),
+  };
+  const ctx = { state, pendingAction: action, target };
+  const chosen = chooseAction(actor, ctx);
+  const targets = chooseTargets(actor, chosen, ctx);
+  const hitInfo = rollToHit(actor, targets[0], chosen, ctx);
+  if (!hitInfo.hit) return hitInfo.result.lines; // dead code: toHit "none" always hits
+  const dmgInfo = calculateDamage(actor, targets[0], chosen, ctx, hitInfo);
+  const result = applyAndReact(actor, targets[0], dmgInfo, ctx, chosen);
+  return result.lines;
+}
+
 // ---- Orchestrator: Riposte, generalized for an enemy wearer (step
 // 1f-iii §4) -- a free 0.5x follow-up when the PLAYER's own attack
 // misses, through steps 2-5 with the target fixed to the player. A
@@ -2345,7 +2392,22 @@ function rollPlayerDamageCoreForPipeline(actor, target, ctx, activeElement, acti
   // ever fires for a rider-applying cast, never a plain physical attack
   // that happens to be thrown while Spatial is active.
   const ignoresCoverViaSpatialRider = action && action.appliesRiderChance != null && state.activeElement === "transportation";
-  const coverMit = (action && action.ignoresCover) || ignoresCoverViaSpatialRider ? 0 : coverIncomingMitigation(action && action.delivery, "enemy", enemySlot.position, state);
+  // Riftwalker's Grounding Rift (24 Dec): "enemies you've hit this
+  // fight have their own position-based bonuses reduced 20%/35%."
+  // Confirmed NOT a no-op -- coverIncomingMitigation (just above) is
+  // the one real position-based bonus an enemy gets against the
+  // player's own attacks today. A PARTIAL multiplicative reduction,
+  // not a full bypass like Lunge/Spatial's ignoresCover just above, so
+  // it rides the SAME coverMit variable rather than a second ignores-
+  // style flag. enemySlot.groundingRiftMarked is set a few lines down,
+  // once this hit actually lands, by the FIRST hit against this
+  // specific enemy each fight -- a round-tripped read against the
+  // enemy this very hit is landing on works because the marker only
+  // ever needs to persist to every hit AFTER the first, never this one.
+  const groundingRiftRank = state.learnedNodes && state.learnedNodes.grounding_rift;
+  const groundingRiftPct = (enemySlot.groundingRiftMarked && groundingRiftRank) ? [0.20, 0.35][Math.min(groundingRiftRank, 2) - 1] : 0;
+  const coverMit = ((action && action.ignoresCover) || ignoresCoverViaSpatialRider ? 0 : coverIncomingMitigation(action && action.delivery, "enemy", enemySlot.position, state)) * (1 - groundingRiftPct);
+  if (groundingRiftRank) enemySlot.groundingRiftMarked = true;
 
   // 2d, increment 3b (19 Nov): dispatched via the registry's own
   // calculateDamage.incoming entries for the enemy holder, instead of
@@ -2981,6 +3043,75 @@ function applyAndReactPlayerActor(actor, target, dmgInfo, ctx, action) {
       state.activeElement = savedElement === state.primaryElement ? state.secondaryElement : state.primaryElement;
       lines.push(...applyActiveElementRider({ state, actor, target, enemySlot, creature, edmg, action, dmgInfo, pipelineCtx: ctx }).lines);
       state.activeElement = savedElement;
+    }
+  }
+  // Old Magic (24 Dec, Bruise advanced), Echoes fork: every ability
+  // tagged damageType: "fromActiveElement" (every real "elemental cast"
+  // a Bruise has -- Wildcasting's own Raw Bolt/Wild Surge/Scattershot,
+  // plus any other tree's fromActiveElement actives) writes its own
+  // resolved hit here, read back by Recollection/Grand Recollection
+  // below as "the last element-dealing ability used." A capped (3),
+  // most-recent-first, deduped-by-name history list, not just a single
+  // field, for Grand Recollection's own "last THREE DISTINCT" -- a
+  // single field would only ever answer Recollection's own question.
+  // lastOldMagicEcho guards against Twin Casting firing off its OWN
+  // echo (resolveOldMagicElementalProc's synthetic action is marked
+  // isOldMagicEcho below) -- the doc's own playtest-watch items don't
+  // ask for a runaway chain, and the conservative reading (no chain)
+  // is the one taken here, flagged rather than silently assumed.
+  if (action.damageType === "fromActiveElement" && edmg > 0 && !action.isOldMagicEcho) {
+    const entry = { name: action.name, damageDealt: edmg, elementKey: state.activeElement };
+    state.combat.player.lastElementalAbilityUsed = entry;
+    const hist = state.combat.player.lastElementalAbilitiesUsed || [];
+    state.combat.player.lastElementalAbilitiesUsed = [entry, ...hist.filter((h) => h.name !== entry.name)].slice(0, 3);
+    // Twin Casting (24 Dec): "10%/18% chance any elemental cast repeats
+    // at 40% effect" -- an AUTOMATIC trigger, independent of
+    // Recollection's own manual recast; both read/write the history
+    // above but never call each other.
+    const twinRank = (state.learnedNodes && state.learnedNodes.twin_casting) || 0;
+    if (twinRank > 0 && Math.random() < [0.10, 0.18][Math.min(twinRank, 2) - 1]) {
+      lines.push(...resolveOldMagicElementalProc(state, creature, edmg, 0.40, entry.elementKey,
+        (c, e) => `The cast echoes of its own accord for ${e} more damage.`));
+    }
+    // Arcane Bleed (24 Dec): "elemental hits also apply a 3-round DoT
+    // worth 15%/25% of the hit" -- dotPerTurn (enemystatus.js's own
+    // per-application override field, "set by whichever ability/rider/
+    // item applied it") carries the fraction-of-THIS-hit magnitude a
+    // static STATUS_EFFECTS entry can't express on its own, same
+    // pattern Hunt Master's Relentless Tracking/Nightblade's Creeping
+    // Dread both already needed for a per-rank (not per-hit) magnitude.
+    const bleedRank = (state.learnedNodes && state.learnedNodes.arcane_bleed) || 0;
+    if (bleedRank > 0) {
+      const pct = [0.15, 0.25][Math.min(bleedRank, 2) - 1];
+      // enemySlot (this function's own target.store) is a snapshot taken
+      // before this hit's own resolution, not the live slot -- fireOnHit's
+      // own burning write (just above, this same function) goes through
+      // activeEnemySlot(state.combat) for exactly this reason, and this
+      // status write follows that same proven-live reference instead.
+      applyEnemyStatus(activeEnemySlot(state.combat), "arcane_bleed", { turns: 3, appliedBy: "player", dotPerTurn: Math.max(1, Math.round(edmg * pct)) });
+    }
+  }
+  // Old Magic, Root: Flicker of the Old Ways ("melee attacks have a 15%
+  // chance to also deal half damage of your primary element") -- gated
+  // on the COMPLEMENT of the branch just above (damageType !==
+  // "fromActiveElement"), so it never fires on the player's own actual
+  // elemental casts, only basic attacks and other physical tree actives.
+  // Improvised Rune (Scholar's Grip) is its OWN active with a GUARANTEED
+  // proc instead of a 15% roll -- action.oldMagicRunePctByRank, read by
+  // rank the same "declared field on the casting action" way every
+  // other by-rank active field in this series is, rather than gated on
+  // a learned-node chance at all.
+  if (action.damageType !== "fromActiveElement" && edmg > 0) {
+    const flickerRank = (state.learnedNodes && state.learnedNodes.flicker_of_the_old_ways) || 0;
+    if (flickerRank > 0 && Math.random() < 0.15) {
+      lines.push(...resolveOldMagicElementalProc(state, creature, edmg, 0.50, state.primaryElement,
+        (c, e) => `A flicker of the old ways answers, for ${e} more damage.`));
+    }
+    if (action.oldMagicRunePctByRank) {
+      const rank = (state.learnedNodes && state.learnedNodes.improvised_rune) || 1;
+      const pct = action.oldMagicRunePctByRank[Math.min(rank, action.oldMagicRunePctByRank.length) - 1];
+      lines.push(...resolveOldMagicElementalProc(state, creature, edmg, pct, state.primaryElement,
+        (c, e) => `The rune you scrawled flares, for ${e} more damage.`));
     }
   }
   return { lines, damage: edmg, killed: false, isPhysicalHit: isPhysical };

@@ -7157,3 +7157,127 @@ registerModifier("tree:scout:alphas_resolve", {
   behavior: "alphasResolveOnAllyHitTaken", params: null, when: null, holders: ["ally"], state: null,
   notes: "Alpha's Resolve: an ally dropping below 30% Health grants the player +15% Defense for 2 rounds.",
 });
+
+// ================= Old Magic (24 Dec, Bruise advanced) =================
+// Unified Theory (capstone): "your primary element's damage bonus (from
+// Knowledge) also applies to your melee attacks, scaled 50%/75%." This
+// engine ties the Magic stat's own growth to Knowledge (task #25's own
+// earlier investigation of that relationship), and every elemental
+// cast's own Magic-driven damage is already strictly higher than a
+// melee hit's Attack-driven one by design -- so (Magic - Attack), when
+// positive, is read here as the concrete number "Knowledge's bonus to
+// elemental damage" that doc sentence is pointing at, and a flat
+// fraction of it is added to melee hits only. This is an
+// INTERPRETATION, not a literal replay of the elemental damage formula
+// (which would need rolling a full synthetic cast on every melee swing
+// just to find its own delta over a melee swing) -- flagged here rather
+// than guessed silently, same "outgoingFlatBonus, not a %-of-the-hit
+// bucket" shape Mountain's Weight already uses for an identical reason
+// (this scales off a stat gap, not the hit itself).
+registerModifier("tree:bruise:unified_theory", {
+  source: { kind: "always" },
+  hook: "calculateDamage.outgoingFlatBonus", order: 15, bucket: null,
+  value: (ctx) => {
+    const rank = (ctx.holder.learnedNodes && ctx.holder.learnedNodes.unified_theory) || 0;
+    if (rank < 1 || ctx.isSpell) return 0;
+    const gap = Math.max(0, (ctx.holder.magic || 0) - (ctx.holder.atk || 0));
+    const pct = [0.50, 0.75][Math.min(rank, 2) - 1];
+    return Math.round(gap * pct);
+  },
+  behavior: null, params: null, when: null, holders: ["player"], state: null,
+  notes: "Unified Theory: melee attacks (!ctx.isSpell) gain 50%/75% of the player's own (Magic - Attack) gap as flat bonus damage.",
+});
+
+// ================= Riftwalker (24 Dec, Bruise advanced) =================
+registerModifier("tree:riftwalker:untouchable_footing", {
+  source: { kind: "always" },
+  hook: "stat.dodgeChance", order: 15, bucket: null,
+  value: (ctx) => {
+    if (!(ctx.holder.learnedNodes && ctx.holder.learnedNodes.untouchable_footing)) return 0;
+    if (!ctx.holder.combat) return 0;
+    return getUnitPosition({ kind: "player" }, ctx.holder)[0] === "B" ? 0.10 : 0;
+  },
+  holders: ["player"], statBonus: true,
+  notes: "Untouchable Footing: +10% Dodge while in the back row -- live-read off combat.player.position every time this stat is aggregated (same 'continuously recomputed, not a cast-time snapshot' convention tree:warrior:mountains_weight already established), via getUnitPosition (formation.js) rather than reading state.combat.player.position directly, matching every other position read in the engine.",
+});
+// Momentary Absence (24 Dec): "20%/35% chance to avoid any single
+// attack entirely" -- pure reuse of rollToHit.defender's own 'miss'
+// phase fan-out (Guided Footsteps/Blessing of Freedom's own
+// precedent) via the already-registered blockFlatChance behavior, zero
+// new primitive code. Two separate rank-gated entries, not one reading
+// ctx.holder.learnedNodes dynamically, for the SAME reason Creeping
+// Dread/Relentless Tracking needed rank-specific ids: entry.params is
+// static at registration time, a behavior can't read ctx to pick its
+// own chance.
+registerModifier("tree:riftwalker:momentary_absence_r1", {
+  source: { kind: "always" },
+  hook: "rollToHit.defender", order: 65, bucket: null, value: null,
+  behavior: "blockFlatChance", params: { chance: 0.20, line: "You blink a half-step out of the attack's way entirely." },
+  when: (ctx) => ctx.phase === "miss" && (ctx.holder.learnedNodes && ctx.holder.learnedNodes.momentary_absence) === 1,
+  holders: ["player"], state: null,
+  notes: "Momentary Absence rank 1: 20% flat chance to avoid any single attack entirely.",
+});
+registerModifier("tree:riftwalker:momentary_absence_r2", {
+  source: { kind: "always" },
+  hook: "rollToHit.defender", order: 65, bucket: null, value: null,
+  behavior: "blockFlatChance", params: { chance: 0.35, line: "You blink a half-step out of the attack's way entirely." },
+  when: (ctx) => ctx.phase === "miss" && (ctx.holder.learnedNodes && ctx.holder.learnedNodes.momentary_absence) >= 2,
+  holders: ["player"], state: null,
+  notes: "Momentary Absence rank 2: 35%, same shape as rank 1.",
+});
+// Parting Shot (24 Dec): "whenever you change row or position, your
+// next attack gains +15/25% crit chance." The trigger (combat.js's
+// notifyPlayerPositionChanged, called from performPlayerRowChange and
+// Step Between's own handler) stashes the bonus; this entry is the
+// READER, consumed the instant a real crit roll happens
+// (critMultiplier, combat.js, sums stat.critChance) -- same one-shot
+// "cleared by the behavior itself" shape Marksman's Deadeye already
+// established for pendingCritChanceMultiplier, just additive instead
+// of multiplicative.
+registerBehavior("consumePartingShotCritBonus", (ctx) => {
+  const bonus = ctx.holder.combat && ctx.holder.combat.player.pendingPartingShotCritPct;
+  if (!bonus) return 0;
+  ctx.holder.combat.player.pendingPartingShotCritPct = 0;
+  return bonus;
+});
+registerModifier("tree:riftwalker:parting_shot", {
+  source: { kind: "always" },
+  hook: "stat.critChance", order: 15, bucket: null, value: null,
+  behavior: "consumePartingShotCritBonus", params: null,
+  when: (ctx) => !!(ctx.holder.learnedNodes && ctx.holder.learnedNodes.parting_shot), holders: ["player"], state: null,
+  notes: "Parting Shot: reads and clears pendingPartingShotCritPct the moment the real crit chance sum happens.",
+});
+// Severing Cut (24 Dec): "deals Hedgecraft-type damage and strips one
+// buff from the target." Bull Rush's own exact precedent --
+// onHitChanceEffect on the action, dispatched generically by
+// pipeline.js's applyAndReactPlayerActor into PIPELINE_HOOKS
+// (js/data/actions.js) -- rather than a new declared action field,
+// since this needs no registry modifier at all (the hook function
+// calls removeEnemySelfBuff, combat.js, directly).
+registerBehavior("echoOfElsewhereRetaliate", (ctx) => {
+  const state = ctx.state;
+  const creature = ctx.creature;
+  if (!creature || !state.combat) return null;
+  const enemySlot = enemySlotForCreature(state, creature);
+  if (!enemySlot || !enemySlot.alive) return null;
+  const enemyIndex = state.combat.enemies.indexOf(enemySlot);
+  if (enemyIndex < 0) return null;
+  const amount = Math.round(effectivePlayerAtk(state) * 0.3);
+  return reflectDamageToAttacker(state, enemySlot, enemyIndex, amount, () => [`A phantom copy of you lashes out from where you no longer stand, striking ${withThe(creature.name, false)} for ${amount} damage.`]).lines;
+});
+registerModifier("tree:riftwalker:echo_of_elsewhere", {
+  source: { kind: "always" },
+  hook: "applyAndReact.onMiss", order: 10, bucket: null, value: null,
+  behavior: "echoOfElsewhereRetaliate", params: null,
+  when: (ctx) => !!(ctx.holder.learnedNodes && ctx.holder.learnedNodes.echo_of_elsewhere), holders: ["player"], state: null,
+  notes: "Echo of Elsewhere: when you dodge (any regular enemy attack misses you -- the first real dispatch of applyAndReact.onMiss, resolveEnemyAttackOnPlayer, pipeline.js), a phantom copy retaliates for 30% of your Attack against the attacker, via reflectDamageToAttacker (Tier 2 item 10's own primitive).",
+});
+// Grounding Rift (24 Dec): "enemies you've hit this fight have their
+// own position-based bonuses reduced 20%/35%." Confirmed NOT a no-op
+// against coverIncomingMitigation (formation.js) -- the one real
+// enemy-side position bonus in the engine, applied at pipeline.js's own
+// coverMit computation (applyAndReactPlayerActor). The on-hit marker
+// (enemySlot.groundingRiftMarked) is set there, not here -- this file
+// has no reach into that per-enemy state write; see that function's
+// own comment for the multiplicative reduction itself.
+

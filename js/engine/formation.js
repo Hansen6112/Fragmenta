@@ -235,6 +235,16 @@ function backRowMeleeOutgoingMultiplier(delivery, side, position, state) {
   // reuses the Scout doc's own example verbatim ("A Scout with a
   // greataxe [two_handed] gets Balanced Grip but not Long Reach").
   if (side === "player" && state.learnedNodes && state.learnedNodes.long_reach && isWieldingWeaponCategory(state, "polearm")) return 1;
+  // Riftwalker's Rend the Veil / Unbound Step (24 Dec): "every attack
+  // ignores row and position restrictions entirely." Investigated
+  // against the live engine, not guessed: this penalty is the ONLY
+  // restriction anywhere that blocks or penalizes a player's own
+  // attack by row/position (confirmed -- nothing else gates an action
+  // outright on combat.player.position), so bypassing it fully
+  // satisfies the doc's wording for both abilities. Same scope as Long
+  // Reach's own bypass just above: outgoing only, never the defender-
+  // side cover benefit (coverIncomingMitigation/coverAccuracyBonus).
+  if (side === "player" && state.combat && (state.combat.player.rendTheVeilTurns > 0 || state.combat.player.unboundStepPendingExtraAction)) return 1;
   return 1 - BACK_ROW_MELEE_PENALTY;
 }
 

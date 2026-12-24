@@ -93,6 +93,15 @@ function usePlayerAction(holder, actionId) {
       if (memory.fired) out.push(`Old instincts kick in — ${def.name} recovers faster this time.`);
     }
     if (borrowedSecondsActive(state) && cooldown > 0) cooldown = Math.round(cooldown / 2);
+    // Old Magic's Battle Scholar (24 Dec): "Elemental ability cooldowns
+    // reduced 15%/25%" -- scoped to def.damageType === "fromActiveElement"
+    // (every real "elemental ability" a Bruise can cast), same %-of-cooldown
+    // shape as Borrowed Seconds' own halving just above, layered after it
+    // rather than instead of it.
+    if (def.damageType === "fromActiveElement" && cooldown > 0) {
+      const battleScholarRank = (state.learnedNodes && state.learnedNodes.battle_scholar) || 0;
+      if (battleScholarRank > 0) cooldown = Math.round(cooldown * (1 - [0.15, 0.25][Math.min(battleScholarRank, 2) - 1]));
+    }
     state.combat.cooldowns[def.cooldownKey] = cooldown;
     if (cooldown === 0) out.push(`Perfect Timing — this move cost nothing.`);
   }

@@ -427,6 +427,21 @@ const PIPELINE_HOOKS = {
     if (!slot || !enemyHasStatus(slot, "stagger")) return [];
     return tryApplyEnemyStun(h.state, h.creature);
   },
+  // Riftwalker's Severing Cut (24 Dec): "deals Hedgecraft-type damage
+  // and strips one buff from the target." Mage's Dispel node already
+  // established removeEnemySelfBuff (combat.js) as the real "strip one
+  // self-buff" primitive, but Dispel is a pure utility ability (no
+  // action field, so it can't deal damage in the same dispatch) --
+  // Bull Rush's exact onHitChanceEffect/PIPELINE_HOOKS shape just above
+  // is the generic way to bolt an unconditional on-hit effect onto a
+  // damage-dealing action instead.
+  riftwalkerSeveringCut(h) {
+    const slot = enemySlotForCreature(h.state, h.creature);
+    if (!slot) return [];
+    const removed = removeEnemySelfBuff(slot);
+    if (!removed) return [];
+    return [`The cut unravels something -- a buff tears away from ${withThe(h.creature.name, false)}.`];
+  },
   // Breaker's Heavy Mastery (23 Dec): "Heavy hits carry an extra
   // effect by damage type." Confirmed with Tyler: only Heavy Swing,
   // Cleave and Breaking Point count as "heavy" (not Sunder Armor,
@@ -1353,8 +1368,16 @@ const PIPELINE_FORMULAS = {
   // already set unconditionally before this ever runs -- re-setting it
   // to the identical value here is a no-op, not a second, different
   // assignment.
+  // Old Magic (24 Dec, Bruise advanced): action.echoMultiplier
+  // generalizes the 0.5 that used to be hardcoded here -- Twin
+  // Casting (0.4), Recollection (0.60/0.75), Grand Recollection (0.50)
+  // and Flicker of the Old Ways/Improvised Rune (0.5/0.7, triggered
+  // off a MELEE hit's own base damage rather than a prior elemental
+  // cast's) all reuse this exact formula rather than a bespoke one,
+  // the doc's own explicit instruction. Every existing caller (Mage's
+  // own Spell Echo) omits the field and keeps getting 0.5, unchanged.
   spellEchoReaction(actor, target, action, ctx, hitInfo) {
-    const edmg = Math.max(1, Math.round(action.castDamageDealt * 0.5));
+    const edmg = Math.max(1, Math.round(action.castDamageDealt * (action.echoMultiplier != null ? action.echoMultiplier : 0.5)));
     return { shortCircuit: false, edmg, kind: action.elementKey };
   },
 };

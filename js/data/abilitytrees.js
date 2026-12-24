@@ -3814,6 +3814,291 @@ const CLASS_TREES = {
         }),
       ],
     }),
+    // Old Magic (24 Dec, advanced): "the Bruise who never fully stopped
+    // being a Mage" -- a hybrid tree pulling actual elemental casting
+    // back into a melee-first kit. Root(2) + Echoes(4) + Scholar's
+    // Grip(4) = 10 nodes, same {3:7, 4:8} sparse tierGates override
+    // Berserker's own first advanced tree established for a ~10-point
+    // tree with a tier-4 capstone.
+    makeTree({
+      id: "old_magic",
+      name: "Old Magic",
+      classId: "bruise",
+      kind: "advanced",
+      unlock: { type: "advanced", storyFlag: "old_magic_awakening", baseTrees: ["wildcasting", "hedgecraft"], basePoints: 8 },
+      tierGates: { 3: 7, 4: 8 },
+      nodes: [
+        // Flicker of the Old Ways: the 15% chance + resolveOldMagicElementalProc
+        // dispatch itself lives in pipeline.js's calculateDamagePlayerActor
+        // (gated on action.damageType !== "fromActiveElement" -- every
+        // melee/physical hit, not just the basic attack specifically,
+        // since Scholar's Grip's own Improvised Rune is ALSO a melee-
+        // type action this should be able to proc off of in principle;
+        // bare node, same "no ability/modifiers field, read by id
+        // elsewhere" precedent Old Tricks/Bone Burst already use).
+        makeNode({ id: "flicker_of_the_old_ways", name: "Flicker of the Old Ways", tier: 1, maxRank: 1 }),
+        makeNode({ id: "latent_reservoir", name: "Latent Reservoir", tier: 1, maxRank: 2 }),
+        // Recollection: a TREE UTILITY ability (useTreeUtilityAbility/
+        // applyTreeUtilityAbilityEffect), not a normal attack action --
+        // its own damage depends on state.combat.player.lastElementalAbilityUsed,
+        // read fresh at cast time, which a static action object (evaluated
+        // once when this file loads) can't express the way Turn the
+        // Tables' own fromLastTurnedAbility sentinel reads a single
+        // stashed NUMBER, not a full replayed hit. "No cost" is read as
+        // "no Strain/resource cost" (addsWildcastingStrain simply has
+        // nothing to omit here), NOT a free action -- it still consumes
+        // the player's own turn and rolls a normal cooldown, the same
+        // reading every other cooldown-gated active in this series gets
+        // by default; flagged as the doc's own wording could also mean
+        // "doesn't use your turn," which would need ability.freeAction
+        // instead.
+        makeNode({
+          id: "recollection", name: "Recollection", tier: 2, maxRank: 2, prereq: "flicker_of_the_old_ways", fork: "echoes",
+          crossTreePrereq: { treeId: "wildcasting", points: 8 },
+          ability: { cooldown: 4, recollectsLastElementalAbility: { pctByRank: [0.60, 0.75] } },
+        }),
+        makeNode({
+          id: "twin_casting", name: "Twin Casting", tier: 2, maxRank: 2, prereq: "flicker_of_the_old_ways", fork: "echoes",
+          crossTreePrereq: { treeId: "wildcasting", points: 8 },
+        }),
+        makeNode({
+          id: "arcane_bleed", name: "Arcane Bleed", tier: 2, maxRank: 2, prereq: "flicker_of_the_old_ways", fork: "echoes",
+          crossTreePrereq: { treeId: "wildcasting", points: 8 },
+        }),
+        // Grand Recollection (capstone): "recast your last THREE
+        // DISTINCT element-dealing abilities, each at 50% effect" --
+        // reads lastElementalAbilitiesUsed's own history list (up to
+        // 3 entries, already deduped by name at write time) rather
+        // than a single stashed ability; a fight where fewer than 3
+        // distinct elemental abilities have landed yet simply replays
+        // however many the history actually holds (0-2), same
+        // "resolves safely, just for less" posture Turn the Tables'
+        // own "nothing captured yet" case already established --
+        // flagged rather than treating a short history as an error.
+        makeNode({
+          id: "grand_recollection", name: "Grand Recollection", tier: 4, maxRank: 1, prereq: "recollection", fork: "echoes",
+          ability: { cooldown: 6, recollectsLastThreeElementalAbilities: { pct: 0.50 } },
+        }),
+        makeNode({
+          id: "battle_scholar", name: "Battle Scholar", tier: 2, maxRank: 2, prereq: "latent_reservoir", fork: "scholars_grip",
+          crossTreePrereq: { treeId: "hedgecraft", points: 8 },
+        }),
+        makeNode({
+          id: "improvised_rune", name: "Improvised Rune", tier: 2, maxRank: 2, prereq: "latent_reservoir", fork: "scholars_grip",
+          crossTreePrereq: { treeId: "hedgecraft", points: 8 },
+          ability: {
+            cooldown: 3,
+            action: {
+              name: "Improvised Rune", actorKinds: ["player"], actionType: "attack", targeting: "singleEnemy",
+              toHit: "roll", formula: "playerCore", damageType: "physical",
+              atkPctByRank: [1.0, 1.0],
+              oldMagicRunePctByRank: [0.50, 0.70],
+              missLine: (state, creature) => [`You scrawl at the air, but the rune never catches -- ${withThe(creature.name, false)} isn't where you expected.`, ...riposteCounterOnPlayer(state, creature)],
+              missProvokesRiposte: true,
+              flavorLine: (state, creature) => [`You carve a hasty rune into your weapon's edge and strike ${withThe(creature.name, false)}.`],
+              onHitEffectsForm: "gated",
+              arenaRiposte: true,
+              runsLowHealthChecks: true,
+              followupForm: "gated",
+            },
+          },
+        }),
+        makeNode({ id: "waste_not", name: "Waste Not", tier: 3, maxRank: 2, prereq: "improvised_rune", fork: "scholars_grip" }),
+        makeNode({ id: "unified_theory", name: "Unified Theory", tier: 4, maxRank: 2, prereq: "waste_not", fork: "scholars_grip" }),
+      ],
+    }),
+    // Riftwalker (24 Dec, Bruise's second advanced tree): a positioning/
+    // mobility tree built on top of Slipstream (Severance fork) and
+    // Hedgecraft (Anchor Breaker fork), same unlock shape Juggernaut
+    // already established -- advanced:OR-gated at the tree level
+    // (baseTrees: either Slipstream or Hedgecraft at 8 points unlocks
+    // the tree), AND-gated per branch (crossTreePrereq on each branch's
+    // own tier-2 pair, pointing at ONE specific base tree per branch,
+    // not the OR). tierGates {3:7, 4:8}, the standard ~10-point shape.
+    makeTree({
+      id: "riftwalker",
+      name: "Riftwalker",
+      classId: "bruise",
+      kind: "advanced",
+      unlock: { type: "advanced", storyFlag: "riftwalker_awakening", baseTrees: ["slipstream", "hedgecraft"], basePoints: 8 },
+      // Tier 2's own default gate (TREE_TIER_GATES, abilitytrees.js) is
+      // 3 points, but this tree's tier 1 is only step_between(1) +
+      // untouchable_footing(1) = 2 -- both doc-specified as single,
+      // flat-value nodes with no stated second rank, unlike Old Magic's
+      // own tier 1 (flicker_of_the_old_ways(1) + latent_reservoir(2) =
+      // 3, clearing the default with no override needed). Overridden
+      // down to 2 here rather than inventing a fictional rank-2 effect
+      // for either node just to hit the default -- a structural fix,
+      // not an ability-text one.
+      tierGates: { 2: 2, 3: 7, 4: 8 },
+      nodes: [
+        // Step Between: "swap positions with any ally instantly, free
+        // action." Pure reuse of moveOrSwapPosition (formation.js) --
+        // it already swaps the mover with WHOEVER occupies the target
+        // position, ally included, via its own occupant lookup -- so
+        // this needs zero new position-math, just resolving the named
+        // ally and routing through applyTreeUtilityAbilityEffect's own
+        // a.stepBetween branch (combat.js). Cooldown 2, same as Slip's
+        // own closest-comparable free position-change utility -- the
+        // doc's own "free action" wording says nothing about a
+        // cooldown either way, flagged as an assumption rather than
+        // guessed silently as "none."
+        makeNode({
+          id: "step_between", name: "Step Between", tier: 1, maxRank: 1, fork: "severance",
+          ability: { cooldown: 2, freeAction: true, stepBetween: true },
+        }),
+        // Untouchable Footing: "+10% Dodge while in the back row." A
+        // single flat value, no stated rank progression (maxRank 1) --
+        // live-read off combat.player.position every time stat.dodgeChance
+        // is aggregated, same tree:riftwalker:untouchable_footing entry
+        // (modifiers.js).
+        makeNode({ id: "untouchable_footing", name: "Untouchable Footing", tier: 1, maxRank: 1, fork: "anchor_breaker" }),
+        // Rift Strike: "blink behind the target and strike for 150%/175%
+        // Attack; cannot be countered." atkPctByRank is the standard
+        // "this active deals X% Attack as its own hit" field (Bull
+        // Rush's own precedent); cannotBeCountered merges onto
+        // pendingNextAttackBuff (combat.js's useTreeAbility, right
+        // before the cast resolves) -- the SAME slot Predator's Way's
+        // Aunel already writes, this engine's only two
+        // enemy-counters-the-player mechanisms (riposteCounterOnPlayer/
+        // arenaRiposteCounterOnPlayer) both read. Inherits whatever
+        // limitation already exists there for Aunel, rather than a new,
+        // separate mechanism -- flagged in this tree's own commit
+        // message, not fixed here (pre-existing Scout code, out of
+        // scope for this tree).
+        makeNode({
+          id: "rift_strike", name: "Rift Strike", tier: 2, maxRank: 2, prereq: "step_between", fork: "severance",
+          crossTreePrereq: { treeId: "slipstream", points: 8 },
+          ability: {
+            cooldown: 4,
+            action: {
+              name: "Rift Strike", actorKinds: ["player"], actionType: "attack", targeting: "singleEnemy",
+              toHit: "roll", formula: "playerCore", damageType: "physical",
+              atkPctByRank: [1.5, 1.75],
+              cannotBeCountered: true,
+              missLine: (state, creature) => [`You blink -- and land nowhere near ${withThe(creature.name, false)}.`, ...riposteCounterOnPlayer(state, creature)],
+              missProvokesRiposte: true,
+              flavorLine: (state, creature) => [`You blink behind ${withThe(creature.name, false)} and strike from where they never see you coming.`],
+              onHitEffectsForm: "gated",
+              arenaRiposte: true,
+              runsLowHealthChecks: true,
+              followupForm: "gated",
+            },
+          },
+        }),
+        // Momentary Absence: "20%/35% chance to avoid any single attack
+        // entirely." Pure reuse of rollToHit.defender's own 'miss'
+        // phase (blockFlatChance, the same primitive Guided Footsteps/
+        // Blessing of Freedom already use) -- zero new primitive code,
+        // see tree:riftwalker:momentary_absence_r1/_r2 (modifiers.js).
+        makeNode({
+          id: "momentary_absence", name: "Momentary Absence", tier: 2, maxRank: 2, prereq: "step_between", fork: "severance",
+          crossTreePrereq: { treeId: "slipstream", points: 8 },
+        }),
+        // Parting Shot: "whenever you change row or position, your
+        // next attack gains +15%/25% crit chance." Trigger lives in
+        // combat.js's notifyPlayerPositionChanged, called from BOTH
+        // performPlayerRowChange (every existing row-change source:
+        // Slip, Passing Strike, Gone in the Mist) and Step Between's
+        // own handler -- the doc's own trigger is "row OR position,"
+        // not "Slip specifically." Reader/consumer: tree:riftwalker:
+        // parting_shot (modifiers.js, stat.critChance).
+        makeNode({ id: "parting_shot", name: "Parting Shot", tier: 3, maxRank: 2, prereq: "rift_strike", fork: "severance" }),
+        // Unbound Step (capstone): "this round, act twice, ignoring row
+        // and position restrictions entirely." Genuinely new engine
+        // territory -- nothing in this engine grants a second action in
+        // the same round today (confirmed via exhaustive grep for
+        // extraAction/actAgain/secondAction/bonusAction/turnTaken = false,
+        // all zero matches). unboundStepPendingExtraAction
+        // short-circuits resolveSpeedInitiative's entire round-boundary
+        // body (combat.js) for the FIRST of the two actions only, so
+        // the round genuinely hasn't ended and the player is simply
+        // prompted again; the SAME flag doubles as the "ignores
+        // position restrictions" bypass for backRowMeleeOutgoingMultiplier
+        // (formation.js) for that one round. Doc ambiguity, flagged
+        // rather than guessed: rank 1 and rank 2's own effect text is
+        // IDENTICAL ("act twice...") with no stated numeric difference
+        // between ranks -- same convention Master of Shadows
+        // (Nightblade) already established for an identical-text
+        // rank 1/2 capstone, so maxRank 2 is kept for consistency with
+        // that precedent, not because a mechanical difference was found.
+        makeNode({
+          id: "unbound_step", name: "Unbound Step", tier: 4, maxRank: 2, prereq: "parting_shot", fork: "severance",
+          ability: { cooldown: 5, unboundStep: true },
+        }),
+        // Severing Cut: "deals Hedgecraft-type damage and strips one
+        // buff from the target. Active, no cooldown." "Hedgecraft-type
+        // damage" is read as physical (Hedgecraft's own basic kit is a
+        // melee/improvised-weapon tree, no other damage type is ever
+        // attributed to it) -- flagged as an interpretation rather than
+        // a literal engine damage-type name, since the doc doesn't
+        // define the term. onHitChanceEffect/PIPELINE_HOOKS is Bull
+        // Rush's own exact precedent for bolting an unconditional
+        // on-hit effect onto a damage-dealing action; the hook itself
+        // (riftwalkerSeveringCut, actions.js) calls removeEnemySelfBuff
+        // (combat.js, the same primitive Mage's Dispel node already
+        // uses) directly -- no new registry modifier needed. No
+        // cooldown field at all, per the doc's own "no cooldown."
+        makeNode({
+          id: "severing_cut", name: "Severing Cut", tier: 2, maxRank: 1, fork: "anchor_breaker",
+          prereq: "untouchable_footing",
+          crossTreePrereq: { treeId: "hedgecraft", points: 8 },
+          ability: {
+            action: {
+              name: "Severing Cut", actorKinds: ["player"], actionType: "attack", targeting: "singleEnemy",
+              toHit: "roll", formula: "playerCore", damageType: "physical",
+              atkPctByRank: [1.0, 1.0],
+              onHitChanceEffect: { chance: 1, hookName: "riftwalkerSeveringCut" },
+              missLine: (state, creature) => [`Your cut goes wide -- ${withThe(creature.name, false)} isn't where you expected.`, ...riposteCounterOnPlayer(state, creature)],
+              missProvokesRiposte: true,
+              flavorLine: (state, creature) => [`You carve a severing cut across ${withThe(creature.name, false)}.`],
+              onHitEffectsForm: "gated",
+              arenaRiposte: true,
+              runsLowHealthChecks: true,
+              followupForm: "gated",
+            },
+          },
+        }),
+        // Grounding Rift: "enemies you've hit this fight have their own
+        // position-based bonuses reduced 20%/35%." Confirmed NOT a
+        // no-op against coverIncomingMitigation (formation.js) -- the
+        // one real enemy-side position bonus in this engine, applied
+        // at pipeline.js's own rollPlayerDamageCoreForPipeline (see
+        // that function's own comment for the multiplicative reduction
+        // and the on-hit marker it sets on the enemy slot).
+        makeNode({
+          id: "grounding_rift", name: "Grounding Rift", tier: 2, maxRank: 2, fork: "anchor_breaker",
+          prereq: "untouchable_footing",
+          crossTreePrereq: { treeId: "hedgecraft", points: 8 },
+        }),
+        // Echo of Elsewhere: "when you dodge, a phantom copy retaliates
+        // for 30% of your Attack." Wires the first real dispatch of
+        // applyAndReact.onMiss (declared in MOD_HOOKS, modifiers.js,
+        // never fired before this tree) from resolveEnemyAttackOnPlayer's
+        // own miss branch (pipeline.js) -- deliberately NOT
+        // applyAndReact.onZeroDamage/onEvade (both scoped only to the
+        // player's own retaliation-after-attacking chain, unrelated to
+        // a regular incoming miss) -- plus reflectDamageToAttacker
+        // (Tier 2 item 10's own primitive) for the actual counter-hit.
+        makeNode({ id: "echo_of_elsewhere", name: "Echo of Elsewhere", tier: 3, maxRank: 1, prereq: "grounding_rift", fork: "anchor_breaker" }),
+        // Rend the Veil (capstone): "for 3 rounds, every attack ignores
+        // row and position restrictions entirely." The standard
+        // selfTimedField shape (Brace for Impact's own precedent) --
+        // rendTheVeilTurns is read directly by backRowMeleeOutgoingMultiplier's
+        // own new bypass (formation.js), confirmed NOT a no-op: this
+        // penalty is the ONLY restriction anywhere that blocks or
+        // penalizes a player's own attack by row/position (confirmed
+        // via exhaustive grep -- no other player-side row/position
+        // restriction exists in the engine), so bypassing it fully
+        // satisfies the doc's wording, mirroring Lancer's own Long
+        // Reach precedent exactly (same function, same shape, just
+        // without Long Reach's own weapon-category restriction).
+        makeNode({
+          id: "rend_the_veil", name: "Rend the Veil", tier: 4, maxRank: 1, prereq: "echo_of_elsewhere", fork: "anchor_breaker",
+          ability: { cooldown: 6, selfTimedField: { field: "rendTheVeilTurns", turns: 3, message: () => "The veil between positions tears open -- for a moment, where you stand no longer matters." } },
+        }),
+      ],
+    }),
   ],
 };
 

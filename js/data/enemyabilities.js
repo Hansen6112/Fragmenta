@@ -46,6 +46,18 @@ const STATUS_EFFECTS = {
   // itself evaluates -- js/data/damagetypes.js loads after this file).
   venom: { name: "Venomed", dot: { pctMaxHp: 0.02 }, stackable: false, turns: 3, damageType: "poison", v2: { stackable: true, maxStacks: 3 } },
   burning: { name: "Burning", dot: { pctMaxHp: 0.04 }, stackable: false, turns: 2, damageType: "fire" },
+  // Old Magic's Arcane Bleed (24 Dec): "elemental hits also apply a
+  // 3-round DoT worth 15%/25% of the hit" -- a fraction of THAT HIT's
+  // own damage, not a flat %-of-max-Health like every entry above, so
+  // dot.pctMaxHp is left at 0 here and unused for an enemy target
+  // (enemystatus.js's own header: "never read for an enemy") -- the
+  // inflicting hook (pipeline.js, calculateDamagePlayerActor) always
+  // passes an explicit dotPerTurn computed from that hit's own edmg.
+  // damageType is a fixed "force" rather than whichever element
+  // actually triggered it (no per-instance damageType override exists
+  // on this table -- flagged rather than built, since the doc names no
+  // required flavor for this DoT's own tick line).
+  arcane_bleed: { name: "Arcane Bleed", dot: { pctMaxHp: 0 }, stackable: false, turns: 3, damageType: "force" },
   // Content Load handoff §3, T8 (off by default): Chilled escalates to
   // Frozen (below) at the end of its own 2nd turn, via the same
   // escalatesAt/escalatesTo fields Drowsy/Constrict already carry --
