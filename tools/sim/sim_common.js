@@ -982,6 +982,21 @@ function buildSandbox(switchOn) {
       if (s.abilityPoints <= 0) break;
       const result = G("learnNode")(s, classId, treeId, nodeId);
       if (!result.ok) break;
+      // Kabal Discipline's Twin Attunement (24 Dec): same shape as the
+      // discoveredTrees gap above, but reactive instead of upfront --
+      // learning this ONE node sets state.flags.pendingTwinAttunementChoice,
+      // which real play resolves via "choose <element>" (parser.js)
+      // before anything reads s.secondaryElement. Nothing in this sim
+      // ever sends that command, so a build that includes Twin
+      // Attunement left it unset -- Twinned Cast/Hand of the Kabal then
+      // crash on ELEMENTS[undefined] the first time either fires.
+      // Auto-resolve it here the same way makePlayer already auto-rolls
+      // primaryElement, off the same restricted ELEMENTS_FOR_SIM roster.
+      if (s.flags.pendingTwinAttunementChoice) {
+        const choices = ELEMENTS_FOR_SIM.filter((el) => el !== s.primaryElement);
+        s.secondaryElement = choices[Math.floor(simMath.random() * choices.length)];
+        s.flags.pendingTwinAttunementChoice = false;
+      }
     }
   }
   // Zero-arg closures over s, matching the call site's own convention

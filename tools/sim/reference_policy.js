@@ -175,7 +175,26 @@ const REFERENCE_POLICY = {
     { ability: "tainted_cloud", requiresHostileEnemy: true, condition: { type: "always" } },
     { ability: "plague_draught", requiresHostileEnemy: true, condition: { type: "always" } },
   ],
+  // Mage class trees (24 Dec): Evocation/Warding/Kabal Discipline are
+  // all in. Same false-before-true row ordering Apothecary's own
+  // checkpoint established (commit 7387564) -- Warding's self/ally
+  // barriers and Hand of the Kabal's self-buff window carry no enemy
+  // interaction and go first, every attack/utility-on-an-enemy row
+  // after. $primaryElement (the pre-tree basic Magic attack) stays
+  // last, as the ultimate fallback it always was.
   mage: [
+    { ability: "sanctum", requiresHostileEnemy: false, condition: { type: "always" } },
+    { ability: "ward", requiresHostileEnemy: false, condition: { type: "always" } },
+    { ability: "elemental_skin", requiresHostileEnemy: false, condition: { type: "always" } },
+    { ability: "hand_of_the_kabal", requiresHostileEnemy: false, condition: { type: "always" } },
+    { ability: "elemental_apex", requiresHostileEnemy: true, condition: { type: "always" } },
+    { ability: "twinned_cast", requiresHostileEnemy: true, condition: { type: "always" } },
+    { ability: "elemental_barrage", requiresHostileEnemy: true, condition: { type: "always" } },
+    { ability: "elemental_burst", requiresHostileEnemy: true, condition: { type: "always" } },
+    { ability: "evokers_lance", requiresHostileEnemy: true, condition: { type: "always" } },
+    { ability: "binding_glyph", requiresHostileEnemy: true, condition: { type: "always" } },
+    { ability: "dispel", requiresHostileEnemy: true, condition: { type: "always" } },
+    { ability: "counterspell", requiresHostileEnemy: true, condition: { type: "always" } },
     { ability: "$primaryElement", requiresHostileEnemy: true, condition: { type: "always" } },
   ],
   bruise: [
