@@ -1,0 +1,1010 @@
+[
+ {
+  "reg": "PLAYER_ACTION_DEFS",
+  "id": "basic_attack",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "secondaryAtkPctByRankOfNode",
+    "new": {
+     "node": "spellstrike",
+     "pctByRank": [
+      0.75
+     ]
+    }
+   },
+   {
+    "f": "appliesRiderChanceByRankOfNode",
+    "new": {
+     "node": "arc_edge",
+     "chanceByRank": [
+      0.15,
+      0.25
+     ]
+    }
+   },
+   {
+    "f": "appliesRiderChanceGuaranteedWhileField",
+    "new": "elementalAvatarTurnsLeft"
+   },
+   {
+    "f": "damageBonusPctByRankOfNodeWhileField",
+    "new": {
+     "node": "elemental_avatar",
+     "field": "elementalAvatarTurnsLeft",
+     "pctByRank": [
+      0.2,
+      0.3
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "reg": "PIPELINE_HOOKS",
+  "id": "raiseTargetCooldownsOnHit",
+  "type": "added"
+ },
+ {
+  "reg": "PIPELINE_HOOKS",
+  "id": "raiseTargetCooldownIfAny",
+  "type": "added"
+ },
+ {
+  "reg": "PIPELINE_FORMULAS",
+  "id": "reflectiveCounterReaction",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "tree:mage:spellblade:unbroken_focus:0",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "tree:mage:summoner:reinforced_carvings:0",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "tree:mage:summoner:shared_sight:0",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "tree:mage:summoner:swarm_of_echoes:0",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "tree:mage:kabal_inquisitor:kabal_writ:0",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "tree:mage:kabal_inquisitor:null_field:0",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "tree:mage:kabal_inquisitor:mage_hunter:0",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "tree:mage:kabal_inquisitor:unmaking:0",
+  "type": "added"
+ },
+ {
+  "reg": "CLASS_TREES",
+  "id": "mage",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "4",
+    "new": {
+     "id": "spellblade",
+     "name": "Spellblade",
+     "classId": "mage",
+     "kind": "advanced",
+     "unlock": {
+      "type": "advanced",
+      "storyFlag": "spellblade_awakening",
+      "baseTrees": [
+       "evocation",
+       "warding"
+      ],
+      "basePoints": 8
+     },
+     "nodes": [
+      {
+       "id": "spellstrike",
+       "name": "Spellstrike",
+       "tier": 1,
+       "maxRank": 1,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "blade_channel",
+       "name": "Blade Channel",
+       "tier": 1,
+       "maxRank": 2,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 3,
+        "action": {
+         "name": "Blade Channel",
+         "actorKinds": [
+          "player"
+         ],
+         "actionType": "attack",
+         "targeting": "singleEnemy",
+         "toHit": "roll",
+         "formula": "playerCore",
+         "damageType": "fromActiveElement",
+         "magicPctByRank": [
+          0.8,
+          1
+         ],
+         "secondaryAtkPctByRank": [
+          1,
+          1
+         ],
+         "selfBarrierPctOfDamageDealtByRankOfNode": {
+          "node": "warded_strikes",
+          "pctByRank": [
+           0.2,
+           0.3
+          ]
+         },
+         "appliesRiderChance": 1,
+         "missLine": "[fn]",
+         "missProvokesRiposte": true,
+         "flavorLine": "[fn]",
+         "onHitEffectsForm": "gated",
+         "arenaRiposte": true,
+         "runsLowHealthChecks": true,
+         "followupForm": "gated"
+        }
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "arc_edge",
+       "name": "Arc Edge",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "blade_channel",
+       "exclusiveWith": null,
+       "fork": "bladecaller",
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": {
+        "treeId": "evocation",
+        "points": 8
+       },
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "flicker_step",
+       "name": "Flicker Step",
+       "tier": 2,
+       "maxRank": 1,
+       "prereq": "blade_channel",
+       "exclusiveWith": null,
+       "fork": "bladecaller",
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": {
+        "treeId": "evocation",
+        "points": 8
+       },
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "storm_of_blades",
+       "name": "Storm of Blades",
+       "tier": 3,
+       "maxRank": 2,
+       "prereq": "arc_edge",
+       "exclusiveWith": null,
+       "fork": "bladecaller",
+       "modifiers": null,
+       "ability": {
+        "cooldown": 4,
+        "action": {
+         "name": "Storm of Blades",
+         "actorKinds": [
+          "player"
+         ],
+         "actionType": "attack",
+         "targeting": "packSplash",
+         "splashSameRowOnly": true,
+         "toHit": "roll",
+         "formula": "playerCore",
+         "damageType": "fromActiveElement",
+         "magicPctByRank": [
+          0.7,
+          0.85
+         ],
+         "splashMagicPctByRank": [
+          0.7,
+          0.85
+         ],
+         "secondaryAtkPctByRank": [
+          1,
+          1
+         ],
+         "missLine": "[fn]",
+         "missProvokesRiposte": true,
+         "flavorLine": "[fn]",
+         "onHitEffectsForm": "gated",
+         "arenaRiposte": true,
+         "runsLowHealthChecks": true,
+         "followupForm": "gated"
+        }
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": {
+        "treeId": "evocation",
+        "points": 8
+       },
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "elemental_avatar",
+       "name": "Elemental Avatar",
+       "tier": 4,
+       "maxRank": 2,
+       "prereq": "storm_of_blades",
+       "exclusiveWith": null,
+       "fork": "bladecaller",
+       "modifiers": null,
+       "ability": {
+        "cooldown": 6,
+        "selfTimedField": {
+         "field": "elementalAvatarTurnsLeft",
+         "turns": 3,
+         "message": "[fn]"
+        }
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": {
+        "treeId": "evocation",
+        "points": 8
+       },
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "self_ward",
+       "name": "Self-Ward",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "blade_channel",
+       "exclusiveWith": null,
+       "fork": "aegis",
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": {
+        "treeId": "warding",
+        "points": 8
+       },
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "warded_strikes",
+       "name": "Warded Strikes",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "blade_channel",
+       "exclusiveWith": null,
+       "fork": "aegis",
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": {
+        "treeId": "warding",
+        "points": 8
+       },
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "unbroken_focus",
+       "name": "Unbroken Focus",
+       "tier": 3,
+       "maxRank": 1,
+       "prereq": "self_ward",
+       "exclusiveWith": null,
+       "fork": "aegis",
+       "modifiers": [
+        {
+         "hook": "calculateDamage.outgoing",
+         "order": 49,
+         "bucket": "conditional",
+         "holders": [
+          "player"
+         ],
+         "value": "[fn]",
+         "notes": "Unbroken Focus: +10% spell damage while you have a barrier (combat.player.tempHealth > 0)."
+        }
+       ],
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": {
+        "treeId": "warding",
+        "points": 8
+       },
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "bastion_of_the_rivers",
+       "name": "Bastion of the Rivers",
+       "tier": 4,
+       "maxRank": 2,
+       "prereq": "unbroken_focus",
+       "exclusiveWith": null,
+       "fork": "aegis",
+       "modifiers": null,
+       "ability": {
+        "cooldown": 6,
+        "taunt": {
+         "turns": 3,
+         "scopeByRank": [
+          "all",
+          "all"
+         ]
+        },
+        "grantsRecurringSelfBarrier": {
+         "turns": 3,
+         "pctByRank": [
+          0.1,
+          0.15
+         ]
+        }
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": {
+        "treeId": "warding",
+        "points": 8
+       },
+       "maxHealthPctBonus": null
+      }
+     ],
+     "tierGates": {
+      "3": 6,
+      "4": 8
+     },
+     "attunementAtTier": null
+    }
+   },
+   {
+    "f": "5",
+    "new": {
+     "id": "summoner",
+     "name": "Summoner",
+     "classId": "mage",
+     "kind": "advanced",
+     "unlock": {
+      "type": "advanced",
+      "storyFlag": "summoner_awakening",
+      "baseTrees": [
+       "kabal_discipline",
+       "warding"
+      ],
+      "basePoints": 8
+     },
+     "nodes": [
+      {
+       "id": "binding_sigil",
+       "name": "Binding Sigil",
+       "tier": 1,
+       "maxRank": 1,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "summon_construct",
+       "name": "Summon Construct",
+       "tier": 1,
+       "maxRank": 2,
+       "prereq": "binding_sigil",
+       "exclusiveWith": null,
+       "fork": "constructs",
+       "modifiers": null,
+       "ability": {
+        "oncePerFight": true,
+        "summonConstructForPlayer": true
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "bind_familiars",
+       "name": "Bind Familiars",
+       "tier": 1,
+       "maxRank": 2,
+       "prereq": "binding_sigil",
+       "exclusiveWith": null,
+       "fork": "familiars",
+       "modifiers": null,
+       "ability": {
+        "oncePerFight": true,
+        "summonFamiliarsForPlayer": true
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "reinforced_carvings",
+       "name": "Reinforced Carvings",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "summon_construct",
+       "exclusiveWith": null,
+       "fork": "constructs",
+       "modifiers": [
+        {
+         "hook": "calculateDamage.incoming",
+         "order": 59,
+         "bucket": "incomingMitigation",
+         "holders": [
+          "ally"
+         ],
+         "value": "[fn]",
+         "notes": "Reinforced Carvings: your constructs take 10/20% less damage -- Sigil Bone's own exact dual-holder calculateDamage.incoming shape (Necromancer), scoped to summonKind === \"construct\" instead of \"skeleton\". The 'repair 5% Health each round' half is a separate per-round tick (tickConstructRegen, summons.js), flat regardless of rank -- the doc gives only one number for it, unlike the damage reduction's own 10/20."
+        }
+       ],
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": {
+        "treeId": "warding",
+        "points": 8
+       },
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "standing_guard",
+       "name": "Standing Guard",
+       "tier": 2,
+       "maxRank": 1,
+       "prereq": "summon_construct",
+       "exclusiveWith": null,
+       "fork": "constructs",
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": {
+        "treeId": "warding",
+        "points": 8
+       },
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "elemental_carvings",
+       "name": "Elemental Carvings",
+       "tier": 3,
+       "maxRank": 2,
+       "prereq": "reinforced_carvings",
+       "exclusiveWith": null,
+       "fork": "constructs",
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": {
+        "treeId": "warding",
+        "points": 8
+       },
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "twin_sentinels",
+       "name": "Twin Sentinels",
+       "tier": 4,
+       "maxRank": 2,
+       "prereq": "elemental_carvings",
+       "exclusiveWith": null,
+       "fork": "constructs",
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": {
+        "treeId": "warding",
+        "points": 8
+       },
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "shared_sight",
+       "name": "Shared Sight",
+       "tier": 2,
+       "maxRank": 1,
+       "prereq": "bind_familiars",
+       "exclusiveWith": null,
+       "fork": "familiars",
+       "modifiers": [
+        {
+         "hook": "rollToHit.attacker",
+         "order": 11,
+         "bucket": "conditional",
+         "holders": [
+          "player"
+         ],
+         "value": "[fn]",
+         "notes": "Shared Sight: +10 Accuracy, unconditional (not spell-gated the way Focused Mind's own rollToHit.attacker entry is -- \"seeing through their eyes\" isn't tied to casting). order 11, one past Focused Mind's own 10 -- both are flat adds, so order between them never actually matters, kept monotonic for a future reader regardless."
+        }
+       ],
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": {
+        "treeId": "evocation",
+        "points": 8
+       },
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "deepened_bond",
+       "name": "Deepened Bond",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "bind_familiars",
+       "exclusiveWith": null,
+       "fork": "familiars",
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": {
+        "treeId": "evocation",
+        "points": 8
+       },
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "breath_that_remains",
+       "name": "Breath That Remains",
+       "tier": 3,
+       "maxRank": 2,
+       "prereq": "deepened_bond",
+       "exclusiveWith": null,
+       "fork": "familiars",
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": {
+        "treeId": "evocation",
+        "points": 8
+       },
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "swarm_of_echoes",
+       "name": "Swarm of Echoes",
+       "tier": 4,
+       "maxRank": 2,
+       "prereq": "breath_that_remains",
+       "exclusiveWith": null,
+       "fork": "familiars",
+       "modifiers": [
+        {
+         "hook": "calculateDamage.outgoing",
+         "order": 47,
+         "bucket": "conditional",
+         "holders": [
+          "ally"
+         ],
+         "value": "[fn]",
+         "notes": "Swarm of Echoes rank 2: familiars deal +25%. Rank 1's own '+1 familiar' (the capstone's first half) is read directly by summonFamiliarsForPlayer (combat.js) at cast time, not here -- this entry is only the rank-2 damage bonus. ctx.state.learnedNodes read directly (Sigil Bone's own precedent) since a familiar summon has no learnedNodes of its own."
+        }
+       ],
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": {
+        "treeId": "evocation",
+        "points": 8
+       },
+       "maxHealthPctBonus": null
+      }
+     ],
+     "tierGates": {
+      "3": 6,
+      "4": 8
+     },
+     "attunementAtTier": null
+    }
+   },
+   {
+    "f": "6",
+    "new": {
+     "id": "kabal_inquisitor",
+     "name": "Kabal Inquisitor",
+     "classId": "mage",
+     "kind": "advanced",
+     "unlock": {
+      "type": "advanced",
+      "storyFlag": "kabal_inquisitor_awakening",
+      "baseTrees": [
+       "kabal_discipline",
+       "warding"
+      ],
+      "basePoints": 8
+     },
+     "nodes": [
+      {
+       "id": "suppress",
+       "name": "Suppress",
+       "tier": 1,
+       "maxRank": 2,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 4,
+        "action": {
+         "name": "Suppress",
+         "actorKinds": [
+          "player"
+         ],
+         "actionType": "attack",
+         "targeting": "singleEnemy",
+         "toHit": "roll",
+         "formula": "playerCore",
+         "damageType": "fromActiveElement",
+         "magicPctByRank": [
+          0.7,
+          0.7
+         ],
+         "appliesRiderChance": 1,
+         "onHitChanceEffect": {
+          "chance": 1,
+          "hookName": "raiseTargetCooldownsOnHit",
+          "raiseByRank": [
+           1,
+           2
+          ]
+         },
+         "missLine": "[fn]",
+         "missProvokesRiposte": true,
+         "flavorLine": "[fn]",
+         "onHitEffectsForm": "gated",
+         "arenaRiposte": true,
+         "runsLowHealthChecks": true,
+         "followupForm": "gated"
+        }
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "kabal_writ",
+       "name": "Kabal Writ",
+       "tier": 1,
+       "maxRank": 1,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": [
+        {
+         "hook": "calculateDamage.outgoing",
+         "order": 48,
+         "bucket": "conditional",
+         "holders": [
+          "player"
+         ],
+         "value": "[fn]",
+         "notes": "Kabal Writ: +10% damage against enemies that have used an ability this fight. priorAbilityUseFlags (combat.js's resolveEnemyActiveAbility) is already set true for every ability a creature successfully selects and is never cleared for this purpose (Final Exchange's own requiresPriorAbilityUse is the only consumer that clears a single key) -- any non-empty bag means 'has cast at least one ability this fight.'"
+        }
+       ],
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "null_field",
+       "name": "Null Field",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "kabal_writ",
+       "exclusiveWith": null,
+       "fork": "nullifier",
+       "modifiers": [
+        {
+         "hook": "calculateDamage.incoming",
+         "order": 59,
+         "bucket": "incomingMitigation",
+         "holders": [
+          "player",
+          "ally"
+         ],
+         "value": "[fn]",
+         "notes": "Null Field: for 2 rounds, friendlies take 15/25% less elemental/metaphysical damage. 'Metaphysical' reuses DAMAGE_TYPE_FAMILIES.metaphysical verbatim -- the doc's own word already names this existing family. applyPartyBuffKey (combat.js, Kar'Mhal's Rite's War-Chant precedent) writes the same amount to self and every ally via a custom buffKey; this entry's own bag-read mirrors Elemental Skin's dual-holder convention (Warding) exactly."
+        }
+       ],
+       "ability": {
+        "cooldown": 5,
+        "partyBuff": {
+         "buffKey": "nullFieldReductionPct",
+         "turns": 2,
+         "selfPctByRank": [
+          0.15,
+          0.25
+         ],
+         "allyPctByRank": [
+          0.15,
+          0.25
+         ]
+        }
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": {
+        "treeId": "warding",
+        "points": 8
+       },
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "siphon_ward",
+       "name": "Siphon Ward",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "kabal_writ",
+       "exclusiveWith": null,
+       "fork": "nullifier",
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": {
+        "treeId": "warding",
+        "points": 8
+       },
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "insulated",
+       "name": "Insulated",
+       "tier": 3,
+       "maxRank": 1,
+       "prereq": "null_field",
+       "exclusiveWith": null,
+       "fork": "nullifier",
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": [
+        "shocked",
+        "chilled"
+       ],
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "edict_of_silence",
+       "name": "Edict of Silence",
+       "tier": 4,
+       "maxRank": 2,
+       "prereq": "insulated",
+       "exclusiveWith": null,
+       "fork": "nullifier",
+       "modifiers": null,
+       "ability": {
+        "cooldown": 6,
+        "raiseAllEnemyCooldownsByRank": [
+         1,
+         2
+        ]
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "reflective_counter",
+       "name": "Reflective Counter",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "kabal_writ",
+       "exclusiveWith": null,
+       "fork": "spellbreaker",
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": {
+        "treeId": "kabal_discipline",
+        "points": 8
+       },
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "mage_hunter",
+       "name": "Mage Hunter",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "kabal_writ",
+       "exclusiveWith": null,
+       "fork": "spellbreaker",
+       "modifiers": [
+        {
+         "hook": "calculateDamage.outgoing",
+         "order": 48,
+         "bucket": "conditional",
+         "holders": [
+          "player"
+         ],
+         "value": "[fn]",
+         "notes": "Mage Hunter: +10/20% damage against enemies whose abilities deal elemental or metaphysical damage. Same 'metaphysical' reading as Null Field's. creatureHasElementalOrMetaphysicalAbility (new, enemyabilities.js) checks the creature's own creature.actives for any ability whose damageType falls in either family -- false for a beast with no actives, matching the doc's own 'most situational... against beasts' callout."
+        }
+       ],
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": {
+        "treeId": "kabal_discipline",
+        "points": 8
+       },
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "quickened_counter",
+       "name": "Quickened Counter",
+       "tier": 3,
+       "maxRank": 1,
+       "prereq": "reflective_counter",
+       "exclusiveWith": null,
+       "fork": "spellbreaker",
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "unmaking",
+       "name": "Unmaking",
+       "tier": 4,
+       "maxRank": 2,
+       "prereq": "quickened_counter",
+       "exclusiveWith": null,
+       "fork": "spellbreaker",
+       "modifiers": [
+        {
+         "hook": "calculateDamage.outgoing",
+         "order": 49,
+         "bucket": "conditional",
+         "holders": [
+          "player"
+         ],
+         "value": "[fn]",
+         "notes": "Unmaking: +50% damage if the target has an ability on cooldown. Scoped to Unmaking's own cast only via ctx.action.unmakingConditionalBonus (same action-level marker convention as Berserker's ctx.action.spendsRage) so this never leaks onto any other player attack. The companion '+2 cooldown' raise (same predicate, read independently since this fires post-damage) lives in raiseTargetCooldownIfAny (actions.js) -- picks the ability with the LEAST remaining cooldown among the target's actives (closest to being available again, so the most worth delaying further), the doc naming only 'an ability' with no stated tie-break; flagged as an interpretation."
+        }
+       ],
+       "ability": {
+        "cooldown": 6,
+        "action": {
+         "name": "Unmaking",
+         "actorKinds": [
+          "player"
+         ],
+         "actionType": "attack",
+         "targeting": "singleEnemy",
+         "toHit": "roll",
+         "formula": "playerCore",
+         "damageType": "fromActiveElement",
+         "magicPctByRank": [
+          2,
+          2.4
+         ],
+         "appliesRiderChance": 1,
+         "unmakingConditionalBonus": true,
+         "onHitChanceEffect": {
+          "chance": 1,
+          "hookName": "raiseTargetCooldownIfAny"
+         },
+         "missLine": "[fn]",
+         "missProvokesRiposte": true,
+         "flavorLine": "[fn]",
+         "onHitEffectsForm": "gated",
+         "arenaRiposte": true,
+         "runsLowHealthChecks": true,
+         "followupForm": "gated"
+        }
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      }
+     ],
+     "tierGates": {
+      "2": 3,
+      "3": 7,
+      "4": 8
+     },
+     "attunementAtTier": null
+    }
+   }
+  ]
+ }
+]

@@ -1,0 +1,47 @@
+range: d739a35063788f01b452a901b3d5c0561dd7d423..6703de08b37bf8512648a7eb85f9fa2cf074db72
+=== 6703de08b37bf8512648a7eb85f9fa2cf074db72 2026-12-24 16:45:47 +0000
+Add Mage advanced trees: Spellblade, Kabal Inquisitor, Summoner
+Three advanced trees unlocked via Evocation/Kabal Discipline/Warding,
+each registry data on existing Tier 1-2 primitives, no per-ability
+engine code beyond new generic hooks reused across all three:
+
+- Spellblade (Evocation/Kabal Discipline): melee-caster hybrid.
+- Kabal Inquisitor (Kabal Discipline/Warding): Nullifier (anti-magic
+  defense) and Spellbreaker (anti-caster offense) forks. New
+  primitives: raiseTargetCooldownsOnHit/raiseTargetCooldownIfAny
+  (PIPELINE_HOOKS), resolveReflectiveCounter (pipeline.js, reuses
+  spellEchoReaction's own formula), creatureHasElementalOrMetaphysical
+  Ability (enemyabilities.js). "Metaphysical damage" resolves to the
+  pre-existing DAMAGE_TYPE_FAMILIES.metaphysical with no new
+  classification needed.
+- Summoner (Evocation/Warding): elemental-construct summons.
+
+Also fixed buildReferenceAbilityBuild (tools/sim/sim_common.js, found
+independently while verifying these trees) to actually unlock an
+advanced primary tree's story flag and pre-spend its base-tree points
+-- every prior --abilityBuild sim run against an advanced tree had
+silently degraded to a 0-point fallback build.
+
+Each tree's ledger tests cover its own tier gates, unlock conditions,
+fork exclusivity, and every active. Audit: 0 new errors (3 pre-existing
+Hunt Master naming collisions unchanged, still awaiting a naming
+decision). balance_gate: mage:kabal_inquisitor PASSes at 55% boss win
+rate; Apothecary's own pre-existing low win rate (unrelated to this
+tree) was independently confirmed via a throwaway worktree at the
+pre-advanced-tree commit to be byte-identical, not a regression.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/abilitytrees.js                     | 547 ++++++++++++++++++++++++++++
+ js/data/actions.js                          |  90 +++++
+ js/data/enemyabilities.js                   |  19 +
+ js/engine/combat.js                         | 276 +++++++++++++-
+ js/engine/pipeline.js                       | 139 ++++++-
+ js/engine/summons.js                        |  88 +++++
+ tools/tests/mage_kabal_inquisitor_ledger.js | 491 +++++++++++++++++++++++++
+ tools/tests/mage_spellblade_ledger.js       | 503 +++++++++++++++++++++++++
+ tools/tests/mage_summoner_ledger.js         | 545 +++++++++++++++++++++++++++
+ tools/tests/run_all.js                      |   3 +
+ 10 files changed, 2694 insertions(+), 7 deletions(-)
