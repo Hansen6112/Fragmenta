@@ -1,0 +1,132 @@
+range: 42e204e17893cee3d046de22e638e9d7be9bd357..5a10d9234d0ae3424d4410cd262a0621590fde37
+=== 5a10d9234d0ae3424d4410cd262a0621590fde37 2026-12-24 03:19:41 +0000
+Bruise class trees: Necromancer (secret 4th tree)
+"Raising the dead under the bestiary's rules." Built on Offerendi's own
+secret-tree precedent (kind: "secret", unlock: discovery,
+attunementAtTier -- reaching tier 3 switches state.primaryElement to
+necrotic, reusing the pre-existing necrotic/divine resist-weak pair and
+the ATTUNEMENT_ONLY_ELEMENTS/elementDisplayName fix from this tree's
+own prerequisite commit, ce50d82). 16 points to master, 4 actives
+(Withering Touch, Raise Sul-Keth, Rot, Ossuary) and 4 passives (Grave
+Learning, Old Ways, Sigil Bone, Bone Burst), matching the doc exactly.
+Secret tree, so no REFERENCE_POLICY wiring and no balance_gate/
+boss_sweep checkpoint, same as Offerendi's own precedent.
+
+Nearly everything this tree needed was already built, mostly by
+summons.js's own §1.7 (corpse-tracking/raise-from-corpse), explicitly
+named for Necromancer by its own file header before this tree existed:
+raiseCorpseAsSkeleton/raiseCorpsesAsSkeletons/recordCorpse/
+unusedCorpses, fallOwnerSummons ("falls if you do"), and createSummon's
+own expiresInRounds (its own comment already said "Ossuary skeletons:
+3"). New, generic additions:
+
+- raiseSkeletonFromCorpse / raiseSkeletonsFromAllCorpses (new node.
+  ability fields, combat.js's applyTreeUtilityAbilityEffect) -- thin
+  wrappers computing Health/Attack off the ability's own formula and
+  calling into summons.js. oncePerFight (Raise Sul-Keth) reuses Tier 2
+  item 7's existing canUseFreeAction/markFreeActionUsed gate verbatim.
+- inflictOnEnemyRow (new node.ability field) -- Hedgecraft's own
+  inflictOnEnemy widened from a single target to the active enemy's
+  whole row, same applyEnemyStatus entry point. Rot rank 2's "Corpse
+  Rot" turned out to NOT be an ambiguity: corpse_rot already exists as
+  a complete STATUS_EFFECTS entry (enemyabilities.js, used today by
+  Putrid Bite/Putrid Burst) -- a coincidental name match, not built for
+  this tree, but ready to reuse as-is.
+- triggerBoneBurstIfSkeletonFell (combat.js) -- hooked directly inside
+  destroySummon's own return, NOT via the existing Events.emit two
+  lines above it. Events' own header is explicit that a handler's
+  return value is never collected ("if a caller needs output text...
+  call the function directly instead"), and Bone Burst needs to both
+  deal real damage and print a line. Reuses resolveEnemyDotTick (the
+  same self-contained tick path reflectDamageToAttacker already uses)
+  once per living enemy in the fallen skeleton's row.
+- Old Ways reuses Trained Penetration's exact calculateDamage.tags
+  resist-penetration mechanism (Kabal Discipline), scoped to
+  ctx.damageType === "necrotic" instead of "your element" (necrotic is
+  never state.activeElement-derived, so Trained Penetration's own
+  framing doesn't fit verbatim).
+- Sigil Bone reuses Elemental Skin's exact dual-holder
+  calculateDamage.incoming shape (Warding), scoped to
+  ctx.holder.summon && ctx.holder.summonKind === "skeleton" &&
+  ctx.holder.owner === "player", reading ctx.state.learnedNodes
+  directly since a summon has no learnedNodes of its own.
+- Grave Learning: +5/10/15% Necrotic damage, gated on the hit's
+  resolved ctx.damageType (same field tagValueOverride already reads)
+  rather than an action-id list, so it applies to Withering Touch and
+  Rot alike.
+
+Doc ambiguity, flagged rather than guessed: Ossuary's "at 50%/70%
+power" is built as its own complete Health/Attack formula (50/70% of
+max Health and Magic directly, the same shape Raise Sul-Keth's own two
+fields use) since the doc gives Ossuary no separate base of its own to
+apply a multiplier against, and it's a standalone capstone row, not a
+modifier on Raise Sul-Keth's numbers. A different composition (e.g.
+50/70% of Raise Sul-Keth's own rank-2 numbers) may have been intended.
+
+Known limitation, not fixed (pre-existing design decision, not
+introduced by this tree): resolvePlayerDefeatOrDowned's own "the
+player goes down, an ally can still carry the fight" branch already
+discards fallOwnerSummons' return value by design ("this function's
+return is a single string everywhere it's called... the summons' own
+narrative lines are intentionally not folded in here"). If a skeleton's
+Bone Burst happens to land a killing blow in that exact moment, the
+damage still applies for real, but the burst's own narrative line is
+silently dropped at that one call site. Fixing it would mean widening
+resolvePlayerDefeatOrDowned's own return contract across all 6 of its
+call sites, well outside this tree's scope.
+
+tools/tests/bruise_necromancer_ledger.js: 35/35, covering tier gates,
+all 4 actives, all 4 passives, and the tier-3 attunement swap/respec/
+display-crash regression. node tools/audit.js: 0 errors, 83 warnings
+(unchanged). node tools/tests/run_all.js: 1728/1883 (1693/1848 + this
+tree's own 35 new tests, no other regression).
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/abilitytrees.js                  | 105 +++++++
+ js/engine/combat.js                      | 100 ++++++-
+ tools/tests/bruise_necromancer_ledger.js | 467 +++++++++++++++++++++++++++++++
+ tools/tests/run_all.js                   |   1 +
+ 4 files changed, 671 insertions(+), 2 deletions(-)
+=== ce50d8283c8c10ecfb491f35d60edb60ab2d54ca 2026-12-24 02:58:31 +0000
+Fix a latent crash in tree.attunementAtTier's display paths
+Offerendi (aacede9) swaps state.primaryElement to "divine" at tier 3
+via the generic tree.attunementAtTier mechanism -- but ELEMENTS has no
+"divine" entry (nor "necrotic", which Necromancer is about to need the
+same way), since adding attunement-only values there would also leak
+into elementList()/findElement() and let a player "choose" Divine or
+Necrotic as a second casting element, which they explicitly aren't.
+
+That left every ELEMENTS[state.primaryElement].name read (parser.js's
+status/skills display, the Twin Attunement/Conduit Ascendant choice
+prompts, Twinned Cast's own flavor line) one tier-3 Offerendi node away
+from crashing in real play -- not a bug this introduces, just the
+first time anyone actually built far enough to reach it while
+investigating the same mechanism for Necromancer.
+
+Fix: a new ATTUNEMENT_ONLY_ELEMENTS table + elementDisplayName(key)
+helper (elements.js), used at every one of those call sites instead of
+ELEMENTS[key].name directly; cmdSkills' own ELEMENT_ABILITIES[key]
+loop (which has no entry for an attunement-only key either) now
+filters those keys out instead of crashing on a.knowledgeReq.
+
+Flagging, not fixing here (Mage-only, orthogonal to this tree): Kabal
+Discipline's Twinned Cast reads state.primaryElement/secondaryElement
+directly to pick which two elements to cast, not state.activeElement --
+a Mage with both Offerendi at tier 3+ and Twinned Cast learned would
+have Twinned Cast try to cast "divine" as one of its two hits, which
+has no rider by design. Pre-existing interaction between two Mage
+trees, not something Necromancer's own tier-3 Necrotic swap can
+trigger (Bruise has no Twinned-Cast-shaped ability), so left for
+whoever next touches either of those two Mage trees to resolve.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/abilitytrees.js |  2 +-
+ js/data/elements.js     | 24 ++++++++++++++++++++++++
+ js/engine/parser.js     | 20 +++++++++++++-------
+ 3 files changed, 38 insertions(+), 8 deletions(-)

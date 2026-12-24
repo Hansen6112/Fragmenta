@@ -1,0 +1,260 @@
+[
+ {
+  "reg": "MODIFIERS",
+  "id": "tree:bruise:necromancer:grave_learning:0",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "tree:bruise:necromancer:old_ways:0",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "tree:bruise:necromancer:sigil_bone:0",
+  "type": "added"
+ },
+ {
+  "reg": "CLASS_TREES",
+  "id": "bruise",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "3",
+    "new": {
+     "id": "necromancer",
+     "name": "Necromancer",
+     "classId": "bruise",
+     "kind": "secret",
+     "unlock": {
+      "type": "discovery"
+     },
+     "nodes": [
+      {
+       "id": "withering_touch",
+       "name": "Withering Touch",
+       "tier": 1,
+       "maxRank": 2,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 2,
+        "action": {
+         "name": "Withering Touch",
+         "actorKinds": [
+          "player"
+         ],
+         "actionType": "attack",
+         "targeting": "singleEnemy",
+         "toHit": "roll",
+         "formula": "playerCore",
+         "damageType": "necrotic",
+         "magicPctByRank": [
+          1.1,
+          1.3
+         ],
+         "onHitChanceEffect": {
+          "chance": 1,
+          "hookName": "inflictStatusOnHit",
+          "statusId": "blight"
+         },
+         "missLine": "[fn]",
+         "missProvokesRiposte": true,
+         "flavorLine": "[fn]",
+         "onHitEffectsForm": "gated",
+         "arenaRiposte": true,
+         "runsLowHealthChecks": true,
+         "followupForm": "gated"
+        }
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null
+      },
+      {
+       "id": "grave_learning",
+       "name": "Grave Learning",
+       "tier": 1,
+       "maxRank": 3,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": [
+        {
+         "hook": "calculateDamage.outgoing",
+         "order": 46,
+         "bucket": "conditional",
+         "holders": [
+          "player"
+         ],
+         "value": "[fn]",
+         "notes": "Grave Learning: +5/10/15% Necrotic damage, gated on ctx.damageType (the hit's resolved damage type, same field tagValueOverride/dmgTagMultiplierForAttacker already read) rather than any action id list -- applies to Withering Touch and Rot alike, and to anything else Necrotic a future tree touch might add."
+        }
+       ],
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null
+      },
+      {
+       "id": "raise_sul_keth",
+       "name": "Raise Sul-Keth",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "withering_touch",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "oncePerFight": true,
+        "raiseSkeletonFromCorpse": {
+         "healthPctByRank": [
+          0.4,
+          0.55
+         ],
+         "atkPctByRank": [
+          0.3,
+          0.4
+         ]
+        }
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null
+      },
+      {
+       "id": "old_ways",
+       "name": "Old Ways",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "grave_learning",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": [
+        {
+         "hook": "calculateDamage.tags",
+         "order": 51,
+         "bucket": "conditional",
+         "holders": [
+          "player"
+         ],
+         "value": "[fn]",
+         "notes": "Old Ways: your Necrotic damage ignores 20/40% of Necrotic resistance -- Trained Penetration's own exact mechanism (Kabal Discipline), scoped to ctx.damageType === \"necrotic\" instead of \"your element\" (necrotic is never state.activeElement-derived, so this can't reuse that node's own 'whatever element I'm casting' framing). order 51 (one past Trained Penetration's own 50) since calculateDamage.tags' dispatcher reads the FIRST matching numeric entry -- both are damageType-exclusive so order between them never actually matters, but keeping each tree's own tags entries monotonic avoids surprising a future reader."
+        }
+       ],
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null
+      },
+      {
+       "id": "sigil_bone",
+       "name": "Sigil Bone",
+       "tier": 3,
+       "maxRank": 2,
+       "prereq": "raise_sul_keth",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": [
+        {
+         "hook": "calculateDamage.incoming",
+         "order": 58,
+         "bucket": "incomingMitigation",
+         "holders": [
+          "ally"
+         ],
+         "value": "[fn]",
+         "notes": "Sigil Bone: your skeletons take 15/25% less damage. holders:[\"ally\"] only (a skeleton is a state.party entry, never the player) -- Elemental Skin's own dual-holder incoming-mitigation entry is the precedent for ctx.holder being the raw ally/summon record here, with ctx.state.learnedNodes read directly since a summon has no learnedNodes of its own."
+        }
+       ],
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null
+      },
+      {
+       "id": "rot",
+       "name": "Rot",
+       "tier": 3,
+       "maxRank": 2,
+       "prereq": "old_ways",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 4,
+        "inflictOnEnemyRow": {
+         "statusesByRank": [
+          [
+           "blight"
+          ],
+          [
+           "blight",
+           "corpse_rot"
+          ]
+         ]
+        }
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null
+      },
+      {
+       "id": "bone_burst",
+       "name": "Bone Burst",
+       "tier": 3,
+       "maxRank": 1,
+       "prereq": "sigil_bone",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null
+      },
+      {
+       "id": "ossuary",
+       "name": "Ossuary",
+       "tier": 4,
+       "maxRank": 2,
+       "prereq": "bone_burst",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 6,
+        "raiseSkeletonsFromAllCorpses": {
+         "maxCount": 3,
+         "expiresInRounds": 3,
+         "healthPctByRank": [
+          0.5,
+          0.7
+         ],
+         "atkPctByRank": [
+          0.5,
+          0.7
+         ]
+        }
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null
+      }
+     ],
+     "tierGates": null,
+     "attunementAtTier": {
+      "tier": 3,
+      "element": "necrotic"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ATTUNEMENT_ONLY_ELEMENTS",
+  "type": "registry added"
+ }
+]
