@@ -1,0 +1,35 @@
+range: 3ae1e598422dd75dc1b2fe60ab3f9168d32b308a..f26f78b989fa313afcfd8d434f1ddde607385d8a
+=== f26f78b989fa313afcfd8d434f1ddde607385d8a 2026-12-24 18:21:19 +0000
+Fix phase1 pipeline-parity suite: refresh stale PHASE2_AMENDMENT1_OMIT_KEYS
+The six phase1 pipeline-parity files (step1b, 1c, 1d, 1e-i, 1e-ii, 1e-iii)
+regressed from fully passing to near-total failure starting at Bulwark
+(517931d), and stayed broken through every later commit. Root cause: their
+shared PHASE2_AMENDMENT1_OMIT_KEYS allowlist was last updated during AT
+Framework scaffolding, before any real class tree existed. Every class/
+advanced tree landed since then added its own new combat.player (and, in
+one case, per-enemy-slot) tracking fields -- none were ever added to this
+list, so the frozen-fixture comparison's snapMatch began legitimately
+failing once real tree content landed (resultMatch was always true in
+every case: this was never a gameplay/logic bug, purely test-fixture
+staleness). PLAYER_FIELDS grew from 130 to 175 entries over that span.
+
+Added the 54 newly-introduced field names (53 combat.player fields plus
+alliesHitCountThisRound, a per-enemy-slot field) to all six files' copies
+of the list. Restores step1b (34/34), step1c (29/29), step1d (36/36), and
+step1e-i (26/26) to full passing.
+
+step1e-ii and step1e-iii still have real failures after this fix, but
+they are NOT caused by the same staleness and are not safe to paper over
+with another omit-key addition -- see the follow-up report to Tyler.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ tools/tests/phase1_step1b_pipeline_parity.js                | 13 ++++++++++++-
+ tools/tests/phase1_step1c_ally_pipeline_parity.js           | 13 ++++++++++++-
+ tools/tests/phase1_step1d_ally_attack_pipeline_parity.js    | 13 ++++++++++++-
+ .../tests/phase1_step1e_i_player_attack_pipeline_parity.js  | 13 ++++++++++++-
+ tools/tests/phase1_step1e_ii_tactics_pipeline_parity.js     | 13 ++++++++++++-
+ tools/tests/phase1_step1e_iii_elements_pipeline_parity.js   | 13 ++++++++++++-
+ 6 files changed, 72 insertions(+), 6 deletions(-)
