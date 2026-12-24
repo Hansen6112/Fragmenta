@@ -61,3 +61,27 @@ function findElement(query) {
   const q = (query || "").toLowerCase().trim();
   return Object.keys(ELEMENTS).find((k) => k === q || ELEMENTS[k].name.toLowerCase() === q) || null;
 }
+
+// Pre-existing gap, found and fixed here (24 Dec, during Necromancer):
+// tree.attunementAtTier (Offerendi, then this tree) swaps
+// state.primaryElement to "divine"/"necrotic" (Old Magic's future
+// "spirit" too) -- none of which are real castable elements, so they
+// were never added to ELEMENTS above. Every ELEMENTS[state.
+// primaryElement].name read (parser.js's status/skills display, Twin
+// Attunement's own prompts, Twinned Cast's flavor line) crashed the
+// instant a character actually reached tier 3 of a tree with this
+// field -- not a new bug this tree introduces, just the first time
+// anyone actually ran it far enough to hit it. Kept OUT of ELEMENTS
+// itself rather than added there, since ELEMENTS feeds elementList()/
+// findElement() -- adding them there would let a player "choose"
+// Divine/Necrotic as a second casting element, which they explicitly
+// aren't (attunement-only, never activeElement).
+const ATTUNEMENT_ONLY_ELEMENTS = {
+  divine: { name: "Divine" },
+  necrotic: { name: "Necrotic" },
+  spirit: { name: "Spirit" },
+};
+function elementDisplayName(key) {
+  const def = ELEMENTS[key] || ATTUNEMENT_ONLY_ELEMENTS[key];
+  return def ? def.name : key;
+}

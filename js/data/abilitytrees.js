@@ -2293,7 +2293,7 @@ const CLASS_TREES = {
               twinElementAttack: { magicPctByRank: [0.90, 1.10] },
               appliesRiderChance: 1,
               missLine: (state, creature) => [`Your twin bolts go wide — ${withThe(creature.name, false)} isn't where you expected.`],
-              flavorLine: (state, creature) => [`Bolts of ${ELEMENTS[state.primaryElement].name} and ${ELEMENTS[state.secondaryElement].name} converge on ${withThe(creature.name, false)}.`],
+              flavorLine: (state, creature) => [`Bolts of ${elementDisplayName(state.primaryElement)} and ${ELEMENTS[state.secondaryElement].name} converge on ${withThe(creature.name, false)}.`],
               onHitEffectsForm: "gated",
               runsLowHealthChecks: true,
               followupForm: "gated",

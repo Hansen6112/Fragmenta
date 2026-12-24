@@ -950,7 +950,7 @@ function cmdEquip(arg, state) {
 // mirroring the level-15 second-element announcement in state.js.
 function conduitAscendantOfferLines(state) {
   return [
-    `Conduit Ascendant stirs — you may reach beyond ${ELEMENTS[state.primaryElement].name} and ${ELEMENTS[state.secondaryElement].name} to a third discipline ` +
+    `Conduit Ascendant stirs — you may reach beyond ${elementDisplayName(state.primaryElement)} and ${ELEMENTS[state.secondaryElement].name} to a third discipline ` +
       `(type 'choose <element>': ${elementList().join(", ")}).`,
   ];
 }
@@ -1284,7 +1284,7 @@ function cmdTrain(arg, state) {
     // the one-time choice prompt right here, the same way cmdTrain is
     // the single real call site for learnNode.
     if (state.flags.pendingTwinAttunementChoice) {
-      lines.push(`Twin Attunement opens a second discipline -- choose one (type 'choose <element>'), beyond your ${ELEMENTS[state.primaryElement].name}: ${elementList().join(", ")}.`);
+      lines.push(`Twin Attunement opens a second discipline -- choose one (type 'choose <element>'), beyond your ${elementDisplayName(state.primaryElement)}: ${elementList().join(", ")}.`);
     }
     return lines;
   }
@@ -1901,7 +1901,7 @@ function cmdStatus(state) {
       : `XP: ${state.xp}/${xpToNextLevel(state.level)} to next level`;
   const elementLine =
     state.flags.isMage && state.primaryElement
-      ? `Element: ${ELEMENTS[state.primaryElement].name}${state.secondaryElement ? ` / ${ELEMENTS[state.secondaryElement].name}` : ""}${state.tertiaryElement ? ` / ${ELEMENTS[state.tertiaryElement].name}` : ""}`
+      ? `Element: ${elementDisplayName(state.primaryElement)}${state.secondaryElement ? ` / ${ELEMENTS[state.secondaryElement].name}` : ""}${state.tertiaryElement ? ` / ${ELEMENTS[state.tertiaryElement].name}` : ""}`
       : null;
   const fatigue = fatigueTier(state);
   // Injury System v0.2 §4: "Injuries: X/6" always shown (even at 0/6),
@@ -1959,10 +1959,16 @@ function cmdSkills(state) {
   if (state.flags.isMage && state.primaryElement) {
     const lines = [
       `== Elemental Abilities == (Knowledge: ${state.knowledge})`,
-      `Primary: ${ELEMENTS[state.primaryElement].name}${state.secondaryElement ? `   Secondary: ${ELEMENTS[state.secondaryElement].name}` : ""}${state.tertiaryElement ? `   Tertiary: ${ELEMENTS[state.tertiaryElement].name}` : ""}`,
+      `Primary: ${elementDisplayName(state.primaryElement)}${state.secondaryElement ? `   Secondary: ${ELEMENTS[state.secondaryElement].name}` : ""}${state.tertiaryElement ? `   Tertiary: ${ELEMENTS[state.tertiaryElement].name}` : ""}`,
       "",
     ];
-    const elementKeys = [state.primaryElement, state.secondaryElement, state.tertiaryElement].filter(Boolean);
+    // Necromancer/Offerendi's attunement-only primaryElement values
+    // (24 Dec) have no ELEMENT_ABILITIES entry -- they aren't a real
+    // castable element, just a resist/weak pair override (elements.js's
+    // own ATTUNEMENT_ONLY_ELEMENTS). Skip them here instead of crashing
+    // on `a.knowledgeReq`; secondaryElement/tertiaryElement never take
+    // an attunement-only value, so this only ever filters primaryElement.
+    const elementKeys = [state.primaryElement, state.secondaryElement, state.tertiaryElement].filter((k) => k && ELEMENT_ABILITIES[k]);
     for (const key of elementKeys) {
       const a = ELEMENT_ABILITIES[key];
       const unlocked = state.knowledge >= a.knowledgeReq;
@@ -2072,7 +2078,7 @@ function cmdChoose(arg, state) {
   }
   if (state.flags.pendingConduitAscendantChoice) {
     const key = findElement((arg || "").toLowerCase().trim());
-    if (!key) return [`Choose a third element to open, beyond ${ELEMENTS[state.primaryElement].name} and ${ELEMENTS[state.secondaryElement].name}: ${elementList().join(", ")}.`];
+    if (!key) return [`Choose a third element to open, beyond ${elementDisplayName(state.primaryElement)} and ${ELEMENTS[state.secondaryElement].name}: ${elementList().join(", ")}.`];
     if (key === state.primaryElement || key === state.secondaryElement) {
       return ["You've already opened yourself to that element. Choose a different one."];
     }
@@ -2190,7 +2196,7 @@ function cmdChoose(arg, state) {
   }
   const key = findElement((arg || "").toLowerCase().trim());
   if (!key) {
-    return [`Choose a second element, beyond ${ELEMENTS[state.primaryElement].name}: ${elementList().join(", ")}.`];
+    return [`Choose a second element, beyond ${elementDisplayName(state.primaryElement)}: ${elementList().join(", ")}.`];
   }
   if (key === state.primaryElement) {
     return ["That's already your primary element. Choose a different one."];
