@@ -1,0 +1,17 @@
+[
+ {
+  "reg": "MODIFIERS",
+  "id": "tree:bruise:wildcasting:untamed:0",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "tree:bruise:wildcasting:hard_lessons:0",
+  "type": "added"
+ },
+ {
+  "reg": "CLASS_TREES",
+  "id": "bruise",
+  "type": "added"
+ }
+]

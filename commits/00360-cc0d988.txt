@@ -1,0 +1,86 @@
+range: aacede959901a867aa209a5803e670f56ce65d88..cc0d988b32b2e58b50b215b2a65cccdbb5901e41
+=== cc0d988b32b2e58b50b215b2a65cccdbb5901e41 2026-12-24 01:39:04 +0000
+Bruise class trees: Wildcasting
+18 points to master, 8 nodes (Raw Bolt, Untamed, Wild Surge, Hard
+Lessons, Overflow, Ragged Conduit, Scattershot, Unbound), 5 actives + 3
+passives. Shares the Mage's element riders and active-element switch
+(classes.js's own isMage: true for Bruise) but none of the Mage's own
+trees.
+
+New generic engine primitives, all under Tier 2 item 6's own header
+comment (which named both of Strain and Exhaustion explicitly as future
+callers):
+
+- gainWildcastingStrain/currentWildcastingStrain/wildcastingStrainCap
+  (combat.js, alongside gainCounter/decayCounter/spendAllCounter) --
+  Strain's own live counter. Decay ("drops by 1 on any round without a
+  Wildcasting cast") is applied LAZILY, compared against
+  combat.player.actionCounter (already incremented once per action by
+  beginTurn) rather than hooked into every player action front door --
+  every read or gain catches the counter up to the current round first,
+  so no other action type needed touching. The cap itself is dynamic:
+  5 by default, +1/2 with Ragged Conduit, Infinity while Unbound's own
+  window is active (checked first, overriding Ragged Conduit's raised
+  cap rather than stacking with it).
+- mustSkipNextAction + resolveSkippedPlayerAction (combat.js) +
+  parser.js's own gating check, mirroring state.playerDowned's exact
+  shape (same verb-exemption list, same "no verb below is the player's
+  to use" framing, for a single CONSUMED effect instead of an ongoing
+  state). This is "the lose-next-action effect built for the
+  Juggernaut's Bull Rush" the doc itself names -- Juggernaut hasn't
+  been built yet (still pending, after every class's trees), so
+  Wildcasting's Exhaustion is this primitive's first real caller, not a
+  borrower of Juggernaut's own tree data. A future Juggernaut build
+  reuses both functions directly.
+- action.addsWildcastingStrain / action.spendsWildcastingStrain
+  (useTreeAbility) -- declared per-cast Strain gain/spend, read the
+  same "by name, not by action identity" way action.bomb/spendsVolatility
+  already are. Overflow and Unbound both deliberately omit
+  addsWildcastingStrain (each has its own reasoning, commented at its
+  own node).
+- action.addsStashedMagicPctBonus (pipeline.js) -- Overflow's own
+  "+30/40% per Strain spent," folded directly into magicPct the same
+  way Offerendi's Judgment folds in its own missing-Health scaling, not
+  routed through a calculateDamage.outgoing modifier: at 7 Strain (with
+  Ragged Conduit) the intended range is well beyond every modifier
+  bucket's own cap (burst's 1.50 included).
+- action.boltCountRange (chooseTargets, pipeline.js) -- Scattershot's
+  "3-5 bolts," a random COUNT rolled once per cast, alongside Elemental
+  Barrage's existing fixed boltCount.
+- A new beginTurn decrement-with-expiry-side-effect block for
+  unboundTurnsLeft (selfTimedField, turnsByRank: [2, 3]), mirroring
+  avatarOfKnowledgeTurns' own shape: when the window naturally ends,
+  Exhaustion fires and Strain resets, the doc's own stated price.
+
+No naming collisions, no doc ambiguities needed escalating -- Untamed's
+own "(+20/30/40% at 5)" reads as the illustrative value at the default
+cap (read live and uncapped by the node itself, so Ragged Conduit's
+raised cap scales it further), a judgment call in the same category as
+Volatility's own per-stack reading, not flagged further.
+
+tools/tests/bruise_wildcasting_ledger.js: 22/22, covering both tier
+gates and all 5 actives/3 passives, including Exhaustion's own trigger/
+reset and Unbound's cap-removal/expiry. Full suite 1641/1796 (was
+1619/1774; the gap is entirely this tree's own 22 new tests, no
+regressions -- the only other failures are the long-standing, pre-
+existing phase1_step1b pipeline-parity flakes this whole engagement has
+already excluded). node tools/audit.js: 0 errors, 83 warnings
+(unchanged baseline).
+
+balance_gate (n=20-30, bandit_warlord/ancientSkrelDrak, Wildcasting
+primary): no crashes, 0 floor violations, 56.7% boss win rate (within
+the 50-75% target band) at the bandit_warlord anchor. Also re-ran
+Mage's own Evocation-primary build to confirm the shared isMage/rider
+primitives are unaffected.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/abilitytrees.js                  | 157 +++++++++++++
+ js/engine/combat.js                      | 136 +++++++++++
+ js/engine/parser.js                      |  15 ++
+ js/engine/pipeline.js                    |  24 +-
+ tools/tests/bruise_wildcasting_ledger.js | 386 +++++++++++++++++++++++++++++++
+ tools/tests/run_all.js                   |   1 +
+ 6 files changed, 718 insertions(+), 1 deletion(-)
