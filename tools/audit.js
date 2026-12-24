@@ -525,6 +525,19 @@ const P1_ALLOWED_FNS = new Set([
   "applyPlayerDamage", "checkDeathPrevention", "maybeHadrianAllyProtection",
   "buildFightCreature", "legacyScaledCreature",
   "applyHeal", "applyHealing",
+  // clampPlayerHealthToMax (combat.js, Juggernaut's Titan's Stride, 24
+  // Dec): a maxHealth shrink's own current-health clamp -- neither
+  // damage nor healing, the same bookkeeping category recomputeStats'
+  // own equivalent clamp (state.js, outside this rule's file scope
+  // entirely) already is. Its only caller is beginTurn's own
+  // titansStrideTurns expiry branch.
+  "clampPlayerHealthToMax",
+  // grantPlayerMaxHealthBonus (combat.js, Juggernaut's Titan's Stride,
+  // 24 Dec): the exact inverse of clampPlayerHealthToMax -- a
+  // maxHealth GROWTH's own matching current-health bump, same
+  // bookkeeping category, same disclosed exemption. Its only caller is
+  // applyTreeUtilityAbilityEffect's own a.titansStride cast branch.
+  "grantPlayerMaxHealthBonus",
 ]);
 // Step 1h-ii: the /Legacy$/ pattern exemption is gone -- all 15 *Legacy/
 // dead functions it covered are deleted, so there is nothing left for it
@@ -1284,7 +1297,13 @@ for (const [key, entry] of Object.entries(MODIFIERS_TABLE)) {
   // calculateOutgoingMultiplier's own filter already skips it, and the
   // amplified entries' own value functions read its `amplifies` array
   // directly (masterOfArmsDoubles, combat.js), not through any bucket.
-  if (entry.hook && entry.hook.startsWith("calculateDamage.") && entry.hook !== "calculateDamage.tags" && entry.hook !== "calculateDamage.cap" && entry.hook !== "calculateDamage.baseRoll" && !entry.bucket && !entry.upgrades && !entry.amplifies) {
+  // calculateDamage.outgoingFlatBonus (Juggernaut's Mountain's Weight,
+  // 24 Dec) is exempt for the same reason .cap is: a flat damage-VALUE
+  // add (% of max Health, not % of the hit), dispatched outside every
+  // %-multiplier bucket and summed with sumNumeric, never itself
+  // capped by a bucket -- see that hook's own header in MOD_HOOKS
+  // (modifiers.js) for the full ruling.
+  if (entry.hook && entry.hook.startsWith("calculateDamage.") && entry.hook !== "calculateDamage.tags" && entry.hook !== "calculateDamage.cap" && entry.hook !== "calculateDamage.baseRoll" && entry.hook !== "calculateDamage.outgoingFlatBonus" && !entry.bucket && !entry.upgrades && !entry.amplifies) {
     warn("modifiers", `MODIFIERS["${key}"] is a damage/defense multiplier with no bucket (M3)`);
   }
   // Amendment 1 (18 Nov): an entry with neither `behavior` nor a non-

@@ -60,6 +60,16 @@ function setAdvancedStoryFlag(state, flagId) {
 function isAdvancedTreeUnlocked(state, classId, tree) {
   if (!tree.unlock || tree.unlock.type !== "advanced") return true;
   if (!(state.unlockedAdvanced && state.unlockedAdvanced[tree.unlock.storyFlag])) return false;
+  // Berserker (24 Dec): the first real advanced tree, and the first
+  // whose own root reads "8 points in Breaker OR Onslaught" -- the
+  // stub's own unlock shape only ever carried ONE baseTree. baseTrees
+  // (plural, an array) is the same gate widened to "any one of
+  // these"; baseTree (singular) stays supported unchanged for the
+  // stub tree and any future advanced tree with just one prerequisite
+  // base tree.
+  if (tree.unlock.baseTrees) {
+    return tree.unlock.baseTrees.some((bt) => pointsSpentInTree(state, classId, bt) >= (tree.unlock.basePoints || 0));
+  }
   return pointsSpentInTree(state, classId, tree.unlock.baseTree) >= (tree.unlock.basePoints || 0);
 }
 // Whether this tree can be spent in at ALL right now -- visible trees
@@ -105,6 +115,19 @@ function respecAbilityTrees(state) {
     state.primaryElement = state.flags.attunementOverride.originalElement;
     state.flags.attunementOverride = null;
   }
+  // Juggernaut's Thick-Skinned (24 Dec): reverses exactly the flat
+  // delta learnNode's own maxHealthPctBonus branch added (see that
+  // branch's own comment for why a stashed delta, not a re-derived
+  // percentage, is what's subtracted back) -- same wholesale,
+  // checked-before-the-wipe treatment as Twin Attunement/Offerendi
+  // just above. Clamps current health down if it now exceeds the
+  // lowered max, same convention recomputeStats's own header already
+  // documents for an unequipped +Health item.
+  if (state.flags.treeMaxHealthBonusApplied) {
+    state.maxHealth -= state.flags.treeMaxHealthBonusApplied;
+    state.health = Math.min(state.health, state.maxHealth);
+    state.flags.treeMaxHealthBonusApplied = 0;
+  }
   state.abilityPoints += refund;
   state.learnedNodes = {};
   state.passives = [];
@@ -140,6 +163,22 @@ function canLearnNode(state, classId, treeId, nodeId) {
   if (node.prereq && !(state.learnedNodes[node.prereq] > 0)) {
     const prereqNode = tree.nodes.find((n) => n.id === node.prereq);
     return { ok: false, reason: `${node.name} requires ${prereqNode ? prereqNode.name : node.prereq} first.` };
+  }
+  // Juggernaut (24 Dec): a FORK-root prereq tied to points spent in a
+  // different tree of the same class -- "Ironclad needs 8 points in
+  // Bulwark, not a shield, so a two-hander can take it too." Distinct
+  // from tree.unlock.baseTree/baseTrees (that gates the whole tree;
+  // EITHER Bulwark or Breaker opens Juggernaut's root), and from
+  // node.prereq (a sibling node id, not a tree-wide points count).
+  // Generic the same way every other Tier-2-style primitive is: any
+  // future advanced tree whose forks each want a different specific
+  // base tree reuses this with no new code.
+  if (node.crossTreePrereq) {
+    const crossSpent = pointsSpentInTree(state, classId, node.crossTreePrereq.treeId);
+    if (crossSpent < node.crossTreePrereq.points) {
+      const crossTree = getTreeById(classId, node.crossTreePrereq.treeId);
+      return { ok: false, reason: `${node.name} needs ${node.crossTreePrereq.points} point(s) spent in ${crossTree ? crossTree.name : node.crossTreePrereq.treeId} first (you have ${crossSpent}).` };
+    }
   }
   // Exclusive-pair/fork locks only matter the FIRST time a node is
   // taken -- raising an already-learned node's rank was never the
@@ -198,6 +237,23 @@ function learnNode(state, classId, treeId, nodeId) {
     // redundant call) never re-prompts someone who already has one.
     if (node.grantsSecondaryElementChoice && state.primaryElement && !state.secondaryElement) {
       state.flags.pendingTwinAttunementChoice = true;
+    }
+    // Juggernaut's Thick-Skinned (24 Dec): "+15% max Health," a
+    // PERMANENT passive -- maxHealth has no modifier hook at all
+    // (unlike atk/def/magic's stat.* hooks), so this mutates
+    // state.maxHealth/state.health directly, once, the instant it's
+    // learned (same timing Twin Attunement's choice-prompt above
+    // already uses for a one-time learn-time effect). The exact
+    // granted delta is stashed in state.flags.treeMaxHealthBonusApplied
+    // (a running total, in case a future node reuses this same field)
+    // so respecAbilityTrees can reverse precisely what was added, with
+    // no drift if state.maxHealth itself changes (gear, injury)
+    // between learning and a later respec.
+    if (node.maxHealthPctBonus) {
+      const bonus = Math.round(state.maxHealth * node.maxHealthPctBonus);
+      state.maxHealth += bonus;
+      state.health += bonus;
+      state.flags.treeMaxHealthBonusApplied = (state.flags.treeMaxHealthBonusApplied || 0) + bonus;
     }
   }
   // Offerendi (24 Dec): tree.attunementAtTier -- unconditional (not

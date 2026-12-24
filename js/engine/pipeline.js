@@ -376,11 +376,34 @@ function chooseTargets(actor, action, ctx) {
       // ONCE here (not per bolt) so the total stays fixed for this one
       // cast; boltCount itself stays untouched and still drives every
       // existing randomBolts action that doesn't declare a range.
-      const resolvedBoltCount = action.boltCountRange
-        ? action.boltCountRange[0] + Math.floor(Math.random() * (action.boltCountRange[1] - action.boltCountRange[0] + 1))
-        : (action.boltCount || 1);
-      for (let i = 0; i < resolvedBoltCount - 1 && alive.length; i++) {
-        const pick = alive[Math.floor(Math.random() * alive.length)];
+      // Berserker's Wild Swings/Butcher's Gamble (24 Dec): "4/5 hits"
+      // and "one hit per 10 Rage" name no enemy-spread at all (unlike
+      // Elemental Barrage/Scattershot's own "random enemies"), so every
+      // extra hit here lands back on the SAME target instead of a
+      // random one -- action.repeatSameTarget, a new, declared sibling
+      // flag read right next to boltCountRange's own random-enemy
+      // default, which every pre-existing randomBolts action leaves
+      // false/absent (byte-identical for them). hitCountByRank is Wild
+      // Swings' own rank-indexed hit count; Butcher's Gamble's count
+      // isn't rank-indexed at all (it depends on Rage actually banked
+      // at cast time), so it reads combat.player.pendingBerserkerGambleHits
+      // instead -- useTreeAbility's own pre-cast block (combat.js)
+      // freezes that number once, right before this same cast.
+      const hitCountByRank = action.hitCountByRank;
+      const resolvedBoltCount = hitCountByRank
+        ? hitCountByRank[Math.min((state.learnedNodes && state.learnedNodes[action.id]) || 1, hitCountByRank.length) - 1]
+        : action.spendsAllRageForHits
+          ? (state.combat.player.pendingBerserkerGambleHits || 0)
+          : action.boltCountRange
+            ? action.boltCountRange[0] + Math.floor(Math.random() * (action.boltCountRange[1] - action.boltCountRange[0] + 1))
+            : (action.boltCount || 1);
+      // Floored at 1 -- the primary hit (ctx.target, already committed
+      // to by choosing this action) always lands regardless of how the
+      // count resolves; Butcher's Gamble's own requiresRage: 10 keeps
+      // pendingBerserkerGambleHits >= 1 in every real cast, so this
+      // floor is a defensive guard, not an expected path.
+      for (let i = 0; i < Math.max(1, resolvedBoltCount) - 1 && alive.length; i++) {
+        const pick = action.repeatSameTarget ? ctx.target.store : alive[Math.floor(Math.random() * alive.length)];
         extraBolts.push(makeEnemyCombatant(state, pick, state.combat.enemies.indexOf(pick)));
       }
       return [ctx.target, ...extraBolts];
@@ -935,10 +958,18 @@ function applyAndReact(actor, target, dmgInfo, ctx, action) {
   const hitResult = mitigateAndApplyHitOnPlayer(state, edmg, dmgInfo.kind, action.delivery, incomingDamageType);
   edmg = hitResult.edmg;
   const absorbLines = hitResult.absorbLines;
+  // Juggernaut's Spiked Plating (24 Dec): captured right after the
+  // absorb, before Iron Mountain's own break-trigger below can refill
+  // tempHealth back up -- see that function's own header (combat.js)
+  // for why this diff, not a marker flag, is how it knows how much its
+  // own Plating just absorbed.
+  const tempAfterPlayerAbsorb = combat.player.tempHealth || 0;
   // Warding's Retaliating Ward (23 Dec): see that function's own header
   // (combat.js) for scope -- actor.ref is this hit's own attacking
   // enemy slot, already in scope here.
   absorbLines.push(...triggerRetaliatingWardIfBarrierBroke(state, combat.player, tempBeforePlayer, actor.ref));
+  absorbLines.push(...triggerSpikedPlatingIfMelee(state, tempBeforePlayer - tempAfterPlayerAbsorb, actor.ref, action));
+  absorbLines.push(...triggerIronMountainIfPlatingBroke(state, combat.player, tempBeforePlayer));
 
   if (dmgInfo.kind === "magic") {
     // Damage Types v2 (off by default): record the real resolved
@@ -2503,7 +2534,32 @@ function rollPlayerDamageCoreForPipeline(actor, target, ctx, activeElement, acti
     // it (atkPct defaults to 1, so basic_attack's own output is byte-
     // identical to before this field existed).
     const atkPctByRank = action && action.atkPctByRank;
-    const atkPct = atkPctByRank ? atkPctByRank[Math.min((state.learnedNodes && state.learnedNodes[action.id]) || 1, atkPctByRank.length) - 1] : 1;
+    // Berserker's Wild Swings/Butcher's Gamble (24 Dec): "each a random
+    // 30-90% of Attack" -- action.perHitAtkPctRange ([min, max]), a new,
+    // optional, declared sibling to atkPctByRank, read right here so
+    // EVERY pass through this function (this runs once per hit, including
+    // every extra bolt chooseTargets' own randomBolts dispatch adds)
+    // rolls its own independent value, matching "each" read literally.
+    // Checked first so a Wild Swings cast never also reads atkPctByRank
+    // (it doesn't declare one); every other action leaves this field
+    // absent, byte-identical to before it existed.
+    let atkPct = (action && action.perHitAtkPctRange)
+      ? action.perHitAtkPctRange[0] + Math.random() * (action.perHitAtkPctRange[1] - action.perHitAtkPctRange[0])
+      : atkPctByRank ? atkPctByRank[Math.min((state.learnedNodes && state.learnedNodes[action.id]) || 1, atkPctByRank.length) - 1] : 1;
+    // Berserker's Worldbreaker (24 Dec capstone): "100% Attack plus
+    // 2%/2.5% per Rage spent (300%/350% at full Rage)" -- the same
+    // shape Wildcasting's Overflow already established for magicPct
+    // (action.addsStashedMagicPctBonus, just below in this same file)
+    // but for atkPct: the bonus is frozen once per cast into
+    // pendingBerserkerRageBonusPct (useTreeAbility's own pre-cast
+    // block, combat.js) and added directly here, rather than through a
+    // calculateDamage.outgoing modifier bucket -- every one of those
+    // buckets caps well under the 250% this bonus alone can reach at
+    // full Rage, same reasoning Overflow's own comment gives for
+    // Strain's high range.
+    if (action && action.addsStashedAtkPctBonus) {
+      atkPct += state.combat.player[action.addsStashedAtkPctBonus] || 0;
+    }
     const atk = Math.round(stat(state, actor, "atk") * atkPct);
     const base = mitigate(randInt(Math.max(1, atk - 2), atk + 2), weaponMitigateDef);
     state.combat.player.weaponAttackCounter = (state.combat.player.weaponAttackCounter || 0) + 1;
@@ -2570,7 +2626,11 @@ function rollPlayerDamageCoreForPipeline(actor, target, ctx, activeElement, acti
   // passive onHitDealt entry can key off "was this hit Fire" (and find
   // the target to apply a status to) -- every pre-existing entry on
   // this hook (healOnEvent, etc.) just ignores the two new fields.
-  runReactionHook("applyAndReact.onHitDealt", state, "player", { state, holder: state, role: "player", edmg: dmg, creature, damageType: resolvedDamageType });
+  // Berserker's Bloodlust (24 Dec): isCrit added the same way, reusing
+  // the SAME outgoing.byKey[CRIT_MODIFIER_KEY] check this function's
+  // own avatarOfChaos block just above already computed -- every
+  // pre-existing entry on this hook ignores it too.
+  runReactionHook("applyAndReact.onHitDealt", state, "player", { state, holder: state, role: "player", edmg: dmg, creature, damageType: resolvedDamageType, isCrit: (outgoing.byKey[CRIT_MODIFIER_KEY] || 1) > 1 });
   if (state.combat && creature.passives && creature.passives.length) {
     // applyEnemyFlatDamageReduction is passive armor (Crystal Hide's
     // own -15%, etc.) -- applies regardless of delivery, same as any

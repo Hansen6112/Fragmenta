@@ -99,6 +99,18 @@ function makeNode(spec) {
     // by treeFlatStatBonus (engine/state.js), the player's recomputeStats'
     // own caller. Only Kabal Training declares it today.
     flatStatBonusByRank: spec.flatStatBonusByRank || null,
+    // Juggernaut (24 Dec): a fork-root prereq tied to points in a
+    // DIFFERENT tree of the same class -- { treeId, points } -- read
+    // generically by canLearnNode (engine/abilitytrees.js), distinct
+    // from tree.unlock.baseTrees (gates the whole tree via EITHER base
+    // tree) and from `prereq` (a sibling node id in this same tree).
+    crossTreePrereq: spec.crossTreePrereq || null,
+    // Juggernaut's Thick-Skinned (24 Dec): a permanent +% max Health
+    // granted the instant this node is first learned -- read
+    // generically by learnNode/respecAbilityTrees (engine/abilitytrees.js),
+    // since maxHealth has no stat-multiplier hook to plug a modifier
+    // into (see state.js's recomputeStats, a flat one-shot formula).
+    maxHealthPctBonus: spec.maxHealthPctBonus || null,
   };
 }
 
@@ -716,6 +728,388 @@ const CLASS_TREES = {
             // (combat.js's own per-round tick), both gated on this same field.
             atkBuffPctByRank: [0.4, 0.6],
           },
+        }),
+      ],
+    }),
+    // Berserker (24 Dec, Fragmenta_Warrior_Ability_Trees.md): the
+    // first advanced tree -- kind: "advanced", unlocked by a story flag
+    // (to be authored; "berserker_awakening" is a placeholder id no
+    // real save can set today except the DEV_MODE-only `unlockflag`
+    // command) PLUS 8 points already spent in Breaker OR Onslaught
+    // (unlock.baseTrees, plural -- isAdvancedTreeUnlocked,
+    // engine/abilitytrees.js, widened this window to accept "any ONE
+    // of several base trees" instead of just one, since this is the
+    // first advanced tree whose own root reads "OR" rather than naming
+    // a single base tree).
+    //
+    // Rage (the engine's first class resource) is built entirely on
+    // Tier 2 item 6's own generic per-fight counter primitive
+    // (gainCounter/spendCounter/spendAllCounter/resetCounter,
+    // combat.js) -- no new counter mechanism needed, just a new
+    // `rage` field (PLAYER_FIELDS, combat.player's own init literal)
+    // that resets to 0 every fight the same way wildcastingStrain
+    // already does. The two GAIN hooks ("+5 per hit you land," "+1 per
+    // 2% of max Health a hit takes from you") are new -- see
+    // modifiers.js's own tree:warrior:berserker_rage_on_hit_dealt/
+    // _on_hit_taken entries, dispatched off the existing
+    // applyAndReact.onHitDealt/onHitTaken hooks (Ash and Ember/
+    // Bloodied Resolve's own precedent) rather than anything per-
+    // ability, so Rage builds from EVERY player action (basic attack,
+    // any OTHER tree's own active), not just Berserker's own.
+    //
+    // Own tier budget doesn't fit the shared TREE_TIER_GATES table
+    // (see Deepfire Alchemy's own override note just above, in this
+    // same file) -- this is a 10-point tree (3 points at the shared
+    // root, then exactly 7 more down ONE fork; fork-locking,
+    // engine/abilitytrees.js, already makes taking both forks'
+    // points impossible), nowhere near the shared table's tier-4 gate
+    // of 14. tierGates: { 3: 7, 4: 8 } -- tier 1/2 both already match
+    // the shared defaults (0, 3) so this stays sparse.
+    makeTree({
+      id: "berserker",
+      name: "Berserker",
+      classId: "warrior",
+      kind: "advanced",
+      unlock: { type: "advanced", storyFlag: "berserker_awakening", baseTrees: ["breaker", "onslaught"], basePoints: 8 },
+      tierGates: { 3: 7, 4: 8 },
+      nodes: [
+        // Rising Rage: "Unlocks Rage" at rank 1 -- read as the GATE on
+        // both gain hooks (modifiers.js checks
+        // ctx.holder.learnedNodes.rising_rage >= 1 before either
+        // fires), not a separate flag; rank 2 is a flat +50% multiplier
+        // on both the same gain hooks read directly. Bare passive, same
+        // convention as The Blooding/Heavy Mastery -- no `ability`/
+        // `modifiers` field on the node itself.
+        makeNode({ id: "rising_rage", name: "Rising Rage", tier: 1, maxRank: 2 }),
+        // Frenzy: needs Rage at 100 to activate (requiresRage, a new
+        // generic availability field read by treeAbilityAvailable the
+        // SAME dual-location way requiresShield already is -- see that
+        // function's own header, combat.js) -- NOT a cost; Rage is
+        // deliberately left untouched by the cast itself (no
+        // costsRage/spendsAllRage field here) and instead "empties when
+        // it ends" (beginTurn's own frenzyTurnsLeft-expiry side effect,
+        // combat.js, the same decrement-with-expiry shape
+        // unboundTurnsLeft/handOfTheKabalTurnsLeft already use) --
+        // flagged as a judgment call, not a silent guess: the doc's
+        // "needs 100 Rage" reads as an activation GATE (same word
+        // "needs" Skullsplitter/Worldbreaker's own gates use for their
+        // real Rage COSTS), while Frenzy's price is explicitly stated
+        // separately ("Rage empties when it ends"), so treating entry
+        // itself as free (no spend) is the reading that doesn't double-
+        // charge the player for the same resource.
+        //
+        // "+25% damage" rides atkBuffPctByRank on the SAME
+        // selfTimedField window every other timed self-buff uses
+        // (Kar'Mhal's Chosen's own precedent); "+10% damage taken"
+        // rides a NEW sibling field, incomingDmgIncreasePctByRank
+        // (combat.js's own selfTimedField dispatch), writing into
+        // playerBuffs.incomingDmgIncreasePct -- the SAME key Breaker's
+        // Heavy Swing already writes (selfDebuffOnCast) and
+        // tree:breaker:heavy_swing_penalty (modifiers.js) already reads
+        // generically, so this needed no new registry entry at all, just
+        // a second real writer of a key that already existed
+        // specifically so an increase and a reduction (Hold Fast's own
+        // incomingDmgReductionPct) never get merged against each other.
+        //
+        // "No items, no abilities from other trees" and "each turn a
+        // 30% chance you attack a random enemy instead" are BOTH
+        // handled by a single new early-intercept block in parser.js
+        // (handleInput), placed right after the existing
+        // playerDowned/mustSkipNextAction checks -- see that block's
+        // own comment for why this couldn't just reuse
+        // mustSkipNextAction's shape (that one replaces EVERY verb
+        // unconditionally; Frenzy only touches a turn-consuming combat
+        // action, and redirects rather than skips).
+        makeNode({
+          id: "frenzy", name: "Frenzy", tier: 1, maxRank: 1, prereq: "rising_rage",
+          ability: {
+            requiresRage: 100,
+            selfTimedField: {
+              field: "frenzyTurnsLeft", turns: 3,
+              // Unbowed (Ruinous) widens this SAME field's own duration
+              // by 1 -- read directly off state.learnedNodes.unbowed at
+              // cast time via bonusTurnsFromNode (combat.js's own
+              // selfTimedField dispatch), not a second copy of this tree.
+              bonusTurnsFromNode: { node: "unbowed", amount: 1 },
+            },
+            atkBuffPctByRank: [0.25],
+            incomingDmgIncreasePctByRank: [0.10],
+            message: (turns) => `The red mist takes you -- for ${turns} round(s) your blows land harder, but so do theirs, and your mind may slip the leash.`,
+          },
+        }),
+        makeNode({
+          id: "skullsplitter", name: "Skullsplitter", tier: 2, maxRank: 2, prereq: "frenzy", fork: "ruinous",
+          ability: {
+            cooldown: 3,
+            requiresRage: 50,
+            action: {
+              name: "Skullsplitter", actorKinds: ["player"], actionType: "attack", targeting: "singleEnemy",
+              toHit: "roll", damageType: "physical", formula: "playerCore",
+              atkPctByRank: [1.8, 2.2],
+              costsRage: 50,
+              spendsRage: true,
+              missLine: (state, creature) => [`Your blow goes wide, overcommitted -- ${withThe(creature.name, false)} isn't where you expected.`, ...riposteCounterOnPlayer(state, creature)],
+              missProvokesRiposte: true,
+              flavorLine: (state, creature) => [`You bury your weapon into ${withThe(creature.name, false)} with both hands behind it.`],
+              onHitEffectsForm: "gated",
+              arenaRiposte: true,
+              onHitChanceEffect: { chance: 1, hookName: "inflictStatusOnHit", statusId: "stagger", turnsByRank: [2, 2] },
+              followupForm: "gated",
+            },
+          },
+        }),
+        // Bonebreaker: "Attacks that spend Rage ignore 15%/25%
+        // Defense" -- a new registerModifier entry on the existing
+        // calculateDamage.defenseIgnore bucket (Foreseen Strike's own
+        // precedent, modifiers.js), gated on ctx.action.spendsRage (a
+        // new, generic, declared marker -- set true on every Berserker
+        // active that actually spends Rage: Skullsplitter/Wild Swings/
+        // Worldbreaker/Butcher's Gamble, never on Frenzy, which doesn't
+        // spend it). Bare passive -- the rank/value live entirely in
+        // that registry entry.
+        makeNode({ id: "bonebreaker", name: "Bonebreaker", tier: 2, maxRank: 2, prereq: "frenzy", fork: "ruinous" }),
+        // Unbowed: read directly by Frenzy's own cast (turnsByRank
+        // above) and by a new calculateDamage.outgoing entry
+        // (modifiers.js) gated on combat.player.frenzyAutoAttackInFlight
+        // -- a one-shot transient flag the parser.js redirect sets
+        // immediately before calling playerAttack and clears right
+        // after, so the +25% applies ONLY to Frenzy's own forced
+        // attacks, never a normally-chosen one.
+        makeNode({ id: "unbowed", name: "Unbowed", tier: 3, maxRank: 1, prereq: "bonebreaker", fork: "ruinous" }),
+        makeNode({
+          id: "worldbreaker", name: "Worldbreaker", tier: 4, maxRank: 2, prereq: "unbowed", fork: "ruinous",
+          ability: {
+            cooldown: 6,
+            requiresRage: 50,
+            action: {
+              name: "Worldbreaker", actorKinds: ["player"], actionType: "attack", targeting: "singleEnemy",
+              toHit: "roll", damageType: "physical", formula: "playerCore",
+              // atkPctByRank is a FLAT 100% floor -- the "2%/2.5% per
+              // Rage spent" half is a one-shot bonus frozen into
+              // pendingBerserkerRageBonusPct by useTreeAbility's own
+              // pre-cast block (combat.js, the same "spend once, read
+              // once" shape pendingOverflowMagicPctBonus/
+              // pendingGethakUnboundBonusPct already established),
+              // added directly to atkPct by addsStashedAtkPctBonus
+              // (pipeline.js, Overflow's own addsStashedMagicPctBonus
+              // widened to a second field for atkPct) -- NOT a
+              // calculateDamage.outgoing modifier bucket: every bucket
+              // caps well under the 250% this bonus alone can reach at
+              // full Rage (audit.js's own isKnownBucket rejected a
+              // first attempt at this that tried a new "flat" bucket
+              // name outright), same reasoning Overflow's own comment
+              // gives for Strain's high range.
+              atkPctByRank: [1.0, 1.0],
+              addsStashedAtkPctBonus: "pendingBerserkerRageBonusPct",
+              spendsAllRage: { minimum: 50, pctPerPointByRank: [0.02, 0.025] },
+              spendsRage: true,
+              // Staggers EVERY enemy, not just the primary -- a new,
+              // generic, declared ability.staggerAllEnemiesOnCast flag
+              // (useTreeAbility's own pre-cast block applies it to
+              // every living enemy via applyEnemyStatus, same primitive
+              // Shield Slam's own onHitChanceEffect already calls
+              // under the hood), independent of the single-target
+              // damage this action itself deals.
+              staggerAllEnemiesOnCast: { statusId: "stagger", turns: 2 },
+              missLine: (state, creature) => [`The shockwave goes wide -- ${withThe(creature.name, false)} isn't where you expected.`, ...riposteCounterOnPlayer(state, creature)],
+              missProvokesRiposte: true,
+              flavorLine: (state, creature) => [`You spend everything the rage gave you in a single, world-ending blow against ${withThe(creature.name, false)}.`],
+              onHitEffectsForm: "gated",
+              arenaRiposte: true,
+              followupForm: "gated",
+            },
+          },
+        }),
+        makeNode({
+          id: "wild_swings", name: "Wild Swings", tier: 2, maxRank: 2, prereq: "frenzy", fork: "reckless",
+          ability: {
+            cooldown: 3,
+            requiresRage: 30,
+            action: {
+              name: "Wild Swings", actorKinds: ["player"], actionType: "attack", targeting: "randomBolts", repeatSameTarget: true,
+              toHit: "roll", damageType: "physical", formula: "playerCore",
+              // hitCountByRank (new, rank-indexed, read the SAME place
+              // boltCountRange already is, pipeline.js's own
+              // randomBolts dispatch) -- 4/5 hits, every one landing on
+              // the SAME target (repeatSameTarget: true, a new sibling
+              // flag to boltCountRange's own "pick a random enemy per
+              // extra bolt" default, read right next to it) since the
+              // doc names no enemy-spread for this ability, unlike
+              // Elemental Barrage/Scattershot's own "random enemies."
+              hitCountByRank: [4, 5],
+              // perHitAtkPctRange (new, read at the SAME atkPct
+              // resolution point atkPctByRank already is,
+              // rollPlayerDamageCoreForPipeline, pipeline.js) -- each
+              // of the hitCountByRank passes rolls its OWN 30-90%
+              // independently, rather than one shared roll for the
+              // whole cast, matching "each a random 30-90%" read
+              // literally (plural "each").
+              perHitAtkPctRange: [0.3, 0.9],
+              costsRage: 30,
+              spendsRage: true,
+              missLine: (state, creature) => [`One swing after another goes wide -- ${withThe(creature.name, false)} isn't where you expected.`, ...riposteCounterOnPlayer(state, creature)],
+              missProvokesRiposte: true,
+              flavorLine: (state, creature) => [`You cut loose, a storm of wild, uncontrolled swings raining down on ${withThe(creature.name, false)}.`],
+              onHitEffectsForm: "gated",
+              arenaRiposte: true,
+              followupForm: "gated",
+            },
+          },
+        }),
+        // Throw Caution: "-20% Defense, always" (new stat.def entry,
+        // modifiers.js, flat -20% unconditional on any rank -- not
+        // rank-scaled, per the doc's own wording) + "+15%/25% critical
+        // chance" (new stat.critChance entry, rank-indexed). Bare
+        // passive, same convention as Bonebreaker.
+        makeNode({ id: "throw_caution", name: "Throw Caution", tier: 2, maxRank: 2, prereq: "frenzy", fork: "reckless" }),
+        // Bloodlust: "Critical hits refund 10 Rage" -- a new
+        // registerBehavior on applyAndReact.onHitDealt (the SAME hook
+        // Rage's own gain-on-hit entry uses), gated on ctx.isCrit (a
+        // new field threaded into that hook's own ctx payload at both
+        // its real dispatch sites -- pipeline.js's
+        // applyAndReactPlayerActor and combat.js's rollPlayerDamage,
+        // the "byte-identical sibling call site" its own comment
+        // already names -- rather than inventing a second hook).
+        makeNode({ id: "bloodlust", name: "Bloodlust", tier: 3, maxRank: 1, prereq: "throw_caution", fork: "reckless" }),
+        makeNode({
+          id: "twin_fury", name: "Twin Fury", tier: 4, maxRank: 2, prereq: "bloodlust", fork: "reckless",
+          ability: {
+            cooldown: 6,
+            requiresRage: 10,
+            // Twin Fury's own PASSIVE half (a one-handed main-hand
+            // weapon can go in the offhand) is a new equip-rule change
+            // in cmdEquip (parser.js), gated on
+            // state.learnedNodes.twin_fury >= 1 -- see that function's
+            // own new comment for exactly what's modeled (the
+            // permission itself) versus flagged as blocked on data
+            // that doesn't exist yet (weaponCategory/damage-type-by-
+            // slot, the Codex's own still-unloaded CSV -- same gap
+            // isTwoHandedWeapon's own header already calls dormant).
+            // Butcher's Gamble (the ACTIVE half) spends all Rage for
+            // floor(rage/10) hits, each 40%/50% Attack with +25% crit
+            // chance -- reuses the exact same randomBolts/
+            // repeatSameTarget/hitCountByRank shape Wild Swings just
+            // established, except the hit COUNT itself is dynamic (not
+            // rank-indexed), so hitCountByRank doesn't fit; a new
+            // spendsAllRage.hitsPerPoints field (read by
+            // useTreeAbility's own pre-cast block, which freezes the
+            // computed hit count into a one-shot
+            // pendingBerserkerGambleHits field the same way
+            // pendingGethakUnboundBonusPct already freezes a spent-
+            // Rage-derived number once per cast) drives the repeat
+            // count instead. No stated minimum in the doc (unlike
+            // Worldbreaker's explicit "minimum 50") -- flagged, not
+            // guessed silently: requiresRage: 10 above is a judgment
+            // call (at least 1 hit), since a cast at 0-9 Rage would
+            // spend nothing and swing nothing, a wasted turn no doc
+            // line asks for.
+            action: {
+              name: "Butcher's Gamble", actorKinds: ["player"], actionType: "attack", targeting: "randomBolts", repeatSameTarget: true,
+              toHit: "roll", damageType: "physical", formula: "playerCore",
+              // atkPctByRank (the plain, pre-existing, rank-indexed
+              // field every other playerCore action already uses) is
+              // the right fit here, NOT perHitAtkPctRange -- unlike
+              // Wild Swings' own random 30-90%, Butcher's Gamble's
+              // 40%/50% is fixed by rank, so every one of this cast's
+              // hits reads the SAME value, no new resolution needed.
+              atkPctByRank: [0.4, 0.5],
+              spendsAllRageForHits: { hitsPerPoints: 10 },
+              perHitCritChanceBonus: 0.25,
+              spendsRage: true,
+              missLine: (state, creature) => [`Your gamble doesn't pay off -- ${withThe(creature.name, false)} isn't where you expected.`, ...riposteCounterOnPlayer(state, creature)],
+              missProvokesRiposte: true,
+              flavorLine: (state, creature) => [`You throw everything you have left at ${withThe(creature.name, false)}, one wild hit after another.`],
+              onHitEffectsForm: "gated",
+              arenaRiposte: true,
+              followupForm: "gated",
+            },
+          },
+        }),
+      ],
+    }),
+    // Juggernaut (24 Dec, Warrior advanced): "the thing that won't
+    // fall," ~10 points (3-point shared root, then 7 more down ONE
+    // fork -- same "about 10" shape Berserker's own tierGates comment
+    // already established, hence the identical custom gates below).
+    // Plating is the player's own existing tempHealth (Item 5),
+    // auto-filled every round by applyPlatingGain (combat.js) --
+    // Iron Hide/Immovable declare no modifiers block of their own at
+    // all: Iron Hide is a pure beginTurn read of this node's own rank,
+    // and Immovable's id matches the ALREADY-REGISTERED
+    // "passive:immovable" entry (modifiers.js, Tier 2 item 13) exactly,
+    // so learnNode's own generic state.passives.push(node.id) is all
+    // that's needed to make it live.
+    makeTree({
+      id: "juggernaut",
+      name: "Juggernaut",
+      classId: "warrior",
+      kind: "advanced",
+      unlock: { type: "advanced", storyFlag: "juggernaut_awakening", baseTrees: ["bulwark", "breaker"], basePoints: 8 },
+      tierGates: { 3: 7, 4: 8 },
+      nodes: [
+        makeNode({ id: "iron_hide", name: "Iron Hide", tier: 1, maxRank: 2 }),
+        makeNode({ id: "immovable", name: "Immovable", tier: 1, maxRank: 1 }),
+        // Ironclad (8 points in Bulwark, not a shield -- the doc's own
+        // "so a two-hander can take it too" -- crossTreePrereq, NOT
+        // isWieldingShield, keeps 'absorb' separate from 'shield').
+        makeNode({
+          id: "spiked_plating", name: "Spiked Plating", tier: 2, maxRank: 2, prereq: "iron_hide",
+          crossTreePrereq: { treeId: "bulwark", points: 8 },
+        }),
+        makeNode({
+          id: "brace_for_impact", name: "Brace for Impact", tier: 2, maxRank: 2, prereq: "iron_hide",
+          crossTreePrereq: { treeId: "bulwark", points: 8 },
+          ability: {
+            cooldown: 4,
+            selfTimedField: { field: "bracedForImpactTurns", turns: 1, message: () => "You brace for the next blow -- your Plating surges, your guard hardening." },
+            defBuffPctByRank: [0.15, 0.25],
+          },
+        }),
+        // Endure the Storm (24 Dec): "Plating also absorbs damage over
+        // time." Investigated against the live engine, not guessed --
+        // applyPlayerDamage (combat.js) already runs EVERY player
+        // damage source, DoT ticks included (applyAndReactTickOnPlayer,
+        // pipeline.js, calls it directly), through consumeTempHealthBuffer
+        // FIRST, unconditionally. Plating IS tempHealth (this tree's
+        // own doc text), so it already absorbs Bleed/Burning/Venom
+        // today, with or without this node -- the doc's own premise
+        // ("today it doesn't") doesn't match the current engine.
+        // Flagged for Tyler rather than silently built as a no-op with
+        // no explanation: kept as a real, learnable node (the Framework
+        // requires every documented ability to exist and spend a point)
+        // but it carries no modifiers of its own, since its stated
+        // effect is already unconditionally true.
+        makeNode({ id: "endure_the_storm", name: "Endure the Storm", tier: 3, maxRank: 1, prereq: "spiked_plating" }),
+        makeNode({ id: "iron_mountain", name: "Iron Mountain", tier: 4, maxRank: 2, prereq: "endure_the_storm" }),
+        // Colossus (8 points in Breaker).
+        makeNode({
+          id: "mountains_weight", name: "Mountain's Weight", tier: 2, maxRank: 2, prereq: "immovable",
+          crossTreePrereq: { treeId: "breaker", points: 8 },
+        }),
+        makeNode({
+          id: "bull_rush", name: "Bull Rush", tier: 2, maxRank: 2, prereq: "immovable",
+          crossTreePrereq: { treeId: "breaker", points: 8 },
+          ability: {
+            cooldown: 4,
+            action: {
+              name: "Bull Rush", actorKinds: ["player"], actionType: "attack", targeting: "singleEnemy",
+              toHit: "roll", formula: "playerCore",
+              atkPctByRank: [1.5, 1.75],
+              missLine: (state, creature) => [`Your charge overshoots -- ${withThe(creature.name, false)} isn't where you expected.`, ...riposteCounterOnPlayer(state, creature)],
+              missProvokesRiposte: true,
+              flavorLine: (state, creature) => [`You drive your full weight into ${withThe(creature.name, false)}.`],
+              onHitEffectsForm: "gated",
+              arenaRiposte: true,
+              onHitChanceEffect: { chance: 1, hookName: "juggernautBullRush" },
+              runsLowHealthChecks: true,
+              followupForm: "gated",
+            },
+          },
+        }),
+        makeNode({ id: "thick_skinned", name: "Thick-Skinned", tier: 3, maxRank: 1, prereq: "bull_rush", maxHealthPctBonus: 0.15 }),
+        makeNode({
+          id: "titans_stride", name: "Titan's Stride", tier: 4, maxRank: 2, prereq: "thick_skinned",
+          ability: { cooldown: 6, titansStride: { turns: 4, maxHealthPctByRank: [0.20, 0.30] } },
         }),
       ],
     }),
@@ -3160,6 +3554,18 @@ function allClassTreeNodes() {
 function findAnyClassTreeNode(nodeId) {
   for (const { node } of allClassTreeNodes()) {
     if (node.id === nodeId) return node;
+  }
+  return null;
+}
+
+// Berserker's Frenzy (24 Dec): "no abilities from other trees" needs to
+// know which TREE a learned node belongs to, not just the node itself
+// -- findAnyClassTreeNode's own loop widened one step further rather
+// than duplicated, same generic "search every class tree's node list"
+// shape.
+function findTreeIdForNode(nodeId) {
+  for (const { tree, node } of allClassTreeNodes()) {
+    if (node.id === nodeId) return tree.id;
   }
   return null;
 }

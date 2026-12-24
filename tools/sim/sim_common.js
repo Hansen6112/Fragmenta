@@ -978,6 +978,18 @@ function buildSandbox(switchOn) {
     // a no-op for a visible tree, same reasoning as above.
     if (!s.discoveredTrees) s.discoveredTrees = {};
     for (const { treeId } of order) s.discoveredTrees[treeId] = true;
+    // Berserker (24 Dec): the first advanced tree, and the same
+    // upfront-unlock-gap shape as discoveredTrees just above --
+    // isAdvancedTreeUnlocked (engine/abilitytrees.js) also requires
+    // state.unlockedAdvanced[storyFlag], which nothing in a fresh
+    // makePlayer state ever sets (no story content exists to set it
+    // for real). Auto-unlock every distinct advanced tree this order
+    // touches, the same "a no-op for every tree that isn't one" shape.
+    if (!s.unlockedAdvanced) s.unlockedAdvanced = {};
+    for (const { treeId } of order) {
+      const tree = G("getTreeById")(classId, treeId);
+      if (tree && tree.unlock && tree.unlock.type === "advanced") s.unlockedAdvanced[tree.unlock.storyFlag] = true;
+    }
     for (const { treeId, nodeId } of order) {
       if (s.abilityPoints <= 0) break;
       const result = G("learnNode")(s, classId, treeId, nodeId);

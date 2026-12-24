@@ -207,6 +207,33 @@ async function handleInput(rawInput, state) {
       state.combat.player.mustSkipNextAction = false;
       return resolveSkippedPlayerAction(state, `You're Exhausted — your body won't answer this round.`);
     }
+    // Berserker's Frenzy (24 Dec): "no items, no abilities from other
+    // trees" (an absolute lock) and "each turn a 30% chance you attack
+    // a random enemy instead of your chosen action" (probabilistic,
+    // applies even to a legal Berserker action) -- a new early-
+    // intercept block, shaped differently from mustSkipNextAction's
+    // own check just above: that one replaces EVERY verb
+    // unconditionally; this one only touches "use" (items) and
+    // treeAbilityMatch (any tree ability) plus "fight", letting every
+    // info verb and element-ability verb through untouched -- elements
+    // are a separate subsystem from ability trees, so the doc's own
+    // "other trees" wording doesn't reach them (and a Warrior has none
+    // to begin with, so this never matters in practice; flagged as a
+    // judgment call, not a silent guess). findTreeIdForNode
+    // (abilitytrees.js) resolves which tree a matched node actually
+    // belongs to.
+    if (state.combat.player.frenzyTurnsLeft > 0) {
+      if (verb === "use") {
+        return ["Frenzy leaves no room for anything but fury -- no items, not while it holds you."];
+      }
+      if (treeAbilityMatch && findTreeIdForNode(treeAbilityMatch.nodeId) !== "berserker") {
+        return ["Frenzy leaves no room for anything but Berserker's own fury -- no other tree's abilities, not while it holds you."];
+      }
+      if (verb === "fight" || treeAbilityMatch) {
+        const redirect = maybeFrenzyRedirect(state);
+        if (redirect.redirected) return redirect.lines;
+      }
+    }
     if (apothecaryAbilityMatch) return useApothecaryAbility(state, apothecaryAbilityMatch.key, apothecaryAbilityMatch.rest);
     if (treeAbilityMatch) return useTreeAbility(state, treeAbilityMatch.nodeId, treeAbilityMatch.rest);
     if (verb === "fight") return playerAttack(state);
@@ -878,11 +905,33 @@ function cmdKabalRoute(arg, state) {
 // change since gear bonuses are folded into it directly.
 function cmdEquip(arg, state) {
   if (!arg) return ["Equip what?"];
+  // Twin Fury (24 Dec): "a one-handed main-hand weapon can go in the
+  // offhand" -- before this, no syntax existed to even ASK for that
+  // (inferEquipSlot's own mainhand keywords -- sword/blade/axe/... --
+  // always resolve a weapon to "mainhand", never "offhand"; a shield's
+  // own keywords are the only thing that has ever resolved to
+  // "offhand"). A new trailing " offhand" tail, stripped here before
+  // the inventory lookup so it never breaks item-name matching.
+  const wantsOffhand = / offhand$/.test(arg);
+  if (wantsOffhand) arg = arg.replace(/ offhand$/, "").trim();
   const idx = state.inventory.findIndex((i) => i.toLowerCase().includes(arg));
   if (idx < 0) return [`You aren't carrying "${arg}".`];
   const item = state.inventory[idx];
   const itemDef = getItemDef(item);
-  const slot = itemDef ? itemDef.slot : inferEquipSlot(item);
+  let slot = itemDef ? itemDef.slot : inferEquipSlot(item);
+  // Twin Fury's own passive half, gated on the learned node. Only a
+  // weapon that would NORMALLY resolve to "mainhand" is eligible (a
+  // shield/quiver/buckler already goes in the offhand on its own, and
+  // a two-handed weapon is refused below exactly as it always was).
+  // What this does NOT yet model (flagged, not guessed): "the offhand
+  // weapon contributes its stats and damage type" and "never counts
+  // twice toward a set" -- both depend on weaponCategory/damage-type-
+  // by-slot data the Codex hasn't loaded onto any item yet (the same
+  // gap isTwoHandedWeapon's own header below already calls dormant),
+  // so there's nothing live to read either from today.
+  if (wantsOffhand && slot === "mainhand" && (state.learnedNodes.twin_fury || 0) >= 1 && !isTwoHandedWeapon(itemDef)) {
+    slot = "offhand";
+  }
   if (!slot) return [`${item} isn't something you can equip.`];
   if (slot === "consumable") return [`${item} isn't gear — try 'use ${item}' instead.`];
   if (!EQUIP_SLOTS.includes(slot)) return [`${item} isn't gear — it's not something you wear or wield.`];

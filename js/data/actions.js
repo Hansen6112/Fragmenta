@@ -411,6 +411,22 @@ const PIPELINE_HOOKS = {
     const label = (getStatusEffect(resolvedStatusId) || {}).name || resolvedStatusId;
     return [`${withThe(h.creature.name, true)} reels under the blow -- ${label} takes hold.`];
   },
+  // Juggernaut's Bull Rush (24 Dec): "a Staggered target also loses
+  // its next action" -- checks, never inflicts, Stagger itself (pairs
+  // with Bulwark's Shield Slam, same enemySlotForCreature/enemyHasStatus
+  // check Breaker's Weight of Iron already established for this exact
+  // status, modifiers.js's own tree:... damage-bonus entry just reused
+  // here for a status-conditional SIDE EFFECT instead). "Loses its next
+  // action" reuses tryApplyEnemyStun (combat.js) directly -- already the
+  // engine's one real "stun = skip the current action slot" primitive,
+  // already boss-control-resistant and Unshaken-Command-aware, built
+  // (Tier 2 item 5/11) explicitly anticipating this exact later caller
+  // ("every Stun-inflicting source should route through this").
+  juggernautBullRush(h) {
+    const slot = enemySlotForCreature(h.state, h.creature);
+    if (!slot || !enemyHasStatus(slot, "stagger")) return [];
+    return tryApplyEnemyStun(h.state, h.creature);
+  },
   // Breaker's Heavy Mastery (23 Dec): "Heavy hits carry an extra
   // effect by damage type." Confirmed with Tyler: only Heavy Swing,
   // Cleave and Breaking Point count as "heavy" (not Sunder Armor,

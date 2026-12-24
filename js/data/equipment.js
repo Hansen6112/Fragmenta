@@ -170,3 +170,14 @@ function isWearingLightArmor(holder) {
   const def = chestName && ITEM_DEFS[chestName];
   return !!(def && def.armorWeight === "light");
 }
+// Juggernaut's Iron Hide (24 Dec): the "heavy" sibling of
+// isWearingLightArmor just above -- same armorWeight field, same
+// "dormant today by design" status (no chest item anywhere in items.js
+// declares armorWeight yet, light or heavy), flagged for Tyler/Items in
+// this tree's own commit message rather than guessed at with invented
+// real data.
+function isWearingHeavyArmor(holder) {
+  const chestName = holder && holder.equipment && holder.equipment.chest;
+  const def = chestName && ITEM_DEFS[chestName];
+  return !!(def && def.armorWeight === "heavy");
+}

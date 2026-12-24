@@ -232,6 +232,17 @@ const PLAYER_FIELDS = [
   // Slipstream's Slip/Gone in the Mist (24 Dec): see combat.player's
   // own init-literal comments below.
   "pendingSlipAccDebuffPts", "goneInTheMistTurnsLeft",
+  // Berserker's Rage/Frenzy (24 Dec): see combat.player's own init-
+  // literal comments below.
+  "rage", "frenzyTurnsLeft", "frenzyAutoAttackInFlight",
+  "pendingBerserkerRageBonusPct", "pendingBerserkerGambleHits", "perHitCritChanceBonusInFlight",
+  // Juggernaut's Brace for Impact/Iron Mountain/Titan's Stride (24 Dec):
+  // see combat.player's own init-literal comments below. Plating itself
+  // is NOT a new field -- it's the existing tempHealth (already on this
+  // list), per the tree's own doc text ("built on the engine's existing
+  // Temporary Health").
+  "bracedForImpactTurns", "ironMountainUsedThisFight", "ironMountainTurns",
+  "titansStrideTurns", "titansStrideHealthBonusApplied",
 ];
 
 // Step 1h-iii: the explicit player combat store. Captures each
@@ -2704,7 +2715,11 @@ function rollPlayerDamage(state, creature, activeElement) {
   // exact gating/formula each preserves. Silent today (this function's
   // return is never destructured at either call site) -- discarding
   // runReactionHook's own return reproduces that silence exactly.
-  runReactionHook("applyAndReact.onHitDealt", state, "player", { state, holder: state, role: "player", edmg: dmg });
+  // Berserker's Bloodlust (24 Dec): isCrit added here too, reusing the
+  // SAME outgoing.byKey[CRIT_MODIFIER_KEY] check this function's own
+  // avatarOfChaos block just above already computed -- pipeline.js's
+  // byte-identical sibling call site carries the same field.
+  runReactionHook("applyAndReact.onHitDealt", state, "player", { state, holder: state, role: "player", edmg: dmg, isCrit: (outgoing.byKey[CRIT_MODIFIER_KEY] || 1) > 1 });
   // Enemy Ability Engine (data/enemyabilities.js): flat damage reduction
   // (Thick Hide-style) and on-hit reflect (Barbed Hide/Quills-style)
   // passives, read off the target creature's own `passives` array. Silent
@@ -2721,6 +2736,14 @@ function rollPlayerDamage(state, creature, activeElement) {
     if (!isSpell) applyEnemyOnHitTakenPassives(state, creature, dmg);
   }
   if (state.combat) activeEnemySlot(state.combat).hitsTakenFromPlayer = (activeEnemySlot(state.combat).hitsTakenFromPlayer || 0) + 1;
+  // Juggernaut's Mountain's Weight (24 Dec): see calculateDamage.
+  // outgoingFlatBonus's own header (modifiers.js) for why this is a
+  // flat add outside every %-multiplier chain, dispatched last (after
+  // enemy flat reduction/on-hit-taken passives above) so a flat bonus
+  // from max Health isn't itself shaved down by the target's own flat
+  // armor reduction -- matching Mountain's Weight's own doc text
+  // ("add ... as bonus damage," not "before mitigation").
+  dmg += sumNumeric(runHook("calculateDamage.outgoingFlatBonus", state, "player", { state, holder: state, role: "player", creature, dmg }));
   return dmg;
 }
 
@@ -5340,6 +5363,46 @@ function beginTurn(holder) {
     combat.player.goneInTheMistTurnsLeft -= 1;
     if (combat.player.goneInTheMistTurnsLeft === 0) combat.player.concealed = false;
   }
+  // Berserker's Frenzy (24 Dec): the same decrement-with-expiry-side-
+  // effect shape as unboundTurnsLeft/goneInTheMistTurnsLeft above --
+  // "Rage empties when it ends" is the doc's own stated price for the
+  // window, applied the instant it naturally expires (resetCounter,
+  // Tier 2 item 6's own primitive), not a side door around it.
+  if (combat.player.frenzyTurnsLeft > 0) {
+    combat.player.frenzyTurnsLeft -= 1;
+    if (combat.player.frenzyTurnsLeft === 0) resetCounter(combat.player, "rage");
+  }
+  // Juggernaut's Brace for Impact (24 Dec): plain decrement, no expiry
+  // side effect of its own -- its +Defense% rides playerBuffs.defPctBuff
+  // (a real timed buff, decremented by its own turns field, not this
+  // one); this field exists purely so applyPlatingGain (below) can read
+  // "is this the round Brace for Impact doubles" without a second buff
+  // key.
+  if (combat.player.bracedForImpactTurns > 0) combat.player.bracedForImpactTurns -= 1;
+  // Juggernaut's Iron Mountain (24 Dec): plain decrement, no expiry
+  // side effect -- the 20% reduction it gates (tree:warrior:
+  // iron_mountain_reduction, modifiers.js) just stops applying once
+  // this hits 0.
+  if (combat.player.ironMountainTurns > 0) combat.player.ironMountainTurns -= 1;
+  // Juggernaut's Iron Hide (24 Dec): see applyPlatingGain's own header
+  // for why this reuses tempHealth directly rather than a new field.
+  lines.push(...applyPlatingGain(state));
+  // Juggernaut's Titan's Stride (24 Dec capstone): decrement-with-expiry,
+  // same shape as unboundTurnsLeft/goneInTheMistTurnsLeft/frenzyTurnsLeft
+  // above -- maxHealth has no modifier hook (see titansStrideHealthBonusApplied's
+  // own field comment), so the +20/30% max Health half of this window is
+  // reversed by exactly subtracting back the flat amount that was added
+  // on cast, clamping current health down if it now exceeds the lowered
+  // max (same convention recomputeStats's own header already documents
+  // for an unequipped +Health item: "clamped to the new max afterward").
+  if (combat.player.titansStrideTurns > 0) {
+    combat.player.titansStrideTurns -= 1;
+    if (combat.player.titansStrideTurns === 0 && combat.player.titansStrideHealthBonusApplied) {
+      state.maxHealth -= combat.player.titansStrideHealthBonusApplied;
+      clampPlayerHealthToMax(state);
+      combat.player.titansStrideHealthBonusApplied = 0;
+    }
+  }
   aliveAllies(state).forEach((ally) => {
     lines.push(...tickAllyBuffs(ally, state));
     // R1b: an ally's own actionCounter -- the direct parallel of
@@ -5869,6 +5932,62 @@ function consumeTempHealthBuffer(holder, dmg, label) {
   return { remaining: dmg - absorbed, lines: [`${label} Temporary Health absorbs ${absorbed} of it.`] };
 }
 
+// Juggernaut's Iron Hide (24 Dec): Plating is NOT a new resource --
+// it's the player's own existing tempHealth (Item 5 above), topped up
+// every round instead of granted once by a ward/item, so every existing
+// tempHealth consumer (consumeTempHealthBuffer itself, Spiked Plating's
+// own absorb-tracking, Retaliating Ward's break-detection shape) keeps
+// working on it for free. 4%/6% of max Health by rank; +50% (a
+// multiplier on the GAIN, not +50 flat percentage points) while
+// wearing heavy armor (isWearingHeavyArmor, equipment.js -- dormant
+// today, same "no real armorWeight data yet" status as Scout's Light
+// Step, flagged in this tree's own commit); doubled for any round
+// Brace for Impact or Titan's Stride covers (both read directly, no
+// extra consumption -- beginTurn's own decrements above already own
+// clearing those fields; a round where BOTH are active compounds to
+// x4, the literal reading of two independent "double Plating gain"
+// effects with no stated interaction rule -- flagged for Tyler to
+// confirm). Caps the TOTAL at 20% of max Health, not the per-tick gain
+// -- tempHealth may already sit below that ceiling from absorbing a
+// hit last round, so this tops it back up to the cap rather than
+// adding a flat amount that could overshoot it. Silent (no flavor
+// line) every round, same as every other passive beginTurn tick above
+// (cooldowns, buff-turn decrements) -- a line every single round of
+// every fight would be pure spam.
+function applyPlatingGain(state) {
+  const rank = state.learnedNodes.iron_hide || 0;
+  if (rank < 1 || !state.combat) return [];
+  let gain = state.maxHealth * [0.04, 0.06][Math.min(rank, 2) - 1];
+  if (isWearingHeavyArmor(state)) gain *= 1.5;
+  if (state.combat.player.bracedForImpactTurns > 0) gain *= 2;
+  if (state.combat.player.titansStrideTurns > 0) gain *= 2;
+  const cap = Math.round(state.maxHealth * 0.20);
+  const before = state.combat.player.tempHealth || 0;
+  state.combat.player.tempHealth = Math.min(cap, before + Math.round(gain));
+  return [];
+}
+// Juggernaut's Iron Mountain (24 Dec capstone): "when Plating breaks:
+// 2 rounds of 20% damage reduction and Plating refilled to half; once/
+// twice per fight" -- same break-detection shape as Retaliating Ward's
+// own triggerRetaliatingWardIfBarrierBroke just below (tempBefore was
+// real and positive, tempHealth is now exactly 0), same narrow scope
+// (the main enemy-hits-player path, pipeline.js -- not the flee-hit/
+// riposte-counter edge cases, for the identical reason that function's
+// own header gives). The 20% reduction itself is read generically off
+// ironMountainTurns by tree:warrior:iron_mountain_reduction
+// (modifiers.js); this function only owns the trigger gate, the once/
+// twice-per-fight counter, and the half-refill.
+function triggerIronMountainIfPlatingBroke(state, holder, tempBefore) {
+  if (!(tempBefore > 0) || (holder.tempHealth || 0) > 0) return [];
+  const rank = state.learnedNodes.iron_mountain || 0;
+  if (rank < 1) return [];
+  if ((holder.ironMountainUsedThisFight || 0) >= rank) return [];
+  holder.ironMountainUsedThisFight = (holder.ironMountainUsedThisFight || 0) + 1;
+  holder.ironMountainTurns = 2;
+  holder.tempHealth = Math.round(state.maxHealth * 0.10);
+  return ["Your Plating shatters, but Iron Mountain holds -- the impact staggers you upright, damage reduction surging in its place."];
+}
+
 // Engine Build List Tier 2 item 6 (23 Dec): "per-fight counters" -- a
 // generic resource that builds, caps, decays, triggers at cap, and is
 // spendable, resetting each fight. Serves three future resources, each
@@ -5921,6 +6040,34 @@ function spendAllCounter(holder, field, minimum) {
 }
 function resetCounter(holder, field) {
   holder[field] = 0;
+}
+
+// Juggernaut's Titan's Stride (24 Dec capstone): found while verifying
+// Berserker (audit.js's own P1 HP-write check flagged this, not part
+// of Berserker itself) -- beginTurn's own inline
+// "state.health = Math.min(state.health, state.maxHealth)" clamp,
+// written directly when maxHealth shrinks back down on expiry, isn't
+// inside applyAndReact's/applyHealing's own call graph (P1_ALLOWED_FNS,
+// audit.js), since it's neither damage nor healing, just bookkeeping --
+// the SAME category recomputeStats' own equivalent clamp (state.js,
+// "clamped to the new max afterward") already is, just outside
+// state.js's scope here. A tiny, dedicated, narrowly-named function
+// (added to P1_ALLOWED_FNS below, same disclosed-exemption discipline
+// every other entry there already follows) rather than widening an
+// existing allowed function's own name to cover an unrelated call site.
+function clampPlayerHealthToMax(state) {
+  state.health = Math.min(state.health, state.maxHealth);
+}
+
+// Juggernaut's Titan's Stride (24 Dec): the other half of the same
+// gap -- granting the "+20/30% max Health" bonus (applyTreeUtilityAbilityEffect's
+// own a.titansStride branch) moves maxHealth AND current health by the
+// SAME delta together ("you grow larger, your Health swelling"),
+// which is neither damage nor healing either -- same P1 category as
+// clampPlayerHealthToMax just above, its exact inverse.
+function grantPlayerMaxHealthBonus(state, bonus) {
+  state.maxHealth += bonus;
+  state.health += bonus;
 }
 
 // Wildcasting's Strain (24 Dec): the per-fight counter item 6's own
@@ -7093,6 +7240,53 @@ function useShift(state) {
   return [`You drift silently to the other row.`];
 }
 
+// Berserker's Frenzy (24 Dec): "each turn a 30% chance you attack a
+// random enemy instead of your chosen action. Never targets a
+// friendly." pickSummonAttackTarget's own "pick a random ALIVE enemy"
+// idiom (summons.js), reused rather than duplicated -- that function's
+// own familiar branch is the exact same "random among alive indices"
+// shape this needs.
+function pickRandomLivingEnemyIndex(state) {
+  const enemies = state.combat.enemies;
+  const aliveIndices = enemies.map((e, i) => i).filter((i) => enemies[i].alive);
+  if (aliveIndices.length === 0) return -1;
+  return aliveIndices[Math.floor(Math.random() * aliveIndices.length)];
+}
+
+// Berserker's Frenzy (24 Dec): the 30% redirect roll itself, called
+// from parser.js's own early intercept (handleInput) right before it
+// would otherwise dispatch "fight" or a Berserker tree ability
+// normally. Returns { redirected: false } to tell the caller to fall
+// through to its own normal dispatch unchanged; { redirected: true,
+// lines } when the roll hits and this function already resolved a
+// forced basic attack against a random living enemy in its place --
+// activeIndex is swapped only for the duration of that one call
+// (playerAttack always attacks whatever's currently active) and
+// restored afterward if the original target is still alive, the same
+// "don't leave targeting in a state normal play could never produce"
+// care performPlayerRowChange's own callers already take.
+function maybeFrenzyRedirect(state) {
+  if (Math.random() >= 0.3) return { redirected: false };
+  const originalIndex = state.combat.activeIndex;
+  const randomIndex = pickRandomLivingEnemyIndex(state);
+  if (randomIndex < 0) return { redirected: false };
+  state.combat.activeIndex = randomIndex;
+  const targetName = getCombatCreature(state).name;
+  state.combat.player.frenzyAutoAttackInFlight = true;
+  const lines = playerAttack(state);
+  // The fight can end mid-call (the random enemy or the player's own
+  // death) -- state.combat is null by the time playerAttack returns in
+  // that case, same "check before touching combat state again" care
+  // every other post-attack cleanup in this file already takes.
+  if (state.combat) {
+    state.combat.player.frenzyAutoAttackInFlight = false;
+    if (state.combat.enemies[originalIndex] && state.combat.enemies[originalIndex].alive) {
+      state.combat.activeIndex = originalIndex;
+    }
+  }
+  return { redirected: true, lines: [`The red mist seizes your arm -- you strike out at ${withThe(targetName, false)} instead.`, ...lines] };
+}
+
 // Bulwark (23 Dec): the generic availability check for ANY class-tree
 // active -- cooldown (same perfect_recall bypass usePlayerAction/
 // useTreeUtilityAbility both already honor) plus requiresShield,
@@ -7106,6 +7300,15 @@ function treeAbilityAvailable(state, nodeId) {
   if ((state.combat.cooldowns[nodeId] || 0) > 0 && !hasModifier(state, "player", "effect:perfect_recall")) return false;
   const requiresShield = node.ability.requiresShield || (node.ability.action && node.ability.action.requiresShield);
   if (requiresShield && !isWieldingShield(state)) return false;
+  // Berserker (24 Dec): the SAME dual-location generic read
+  // requiresShield just above uses -- a minimum Rage the player must
+  // already have banked before this ability even shows up as
+  // selectable (Frenzy needs 100; Skullsplitter/Wild Swings/
+  // Worldbreaker/Butcher's Gamble each need their own real cost banked
+  // first, same "can't start a cast you can't pay for" contract every
+  // cooldown/requiresShield check here already enforces).
+  const requiresRage = node.ability.requiresRage || (node.ability.action && node.ability.action.requiresRage);
+  if (requiresRage && (state.combat.player.rage || 0) < requiresRage) return false;
   return true;
 }
 
@@ -7273,7 +7476,80 @@ function useTreeAbility(state, nodeId, targetArg) {
         preLines.push(`There's nothing to turn against them yet.`);
       }
     }
-    return [...preLines, ...usePlayerAction(state, nodeId)];
+    // Berserker's Skullsplitter/Wild Swings (24 Dec): a FLAT Rage cost,
+    // spent once here before the cast resolves -- treeAbilityAvailable
+    // already refused the cast if Rage was short (requiresRage), so
+    // spendCounter here can never report insufficient; the spend still
+    // happens through that primitive (not a bare subtraction) for the
+    // same "one real choke point" discipline every other counter spend
+    // in this series keeps.
+    if (node.ability.action.costsRage) {
+      spendCounter(state.combat.player, "rage", node.ability.action.costsRage);
+    }
+    // Berserker's Worldbreaker (24 Dec capstone): "spends all Rage
+    // (minimum 50); 100% Attack plus 2%/2.5% per Rage spent" -- the
+    // per-Rage bonus is frozen into pendingBerserkerRageBonusPct ONCE
+    // here (same "spend once, every reader gets the identical frozen
+    // number" shape pendingOverflowMagicPctBonus/
+    // pendingGethakUnboundBonusPct already established), read back by
+    // tree:warrior:berserker_worldbreaker_bonus (modifiers.js,
+    // calculateDamage.outgoing).
+    if (node.ability.action.spendsAllRage) {
+      const cfg = node.ability.action.spendsAllRage;
+      const spent = spendAllCounter(state.combat.player, "rage", cfg.minimum).spent;
+      const rank = state.learnedNodes[nodeId] || 1;
+      const pctPerPoint = cfg.pctPerPointByRank[Math.min(rank, cfg.pctPerPointByRank.length) - 1];
+      state.combat.player.pendingBerserkerRageBonusPct = spent * pctPerPoint;
+    }
+    // Berserker's Butcher's Gamble (24 Dec capstone): "spend all Rage
+    // for one hit per 10 Rage at 40%/50% Attack, each with +25%
+    // critical chance" -- the hit COUNT isn't rank-indexed (it depends
+    // on however much Rage was actually banked at cast time), so it's
+    // frozen into pendingBerserkerGambleHits the same one-shot way
+    // pendingBerserkerRageBonusPct is, read by pipeline.js's own
+    // randomBolts dispatch in place of hitCountByRank. The per-hit
+    // Attack% itself IS rank-indexed (atkPctByRank inside this same
+    // cfg), read by perHitAtkPctRange's own sibling below -- see that
+    // field's own comment (pipeline.js).
+    if (node.ability.action.spendsAllRageForHits) {
+      const cfg = node.ability.action.spendsAllRageForHits;
+      const spent = spendAllCounter(state.combat.player, "rage").spent;
+      state.combat.player.pendingBerserkerGambleHits = Math.floor(spent / cfg.hitsPerPoints);
+    }
+    // Berserker's Butcher's Gamble (24 Dec capstone): "+25% critical
+    // chance" on every one of THIS cast's own hits -- stashed the same
+    // one-shot way packedPowderFraction already is, read generically
+    // by tree:warrior:berserker_gamble_crit_bonus (modifiers.js,
+    // stat.critChance), cleared right after the cast resolves below so
+    // it never bleeds into the player's next, unrelated attack.
+    state.combat.player.perHitCritChanceBonusInFlight = node.ability.action.perHitCritChanceBonus || 0;
+    // Berserker's Worldbreaker (24 Dec capstone): "the shockwave
+    // Staggers every enemy" -- a new, generic, declared
+    // ability.staggerAllEnemiesOnCast field (independent of this
+    // action's own single-target damage), applied to every living
+    // enemy via applyEnemyStatus, the same generic status applier
+    // Shield Slam/Sunder Armor's own onHitChanceEffect already calls
+    // under the hood. Applied BEFORE the cast resolves (same order
+    // every other pre-cast side effect in this block runs in) --
+    // Worldbreaker's own single-target hit can still kill its primary
+    // target the same round; Stagger on an already-dead enemy is
+    // simply inert, same as applying any status to a corpse.
+    if (node.ability.action.staggerAllEnemiesOnCast) {
+      const cfg = node.ability.action.staggerAllEnemiesOnCast;
+      for (const slot of aliveEnemies(state)) {
+        applyEnemyStatus(slot, cfg.statusId, { turns: cfg.turns, appliedBy: "player" });
+      }
+    }
+    const result = [...preLines, ...usePlayerAction(state, nodeId)];
+    // Found via balance_gate (not this tree's own ledger test): Butcher's
+    // Gamble/Worldbreaker's own cast can end the fight outright (the
+    // last enemy dies to this same action, or to Worldbreaker's own
+    // AoE Stagger setting up a kill), leaving state.combat null by the
+    // time this cleanup runs -- same "a reset flag write assumed the
+    // fight was still live" shape as triggerRetaliatingWardIfBarrierBroke's
+    // own !state.combat guard (companion.js) already fixed for.
+    if (state.combat) state.combat.player.perHitCritChanceBonusInFlight = 0;
+    return result;
   }
   return useTreeUtilityAbility(state, nodeId, targetArg);
 }
@@ -7891,6 +8167,17 @@ function startCombat(holder, creatureIdOrObject, preRolledLevel) {
     pendingOverflowMagicPctBonus: 0, // Wildcasting's Overflow (24 Dec): the one-shot "+30/40% per Strain spent" bonus, computed and frozen by useTreeAbility right before the cast (spending Strain ONCE), folded into magicPct directly by pipeline.js's own addsStashedMagicPctBonus field
     pendingSlipAccDebuffPts: 0, // Slipstream's Slip (24 Dec): -25/-35 Accuracy on the next single-target enemy attack this round; read by tree:slipstream:slip_acc_debuff's own rollToHit.attacker entry (modifiers.js, same "ctx.state read directly" shape as Unseen Opening), cleared at that same roll's call site (pipeline.js) regardless of hit or miss
     goneInTheMistTurnsLeft: 0, // Slipstream's Gone in the Mist (24 Dec capstone): while > 0, sets/holds combat.player.concealed true (cleared on expiry, beginTurn) and gates the free "shift" verb (parser.js) that lets performPlayerRowChange run without costing the turn or a cooldown
+    rage: 0, // Berserker's Rage (24 Dec): the engine's first class resource, 0-100 per fight -- Tier 2 item 6's own gainCounter/spendCounter/spendAllCounter primitives, unchanged; gained via tree:warrior:berserker_rage_on_hit_dealt/_on_hit_taken (modifiers.js), spent by useTreeAbility's own pre-cast block (combat.js)
+    frenzyTurnsLeft: 0, // Berserker's Frenzy (24 Dec): while > 0, the +25%-damage/+10%-damage-taken window is open AND the "no items, no other trees' abilities, 30% random-attack redirect" restriction (parser.js's own early intercept) is live; ticked in beginTurn alongside unboundTurnsLeft/handOfTheKabalTurnsLeft, resetting rage to 0 the instant it expires (the doc's own "Rage empties when it ends")
+    frenzyAutoAttackInFlight: false, // Berserker's Unbowed (24 Dec): a one-shot transient flag, true only for the duration of a single playerAttack call forced by Frenzy's own 30% redirect (parser.js), read by tree:warrior:berserker_unbowed_auto_attack (modifiers.js) so the +25% bonus never applies to a normally-chosen attack
+    pendingBerserkerRageBonusPct: 0, // Berserker's Worldbreaker (24 Dec capstone): the one-shot "+2%/2.5% per Rage spent" bonus, computed and frozen by useTreeAbility right before the cast (spending Rage ONCE), same shape as pendingOverflowMagicPctBonus/pendingGethakUnboundBonusPct
+    pendingBerserkerGambleHits: 0, // Berserker's Butcher's Gamble (24 Dec capstone): the one-shot "floor(Rage spent / 10)" hit count, frozen by useTreeAbility right before the cast the same way pendingBerserkerRageBonusPct is, read by pipeline.js's own randomBolts dispatch in place of a rank-indexed hitCountByRank (this ability's hit count isn't rank-indexed -- it depends on how much Rage was actually in the bank at cast time)
+    perHitCritChanceBonusInFlight: 0, // Berserker's Butcher's Gamble (24 Dec capstone): "+25% critical chance" on each of this cast's own hits only -- stashed by useTreeAbility right before the cast (same one-shot-stash shape as packedPowderFraction), read by tree:warrior:berserker_gamble_crit_bonus (modifiers.js, stat.critChance), cleared after
+    bracedForImpactTurns: 0, // Juggernaut's Brace for Impact (24 Dec): while > 0, this round's (i.e. the NEXT beginTurn's) Iron Hide Plating gain is doubled -- same off-by-one-round framing every other 1-round buff in this engine uses (cast during the player's action, read/decremented at the START of the following beginTurn); +15/25% Defense rides the same window via playerBuffs.defPctBuff (tree:tonics:def_pct_buff's own shared reader)
+    ironMountainUsedThisFight: 0, // Juggernaut's Iron Mountain (24 Dec capstone): once/twice per fight by rank, Tier 2 item 7's own canUseFreeAction/markFreeActionUsed shape would also fit, but this needs a 0/1/2 counter rather than a boolean (rank 2 can trigger TWICE) -- incremented directly by triggerIronMountainIfPlatingBroke (combat.js)
+    ironMountainTurns: 0, // Juggernaut's Iron Mountain (24 Dec): the 2-round 20% damage reduction window the break-trigger above opens -- read generically by tree:warrior:iron_mountain_reduction (modifiers.js), decremented alongside bracedForImpactTurns/titansStrideTurns below
+    titansStrideTurns: 0, // Juggernaut's Titan's Stride (24 Dec capstone): 4-round window -- doubles Iron Hide's Plating gain (read directly, same as bracedForImpactTurns) and Mountain's Weight's bonus damage (tree:warrior:mountains_weight, modifiers.js); its own +20/30% max Health is the one piece that can't ride a stat-multiplier hook (maxHealth has no modifier hook at all -- see titansStrideHealthBonusApplied)
+    titansStrideHealthBonusApplied: 0, // Juggernaut's Titan's Stride (24 Dec): the exact flat Health delta granted on cast (maxHealth has no multiplier hook to read a %-buff off of, unlike atk/def/magic) -- stashed here so beginTurn's own expiry can subtract back exactly what was added, no drift from maxHealth changing (gear, injury) mid-window
     lastStandUsed: false, // gates Last Stand's (Legendary) 1-HP cheat-death
     lastStandAtkBonus: 0, // Last Stand's +5 Attack, granted once triggered
     momentumStacks: 0, // Momentum's (Legendary) stacking damage bonus, capped at 5
@@ -9520,7 +9807,7 @@ function resolveTreeUtilityAbilityCooldown(state, node, nodeId) {
 function useTreeUtilityAbility(holder, nodeId, targetArg) {
   const state = holder;
   const node = findAnyClassTreeNode(nodeId);
-  if (!node || !node.ability || (!node.ability.taunt && !node.ability.partyBuff && !node.ability.selfTimedField && !node.ability.freeAction && !node.ability.oncePerFight && !node.ability.selfHealthCostThenNextAttackBuff && !node.ability.selfHarmChanceThenNextAttackBuff && !node.ability.nextAttackBuff && !node.ability.oathOfConviction && !node.ability.healFriendly && !node.ability.cleanseFriendly && !node.ability.buffFriendly && !node.ability.tempHealthFriendly && !node.ability.tempHealthParty && !node.ability.elementalWardFriendly && !node.ability.dispelEnemy && !node.ability.counterspellArm && !node.ability.changesRow && !node.ability.nextIncomingAttackAccDebuffByRank && !node.ability.purloinEnemy && !node.ability.inflictOnEnemy && !node.ability.inflictOnEnemyRow && !node.ability.raiseSkeletonFromCorpse && !node.ability.raiseSkeletonsFromAllCorpses)) return ["Nothing to use."];
+  if (!node || !node.ability || (!node.ability.taunt && !node.ability.partyBuff && !node.ability.selfTimedField && !node.ability.freeAction && !node.ability.oncePerFight && !node.ability.selfHealthCostThenNextAttackBuff && !node.ability.selfHarmChanceThenNextAttackBuff && !node.ability.nextAttackBuff && !node.ability.oathOfConviction && !node.ability.healFriendly && !node.ability.cleanseFriendly && !node.ability.buffFriendly && !node.ability.tempHealthFriendly && !node.ability.tempHealthParty && !node.ability.elementalWardFriendly && !node.ability.dispelEnemy && !node.ability.counterspellArm && !node.ability.changesRow && !node.ability.nextIncomingAttackAccDebuffByRank && !node.ability.purloinEnemy && !node.ability.inflictOnEnemy && !node.ability.inflictOnEnemyRow && !node.ability.raiseSkeletonFromCorpse && !node.ability.raiseSkeletonsFromAllCorpses && !node.ability.titansStride)) return ["Nothing to use."];
   if (!state.combat) return ["There's nothing here to use that on."];
   const rank = state.learnedNodes[nodeId] || 0;
   if (rank < 1) return ["You haven't learned that yet."];
@@ -9633,6 +9920,27 @@ function applyPartyBuffKey(state, buffKey, selfPct, allyPct, turns, selfDrainMax
 function applyTreeUtilityAbilityEffect(state, node, rank, creature, ally) {
   const a = node.ability;
   const lines = [];
+  // Juggernaut's Titan's Stride (24 Dec capstone): its OWN bespoke
+  // shape, not selfTimedField -- "+20/30% max Health" can't ride any
+  // existing stat-multiplier hook (maxHealth has none; see
+  // titansStrideHealthBonusApplied's own field comment, combat.player's
+  // init literal) the way the other selfTimedField riders (atk/def/
+  // dodge/incomingDmg %) do. Doubling Plating gain and Mountain's
+  // Weight both just read titansStrideTurns directly elsewhere
+  // (applyPlatingGain; tree:warrior:mountains_weight, modifiers.js) --
+  // nothing extra to apply here for either. Re-cast while still active
+  // is not reachable in practice (6-round cooldown > 4-round duration),
+  // but the health delta still stacks additively rather than silently
+  // dropping the earlier one, same defensive posture as every other
+  // "amount: Math.max(...)" merge in this function.
+  if (a.titansStride) {
+    const pct = a.titansStride.maxHealthPctByRank[Math.min(rank, a.titansStride.maxHealthPctByRank.length) - 1];
+    const bonus = Math.round(state.maxHealth * pct);
+    grantPlayerMaxHealthBonus(state, bonus);
+    state.combat.player.titansStrideHealthBonusApplied = (state.combat.player.titansStrideHealthBonusApplied || 0) + bonus;
+    state.combat.player.titansStrideTurns = a.titansStride.turns;
+    lines.push(`Titan's Stride surges through you -- for ${a.titansStride.turns} round(s), you grow larger, your Health swelling, Plating and Mountain's Weight redoubled.`);
+  }
   // Slipstream's Slip (24 Dec): both of its own two declared effects
   // -- a.changesRow and a.nextIncomingAttackAccDebuffByRank -- are
   // generic and independent, so a node (or a future one) can declare
@@ -9676,7 +9984,16 @@ function applyTreeUtilityAbilityEffect(state, node, rank, creature, ally) {
     // just its riding effects -- a new, optional turnsByRank, falling
     // back to the existing flat turns for every prior node (Unending
     // Onslaught/Kar'Mhal's Chosen), which never declare it.
-    const turns = a.selfTimedField.turnsByRank ? a.selfTimedField.turnsByRank[Math.min(rank, a.selfTimedField.turnsByRank.length) - 1] : a.selfTimedField.turns;
+    let turns = a.selfTimedField.turnsByRank ? a.selfTimedField.turnsByRank[Math.min(rank, a.selfTimedField.turnsByRank.length) - 1] : a.selfTimedField.turns;
+    // Berserker's Unbowed (24 Dec): "Frenzy lasts a round longer" --
+    // widens Frenzy's OWN duration by reading a second node's rank
+    // directly (a.selfTimedField.bonusTurnsFromNode, a new, generic,
+    // declared {node, amount} pair), the same "a second node's rank
+    // changes a first node's own number" shape Kar'Mhal's Chosen's
+    // atkBuffPctByRank already established for a DIFFERENT field.
+    if (a.selfTimedField.bonusTurnsFromNode && (state.learnedNodes[a.selfTimedField.bonusTurnsFromNode.node] || 0) > 0) {
+      turns += a.selfTimedField.bonusTurnsFromNode.amount;
+    }
     state.combat.player[a.selfTimedField.field] = turns;
     // Kar'Mhal's Rite's Kar'Mhal's Chosen (23 Dec): a second effect
     // riding the SAME timed window -- action.atkBuffPctByRank (declared,
@@ -9697,6 +10014,30 @@ function applyTreeUtilityAbilityEffect(state, node, rank, creature, ally) {
       const pct = a.dodgeChanceBuffPctByRank[Math.min(rank, a.dodgeChanceBuffPctByRank.length) - 1];
       const existing = state.combat.player.playerBuffs.dodgeChanceBuff;
       state.combat.player.playerBuffs.dodgeChanceBuff = { amount: Math.max(existing ? existing.amount : 0, pct), turns };
+    }
+    // Berserker's Frenzy (24 Dec): "+10% damage taken" -- a FOURTH
+    // sibling to atkBuffPctByRank/dodgeChanceBuffPctByRank, writing
+    // into playerBuffs.incomingDmgIncreasePct, the SAME key Breaker's
+    // Heavy Swing already writes via its own selfDebuffOnCast shape --
+    // tree:breaker:heavy_swing_penalty (modifiers.js) already reads
+    // this key generically, so Frenzy needs no new registry entry at
+    // all, just a second real writer of the same key.
+    if (a.incomingDmgIncreasePctByRank) {
+      const pct = a.incomingDmgIncreasePctByRank[Math.min(rank, a.incomingDmgIncreasePctByRank.length) - 1];
+      const existing = state.combat.player.playerBuffs.incomingDmgIncreasePct;
+      state.combat.player.playerBuffs.incomingDmgIncreasePct = { amount: Math.max(existing ? existing.amount : 0, pct), turns };
+    }
+    // Juggernaut's Brace for Impact (24 Dec): a FIFTH sibling to
+    // atkBuffPctByRank/dodgeChanceBuffPctByRank/incomingDmgIncreasePctByRank,
+    // writing into playerBuffs.defPctBuff -- the SAME key Tonics'
+    // Fortify/Elixir of the Unbroken already write via buffFriendly/
+    // partyBuff.secondary (tree:tonics:def_pct_buff's own shared
+    // reader, modifiers.js), so this needs no new registry entry at
+    // all either, just a third real writer of that same key.
+    if (a.defBuffPctByRank) {
+      const pct = a.defBuffPctByRank[Math.min(rank, a.defBuffPctByRank.length) - 1];
+      const existing = state.combat.player.playerBuffs.defPctBuff;
+      state.combat.player.playerBuffs.defPctBuff = { amount: Math.max(existing ? existing.amount : 0, pct), turns };
     }
     // Slipstream's Gone in the Mist (24 Dec): a THIRD sibling to
     // atkBuffPctByRank/dodgeChanceBuffPctByRank -- a generic "also hold
@@ -10136,6 +10477,29 @@ function triggerRetaliatingWardIfBarrierBroke(state, holder, tempBefore, attacke
   const amount = Math.max(1, Math.round(state.magic * pct));
   const attackerName = attackerSlot.creatureObj.name;
   return reflectDamageToAttacker(state, attackerSlot, enemyIndex, amount, (creatureArg, edmg) => `Your shattered ward lashes back at ${withThe(attackerName, false)} for ${edmg} damage.`).lines;
+}
+
+// Juggernaut's Spiked Plating (24 Dec): "melee attackers take 10/20% of
+// the damage your Plating absorbed." Same real-path scope as
+// Retaliating Ward just above (applyAndReact's enemy-actor branch,
+// pipeline.js only -- not the flee-hit/riposte-counter edge cases,
+// same documented reason). `absorbed` is the CALLER's own tempBefore-
+// minus-tempAfter diff -- this function has no tempHealthPlacedByMage-
+// style marker to check, since Plating has no second real tempHealth
+// source on a Warrior to distinguish from. melee-only (action.delivery
+// === "melee"), matching the doc's own wording and the existing
+// "melee-reaction family never triggers off a spell" convention
+// (Barbed Hide/Quills, rollPlayerDamage's own header).
+function triggerSpikedPlatingIfMelee(state, absorbed, attackerSlot, action) {
+  if (!(absorbed > 0) || !action || action.delivery !== "melee") return [];
+  const rank = state.learnedNodes.spiked_plating || 0;
+  if (rank < 1) return [];
+  const enemyIndex = state.combat.enemies.indexOf(attackerSlot);
+  if (enemyIndex < 0) return [];
+  const pct = [0.10, 0.20][Math.min(rank, 2) - 1];
+  const amount = Math.max(1, Math.round(absorbed * pct));
+  const attackerName = attackerSlot.creatureObj.name;
+  return reflectDamageToAttacker(state, attackerSlot, enemyIndex, amount, (creatureArg, edmg) => `Your Plating bristles with spikes -- ${withThe(attackerName, false)} takes ${edmg} damage for the strike.`).lines;
 }
 
 // Remedies (23 Dec): clears every active combat status off a

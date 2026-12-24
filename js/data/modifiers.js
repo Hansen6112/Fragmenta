@@ -35,6 +35,19 @@ const MOD_HOOKS = [
   // applyDamageIntercept below and checkDeathPrevention's own comment
   // for the full six-step order.
   "calculateDamage.intercept",
+  // calculateDamage.outgoingFlatBonus (Juggernaut's Mountain's Weight,
+  // 24 Dec): every existing calculateDamage.outgoing entry is a
+  // PERCENTAGE multiplier (bucket system, §4) -- there's no existing
+  // way to add a FLAT amount derived from something other than the
+  // hit itself (here, a % of max Health, deliberately flat so Health
+  // gear "doubles as damage gear," per the tree's own playtest-watch
+  // note -- a %-of-the-hit multiplier would scale with Attack instead,
+  // the opposite of the design). Dispatched once, right before
+  // rollPlayerDamage's own final return, combined with sumNumeric
+  // (same plain-sum convention as rollToHit.attacker) and simply added
+  // to dmg -- outside every %-multiplier chain, the same way
+  // calculateDamage.cap sits outside the buckets.
+  "calculateDamage.outgoingFlatBonus",
   // calculateDamage.enemyFlatReduction (2f, 25 Nov): Thick Hide and its
   // 10 siblings' own home. NOT "calculateDamage.incoming" -- that hook
   // is also fanned out by calculateEnemyIncomingMultiplier (the
@@ -6812,3 +6825,177 @@ registerModifier("set:First Sword's Regalia:6:tick", {
 // sites -- see that entry's own header comment, above (near Decisive
 // Impact's own group, order 225), for the full M1/M3 close-out note
 // (1 Dec). This use to be a presence-only placeholder here; superseded.
+
+// Berserker (24 Dec, Fragmenta_Warrior_Ability_Trees.md): Rage's own
+// two gain hooks -- "+5 per hit you land" and "+1 per 2% of max Health
+// a hit takes from you" -- dispatched off the SAME applyAndReact.
+// onHitDealt/onHitTaken hooks Ash and Ember/Bloodied Resolve already
+// use (Kar'Mhal's Rite's own precedent), so Rage builds from EVERY
+// player action, not just this tree's own actives. Gated on
+// rising_rage >= 1 ("Unlocks Rage" at rank 1); rank 2's own "+50% Rage
+// gain" is a flat multiplier read directly off the SAME rank, not a
+// separate field. gainCounter is Tier 2 item 6's own per-fight-counter
+// primitive, built with this tree's own Rage explicitly in mind (see
+// its own header comment, combat.js).
+registerBehavior("berserkerRageOnHitDealt", (ctx) => {
+  const holder = ctx.holder;
+  const rank = (holder.learnedNodes && holder.learnedNodes.rising_rage) || 0;
+  if (rank < 1) return undefined;
+  if (!holder.combat) return undefined;
+  const mult = rank >= 2 ? 1.5 : 1;
+  gainCounter(holder.combat.player, "rage", Math.round(5 * mult), 100);
+  return undefined;
+});
+registerModifier("tree:warrior:berserker_rage_on_hit_dealt", {
+  source: { kind: "always" },
+  hook: "applyAndReact.onHitDealt", order: 30, bucket: null, value: null,
+  behavior: "berserkerRageOnHitDealt", params: null, when: null, holders: ["player"], state: null,
+  notes: "Rising Rage: +5 Rage per hit landed (any player action), +50% at rank 2.",
+});
+registerBehavior("berserkerRageOnHitTaken", (ctx) => {
+  const holder = ctx.holder;
+  const rank = (holder.learnedNodes && holder.learnedNodes.rising_rage) || 0;
+  if (rank < 1) return undefined;
+  if (!holder.combat || ctx.site !== "mitigateAndApplyHitOnPlayer") return undefined;
+  const edmg = ctx.edmg || 0;
+  if (edmg <= 0 || !holder.maxHealth) return undefined;
+  const mult = rank >= 2 ? 1.5 : 1;
+  const amount = Math.floor(((edmg / holder.maxHealth) * 100) / 2 * mult);
+  if (amount > 0) gainCounter(holder.combat.player, "rage", amount, 100);
+  return undefined;
+});
+registerModifier("tree:warrior:berserker_rage_on_hit_taken", {
+  source: { kind: "always" },
+  hook: "applyAndReact.onHitTaken", order: 30, bucket: null, value: null,
+  behavior: "berserkerRageOnHitTaken", params: null, when: null, holders: ["player"], state: null,
+  notes: "Rising Rage: +1 Rage per 2% of max Health a hit takes from you, +50% at rank 2. Filtered to the mitigateAndApplyHitOnPlayer dispatch site (the one that carries edmg) so this never double-counts against applyPlayerDamage's own sibling dispatch.",
+});
+// Bonebreaker (24 Dec): "Attacks that spend Rage ignore 15%/25%
+// Defense" -- a new entry on the existing calculateDamage.defenseIgnore
+// bucket (Foreseen Strike's own precedent, this file, 2d increment 2),
+// gated on ctx.action.spendsRage (a new, generic, declared marker set
+// true on every Berserker active that actually spends Rage).
+registerModifier("tree:warrior:bonebreaker", {
+  source: { kind: "always" },
+  hook: "calculateDamage.defenseIgnore", order: 60, bucket: "defenseIgnore",
+  value: (ctx) => {
+    const rank = (ctx.holder.learnedNodes && ctx.holder.learnedNodes.bonebreaker) || 0;
+    if (rank < 1 || !ctx.action || !ctx.action.spendsRage) return 0;
+    return [0.15, 0.25][Math.min(rank, 2) - 1];
+  },
+  behavior: null, params: null, when: null, holders: ["player"], state: null,
+  notes: "Bonebreaker: Skullsplitter/Wild Swings/Worldbreaker/Butcher's Gamble (every action.spendsRage: true attack) ignore 15/25% Defense. Never fires for a basic attack or another tree's own active.",
+});
+// Unbowed (24 Dec): "its automatic attacks hit at +25%" -- a new
+// calculateDamage.outgoing entry gated on the one-shot transient flag
+// parser.js's Frenzy redirect sets immediately before calling
+// playerAttack and clears right after, so this never applies to a
+// normally-chosen attack, Frenzy's own or otherwise. bucket:
+// "conditional" (capped at 1.00/100%) fits fine here -- unlike
+// Worldbreaker's own per-Rage bonus below, this is a single flat 25%
+// that never combines with another conditional-bucket source during
+// the one forced auto-attack it applies to.
+registerModifier("tree:warrior:unbowed_auto_attack", {
+  source: { kind: "always" },
+  hook: "calculateDamage.outgoing", order: 60, bucket: "conditional",
+  value: (ctx) => ((ctx.holder.learnedNodes && ctx.holder.learnedNodes.unbowed) >= 1 && ctx.holder.combat && ctx.holder.combat.player.frenzyAutoAttackInFlight) ? 0.25 : 0,
+  behavior: null, params: null, when: null, holders: ["player"], state: null,
+  notes: "Unbowed: Frenzy's own forced random-enemy attacks hit 25% harder.",
+});
+// Throw Caution (24 Dec): "-20% Defense, always" (flat, unconditional
+// on rank -- the doc's own wording, not rank-scaled) + "+15%/25%
+// critical chance" (rank-indexed). Two independent stat hooks, same
+// convention every other flat stat modifier in this file uses.
+registerModifier("tree:warrior:throw_caution_def", {
+  source: { kind: "always" },
+  hook: "stat.def", order: 60, bucket: null,
+  value: (ctx) => ((ctx.holder.learnedNodes && ctx.holder.learnedNodes.throw_caution) >= 1 ? -0.20 : 0),
+  behavior: null, params: null, when: null, holders: ["player"], state: null,
+  notes: "Throw Caution: -20% Defense, always, at either rank.",
+});
+registerModifier("tree:warrior:throw_caution_crit", {
+  source: { kind: "always" },
+  hook: "stat.critChance", order: 60, bucket: null,
+  value: (ctx) => {
+    const rank = (ctx.holder.learnedNodes && ctx.holder.learnedNodes.throw_caution) || 0;
+    return rank >= 1 ? [0.15, 0.25][Math.min(rank, 2) - 1] : 0;
+  },
+  behavior: null, params: null, when: null, holders: ["player"], state: null,
+  notes: "Throw Caution: +15/25% critical chance.",
+});
+// Bloodlust (24 Dec): "Critical hits refund 10 Rage" -- dispatched off
+// the SAME applyAndReact.onHitDealt hook Rage's own gain-on-hit entry
+// uses, gated on ctx.isCrit (a new field threaded into that hook's own
+// ctx payload at both its real dispatch sites this window --
+// pipeline.js's applyAndReactPlayerActor and combat.js's
+// rollPlayerDamage).
+registerBehavior("berserkerBloodlustRefund", (ctx) => {
+  const holder = ctx.holder;
+  if (!((holder.learnedNodes && holder.learnedNodes.bloodlust) >= 1)) return undefined;
+  if (!holder.combat || !ctx.isCrit) return undefined;
+  gainCounter(holder.combat.player, "rage", 10, 100);
+  return undefined;
+});
+registerModifier("tree:warrior:bloodlust", {
+  source: { kind: "always" },
+  hook: "applyAndReact.onHitDealt", order: 31, bucket: null, value: null,
+  behavior: "berserkerBloodlustRefund", params: null, when: null, holders: ["player"], state: null,
+  notes: "Bloodlust: critical hits refund 10 Rage. Order 31, right after Rage's own on-hit-dealt gain entry (order 30), so a crit both gains its normal +5 AND refunds 10 on the same hit.",
+});
+// Worldbreaker (24 Dec capstone): "100% Attack plus 2%/2.5% per Rage
+// spent" (up to +250% alone at full Rage) -- NOT a
+// calculateDamage.outgoing modifier at all (every bucket here caps
+// well under that range; audit.js's own isKnownBucket rejected a
+// first attempt at a new, uncapped "flat" bucket name outright, same
+// as Overflow's own comment already warns against for Strain's high
+// range). Instead addsStashedAtkPctBonus (pipeline.js, the atkPct
+// sibling of Overflow's own addsStashedMagicPctBonus) adds
+// pendingBerserkerRageBonusPct directly to atkPct, read right where
+// atkPctByRank already is.
+// Butcher's Gamble (24 Dec capstone): "+25% critical chance," each of
+// this cast's own hits only -- stashed into perHitCritChanceBonusInFlight
+// by useTreeAbility's own pre-cast block, cleared right after the cast
+// resolves, same one-shot-stash shape packedPowderFraction already
+// established.
+registerModifier("tree:warrior:berserker_gamble_crit_bonus", {
+  source: { kind: "always" },
+  hook: "stat.critChance", order: 61, bucket: null,
+  value: (ctx) => (ctx.holder.combat ? (ctx.holder.combat.player.perHitCritChanceBonusInFlight || 0) : 0),
+  behavior: null, params: null, when: null, holders: ["player"], state: null,
+  notes: "Butcher's Gamble: +25% critical chance on each of this cast's own hits.",
+});
+
+// ================= Juggernaut (24 Dec, Warrior advanced) =================
+// Iron Mountain's own 2-round 20% damage reduction window -- a plain
+// multiplier read off ironMountainTurns (set by triggerIronMountainIfPlatingBroke,
+// combat.js), same "1 - pct as a full multiplier, not an additive
+// fraction" convention tree:tonics:tempered_blood already established
+// for this exact bucket (sumBucket is R3's own future tool, not what
+// calculateIncomingDamage's live 2d code actually threads through yet).
+registerModifier("tree:warrior:iron_mountain_reduction", {
+  source: { kind: "always" },
+  hook: "calculateDamage.incoming", order: 57, bucket: "incomingMitigation",
+  value: (ctx) => (ctx.holder.combat && ctx.holder.combat.player.ironMountainTurns > 0 ? 0.80 : 1),
+  behavior: null, params: null, when: null, holders: ["player"], state: null,
+  notes: "Iron Mountain: 20% damage reduction for 2 rounds after Plating breaks.",
+});
+// Mountain's Weight: see calculateDamage.outgoingFlatBonus's own header
+// (above, MOD_HOOKS) for why this is a flat add outside every
+// %-multiplier chain rather than a bucket entry -- "3/5% of max Health
+// as bonus damage" is deliberately NOT a %-of-the-hit multiplier (that
+// would scale with Attack, not Health; the tree's own playtest-watch
+// note is explicit that Health gear should "double as damage gear").
+// Doubled during Titan's Stride's window (titansStrideTurns, read
+// directly, same convention applyPlatingGain's own doubling uses).
+registerModifier("tree:warrior:mountains_weight", {
+  source: { kind: "always" },
+  hook: "calculateDamage.outgoingFlatBonus", order: 10, bucket: null,
+  value: (ctx) => {
+    const rank = (ctx.holder.learnedNodes && ctx.holder.learnedNodes.mountains_weight) || 0;
+    if (rank < 1) return 0;
+    const pct = [0.03, 0.05][Math.min(rank, 2) - 1] * (ctx.holder.combat && ctx.holder.combat.player.titansStrideTurns > 0 ? 2 : 1);
+    return Math.round(ctx.holder.maxHealth * pct);
+  },
+  behavior: null, params: null, when: null, holders: ["player"], state: null,
+  notes: "Mountain's Weight: attacks add 3/5% of max Health as flat bonus damage, doubled during Titan's Stride.",
+});
