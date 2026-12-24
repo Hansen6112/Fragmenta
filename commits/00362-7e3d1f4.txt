@@ -1,0 +1,86 @@
+range: 829c33978ceea7ce25c10f437ba57be968481c31..7e3d1f44d46b48ef9081b8e43ad97a38a49aba27
+=== 7e3d1f44d46b48ef9081b8e43ad97a38a49aba27 2026-12-24 02:42:20 +0000
+Bruise class trees: Hedgecraft (3rd and final visible tree)
+9 nodes: Hedge Mending, Flash, Purloin, Jury-Rigged Ward, Scrapper,
+Borrowed Element, Old Tricks, Patchwork Casting, Turn the Tables.
+18 points to master, tier gates at 3/8/14.
+
+New generic primitives, each reused across multiple nodes or built
+to extend an existing one:
+- selfOnly (useTreeUtilityAbility): a friendly-targeted node can now
+  declare itself "yourself only," skipping ally-resolution entirely
+  rather than letting an "on <ally>" arg redirect it. Hedge Mending
+  and Jury-Rigged Ward both use it, matching the doc's own stated
+  intent ("keep the Bruise a loner, clear of Remedies and Warding").
+- purloinEnemy (applyTreeUtilityAbilityEffect): Purloin steals 1/2
+  active self-buffs from an enemy via removeEnemySelfBuff (Warding's
+  Dispel precedent), filtered to amount > 0 so an enemy's own
+  self-debuff (stored in the same selfBuffs array, confirmed via
+  applyEnemySelfModifier) is never handed to the player.
+- inflictOnEnemy (applyTreeUtilityAbilityEffect): Flash's pure
+  status-only utility active, routed through applyEnemyStatus
+  (enemystatus.js) -- nothing in this dispatcher did a non-damage
+  hostile-status application before.
+- Scrapper threads `action` into the isSpell:false
+  calculateOutgoingMultiplier ctx (pipeline.js) for the first time,
+  gated on ctx.action.id === "basic_attack" rather than isSpell:false
+  alone (a future non-spell, non-basic active shouldn't qualify).
+- Patchwork Casting reads switchActiveElement's own pre-built signal
+  (lastElementSwitchRound === actionCounter) -- built specifically
+  anticipating this node.
+- Borrowed Element reuses grantsSecondaryElementChoice verbatim
+  (Twin Attunement's own field) -- zero new code, and shares the
+  pendingTwinAttunementChoice sim auto-resolve from the Mage
+  checkpoint (0c6fef4).
+- Old Tricks is a bare node read directly inside gainWildcastingStrain
+  (combat.js): suppresses the mustSkipNextAction/Exhaustion side
+  effect up to its own rank each fight, still resetting Strain.
+- Turn the Tables: a damage-only replay of the last enemy ability
+  used against the party this fight, at 60/80% power. Captures
+  state.combat.lastEnemyAbilityUsed in resolveEnemyAction right after
+  abilityCtx resolves, then stashes it at cast time through the same
+  addsStashedMagicPctBonus pattern Overflow established, plus a new
+  "fromLastTurnedAbility" damageType sentinel alongside
+  "fromElementChoice" in pipeline.js's spellDType chain. Deliberately
+  damage-only, not full-fidelity (no inflict/healOnHitPct/etc.
+  replay) -- a full replay would need a second resolver duplicating
+  resolveEnemyActiveAbility's whole field set, crossing the "no new
+  per-ability engine code" rule. Casting with nothing captured yet
+  resolves gracefully (0 bonus, flavor line, no crash) rather than
+  erroring. Flagged per the doc's own "under watch... judged in the
+  playtest" framing, not adjusted unilaterally.
+
+Fixed a structural mistake caught before it reached a commit: an
+Edit call meant to insert this tree after Slipstream inside
+CLASS_TREES.bruise instead matched an earlier, non-unique occurrence
+of the same closing-brace pattern and landed the whole block inside
+CLASS_TREES.mage. Caught via node --check (syntactically valid, so
+it needed a targeted grep to actually notice) before it was ever
+committed; relocated to the correct tree.
+
+Also fixed a second bug caught by the new ledger tests themselves:
+useTreeUtilityAbility's own hardcoded ability-shape whitelist didn't
+yet recognize purloinEnemy/inflictOnEnemy, so Flash and Purloin both
+silently no-opped ("Nothing to use.") instead of dispatching -- added
+both to the whitelist.
+
+28/28 new tests (tier gates, all 5 actives, all 4 passives). Suite:
+1693/1848 (1665 baseline + 28), audit 0 errors/83 warnings (unchanged).
+balance_gate (bruise:hedgecraft primary, n=40, bandit_warlord): 65.0%
+boss win rate, within the 50-75% band, no floor violations. boss_sweep:
+clean exit, no failures.
+
+This completes Bruise's three visible trees (Wildcasting, Slipstream,
+Hedgecraft). Necromancer (secret 4th tree) and the REFERENCE_POLICY.bruise
+checkpoint are next.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/abilitytrees.js                 | 194 +++++++++++++++
+ js/engine/combat.js                     | 113 ++++++++-
+ js/engine/pipeline.js                   |  15 +-
+ tools/tests/bruise_hedgecraft_ledger.js | 401 ++++++++++++++++++++++++++++++++
+ tools/tests/run_all.js                  |   1 +
+ 5 files changed, 721 insertions(+), 3 deletions(-)

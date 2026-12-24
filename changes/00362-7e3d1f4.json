@@ -1,0 +1,245 @@
+[
+ {
+  "reg": "MODIFIERS",
+  "id": "tree:bruise:hedgecraft:scrapper:0",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "tree:bruise:hedgecraft:patchwork_casting:0",
+  "type": "added"
+ },
+ {
+  "reg": "CLASS_TREES",
+  "id": "bruise",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "2",
+    "new": {
+     "id": "hedgecraft",
+     "name": "Hedgecraft",
+     "classId": "bruise",
+     "kind": "visible",
+     "unlock": null,
+     "nodes": [
+      {
+       "id": "hedge_mending",
+       "name": "Hedge Mending",
+       "tier": 1,
+       "maxRank": 2,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 3,
+        "selfOnly": true,
+        "healFriendly": {
+         "pctByRank": [
+          0.12,
+          0.18
+         ]
+        }
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null
+      },
+      {
+       "id": "flash",
+       "name": "Flash",
+       "tier": 1,
+       "maxRank": 2,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 3,
+        "inflictOnEnemy": {
+         "status": "disoriented",
+         "turnsByRank": [
+          1,
+          2
+         ]
+        }
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null
+      },
+      {
+       "id": "purloin",
+       "name": "Purloin",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "flash",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 4,
+        "purloinEnemy": {
+         "countByRank": [
+          1,
+          2
+         ]
+        }
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null
+      },
+      {
+       "id": "jury_rigged_ward",
+       "name": "Jury-Rigged Ward",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "hedge_mending",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 4,
+        "selfOnly": true,
+        "tempHealthFriendly": {
+         "pctByRank": [
+          0.1,
+          0.15
+         ]
+        }
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null
+      },
+      {
+       "id": "scrapper",
+       "name": "Scrapper",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "hedge_mending",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": [
+        {
+         "hook": "calculateDamage.outgoing",
+         "order": 46,
+         "bucket": "stacking",
+         "holders": [
+          "player"
+         ],
+         "value": "[fn]",
+         "notes": "Scrapper: +10/20% basic attack damage only, read off ctx.action.id === 'basic_attack' (new, threaded through pipeline.js's own non-spell outgoing-multiplier ctx). stacking bucket, same convention every other flat outgoing-damage-pct passive in this engagement uses."
+        }
+       ],
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null
+      },
+      {
+       "id": "borrowed_element",
+       "name": "Borrowed Element",
+       "tier": 3,
+       "maxRank": 1,
+       "prereq": "scrapper",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": true,
+       "flatStatBonusByRank": null
+      },
+      {
+       "id": "old_tricks",
+       "name": "Old Tricks",
+       "tier": 3,
+       "maxRank": 2,
+       "prereq": "purloin",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null
+      },
+      {
+       "id": "patchwork_casting",
+       "name": "Patchwork Casting",
+       "tier": 3,
+       "maxRank": 3,
+       "prereq": "jury_rigged_ward",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": [
+        {
+         "hook": "calculateDamage.outgoing",
+         "order": 47,
+         "bucket": "stacking",
+         "holders": [
+          "player"
+         ],
+         "value": "[fn]",
+         "notes": "Patchwork Casting: +10/15/20% on the first spell cast after switching active element, read off lastElementSwitchRound === actionCounter (switchActiveElement's own pre-built signal, combat.js). stacking bucket, same convention as Untamed/Scrapper."
+        }
+       ],
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null
+      },
+      {
+       "id": "turn_the_tables",
+       "name": "Turn the Tables",
+       "tier": 4,
+       "maxRank": 2,
+       "prereq": "patchwork_casting",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 6,
+        "action": {
+         "name": "Turn the Tables",
+         "actorKinds": [
+          "player"
+         ],
+         "actionType": "attack",
+         "targeting": "singleEnemy",
+         "toHit": "roll",
+         "formula": "playerCore",
+         "damageType": "fromLastTurnedAbility",
+         "magicPctByRank": [
+          0,
+          0
+         ],
+         "addsStashedMagicPctBonus": "pendingTurnTheTablesMagicPctBonus",
+         "turnsTheTables": {
+          "magicPctByRank": [
+           0.6,
+           0.8
+          ]
+         },
+         "missLine": "[fn]",
+         "flavorLine": "[fn]",
+         "onHitEffectsForm": "gated",
+         "runsLowHealthChecks": true,
+         "followupForm": "gated"
+        }
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null
+      }
+     ],
+     "tierGates": null,
+     "attunementAtTier": null
+    }
+   }
+  ]
+ }
+]
