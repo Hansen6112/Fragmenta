@@ -1,0 +1,82 @@
+range: fd468073178d4c79ab475425d05bae1bb995f26a..34bdb85dc1e0edf6e0031ed224129a9024576de5
+=== 34bdb85dc1e0edf6e0031ed224129a9024576de5 2026-12-24 11:55:06 +0000
+Scout advanced trees: Nightblade and Hunt Master
+Nightblade (Concealed-focused, Cutpurse/Nightfall forks): Shadow Step
+and Vanishing Act both enter/re-enter Concealed outside its normal
+trigger (ability.entersConcealed, new generic field); Silent Reload
+(no-op -- this engine has no reload/ammo mechanic to remove a turn
+cost from, flagged rather than invented); Opening Act, Exploit the Gap
+(built against Stagger only -- no "Exposed" status exists anywhere in
+this codebase, flagged rather than guessed at); Twice the Knife
+(approximated as a flat +50% damage multiplier on the breaking attack,
+not a genuinely separate second roll -- flagged for Tyler to confirm);
+Creeping Dread (two rank-specific stacking status ids, STATUS_EFFECTS
+can't express a per-rank magnitude on one stackable entry); Shrouded
+Execution (Rau-Mael's existing executeFallback, raised while
+Concealed); Grim Harvest (applyAndReact.onKill, Predator's Way's own
+precedent); Master of Shadows (selfTimedField/alsoSetsTrueField, Gone
+in the Mist's own precedent, covers both "attacks count as Concealed"
+and "cannot break" with no new dispatch code). First-ever "attacking
+breaks Concealment" rule in this engine (maybeBreakNightbladeConcealmentOnAttack,
+pipeline.js) -- nothing needed one before Nightblade.
+
+Hunt Master (Marked-target-focused, Trapper/Pack Leader forks):
+Hunter's Mark (stores the marked enemy by identity, not slot index, so
+it survives a target switch the same way Frenzy's own redirect-and-restore
+already does); Pack Instinct; Snare Shot (Rooted, reusing formation.js's
+existing status); Kill Zone; Relentless Tracking (two rank-specific
+stacking Defense-debuff ids, same STATUS_EFFECTS limitation Creeping
+Dread hit); Apex Predator (a current-HP floor-save at 20%, once/twice
+per fight by rank -- Iron Mountain's own by-rank-use-count precedent);
+Coordinated Strike (read as a damage-redirect off a fraction of the
+chosen ally's own Attack stat added to the player's hit, not a literal
+extra ally turn -- the doc's own wording was ambiguous between the two,
+flagged alongside this choice); Alpha's Resolve (the generic reaction
+hook, onHitTaken); Press the Advantage; Run Them Down (a real
+guaranteed-hit/guaranteed-crit bypass in rollToHitPlayerActor/
+critMultiplier, scoped to the Marked target only).
+
+Three naming collisions found, reported rather than renamed (Framework
+rule M8, this engine's own standing naming-audit policy): Hunt Master's
+"Apex Predator," "Coordinated Strike," and "Press the Advantage" each
+collide with an existing ENEMY ability of the identical name. These are
+real, unresolved -- tools/audit.js and atframework_step1_schema_and_loader_ledger.js's
+own ATF1-AUDITCLASSTREENODES-CLEAN-ON-REAL-GAME-DATA-01 both correctly
+fail on them right now. Needs Tyler's decision (rename the player node,
+the enemy ability, or accept the collision) before either audit or that
+test can go green again.
+
+Also: Hunter's Mark's "+10% Accuracy" read as +10 flat Accuracy stat
+points, matching Marksman's own existing convention for Accuracy bonuses.
+
+Both trees were built concurrently by separate agents against the same
+working tree, same as Berserker/Juggernaut; every touched file's hunks
+are traceable by their own "Nightblade's ..." / "Hunt Master's ..."
+comment headers, so they land in one commit rather than a risky manual
+split.
+
+Dedicated ledger tests: scout_nightblade_ledger.js (23/23),
+scout_hunt_master_ledger.js (24/24). Full suite: 1825/1981 -- the
+long-standing phase1 pipeline-parity flake family, plus exactly one
+new expected failure (the schema-loader test surfacing the 3 naming
+collisions above, not a regression). Audit: 3 errors (the same 3
+collisions, nothing else), 83 warnings, unchanged. balance_gate sanity
+runs for both scout:nightblade and scout:hunt_master: no crashes.
+
+These are advanced trees -- not wired into REFERENCE_POLICY, no
+separate class-wide balance_gate/boss_sweep checkpoint (that already
+happened for Scout's base trees).
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/abilitytrees.js                 | 307 +++++++++++++++++++++++
+ js/data/enemyabilities.js               |  25 ++
+ js/data/modifiers.js                    | 158 ++++++++++++
+ js/engine/combat.js                     | 137 ++++++++++-
+ js/engine/pipeline.js                   | 102 +++++++-
+ tools/tests/run_all.js                  |   2 +
+ tools/tests/scout_hunt_master_ledger.js | 421 ++++++++++++++++++++++++++++++++
+ tools/tests/scout_nightblade_ledger.js  | 334 +++++++++++++++++++++++++
+ 8 files changed, 1483 insertions(+), 3 deletions(-)

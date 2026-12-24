@@ -1,0 +1,597 @@
+[
+ {
+  "reg": "STATUS_EFFECTS",
+  "id": "relentless_tracking_r1",
+  "type": "added"
+ },
+ {
+  "reg": "STATUS_EFFECTS",
+  "id": "relentless_tracking_r2",
+  "type": "added"
+ },
+ {
+  "reg": "STATUS_EFFECTS",
+  "id": "creeping_dread",
+  "type": "added"
+ },
+ {
+  "reg": "STATUS_EFFECTS",
+  "id": "creeping_dread_2",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIER_BEHAVIORS",
+  "id": "grimHarvestOnKill",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIER_BEHAVIORS",
+  "id": "relentlessTrackingOnCrit",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIER_BEHAVIORS",
+  "id": "pressTheAdvantageOnHit",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIER_BEHAVIORS",
+  "id": "alphasResolveOnAllyHitTaken",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "tree:scout:grim_harvest",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "tree:scout:hunters_mark_acc",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "tree:scout:hunters_mark_crit",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "tree:scout:pack_instinct",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "tree:scout:coordinated_strike_bonus",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "tree:scout:relentless_tracking",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "tree:scout:press_the_advantage",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "tree:scout:alphas_resolve",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "tree:scout:hunt_master:kill_zone:0",
+  "type": "added"
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "tree:scout:nightblade:exploit_the_gap:0",
+  "type": "added"
+ },
+ {
+  "reg": "CLASS_TREES",
+  "id": "scout",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "4",
+    "new": {
+     "id": "hunt_master",
+     "name": "Hunt Master",
+     "classId": "scout",
+     "kind": "advanced",
+     "unlock": {
+      "type": "advanced",
+      "storyFlag": "hunt_master_awakening",
+      "baseTrees": [
+       "marksman",
+       "lancer"
+      ],
+      "basePoints": 8
+     },
+     "nodes": [
+      {
+       "id": "hunters_mark",
+       "name": "Hunter's Mark",
+       "tier": 1,
+       "maxRank": 1,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 3,
+        "huntersMark": true
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "pack_instinct",
+       "name": "Pack Instinct",
+       "tier": 1,
+       "maxRank": 1,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "snare_shot",
+       "name": "Snare Shot",
+       "tier": 2,
+       "maxRank": 1,
+       "prereq": "hunters_mark",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 4,
+        "action": {
+         "name": "Snare Shot",
+         "actorKinds": [
+          "player"
+         ],
+         "actionType": "attack",
+         "targeting": "singleEnemy",
+         "toHit": "roll",
+         "damageType": "piercing",
+         "formula": "playerCore",
+         "atkPctByRank": [
+          1
+         ],
+         "onHitChanceEffect": {
+          "chance": 1,
+          "hookName": "inflictStatusOnHit",
+          "statusId": "rooted",
+          "turnsByRank": [
+           2
+          ]
+         },
+         "missLine": "[fn]",
+         "missProvokesRiposte": true,
+         "flavorLine": "[fn]",
+         "onHitEffectsForm": "gated",
+         "arenaRiposte": true,
+         "runsLowHealthChecks": true,
+         "followupForm": "gated"
+        }
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": {
+        "treeId": "marksman",
+        "points": 8
+       },
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "kill_zone",
+       "name": "Kill Zone",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "snare_shot",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": [
+        {
+         "hook": "calculateDamage.outgoing",
+         "order": 55,
+         "bucket": "conditional",
+         "value": "[fn]",
+         "when": "[fn]",
+         "notes": "Kill Zone: +15%/25% damage vs a Rooted, Staggered, or Slowed target, by rank. Playtest watch item (doc's own wording): compounds with every other Scout Rooted/Staggered/Slowed synergy against the same conditional bucket -- flagged, not pre-nerfed, same bucket Deepfire Alchemy/other conditional-damage entries already share without a cross-tree cap."
+        }
+       ],
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": {
+        "treeId": "marksman",
+        "points": 8
+       },
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "relentless_tracking",
+       "name": "Relentless Tracking",
+       "tier": 3,
+       "maxRank": 2,
+       "prereq": "kill_zone",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": {
+        "treeId": "marksman",
+        "points": 8
+       },
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "apex_predator",
+       "name": "Apex Predator",
+       "tier": 4,
+       "maxRank": 2,
+       "prereq": "relentless_tracking",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": {
+        "treeId": "marksman",
+        "points": 8
+       },
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "coordinated_strike",
+       "name": "Coordinated Strike",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "pack_instinct",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 4,
+        "coordinatedStrike": {
+         "pctByRank": [
+          0.5,
+          0.75
+         ]
+        }
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": {
+        "treeId": "lancer",
+        "points": 8
+       },
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "alphas_resolve",
+       "name": "Alpha's Resolve",
+       "tier": 2,
+       "maxRank": 1,
+       "prereq": "coordinated_strike",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": {
+        "treeId": "lancer",
+        "points": 8
+       },
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "press_the_advantage",
+       "name": "Press the Advantage",
+       "tier": 3,
+       "maxRank": 2,
+       "prereq": "alphas_resolve",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": {
+        "treeId": "lancer",
+        "points": 8
+       },
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "run_them_down",
+       "name": "Run Them Down",
+       "tier": 4,
+       "maxRank": 1,
+       "prereq": "press_the_advantage",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 6,
+        "runThemDown": {
+         "turns": 3
+        }
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": {
+        "treeId": "lancer",
+        "points": 8
+       },
+       "maxHealthPctBonus": null
+      }
+     ],
+     "tierGates": {
+      "2": 2,
+      "3": 5,
+      "4": 7
+     },
+     "attunementAtTier": null
+    }
+   },
+   {
+    "f": "5",
+    "new": {
+     "id": "nightblade",
+     "name": "Nightblade",
+     "classId": "scout",
+     "kind": "advanced",
+     "unlock": {
+      "type": "advanced",
+      "storyFlag": "nightblade_awakening",
+      "baseTrees": [
+       "skirmisher",
+       "predators_way"
+      ],
+      "basePoints": 8
+     },
+     "nodes": [
+      {
+       "id": "shadow_step",
+       "name": "Shadow Step",
+       "tier": 1,
+       "maxRank": 1,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 3,
+        "entersConcealed": true
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "silent_reload",
+       "name": "Silent Reload",
+       "tier": 1,
+       "maxRank": 1,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "opening_act",
+       "name": "Opening Act",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "shadow_step",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": {
+        "treeId": "skirmisher",
+        "points": 8
+       },
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "vanishing_act",
+       "name": "Vanishing Act",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "shadow_step",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 5,
+        "entersConcealed": {
+         "chancePctByRank": [
+          0.5,
+          0.75
+         ]
+        }
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": {
+        "treeId": "skirmisher",
+        "points": 8
+       },
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "exploit_the_gap",
+       "name": "Exploit the Gap",
+       "tier": 3,
+       "maxRank": 2,
+       "prereq": "opening_act",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": [
+        {
+         "hook": "calculateDamage.defenseIgnore",
+         "order": 25,
+         "bucket": "defenseIgnore",
+         "value": "[fn]",
+         "when": "[fn]",
+         "holders": [
+          "player"
+         ],
+         "notes": "Exploit the Gap: attacks against a Staggered enemy ignore 20/35% Defense. The doc's own 'or Exposed' half is NOT built -- no status or engine concept named Exposed exists anywhere in this codebase; flagged to Tyler in this tree's own commit rather than inventing one."
+        }
+       ],
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "twice_the_knife",
+       "name": "Twice the Knife",
+       "tier": 4,
+       "maxRank": 1,
+       "prereq": "exploit_the_gap",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "creeping_dread",
+       "name": "Creeping Dread",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "shadow_step",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": {
+        "treeId": "predators_way",
+        "points": 8
+       },
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "shrouded_execution",
+       "name": "Shrouded Execution",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "shadow_step",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": {
+        "treeId": "predators_way",
+        "points": 8
+       },
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "grim_harvest",
+       "name": "Grim Harvest",
+       "tier": 3,
+       "maxRank": 1,
+       "prereq": "creeping_dread",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "master_of_shadows",
+       "name": "Master of Shadows",
+       "tier": 4,
+       "maxRank": 2,
+       "prereq": "grim_harvest",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 6,
+        "selfTimedField": {
+         "field": "masterOfShadowsTurnsLeft",
+         "turnsByRank": [
+          3,
+          3
+         ]
+        },
+        "alsoSetsTrueField": "concealed",
+        "message": "[fn]"
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      }
+     ],
+     "tierGates": {
+      "2": 2,
+      "3": 7,
+      "4": 8
+     },
+     "attunementAtTier": null
+    }
+   }
+  ]
+ }
+]
