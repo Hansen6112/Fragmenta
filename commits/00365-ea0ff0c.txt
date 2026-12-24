@@ -1,0 +1,43 @@
+range: 5a10d9234d0ae3424d4410cd262a0621590fde37..ea0ff0cbc224e90948a542c4910b496072b492ff
+=== ea0ff0cbc224e90948a542c4910b496072b492ff 2026-12-24 03:28:20 +0000
+Fix two more crashes in tree.attunementAtTier's basic-attack path
+ce50d82 fixed the display-path crash (ELEMENTS[state.primaryElement]
+undefined once attunementAtTier swaps it to divine/necrotic) but missed
+two more call sites that read state.primaryElement the same way,
+surfaced by the coordinator's own balance_gate sanity check against
+Necromancer (bruise:necromancer, tier 3+) -- the Necromancer fork hit
+its turn limit before running this check itself:
+
+- elementAbilityAvailable crashed on ELEMENT_ABILITIES[elementKey]
+  being undefined for an attunement-only key. It's called from
+  availableActionNames, which startCombat's own tacticsLine runs on
+  EVERY fight start for a Mage/Bruise -- not a display-only path, a
+  functional one. There's no legacy signature ability for an
+  attunement the player never chose, so it now just reports the
+  element unavailable.
+
+- pickElement (the "which known element flavors/types this basic
+  attack" random pick playerAttack already made before this tree)
+  included the swapped state.primaryElement in its own pool, so a
+  basic attack could roll "necrotic" and crash reading ELEMENTS[...]
+  .verb. Reused the ORIGINAL element already stashed at
+  state.flags.attunementOverride.originalElement (abilitytrees.js's
+  own respec-restore value) instead, matching attunementAtTier's own
+  "the active element is unchanged" intent -- a basic attack's
+  elemental flavor is "the active element" in the same sense a spell's
+  rider is, so it should draw from the same real elements too.
+
+Confirmed both bugs were already latent in Offerendi (aacede9) -- not
+introduced by Necromancer, just the first tree whose own sanity check
+actually ran a fight past tier 3. Re-ran balance_gate for both
+mage:offerendi and bruise:necromancer as primary (n=40,
+bandit_warlord/ancientSkrelDrak): both clean, no crashes, no floor
+violations. Full suite 1728/1883, audit 0 errors/83 warnings,
+unchanged.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/engine/combat.js | 26 ++++++++++++++++++++++++--
+ 1 file changed, 24 insertions(+), 2 deletions(-)
