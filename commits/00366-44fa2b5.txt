@@ -1,0 +1,18 @@
+range: ea0ff0cbc224e90948a542c4910b496072b492ff..44fa2b53fe901df49514a8b40be3b37b86c2e5c0
+=== 44fa2b53fe901df49514a8b40be3b37b86c2e5c0 2026-12-24 03:37:10 +0000
+Fix applyDamageCap's cap-ordering conflict now that Immovable is real
+Immovable (Juggernaut) and Unyielding Wall are both real player-side
+calculateDamage.cap members now. applyDamageCap used to return the
+first numeric result, which let a live Unyielding Wall on cooldown
+(its behavior always returns a number, even unchanged) silently
+suppress Immovable's own always-on cap for that hit. Takes the
+smallest numeric result instead -- a no-op when only one cap is
+relevant or both would agree (they share the same 25% max-Health
+threshold today).
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/modifiers.js | 33 ++++++++++++++++++++++++---------
+ 1 file changed, 24 insertions(+), 9 deletions(-)

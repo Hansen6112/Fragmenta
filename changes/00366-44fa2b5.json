@@ -1,0 +1,14 @@
+[
+ {
+  "reg": "MODIFIERS",
+  "id": "passive:immovable",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "notes",
+    "old": "Immovable (Warrior/Juggernaut, Tier 2 item 13, 23 Dec): 'No single hit can take more than 25% of your max Health,' no cooldown unlike Unyielding Wall. Gated the same way every other 'passive' source is -- sourceActiveOn's own state.passives.includes('immovable') check -- and nothing grants that passive id yet (no ability-tree point-allocation system exists in this engine, item 12's own finding), so this is a safe no-op today. order 20, after Unyielding Wall's order 10: applyDamageCap's own 'first numeric result wins' dispatch means a future player with both would only ever see Unyielding Wall's own number -- deliberately left unresolved until Immovable is a real, purchasable node (see applyImmovableCap's own header, combat.js).",
+    "new": "Immovable (Warrior/Juggernaut, Tier 2 item 13, 23 Dec; wired as a real purchasable node 24 Dec). 'No single hit can take more than 25% of your max Health,' no cooldown unlike Unyielding Wall. Gated the same way every other 'passive' source is -- sourceActiveOn's own state.passives.includes('immovable') check. order 20, after Unyielding Wall's order 10, no longer a problem now that applyDamageCap takes the smallest numeric result rather than the first -- see that function's own header (this file) for why."
+   }
+  ]
+ }
+]
