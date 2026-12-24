@@ -1,0 +1,65 @@
+range: 0c6fef4eff7db7377ed2ca08545e8931ea528453..aacede959901a867aa209a5803e670f56ce65d88
+=== aacede959901a867aa209a5803e670f56ce65d88 2026-12-24 00:37:45 +0000
+Mage class trees: Offerendi (secret 4th tree)
+Offerendi, the Path of Faith: 8 nodes, 16 points to master. Every
+spell deals Divine damage via a literal damageType: "divine" (no
+fromActiveElement sentinel, no rider -- Divine has none, same as every
+other non-starting attunement). Reaching tier 3 (8 points) swaps
+state.primaryElement to divine (resist Divine/weak Spirit, off the
+EXISTING ATTUNEMENT_TAG_PAIRS.divine entry), leaving state.activeElement
+untouched; respecAbilityTrees restores the original element the same
+way it already undoes Twin Attunement's own secondaryElement grant.
+No tierGates override needed -- the doc's own tier-3-at-8/capstone-at-14
+already matches the default gates.
+
+New generic primitives, all Tier 1-2 extensions, no per-ability code:
+ - tree.attunementAtTier (makeTree/learnNode): the tier-crossing
+   element swap above.
+ - action.missingHealthMagicPctPerTenth / doublesBelowCasterHpPct
+   (pipeline.js's isSpell branch): Judgment's smooth per-missing-tenth
+   scaling and Answered Prayer's discrete "doubled below 25% Health,"
+   folded into magicPct the same place magicPctByRank itself is read.
+ - pendingNextAttackBuff's "pct" half, now also consumed by the isSpell
+   branch (previously only the physical branch read it -- Red Tithe
+   never reaches isSpell, so this was a safe no-op until Overreach's
+   first spell-side write).
+ - ability.selfHarmChanceThenNextAttackBuff (combat.js): Red Tithe's
+   own selfHealthCostThenNextAttackBuff sibling, but the self-harm is a
+   CHANCE, not a guaranteed cost.
+ - tree:offerendi:martyrs_resolve: the first PLAYER ability-tree node
+   on the real cheatDeath chain (every other entry is gear/sets) --
+   rides the existing shared per-fight floor, no used-flag of its own.
+ - tree:offerendi:fervor: calculateDamage.baseRoll's "reroll and keep
+   the higher" shape (Arcane Convergence's own formula), looped by rank.
+
+Doc ambiguity, flagged rather than guessed: the doc describes Answered
+Prayer as both "area Divine damage" AND "party heal" in one capstone
+cast, but useTreeAbility's dispatch is a strict attack-XOR-utility
+choice per node -- no primitive lets one node fire both. Built as the
+attack half only (matching every other class's capstone being a
+damage node); the party-heal half needs a new "attack that also fires
+a utility effect" dispatch primitive this tree's ground rules ask to
+flag, not invent.
+
+No naming collisions found. 30 new ledger tests (tier gates, every
+active/passive, the new primitives, the attunement swap + respec) --
+30/30. Full suite: 1619/1774 (unchanged phase1 pipeline-parity flake
+family only). audit.js: 0 errors, 83 warnings (unchanged).
+
+Offerendi is a secret tree -- no REFERENCE_POLICY/balance_gate
+checkpoint, matching Deepfire Alchemy's own precedent. Mage's full
+workload (Evocation, Warding, Kabal Discipline, Offerendi) is now
+complete.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/abilitytrees.js              | 188 +++++++++++++++
+ js/data/modifiers.js                 |  36 +++
+ js/engine/abilitytrees.js            |  24 ++
+ js/engine/combat.js                  |  20 +-
+ js/engine/pipeline.js                |  37 ++-
+ tools/tests/mage_offerendi_ledger.js | 439 +++++++++++++++++++++++++++++++++++
+ tools/tests/run_all.js               |   1 +
+ 7 files changed, 743 insertions(+), 2 deletions(-)
