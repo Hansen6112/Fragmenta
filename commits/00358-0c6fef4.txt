@@ -1,0 +1,39 @@
+range: 2147e9ed14dab24dd63e4c8802748e8f4a2ae34b..0c6fef4eff7db7377ed2ca08545e8931ea528453
+=== 0c6fef4eff7db7377ed2ca08545e8931ea528453 2026-12-24 00:11:37 +0000
+Wire Mage reference ability builds into balance_gate
+REFERENCE_POLICY.mage gets rows for all 12 actives across Evocation,
+Warding and Kabal Discipline (self/ally rows before enemy-targeted
+rows, same ordering constraint the Apothecary checkpoint established).
+
+Running the three trees as primary builds through balance_gate surfaced
+two real bugs, both fixed here:
+
+- maybeCompanionRetaliate (companion.js) crashed reading
+  state.combat.enemies after Warding's Retaliating Ward reflects fight-
+  ending damage onto the attacker from inside that same attack's own
+  resolution -- the same "state.combat can go null mid-resolution" case
+  applyAndReact's own outcome.died guard already documents, just newly
+  reachable earlier. Guarded the same way.
+
+- Twinned Cast/Hand of the Kabal crashed on ELEMENTS[undefined] because
+  applyReferenceAbilityBuild (sim_common.js) never resolves Twin
+  Attunement's pendingTwinAttunementChoice the way real play's "choose
+  <element>" command does, leaving state.secondaryElement unset. Now
+  auto-resolved the same way makePlayer already auto-rolls
+  primaryElement.
+
+balance_gate (n=40-100, bandit_warlord/ancientSkrelDrak) clean for all
+three builds after the fixes; no crashes, no floor violations. Warding-
+primary reads 89% boss win rate at n=100 vs. a 54% no-build baseline at
+the same seed -- a real, reproducible defensive-stacking effect, well
+outside the 50-75% target band. Flagging for the playtest pass per the
+doc's own "starting values" framing, not nerfing unilaterally.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/engine/companion.js        |  8 ++++++++
+ tools/sim/reference_policy.js | 19 +++++++++++++++++++
+ tools/sim/sim_common.js       | 15 +++++++++++++++
+ 3 files changed, 42 insertions(+)

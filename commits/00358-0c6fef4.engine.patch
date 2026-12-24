@@ -1,0 +1,19 @@
+diff --git a/js/engine/companion.js b/js/engine/companion.js
+index 3c0c0dc..15186ba 100644
+--- a/js/engine/companion.js
++++ b/js/engine/companion.js
+@@ -761,6 +761,14 @@ function maybeHadrianAllyProtection(state, targetAlly, dmg) {
+ function maybeCompanionRetaliate(state, ally, creatureThatAttacked) {
+   const def = ALLY_DEFS[ally.defId];
+   if (!def || !def.abilityKit || ally.retaliateTurnsLeft <= 0) return [];
++  // Warding's Retaliating Ward (23 Dec) can end the fight via reflected
++  // damage (reflectDamageToAttacker -> resolveEnemyDotTick -> a real
++  // applyAndReact kill) BEFORE this runs, inside the SAME enemy-attacks-
++  // ally resolution this is called from (pipeline.js) -- the same
++  // "state.combat can go null mid-resolution" case that function's own
++  // later outcome.died guard already documents, just reachable earlier
++  // now. Mirror that guard here rather than at every call site.
++  if (!state.combat) return [];
+   const idx = state.combat.enemies.findIndex((e) => e.creatureObj === creatureThatAttacked);
+   if (idx === -1 || !state.combat.enemies[idx].alive) return [];
+   return resolveCompanionRetaliation(state, ally, def.abilityKit, idx);
