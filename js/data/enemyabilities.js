@@ -28,8 +28,20 @@
 // every stack's own duration; everything else simply refreshes duration on
 // reapplication, per the codex's own repeated "does not stack; reapplication
 // refreshes the duration" wording.
+// Plague Doctor's Bitter Cure (24 Dec): "moves only general statuses" --
+// the doc's own term for statuses usable by many sources (Bleeding,
+// Pinned, Chilled, its own three examples) as opposed to ones built for
+// one specific enemy ability/tree node (sang_sec_exposed_weakness,
+// sunder_armor_r1/r2, creeping_dread, relentless_tracking_r1/r2, ...).
+// No such distinction existed before this tree needed one -- `general:
+// true` marks every entry below that fits the doc's own definition,
+// classified by inspecting each entry's own surrounding comment for a
+// name tying it to one specific ability; entries with no such comment
+// (the originals, predating this whole engagement) are general by
+// construction. Read only by Bitter Cure's own dispatch (combat.js);
+// every other consumer of STATUS_EFFECTS/getStatusEffect is unaffected.
 const STATUS_EFFECTS = {
-  bleed: { name: "Bleeding", dot: { pctMaxHp: 0.05 }, stackable: true, maxStacks: 3, turns: 2, damageType: "slashing" },
+  bleed: { name: "Bleeding", general: true, dot: { pctMaxHp: 0.05 }, stackable: true, maxStacks: 3, turns: 2, damageType: "slashing" },
   // Content Load handoff §3, T7 (off by default): Venom becomes stacking
   // (max 3); Poison (sang_iag_poison, below) becomes non-stacking with a
   // -10% Atk/Acc debuff. Both changes are real behavior changes for
@@ -44,8 +56,8 @@ const STATUS_EFFECTS = {
   // the switch at the point of USE rather than in the static table
   // (DAMAGE_TYPES_V2 isn't even defined yet when this object literal
   // itself evaluates -- js/data/damagetypes.js loads after this file).
-  venom: { name: "Venomed", dot: { pctMaxHp: 0.02 }, stackable: false, turns: 3, damageType: "poison", v2: { stackable: true, maxStacks: 3 } },
-  burning: { name: "Burning", dot: { pctMaxHp: 0.04 }, stackable: false, turns: 2, damageType: "fire" },
+  venom: { name: "Venomed", general: true, dot: { pctMaxHp: 0.02 }, stackable: false, turns: 3, damageType: "poison", v2: { stackable: true, maxStacks: 3 } },
+  burning: { name: "Burning", general: true, dot: { pctMaxHp: 0.04 }, stackable: false, turns: 2, damageType: "fire" },
   // Old Magic's Arcane Bleed (24 Dec): "elemental hits also apply a
   // 3-round DoT worth 15%/25% of the hit" -- a fraction of THAT HIT's
   // own damage, not a flat %-of-max-Health like every entry above, so
@@ -65,7 +77,15 @@ const STATUS_EFFECTS = {
   // switch there, not here (same reasoning as venom/sang_iag_poison's v2
   // above: Chilled already gets inflicted today, unconditionally, by
   // frost_bite/dra_cleave/dra_frostbite_brand).
-  chilled: { name: "Chilled", debuff: { agi: -10 }, stackable: false, turns: 2, escalatesAt: 2, escalatesTo: "frozen" },
+  // Elementist's Catalyst Vial/Elemental Reaction (24 Dec): damageType
+  // added here -- predates the damageType-per-status convention
+  // corrosion/shocked/drenched/crushed/obscured already carry (below),
+  // never needed until Elemental Reaction's own "one of your elemental
+  // statuses" check (modifiers.js's elementistReactiveStatusId) needed a
+  // real tag to read. Frost, matching every existing inflictor's own
+  // flavor (frost_bite/dra_cleave/dra_frostbite_brand) and Flash
+  // Freeze's own doc text ("Drenched + Frost").
+  chilled: { name: "Chilled", general: true, debuff: { agi: -10 }, stackable: false, turns: 2, escalatesAt: 2, escalatesTo: "frozen", damageType: "frost" },
   // T8: Frost Wolf's own signature status (per the Reference's roster)
   // and the Decisions Addendum's Ice Elemental variant both land here.
   // Codex values: Initiative -10, Accuracy -5 for 2 turns.
@@ -73,12 +93,12 @@ const STATUS_EFFECTS = {
   // strictly worse than Chilled, not a lateral swap -- keeps Chilled's
   // own Agility -10 and adds Speed -10 / Accuracy -5 on top, so
   // escalating never takes a penalty away.
-  frozen: { name: "Frozen", debuff: { agi: -10, spd: -10, acc: -5 }, stackable: false, turns: 2 },
-  slowed: { name: "Slowed", debuff: { spdPct: -0.2, agiPct: -0.1 }, stackable: false, turns: 2 },
-  constrict: { name: "Constricted", debuff: { agi: -5 }, stackable: true, maxStacks: 4, turns: 99, escalatesAt: 4, escalatesTo: "restrained" },
-  restrained: { name: "Restrained", debuff: { agi: -20 }, stackable: false, turns: 2 },
-  pinned: { name: "Pinned", debuff: { spd: -20, agi: -15, acc: -10 }, stackable: false, turns: 2 },
-  buried: { name: "Buried", debuff: { acc: -20 }, stackable: false, turns: 1 },
+  frozen: { name: "Frozen", general: true, debuff: { agi: -10, spd: -10, acc: -5 }, stackable: false, turns: 2 },
+  slowed: { name: "Slowed", general: true, debuff: { spdPct: -0.2, agiPct: -0.1 }, stackable: false, turns: 2 },
+  constrict: { name: "Constricted", general: true, debuff: { agi: -5 }, stackable: true, maxStacks: 4, turns: 99, escalatesAt: 4, escalatesTo: "restrained" },
+  restrained: { name: "Restrained", general: true, debuff: { agi: -20 }, stackable: false, turns: 2 },
+  pinned: { name: "Pinned", general: true, debuff: { spd: -20, agi: -15, acc: -10 }, stackable: false, turns: 2 },
+  buried: { name: "Buried", general: true, debuff: { acc: -20 }, stackable: false, turns: 1 },
   // Hunt Master's Relentless Tracking (24 Dec): "crits against a Marked
   // target apply a stacking -5%/-8% Defense debuff, max 3 stacks" --
   // the per-stack magnitude differs by the player's own learned rank,
@@ -96,30 +116,34 @@ const STATUS_EFFECTS = {
   // (nothing currently reads a status's escalatesAt/escalatesTo outside of
   // Constrict's own declared-but-unwired fields above) — declared for
   // fidelity, not dispatched.
-  drowsy: { name: "Drowsy", debuff: { spd: -10, acc: -5 }, stackable: false, turns: 2, escalatesAt: 2, escalatesTo: "asleep" },
-  asleep: { name: "Asleep", debuff: {}, stackable: false, turns: 1 },
-  disoriented: { name: "Disoriented", debuff: { acc: -10, spd: -5 }, stackable: false, turns: 2 },
-  intimidated: { name: "Intimidated", debuff: { atkPct: -0.1, acc: -8, spd: -5 }, stackable: false, turns: 2 },
-  spatial_fracture: { name: "Spatial Fracture", debuff: { def: -6, agi: -6 }, stackable: false, turns: 2 },
-  unsteady: { name: "Unsteady", debuff: { spd: -5, acc: -8 }, stackable: false, turns: 2 },
-  off_balance: { name: "Off Balance", debuff: { def: -5, agi: -5 }, stackable: false, turns: 2 },
-  corpse_rot: { name: "Corpse Rot", debuff: { def: -5 }, stackable: false, turns: 3 },
-  rooted: { name: "Rooted", debuff: { agi: -20, spd: -10 }, stackable: false, turns: 2 },
+  drowsy: { name: "Drowsy", general: true, debuff: { spd: -10, acc: -5 }, stackable: false, turns: 2, escalatesAt: 2, escalatesTo: "asleep" },
+  asleep: { name: "Asleep", general: true, debuff: {}, stackable: false, turns: 1 },
+  disoriented: { name: "Disoriented", general: true, debuff: { acc: -10, spd: -5 }, stackable: false, turns: 2 },
+  intimidated: { name: "Intimidated", general: true, debuff: { atkPct: -0.1, acc: -8, spd: -5 }, stackable: false, turns: 2 },
+  spatial_fracture: { name: "Spatial Fracture", general: true, debuff: { def: -6, agi: -6 }, stackable: false, turns: 2 },
+  // Elementist's Catalyst Vial (24 Dec): damageType added, matching
+  // chilled's own addition just above -- Air, per the doc's own
+  // "Water, Earth or Air damage, applying Drenched, Crushed, or
+  // Unsteady" pairing.
+  unsteady: { name: "Unsteady", general: true, debuff: { spd: -5, acc: -8 }, stackable: false, turns: 2, damageType: "air" },
+  off_balance: { name: "Off Balance", general: true, debuff: { def: -5, agi: -5 }, stackable: false, turns: 2 },
+  corpse_rot: { name: "Corpse Rot", general: true, debuff: { def: -5 }, stackable: false, turns: 3 },
+  rooted: { name: "Rooted", general: true, debuff: { agi: -20, spd: -10 }, stackable: false, turns: 2 },
   // T7 content pass: Blight is Necrotic -- NOT Poison, despite venom/
   // sang_iag_poison both being Poison; overrides damagetypes.js's own
   // LEGACY_STATUS_DAMAGE_TYPE_V2 bridge (which guessed Poison for all
   // three before this review), per resolveStatusDamageType's own
   // declared-field-first priority.
-  blight: { name: "Blight", dot: { pctMaxHp: 0.02 }, debuff: { def: -5 }, stackable: false, turns: 3, damageType: "necrotic" },
+  blight: { name: "Blight", general: true, dot: { pctMaxHp: 0.02 }, debuff: { def: -5 }, stackable: false, turns: 3, damageType: "necrotic" },
   // Blight Seed's own consume-at-5-stacks-and-become-Blight conversion has
   // no engine hook — same unwired escalation as Constrict above.
-  blight_seed: { name: "Blight Seed", debuff: {}, stackable: true, maxStacks: 5, turns: 99, escalatesAt: 5, escalatesTo: "blight" },
-  soulbound: { name: "Soulbound", debuff: {}, stackable: false, turns: 3 },
-  fear: { name: "Feared", debuff: { atkPct: -0.15, acc: -10 }, stackable: false, turns: 2 },
+  blight_seed: { name: "Blight Seed", general: true, debuff: {}, stackable: true, maxStacks: 5, turns: 99, escalatesAt: 5, escalatesTo: "blight" },
+  soulbound: { name: "Soulbound", general: true, debuff: {}, stackable: false, turns: 3 },
+  fear: { name: "Feared", general: true, debuff: { atkPct: -0.15, acc: -10 }, stackable: false, turns: 2 },
   // Codex gives Stagger's Defense penalty as -20% — approximated as a
   // flat -8, since effectivePlayerDef only ever reads a flat "def" delta
   // (see playerStatusStatTotal), not a percentage one.
-  stagger: { name: "Stagger", debuff: { def: -8, spd: -15 }, stackable: false, turns: 2 },
+  stagger: { name: "Stagger", general: true, debuff: { def: -8, spd: -15 }, stackable: false, turns: 2 },
   // Nightblade's Creeping Dread (24 Dec): "each round you're Concealed,
   // the active enemy's Accuracy drops 5/8%, stacking." Two separate
   // ids, not one status read at two magnitudes -- applyEnemyStatus's
@@ -207,11 +231,11 @@ const STATUS_EFFECTS = {
   // DAMAGE_TYPES_V2 -- so these need no v2 wrapper of their own despite
   // carrying real numbers, the same way the rest of A5's variant data
   // (preferredTags, abilityOverrides, ...) does.
-  corrosion: { name: "Corrosion", debuff: { def: -8 }, stackable: false, turns: 3, damageType: "acid" },
-  shocked: { name: "Shocked", debuff: { spd: -10, acc: -10 }, stackable: false, turns: 2, damageType: "lightning" },
-  drenched: { name: "Drenched", debuff: { def: -5 }, stackable: false, turns: 3, damageType: "water" },
-  crushed: { name: "Crushed", debuff: { spd: -10, agi: -10 }, stackable: false, turns: 2, damageType: "earth" },
-  obscured: { name: "Obscured", debuff: { acc: -15 }, stackable: false, turns: 2, damageType: "water" },
+  corrosion: { name: "Corrosion", general: true, debuff: { def: -8 }, stackable: false, turns: 3, damageType: "acid" },
+  shocked: { name: "Shocked", general: true, debuff: { spd: -10, acc: -10 }, stackable: false, turns: 2, damageType: "lightning" },
+  drenched: { name: "Drenched", general: true, debuff: { def: -5 }, stackable: false, turns: 3, damageType: "water" },
+  crushed: { name: "Crushed", general: true, debuff: { spd: -10, agi: -10 }, stackable: false, turns: 2, damageType: "earth" },
+  obscured: { name: "Obscured", general: true, debuff: { acc: -15 }, stackable: false, turns: 2, damageType: "water" },
   // Ash Elemental's own signature: "-25% healing received, -5 Accuracy."
   // healingReceivedPct is a new debuff key -- applyHealing (combat.js)
   // reads it generically off whichever target it's healing, the same
@@ -226,16 +250,16 @@ const STATUS_EFFECTS = {
   // multiple charges (today's uncapped enemyStunCharges counter) can
   // coexist; maxStacks is a generous ceiling, not a real design cap --
   // nothing capped the old counter either.
-  stunned: { name: "Stunned", debuff: {}, stackable: true, maxStacks: 99, turns: 1, consumedByAction: true },
+  stunned: { name: "Stunned", general: true, debuff: {}, stackable: true, maxStacks: 99, turns: 1, consumedByAction: true },
   // Enemy status system spec v0.2 step 3 (LIVE, Tyler 22 Dec): Disarm's
   // own permanent enemyAtkPenalty (+3) becomes this 2-turn status,
   // same magnitude.
-  disarmed: { name: "Disarmed", debuff: { atk: -3 }, stackable: false, turns: 2 },
+  disarmed: { name: "Disarmed", general: true, debuff: { atk: -3 }, stackable: false, turns: 2 },
   // Hamstring's own permanent enemyAtkPenalty (+1) becomes this 3-turn
   // status, same magnitude. ("hamstrung", not "hamstringApplied" -- that
   // name now names the one-shot has-this-ever-landed flag, gone; this is
   // the live debuff.)
-  hamstrung: { name: "Hamstrung", debuff: { atk: -1 }, stackable: false, turns: 3 },
+  hamstrung: { name: "Hamstrung", general: true, debuff: { atk: -1 }, stackable: false, turns: 3 },
 };
 
 // Elemental-resistance flags a creature can carry (Winter Coat/Ash Hide-

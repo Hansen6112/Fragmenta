@@ -180,6 +180,8 @@ const LEDGERS = [
   "scout_hunt_master_ledger.js",
   "bruise_old_magic_ledger.js",
   "bruise_riftwalker_ledger.js",
+  "apothecary_plague_doctor_ledger.js",
+  "apothecary_elementist_ledger.js",
 ];
 
 function waitForServer(url, timeoutMs) {

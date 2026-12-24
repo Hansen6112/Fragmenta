@@ -392,7 +392,29 @@ const PIPELINE_HOOKS = {
     // the same creature->slot lookup effectiveEnemyDefense already
     // factored out) finds the real slot by identity either way.
     const slot = enemySlotForCreature(h.state, h.creature);
-    const result = applyEnemyStatus(slot, resolvedStatusId, { turns: resolvedTurns, appliedBy: "player" });
+    // Plague Doctor's Festering (24 Dec): "Your Venom and Corrosion
+    // last 1 round longer; Venom stacks to 4/5 instead of 3" -- the
+    // ONE call site every on-hit status application already goes
+    // through, so gating here (rather than per-tree) covers Venom Vial,
+    // Tainted Cloud and Plague Draught's own Venom, and Reagent Flask's
+    // own Corrosion, with no change to any of their own node data.
+    // maxStacksOverride only matters for Venom (Corrosion isn't
+    // stackable at all -- applyEnemyStatus's own cap read is a no-op
+    // for a non-stackable def regardless of what's passed).
+    const festeringRank = (h.state.learnedNodes && h.state.learnedNodes.festering) || 0;
+    const festeringExtends = festeringRank > 0 && (resolvedStatusId === "venom" || resolvedStatusId === "corrosion");
+    const festeringMaxStacks = festeringRank > 0 && resolvedStatusId === "venom" ? [4, 5][Math.min(festeringRank, 2) - 1] : undefined;
+    // resolvedTurns is often undefined (Venom Vial/Reagent Flask declare
+    // no turns/turnsByRank of their own, relying on applyEnemyStatus's
+    // own STATUS_EFFECTS-default fallback) -- "+1 round" needs a real
+    // base number to add to, so Festering resolves that same default
+    // itself (getStatusEffect(id).turns) before extending it.
+    const festeringBaseTurns = resolvedTurns != null ? resolvedTurns : (getStatusEffect(resolvedStatusId) || {}).turns || 2;
+    const result = applyEnemyStatus(slot, resolvedStatusId, {
+      turns: festeringExtends ? festeringBaseTurns + 1 : resolvedTurns,
+      appliedBy: "player",
+      maxStacksOverride: festeringMaxStacks,
+    });
     const { extraStatusId, extraStatusIdMinRank, extraStatusTurnsByRank } = h.action.onHitChanceEffect;
     // Toxins' Tainted Cloud (23 Dec): extraStatusIdMinRank (optional) --
     // "rank 2 ALSO applies Disoriented" needs the extra status gated to

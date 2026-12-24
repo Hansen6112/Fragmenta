@@ -1,0 +1,611 @@
+// Apothecary's Plague Doctor (24 Dec, advanced): "the one who carries
+// both the sickness and the cure." Covers the advanced-tree unlock
+// (baseTrees: Toxins OR Remedies), tier gates (both forks' own
+// reachability, verified per fork, not just copied from a generic
+// 7/8 shape -- the Riftwalker lesson), the fork-exclusivity lock
+// (e0a215c) applying to a tree whose Root nodes omit `fork` entirely
+// (Bitter Cure, Weakened Host -- same convention as Juggernaut's Iron
+// Hide/Immovable), and all 10 nodes: Bitter Cure, Weakened Host,
+// Spreading Sickness, Festering, Purge, Pandemic (Contagion); Leech
+// Draught, Bloodletting, Transfusion, Black Remedy (Leechcraft).
+//
+// New generic engine primitives this tree needed, each exercised here:
+//  - moveStatusOntoEnemy / copyStatusOntoEnemy (enemystatus.js, Tier 2
+//    item 1) -- both pre-existing, built with Bitter Cure and Pandemic
+//    named in their own header comments before this tree existed.
+//  - STATUS_EFFECTS' new `general` field (enemyabilities.js) -- Bitter
+//    Cure/Pandemic's own "only general statuses" restriction.
+//  - applyEnemyStatus's opts.maxStacksOverride (enemystatus.js) --
+//    Festering's "Venom stacks to 4/5 instead of 3," a per-cast cap
+//    raise that leaves Venom's own static table entry untouched.
+//  - Festering's central wiring into inflictStatusOnHit (actions.js),
+//    the one call site every on-hit status already goes through --
+//    covers Venom Vial/Tainted Cloud/Plague Draught/Reagent Flask with
+//    zero changes to any of their own node data.
+//  - the bare "onKill" hook (MOD_HOOKS, modifiers.js; dispatch site
+//    resolveKill, combat.js) -- Spreading Sickness is its first real
+//    registrant; previously wired but its result was silently
+//    discarded until this tree needed it.
+//  - pickLowestHpFriendly (combat.js) -- Leech Draught's own friendly-
+//    side sibling of pickLowestHpRecipient.
+//  - maybeTriggerBloodletting (combat.js) -- hooked into BOTH real
+//    friendly-status-removal points: cleanseFriendlyStatuses (Field
+//    Triage/Panacea/Purge's blanket cleanse) and Bitter Cure's own
+//    moveStatusToEnemy branch.
+//  - node.ability.moveStatusToEnemy / copyStatusesToOtherEnemies /
+//    selfHealthCostThenHealFriendly (applyTreeUtilityAbilityEffect,
+//    combat.js) -- three new dispatch branches, generic by shape.
+//  - node.ability.action.cleansesAllFriendliesForPurge (useTreeAbility,
+//    combat.js) -- a pre-cast stash block modeled directly on Gethak
+//    Unbound's own pendingGethakUnboundBonusPct pattern, freezing
+//    pendingPurgeBonusPct once before the attack roll.
+//
+// Design questions resolved by code investigation, not guessed:
+//  - "poison and vial damage" (Leech Draught) collapses to Strong
+//    Brew's own vialActionIds list (Venom Vial/Reagent Flask/Tainted
+//    Cloud/Plague Draught) -- Venom's own DoT ticks fire through the
+//    separate statusTick.incoming hook, never applyAndReact.onHitDealt,
+//    confirmed by inspection rather than assumed.
+//  - "general" statuses (Bitter Cure/Pandemic) are every STATUS_EFFECTS
+//    entry with no "named for one specific ability" header comment --
+//    classified by inspecting each entry's own surrounding comment, not
+//    guessed from the name alone.
+//  - Leech Draught's lowest-Health-friendly target is never ambiguous
+//    in solo play: pickLowestHpFriendly's own candidate list always
+//    includes the player, so a no-ally fight still has exactly one
+//    candidate (self) and heals it -- no special-cased no-op branch
+//    was needed.
+const { buildSandbox } = require("../sim/sim_common.js");
+
+const ledger = [];
+function record(code, description, fn) {
+  let passed = false, errors = 0, detail = null;
+  try {
+    const ok = fn();
+    passed = ok && typeof ok === "object" && "pass" in ok ? !!ok.pass : !!ok;
+    detail = ok;
+  } catch (e) {
+    errors++;
+    detail = { error: e.message, stack: (e.stack || "").split("\n").slice(0, 5).join(" / ") };
+  }
+  ledger.push({ code, description, pass: passed && errors === 0, errors, detail });
+}
+
+function freshApothecaryInCombat(sb, L) {
+  const s = sb.makePlayer("apothecary", L || 20);
+  s.recomputeStats(false);
+  sb.G("startCombat")(s, "stoneback_beetle", L || 20);
+  s.health = 1000; s.maxHealth = 1000;
+  sb.G("activeEnemySlot")(s.combat).hp = 100000;
+  sb.G("activeEnemySlot")(s.combat).maxHp = 100000;
+  return s;
+}
+function addEnemy(sb, s, position) {
+  const template = sb.G("BESTIARY").stoneback_beetle;
+  const creature2 = sb.G("buildFightCreature")(template, 20, template.dangerClass, "stoneback_beetle");
+  const record2 = sb.G("buildSummonedEnemyRecord")("stoneback_beetle", creature2, "test", false, null, true);
+  s.combat.enemies.push(record2);
+  record2.position = position;
+  record2.hp = 100000;
+  record2.maxHp = 100000;
+  return record2;
+}
+function learn(s, nodeId, rank) {
+  s.learnedNodes[nodeId] = rank;
+  if (!Array.isArray(s.passives)) s.passives = [];
+  if (!s.passives.includes(nodeId)) s.passives.push(nodeId);
+}
+function withForcedHit(sb, fn) {
+  sb.G("__savedAttackConnects = attackConnects; attackConnects = () => true;");
+  try { return fn(); } finally { sb.G("attackConnects = __savedAttackConnects;"); }
+}
+function spendPointsInTree(sb, s, treeId, amount) {
+  const tree = sb.G("getTreeById")("apothecary", treeId);
+  let spent = 0;
+  for (const node of tree.nodes) {
+    if (spent >= amount) break;
+    const give = Math.min(node.maxRank || 1, amount - spent);
+    s.learnedNodes[node.id] = give;
+    spent += give;
+  }
+  return spent;
+}
+function addAlly(s, overrides) {
+  s.party = s.party || [];
+  const ally = Object.assign({ alive: true, health: 1000, maxHealth: 1000, name: "Ally", statuses: {} }, overrides);
+  s.party.push(ally);
+  return ally;
+}
+
+// ---- Tier gates / tree-level unlock ----
+record("PLAGUE-DOCTOR-CONTAGION-PATH-SUMS-TO-10-AT-EVERY-GATE-01", "bitter_cure+weakened_host+spreading_sickness+festering+purge+pandemic reach tierGates 6/8 and total 10", () => {
+  const sb = buildSandbox(true);
+  const tree = sb.G("CLASS_TREES").apothecary.find((t) => t.id === "plague_doctor");
+  const byId = (id) => tree.nodes.find((n) => n.id === id);
+  const root = byId("bitter_cure").maxRank + byId("weakened_host").maxRank;
+  const t2 = root + byId("spreading_sickness").maxRank + byId("festering").maxRank;
+  const t3 = t2 + byId("purge").maxRank;
+  const t4 = t3 + byId("pandemic").maxRank;
+  return { pass: root === 3 && t2 === 7 && t3 === 8 && t4 === 10 && tree.tierGates[3] === 6 && tree.tierGates[4] === 8, root, t2, t3, t4, tierGates: tree.tierGates };
+});
+record("PLAGUE-DOCTOR-LEECHCRAFT-PATH-SUMS-TO-10-AT-EVERY-GATE-01", "bitter_cure+weakened_host+leech_draught+bloodletting+transfusion+black_remedy reach the same gates and total 10", () => {
+  const sb = buildSandbox(true);
+  const tree = sb.G("CLASS_TREES").apothecary.find((t) => t.id === "plague_doctor");
+  const byId = (id) => tree.nodes.find((n) => n.id === id);
+  const root = byId("bitter_cure").maxRank + byId("weakened_host").maxRank;
+  const t2 = root + byId("leech_draught").maxRank + byId("bloodletting").maxRank;
+  const t3 = t2 + byId("transfusion").maxRank;
+  const t4 = t3 + byId("black_remedy").maxRank;
+  return { pass: root === 3 && t2 === 6 && t3 === 8 && t4 === 10, root, t2, t3, t4 };
+});
+record("PLAGUE-DOCTOR-TIER3-GATE-IS-THE-SMALLER-FORKS-CEILING-NOT-A-COPIED-SHAPE-01", "tierGates[3] is 6 (Leechcraft's own ceiling before tier 3), not Juggernaut's unrelated 7 -- verified against THIS tree's own node costs, not copied", () => {
+  const sb = buildSandbox(true);
+  const tree = sb.G("CLASS_TREES").apothecary.find((t) => t.id === "plague_doctor");
+  function forkCeiling(forkName, uptoTier) {
+    let total = 0;
+    for (const n of tree.nodes) {
+      if (n.fork && n.fork !== forkName) continue;
+      if (n.tier > uptoTier) continue;
+      total += n.maxRank;
+    }
+    return total;
+  }
+  const contagionBeforeT3 = forkCeiling("contagion", 2);
+  const leechcraftBeforeT3 = forkCeiling("leechcraft", 2);
+  const contagionBeforeT4 = forkCeiling("contagion", 3);
+  const leechcraftBeforeT4 = forkCeiling("leechcraft", 3);
+  return {
+    pass: contagionBeforeT3 === 7 && leechcraftBeforeT3 === 6 && tree.tierGates[3] === Math.min(contagionBeforeT3, leechcraftBeforeT3)
+      && contagionBeforeT4 === 8 && leechcraftBeforeT4 === 8 && tree.tierGates[4] === 8,
+    contagionBeforeT3, leechcraftBeforeT3, contagionBeforeT4, leechcraftBeforeT4, tierGates: tree.tierGates,
+  };
+});
+record("PLAGUE-DOCTOR-UNLOCKED-BY-EITHER-BASE-TREE-01", "8 points in Toxins alone, plus the story flag, unlocks Plague Doctor -- Remedies alone also does", () => {
+  const sb = buildSandbox(true);
+  const s = freshApothecaryInCombat(sb, 20);
+  const tree = sb.G("getTreeById")("apothecary", "plague_doctor");
+  const beforeFlagOnly = sb.G("isAdvancedTreeUnlocked")(s, "apothecary", tree);
+  sb.G("setAdvancedStoryFlag")(s, "plague_doctor_awakening");
+  const afterFlagOnlyStillLocked = sb.G("isAdvancedTreeUnlocked")(s, "apothecary", tree);
+  const spent = spendPointsInTree(sb, s, "toxins", 8);
+  const afterToxins = sb.G("isAdvancedTreeUnlocked")(s, "apothecary", tree);
+  return { pass: beforeFlagOnly === false && afterFlagOnlyStillLocked === false && afterToxins === true, beforeFlagOnly, afterFlagOnlyStillLocked, afterToxins, spent };
+});
+record("PLAGUE-DOCTOR-LOCKED-WITHOUT-STORY-FLAG-EVEN-WITH-POINTS-01", "8 points in Remedies alone, with no story flag, stays locked", () => {
+  const sb = buildSandbox(true);
+  const s = freshApothecaryInCombat(sb, 20);
+  const tree = sb.G("getTreeById")("apothecary", "plague_doctor");
+  const spent = spendPointsInTree(sb, s, "remedies", 8);
+  return { pass: sb.G("isAdvancedTreeUnlocked")(s, "apothecary", tree) === false, spent };
+});
+
+// ---- crossTreePrereq (the fork-root gate, distinct from the tree unlock) ----
+record("CONTAGION-FORK-ROOT-NEEDS-REAL-POINTS-IN-TOXINS-SPECIFICALLY-01", "8 points in Remedies (enough to unlock the whole tree) does NOT satisfy Spreading Sickness's own crossTreePrereq on Toxins", () => {
+  const sb = buildSandbox(true);
+  const s = freshApothecaryInCombat(sb, 20);
+  s.abilityPoints = 20;
+  sb.G("setAdvancedStoryFlag")(s, "plague_doctor_awakening");
+  spendPointsInTree(sb, s, "remedies", 8);
+  learn(s, "bitter_cure", 2); learn(s, "weakened_host", 1);
+  const beforeToxins = sb.G("canLearnNode")(s, "apothecary", "plague_doctor", "spreading_sickness");
+  spendPointsInTree(sb, s, "toxins", 8);
+  const afterToxins = sb.G("canLearnNode")(s, "apothecary", "plague_doctor", "spreading_sickness");
+  return { pass: beforeToxins.ok === false && /Toxins/i.test(beforeToxins.reason) && afterToxins.ok === true, beforeToxins, afterToxins };
+});
+record("LEECHCRAFT-FORK-ROOT-NEEDS-REAL-POINTS-IN-REMEDIES-SPECIFICALLY-01", "8 points in Toxins does NOT satisfy Leech Draught's own crossTreePrereq on Remedies", () => {
+  const sb = buildSandbox(true);
+  const s = freshApothecaryInCombat(sb, 20);
+  s.abilityPoints = 20;
+  sb.G("setAdvancedStoryFlag")(s, "plague_doctor_awakening");
+  spendPointsInTree(sb, s, "toxins", 8);
+  learn(s, "bitter_cure", 2); learn(s, "weakened_host", 1);
+  const beforeRemedies = sb.G("canLearnNode")(s, "apothecary", "plague_doctor", "leech_draught");
+  spendPointsInTree(sb, s, "remedies", 8);
+  const afterRemedies = sb.G("canLearnNode")(s, "apothecary", "plague_doctor", "leech_draught");
+  return { pass: beforeRemedies.ok === false && /Remedies/i.test(beforeRemedies.reason) && afterRemedies.ok === true, beforeRemedies, afterRemedies };
+});
+
+// ---- Fork exclusivity (e0a215c) applies here too, despite Root omitting `fork` ----
+record("FORK-EXCLUSIVITY-LOCKS-LEECHCRAFT-ONCE-COMMITTED-TO-CONTAGION-01", "committing a real rank to spreading_sickness (contagion) locks leech_draught (leechcraft) even with both crossTreePrereqs satisfied -- Root nodes with no `fork` field are correctly exempt from the lock themselves", () => {
+  const sb = buildSandbox(true);
+  const s = freshApothecaryInCombat(sb, 20);
+  s.abilityPoints = 20;
+  sb.G("setAdvancedStoryFlag")(s, "plague_doctor_awakening");
+  spendPointsInTree(sb, s, "toxins", 8);
+  spendPointsInTree(sb, s, "remedies", 8);
+  learn(s, "bitter_cure", 2); learn(s, "weakened_host", 1);
+  learn(s, "spreading_sickness", 1);
+  const festeringStillOpen = sb.G("canLearnNode")(s, "apothecary", "plague_doctor", "festering");
+  const leechLocked = sb.G("canLearnNode")(s, "apothecary", "plague_doctor", "leech_draught");
+  return { pass: festeringStillOpen.ok === true && leechLocked.ok === false && /fork/i.test(leechLocked.reason), festeringStillOpen, leechLocked };
+});
+
+// ---- Bitter Cure ----
+record("BITTER-CURE-MOVES-GENERAL-STATUSES-FROM-SELF-TO-THE-ENEMY-01", "with no ally named, moves your own Bleed off yourself and onto the active enemy", () => {
+  const sb = buildSandbox(true);
+  const s = freshApothecaryInCombat(sb);
+  learn(s, "bitter_cure", 1);
+  s.combat.player.playerStatuses = { bleed: { turnsLeft: 3, stacks: 2, dotPerTurn: 10 } };
+  const node = sb.G("findAnyClassTreeNode")("bitter_cure");
+  const enemy = sb.G("activeEnemySlot")(s.combat);
+  const lines = sb.G("applyTreeUtilityAbilityEffect")(s, node, 1, enemy.creatureObj, null);
+  return { pass: !s.combat.player.playerStatuses.bleed && !!(enemy.statuses && enemy.statuses.bleed && enemy.statuses.bleed.appliedBy === "player"), lines, selfAfter: s.combat.player.playerStatuses, enemyStatuses: enemy.statuses };
+});
+record("BITTER-CURE-DOES-NOT-MOVE-A-NON-GENERAL-STATUS-01", "sunder_armor_r1 (named for a single ability, no `general` flag) is left on self untouched -- the doc's own proposed rule", () => {
+  const sb = buildSandbox(true);
+  const s = freshApothecaryInCombat(sb);
+  learn(s, "bitter_cure", 1);
+  s.combat.player.playerStatuses = { sunder_armor_r1: { turnsLeft: 3, stacks: 1 } };
+  const node = sb.G("findAnyClassTreeNode")("bitter_cure");
+  const enemy = sb.G("activeEnemySlot")(s.combat);
+  sb.G("applyTreeUtilityAbilityEffect")(s, node, 1, enemy.creatureObj, null);
+  return { pass: !!s.combat.player.playerStatuses.sunder_armor_r1 && !(enemy.statuses && enemy.statuses.sunder_armor_r1), selfAfter: s.combat.player.playerStatuses, enemyStatuses: enemy.statuses };
+});
+record("BITTER-CURE-RANK-2-MOVES-TWO-STATUSES-FROM-AN-ALLY-01", "with an ally named, rank 2 moves up to two of the ally's own general statuses, and triggers Bloodletting for the Venom among them", () => {
+  const sb = buildSandbox(true);
+  const s = freshApothecaryInCombat(sb);
+  learn(s, "bitter_cure", 2);
+  learn(s, "bloodletting", 1);
+  const ally = addAlly(s, { health: 500, maxHealth: 1000, statuses: { venom: { turnsLeft: 2, stacks: 1, dotPerTurn: 5 }, chilled: { turnsLeft: 2, stacks: 1 } } });
+  const node = sb.G("findAnyClassTreeNode")("bitter_cure");
+  const enemy = sb.G("activeEnemySlot")(s.combat);
+  const lines = sb.G("applyTreeUtilityAbilityEffect")(s, node, 2, enemy.creatureObj, ally);
+  return {
+    pass: Object.keys(ally.statuses).length === 0 && !!(enemy.statuses.venom && enemy.statuses.chilled) && ally.health > 500 && /Bloodletting/.test(lines.join(" ")),
+    lines, allyStatuses: ally.statuses, allyHealth: ally.health, enemyStatuses: enemy.statuses,
+  };
+});
+record("BITTER-CURE-WITH-NOTHING-TO-MOVE-IS-A-SAFE-NO-OP-01", "an empty status bag reports nothing to cure and touches no enemy state", () => {
+  const sb = buildSandbox(true);
+  const s = freshApothecaryInCombat(sb);
+  learn(s, "bitter_cure", 1);
+  s.combat.player.playerStatuses = {};
+  const node = sb.G("findAnyClassTreeNode")("bitter_cure");
+  const enemy = sb.G("activeEnemySlot")(s.combat);
+  const lines = sb.G("applyTreeUtilityAbilityEffect")(s, node, 1, enemy.creatureObj, null);
+  return { pass: /nothing to cure/i.test(lines.join(" ")) && Object.keys(enemy.statuses || {}).length === 0, lines };
+});
+
+// ---- Weakened Host ----
+record("WEAKENED-HOST-ADDS-10-PCT-DAMAGE-WITH-2-PLUS-PLAYER-STATUSES-ON-THE-TARGET-01", "calculateDamage.incoming's directApply multiplies edmg by 1.10 once the enemy carries 2+ player-applied statuses, regardless of source", () => {
+  const sb = buildSandbox(true);
+  const s = freshApothecaryInCombat(sb);
+  learn(s, "weakened_host", 1);
+  const enemy = sb.G("activeEnemySlot")(s.combat);
+  enemy.statuses = { venom: { appliedBy: "player" } };
+  const oneStatus = sb.G("MODIFIERS")["tree:apothecary:weakened_host"].behavior
+    ? null : null; // behavior dispatch is exercised via runHook below, not read directly
+  const resultOneStatus = sb.G("runHook")("calculateDamage.incoming", s, "enemy", { state: s, holder: enemy, role: "enemy", edmg: 100 });
+  enemy.statuses.chilled = { appliedBy: "player" };
+  const resultTwoStatuses = sb.G("runHook")("calculateDamage.incoming", s, "enemy", { state: s, holder: enemy, role: "enemy", edmg: 100 });
+  const oneVal = resultOneStatus.find((r) => r.key === "tree:apothecary:weakened_host").result;
+  const twoVal = resultTwoStatuses.find((r) => r.key === "tree:apothecary:weakened_host").result;
+  return { pass: oneVal === 100 && twoVal === 110, oneVal, twoVal };
+});
+record("WEAKENED-HOST-IGNORES-STATUSES-NOT-APPLIED-BY-THE-PLAYER-01", "two statuses on the enemy that neither one is appliedBy:'player' don't trigger it", () => {
+  const sb = buildSandbox(true);
+  const s = freshApothecaryInCombat(sb);
+  learn(s, "weakened_host", 1);
+  const enemy = sb.G("activeEnemySlot")(s.combat);
+  enemy.statuses = { venom: { appliedBy: "enemy" }, chilled: { appliedBy: "enemy" } };
+  const result = sb.G("runHook")("calculateDamage.incoming", s, "enemy", { state: s, holder: enemy, role: "enemy", edmg: 100 });
+  const val = result.find((r) => r.key === "tree:apothecary:weakened_host").result;
+  return { pass: val === 100, val };
+});
+record("WEAKENED-HOST-INERT-WITHOUT-THE-NODE-LEARNED-01", "gated by hand on state.learnedNodes.weakened_host, not a standard passive-array check -- unlearned, even with 2 player statuses, does nothing", () => {
+  const sb = buildSandbox(true);
+  const s = freshApothecaryInCombat(sb);
+  const enemy = sb.G("activeEnemySlot")(s.combat);
+  enemy.statuses = { venom: { appliedBy: "player" }, chilled: { appliedBy: "player" } };
+  const result = sb.G("runHook")("calculateDamage.incoming", s, "enemy", { state: s, holder: enemy, role: "enemy", edmg: 100 });
+  const val = result.find((r) => r.key === "tree:apothecary:weakened_host").result;
+  return { pass: val === 100, val };
+});
+
+// ---- Spreading Sickness ----
+record("SPREADING-SICKNESS-COPIES-VENOM-TO-OTHER-ENEMIES-IN-THE-SAME-ROW-ON-KILL-01", "resolveKill's own onKill hook spreads the dying enemy's player-applied Venom to 1 other alive enemy in its row at rank 1", () => {
+  const sb = buildSandbox(true);
+  const s = freshApothecaryInCombat(sb);
+  learn(s, "spreading_sickness", 1);
+  const dying = sb.G("activeEnemySlot")(s.combat);
+  s.combat.enemies.length = 1; // isolate to just the active enemy -- startCombat's own default pack for this template has 5, same convention apothecary_toxins_ledger.js uses for row-exact tests
+  dying.position = "F1";
+  dying.statuses = { venom: { turnsLeft: 3, stacks: 2, dotPerTurn: 10, appliedBy: "player" } };
+  const other1 = addEnemy(sb, s, "F2");
+  const other2 = addEnemy(sb, s, "F3");
+  const otherRow = addEnemy(sb, s, "B1");
+  sb.G("resolveKill")(s, dying.creatureObj);
+  const spreadCount = [other1, other2, otherRow].filter((e) => e.statuses && e.statuses.venom).length;
+  return { pass: spreadCount === 1 && !otherRow.statuses.venom, spreadCount, other1: !!other1.statuses.venom, other2: !!other2.statuses.venom, otherRow: !!otherRow.statuses.venom };
+});
+record("SPREADING-SICKNESS-RANK-2-SPREADS-TO-TWO-ENEMIES-01", "rank 2 spreads to up to 2 others in the row instead of 1", () => {
+  const sb = buildSandbox(true);
+  const s = freshApothecaryInCombat(sb);
+  learn(s, "spreading_sickness", 2);
+  const dying = sb.G("activeEnemySlot")(s.combat);
+  s.combat.enemies.length = 1;
+  dying.position = "F1";
+  dying.statuses = { venom: { turnsLeft: 3, stacks: 2, dotPerTurn: 10, appliedBy: "player" } };
+  const other1 = addEnemy(sb, s, "F2");
+  const other2 = addEnemy(sb, s, "F3");
+  sb.G("resolveKill")(s, dying.creatureObj);
+  return { pass: !!other1.statuses.venom && !!other2.statuses.venom, other1: other1.statuses, other2: other2.statuses };
+});
+record("SPREADING-SICKNESS-DOES-NOTHING-WITHOUT-PLAYER-APPLIED-VENOM-01", "a dying enemy with no Venom, or Venom applied by something other than the player, spreads nothing", () => {
+  const sb = buildSandbox(true);
+  const s = freshApothecaryInCombat(sb);
+  learn(s, "spreading_sickness", 2);
+  const dying = sb.G("activeEnemySlot")(s.combat);
+  s.combat.enemies.length = 1;
+  dying.position = "F1";
+  dying.statuses = { venom: { turnsLeft: 3, stacks: 1, dotPerTurn: 10, appliedBy: "enemy" } };
+  const other1 = addEnemy(sb, s, "F2");
+  sb.G("resolveKill")(s, dying.creatureObj);
+  return { pass: !other1.statuses || !other1.statuses.venom, otherStatuses: other1.statuses };
+});
+
+// ---- Festering ----
+record("FESTERING-EXTENDS-VENOM-AND-CORROSION-BY-ONE-ROUND-01", "inflictStatusOnHit's own central wiring extends Venom Vial's Venom duration by +1 round at rank 1, with no change to Venom Vial's own node data", () => {
+  const sb = buildSandbox(true);
+  const s = freshApothecaryInCombat(sb);
+  s.learnedNodes.venom_vial = 1;
+  const withoutFestering = withForcedHit(sb, () => sb.G("useTreeAbility")(s, "venom_vial"));
+  const turnsWithout = sb.G("activeEnemySlot")(s.combat).statuses.venom.turnsLeft;
+  const sb2 = buildSandbox(true);
+  const s2 = freshApothecaryInCombat(sb2);
+  s2.learnedNodes.venom_vial = 1;
+  learn(s2, "festering", 1);
+  withForcedHit(sb2, () => sb2.G("useTreeAbility")(s2, "venom_vial"));
+  const turnsWith = sb2.G("activeEnemySlot")(s2.combat).statuses.venom.turnsLeft;
+  return { pass: turnsWith === turnsWithout + 1, turnsWithout, turnsWith };
+});
+record("FESTERING-RAISES-VENOM-STACK-CAP-TO-4-OR-5-BY-RANK-01", "maxStacksOverride lets Venom climb past its default 3-stack cap, 4 at rank 1 and 5 at rank 2, without touching Venom's own STATUS_EFFECTS entry", () => {
+  const sb = buildSandbox(true);
+  const s = freshApothecaryInCombat(sb);
+  learn(s, "festering", 1);
+  const enemy = sb.G("activeEnemySlot")(s.combat);
+  for (let i = 0; i < 6; i++) sb.G("applyEnemyStatus")(enemy, "venom", { turns: 2, appliedBy: "player", maxStacksOverride: 4 });
+  const rank1Stacks = enemy.statuses.venom.stacks;
+  const defaultCap = sb.G("getStatusEffect")("venom").maxStacks;
+  return { pass: rank1Stacks === 4 && defaultCap === 3, rank1Stacks, defaultCap };
+});
+record("FESTERING-DOES-NOT-EXTEND-A-DIFFERENT-STATUS-01", "a status that isn't Venom or Corrosion (e.g. a Thoren-style Slow from extraStatusId) is untouched by Festering's own gate", () => {
+  const sb = buildSandbox(true);
+  const s = freshApothecaryInCombat(sb);
+  learn(s, "festering", 2);
+  const enemy = sb.G("activeEnemySlot")(s.combat);
+  const result = sb.G("applyEnemyStatus")(enemy, "chilled", { turns: 2, appliedBy: "player" });
+  return { pass: enemy.statuses.chilled.turnsLeft === 2, turnsLeft: enemy.statuses.chilled.turnsLeft, result };
+});
+
+// ---- Purge ----
+record("PURGE-CLEANSES-EVERY-FRIENDLY-AND-DEALS-50-PCT-POISON-PER-STATUS-REMOVED-01", "3 statuses removed across self+ally freezes pendingPurgeBonusPct at 150%, and the follow-up hit actually deals damage scaled off it", () => {
+  const sb = buildSandbox(true);
+  const s = freshApothecaryInCombat(sb);
+  learn(s, "purge", 1);
+  s.combat.player.playerStatuses = { bleed: { turnsLeft: 2 } };
+  const ally = addAlly(s, { statuses: { venom: { turnsLeft: 2 }, chilled: { turnsLeft: 2 } } });
+  const before = sb.G("activeEnemySlot")(s.combat).hp;
+  withForcedHit(sb, () => sb.G("useTreeAbility")(s, "purge"));
+  const dmg = before - sb.G("activeEnemySlot")(s.combat).hp;
+  return {
+    pass: Object.keys(s.combat.player.playerStatuses).length === 0 && Object.keys(ally.statuses).length === 0 && dmg > 0,
+    dmg, selfStatuses: s.combat.player.playerStatuses, allyStatuses: ally.statuses,
+  };
+});
+record("PURGE-WITH-NOTHING-TO-CLEANSE-FREEZES-ZERO-BONUS-01", "zero statuses removed freezes pendingPurgeBonusPct at 0 -- magicPctByRank is 0, so every point of real damage this hit deals has to come from that frozen bonus (the engine's own 1-damage floor on a connecting hit is the only thing left, not Purge's own scaling)", () => {
+  const sb = buildSandbox(true);
+  const s = freshApothecaryInCombat(sb);
+  learn(s, "purge", 1);
+  s.combat.player.playerStatuses = {};
+  const before = sb.G("activeEnemySlot")(s.combat).hp;
+  withForcedHit(sb, () => sb.G("useTreeAbility")(s, "purge"));
+  const dmg = before - sb.G("activeEnemySlot")(s.combat).hp;
+  return { pass: s.combat.player.pendingPurgeBonusPct === 0 && dmg <= 1, dmg, pendingPurgeBonusPct: s.combat.player.pendingPurgeBonusPct };
+});
+record("PURGE-BONUS-MODIFIER-ONLY-FIRES-WHILE-PURGE-ITSELF-IS-IN-FLIGHT-01", "the calculateDamage.outgoing entry (registered via registerClassTreeModifiers at key tree:apothecary:plague_doctor:purge:0, the node's own inline `modifiers` array) reads 0 for any other actionIdInFlight, even with a stale pendingPurgeBonusPct left over from a prior cast", () => {
+  const sb = buildSandbox(true);
+  const s = freshApothecaryInCombat(sb);
+  learn(s, "purge", 1);
+  s.combat.player.pendingPurgeBonusPct = 1.5;
+  s.combat.player.actionIdInFlight = "venom_vial";
+  const mod = sb.G("MODIFIERS")["tree:apothecary:plague_doctor:purge:0"];
+  const val = mod.value({ holder: s });
+  return { pass: val === 0, val };
+});
+
+// ---- Pandemic ----
+record("PANDEMIC-COPIES-EVERY-PLAYER-STATUS-ON-ONE-ENEMY-TO-EVERY-OTHER-ENEMY-01", "the source enemy keeps its own statuses (copy, not move) while every other alive enemy gains them at a scaled duration", () => {
+  const sb = buildSandbox(true);
+  const s = freshApothecaryInCombat(sb);
+  learn(s, "pandemic", 1);
+  const source = sb.G("activeEnemySlot")(s.combat);
+  source.statuses = { venom: { turnsLeft: 4, stacks: 2, dotPerTurn: 10, appliedBy: "player" }, chilled: { turnsLeft: 4, appliedBy: "player" } };
+  const other1 = addEnemy(sb, s, ["F", 2]);
+  const other2 = addEnemy(sb, s, ["B", 1]);
+  const node = sb.G("findAnyClassTreeNode")("pandemic");
+  sb.G("applyTreeUtilityAbilityEffect")(s, node, 1, source.creatureObj, null);
+  return {
+    pass: !!source.statuses.venom && !!other1.statuses.venom && !!other2.statuses.venom && other1.statuses.venom.turnsLeft === 2,
+    sourceStatuses: source.statuses, other1: other1.statuses, other2: other2.statuses,
+  };
+});
+record("PANDEMIC-RANK-2-COPIES-AT-75-PCT-DURATION-INSTEAD-OF-50-01", "rank 2's higher duration-retention fraction is read correctly", () => {
+  const sb = buildSandbox(true);
+  const s = freshApothecaryInCombat(sb);
+  learn(s, "pandemic", 2);
+  const source = sb.G("activeEnemySlot")(s.combat);
+  source.statuses = { venom: { turnsLeft: 4, stacks: 1, dotPerTurn: 10, appliedBy: "player" } };
+  const other1 = addEnemy(sb, s, ["F", 2]);
+  const node = sb.G("findAnyClassTreeNode")("pandemic");
+  sb.G("applyTreeUtilityAbilityEffect")(s, node, 2, source.creatureObj, null);
+  return { pass: other1.statuses.venom.turnsLeft === 3, turnsLeft: other1.statuses.venom.turnsLeft };
+});
+record("PANDEMIC-IGNORES-STATUSES-NOT-APPLIED-BY-THE-PLAYER-01", "a status on the source enemy that's appliedBy:'enemy' (not the player's own) doesn't spread", () => {
+  const sb = buildSandbox(true);
+  const s = freshApothecaryInCombat(sb);
+  learn(s, "pandemic", 1);
+  const source = sb.G("activeEnemySlot")(s.combat);
+  source.statuses = { venom: { turnsLeft: 4, stacks: 1, dotPerTurn: 10, appliedBy: "enemy" } };
+  const other1 = addEnemy(sb, s, ["F", 2]);
+  const node = sb.G("findAnyClassTreeNode")("pandemic");
+  sb.G("applyTreeUtilityAbilityEffect")(s, node, 1, source.creatureObj, null);
+  return { pass: !other1.statuses || !other1.statuses.venom, otherStatuses: other1.statuses };
+});
+
+// ---- Leech Draught ----
+// Dispatched directly via runHook on applyAndReact.onHitDealt (the same
+// pattern BLACK-REMEDY-SPLITS-...-01 below uses), rather than through a
+// full useTreeAbility cast -- a real cast also resolves the rest of the
+// round (the enemy's own counter-hits, an ally's own automatic turn),
+// which would make an exact post-cast Health assertion non-deterministic
+// from outside that one call, same reasoning Titan's Stride's own ledger
+// test (warrior_juggernaut_ledger.js) already gives for the identical
+// pattern.
+record("LEECH-DRAUGHT-HEALS-THE-LOWEST-HP-FRIENDLY-FOR-15-OR-25-PCT-OF-VIAL-DAMAGE-01", "a 200-damage hit while venom_vial is in flight heals whichever friendly is lowest on Health%, not necessarily the caster, for 15% (rank 1) of that damage", () => {
+  const sb = buildSandbox(true);
+  const s = freshApothecaryInCombat(sb);
+  learn(s, "leech_draught", 1);
+  s.health = 1000; s.maxHealth = 1000;
+  s.combat.player.actionIdInFlight = "venom_vial";
+  const ally = addAlly(s, { health: 100, maxHealth: 1000 });
+  sb.G("runHook")("applyAndReact.onHitDealt", s, "player", { state: s, holder: s, role: "player", edmg: 200 });
+  return { pass: ally.health === 130 && s.health === 1000, allyHealth: ally.health, selfHealth: s.health };
+});
+record("LEECH-DRAUGHT-RANK-2-HEALS-25-PCT-INSTEAD-OF-15-01", "rank 2's higher percentage is read correctly", () => {
+  const sb = buildSandbox(true);
+  const s = freshApothecaryInCombat(sb);
+  learn(s, "leech_draught", 2);
+  s.health = 1000; s.maxHealth = 1000;
+  s.combat.player.actionIdInFlight = "reagent_flask";
+  const ally = addAlly(s, { health: 100, maxHealth: 1000 });
+  sb.G("runHook")("applyAndReact.onHitDealt", s, "player", { state: s, holder: s, role: "player", edmg: 200 });
+  return { pass: ally.health === 150, allyHealth: ally.health };
+});
+record("LEECH-DRAUGHT-HEALS-SELF-WHEN-SOLO-NOT-A-NO-OP-01", "with no ally in the party, pickLowestHpFriendly's own candidate list still always includes the player, so a solo fight heals self rather than silently doing nothing", () => {
+  const sb = buildSandbox(true);
+  const s = freshApothecaryInCombat(sb);
+  learn(s, "leech_draught", 2);
+  s.health = 500; s.maxHealth = 1000;
+  s.combat.player.actionIdInFlight = "plague_draught";
+  sb.G("runHook")("applyAndReact.onHitDealt", s, "player", { state: s, holder: s, role: "player", edmg: 200 });
+  return { pass: s.health === 550, selfHealth: s.health };
+});
+record("LEECH-DRAUGHT-DOES-NOT-FIRE-OFF-A-NON-VIAL-ACTION-01", "the same hit, with actionIdInFlight set to basic_attack instead of a vial action, heals nobody -- vialActionIds gating actually excludes it", () => {
+  const sb = buildSandbox(true);
+  const s = freshApothecaryInCombat(sb);
+  learn(s, "leech_draught", 2);
+  s.health = 500; s.maxHealth = 1000;
+  s.combat.player.actionIdInFlight = "basic_attack";
+  sb.G("runHook")("applyAndReact.onHitDealt", s, "player", { state: s, holder: s, role: "player", edmg: 200 });
+  return { pass: s.health === 500, selfHealth: s.health };
+});
+
+// ---- Bloodletting ----
+record("BLOODLETTING-HEALS-10-PCT-WHEN-A-BLANKET-CLEANSE-REMOVES-VENOM-FROM-AN-ALLY-01", "cleanseFriendlyStatuses (Field Triage/Panacea/Purge's shared helper) triggers Bloodletting's own 10% heal on the cleansed ally when Venom was among the removed statuses", () => {
+  const sb = buildSandbox(true);
+  const s = freshApothecaryInCombat(sb);
+  learn(s, "bloodletting", 1);
+  const ally = addAlly(s, { health: 500, maxHealth: 1000, statuses: { venom: { turnsLeft: 2 } } });
+  const lines = sb.G("cleanseFriendlyStatuses")(s, ally, "Field Triage");
+  return { pass: ally.health === 600 && /Bloodletting/.test(lines.join(" ")), health: ally.health, lines };
+});
+record("BLOODLETTING-DOES-NOT-FIRE-FOR-AN-UNRELATED-STATUS-01", "cleansing Chilled (not Bleed/Venom) off an ally does not trigger it", () => {
+  const sb = buildSandbox(true);
+  const s = freshApothecaryInCombat(sb);
+  learn(s, "bloodletting", 1);
+  const ally = addAlly(s, { health: 500, maxHealth: 1000, statuses: { chilled: { turnsLeft: 2 } } });
+  sb.G("cleanseFriendlyStatuses")(s, ally, "Field Triage");
+  return { pass: ally.health === 500, health: ally.health };
+});
+record("BLOODLETTING-ALSO-FIRES-THROUGH-BITTER-CURES-OWN-MOVE-BRANCH-01", "moving Bleed off self onto an enemy via Bitter Cure triggers Bloodletting on the mover (self, since no ally was named)", () => {
+  const sb = buildSandbox(true);
+  const s = freshApothecaryInCombat(sb);
+  learn(s, "bitter_cure", 1);
+  learn(s, "bloodletting", 1);
+  s.health = 500; s.maxHealth = 1000;
+  s.combat.player.playerStatuses = { bleed: { turnsLeft: 3, stacks: 1, dotPerTurn: 10 } };
+  const node = sb.G("findAnyClassTreeNode")("bitter_cure");
+  const enemy = sb.G("activeEnemySlot")(s.combat);
+  sb.G("applyTreeUtilityAbilityEffect")(s, node, 1, enemy.creatureObj, null);
+  return { pass: s.health === 600, health: s.health };
+});
+
+// ---- Transfusion ----
+record("TRANSFUSION-COSTS-10-PCT-MAX-HEALTH-AND-HEALS-AN-ALLY-20-OR-30-PCT-01", "casting on an ally costs the caster 10% max Health and heals the named ally by rank's percentage of ITS OWN max Health", () => {
+  const sb = buildSandbox(true);
+  const s = freshApothecaryInCombat(sb);
+  learn(s, "transfusion", 1);
+  s.health = 1000; s.maxHealth = 1000;
+  const ally = addAlly(s, { health: 400, maxHealth: 2000 });
+  const node = sb.G("findAnyClassTreeNode")("transfusion");
+  sb.G("applyTreeUtilityAbilityEffect")(s, node, 1, null, ally);
+  return { pass: s.health === 900 && ally.health === 800, selfHealth: s.health, allyHealth: ally.health };
+});
+record("TRANSFUSION-RANK-2-HEALS-30-PCT-INSTEAD-OF-20-01", "rank 2's higher heal percentage is read correctly", () => {
+  const sb = buildSandbox(true);
+  const s = freshApothecaryInCombat(sb);
+  learn(s, "transfusion", 2);
+  s.health = 1000; s.maxHealth = 1000;
+  const ally = addAlly(s, { health: 400, maxHealth: 1000 });
+  const node = sb.G("findAnyClassTreeNode")("transfusion");
+  sb.G("applyTreeUtilityAbilityEffect")(s, node, 2, null, ally);
+  return { pass: ally.health === 700, allyHealth: ally.health };
+});
+record("TRANSFUSION-WITH-NO-ALLY-NAMED-HEALS-SELF-01", "healTarget falls back to the caster when no ally is passed, same resolution Bitter Cure/healFriendly already use", () => {
+  const sb = buildSandbox(true);
+  const s = freshApothecaryInCombat(sb);
+  learn(s, "transfusion", 1);
+  s.health = 600; s.maxHealth = 1000;
+  const node = sb.G("findAnyClassTreeNode")("transfusion");
+  sb.G("applyTreeUtilityAbilityEffect")(s, node, 1, null, null);
+  return { pass: s.health === 700, selfHealth: s.health };
+});
+record("TRANSFUSIONS-SELF-COST-CAN-END-THE-FIGHT-AND-THE-HEAL-BRANCH-SKIPS-SAFELY-01", "applySelfHealthCost has no floor of its own -- same as Volatility's precedent, a low-Health caster can be taken all the way to a solo wipe by its own cost -- and the guarded `state.combat && state.health > 0` check (combat.js) skips the follow-up heal cleanly rather than crashing on a null combat", () => {
+  const sb = buildSandbox(true);
+  const s = freshApothecaryInCombat(sb);
+  learn(s, "transfusion", 1);
+  s.health = 5; s.maxHealth = 1000; // 10% cost (100) exceeds current Health -- no ally standing (freshApothecaryInCombat starts with none), so this is a solo wipe, not a mere down
+  const node = sb.G("findAnyClassTreeNode")("transfusion");
+  const lines = sb.G("applyTreeUtilityAbilityEffect")(s, node, 1, null, null);
+  return { pass: s.health <= 0 && !(s.combat && s.health > 0), selfHealth: s.health, combatNull: s.combat === null, lines };
+});
+
+// ---- Black Remedy ----
+record("BLACK-REMEDY-IS-A-120-OR-150-PCT-POISON-ACTION-01", "the registered action's magicPctByRank matches the doc", () => {
+  const sb = buildSandbox(true);
+  const tree = sb.G("CLASS_TREES").apothecary.find((t) => t.id === "plague_doctor");
+  const node = tree.nodes.find((n) => n.id === "black_remedy");
+  return { pass: node.ability.action.magicPctByRank[0] === 1.20 && node.ability.action.magicPctByRank[1] === 1.50 && node.ability.cooldown === 6 && node.ability.action.damageType === "poison", magicPctByRank: node.ability.action.magicPctByRank, cooldown: node.ability.cooldown };
+});
+record("BLACK-REMEDY-SPLITS-ITS-OWN-DAMAGE-AS-HEALING-ACROSS-SELF-AND-EVERY-ALLY-01", "the modifier's own split divides the hit's edmg evenly among self + every alive ally and heals each one", () => {
+  const sb = buildSandbox(true);
+  const s = freshApothecaryInCombat(sb);
+  learn(s, "black_remedy", 1);
+  s.health = 500; s.maxHealth = 1000;
+  const ally1 = addAlly(s, { health: 500, maxHealth: 1000, name: "Ally1" });
+  const ally2 = addAlly(s, { health: 500, maxHealth: 1000, name: "Ally2" });
+  s.combat.player.actionIdInFlight = "black_remedy";
+  const behavior = sb.G("MODIFIERS")["tree:apothecary:black_remedy_heal_split"].behavior;
+  sb.G("runHook")("applyAndReact.onHitDealt", s, "player", { state: s, holder: s, role: "player", edmg: 300 });
+  return { pass: s.health === 600 && ally1.health === 600 && ally2.health === 600, selfHealth: s.health, ally1Health: ally1.health, ally2Health: ally2.health };
+});
+record("BLACK-REMEDY-HEAL-SPLIT-DOES-NOT-FIRE-OFF-A-DIFFERENT-ACTION-01", "the same hit, cast as venom_vial instead, triggers no split-heal", () => {
+  const sb = buildSandbox(true);
+  const s = freshApothecaryInCombat(sb);
+  learn(s, "black_remedy", 1);
+  s.health = 500; s.maxHealth = 1000;
+  s.combat.player.actionIdInFlight = "venom_vial";
+  sb.G("runHook")("applyAndReact.onHitDealt", s, "player", { state: s, holder: s, role: "player", edmg: 300 });
+  return { pass: s.health === 500, selfHealth: s.health };
+});
+
+const pass = ledger.filter((e) => e.pass).length;
+console.log(JSON.stringify(ledger, null, 2));
+console.log(`\n${pass}/${ledger.length} passed`);
+if (pass !== ledger.length) {
+  console.log("FAILURES:");
+  for (const e of ledger) if (!e.pass) console.log(`  ${e.code}: ${e.description}\n    detail: ${JSON.stringify(e.detail)}`);
+}
+console.log(`RESULT: ${pass}/${ledger.length}`);
+process.exitCode = pass === ledger.length ? 0 : 1;

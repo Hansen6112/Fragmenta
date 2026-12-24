@@ -110,7 +110,14 @@ function applyEnemyStatus(slot, statusId, opts) {
   let stacks = 1;
   if (finalDef.stackable) {
     const nextStacks = (finalExisting ? finalExisting.stacks : 0) + (escalated ? 0 : 1);
-    stacks = Math.min(finalDef.maxStacks || 1, opts.stacks != null ? opts.stacks : Math.max(1, nextStacks));
+    // Plague Doctor's Festering (24 Dec): "Venom stacks to 4/5 instead
+    // of 3" -- a per-CASTER cap raise, not a change to Venom's own
+    // static table entry (which every other source of Venom still
+    // reads unmodified). opts.maxStacksOverride, when the caller
+    // passes one, replaces the table's own finalDef.maxStacks just for
+    // this application.
+    const cap = opts.maxStacksOverride != null ? opts.maxStacksOverride : (finalDef.maxStacks || 1);
+    stacks = Math.min(cap, opts.stacks != null ? opts.stacks : Math.max(1, nextStacks));
   }
   const turnsLeft = finalExisting && !escalated ? Math.max(finalExisting.turnsLeft, turns) : turns;
   bag[finalId] = {

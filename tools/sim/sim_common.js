@@ -933,6 +933,49 @@ function buildSandbox(switchOn) {
     // exists specifically to answer "what does a build centered on
     // this tree look like," discovery included.
     scratch.discoveredTrees[primaryTreeId] = true;
+    // Plague Doctor (24 Dec): the exact same gap as Predator's Way's
+    // own comment above, just on an ADVANCED primary tree instead of a
+    // secret one -- isTreeAvailable's own "advanced" branch calls
+    // isAdvancedTreeUnlocked (abilitytrees.js), which needs BOTH
+    // state.unlockedAdvanced[storyFlag] (never set by anything above)
+    // AND enough points already spent in one of tree.unlock.baseTrees/
+    // baseTree. Neither half existed before this tree, so every prior
+    // --abilityBuild run against an advanced tree (warrior:berserker,
+    // warrior:juggernaut, scout:nightblade, scout:hunt_master,
+    // bruise:old_magic, bruise:riftwalker) silently degraded to this
+    // exact same "0 points in the primary tree" fallback -- confirmed
+    // directly against canLearnNode, not assumed; flagged to Tyler in
+    // this tree's own commit report, not silently left for the next
+    // advanced tree to rediscover. Fixed the same way as the secret-
+    // tree half: mark the story flag unlocked (a no-op for a non-
+    // advanced primaryTreeId, same "irrelevant branch" shape
+    // discoveredTrees already has), then pre-spend real points into
+    // the FIRST listed base tree (a deterministic, arbitrary-but-
+    // reasonable choice when baseTrees lists more than one) up to
+    // exactly basePoints -- not a full climb of that base tree, so the
+    // later finite-budget apply (applyReferenceAbilityBuild) still
+    // spends the rest on the advanced tree itself, which is the whole
+    // point of asking for THIS tree as primary.
+    const primaryTree = G("getTreeById")(classId, primaryTreeId);
+    if (primaryTree && primaryTree.unlock && primaryTree.unlock.type === "advanced") {
+      scratch.unlockedAdvanced[primaryTree.unlock.storyFlag] = true;
+      const baseTreeId = primaryTree.unlock.baseTrees ? primaryTree.unlock.baseTrees[0] : primaryTree.unlock.baseTree;
+      const basePoints = primaryTree.unlock.basePoints || 0;
+      const baseTree = G("getTreeById")(classId, baseTreeId);
+      if (baseTree) {
+        let progressed = true;
+        while (progressed && G("pointsSpentInTree")(scratch, classId, baseTreeId) < basePoints) {
+          progressed = false;
+          for (const node of baseTree.nodes) {
+            if (G("pointsSpentInTree")(scratch, classId, baseTreeId) >= basePoints) break;
+            if (G("canLearnNode")(scratch, classId, baseTreeId, node.id).ok) {
+              scratch.learnedNodes[node.id] = (scratch.learnedNodes[node.id] || 0) + 1;
+              progressed = true;
+            }
+          }
+        }
+      }
+    }
     const order = greedySpendInTree(scratch, classId, primaryTreeId, null);
     const visible = G("getClassTrees")(classId).filter((t) => t.kind === "visible" && t.id !== primaryTreeId);
     for (const tree of visible) order.push(...greedySpendInTree(scratch, classId, tree.id, 1));

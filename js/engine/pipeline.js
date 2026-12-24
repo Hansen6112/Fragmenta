@@ -1335,6 +1335,35 @@ function calculateDamageAllyActor(actor, target, action, ctx, hitInfo) {
 // Step 1f-i: dispatches on action.formula, never action.kit's own
 // truthiness. onHadrianKill is reached only through action.hooks.onKill
 // (declared on the kit's own data) -- not called by name here.
+// Elementist's Infuse Weapon/Elemental Communion (24 Dec): "a
+// friendly's attacks deal <element> damage" -- genuinely new (distinct
+// from state.activeElement, which only ever overrides the CASTER's own
+// attacks, never an ally's). ally.buffs.infusedElement (written by
+// applyTreeUtilityAbilityEffect's own infuseElementFriendly/
+// infuseElementParty branches, combat.js) is read here, at the one
+// place every ally hit (kit or plain) already hardcodes
+// enemySlot.lastDamageType = "physical" -- every ally without the buff
+// gets the literal same "physical" string back, byte-identical.
+function allyInfusedDamageType(ally) {
+  const entry = ally.buffs && ally.buffs.infusedElement;
+  return entry ? entry.damageType : "physical";
+}
+// Elemental Communion's own "and their hits apply that element's
+// status for 1 round" half -- Infuse Weapon never sets
+// appliesStatusOnHit, so this is a no-op for it. Dispatched directly
+// here (not through applyAndReact.onHitDealt's generic registry) since
+// neither of this function's own onHitDealt ctx literals, below, carry
+// a damageType/creature pair for an ally dispatch today -- widening
+// that shape for one new effect wasn't worth it when the enemySlot/edmg
+// this needs are already locals right here.
+function maybeApplyAllyInfusedStatus(ally, enemySlot, edmg) {
+  const entry = ally.buffs && ally.buffs.infusedElement;
+  if (!entry || !entry.appliesStatusOnHit || !entry.statusId || edmg <= 0 || !enemySlot.alive) return [];
+  const result = applyEnemyStatus(enemySlot, entry.statusId, { turns: 1, appliedBy: "player" });
+  if (!result.applied) return [];
+  const label = (getStatusEffect(entry.statusId) || {}).name || entry.statusId;
+  return [`${ally.name}'s infused strike leaves ${withThe(enemySlot.creatureObj.name, false)} ${label}.`];
+}
 function applyAndReactAllyActor(actor, target, dmgInfo, ctx, action) {
   const state = ctx.state;
   const ally = actor.ref;
@@ -1354,7 +1383,8 @@ function applyAndReactAllyActor(actor, target, dmgInfo, ctx, action) {
       grantSureFoundationCharge(creature, "enemy", { state, holder: creature, role: "enemy" });
     }
     enemySlot.hp -= edmg;
-    enemySlot.lastDamageType = "physical";
+    enemySlot.lastDamageType = allyInfusedDamageType(ally);
+    const infusedLinesKit = maybeApplyAllyInfusedStatus(ally, enemySlot, edmg);
     // Onslaught's Press the Gap (23 Dec): any real ally hit (kit or
     // plain -- the other branch below does the same) marks this slot
     // for the rest of the round, read generically by that node's own
@@ -1381,7 +1411,7 @@ function applyAndReactAllyActor(actor, target, dmgInfo, ctx, action) {
       : action.ability
         ? [`${ally.name} lands ${action.ability.name} on ${withThe(creature.name, false)} for ${edmg} damage.`]
         : [`${ally.name} strikes ${withThe(creature.name, false)} for ${edmg} damage.`];
-    lines.push(...zeroDamageLinesKit);
+    lines.push(...zeroDamageLinesKit, ...infusedLinesKit);
     let killed = false;
     if (enemySlot.hp <= 0 && enemySlot.alive) {
       lines.push(...killEnemyAsAlly(state, enemySlot));
@@ -1413,14 +1443,15 @@ function applyAndReactAllyActor(actor, target, dmgInfo, ctx, action) {
   consumeRetaliationDefBonus(creature, "enemy");
   grantSureFoundationCharge(creature, "enemy", { state, holder: creature, role: "enemy" });
   enemySlot.hp -= edmg;
-  enemySlot.lastDamageType = "physical";
+  enemySlot.lastDamageType = allyInfusedDamageType(ally);
+  const infusedLinesPlain = maybeApplyAllyInfusedStatus(ally, enemySlot, edmg);
   if (edmg > 0) enemySlot.alliesHitCountThisRound = (enemySlot.alliesHitCountThisRound || 0) + 1;
   // R2b (30 Nov, item 1): same enemy-as-defender onZeroDamage dispatch
   // as the kit branch above -- see that branch's own comment. (Here
   // grantSureFoundationCharge just above runs unconditionally, so
   // onHitTaken is already dispatched for "enemy" every time.)
   const zeroDamageLinesPlain = COMBAT_UNIFY.R2 && edmg === 0 ? runReactionHook("applyAndReact.onZeroDamage", creature, "enemy", { state, holder: creature, role: "enemy" }) : [];
-  const lines = [`${ally.name} strikes ${withThe(creature.name, false)} for ${edmg} damage.`, ...zeroDamageLinesPlain];
+  const lines = [`${ally.name} strikes ${withThe(creature.name, false)} for ${edmg} damage.`, ...zeroDamageLinesPlain, ...infusedLinesPlain];
   // Guarded Strike ON THE ALLY ITSELF: banks +2 Defense against whatever
   // hits this ally next — unconditional (no edmg > 0 guard in the
   // original, unlike the enemy/ally-as-target versions elsewhere in

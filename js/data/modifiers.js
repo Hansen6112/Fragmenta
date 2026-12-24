@@ -66,6 +66,15 @@ const MOD_HOOKS = [
   "calculateDamage.enemyFlatReduction",
   "applyAndReact.onHitDealt", "applyAndReact.onHitTaken", "applyAndReact.onMiss",
   "applyAndReact.onZeroDamage", "applyAndReact.onKill", "applyAndReact.onDowned",
+  // onKill (bare, Tier 2 item 8, 23 Dec): resolveKill's own early,
+  // generic "an enemy died" fan-out (combat.js) -- distinct from
+  // applyAndReact.onKill above (a different dispatch point, already
+  // wired for Blood Debt/Blessing of Valor/Keeper of History). Declared
+  // then, dispatched unconditionally, but never consumed until Plague
+  // Doctor's Spreading Sickness (24 Dec), its first real registry
+  // entry -- see resolveKill's own comment for why this one exists
+  // separately ("an enemy has died this fight," not "you killed it").
+  "onKill",
   "applyAndReact.onStatusApplied", "applyAndReact.onActionUsed",
   // applyAndReact.onLowHealth (2e-1 close-out, 20 Nov, Tyler): LOW_HEALTH_REACTIONS'
   // own trigger (combat.js) -- a threshold crossing, checked once per
@@ -7280,4 +7289,317 @@ registerModifier("tree:riftwalker:echo_of_elsewhere", {
 // (enemySlot.groundingRiftMarked) is set there, not here -- this file
 // has no reach into that per-enemy state write; see that function's
 // own comment for the multiplicative reduction itself.
+
+// ---- Elementist (Apothecary's second advanced tree, 24 Dec) ----
+// Reactant fork's Elemental Reaction/Chain Reaction/Cataclysm all share
+// ONE notion of "a reaction": consuming one of the player's own
+// elemental statuses off an enemy, with a different incoming element,
+// for bonus damage -- plus two named combos (Conduction, Flash Freeze)
+// applying a secondary status when the consumed/incoming pair matches.
+// Fire is deliberately excluded ("Fire stays with Deepfire Alchemy," the
+// doc's own words) -- water/earth/air/frost/lightning/acid are the only
+// six leaf types Elementist's own abilities, or this check, ever deal
+// in. "Your elemental statuses" (the doc's own wording, same "of
+// yours" framing Toxins' Compound Toxicity already used) is read via
+// enemyStatusOwnedBy(slot, id, "player") -- the real ownership field
+// (enemystatus.js), not a hardcoded Elementist-only status list, so
+// Toxins' own Corrosion and the Mage's Chilled both qualify too if the
+// player applied them.
+const ELEMENTIST_ELEMENTS = ["water", "earth", "air", "frost", "lightning", "acid"];
+function elementistReactiveStatusId(slot, incomingDamageType) {
+  if (!slot || !slot.statuses || !incomingDamageType) return null;
+  for (const statusId of Object.keys(slot.statuses)) {
+    if (!enemyStatusOwnedBy(slot, statusId, "player")) continue;
+    const def = getStatusEffect(statusId);
+    if (def && def.damageType && ELEMENTIST_ELEMENTS.includes(def.damageType) && def.damageType !== incomingDamageType) {
+      return statusId;
+    }
+  }
+  return null;
+}
+registerModifier("tree:elementist:attuned_reagents_dmg", {
+  source: { kind: "always" },
+  hook: "calculateDamage.outgoing", order: 46, bucket: "conditional",
+  value: (ctx) => {
+    if (!(ctx.holder.learnedNodes && ctx.holder.learnedNodes.attuned_reagents >= 1)) return 0;
+    return ELEMENTIST_ELEMENTS.includes(ctx.damageType) ? 0.05 : 0;
+  },
+  behavior: null, params: null, when: null, holders: ["player"], state: null,
+  notes: "Attuned Reagents: +5% damage on any of the six Elementist elements (not Fire). The 'scale off Magic instead of Attack' half needs no modifier of its own -- every Elementist attack action below is declared with forcesSpellBranch/magicPctByRank directly, the same convention every other Apothecary vial already uses.",
+});
+registerModifier("tree:elementist:elemental_reaction_bonus", {
+  source: { kind: "always" },
+  hook: "calculateDamage.outgoing", order: 48, bucket: "conditional",
+  value: (ctx) => {
+    const rank = (ctx.holder.learnedNodes && ctx.holder.learnedNodes.elemental_reaction) || 0;
+    if (!rank || !ELEMENTIST_ELEMENTS.includes(ctx.damageType)) return 0;
+    const slot = ctx.state.combat && activeEnemySlot(ctx.state.combat);
+    if (!slot || !elementistReactiveStatusId(slot, ctx.damageType)) return 0;
+    return [0.20, 0.30][Math.min(rank, 2) - 1];
+  },
+  behavior: null, params: null, when: null, holders: ["player"], state: null,
+  notes: "Elemental Reaction: +20%/30% bonus damage hitting an enemy that carries one of your elemental statuses with a different element. Read off the ACTIVE enemy slot (same activeEnemySlot convention Kill Zone/Ash and Ember already use at this hook) -- this is only the PRIMARY target's own bucket contribution; Chain Reaction's splash targets never run through this entry (elementalReactionConsume, below, deals their damage directly, approximated off the primary hit's own final edmg rather than a second independent roll).",
+});
+// The consumption + combo + Chain Reaction half: a real side effect
+// (deletes the status, writes new ones, deals direct splash damage), so
+// it lives on applyAndReact.onHitDealt (confirmed single-fire per real
+// hit at every dispatch site, pipeline.js/combat.js) rather than inside
+// the pure, possibly-recomputed value function above -- same split
+// Ash and Ember's own Fire-damage/Burn-chance pair already uses at
+// this exact pair of hooks.
+registerBehavior("elementalReactionConsume", (ctx) => {
+  const state = ctx.state;
+  const rank = (ctx.holder.learnedNodes && ctx.holder.learnedNodes.elemental_reaction) || 0;
+  if (!rank || !state.combat || !ctx.creature || !ELEMENTIST_ELEMENTS.includes(ctx.damageType)) return undefined;
+  const slot = enemySlotForCreature(state, ctx.creature);
+  if (!slot || !slot.alive) return undefined;
+  const statusId = elementistReactiveStatusId(slot, ctx.damageType);
+  if (!statusId) return undefined;
+  const bonusPct = [0.20, 0.30][Math.min(rank, 2) - 1];
+  const consumedLabel = (getStatusEffect(statusId) || {}).name || statusId;
+  delete slot.statuses[statusId];
+  const lines = [`${withThe(ctx.creature.name, true)}'s ${consumedLabel} erupts into a reaction!`];
+  // Conduction (Drenched + Lightning) and Flash Freeze (Drenched +
+  // Frost): checked as an unordered pair -- the doc names Drenched
+  // first in both, but nothing excludes hitting an already-Shocked/
+  // Frozen target with Water instead, and this reads naturally either
+  // way.
+  const comboKey = [statusId, ctx.damageType].sort().join("+");
+  if (comboKey === ["drenched", "lightning"].sort().join("+")) {
+    const pos = slot.position;
+    const row = pos && pos[0];
+    for (const rowSlot of state.combat.enemies) {
+      if (rowSlot.alive && rowSlot.position && rowSlot.position[0] === row) {
+        applyEnemyStatus(rowSlot, "shocked", { turns: 1, appliedBy: "player" });
+      }
+    }
+    lines.push("Conduction crackles across the row -- every enemy there is Shocked.");
+  } else if (comboKey === ["drenched", "frost"].sort().join("+")) {
+    applyEnemyStatus(slot, "frozen", { turns: 1, appliedBy: "player" });
+    lines.push(`Flash Freeze locks ${withThe(ctx.creature.name, false)} in place -- Frozen.`);
+  }
+  // Chain Reaction: "half of a reaction's bonus damage also hits 1/2
+  // other enemies in the row." Approximated off edmg * bonusPct (the
+  // final post-mitigation hit times the SAME 20%/30% fraction the
+  // bucket above contributed) rather than re-deriving the bucket's own
+  // marginal contribution from the multiplicative chain -- same
+  // "approximate off the primary hit's own numbers" reasoning Packed
+  // Powder/Tainted Cloud's own derived splash fraction already uses.
+  // Direct damage via resolveEnemyDotTick (Tier 2 item 10's own
+  // generic "flat damage to an enemy slot outside the normal attack
+  // pipeline" primitive, also used by reflectDamageToAttacker/Blight) --
+  // no separate hit roll, no second Elemental Reaction trigger on the
+  // splash targets themselves (flagged: this is a damage-only splash,
+  // not a chained consumption across the row).
+  const chainRank = (ctx.holder.learnedNodes && ctx.holder.learnedNodes.chain_reaction) || 0;
+  if (chainRank > 0) {
+    const pos = slot.position;
+    const row = pos && pos[0];
+    const others = state.combat.enemies.filter((e) => e.alive && e !== slot && e.position && e.position[0] === row);
+    const splashCount = Math.min(chainRank, others.length);
+    const splashAmount = Math.max(1, Math.round((ctx.edmg || 0) * bonusPct * 0.5));
+    const primaryIndex = state.combat.activeIndex;
+    for (let i = 0; i < splashCount; i++) {
+      const splashTarget = others[i];
+      const idx = state.combat.enemies.indexOf(splashTarget);
+      const tick = resolveEnemyDotTick(state, splashTarget, idx, "tickStatusEnemy", (creature, edmg) => `The reaction arcs out, striking ${withThe(creature.name, false)} for ${edmg} damage.`, primaryIndex, splashAmount, "elementist_chain_reaction");
+      lines.push(...tick.lines);
+    }
+  }
+  return lines;
+});
+registerModifier("tree:elementist:elemental_reaction_consume", {
+  source: { kind: "always" },
+  hook: "applyAndReact.onHitDealt", order: 25, bucket: null, value: null,
+  behavior: "elementalReactionConsume", params: null,
+  when: null, holders: ["player"], state: null,
+  notes: "Elemental Reaction's consumption half, plus Chain Reaction's own splash -- see elementalReactionConsume's own header.",
+});
+// Resonance: "+5% more when their element is the target's weakness" --
+// dmgTagMultiplier's own "weak" tag (damagetypes.js) is the one real
+// elemental-weakness table in the engine; read directly off the target
+// rather than re-deriving it, same as every other dmgTags consumer.
+// Holders include "ally" since Infuse Weapon's own infusedElement bag
+// lives on the ally's own buffs, not the player's.
+registerModifier("tree:elementist:resonance", {
+  source: { kind: "always" },
+  hook: "calculateDamage.outgoing", order: 49, bucket: "conditional",
+  value: (ctx) => {
+    // Resonance is the PLAYER's own learned passive -- an infused ALLY
+    // has no learnedNodes of its own, so the gate reads ctx.state (the
+    // player character, same convention Weakened Host/Spreading
+    // Sickness's own ctx.state.learnedNodes checks already use), not
+    // ctx.holder. ctx.state is guarded (not every calculateOutgoingMultiplier
+    // caller supplies it -- the gap_close ledger's own Executioner/
+    // Crushing Impact tests call it with a minimal ctx that omits
+    // state entirely) rather than assumed present.
+    if (!(ctx.state && ctx.state.learnedNodes && ctx.state.learnedNodes.resonance >= 1)) return 0;
+    const bag = ctx.role === "ally" ? (ctx.holder.buffs || {}) : ((ctx.holder.combat && ctx.holder.combat.player.playerBuffs) || {});
+    const entry = bag.infusedElement;
+    if (!entry || ctx.damageType !== entry.damageType) return 0;
+    const slot = ctx.state.combat && activeEnemySlot(ctx.state.combat);
+    const creature = slot && slot.creatureObj;
+    if (!creature || !creature.dmgTags || creature.dmgTags[ctx.damageType] !== "weak") return 0;
+    return 0.05;
+  },
+  behavior: null, params: null, when: null, holders: ["player", "ally"], state: null,
+  notes: "Resonance: infused friendlies (Infuse Weapon/Elemental Communion's shared infusedElement bag entry, combat.js) deal +5% more when their infused element is the active enemy's own weakness (dmgTags === 'weak'). Gated on ctx.state.learnedNodes.resonance (the PLAYER's own learned rank), not ctx.holder -- an infused ally has no learnedNodes of its own.",
+});
+// Infuse Weapon/Elemental Communion's own unconditional "+5%/8%"/
+// "+8%/12%" bonus -- unlike Resonance above, this is NOT gated on the
+// infused element matching ctx.damageType: calculateOutgoingMultiplier's
+// own ally-side call site (actions.js's allyPlain formula) never passes
+// a damageType at all (DAMAGE_TYPES_V2-gated elsewhere, off by default),
+// so a damageType check here would silently zero this out for every
+// ally hit. The damage-TYPE override itself is a separate, unconditional
+// write (allyInfusedDamageType, pipeline.js) -- this entry only ever
+// adds the flat %, regardless of whether anything downstream can even
+// see what type it ended up as.
+registerModifier("tree:elementist:infused_element_bonus", {
+  source: { kind: "always" },
+  hook: "calculateDamage.outgoing", order: 49, bucket: "conditional",
+  value: (ctx) => {
+    const bag = ctx.role === "ally" ? (ctx.holder.buffs || {}) : ((ctx.holder.combat && ctx.holder.combat.player.playerBuffs) || {});
+    const entry = bag.infusedElement;
+    return entry ? entry.pctBonus : 0;
+  },
+  behavior: null, params: null, when: null, holders: ["player", "ally"], state: null,
+  notes: "Infuse Weapon (+5%/8%) / Elemental Communion (+8%/12%) -- the flat bonus half of infusedElement, unconditional on damage type matching (see this entry's own header for why).",
+});
+
+// ---- Plague Doctor (Apothecary's first advanced tree, 24 Dec) ----
+// Weakened Host (Root passive): "enemies carrying 2+ of your statuses
+// take +10% damage from every source" -- a defender-side rule (ANY
+// source, not just the player's own hits), so it lives on
+// calculateDamage.incoming with holders:["enemy"], unlike Compound
+// Toxicity's own identically-worded status count (Toxins, calculateDamage.
+// outgoing, holders:["player"]). Because the dispatch holder here IS
+// the enemy, the standard source:{kind:"passive"} gate (sourceActiveOn,
+// which reads holder.passives) would check the ENEMY's own passives,
+// not the player's -- so the gate is done by hand inside the behavior
+// (ctx.state.learnedNodes.weakened_host), same as every other enemy-
+// holder entry that needs to read the PLAYER's own learned state
+// (Compound Toxicity's sibling check, just on the other side of the
+// hook). directApply (not a bucket) since this multiplies the fully-
+// resolved edmg after every mitigation bucket has already run --
+// matching toxicPreparationDirectApply's own late, direct-multiply
+// precedent (modifiers.js, above) rather than feeding a %-of-base
+// multiplier into a bucket that was never meant to see it.
+registerBehavior("weakenedHostDirectApply", (ctx) => {
+  if (ctx.edmg <= 0 || !(ctx.state.learnedNodes && ctx.state.learnedNodes.weakened_host > 0)) return ctx.edmg;
+  const bag = ctx.holder.statuses || {};
+  const distinct = Object.keys(bag).filter((id) => bag[id].appliedBy === "player").length;
+  if (distinct < 2) return ctx.edmg;
+  return Math.round(ctx.edmg * 1.10);
+});
+registerModifier("tree:apothecary:weakened_host", {
+  source: { kind: "always" },
+  // bucket: "incomingMitigation" purely to satisfy audit M3's "a
+  // calculateDamage.* entry needs a bucket" check -- directApply (not
+  // bucket:"incomingMitigation" itself) is what actually applies this
+  // entry's own effect, threadIncomingEntriesBucketed's own if/else-if
+  // never even evaluates the bucket branch once directApply is set, so
+  // this value is never read; declared anyway for the same cosmetic-
+  // bookkeeping reason toxicPreparationDirectApply (above) pairs its
+  // own directApply with a real bucket:"burst" rather than null.
+  hook: "calculateDamage.incoming", order: 900, bucket: "incomingMitigation", value: null, directApply: true,
+  behavior: "weakenedHostDirectApply", params: null,
+  when: null, holders: ["enemy"], state: null,
+  notes: "Weakened Host: enemies carrying 2+ player-applied statuses (appliedBy === 'player', same ownership field Compound Toxicity reads) take +10% damage from every source. Gated by hand on ctx.state.learnedNodes.weakened_host -- see this entry's own header for why the standard source:{kind:'passive'} gate can't be used here.",
+});
+// Spreading Sickness (Contagion fork): "when an enemy carrying your
+// Venom dies, the Venom spreads to 1/2 other enemies in its row." The
+// first real registrant of the bare "onKill" hook (resolveKill's own
+// early fan-out, combat.js, Tier 2 item 8 -- see that call site's own
+// comment and MOD_HOOKS' own entry above for why this is a SEPARATE
+// hook from applyAndReact.onKill). activeEnemySlot(combat) still
+// points at the just-died enemy at this exact dispatch point
+// (resolveKill's own comment: its diedIndex is captured only AFTER
+// this hook fires), so its own statuses bag is read directly rather
+// than via ctx.enemy (the bare creature object carries no .statuses of
+// its own). copyStatusOntoEnemy is Tier 2 item 1's own primitive.
+registerBehavior("spreadingSicknessOnKill", (ctx) => {
+  const rank = ctx.state.learnedNodes.spreading_sickness;
+  const count = [1, 2][Math.min(rank, 2) - 1];
+  const combat = ctx.state.combat;
+  if (!combat) return undefined;
+  const sourceSlot = activeEnemySlot(combat);
+  const venomEntry = sourceSlot.statuses && sourceSlot.statuses.venom;
+  if (!venomEntry || venomEntry.appliedBy !== "player") return undefined;
+  const row = sourceSlot.position && sourceSlot.position[0];
+  const targets = combat.enemies.filter((e) => e.alive && e !== sourceSlot && e.position && e.position[0] === row).slice(0, count);
+  let anySpread = false;
+  for (const dest of targets) {
+    const result = copyStatusOntoEnemy(sourceSlot, "enemy", "venom", dest, "player", "Spreading Sickness");
+    if (result.applied) anySpread = true;
+  }
+  return anySpread ? ["Spreading Sickness carries the venom to the rest of the row."] : undefined;
+});
+registerModifier("tree:apothecary:spreading_sickness", {
+  source: { kind: "always" },
+  hook: "onKill", order: 10, bucket: null, value: null, behavior: "spreadingSicknessOnKill", params: null,
+  when: (ctx) => !!(ctx.state.learnedNodes && ctx.state.learnedNodes.spreading_sickness > 0), holders: ["player"], state: null,
+  notes: "Spreading Sickness: on an enemy's death, if it carried your Venom, spreads it to 1/2 other alive enemies sharing its row.",
+});
+// Leech Draught (Leechcraft fork): "15%/25% of your poison and vial
+// damage heals your lowest-Health friendly." "Vial damage" reuses
+// Strong Brew's own vialActionIds verbatim (Toxins, abilitytrees.js --
+// Venom Vial/Reagent Flask/Tainted Cloud/Plague Draught), which already
+// covers every source of Poison damage this class has (Venom's own DoT
+// ticks are a separate hook, statusTick.incoming, and never reach
+// applyAndReact.onHitDealt at all -- confirmed by inspection, not
+// assumed -- so "poison and vial" collapses to just that one list).
+// Heals the lowest-Health friendly, NOT the caster -- healOnEvent
+// (this file) always heals ctx.holder, so this needed its own small
+// behavior rather than reusing that one, built on pickLowestHpFriendly
+// (combat.js, Leech Draught's own new sibling of pickLowestHpRecipient).
+registerBehavior("leechDraughtHeal", (ctx) => {
+  const rank = ctx.holder.learnedNodes.leech_draught;
+  const pct = [0.15, 0.25][Math.min(rank, 2) - 1];
+  const amount = Math.max(1, Math.round(ctx.edmg * pct));
+  const target = pickLowestHpFriendly(ctx.state);
+  const role = target.isSelf ? "player" : "ally";
+  const { healed, lines } = healFighter(target.holder, role, amount, "leechDraughtHeal", ctx);
+  if (healed <= 0) return lines.length ? lines : undefined;
+  return [`Leech Draught siphons ${healed} Health to ${target.isSelf ? "you" : target.holder.name}.`, ...lines];
+});
+registerModifier("tree:apothecary:leech_draught", {
+  source: { kind: "always" },
+  hook: "applyAndReact.onHitDealt", order: 25, bucket: null, value: null,
+  behavior: "leechDraughtHeal", params: null,
+  when: (ctx) => {
+    const rank = ctx.holder.learnedNodes && ctx.holder.learnedNodes.leech_draught;
+    if (!rank || !ctx.holder.combat) return false;
+    const vialActionIds = ["venom_vial", "reagent_flask", "tainted_cloud", "plague_draught"];
+    return vialActionIds.includes(ctx.holder.combat.player.actionIdInFlight);
+  },
+  holders: ["player"], state: null,
+  notes: "Leech Draught: 15%/25% of Venom Vial/Reagent Flask/Tainted Cloud/Plague Draught's own damage heals your lowest-Health friendly.",
+});
+// Black Remedy (Leechcraft capstone): "an enemy takes 120%/150% Poison
+// damage; the damage dealt is split evenly as healing among every
+// friendly." The attack half is a plain rank-indexed Poison hit
+// (abilitytrees.js, magicPctByRank) -- only the split-heal side effect
+// lives here, gated on actionIdInFlight the same way Strong Brew/
+// Opening Act's own cast-identity checks already are.
+registerBehavior("blackRemedyHealSplit", (ctx) => {
+  const recipients = [{ isSelf: true, holder: ctx.state }, ...aliveAllies(ctx.state).map((al) => ({ isSelf: false, holder: al }))];
+  const share = Math.max(1, Math.round(ctx.edmg / recipients.length));
+  const lines = [];
+  for (const r of recipients) {
+    const role = r.isSelf ? "player" : "ally";
+    const { healed, lines: hLines } = healFighter(r.holder, role, share, "blackRemedyHealSplit", ctx);
+    if (healed > 0) lines.push(r.isSelf ? `Black Remedy mends your own wounds, recovering ${healed} Health.` : `Black Remedy mends ${r.holder.name}'s wounds, recovering ${healed} Health.`);
+    lines.push(...hLines);
+  }
+  return lines.length ? lines : undefined;
+});
+registerModifier("tree:apothecary:black_remedy_heal_split", {
+  source: { kind: "always" },
+  hook: "applyAndReact.onHitDealt", order: 26, bucket: null, value: null,
+  behavior: "blackRemedyHealSplit", params: null,
+  when: (ctx) => ctx.holder.combat && ctx.holder.combat.player.actionIdInFlight === "black_remedy",
+  holders: ["player"], state: null,
+  notes: "Black Remedy: the damage it deals is split evenly as healing among every friendly (self included).",
+});
 

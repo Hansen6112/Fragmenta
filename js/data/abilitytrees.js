@@ -2629,6 +2629,309 @@ const CLASS_TREES = {
         }),
       ],
     }),
+    // Plague Doctor (24 Dec, Apothecary's first advanced tree): "the one
+    // who carries both the sickness and the cure" -- Contagion (spreads
+    // your statuses) and Leechcraft (turns poison damage into healing).
+    // Root unlocked by EITHER Toxins or Remedies at 8 points
+    // (unlock.baseTrees, the doc's own "8 points in Toxins or
+    // Remedies"); each fork then needs its OWN specific 8 points (doc:
+    // "Contagion (8 points in Toxins)" / "Leechcraft (8 points in
+    // Remedies)"), the exact crossTreePrereq shape Juggernaut's own
+    // Ironclad/Colossus established. About 10 points to master (root's
+    // own 3 plus one fork's own 7) -- matches the doc's stated budget
+    // exactly. tierGates omits an explicit tier:2 entry, same as
+    // Juggernaut -- the default (TREE_TIER_GATES[2] = 3) is already
+    // exactly Root's own max (bitter_cure 2 + weakened_host 1), so no
+    // override is needed there; only tier 3/4 are overridden, verified
+    // by hand per fork BEFORE writing this tree's own ledger tests (the
+    // Riftwalker lesson, 24 Dec: canLearnNode's fork-exclusivity lock
+    // was silently inert until that same day's fix, so an unreachable
+    // gate on a real tree would have gone completely unnoticed) --
+    // Contagion's own ceiling before tier 3 is root(3)+spreading_
+    // sickness(2)+festering(2)=7, Leechcraft's is root(3)+leech_
+    // draught(2)+bloodletting(1)=6 -- the smaller of the two, 6, is the
+    // gate; before tier 4, Contagion is 7+purge(1)=8 and Leechcraft is
+    // 6+transfusion(2)=8 -- equal, so 8 is exact for both.
+    makeTree({
+      id: "plague_doctor",
+      name: "Plague Doctor",
+      classId: "apothecary",
+      kind: "advanced",
+      unlock: { type: "advanced", storyFlag: "plague_doctor_awakening", baseTrees: ["toxins", "remedies"], basePoints: 8 },
+      tierGates: { 3: 6, 4: 8 },
+      nodes: [
+        // Root. Bitter Cure moves only GENERAL statuses (STATUS_EFFECTS'
+        // new `general` flag, enemyabilities.js) -- "Bleeding, Pinned,
+        // Chilled," the doc's own three examples, as opposed to ones
+        // built for a single enemy ability (sunder_armor_r1, creeping_
+        // dread, ...). moveStatusToEnemy is Tier 2 item 1's own
+        // primitive, built with this exact ability named in its header.
+        makeNode({
+          id: "bitter_cure", name: "Bitter Cure", tier: 1, maxRank: 2,
+          ability: { cooldown: 3, moveStatusToEnemy: { countByRank: [1, 2], generalOnly: true } },
+        }),
+        // Weakened Host: see its own tree:apothecary:weakened_host
+        // modifier (modifiers.js) for why this is calculateDamage.
+        // incoming/holders:["enemy"] rather than Compound Toxicity's own
+        // calculateDamage.outgoing/holders:["player"] shape, despite the
+        // nearly identical "count your own statuses on the target" core.
+        makeNode({ id: "weakened_host", name: "Weakened Host", tier: 1, maxRank: 1 }),
+        // Contagion fork (8 points in Toxins).
+        makeNode({
+          id: "spreading_sickness", name: "Spreading Sickness", tier: 2, maxRank: 2, prereq: "bitter_cure",
+          crossTreePrereq: { treeId: "toxins", points: 8 }, fork: "contagion",
+        }),
+        // Festering needs no modifiers of its own -- wired generically
+        // into inflictStatusOnHit's one real call site (actions.js,
+        // reading state.learnedNodes.festering directly), the same
+        // "one touch point for every on-hit status" the Festering-first
+        // design made possible, covering Venom Vial/Tainted Cloud/
+        // Plague Draught's own Venom and Reagent Flask's own Corrosion
+        // with no changes to any of their own node data. maxStacksOverride
+        // is enemystatus.js's own new opts field (applyEnemyStatus),
+        // added specifically for this.
+        makeNode({
+          id: "festering", name: "Festering", tier: 2, maxRank: 2, prereq: "bitter_cure",
+          crossTreePrereq: { treeId: "toxins", points: 8 }, fork: "contagion",
+        }),
+        makeNode({
+          id: "purge", name: "Purge", tier: 3, maxRank: 1, prereq: "spreading_sickness", fork: "contagion",
+          ability: {
+            cooldown: 4,
+            action: {
+              name: "Purge", actorKinds: ["player"], actionType: "attack", targeting: "singleEnemy",
+              toHit: "roll", formula: "playerCore", forcesSpellBranch: true, damageType: "poison",
+              // useTreeAbility's own pre-cast block (combat.js) cleanses
+              // every friendly here, unconditionally (never gated on
+              // this hit landing), and freezes the per-status damage
+              // bonus into pendingPurgeBonusPct, read by this node's own
+              // calculateDamage.outgoing entry below -- base magicPctByRank
+              // is 0 because EVERY point of this hit's damage comes from
+              // that frozen bonus, not a flat rank-indexed base.
+              cleansesAllFriendliesForPurge: true,
+              magicPctByRank: [0],
+              missLine: (state, creature) => [`Your purge lashes out and finds nothing -- ${withThe(creature.name, false)} isn't where you expected.`, ...riposteCounterOnPlayer(state, creature)],
+              missProvokesRiposte: true,
+              flavorLine: (state, creature) => [`You wrench every sickness from your own side and hurl it as burning poison at ${withThe(creature.name, false)}.`],
+              onHitEffectsForm: "gated",
+              arenaRiposte: true,
+              runsLowHealthChecks: true,
+              followupForm: "gated",
+            },
+          },
+          modifiers: [{
+            hook: "calculateDamage.outgoing", order: 48, bucket: "burst", holders: ["player"],
+            value: (ctx) => {
+              if (ctx.holder.combat.player.actionIdInFlight !== "purge") return 0;
+              return ctx.holder.combat.player.pendingPurgeBonusPct || 0;
+            },
+            notes: "Purge: 50% Poison damage per status removed from a friendly this cast, read from the frozen one-shot pendingPurgeBonusPct useTreeAbility stashes right before this cast (same shape as Gethak Unbound's own pendingGethakUnboundBonusPct). Bucket: burst, matching Gethak Unbound's own reasoning for a capstone-style dump-everything hit, even though Purge itself is tier 3, not a capstone.",
+          }],
+        }),
+        // Pandemic (capstone). copyStatusOntoEnemy is Tier 2 item 1's
+        // own primitive, named for this exact ability in its header.
+        makeNode({
+          id: "pandemic", name: "Pandemic", tier: 4, maxRank: 2, prereq: "purge", fork: "contagion",
+          ability: { cooldown: 6, copyStatusesToOtherEnemies: { durationScaleByRank: [0.5, 0.75] } },
+        }),
+        // Leechcraft fork (8 points in Remedies).
+        makeNode({
+          id: "leech_draught", name: "Leech Draught", tier: 2, maxRank: 2, prereq: "bitter_cure",
+          crossTreePrereq: { treeId: "remedies", points: 8 }, fork: "leechcraft",
+        }),
+        makeNode({
+          id: "bloodletting", name: "Bloodletting", tier: 2, maxRank: 1, prereq: "bitter_cure",
+          crossTreePrereq: { treeId: "remedies", points: 8 }, fork: "leechcraft",
+        }),
+        makeNode({
+          id: "transfusion", name: "Transfusion", tier: 3, maxRank: 2, prereq: "leech_draught", fork: "leechcraft",
+          ability: {
+            cooldown: 4,
+            selfHealthCostThenHealFriendly: { costPct: 0.10, healPctByRank: [0.20, 0.30] },
+          },
+        }),
+        // Black Remedy (capstone). The attack half is a plain rank-
+        // indexed Poison hit; only the split-heal side effect needs its
+        // own registry entry (tree:apothecary:black_remedy_heal_split,
+        // modifiers.js).
+        makeNode({
+          id: "black_remedy", name: "Black Remedy", tier: 4, maxRank: 2, prereq: "transfusion", fork: "leechcraft",
+          ability: {
+            cooldown: 6,
+            action: {
+              name: "Black Remedy", actorKinds: ["player"], actionType: "attack", targeting: "singleEnemy",
+              toHit: "roll", formula: "playerCore", forcesSpellBranch: true, damageType: "poison",
+              magicPctByRank: [1.20, 1.50],
+              missLine: (state, creature) => [`Your dark remedy finds nothing but air -- ${withThe(creature.name, false)} isn't where you expected.`, ...riposteCounterOnPlayer(state, creature)],
+              missProvokesRiposte: true,
+              flavorLine: (state, creature) => [`You pour every poison you carry into ${withThe(creature.name, false)} -- the sickness curdling into a cure for everyone else.`],
+              onHitEffectsForm: "gated",
+              arenaRiposte: true,
+              runsLowHealthChecks: true,
+              followupForm: "gated",
+            },
+          },
+        }),
+      ],
+    }),
+    // Elementist (24 Dec, Apothecary's second advanced tree): "Fire
+    // stays with Deepfire Alchemy" (the doc's own words) -- Water/
+    // Earth/Air/Frost/Lightning/Acid are the only six leaf types this
+    // tree ever deals in (ELEMENTIST_ELEMENTS, modifiers.js). Two
+    // forks, Reactant (combining elements into reactions) and Infuser
+    // (putting elements on the party's weapons), same ~10-point,
+    // {3:X, 4:Y} sparse tierGates shape Old Magic/Riftwalker already
+    // established. Root totals exactly 3 (attuned_reagents maxRank1 +
+    // catalyst_vial maxRank2), matching the DEFAULT tier-2 gate (3) --
+    // no override needed there, same reason Old Magic's own root
+    // (also 3) needed none. Reachability checked PER FORK the same way
+    // the canLearnNode fork-lock fix (e0a215c) required for Riftwalker:
+    // Reactant's own tier-2 nodes (elemental_reaction maxRank2 +
+    // unstable_compound maxRank1 = 3) plus root (3) = 6 before tier 3;
+    // + chain_reaction's own maxRank2 = 8 before tier 4. Infuser's own
+    // tier-2 nodes (infuse_weapon maxRank2 + resonance maxRank1 = 3)
+    // plus root (3) = 6 before tier 3; + elemental_ward's own maxRank2
+    // = 8 before tier 4 -- identical ceiling on both forks, so one
+    // {3:6, 4:8} override covers both exactly, with no fork left short
+    // the way Riftwalker's own asymmetric 6/5 ceiling was.
+    makeTree({
+      id: "elementist",
+      name: "Elementist",
+      classId: "apothecary",
+      kind: "advanced",
+      unlock: { type: "advanced", storyFlag: "elementist_awakening", baseTrees: ["toxins", "tonics"], basePoints: 8 },
+      tierGates: { 3: 6, 4: 8 },
+      nodes: [
+        // Attuned Reagents: "scale off Magic instead of Attack" needs no
+        // modifier of its own -- every Elementist attack action below
+        // declares forcesSpellBranch/magicPctByRank directly, the exact
+        // convention every other Apothecary vial (Toxins' own Venom
+        // Vial/Reagent Flask) already uses regardless of whether this
+        // node is even learned; the doc's own phrasing describes the
+        // tree's baseline shape, not a conditional switch. Only the
+        // "+5% elemental damage" half is this node's own real modifier
+        // (tree:elementist:attuned_reagents_dmg, modifiers.js).
+        makeNode({ id: "attuned_reagents", name: "Attuned Reagents", tier: 1, maxRank: 1, fork: null }),
+        makeNode({
+          id: "catalyst_vial", name: "Catalyst Vial", tier: 1, maxRank: 2, fork: null,
+          ability: {
+            cooldown: 2,
+            action: {
+              name: "Catalyst Vial", actorKinds: ["player"], actionType: "attack", targeting: "singleEnemy",
+              toHit: "roll", formula: "playerCore", forcesSpellBranch: true, damageType: "fromElementChoice",
+              magicPctByRank: [0.70, 0.85],
+              elementChoice: {
+                vocabulary: {
+                  water: { statusId: "drenched", damageType: "water" },
+                  earth: { statusId: "crushed", damageType: "earth" },
+                  air: { statusId: "unsteady", damageType: "air" },
+                },
+                default: "water",
+              },
+              onHitChanceEffect: { chance: 1, hookName: "inflictStatusOnHit", statusIdFromPendingElementChoice: true, turnsByRank: [1, 1] },
+              missLine: (state, creature) => [`Your vial shatters wide -- ${withThe(creature.name, false)} isn't where you expected.`, ...riposteCounterOnPlayer(state, creature)],
+              missProvokesRiposte: true,
+              flavorLine: (state, creature) => [`You hurl a catalyst vial, elemental energy churning inside, at ${withThe(creature.name, false)}.`],
+              onHitEffectsForm: "gated",
+              arenaRiposte: true,
+              runsLowHealthChecks: true,
+              followupForm: "gated",
+            },
+          },
+        }),
+        // ---- Reactant (8 points in Toxins) ----
+        // Elemental Reaction's own two modifiers (the +20/30% bonus and
+        // the consume+combo+Chain Reaction behavior) are registered
+        // directly in modifiers.js (tree:elementist:elemental_reaction_bonus/
+        // _consume) rather than inline here -- the consume half needs
+        // registerBehavior, which inline node.modifiers can reference by
+        // name but not declare, and keeping both halves together in one
+        // file (alongside the shared elementistReactiveStatusId helper
+        // and ELEMENTIST_ELEMENTS roster both halves read) was clearer
+        // than splitting the pure half here and the behavior half there.
+        makeNode({ id: "elemental_reaction", name: "Elemental Reaction", tier: 2, maxRank: 2, prereq: "catalyst_vial", crossTreePrereq: { treeId: "toxins", points: 8 }, fork: "reactant" }),
+        // Chain Reaction is a bare node too -- its own splash entirely
+        // lives inside elementalReactionConsume (modifiers.js), gated on
+        // this node's own learnedNodes.chain_reaction rank, since it's
+        // Elemental Reaction's own trigger that it rides, not a
+        // separate one of its own.
+        makeNode({ id: "chain_reaction", name: "Chain Reaction", tier: 3, maxRank: 2, prereq: "elemental_reaction", fork: "reactant" }),
+        makeNode({
+          id: "unstable_compound", name: "Unstable Compound", tier: 2, maxRank: 1, prereq: "catalyst_vial", crossTreePrereq: { treeId: "toxins", points: 8 }, fork: "reactant",
+          ability: {
+            cooldown: 4,
+            action: {
+              name: "Unstable Compound", actorKinds: ["player"], actionType: "attack", targeting: "singleEnemy",
+              toHit: "roll", formula: "playerCore", forcesSpellBranch: true, damageType: "water",
+              magicPctByRank: [0.40],
+              // "Applies two different elemental statuses" -- no "your
+              // pick" in the doc for this one (unlike Infuse Weapon),
+              // so read as a fixed pair rather than a second elementChoice
+              // slot: Drenched (matching this hit's own Water damageType)
+              // plus Crushed, a judgment call flagged here rather than
+              // guessed into a bespoke two-slot chooser.
+              onHitChanceEffect: { chance: 1, hookName: "inflictStatusOnHit", statusId: "drenched", turnsByRank: [1], extraStatusId: "crushed", extraStatusTurnsByRank: [1] },
+              missLine: (state, creature) => [`Your compound splashes wide -- ${withThe(creature.name, false)} isn't where you expected.`, ...riposteCounterOnPlayer(state, creature)],
+              missProvokesRiposte: true,
+              flavorLine: (state, creature) => [`You hurl an unstable compound at ${withThe(creature.name, false)} -- it detonates in a churn of mismatched elements.`],
+              onHitEffectsForm: "gated",
+              arenaRiposte: true,
+              runsLowHealthChecks: true,
+              followupForm: "gated",
+            },
+          },
+        }),
+        // Cataclysm (capstone): see triggersElementistReactionOnEveryMarked's
+        // own dispatch (combat.js, applyTreeUtilityAbilityEffect) -- a
+        // utility ability (no roll, no single target), same shape
+        // inflictOnEnemyRow/dispelEnemy already use for an all-enemies
+        // utility active.
+        makeNode({
+          id: "cataclysm", name: "Cataclysm", tier: 4, maxRank: 2, prereq: "chain_reaction", fork: "reactant",
+          ability: { cooldown: 6, triggersElementistReactionOnEveryMarked: { pctByRank: [0.25, 0.40] } },
+        }),
+        // ---- Infuser (8 points in Tonics) ----
+        makeNode({
+          id: "infuse_weapon", name: "Infuse Weapon", tier: 2, maxRank: 2, prereq: "attuned_reagents", crossTreePrereq: { treeId: "tonics", points: 8 }, fork: "infuser",
+          ability: {
+            cooldown: 3,
+            infuseElementFriendly: {
+              pctByRank: [0.05, 0.08], turns: 2,
+              elementChoice: { vocabulary: ["frost", "lightning", "water", "acid", "earth", "air"], default: "water" },
+            },
+          },
+        }),
+        makeNode({
+          id: "elemental_ward", name: "Elemental Ward", tier: 3, maxRank: 2, prereq: "infuse_weapon", fork: "infuser",
+          ability: {
+            cooldown: 4,
+            elementalWardFriendlyChoice: {
+              pctByRank: [0.15, 0.25], turns: 2,
+              elementChoice: { vocabulary: ["fire", "frost", "lightning", "water", "acid", "earth", "air"], default: "fire" },
+            },
+          },
+        }),
+        // Resonance's own modifier (tree:elementist:resonance,
+        // modifiers.js) reads infusedElement off whichever friendly is
+        // holding it -- bare node here, same "effect lives on a generic
+        // registry entry, node stays bare" convention Deepened Element/
+        // Quick Hands already established.
+        makeNode({ id: "resonance", name: "Resonance", tier: 2, maxRank: 1, prereq: "attuned_reagents", crossTreePrereq: { treeId: "tonics", points: 8 }, fork: "infuser" }),
+        makeNode({
+          id: "elemental_communion", name: "Elemental Communion", tier: 4, maxRank: 2, prereq: "elemental_ward", fork: "infuser",
+          ability: {
+            cooldown: 6,
+            infuseElementParty: {
+              pctByRank: [0.08, 0.12], turns: 2,
+              elementChoice: {
+                vocabulary: { water: "drenched", earth: "crushed", air: "unsteady", frost: "chilled", lightning: "shocked", acid: "corrosion" },
+                default: "water",
+              },
+            },
+          },
+        }),
+      ],
+    }),
   ],
   // Mage class trees (23 Dec): every spell takes the caster's own
   // currently-active element (state.activeElement, switchActiveElement)

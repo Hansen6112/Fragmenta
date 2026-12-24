@@ -156,12 +156,22 @@ function matchTreeAbilityVerb(lower, state) {
     const node = findAnyClassTreeNode(nodeId);
     if (!node || !node.ability) continue;
     const phrase = node.name.toLowerCase();
-    const friendlyTargeted = node.ability.healFriendly || node.ability.cleanseFriendly || node.ability.buffFriendly || node.ability.tempHealthFriendly || node.ability.elementalWardFriendly;
+    // Elementist's Infuse Weapon/Elemental Ward (24 Dec): both are
+    // friendly-targeted AND need a player-chosen element in the same
+    // command ("infuse weapon on Aria as frost") -- added to this same
+    // list so "on <ally>"'s rest tail is carried through for them too
+    // (useTreeUtilityAbility's own widened onMatch regex, combat.js,
+    // is what actually splits the ally name from the trailing element).
+    const friendlyTargeted = node.ability.healFriendly || node.ability.cleanseFriendly || node.ability.buffFriendly || node.ability.tempHealthFriendly || node.ability.elementalWardFriendly || node.ability.infuseElementFriendly || node.ability.elementalWardFriendlyChoice;
     // Toxins' Reagent Flask (23 Dec): a roll-based action can ALSO take
     // a rest tail now, for action.elementChoice's own "as <element>"
     // (useTreeAbility, combat.js) -- same two-shape match, widened
-    // rather than duplicated.
-    const takesRestArg = friendlyTargeted || (node.ability.action && node.ability.action.elementChoice);
+    // rather than duplicated. Elemental Communion (24 Dec) is the first
+    // UTILITY ability (not friendly-targeted, no action.elementChoice
+    // either -- it's party-wide, no ally to resolve) that still needs a
+    // rest tail, for its own bare "as <element>" (no "on <ally>" half
+    // at all).
+    const takesRestArg = friendlyTargeted || (node.ability.action && node.ability.action.elementChoice) || node.ability.infuseElementParty;
     if (lower === phrase) return { nodeId, rest: "" };
     if (takesRestArg && lower.startsWith(phrase + " ")) return { nodeId, rest: lower.slice(phrase.length).trim() };
   }
