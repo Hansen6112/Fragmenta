@@ -1,0 +1,32 @@
+range: 7e3d1f44d46b48ef9081b8e43ad97a38a49aba27..42e204e17893cee3d046de22e638e9d7be9bd357
+=== 42e204e17893cee3d046de22e638e9d7be9bd357 2026-12-24 02:47:53 +0000
+Wire Bruise reference ability builds into balance_gate
+REFERENCE_POLICY.bruise gets rows for all 13 actives across
+Wildcasting, Slipstream and Hedgecraft, following the same two
+ordering rules the Apothecary/Mage checkpoints established: every
+requiresHostileEnemy:false row before every true row, and within the
+false group, hedge_mending's own real HP-gated condition ahead of the
+"always" rows (an always row ahead of it would starve it out the same
+way an unconditioned Tonics row would starve mending_draught).
+
+Turn the Tables gets an "always" condition with no special-casing for
+whether it's actually captured an enemy ability yet -- confirmed
+directly in combat.js that casting it before anything's been captured
+still resolves normally (rolls to hit, costs the turn, just deals near-
+zero damage with its own flavor line) rather than crashing or stalling
+the sim, so there's no need to invent a new condition type for it.
+
+balance_gate (n=40, bandit_warlord/ancientSkrelDrak) clean for all
+three builds as primary: no crashes, no floor violations, boss win
+rates 53.8-55.0%, all within the 50-75% target band. boss_sweep
+unaffected. phase4_reference_policy_ledger.js's frozen Bruise sweep
+still passes unchanged -- every new node is tree-only with no legacy
+Knowledge-gated fallback, so a no-build L12 reference player still
+can't reach any of them.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ tools/sim/reference_policy.js | 21 +++++++++++++++++++++
+ 1 file changed, 21 insertions(+)
