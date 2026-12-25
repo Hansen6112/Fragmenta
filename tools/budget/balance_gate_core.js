@@ -229,20 +229,20 @@ function gateVerdict(encounterClass, summary) {
 // through them. Omitted (every existing caller), abilityBuilds[cls] is
 // undefined and runFightSensible's own default (no build applied)
 // keeps today's byte-identical behavior.
-function runAnchorClassCell(sb, id, cls, L, isWorldBoss, n, seed, buildVariants, abilityBuilds) {
+function runAnchorClassCell(sb, id, cls, L, isWorldBoss, n, seed, buildVariants, abilityBuilds, forcePrimaryElement) {
   const abilityBuildPrimaryTree = abilityBuilds && abilityBuilds[cls];
   sb.seedRandom(cellSeed(seed, `${id}:${cls}`));
   const partyCellByClass = {}, soloCellByClass = {};
   let partyWins = 0;
   for (let i = 0; i < n; i++) {
-    const rp = sb.runFightSensible({ cls, L, spawn: id, party: true, spawnMode: "asSpawned", maxRounds: 100, gearFn: (lvl, primary) => sb.gearExpected(lvl, primary), abilityBuildPrimaryTree });
+    const rp = sb.runFightSensible({ cls, L, spawn: id, party: true, spawnMode: "asSpawned", maxRounds: 100, gearFn: (lvl, primary) => sb.gearExpected(lvl, primary), abilityBuildPrimaryTree, forcePrimaryElement });
     if (rp) {
       const ec = rp.encounterClass || "normal";
       (partyCellByClass[ec] = partyCellByClass[ec] || newBucket());
       foldFight(partyCellByClass[ec], rp);
       if (rp.won) partyWins++;
     }
-    const rs = sb.runFightSensible({ cls, L, spawn: id, party: false, spawnMode: "asSpawned", maxRounds: 100, gearFn: (lvl, primary) => sb.gearExpected(lvl, primary), abilityBuildPrimaryTree });
+    const rs = sb.runFightSensible({ cls, L, spawn: id, party: false, spawnMode: "asSpawned", maxRounds: 100, gearFn: (lvl, primary) => sb.gearExpected(lvl, primary), abilityBuildPrimaryTree, forcePrimaryElement });
     if (rs) {
       const ec = rs.encounterClass || "normal";
       (soloCellByClass[ec] = soloCellByClass[ec] || newBucket());
@@ -270,7 +270,7 @@ function runAnchorClassCell(sb, id, cls, L, isWorldBoss, n, seed, buildVariants,
       sb.seedRandom(cellSeed(seed, `${id}:${cls}:${seedSuffix}`));
       let wins = 0, total = 0;
       for (let i = 0; i < n; i++) {
-        const r = sb.runFightSensible({ cls, L, spawn: id, spawnMode: "asSpawned", maxRounds: 100, buildVariant: variant });
+        const r = sb.runFightSensible({ cls, L, spawn: id, spawnMode: "asSpawned", maxRounds: 100, buildVariant: variant, forcePrimaryElement });
         if (!r) continue;
         total++;
         if (r.won) wins++;
@@ -304,12 +304,12 @@ function runAnchorClassCell(sb, id, cls, L, isWorldBoss, n, seed, buildVariants,
 // floor," is FLOOR_MIN_WIN, checked by the caller against this
 // function's own winRate the same way floorViolations already checks
 // runAnchorClassCell's partyWinRate.
-function runAmbushInformationalCell(sb, id, cls, L, n, seed, ambushState) {
+function runAmbushInformationalCell(sb, id, cls, L, n, seed, ambushState, forcePrimaryElement) {
   sb.seedRandom(cellSeed(seed, `${id}:${cls}:ambush:${ambushState}`));
   const bucket = newBucket();
   let wins = 0, fights = 0;
   for (let i = 0; i < n; i++) {
-    const r = sb.runFightSensible({ cls, L, spawn: id, party: true, spawnMode: "asSpawned", maxRounds: 100, gearFn: (lvl, primary) => sb.gearExpected(lvl, primary), ambush: ambushState });
+    const r = sb.runFightSensible({ cls, L, spawn: id, party: true, spawnMode: "asSpawned", maxRounds: 100, gearFn: (lvl, primary) => sb.gearExpected(lvl, primary), ambush: ambushState, forcePrimaryElement });
     if (!r) continue;
     fights++;
     foldFight(bucket, r);
@@ -323,11 +323,11 @@ function runAmbushInformationalCell(sb, id, cls, L, n, seed, ambushState) {
 // main()'s own former inline per-class loop, just scoped to one class
 // per call so it's a worker-sized unit of work like the anchor/class
 // cells above.
-function runHeatedMistCell(sb, anchorId, cls, L, n, seed) {
+function runHeatedMistCell(sb, anchorId, cls, L, n, seed, forcePrimaryElement) {
   sb.seedRandom(cellSeed(seed, `${anchorId}:${cls}:heated-mist`));
   let burningSum = 0, totalSum = 0, fights = 0, killingBlows = 0, fades = 0;
   for (let i = 0; i < n; i++) {
-    const r = sb.runFightSensible({ cls, L, spawn: anchorId, forceVariant: "heated_mist", spawnMode: "alone", maxRounds: 100, gearFn: (lvl, primary) => sb.gearExpected(lvl, primary) });
+    const r = sb.runFightSensible({ cls, L, spawn: anchorId, forceVariant: "heated_mist", spawnMode: "alone", maxRounds: 100, gearFn: (lvl, primary) => sb.gearExpected(lvl, primary), forcePrimaryElement });
     if (!r) continue;
     fights++;
     burningSum += r.statusCounters.burningDamage;

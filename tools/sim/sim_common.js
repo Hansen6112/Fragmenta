@@ -477,7 +477,15 @@ function buildSandbox(switchOn) {
     return (expectedGearCache[key] = expectedGear(ITEM_DEFS, LOOT_BY_TIER, EQUIP_SLOTS, EQUIP_SLOT_CAPACITY, t, primary));
   }
 
-  function makePlayer(cls, L) {
+  // forcePrimaryElement (task #36, the real milestone run): omitted
+  // (every existing caller), byte-identical to today's seeded-random
+  // pick. Passed, it overrides that pick outright -- Tyler's own
+  // ruling for this run is the SAME fixed element across every Mage/
+  // Bruise build, to isolate each tree's own effect from elemental
+  // variance; a later pass looks at per-element differences
+  // separately. Same "off unless a caller opts in" shape as
+  // coverMitigation/buildVariants/abilityBuild already use.
+  function makePlayer(cls, L, forcePrimaryElement) {
     const s = new GameState();
     s.race = "human";
     s.class = cls;
@@ -491,7 +499,7 @@ function buildSandbox(switchOn) {
       // mutation of ctx.Math.random; it drew from the real, unseeded
       // Math.random every fight, which is exactly the kind of leak that
       // made two --seed-identical runs of a mage/bruise cell disagree.
-      s.primaryElement = ELEMENTS_FOR_SIM[Math.floor(simMath.random() * ELEMENTS_FOR_SIM.length)];
+      s.primaryElement = forcePrimaryElement || ELEMENTS_FOR_SIM[Math.floor(simMath.random() * ELEMENTS_FOR_SIM.length)];
       s.activeElement = s.primaryElement; // Player Abilities Engine Build List item 4: mirrors beginCharacter's own assignment
     }
     return s;
@@ -1146,10 +1154,10 @@ function buildSandbox(switchOn) {
   // fading ally with a carried item > the class's own ability (a simple
   // per-class priority, sensibleClassAction above) > a basic attack.
   function runFightSensible(opts) {
-    const { cls, L, spawn, party, forceVariant, spawnMode, maxRounds, afterParty, afterCombatStart, useBuildC } = opts;
+    const { cls, L, spawn, party, forceVariant, spawnMode, maxRounds, afterParty, afterCombatStart, useBuildC, forcePrimaryElement } = opts;
     resetStatusCounters(); // 17 Dec handoff, item 4 -- fresh per fight
     setSpawnMode(spawnMode || "asSpawned");
-    const s = makePlayer(cls, L);
+    const s = makePlayer(cls, L, forcePrimaryElement);
     // Warrior class trees (23 Dec), reference-build wiring: opts.
     // abilityBuildPrimaryTree names a real visible-tree id on this
     // class (e.g. "breaker") -- applies that tree's own reference

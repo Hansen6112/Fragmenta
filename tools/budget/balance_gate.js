@@ -3,7 +3,7 @@
  * FRAGMENTA -- balance_gate.js (Phase 4 Step 4b: the gate harness, P4-4 +
  * P4-7, per fragmenta-combat-phase4-spec_1.md v0.4 §3 step 4b).
  *
- *   node tools/budget/balance_gate.js --n 150 [--out <file.json>] [--anchors id1,id2] [--classes warrior,scout] [--seed 4242] [--coverMitigation 0.30]
+ *   node tools/budget/balance_gate.js --n 150 [--out <file.json>] [--anchors id1,id2] [--classes warrior,scout] [--seed 4242] [--coverMitigation 0.30] [--primaryElement fire]
  *
  * --coverMitigation (18 Dec, Tyler's own milestone-run request): sets
  * COVER_INCOMING_MITIGATION (engine/formation.js) in every worker's own
@@ -129,6 +129,14 @@ const ABILITY_BUILD_ARG = argVal("--abilityBuild", null);
 const ABILITY_BUILDS = ABILITY_BUILD_ARG
   ? Object.fromEntries(ABILITY_BUILD_ARG.split(",").map((pair) => pair.trim().split(":")))
   : null;
+// --primaryElement (task #36, the real milestone run): a single
+// ELEMENTS_FOR_SIM id (e.g. "fire"), forced onto every mage/bruise
+// fight in this run via sim_common.js's own makePlayer/
+// runFightSensible forcePrimaryElement param -- same "off unless a
+// caller opts in" shape as --coverMitigation/--abilityBuild above.
+// Omitted (every existing invocation), PRIMARY_ELEMENT stays null and
+// every call keeps today's byte-identical random-per-fight pick.
+const PRIMARY_ELEMENT = argVal("--primaryElement", null);
 console.error(`seed: ${SEED}`);
 
 const HEATED_MIST_ANCHOR = "ancientSkrelDrak";
@@ -136,7 +144,7 @@ const HEATED_MIST_ANCHOR = "ancientSkrelDrak";
 function runWorker(tasks) {
   return new Promise((resolve, reject) => {
     const worker = new Worker(path.join(__dirname, "balance_gate_worker.js"), {
-      workerData: { tasks, n: N, seed: SEED, coverMitigation: COVER_MITIGATION, buildVariants: BUILD_VARIANTS, abilityBuilds: ABILITY_BUILDS },
+      workerData: { tasks, n: N, seed: SEED, coverMitigation: COVER_MITIGATION, buildVariants: BUILD_VARIANTS, abilityBuilds: ABILITY_BUILDS, forcePrimaryElement: PRIMARY_ELEMENT },
     });
     worker.on("message", resolve);
     worker.on("error", reject);
@@ -312,7 +320,7 @@ async function main() {
 
   const payload = {
     generatedAt: new Date().toISOString(), n: N, seed: SEED, coverMitigation: COVER_MITIGATION,
-    abilityBuilds: ABILITY_BUILDS,
+    abilityBuilds: ABILITY_BUILDS, primaryElement: PRIMARY_ELEMENT,
     anchorsConsidered: anchors.length, classes,
     summary, floorViolations, cells, worldBossCeiling: worldBossCeilingReport, heatedMist: heatedMistReport,
     ambushInfo, ambushEnemyFloorViolations,
