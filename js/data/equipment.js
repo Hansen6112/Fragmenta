@@ -158,24 +158,19 @@ function isWieldingLightWeapon(holder) {
 // Skirmisher's Light Step/Sidestep (23 Dec): "light armor only," per
 // the universal equipment trade-offs rule -- armorWeight is a brand
 // new, optional field on a chest ITEM_DEFS entry. Dormant today by
-// design: no chest item anywhere in items.js declares it yet (armor
-// weight has no Codex-reviewed data to load, unlike weaponCategory's
-// own bow/dagger/etc values, which WERE already reviewed and loaded
-// onto real items before this tree needed them) -- so this check is a
-// real, meaningful gate that simply has nothing to match yet, not a
-// no-op dressed up as one. Flagged for Tyler/Items in the Skirmisher
-// commit message rather than guessed at with invented real data.
+// design: no chest item anywhere in items.js declares it yet -- a real,
+// meaningful gate that simply has nothing to match yet, not a no-op
+// dressed up as one. Tracked in tools/items_dependencies.md (restated
+// there 25 Dec per Tyler, after this flag alone wasn't durable/visible
+// enough) rather than guessed at here with invented real data.
 function isWearingLightArmor(holder) {
   const chestName = holder && holder.equipment && holder.equipment.chest;
   const def = chestName && ITEM_DEFS[chestName];
   return !!(def && def.armorWeight === "light");
 }
 // Juggernaut's Iron Hide (24 Dec): the "heavy" sibling of
-// isWearingLightArmor just above -- same armorWeight field, same
-// "dormant today by design" status (no chest item anywhere in items.js
-// declares armorWeight yet, light or heavy), flagged for Tyler/Items in
-// this tree's own commit message rather than guessed at with invented
-// real data.
+// isWearingLightArmor just above -- same armorWeight field, same gap,
+// same tools/items_dependencies.md tracking.
 function isWearingHeavyArmor(holder) {
   const chestName = holder && holder.equipment && holder.equipment.chest;
   const def = chestName && ITEM_DEFS[chestName];
