@@ -164,7 +164,11 @@ let COVER_INCOMING_MITIGATION = COVER_INCOMING_MITIGATION_DEFAULT;
 function setCoverIncomingMitigationOverride(v) {
   COVER_INCOMING_MITIGATION = v == null ? COVER_INCOMING_MITIGATION_DEFAULT : v;
 }
-const COVER_ACCURACY_BONUS = 10;
+// Cover accuracy bonus (Tyler, 25 Dec live change): 10 -> 3. Cover's own
+// 30% incoming-damage reduction (COVER_INCOMING_MITIGATION above) is
+// untouched -- only the flat Accuracy bonus a covered unit's own
+// attacks receive is reduced.
+const COVER_ACCURACY_BONUS = 3;
 const BACK_ROW_MELEE_PENALTY = 0.30;
 function frontPositionForColumn(col) {
   return "F" + col;
@@ -212,7 +216,8 @@ function isBackRowCovered(side, position, state) {
 function coverIncomingMitigation(delivery, side, position, state) {
   return delivery === "melee" && isBackRowCovered(side, position, state) ? COVER_INCOMING_MITIGATION : 0;
 }
-// §1.4: "a covered unit's own attacks get +10 Accuracy" -- no delivery
+// §1.4: "a covered unit's own attacks get +3 Accuracy" (Tyler, 25 Dec
+// live change: was +10) -- no delivery
 // gate on the attack ITSELF (unlike the mitigation above, which only
 // ever answers a melee attack landing ON the covered unit); this is a
 // flat bonus the covered unit's own attacker-side to-hit roll gets,

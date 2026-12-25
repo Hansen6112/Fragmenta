@@ -199,9 +199,9 @@ record("FORM3-COVER-MIT-OVERRIDE-UNUSED-STAYS-DEFAULT-01", "a sandbox that never
   return { pass: sb.G("coverIncomingMitigation")("melee", "player", "B2", s) === 0.3 };
 });
 
-// ---- coverAccuracyBonus (§1.4): +10, no delivery gate on the attack ----
+// ---- coverAccuracyBonus (§1.4): +3 (Tyler, 25 Dec live change: was +10), no delivery gate on the attack ----
 
-record("FORM3-ACCURACY-BONUS-COVERED-IS-10-REGARDLESS-OF-DELIVERY-01", "a covered unit's own +10 Accuracy applies with no delivery argument at all -- it's about the unit's OWN cover status, not what it's attacking with", () => {
+record("FORM3-ACCURACY-BONUS-COVERED-IS-3-REGARDLESS-OF-DELIVERY-01", "a covered unit's own +3 Accuracy applies with no delivery argument at all -- it's about the unit's OWN cover status, not what it's attacking with", () => {
   const sb = buildSandbox(true);
   const s = makeState(sb);
   sb.seedRandom(1);
@@ -210,7 +210,7 @@ record("FORM3-ACCURACY-BONUS-COVERED-IS-10-REGARDLESS-OF-DELIVERY-01", "a covere
   s.combat.player.position = "F2";
   kessa.position = "B2";
   const coverAccuracyBonus = sb.G("coverAccuracyBonus");
-  return { pass: coverAccuracyBonus("player", "B2", s) === 10 };
+  return { pass: coverAccuracyBonus("player", "B2", s) === 3 };
 });
 
 record("FORM3-ACCURACY-BONUS-UNCOVERED-IS-ZERO-01", "an uncovered position gets zero accuracy bonus", () => {
@@ -405,7 +405,7 @@ record("FORM3-LIVE-MITIGATE-PLAYER-MELEE-COVERED-IS-070x-01", "mitigateAndApplyH
   return { pass: uncovered === 100 && covered === 70 && rangedCovered === 100 && front === 100, uncovered, covered, rangedCovered, front };
 });
 
-record("FORM3-LIVE-PLAYER-COVER-ACCURACY-BONUS-RAISES-HIT-RATE-01", "a covered player's own to-hit roll measurably benefits from the +10 Accuracy bonus, through the real rollToHitPlayerActor -- not just the isolated formula", () => {
+record("FORM3-LIVE-PLAYER-COVER-ACCURACY-BONUS-RAISES-HIT-RATE-01", "a covered player's own to-hit roll measurably benefits from the +3 Accuracy bonus (Tyler, 25 Dec live change: was +10), through the real rollToHitPlayerActor -- not just the isolated formula", () => {
   function dummyCreature() {
     return { id: "test_dummy", name: "Test Dummy", hp: 99999, atk: 1, def: 0, spd: 1, acc: 1, agi: 15, archetype: null, dangerClass: "normal", passives: [] };
   }
@@ -428,7 +428,11 @@ record("FORM3-LIVE-PLAYER-COVER-ACCURACY-BONUS-RAISES-HIT-RATE-01", "a covered p
   const uncovered = measure(sbA, 300, "B2", "F1");
   const sbB = buildSandbox(true);
   const covered = measure(sbB, 300, "B2", "F2");
-  return { pass: covered - uncovered > 0.15, uncovered, covered, delta: covered - uncovered };
+  // Threshold scaled down with the bonus itself (25 Dec: +10 -> +3, so
+  // the measurable swing shrinks too) -- was > 0.15 under +10, observed
+  // ~0.087 under +3 across 300 trials; 0.05 keeps a real stochastic
+  // margin while still proving the effect is non-trivial, not flat.
+  return { pass: covered - uncovered > 0.05, uncovered, covered, delta: covered - uncovered };
 });
 
 record("FORM3-LIVE-BACKROW-ATTACKER-PENALTY-LOWERS-DAMAGE-01", "an enemy attacking FROM a covered back-row position (its own front occupied by a packmate) deals measurably less than the same enemy attacking from the front, through the real resolveEnemyAction dispatch", () => {
