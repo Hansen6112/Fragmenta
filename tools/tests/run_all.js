@@ -185,6 +185,7 @@ const LEDGERS = [
   "mage_spellblade_ledger.js",
   "items_gearfix_dead_effects_ledger.js",
   "reference_policy_no_refusal_ledger.js",
+  "spell_power_divisor_linearity_ledger.js",
 ];
 
 function waitForServer(url, timeoutMs) {

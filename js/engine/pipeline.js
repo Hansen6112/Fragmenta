@@ -2588,7 +2588,17 @@ function rollPlayerDamageCoreForPipeline(actor, target, ctx, activeElement, acti
     if (action && action.addsStashedMagicPctBonus) {
       magicPct += state.combat.player[action.addsStashedMagicPctBonus] || 0;
     }
-    let magic = Math.round(effectiveMagic(state) * magicPct);
+    // Spell multiplier (Tyler, 25 Dec live change): rawMagic is the
+    // caster's own unscaled Magic (effectiveMagic(state), SPELL_POWER_
+    // DIVISOR declared next to that function in combat.js) -- captured
+    // BEFORE `magic` below gets scaled by magicPct/Spellstrike/Blade
+    // Channel, so the multiplier a few lines down depends only on the
+    // caster's raw Magic, never on this specific ability's own %. Old
+    // bug: multiplier used to read the ALREADY-scaled `magic`, so a
+    // 300%-power spell's multiplier was itself inflated by that same
+    // 300%, compounding the ability's own % twice over.
+    const rawMagic = effectiveMagic(state);
+    let magic = Math.round(rawMagic * magicPct);
     // Spellblade's Spellstrike (24 Dec): "your Magic basic attack also
     // adds 75% of your weapon's Attack". Declared generically on
     // basic_attack's own action def (action.secondaryAtkPctByRankOfNode,
@@ -2630,7 +2640,7 @@ function rollPlayerDamageCoreForPipeline(actor, target, ctx, activeElement, acti
     }
     let base = randInt(magic - 2, magic + 2);
     base = calculateBaseRollAdvantage(state, "player", { holder: state, role: "player", base, magic });
-    const multiplier = 1 + magic / 60;
+    const multiplier = 1 + rawMagic / SPELL_POWER_DIVISOR;
     // Damage Types v2 (step 2d, off by default): tags replace the old
     // element-vs-element matchup cycle -- see enemyCore's own identical
     // comment (js/data/actions.js) for the full reasoning. Avatar of

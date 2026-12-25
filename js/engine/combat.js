@@ -1224,6 +1224,23 @@ function temporalEchoMultiplier(holder, holderRole) {
   return count > 0 && count % 5 === 0 ? mult : 1;
 }
 
+// Spell multiplier (Tyler, 25 Dec live change): the spell-damage
+// multiplier is `1 + <the caster's own raw, unscaled Magic> /
+// SPELL_POWER_DIVISOR` — deliberately keyed off effectiveMagic(state)
+// directly, never off an ability's own magicPct-scaled total (that was
+// the old bug: pipeline.js's rollPlayerDamageCoreForPipeline used to
+// compute multiplier from the ALREADY-scaled `magic` variable, so a
+// 300%-power spell's multiplier was itself inflated by that same 300%,
+// compounding the ability's own % twice over). Declared once here,
+// next to effectiveMagic itself, and read by bare name from both
+// combat.js (rollPlayerDamage, below) and pipeline.js
+// (rollPlayerDamageCoreForPipeline) the same way effectiveMagic itself
+// already is — combat.js loads before pipeline.js (index.html's own
+// <script> order), no module system, so a plain global works. Old
+// value was 60 (see the v0.9 playtest-fix comment on rollPlayerDamage's
+// own multiplier, below, for why that slope was chosen);150 is Tyler's
+// own replacement, not derived from the old one.
+const SPELL_POWER_DIVISOR = 150;
 // River Warden's 6pc set bonus (+2 Magic per "resist," max +8) is a
 // combat-scoped bonus to the Magic stat itself, so it needs its own
 // accessor the same way Defense has effectivePlayerDef — only
@@ -2632,8 +2649,12 @@ function rollPlayerDamage(state, creature, activeElement) {
     // less. Isolated to the player — enemy elemental attacks
     // (resolveEnemyAttackOnPlayer) use a different, non-quadratic formula,
     // and companions have their own separate damage path that doesn't
-    // reference this constant.
-    const multiplier = 1 + magic / 60;
+    // reference this constant. 25 Dec: slope changed from /60 to
+    // /SPELL_POWER_DIVISOR (150, see that constant's own comment on
+    // effectiveMagic above) -- `magic` here is already the raw,
+    // unscaled value (no magicPct concept in this function), so this is
+    // a direct divisor swap, not a restructure.
+    const multiplier = 1 + magic / SPELL_POWER_DIVISOR;
     // Damage Types Step 4, A5: this is the ONE live caller of
     // rollPlayerDamage that still reaches the spell branch without going
     // through rollPlayerDamageCoreForPipeline -- Riposte (actions.js,
