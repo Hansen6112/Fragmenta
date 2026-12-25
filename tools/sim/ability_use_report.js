@@ -32,19 +32,39 @@
  * is how the "uniform 50/55%, abilities not being used" symptom gets
  * checked directly, not just inferred from REFERENCE_POLICY's own
  * static content.
+ *
+ * --anchors (Part B, 25 Dec, task #40 item 4): a new, OPT-IN flag --
+ * omitted, every existing caller is byte-identical (still the single
+ * --anchor fixed anchor, default highway_captain, exactly as before).
+ * Passing --anchors all runs N fights of EVERY eligible anchor
+ * (balance_gate_core.js's own eligibleAnchors(sb, null), the same full
+ * anchor set the real milestone run uses) per build, summing totals
+ * across every anchor; --anchors id1,id2,... narrows that same loop to
+ * a comma list instead of the full set. Each anchor gets its own
+ * cellSeed (keyed by class:tree:anchor, not just class:tree) so no two
+ * anchors in the loop share a random-number stream.
  */
 const { buildSandbox, cellSeed } = require("./sim_common");
 const { REFERENCE_POLICY } = require("./reference_policy");
+const { eligibleAnchors } = require("../budget/balance_gate_core");
 
 const args = process.argv.slice(2);
 const argVal = (flag, def) => { const i = args.indexOf(flag); return i >= 0 ? args[i + 1] : def; };
 const N = Number(argVal("--n", 100));
 const ANCHOR = argVal("--anchor", "highway_captain");
+const ANCHORS_ARG = argVal("--anchors", null);
 const SEED = Number(argVal("--seed", 4242)) >>> 0;
 const BUILDS_FILTER = argVal("--builds", null);
 const JSON_OUT = argVal("--json", null);
 
 const sb = buildSandbox();
+
+// Byte-identical to the pre-existing single-anchor behavior when
+// --anchors is omitted: ANCHORS is just [ANCHOR], same one-element loop
+// runBuild always ran. --anchors all/--anchors id1,id2 widens it.
+const ANCHORS = ANCHORS_ARG
+  ? (ANCHORS_ARG === "all" ? eligibleAnchors(sb, null) : ANCHORS_ARG.split(",").map((s) => s.trim()))
+  : [ANCHOR];
 
 function activesForTree(classId, treeId) {
   const tree = sb.G("getTreeById")(classId, treeId);
@@ -64,31 +84,39 @@ function runBuild(classId, treeId) {
   const actives = activesForTree(classId, treeId);
   const policyRows = REFERENCE_POLICY[classId] || [];
   const policyIds = new Set(policyRows.map((r) => r.ability));
-  const L = levelFor(ANCHOR);
-  sb.seedRandom(cellSeed(SEED, `${classId}:${treeId}`));
   const totals = {};
   for (const id of actives) totals[id] = 0;
-  let fightsRun = 0, fightsWon = 0, totalRounds = 0, basicAttacks = 0;
-  for (let i = 0; i < N; i++) {
-    const r = sb.runFightSensible({
-      cls: classId, L, spawn: ANCHOR, party: true, spawnMode: "asSpawned", maxRounds: 100,
-      gearFn: (lvl, primary, treeIdArg) => sb.gearExpected(lvl, primary, treeIdArg), abilityBuildPrimaryTree: treeId,
-    });
-    if (!r) continue;
-    fightsRun++;
-    if (r.won) fightsWon++;
-    totalRounds += r.rounds;
-    for (const [k, v] of Object.entries(r.abilityUses || {})) {
-      if (k in totals) totals[k] += v;
-      else totals[k] = (totals[k] || 0) + v; // an ability outside this tree's own active list (e.g. $primaryElement) -- tracked too, just not in `actives`
+  let fightsRun = 0, fightsWon = 0, totalRounds = 0;
+  // Single-anchor default (ANCHORS === [ANCHOR]) keeps the exact
+  // pre-existing seed key (no anchor suffix) -- byte-identical RNG
+  // stream to every caller that never passed --anchors.
+  const singleAnchor = ANCHORS.length === 1 && ANCHORS[0] === ANCHOR;
+  for (const anchorId of ANCHORS) {
+    const L = levelFor(anchorId);
+    sb.seedRandom(cellSeed(SEED, singleAnchor ? `${classId}:${treeId}` : `${classId}:${treeId}:${anchorId}`));
+    for (let i = 0; i < N; i++) {
+      const r = sb.runFightSensible({
+        cls: classId, L, spawn: anchorId, party: true, spawnMode: "asSpawned", maxRounds: 100,
+        gearFn: (lvl, primary, treeIdArg) => sb.gearExpected(lvl, primary, treeIdArg), abilityBuildPrimaryTree: treeId,
+      });
+      if (!r) continue;
+      fightsRun++;
+      if (r.won) fightsWon++;
+      totalRounds += r.rounds;
+      for (const [k, v] of Object.entries(r.abilityUses || {})) {
+        if (k in totals) totals[k] += v;
+        else totals[k] = (totals[k] || 0) + v; // an ability outside this tree's own active list (e.g. $primaryElement) -- tracked too, just not in `actives`
+      }
     }
   }
-  return { classId, treeId, actives, policyIds, totals, fightsRun, fightsWon, totalRounds, L };
+  const L = singleAnchor ? levelFor(ANCHOR) : null; // single scalar level only makes sense for the single-anchor report header
+  return { classId, treeId, actives, policyIds, totals, fightsRun, fightsWon, totalRounds, L, anchorCount: ANCHORS.length };
 }
 
 function reportBuild(res) {
-  const { classId, treeId, actives, policyIds, totals, fightsRun, fightsWon, totalRounds } = res;
-  console.log(`\n=== ${classId}:${treeId}  (L${res.L}, anchor ${ANCHOR}, n=${fightsRun}, won ${fightsWon}/${fightsRun}, avg rounds ${(totalRounds / Math.max(1, fightsRun)).toFixed(1)}) ===`);
+  const { classId, treeId, actives, policyIds, totals, fightsRun, fightsWon, totalRounds, anchorCount } = res;
+  const anchorLabel = anchorCount === 1 ? `anchor ${ANCHOR}` : `${anchorCount} anchors`;
+  console.log(`\n=== ${classId}:${treeId}  (${res.L != null ? `L${res.L}, ` : ""}${anchorLabel}, n=${fightsRun}, won ${fightsWon}/${fightsRun}, avg rounds ${(totalRounds / Math.max(1, fightsRun)).toFixed(1)}) ===`);
   if (actives.length === 0) {
     console.log("  (no active/ability-bearing nodes on this tree)");
     return { classId, treeId, rows: [] };
@@ -118,7 +146,7 @@ if (BUILDS_FILTER) {
   ) : [];
 }
 
-console.error(`seed: ${SEED}, anchor: ${ANCHOR}, n: ${N}, builds: ${specs.length}`);
+console.error(`seed: ${SEED}, ${ANCHORS.length === 1 ? `anchor: ${ANCHOR}` : `anchors: ${ANCHORS.length}`}, n: ${N}, builds: ${specs.length}`);
 
 const out = [];
 for (const { classId, treeId } of specs) {
@@ -127,6 +155,6 @@ for (const { classId, treeId } of specs) {
 }
 
 if (JSON_OUT) {
-  require("fs").writeFileSync(JSON_OUT, JSON.stringify({ seed: SEED, anchor: ANCHOR, n: N, builds: out }, null, 2));
+  require("fs").writeFileSync(JSON_OUT, JSON.stringify({ seed: SEED, anchor: ANCHOR, anchors: ANCHORS, n: N, builds: out }, null, 2));
   console.error(`wrote ${JSON_OUT}`);
 }
