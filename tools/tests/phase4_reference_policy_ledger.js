@@ -63,7 +63,13 @@ const GOLDEN_SWEEPS = {
   // 0.65) leaves it too weak to survive bandit_warlord for longer on a
   // plain, buildless L12 loadout.
   apothecary: [null],
-  mage: ["fire"],
+  // Mage/Bruise's own $primaryElement fallback row (the pre-tree basic
+  // Magic attack) was dropped from REFERENCE_POLICY (Tyler, 25 Dec item
+  // 3) -- with no ability-tree build applied, this fresh L12 player now
+  // knows nothing either, same "every round is a plain basic attack
+  // (null)" reasoning as warrior/scout/apothecary above, not a
+  // mage-specific regression.
+  mage: [null],
   bruise: [null],
 };
 

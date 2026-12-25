@@ -57,22 +57,32 @@ record("ES5-POLICY-ROW-APPLIES-A-STATUS-01", "a policy row naming an ability who
 
 record("ES5-PLAIN-ABILITY-ROWS-UNCHANGED-BY-STATUS-CHECK-01", "an ordinary ability def with no .status still dispatches through its normal table branch -- the new check is additive, not a detour for everything", () => {
   const sb = buildSandbox(true);
-  sb.seedRandom(1);
-  const s = sb.makePlayer("mage", 20);
-  sb.equipPlayer(s, 20, sb.gearFor);
-  s.knowledge = 20;
+  const GameState = sb.G("GameState");
+  const ORIGINS = sb.G("ORIGINS");
+  const s = new GameState();
+  s.race = "human"; s.class = "warrior"; s.origin = Object.keys(ORIGINS)[0]; s.level = 20; s.knowledge = 20;
+  s.recomputeStats(false);
   sb.seedRandom(1);
   sb.G("startCombat")(s, "gloomhawk", 20);
-  const picked = sb.sensibleClassAction(s, "mage");
-  // A plain mage with no ability-tree build has no learned tree
-  // actives, so every mage tree row falls through and the real policy's
-  // only eligible row left is $primaryElement -- confirms the ordinary
-  // dispatch path (useElementAbility) is untouched by this step's
-  // change, with zero stubbing. (Tier 1 item 1, 24 Dec: this used to be
-  // a warrior expecting "ambush", TACTICS's own first-turn tactic --
-  // TACTICS is gone with no fallback, so that row can never fire
-  // anymore for any class.)
-  return { pass: !!picked && picked.key === s.primaryElement };
+  // Mage's own $primaryElement fallback row (the old stand-in for "an
+  // ordinary ability, naturally reachable with zero stubbing") was
+  // dropped from REFERENCE_POLICY (Tyler, 25 Dec item 3) -- a plain,
+  // buildless mage/bruise now has NO eligible row at all (every real
+  // row needs a learned tree node). Same dummy-row-injection technique
+  // ES5-POLICY-ROW-APPLIES-A-STATUS-01 just above already uses: ELEMENT_
+  // ABILITIES.fire carries no .status, so a temporary row naming it
+  // proves the ordinary dispatch branch is untouched, with no
+  // dependency on any class's own policy still having a naturally-
+  // reachable fallback.
+  const dummyRow = { ability: "fire", requiresHostileEnemy: true, condition: { type: "always" } };
+  REFERENCE_POLICY.warrior.unshift(dummyRow);
+  let picked;
+  try {
+    picked = sb.sensibleClassAction(s, "warrior");
+  } finally {
+    REFERENCE_POLICY.warrior.shift();
+  }
+  return { pass: !!picked && picked.key === "fire" };
 });
 
 const passed = ledger.filter((l) => l.pass).length;

@@ -193,8 +193,11 @@ const REFERENCE_POLICY = {
   // checkpoint established (commit 7387564) -- Warding's self/ally
   // barriers and Hand of the Kabal's self-buff window carry no enemy
   // interaction and go first, every attack/utility-on-an-enemy row
-  // after. $primaryElement (the pre-tree basic Magic attack) stays
-  // last, as the ultimate fallback it always was.
+  // after. $primaryElement (the pre-tree basic Magic attack fallback)
+  // dropped (Tyler, 25 Dec item 3) -- with every tree's own actives
+  // covering the role it used to fall back into, sensibleClassAction's
+  // own basic-attack fallback (when no row returns a pick at all) is
+  // the only "nothing else available" behavior this class needs now.
   mage: [
     { ability: "sanctum", requiresHostileEnemy: false, condition: { type: "always" } },
     { ability: "ward", requiresHostileEnemy: false, condition: { type: "always" } },
@@ -208,7 +211,6 @@ const REFERENCE_POLICY = {
     { ability: "binding_glyph", requiresHostileEnemy: true, condition: { type: "always" } },
     { ability: "dispel", requiresHostileEnemy: true, condition: { type: "always" } },
     { ability: "counterspell", requiresHostileEnemy: true, condition: { type: "always" } },
-    { ability: "$primaryElement", requiresHostileEnemy: true, condition: { type: "always" } },
   ],
   // Bruise class trees (24 Dec): Wildcasting/Slipstream/Hedgecraft are
   // all in. Same two ordering rules the Apothecary/Mage checkpoints
@@ -217,7 +219,8 @@ const REFERENCE_POLICY = {
   // (hedge_mending) before the "always" rows -- an always row ahead of
   // it would starve it out, the same reasoning panacea/mending_draught
   // sit ahead of Tonics' own always rows above. $primaryElement (the
-  // pre-tree basic Magic attack) stays last, as the ultimate fallback.
+  // pre-tree basic Magic attack fallback) dropped (Tyler, 25 Dec item
+  // 3) -- same reasoning as Mage's own row just above.
   bruise: [
     { ability: "hedge_mending", requiresHostileEnemy: false, condition: { type: "selfHpBelow", pct: 0.7 } },
     { ability: "jury_rigged_ward", requiresHostileEnemy: false, condition: { type: "always" } },
@@ -232,7 +235,6 @@ const REFERENCE_POLICY = {
     { ability: "raw_bolt", requiresHostileEnemy: true, condition: { type: "always" } },
     { ability: "purloin", requiresHostileEnemy: true, condition: { type: "always" } },
     { ability: "flash", requiresHostileEnemy: true, condition: { type: "always" } },
-    { ability: "$primaryElement", requiresHostileEnemy: true, condition: { type: "always" } },
   ],
 };
 

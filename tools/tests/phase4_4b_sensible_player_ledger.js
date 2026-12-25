@@ -115,12 +115,19 @@ record("P4B-SENSIBLE-APOTHECARY-USES-TONIC-01", "An Apothecary with a Tonics bui
   }
   return { pass: total > 0, total };
 });
-record("P4B-SENSIBLE-MAGE-USES-ELEMENT-01", "A Mage at a knowledge-eligible level casts its own primary element's ability", () => {
+// Mage's own $primaryElement fallback row (the old "knowledge-eligible,
+// no build needed" path this test originally named) was dropped from
+// REFERENCE_POLICY (Tyler, 25 Dec item 3) -- a Mage now only has a real
+// ability to use beyond basic attacks once a tree build has actually
+// learned one, same "not just basic attacks via a real build instead
+// of raw Knowledge" fix the Warrior/Apothecary tests just above already
+// needed when Tactics/APOTHECARY_ABILITIES were removed.
+record("P4B-SENSIBLE-MAGE-USES-ELEMENT-01", "A Mage with a real ability-tree build actually uses a tree active (not just basic attacks)", () => {
   const [easyId] = Object.entries(sb.BESTIARY).find(([id, t]) => !t.scriptedOnly && !t.friendly && !t.special && !t.statsAreFinal && t.dangerClass === "normal") || [];
   sb.seedRandom(seed);
   let total = 0;
   for (let i = 0; i < 10; i++) {
-    const r = sb.runFightSensible({ cls: "mage", L: 12, spawn: easyId, party: false, maxRounds: 200 });
+    const r = sb.runFightSensible({ cls: "mage", L: 12, spawn: easyId, party: false, maxRounds: 200, abilityBuildPrimaryTree: "evocation" });
     total += Object.values(r.abilityUses).reduce((a, b) => a + b, 0);
   }
   return { pass: total > 0, total };
