@@ -1,0 +1,84 @@
+range: 6e3e3664ced5732b685463a96d3cdda8cd204c69..a5cd21733f4d4193e678b173383960b9855fcc07
+=== a5cd21733f4d4193e678b173383960b9855fcc07 2026-12-25 00:12:48 +0000
+Remove the legacy Apothecary kit (Rousing Tonic/Field Triage/Fortify/ Clear Focus/Fleet Step/Steady Grip) -- Tier 1 item 1, second pass
+Per Tyler's explicit instruction (24 Dec): "all Knowledge gated skills
+from the legacy need to be removed in their entirety." This mirrors
+the earlier removal of Warrior/Scout's Feint/Decoy/Ambush/Disarm
+(d5facc3) for Apothecary's own separate Knowledge-gated kit.
+
+Root cause this closes out: useApothecaryAbility read
+APOTHECARY_ABILITIES[key] directly, never through getActionDef, so
+the three ids shared with real Tonics/Remedies tree nodes
+(rousing_tonic, fortify, field_triage) always ran the legacy mechanic
+regardless of tree investment. Worse, sim_common.js's referenceKnows
+Knowledge-fallback meant a Toxins-primary build still "knew" these
+three (via plain Knowledge growth), and their short cooldowns/always
+conditions let them crowd out Toxins' own 6 attacks almost entirely
+(an empirical check before this fix: venom_vial uses=6, every other
+Toxins active uses=0, won 10/100). A prior commit (6e3e366) patched
+just the dispatch order; this removal supersedes that fix by deleting
+the legacy mechanism outright, per the broader instruction.
+
+Deleted: APOTHECARY_ABILITIES/APOTHECARY_ACTION_SHAPE/
+unlockedApothecaryAbilities() (tactics.js, reduced to a header
+comment -- kept present since it's <script>-tag loaded, not
+require()'d); useApothecaryAbility/applyApothecaryAbilityEffect/
+classHasApothecary/apothecaryAbilityAvailable (combat.js);
+matchApothecaryAbilityVerb and its handleInput dispatch (parser.js);
+the apothecary_target: combat-menu sub-stage (combat.js, main.js);
+usesApothecary (classes.js); the APOTHECARY_ABILITIES table from
+getActionDef's dispatch chain (actions.js) and tools/audit.js's
+ACTION_TABLE_NAMES.
+
+Apothecary now reaches every active entirely through Remedies/
+Tonics/Toxins' own tree nodes -- useTreeUtilityAbility, same generic
+path every other class already uses, including Feinting Edge/Patient
+Aim/Brace/Legion:6/Perfect Memory's real dispatch points (items
+gear-fix, 24 Dec), which needed no code change since Apothecary's
+tree actives already ran through them.
+
+Fixed every live sb.G("APOTHECARY_ABILITIES") call / stale comment in
+sim_common.js, reference_policy.js, and six ledger tests; deleted
+apothecary_action_tracking_ledger.js outright (tested
+useApothecaryAbility directly; its "apothecary" action-type category
+no longer exists -- Apothecary's tree actives are tracked under
+"tactic" like everyone else's, already covered elsewhere) and removed
+its run_all.js entry. Re-froze two golden-sweep fixtures
+(phase4_reference_policy_ledger.js, phase4_4b_sensible_player_ledger.js)
+that depended on the buildless Knowledge-fallback; the latter now
+gives Apothecary a real Tonics build via abilityBuildPrimaryTree,
+matching every other class's own "USES" test in that file.
+
+Verified: fresh server + md5sum, full suite (2170/2170, 0 audit
+errors, 83 warnings -- same as before), a live useTreeUtilityAbility/
+cmdSkills/handleInput probe through the real engine, and
+ability_use_report.js re-run post-fix: Toxins now actually fires
+(venom_vial 182, reagent_flask 61, binding_resin 21 uses across 100
+fights, won 18/100, up from 10/100) -- the Toxins-crowding hypothesis
+is confirmed, not just patched around.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/abilitytrees.js                            |  25 +-
+ js/data/actions.js                                 |  21 +-
+ js/data/classes.js                                 |   8 +-
+ js/data/modifiers.js                               |  20 +-
+ js/data/tactics.js                                 |  89 +-----
+ js/engine/combat.js                                | 312 +++++----------------
+ js/engine/companion.js                             |   2 +-
+ js/engine/parser.js                                | 108 +++----
+ js/engine/resolver.js                              |   6 +-
+ js/main.js                                         |   2 +-
+ tools/audit.js                                     |  11 +-
+ tools/sim/reference_policy.js                      |   2 +-
+ tools/sim/sim_common.js                            |  44 +--
+ tools/tests/apothecary_action_tracking_ledger.js   | 128 ---------
+ .../tests/enemystatus_item5_sim_support_ledger.js  |  20 +-
+ tools/tests/items_gearfix_dead_effects_ledger.js   |  15 +-
+ tools/tests/phase4_4b_sensible_player_ledger.js    |  11 +-
+ tools/tests/phase4_reference_policy_ledger.js      |  40 +--
+ tools/tests/run_all.js                             |   1 -
+ tools/tests/summons_item5_sim_support_ledger.js    |  25 +-
+ 20 files changed, 261 insertions(+), 629 deletions(-)
