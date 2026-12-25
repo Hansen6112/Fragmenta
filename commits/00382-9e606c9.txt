@@ -1,0 +1,29 @@
+range: b2ab7f78f5ca238b6ac41bdacd4726457dc5dc8a..9e606c9ff128ca70317113043ed99e73d0782248
+=== 9e606c9ff128ca70317113043ed99e73d0782248 2026-12-25 00:53:42 +0000
+Add --primaryElement override to balance_gate for the real milestone run
+sim_common.js's makePlayer always randomized a mage/bruise build's
+primaryElement per fight with no caller override. Task #36's milestone
+run needs the SAME fixed element across all 6 Mage/Bruise reference
+builds (per Tyler's own ruling) so each tree's own effect is isolated
+from elemental variance, with per-element differences deferred to a
+later pass.
+
+Threaded forcePrimaryElement through makePlayer/runFightSensible
+(sim_common.js), runAnchorClassCell/runAmbushInformationalCell/
+runHeatedMistCell (balance_gate_core.js), the worker's workerData
+(balance_gate_worker.js), and a new --primaryElement CLI flag
+(balance_gate.js), following the exact existing --coverMitigation/
+--abilityBuild pattern: off unless a caller opts in, byte-identical
+behavior when omitted.
+
+Verified: fresh server/md5sum match, full suite 2170/2170 with 0 audit
+errors (unchanged baseline), and a direct makePlayer probe confirming
+the override pins primaryElement to the forced value across repeated
+calls while the unforced path still draws from the full element set.
+
+
+ tools/budget/balance_gate.js        | 14 +++++++++++---
+ tools/budget/balance_gate_core.js   | 16 ++++++++--------
+ tools/budget/balance_gate_worker.js |  8 ++++----
+ tools/sim/sim_common.js             | 16 ++++++++++++----
+ 4 files changed, 35 insertions(+), 19 deletions(-)
