@@ -1,0 +1,37 @@
+range: d3a2fab97e7799fd043ec6d20f3f822b5860038b..8dbae0ef3e2032ef648a7aad3247b3585723a270
+=== 8dbae0ef3e2032ef648a7aad3247b3585723a270 2026-12-25 18:44:26 +0000
+Drop Mage/Bruise's $primaryElement REFERENCE_POLICY fallback (Tyler, 25 Dec item 3 follow-up)
+Tyler clarified item 3's "drop the $primaryElement fallback" meant
+Mage/Bruise's own rows (the only ones that ever carried one) rather
+than Apothecary's (which never had one). Removed both rows -- with
+every tree's own actives now covering the role this pre-tree basic
+Magic attack used to fall back into, sensibleClassAction's own
+basic-attack fallback (when no row returns a pick) is the only
+"nothing else available" behavior these classes need.
+
+Four fixtures re-saved as a direct consequence, each documented at its
+own site:
+- phase4_reference_policy_ledger.js: the frozen golden-sweep fixture
+  for a buildless L12 mage now expects null (plain basic attack) for
+  its single captured round, same as warrior/scout/apothecary already
+  do for the same reason (no tree build, no legacy fallback).
+- phase4_4b_sensible_player_ledger.js: the Mage "uses its element"
+  test now applies a real evocation build to reach a tree active, same
+  fix the Warrior/Apothecary tests just above it already needed when
+  Tactics/APOTHECARY_ABILITIES were removed.
+- summons_item5_sim_support_ledger.js / enemystatus_item5_sim_support_ledger.js:
+  both "plain ability unaffected by the new check" tests used to lean
+  on $primaryElement as an always-reachable, zero-stubbing ordinary
+  ability -- switched to the same temporary dummy-row-injection
+  technique the adjacent positive-case tests in each file already use.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ tools/sim/reference_policy.js                      | 12 ++++---
+ .../tests/enemystatus_item5_sim_support_ledger.js  | 38 ++++++++++++++--------
+ tools/tests/phase4_4b_sensible_player_ledger.js    | 11 +++++--
+ tools/tests/phase4_reference_policy_ledger.js      |  8 ++++-
+ tools/tests/summons_item5_sim_support_ledger.js    | 38 ++++++++++++++--------
+ 5 files changed, 71 insertions(+), 36 deletions(-)
