@@ -1,0 +1,158 @@
+range: 8dbae0ef3e2032ef648a7aad3247b3585723a270..39a4803d9b1f5cdd6b13e7da5ffc321d50813e73
+=== 39a4803d9b1f5cdd6b13e7da5ffc321d50813e73 2026-12-25 22:46:35 +0000
+Item 4: full 15-build rerun with tree-matched gear, baselines committed
+Extends ability_use_report.js with an opt-in --anchors flag (all, or a
+comma list) for running across more than the single default anchor --
+omitted, every existing caller is byte-identical (same seed key, same
+single-element ANCHORS = [ANCHOR] loop as before).
+
+Reruns the real 15-build milestone (n=300, full 230-anchor set, seed
+4242, primaryElement=fire for Mage/Bruise) now with Part A's
+tree-matched gear automatically applied via --abilityBuild, plus a
+second pass of ability_use_report.js --anchors all (n=10/anchor, 2300
+fights/build) to check every active fires somewhere across the full
+anchor set, not just highway_captain.
+
+Results (tools/baselines/baseline_report.md, plus the raw
+bg_<class>_<tree>.json / ause_<class>_<tree>.json per build):
+- normal/elite bands: all 15 builds pass cleanly (elite spread 6.1pt,
+  median class apothecary).
+- boss: 5/15 pass (bulwark, tonics, toxins, slipstream, hedgecraft) --
+  a real improvement over the pre-gear-fix milestone run (1/15, bulwark
+  only), but still a majority overshoot. Spread 11.6pt, median class
+  warrior.
+- world_boss: only bulwark passes; the rest (14/15) still overshoot.
+  Spread 12.9pt, median class bruise. Mage is the consistent outlier at
+  both boss and world_boss (84-94%, well above the 50-75%/25-50% bands)
+  even with Toxins/Tonics' policy-order fix and tree-matched gear in
+  place.
+- Ability use: every active across all 15 builds fires at least once
+  across the full 230-anchor set (no zero-use actives), including the
+  three Apothecary actives that were 0/100 against highway_captain
+  alone before the policy-order fix.
+
+This is the data Tyler asked for before the solver run -- no solver run
+started, per "Then stop. No solver run yet."
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ tools/baselines/ause_apothecary_remedies.json   |   260 +
+ tools/baselines/ause_apothecary_tonics.json     |   270 +
+ tools/baselines/ause_apothecary_toxins.json     |   275 +
+ tools/baselines/ause_bruise_hedgecraft.json     |   270 +
+ tools/baselines/ause_bruise_slipstream.json     |   260 +
+ tools/baselines/ause_bruise_wildcasting.json    |   270 +
+ tools/baselines/ause_mage_evocation.json        |   265 +
+ tools/baselines/ause_mage_kabal_discipline.json |   260 +
+ tools/baselines/ause_mage_warding.json          |   270 +
+ tools/baselines/ause_scout_lancer.json          |   265 +
+ tools/baselines/ause_scout_marksman.json        |   265 +
+ tools/baselines/ause_scout_skirmisher.json      |   265 +
+ tools/baselines/ause_warrior_breaker.json       |   265 +
+ tools/baselines/ause_warrior_bulwark.json       |   260 +
+ tools/baselines/ause_warrior_onslaught.json     |   265 +
+ tools/baselines/baseline_report.md              |   236 +
+ tools/baselines/bg_apothecary_remedies.json     | 12899 +++++++++++++++++++++
+ tools/baselines/bg_apothecary_tonics.json       | 12904 +++++++++++++++++++++
+ tools/baselines/bg_apothecary_toxins.json       | 12919 +++++++++++++++++++++
+ tools/baselines/bg_bruise_hedgecraft.json       | 12843 +++++++++++++++++++++
+ tools/baselines/bg_bruise_slipstream.json       | 12874 +++++++++++++++++++++
+ tools/baselines/bg_bruise_wildcasting.json      | 12871 +++++++++++++++++++++
+ tools/baselines/bg_mage_evocation.json          | 12824 +++++++++++++++++++++
+ tools/baselines/bg_mage_kabal_discipline.json   | 12770 +++++++++++++++++++++
+ tools/baselines/bg_mage_warding.json            | 12787 +++++++++++++++++++++
+ tools/baselines/bg_scout_lancer.json            | 12878 +++++++++++++++++++++
+ tools/baselines/bg_scout_marksman.json          | 12802 +++++++++++++++++++++
+ tools/baselines/bg_scout_skirmisher.json        | 12920 +++++++++++++++++++++
+ tools/baselines/bg_warrior_breaker.json         | 12903 +++++++++++++++++++++
+ tools/baselines/bg_warrior_bulwark.json         | 13033 ++++++++++++++++++++++
+ tools/baselines/bg_warrior_onslaught.json       | 12903 +++++++++++++++++++++
+ tools/sim/ability_use_report.js                 |    68 +-
+ 32 files changed, 197399 insertions(+), 20 deletions(-)
+=== 31b200f11cbf50e3385929eeedbabd0d3279b388 2026-12-25 19:36:36 +0000
+Document why fb2f3e7 regenerated two "never regenerate" frozen fixtures
+freeze_legacy_oracles.js's own header says the fixtures it wrote are
+"the permanent record from this point on -- do not re-run it," and
+these two parity files' own headers repeat that for their specific
+fixtures. fb2f3e7 regenerated 4 codes in one and 14 in the other
+anyway, because Tyler's own instruction for that task explicitly
+expected re-saved fixtures ("list each one and why it moved") -- every
+one of those codes is a spell/element-cast scenario whose own expected
+damage number legitimately shifted under the same-day spell-multiplier
+change, not a migration regression. Restoring the original frozen
+fixtures and re-running confirmed exactly those codes (and only those)
+fail against the pre-change formula, matching fb2f3e7's own claim.
+
+This commit changes no code or fixture -- it adds a note at each
+file's own "never regenerate" comment so a future reader doesn't
+mistake fb2f3e7's fixture changes for a violation of that rule without
+the context for why Tyler's own current instruction overrode it.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ .../phase1_step1e_i_player_attack_pipeline_parity.js  | 19 +++++++++++++++++++
+ .../phase1_step1e_iii_elements_pipeline_parity.js     | 13 +++++++++++++
+ 2 files changed, 32 insertions(+)
+=== 9070d5c80915e7b22a0c8a2298ff1e46696b48a7 2026-12-25 19:12:24 +0000
+Cover accuracy: COVER_ACCURACY_BONUS 10 -> 3 (Tyler, 25 Dec)
+Cover's own -30% incoming-melee mitigation (COVER_INCOMING_MITIGATION)
+is untouched -- only the flat Accuracy bonus a covered unit's own
+attacks receive drops from +10 to +3.
+
+Re-saved two fixtures in formation_item3_cover_targeting_ledger.js that
+hardcoded the old +10 value: the isolated coverAccuracyBonus() formula
+check (now asserts 3, renamed FORM3-ACCURACY-BONUS-COVERED-IS-3-...),
+and the live rollToHitPlayerActor hit-rate delta check, whose >0.15
+threshold was calibrated for a +10 swing -- observed delta under +3 is
+~0.087 across 300 trials, so the threshold moves to >0.05 (comfortable
+stochastic margin, still proves a real, non-trivial effect).
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/engine/formation.js                                |  9 +++++++--
+ tools/tests/formation_item3_cover_targeting_ledger.js | 14 +++++++++-----
+ 2 files changed, 16 insertions(+), 7 deletions(-)
+=== fb2f3e7dd35f3270647df5198d112ccfbcf47d6a 2026-12-25 19:06:24 +0000
+Spell multiplier: 1 + magic/60 -> 1 + effectiveMagic/150 (Tyler, 25 Dec)
+Replaces the spell-power multiplier in pipeline.js's
+rollPlayerDamageCoreForPipeline (isSpell branch) and its sibling in
+combat.js's rollPlayerDamage (Riposte-only) with
+1 + effectiveMagic(state) / SPELL_POWER_DIVISOR (150, a new named
+constant next to effectiveMagic in combat.js). pipeline.js now captures
+rawMagic BEFORE it's scaled by the ability's own magicPct/Spellstrike/
+Blade Channel additions, so the multiplier depends only on the caster's
+raw Magic stat and no longer compounds with the ability's own %
+(the old bug: a 300%-power spell's multiplier was itself inflated by
+that same 300%). combat.js's own copy never scaled `magic` in the first
+place, so it's a direct divisor swap there.
+
+Re-saved two frozen-fixture parity suites whose expected damage numbers
+assumed the old formula (phase1_step1e_i_player_attack_pipeline_parity:
+4 spell-branch cases; phase1_step1e_iii_elements_pipeline_parity: 14
+element-cast cases) -- each entry regenerated by running the current,
+already-verified-correct code through the exact same scenario and
+capturing its fresh {result, snap}, not hand-derived, and merged back
+in only for the specific codes that actually moved.
+
+Adds spell_power_divisor_linearity_ledger.js: before mitigation (enemy
+defense forced to 0, where mitigate() is the identity function) and
+ignoring the +-2 variance roll (Math.random forced to the midpoint), a
+300% spell deals exactly 3x a 100% spell's damage.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/engine/combat.js                                |  25 ++-
+ js/engine/pipeline.js                              |  14 +-
+ ...se1_step1e_i_player_attack_pipeline_parity.json | 202 ++++++++++++++++++++-
+ ...phase1_step1e_iii_elements_pipeline_parity.json | 189 ++++++++++++++++++-
+ tools/tests/run_all.js                             |   1 +
+ .../tests/spell_power_divisor_linearity_ledger.js  | 126 +++++++++++++
+ 6 files changed, 551 insertions(+), 6 deletions(-)

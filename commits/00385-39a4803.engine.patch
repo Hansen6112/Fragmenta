@@ -1,0 +1,102 @@
+diff --git a/js/engine/combat.js b/js/engine/combat.js
+index d8e4bca..a11230b 100644
+--- a/js/engine/combat.js
++++ b/js/engine/combat.js
+@@ -1224,6 +1224,23 @@ function temporalEchoMultiplier(holder, holderRole) {
+   return count > 0 && count % 5 === 0 ? mult : 1;
+ }
+ 
++// Spell multiplier (Tyler, 25 Dec live change): the spell-damage
++// multiplier is `1 + <the caster's own raw, unscaled Magic> /
++// SPELL_POWER_DIVISOR` — deliberately keyed off effectiveMagic(state)
++// directly, never off an ability's own magicPct-scaled total (that was
++// the old bug: pipeline.js's rollPlayerDamageCoreForPipeline used to
++// compute multiplier from the ALREADY-scaled `magic` variable, so a
++// 300%-power spell's multiplier was itself inflated by that same 300%,
++// compounding the ability's own % twice over). Declared once here,
++// next to effectiveMagic itself, and read by bare name from both
++// combat.js (rollPlayerDamage, below) and pipeline.js
++// (rollPlayerDamageCoreForPipeline) the same way effectiveMagic itself
++// already is — combat.js loads before pipeline.js (index.html's own
++// <script> order), no module system, so a plain global works. Old
++// value was 60 (see the v0.9 playtest-fix comment on rollPlayerDamage's
++// own multiplier, below, for why that slope was chosen);150 is Tyler's
++// own replacement, not derived from the old one.
++const SPELL_POWER_DIVISOR = 150;
+ // River Warden's 6pc set bonus (+2 Magic per "resist," max +8) is a
+ // combat-scoped bonus to the Magic stat itself, so it needs its own
+ // accessor the same way Defense has effectivePlayerDef — only
+@@ -2632,8 +2649,12 @@ function rollPlayerDamage(state, creature, activeElement) {
+     // less. Isolated to the player — enemy elemental attacks
+     // (resolveEnemyAttackOnPlayer) use a different, non-quadratic formula,
+     // and companions have their own separate damage path that doesn't
+-    // reference this constant.
+-    const multiplier = 1 + magic / 60;
++    // reference this constant. 25 Dec: slope changed from /60 to
++    // /SPELL_POWER_DIVISOR (150, see that constant's own comment on
++    // effectiveMagic above) -- `magic` here is already the raw,
++    // unscaled value (no magicPct concept in this function), so this is
++    // a direct divisor swap, not a restructure.
++    const multiplier = 1 + magic / SPELL_POWER_DIVISOR;
+     // Damage Types Step 4, A5: this is the ONE live caller of
+     // rollPlayerDamage that still reaches the spell branch without going
+     // through rollPlayerDamageCoreForPipeline -- Riposte (actions.js,
+diff --git a/js/engine/formation.js b/js/engine/formation.js
+index 1d7ad63..366a6d6 100644
+--- a/js/engine/formation.js
++++ b/js/engine/formation.js
+@@ -164,7 +164,11 @@ let COVER_INCOMING_MITIGATION = COVER_INCOMING_MITIGATION_DEFAULT;
+ function setCoverIncomingMitigationOverride(v) {
+   COVER_INCOMING_MITIGATION = v == null ? COVER_INCOMING_MITIGATION_DEFAULT : v;
+ }
+-const COVER_ACCURACY_BONUS = 10;
++// Cover accuracy bonus (Tyler, 25 Dec live change): 10 -> 3. Cover's own
++// 30% incoming-damage reduction (COVER_INCOMING_MITIGATION above) is
++// untouched -- only the flat Accuracy bonus a covered unit's own
++// attacks receive is reduced.
++const COVER_ACCURACY_BONUS = 3;
+ const BACK_ROW_MELEE_PENALTY = 0.30;
+ function frontPositionForColumn(col) {
+   return "F" + col;
+@@ -212,7 +216,8 @@ function isBackRowCovered(side, position, state) {
+ function coverIncomingMitigation(delivery, side, position, state) {
+   return delivery === "melee" && isBackRowCovered(side, position, state) ? COVER_INCOMING_MITIGATION : 0;
+ }
+-// §1.4: "a covered unit's own attacks get +10 Accuracy" -- no delivery
++// §1.4: "a covered unit's own attacks get +3 Accuracy" (Tyler, 25 Dec
++// live change: was +10) -- no delivery
+ // gate on the attack ITSELF (unlike the mitigation above, which only
+ // ever answers a melee attack landing ON the covered unit); this is a
+ // flat bonus the covered unit's own attacker-side to-hit roll gets,
+diff --git a/js/engine/pipeline.js b/js/engine/pipeline.js
+index ad879d3..758aa47 100644
+--- a/js/engine/pipeline.js
++++ b/js/engine/pipeline.js
+@@ -2588,7 +2588,17 @@ function rollPlayerDamageCoreForPipeline(actor, target, ctx, activeElement, acti
+     if (action && action.addsStashedMagicPctBonus) {
+       magicPct += state.combat.player[action.addsStashedMagicPctBonus] || 0;
+     }
+-    let magic = Math.round(effectiveMagic(state) * magicPct);
++    // Spell multiplier (Tyler, 25 Dec live change): rawMagic is the
++    // caster's own unscaled Magic (effectiveMagic(state), SPELL_POWER_
++    // DIVISOR declared next to that function in combat.js) -- captured
++    // BEFORE `magic` below gets scaled by magicPct/Spellstrike/Blade
++    // Channel, so the multiplier a few lines down depends only on the
++    // caster's raw Magic, never on this specific ability's own %. Old
++    // bug: multiplier used to read the ALREADY-scaled `magic`, so a
++    // 300%-power spell's multiplier was itself inflated by that same
++    // 300%, compounding the ability's own % twice over.
++    const rawMagic = effectiveMagic(state);
++    let magic = Math.round(rawMagic * magicPct);
+     // Spellblade's Spellstrike (24 Dec): "your Magic basic attack also
+     // adds 75% of your weapon's Attack". Declared generically on
+     // basic_attack's own action def (action.secondaryAtkPctByRankOfNode,
+@@ -2630,7 +2640,7 @@ function rollPlayerDamageCoreForPipeline(actor, target, ctx, activeElement, acti
+     }
+     let base = randInt(magic - 2, magic + 2);
+     base = calculateBaseRollAdvantage(state, "player", { holder: state, role: "player", base, magic });
+-    const multiplier = 1 + magic / 60;
++    const multiplier = 1 + rawMagic / SPELL_POWER_DIVISOR;
+     // Damage Types v2 (step 2d, off by default): tags replace the old
+     // element-vs-element matchup cycle -- see enemyCore's own identical
+     // comment (js/data/actions.js) for the full reasoning. Avatar of
