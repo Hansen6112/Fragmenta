@@ -2031,16 +2031,15 @@ function cmdSkills(state) {
   // `abilities` menu). Cooldowns only exist mid-fight, so they aren't
   // shown here.
   const learned = learnedActiveAbilities(state, state.class);
-  const lines = learned.length === 0
+  // 25 Dec: the old "a permanent choice... opens at level 15" notice
+  // (and the pendingApothecaryLevel15Choice prompt it referred to) is
+  // gone -- it offered a flag-based +20% potency pick that did nothing
+  // once useApothecaryAbility was removed; Attendant's Instinct/
+  // Self-Reliant are real Remedies tree nodes now, learned with
+  // ability points like any other, no separate prompt needed.
+  return learned.length === 0
     ? ["You have no combat-usable abilities learned yet. Spend ability points with `trees` to learn some."]
     : ["== Learned Abilities ==", ...learned.map((node) => `- ${node.name} (rank ${state.learnedNodes[node.id]}/${node.maxRank})`), "", "See `trees` for the full tree layout, or `abilities` mid-fight for cooldowns."];
-  // Attendant's Instinct/Self-Reliant (Remedies level-15 branch) --
-  // unrelated to the removed legacy kit, kept exactly as it was.
-  if (state.class === "apothecary" && !state.flags.apothecaryLevel15ChoiceMade) {
-    lines.push("");
-    lines.push("A permanent choice about how far your care reaches opens at level 15.");
-  }
-  return lines;
 }
 
 function cmdChoose(arg, state) {
@@ -2132,22 +2131,6 @@ function cmdChoose(arg, state) {
       return [`You learn to vanish at the first sign of a fight — the first enemy attack against you, every fight from now on, will have a much harder time finding you.`];
     }
     return ["Choose 'deepen' to sharpen your own instincts permanently, or 'branch' to learn to vanish at the first sign of a fight."];
-  }
-  if (state.flags.pendingApothecaryLevel15Choice) {
-    const a = (arg || "").toLowerCase().trim();
-    if (a === "attendant" || a === "instinct") {
-      state.flags.apothecaryAttendantInstinct = true;
-      state.flags.pendingApothecaryLevel15Choice = false;
-      state.flags.apothecaryLevel15ChoiceMade = true;
-      return [`You open your hands wider — every draught and tonic you make lands harder on whoever else needs it, permanently. (+20% potency, ally-cast only)`];
-    }
-    if (a === "self" || a === "self reliant" || a === "self-reliant" || a === "selfreliant" || a === "reliant") {
-      state.flags.apothecarySelfReliant = true;
-      state.flags.pendingApothecaryLevel15Choice = false;
-      state.flags.apothecaryLevel15ChoiceMade = true;
-      return [`You turn your own craft inward — everything you brew and cast on yourself hits harder, permanently. (+20% potency, self-cast only)`];
-    }
-    return ["Choose 'attendant' to strengthen every ability regardless of target, or 'self reliant' to strengthen only what you cast on yourself."];
   }
   if (state.flags.pendingDungeonRetreat) {
     const a = (arg || "").toLowerCase().trim();
@@ -2311,21 +2294,6 @@ function buildChoiceMenu(state) {
       { heading: "A turning point — choose your path" },
       { label: "Deepen your instincts (+2 Speed, +2 Accuracy, +2 Agility, permanently)", command: "choose deepen" },
       { label: "Learn to vanish at the first sign of a fight", command: "choose branch" },
-    ];
-  }
-  if (state.flags.pendingApothecaryLevel15Choice) {
-    // Checked against aliveAllies, not state.party.length — a fallen
-    // companion stays in the roster (killAlly just sets alive: false), so
-    // party.length alone would miss the "last ally just died" case and
-    // silently skip the note even though there's no one to ally-cast on.
-    let partyNote = "";
-    if (aliveAllies(state).length === 0) {
-      partyNote = state.party.length === 0 ? " — you have no companions right now" : " — none of your allies are still standing";
-    }
-    return [
-      { heading: "A turning point — choose your path" },
-      { label: `Attendant's Instinct (+20% potency, ally-cast only, permanently)${partyNote}`, command: "choose attendant" },
-      { label: "Self-Reliant (+20% potency, self-cast only, permanently)", command: "choose self reliant" },
     ];
   }
   if (state.flags.pendingDungeonRetreat) {

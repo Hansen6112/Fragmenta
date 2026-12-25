@@ -736,13 +736,16 @@ class GameState {
             `or learn to vanish at the first sign of a fight (type 'choose branch').`
         );
       }
-      if (this.level === 15 && this.class === "apothecary" && !this.flags.apothecaryLevel15ChoiceMade) {
-        this.flags.pendingApothecaryLevel15Choice = true;
-        lines.push(
-          `You've reached a threshold few apothecaries ever feel coming. Open your hands wider, so your care lands hardest on whoever ` +
-            `else needs it (type 'choose attendant'), or turn your craft inward, where it counts most (type 'choose self reliant').`
-        );
-      }
+      // Apothecary's own level-15 "Attendant's Instinct vs. Self-
+      // Reliant" choice is retired too, same reasoning as Mage's
+      // retirement just above: it used to set a flag
+      // (apothecaryAttendantInstinct/apothecarySelfReliant) that
+      // apothecaryPotencyMultiplier read -- both gone, 25 Dec, once
+      // the legacy Knowledge-gated kit (that function's only caller)
+      // was removed. Attendant's Instinct/Self-Reliant are real
+      // Remedies tree nodes now (js/data/abilitytrees.js), learned
+      // with ability points like any other node, mutually exclusive
+      // via their own exclusiveWith -- no separate prompt needed.
     }
     return lines;
   }

@@ -7932,18 +7932,6 @@ function useTreeAbility(state, nodeId, targetArg) {
   return useTreeUtilityAbility(state, nodeId, targetArg);
 }
 
-// Attendant's Instinct / Self-Reliant (level-15 Apothecary branch,
-// parser.js's cmdChoose "pendingApothecaryLevel15Choice" resolution):
-// a flat +20% multiplier on the amount a stat-buff ability grants — mutual
-// opposites, each scoped to the target the other one excludes. Attendant's
-// Instinct only when cast on an ally (never self); Self-Reliant only when
-// self-cast (never an ally). Never both — cmdChoose only ever sets one flag.
-function apothecaryPotencyMultiplier(state, isSelfCast) {
-  if (state.flags.apothecaryAttendantInstinct && !isSelfCast) return 1.2;
-  if (state.flags.apothecarySelfReliant && isSelfCast) return 1.2;
-  return 1;
-}
-
 function elementAbilityAvailable(state, elementKey) {
   if (!state.combat) return false;
   const a = ELEMENT_ABILITIES[elementKey];
@@ -11232,17 +11220,15 @@ function maybeTriggerBloodletting(state, ally, removedStatusIds) {
 // applyApothecaryAbilityEffect (the legacy Knowledge-gated kit's own
 // stat-buff/cleanse resolver) was removed here along with
 // useApothecaryAbility/APOTHECARY_ABILITIES (24 Dec, second Knowledge-
-// gated-legacy removal pass). NOTE left for whoever picks this up:
-// apothecaryPotencyMultiplier (below) was that function's ONLY caller
-// -- it is now dead code with nothing left to call it, same for the
-// state.flags.apothecaryAttendantInstinct/apothecarySelfReliant level-
-// 15 choice flags it reads. Left untouched per this task's own scope
-// (explicitly told not to touch Attendant's Instinct/Self-Reliant),
-// but flagged clearly: the REAL, current +20% healing-potency bonus
-// those two names now refer to lives entirely in the Remedies tree
-// nodes' own independent heal.outgoing modifier entries
-// (js/data/abilitytrees.js, gated on learnedNodes, not on these
-// flags) -- this old flag-based mechanism and its level-15 choice
-// prompt (parser.js's cmdChoose/"pendingApothecaryLevel15Choice") were
-// a pre-ability-tree duplicate of the same idea and are now provably
-// orphaned, not merely redundant.
+// gated-legacy removal pass) -- apothecaryPotencyMultiplier was that
+// function's ONLY caller, and the level-15 "Attendant's Instinct vs.
+// Self-Reliant" choice prompt (parser.js's cmdChoose/
+// pendingApothecaryLevel15Choice, state.js's own level-15 trigger) was
+// how a player set the flags apothecaryPotencyMultiplier read -- both
+// removed outright, 25 Dec, Tyler's own follow-up ruling, since the
+// REAL, current +20% healing-potency bonus those two names refer to
+// lives entirely in the Remedies tree nodes' own independent
+// heal.outgoing modifier entries (js/data/abilitytrees.js, gated on
+// learnedNodes) and always did -- this flag-based mechanism was a
+// pre-ability-tree duplicate of the same idea, never load-bearing once
+// the real tree nodes existed.
