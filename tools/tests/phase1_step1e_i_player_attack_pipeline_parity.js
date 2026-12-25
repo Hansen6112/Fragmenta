@@ -15,6 +15,25 @@
 // tools/tests/fixtures/phase1_step1e_i_player_attack_pipeline_parity.json,
 // captured in step 1h-i (freeze_legacy_oracles.js) while the oracle
 // still existed.
+//
+// 25 Dec exception, noted for anyone reading freeze_legacy_oracles.js's
+// own "the fixtures it already wrote are the permanent record from this
+// point on -- do not re-run it" and wondering why the 4 spell-branch
+// codes below (P1E-I-SPELL-01/SPELL-ELEMENTMULT-01/SUREFOUND-SPELL-01/
+// AVATARCREATION-SPELL-01) don't look like that oracle's original 1h-i
+// capture anymore: the spell-power-multiplier formula itself changed
+// (Tyler's own live-balance ruling, commit fb2f3e7) -- the single
+// change this whole file exists to catch regressions against was no
+// longer "did the migration change anything," it was "did Tyler's own
+// decided formula change land correctly," so those 4 entries were
+// regenerated from the current, already-independently-verified-correct
+// code rather than left frozen against a formula nobody wants anymore.
+// Tyler's own instruction for this task ("re-saved fixtures are
+// expected here, but list each one and why it moved") is the authority
+// that overrides this file's older, general-purpose "never regenerate"
+// convention for exactly these 4 entries -- every other code in this
+// file is untouched and still compared against its original 1h-i
+// capture.
 const { chromium } = require('playwright');
 const { seedPageRandom } = require('./seed_rng');
 const fs = require('fs');

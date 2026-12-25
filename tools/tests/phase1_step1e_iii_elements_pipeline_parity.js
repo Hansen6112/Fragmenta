@@ -12,6 +12,19 @@
 // tools/tests/fixtures/phase1_step1e_iii_elements_pipeline_parity.json,
 // captured in step 1h-i (freeze_legacy_oracles.js) while the oracle
 // still existed.
+//
+// 25 Dec exception (same one phase1_step1e_i_player_attack_pipeline_
+// parity.js's own header now notes): every code in this file is an
+// element cast, i.e. the spell branch -- so ALL 14 codes that genuinely
+// exercise a cast (everything except the ones gated on effects/sets
+// that never reach the spell math at all) were regenerated against the
+// post-fb2f3e7 spell-power-multiplier formula rather than left frozen
+// against a formula Tyler has since replaced. freeze_legacy_oracles.js's
+// own "the fixtures it already wrote are the permanent record from this
+// point on -- do not re-run it" is a general-purpose convention; Tyler's
+// own instruction for this specific task ("re-saved fixtures are
+// expected here, but list each one and why it moved") is the authority
+// that overrides it here.
 const { chromium } = require('playwright');
 const { seedPageRandom } = require('./seed_rng');
 const fs = require('fs');
