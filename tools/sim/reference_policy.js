@@ -155,26 +155,38 @@ const REFERENCE_POLICY = {
     { ability: "panacea", requiresHostileEnemy: false, condition: { type: "allyHpBelow", pct: 0.4 } },
     { ability: "mending_draught", requiresHostileEnemy: false, condition: { type: "selfHpBelow", pct: 0.7 } },
     { ability: "mending_draught", requiresHostileEnemy: false, condition: { type: "allyHpBelow", pct: 0.7 } },
-    // Tonics: no "already buffed" condition type exists (none of
-    // today's real rows needed one), so these recast on cooldown same
-    // as the pre-existing rousing_tonic row always did.
-    { ability: "rousing_tonic", requiresHostileEnemy: false, condition: { type: "always" } },
-    { ability: "fortify", requiresHostileEnemy: false, condition: { type: "always" } },
-    { ability: "bracing_salve", requiresHostileEnemy: false, condition: { type: "always" } },
-    { ability: "quickening_draught", requiresHostileEnemy: false, condition: { type: "always" } },
-    { ability: "elixir_of_the_unbroken", requiresHostileEnemy: false, condition: { type: "always" } },
+    // Tonics (Tyler, 25 Dec item 3 -- capstones ahead of fillers): no
+    // "already buffed" condition type exists, so with every row sharing
+    // the same always condition, the ORDER here is the only thing that
+    // decides which one fires -- tier-ascending order (the original
+    // order, oldest-prereq-first) let the cheap tier-1 rousing_tonic
+    // win nearly every round and starved elixir_of_the_unbroken (tier
+    // 4) out entirely (0/100 in task #35's own audit). Tier-descending
+    // instead: the bigger cooldown gets first refusal each round it's
+    // up, and whichever smaller one is actually off cooldown fills the
+    // gap in between -- same reasoning Remedies' panacea-before-
+    // mending_draught already uses just above, just by tier/cooldown
+    // instead of an HP threshold since none of these rows has one.
+    { ability: "elixir_of_the_unbroken", requiresHostileEnemy: false, condition: { type: "always" } }, // tier 4
+    { ability: "quickening_draught", requiresHostileEnemy: false, condition: { type: "always" } }, // tier 3
+    { ability: "fortify", requiresHostileEnemy: false, condition: { type: "always" } }, // tier 2
+    { ability: "bracing_salve", requiresHostileEnemy: false, condition: { type: "always" } }, // tier 2
+    { ability: "rousing_tonic", requiresHostileEnemy: false, condition: { type: "always" } }, // tier 1
     // Remedies' field_triage: a cleanse (+minor heal at rank 2) with
     // no HP threshold to key off of -- always-available utility, same
     // low-info-condition convention as Scout's own decoy row.
     { ability: "field_triage", requiresHostileEnemy: false, condition: { type: "always" } },
-    // Toxins: every row here requires a hostile enemy, so they're all
-    // last, after every self/ally row above has had its chance.
-    { ability: "venom_vial", requiresHostileEnemy: true, condition: { type: "always" } },
-    { ability: "reagent_flask", requiresHostileEnemy: true, condition: { type: "always" } },
-    { ability: "binding_resin", requiresHostileEnemy: true, condition: { type: "always" } },
-    { ability: "sleeping_draught", requiresHostileEnemy: true, condition: { type: "always" } },
-    { ability: "tainted_cloud", requiresHostileEnemy: true, condition: { type: "always" } },
-    { ability: "plague_draught", requiresHostileEnemy: true, condition: { type: "always" } },
+    // Toxins (same capstone-ahead-of-fillers fix): every row here
+    // requires a hostile enemy, so they're all last, after every self/
+    // ally row above has had its chance -- plague_draught (tier 4) was
+    // 0/100 in the same audit, for the same reason elixir_of_the_
+    // unbroken was.
+    { ability: "plague_draught", requiresHostileEnemy: true, condition: { type: "always" } }, // tier 4
+    { ability: "sleeping_draught", requiresHostileEnemy: true, condition: { type: "always" } }, // tier 3
+    { ability: "tainted_cloud", requiresHostileEnemy: true, condition: { type: "always" } }, // tier 3
+    { ability: "reagent_flask", requiresHostileEnemy: true, condition: { type: "always" } }, // tier 2
+    { ability: "binding_resin", requiresHostileEnemy: true, condition: { type: "always" } }, // tier 2
+    { ability: "venom_vial", requiresHostileEnemy: true, condition: { type: "always" } }, // tier 1
   ],
   // Mage class trees (24 Dec): Evocation/Warding/Kabal Discipline are
   // all in. Same false-before-true row ordering Apothecary's own
