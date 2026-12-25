@@ -68,9 +68,9 @@ function usePlayerAction(holder, actionId) {
   // Items gear-fix (24 Dec): Perfect Memory used to fire here only when
   // def.usesPerfectMemory was set (ELEMENT_ABILITIES' own flag); now
   // called unconditionally, same as every other real player dispatch
-  // point (useTreeUtilityAbility/useApothecaryAbility/useElementAbility)
-  // -- the basic attack never reaches this generic kit path at all, so
-  // it still never counts, with no extra gate needed here.
+  // point (useTreeUtilityAbility/useElementAbility) -- the basic attack
+  // never reaches this generic kit path at all, so it still never
+  // counts, with no extra gate needed here.
   out.push(...applyPerfectMemory(state, trackingKey));
   if (def.consumesTrailblazer) consumeTrailblazer(state);
 

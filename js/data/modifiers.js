@@ -3110,8 +3110,9 @@ registerModifier("tree:offerendi:fervor", {
 // (combat.player.patientAimPrimed, set by applyPatientAimPriming in
 // combat.js) instead of a per-round counter. Priming is a plain
 // function call at every real non-damaging dispatch point
-// (useTreeUtilityAbility including its free-action/waiver branches,
-// useApothecaryAbility, useElementAbility's Earth branch) rather than
+// (useTreeUtilityAbility including its free-action/waiver branches --
+// Apothecary's own tree actives already dispatch through here, same
+// as every other class's -- useElementAbility's Earth branch) rather than
 // routed through this file's own applyAndReact.onActionUsed/
 // appliesBraceDefense tag dispatch, because Patient Aim must still
 // fire on a free action (no enemy turn that round to defend against)
@@ -3603,7 +3604,7 @@ registerModifier("effect:brace", {
   source: { kind: "effect", id: "brace" },
   hook: "applyAndReact.onActionUsed", order: 10, bucket: null, value: null, behavior: "braceGrant", params: null,
   when: (ctx) => ctx.actionTags.includes("appliesBraceDefense"), holders: ["player", "enemy", "ally"], state: null,
-  notes: "Brace. Banks Defense (3; 5 for the player with Stonewarden:4, Rule 1 upgrade below) against this same target's immediate retaliation. Player: fires on any real (turn-consuming) non-damaging ability or spell cast, via the shared appliesBraceDefense tag -- Earth's own cast (pipeline.js), useTreeUtilityAbility's real dispatch, and useApothecaryAbility (combat.js) all send it. Items gear-fix (24 Dec): Tier 1 item 1 deleted the old useFeint dispatch outright; this `when` already matched generically on the tag rather than on action identity, so once the real non-damaging dispatch points were wired to send the tag again (useTreeUtilityAbility/useApothecaryAbility, which didn't before), this entry needed no mechanism change at all -- only this note was stale. Free actions and waived-cost casts deliberately do NOT send this tag (Tyler's own ruling, 24 Dec): no enemy turn happens that round to defend against. Enemy: a pure summon or any dmgMult:0 active (combat.js, 'Brace, generalized' -- no equivalent named action, so this dispatch is added at that same real trigger). Ally: Defensive/Support stance (combat.js's allyDefensiveAction/allySupportAction, same addition).",
+  notes: "Brace. Banks Defense (3; 5 for the player with Stonewarden:4, Rule 1 upgrade below) against this same target's immediate retaliation. Player: fires on any real (turn-consuming) non-damaging ability or spell cast, via the shared appliesBraceDefense tag -- Earth's own cast (pipeline.js) and useTreeUtilityAbility's real dispatch (which Apothecary's own tree actives already go through, same as every other class's) both send it. Items gear-fix (24 Dec): Tier 1 item 1 deleted the old useFeint dispatch outright; this `when` already matched generically on the tag rather than on action identity, so once the real non-damaging dispatch points were wired to send the tag again (useTreeUtilityAbility, which didn't before), this entry needed no mechanism change at all -- only this note was stale. Free actions and waived-cost casts deliberately do NOT send this tag (Tyler's own ruling, 24 Dec): no enemy turn happens that round to defend against. Enemy: a pure summon or any dmgMult:0 active (combat.js, 'Brace, generalized' -- no equivalent named action, so this dispatch is added at that same real trigger). Ally: Defensive/Support stance (combat.js's allyDefensiveAction/allySupportAction, same addition).",
 });
 registerModifier("set:Stonewarden:4", {
   source: { kind: "set", id: "Stonewarden:4", setName: "Stonewarden", tier: 4 },
@@ -4471,10 +4472,11 @@ registerModifier("tree:tonics:def_pct_buff", {
 // wired into that system, so a registerModifier entry on statHook("agi")
 // would be silently inert, the same gap Skirmisher's own Light Step
 // entries already sit in undetected). The legacy fleet_step/steady_grip
-// Apothecary abilities (tactics.js/applyApothecaryAbilityEffect) already
-// write this exact same "agi"/"spd" playerBuffs/ally.buffs key for the
-// same reason -- Quickening Draught's own buffFriendly block just reuses
-// it directly, no new primitive needed.
+// Apothecary abilities (tactics.js, removed 24 Dec along with the rest
+// of that legacy kit) used to write this exact same "agi"/"spd"
+// playerBuffs/ally.buffs key for the same reason -- Quickening
+// Draught's own buffFriendly block just reuses it directly, no new
+// primitive needed.
 // Tempered Blood (23 Dec): "friendlies under any of your tonics take
 // less damage" -- hasTonicBuff(combat.js) scans the TARGET's own buff
 // bag for ANY entry carrying the generic tonic:true tag (not a fixed
@@ -4975,7 +4977,7 @@ registerModifier("effect:perfect_memory", {
   hook: "applyAndReact.onActionUsed", order: 10, bucket: null, value: null, behavior: "perfectMemoryGrant", params: null,
   when: (ctx) => !ctx.holder.combat.player.perfectMemoryKeys.includes(ctx.actionKey) && (ctx.holder.combat.player.perfectMemoryMagicBonus || 0) < 8,
   holders: ["player"], state: null,
-  notes: "Perfect Memory (task 40, 24 Nov; reworked by the Items gear-fix, 24 Dec): first use of each distinct ability or spell this fight grants +1 Magic for the fight, capped +8 -- never plain Attack (unlike Endless Study/Wanderer's Reward), its own separate tracking list. No flatStat() wrapping on the Magic grant, same as the old Knowledge version. Same by-key dispatch choice/reasoning as effect:endless_study above -- see its notes. Dispatched unconditionally now (the old def.usesPerfectMemory gate is gone) from every real player ability/spell dispatch point -- resolver.js's generic kit path, useTreeUtilityAbility (including its free-action branch, per Tyler's own ruling that Perfect Memory still counts a free action even though Brace/Legion6 don't), useApothecaryAbility, and useElementAbility -- so a Warrior/Scout/Apothecary wearer reaches this bonus too now, not just a mage's elemental casts. Used to grant +2 Knowledge capped +16 and be unreachable outside elemental casts; see js/engine/combat.js's perfectMemoryMagicBonus field and effectiveMagic computation for where the renamed bonus now actually applies.",
+  notes: "Perfect Memory (task 40, 24 Nov; reworked by the Items gear-fix, 24 Dec): first use of each distinct ability or spell this fight grants +1 Magic for the fight, capped +8 -- never plain Attack (unlike Endless Study/Wanderer's Reward), its own separate tracking list. No flatStat() wrapping on the Magic grant, same as the old Knowledge version. Same by-key dispatch choice/reasoning as effect:endless_study above -- see its notes. Dispatched unconditionally now (the old def.usesPerfectMemory gate is gone) from every real player ability/spell dispatch point -- resolver.js's generic kit path, useTreeUtilityAbility (including its free-action branch, per Tyler's own ruling that Perfect Memory still counts a free action even though Brace/Legion6 don't -- Apothecary's own tree actives already dispatch through here, same as every other class's), and useElementAbility -- so a Warrior/Scout/Apothecary wearer reaches this bonus too now, not just a mage's elemental casts. Used to grant +2 Knowledge capped +16 and be unreachable outside elemental casts; see js/engine/combat.js's perfectMemoryMagicBonus field and effectiveMagic computation for where the renamed bonus now actually applies.",
 });
 registerBehavior("everForwardGrant", (ctx) => {
   const state = ctx.state;
@@ -5564,7 +5566,7 @@ registerModifier("effect:feinting_edge", {
   source: { kind: "effect", id: "feinting_edge" },
   hook: "cooldown.set", order: 10, bucket: null, value: true, behavior: null,
   when: null, holders: ["player", "enemy", "ally"], state: null,
-  notes: "Feinting Edge: Items gear-fix (24 Dec, Items Design & Audit Lead doc, approved 17 Dec). Used to be a Feint-only override to a flat 1-round cooldown, living inline in useFeint (combat.js) -- dead on the player side since Tier 1 item 1 deleted useFeint outright. Reworked into a generic 'the first time you use each ability in a fight, its cooldown starts 1 turn shorter (minimum 1)' effect, tracked per-key in combat.player.feintingEdgeUsed, via a new shared helper (applyFeintingEdgeDiscount, combat.js) called from every real player cooldown-setting site (resolver.js's generic kit path, useTreeUtilityAbility, useApothecaryAbility, useElementAbility). That helper reads this entry's own presence the same `hasModifier` way the two surviving sites below already did -- this registry entry itself needed no change, only this note. Enemy (resolveEnemyActiveAbility, combat.js) and ally (useHadrianActive, companion.js) sides are untouched by this fix and still work, each with its own proportional flat -1 instead (a flat override-to-1 would be a wildly bigger effect on a 5-7 round enemy Active than Feint's own 2-round one was) -- holders stay widened to match that pre-existing enemy/ally code. This entry is presence-only (hasModifier) at all three surviving sites.",
+  notes: "Feinting Edge: Items gear-fix (24 Dec, Items Design & Audit Lead doc, approved 17 Dec). Used to be a Feint-only override to a flat 1-round cooldown, living inline in useFeint (combat.js) -- dead on the player side since Tier 1 item 1 deleted useFeint outright. Reworked into a generic 'the first time you use each ability in a fight, its cooldown starts 1 turn shorter (minimum 1)' effect, tracked per-key in combat.player.feintingEdgeUsed, via a new shared helper (applyFeintingEdgeDiscount, combat.js) called from every real player cooldown-setting site (resolver.js's generic kit path, useTreeUtilityAbility -- which Apothecary's own tree actives already dispatch through, same as every other class's, useElementAbility). That helper reads this entry's own presence the same `hasModifier` way the two surviving sites below already did -- this registry entry itself needed no change, only this note. Enemy (resolveEnemyActiveAbility, combat.js) and ally (useHadrianActive, companion.js) sides are untouched by this fix and still work, each with its own proportional flat -1 instead (a flat override-to-1 would be a wildly bigger effect on a 5-7 round enemy Active than Feint's own 2-round one was) -- holders stay widened to match that pre-existing enemy/ally code. This entry is presence-only (hasModifier) at all three surviving sites.",
 });
 registerModifier("effect:master_strategist", {
   source: { kind: "effect", id: "master_strategist" },

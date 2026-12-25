@@ -358,7 +358,7 @@ function effectiveAllyAcc(ally) {
 
 // Buffs given to an ally — either a crafted potion out of combat
 // (engine/combat.js's applyConsumableEffectToAlly) or an Apothecary
-// ability cast on them mid-fight (useApothecaryAbility). ally.buffs lives
+// tree active cast on them mid-fight (useTreeUtilityAbility). ally.buffs lives
 // on the ally itself (state.js's recruitAlly), not per-fight companion
 // state, since the out-of-combat path needs it to survive until the next
 // fight's own beginTurn starts ticking it down (see tickAllyBuffs below).

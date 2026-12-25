@@ -770,7 +770,7 @@ function buildSandbox(switchOn) {
   // the same tables/helpers the engine itself gates on, rather than
   // guessing from a rejection string -- every gate below early-returns
   // BEFORE calling beginTurn (confirmed by direct reading of
-  // js/engine/combat.js's useApothecaryAbility and js/engine/pipeline.
+  // js/engine/combat.js's useTreeUtilityAbility and js/engine/pipeline.
   // js's useElementAbility), so a correctly pre-checked call always
   // actually executes -- no wasted, free round for the enemy.
   //
@@ -788,31 +788,38 @@ function buildSandbox(switchOn) {
   // (where it still has them at all) through its own ability tree,
   // dispatched by the classTreeNode branch in referenceAbilityFn below,
   // same as any other tree active. Nothing here falls back to a TACTICS
-  // lookup table anymore.
-  const APOTHECARY_ABILITIES_T = G("APOTHECARY_ABILITIES");
+  // lookup table anymore. Second pass, same day: APOTHECARY_ABILITIES
+  // (Rousing Tonic/Field Triage/Fortify/Clear Focus/Fleet Step/Steady
+  // Grip) is gone the same way -- Apothecary now reaches all of its
+  // actives through Remedies/Tonics/Toxins' own tree nodes, same as
+  // every other class, so this lookup only ever needs ELEMENT_ABILITIES
+  // now.
   const ELEMENT_ABILITIES_T = G("ELEMENT_ABILITIES");
-  const ABILITY_LOOKUP_TABLES = [APOTHECARY_ABILITIES_T, ELEMENT_ABILITIES_T];
+  const ABILITY_LOOKUP_TABLES = [ELEMENT_ABILITIES_T];
   function abilityDefForId(abilityId) {
     for (const table of ABILITY_LOOKUP_TABLES) if (table[abilityId]) return table[abilityId];
     return null;
   }
   // referenceKnows(s, abilityId): does the reference player currently
   // have access to this ability? Today that's still Knowledge >=
-  // knowledgeReq for element/apothecary abilities -- the real engine's
-  // own gate (js/engine/combat.js's useApothecaryAbility, js/engine/
-  // pipeline.js's useElementAbility) -- or, for a tree-granted ability,
-  // rank >= 1. Kept behind this one name so swapping it for a real
-  // ability-tree check, once Player Abilities lands, is a one-line
-  // change here, not a rewrite of every row in reference_policy.js.
+  // knowledgeReq for element abilities -- the real engine's
+  // own gate (js/engine/pipeline.js's useElementAbility) -- or, for a
+  // tree-granted ability, rank >= 1. Kept behind this one name so
+  // swapping it for a real ability-tree check, once Player Abilities
+  // lands, is a one-line change here, not a rewrite of every row in
+  // reference_policy.js.
   // Ability Tree Framework step 2: a tree-granted ability (one whose
   // id is an actual node in CLASS_TREES[s.class]) is "known" the
   // moment its rank is >= 1, regardless of Knowledge -- the
-  // knowledgeReq path below is only for element/apothecary abilities.
+  // knowledgeReq path below is only for element abilities.
   // Tier 1 item 1 (24 Dec): the legacy TACTICS table (Feint/Decoy/
   // Ambush/Disarm, Knowledge-gated with no tree involved) is gone --
   // Skirmisher/Lancer's own Feint/Decoy/Disarm tree nodes are the only
   // way to know those ids now, and Ambush has no replacement at all, so
-  // abilityDefForId never resolves any of the four anymore.
+  // abilityDefForId never resolves any of the four anymore. Second
+  // pass, same day: Apothecary's Rousing Tonic/Field Triage/Fortify ids
+  // are gone from here the same way -- Tonics/Remedies' own tree nodes
+  // are the only way to know those ids now.
   function referenceKnows(s, abilityId) {
     const treeNode = G("findClassTreeNode")(s.class, abilityId);
     // Skirmisher's Feint/Decoy (23 Dec): the first real case where a
@@ -1073,9 +1080,9 @@ function buildSandbox(switchOn) {
     // selfTimedField) with no per-ability sim code, same "no sim code
     // change" promise this function's header already makes for every
     // other row. Checked first since a tree-node id lives in a
-    // different namespace than APOTHECARY_ABILITIES_T/
-    // ELEMENT_ABILITIES_T below and would otherwise silently fall
-    // through to the useElementAbility default at the very bottom.
+    // different namespace than ELEMENT_ABILITIES_T below and would
+    // otherwise silently fall through to the useElementAbility default
+    // at the very bottom.
     // Skirmisher's Feint/Decoy (23 Dec): same collision as
     // referenceKnows above -- only dispatch through the tree path once
     // the node is ACTUALLY learned (rank > 0); an id that exists as a
@@ -1090,10 +1097,10 @@ function buildSandbox(switchOn) {
     if (classTreeNode && s.learnedNodes && s.learnedNodes[classTreeNode.id] > 0) return () => G("useTreeAbility")(s, abilityId);
     // Summons and traps spec v0.2 (22 Dec), Part 3 step 5: "the
     // reference policy can cast a summon or set a trap from a policy
-    // row" -- infrastructure only, since no real APOTHECARY_ABILITIES/
-    // ELEMENT_ABILITIES entry carries a .summon/.trap field yet (no
+    // row" -- infrastructure only, since no real ELEMENT_ABILITIES
+    // entry carries a .summon/.trap field yet (no
     // Mage Summoner/Scout Trapper/Bruise Necromancer tree is built).
-    // Checked first, ahead of the two table-specific dispatches below,
+    // Checked first, ahead of the table-specific dispatch below,
     // so whichever table a future summon/trap-granting ability ends up
     // living in, this one check recognizes it -- adding that ability
     // later is just its own row in REFERENCE_POLICY naming a real id
@@ -1109,7 +1116,6 @@ function buildSandbox(switchOn) {
     if (def && def.summon) return () => G("createSummon")(s, Object.assign({ ownerRole: "player" }, def.summon));
     if (def && def.trap) return () => G("setTrap")(s, Object.assign({ ownerRole: "player" }, def.trap));
     if (def && def.status) return () => G("applyEnemyStatus")(G("activeEnemySlot")(s.combat), def.status.id, Object.assign({ appliedBy: "player" }, def.status));
-    if (APOTHECARY_ABILITIES_T[abilityId]) return () => G("useApothecaryAbility")(s, abilityId, "");
     return () => G("useElementAbility")(s, abilityId);
   }
   function sensibleClassAction(s, cls) {

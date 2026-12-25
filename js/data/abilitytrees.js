@@ -2047,15 +2047,19 @@ const CLASS_TREES = {
     // generic cross-node extension in the same spirit as Quick Hands'
     // waivesActionCostIfLearned -- once a declared sibling node reaches
     // its own required rank, the single-target buff also lands on the
-    // caster. Rousing Tonic/Fortify reuse the SAME ids as the existing
+    // caster. Rousing Tonic/Fortify reused the SAME ids as the
     // Knowledge-gated APOTHECARY_ABILITIES entries of the same name
-    // (tactics.js) -- same precedent as Skirmisher's Feint/Lancer's
-    // Disarm reusing a legacy tactic's own id: the tree node wins once
-    // learned (findAnyClassTreeNode/learnedNodes, already generic),
-    // the legacy Knowledge-gated version remains for anyone who hasn't
-    // learned the tree node. No naming collisions (M8 only tracks
-    // items/sets/professions/enemy abilities/other tree nodes, not
-    // tactics.js's own tables) and no doc ambiguities needing escalation.
+    // (tactics.js) when that legacy table still existed -- same
+    // precedent as Skirmisher's Feint/Lancer's Disarm reusing a legacy
+    // tactic's own id: the tree node won once learned
+    // (findAnyClassTreeNode/learnedNodes, already generic), the legacy
+    // Knowledge-gated version remained for anyone who hadn't learned
+    // the tree node. That legacy table (and its own id overlap with
+    // these two nodes) is gone now (24 Dec, second Knowledge-gated-
+    // legacy removal pass) -- these ids are purely tree-node ids today,
+    // no different from any other node's. No naming collisions (M8 only
+    // tracks items/sets/professions/enemy abilities/other tree nodes)
+    // and no doc ambiguities needing escalation.
     makeTree({
       id: "tonics",
       name: "Tonics",
@@ -2122,7 +2126,8 @@ const CLASS_TREES = {
             buffFriendly: {
               // "agi"/"spd" are the SAME playerBuffs/ally.buffs keys
               // the legacy Fleet Step/Steady Grip Apothecary abilities
-              // already write (applyApothecaryAbilityEffect) and that
+              // (removed 24 Dec, along with the rest of that legacy
+              // kit) used to write, and that
               // effectivePlayerAgility/effectiveAllyAgility/
               // effectivePlayerSpeedForInitiative already read directly
               // -- no new engine primitive needed, unlike atkPctBuff/
@@ -5014,7 +5019,7 @@ function allClassTreeNodes() {
 // Bulwark (23 Dec): getActionDef (js/data/actions.js) needs to resolve
 // a tree-granted active by id alone -- it has no classId in scope (an
 // action id is just a string key), the same way
-// APOTHECARY_ABILITIES/ELEMENT_ABILITIES are looked up today. Node ids
+// ELEMENT_ABILITIES is looked up today. Node ids
 // are unique across every class already (the naming audit, M8, would
 // catch a same-id node before this could ever see two candidates), so
 // a flat scan is safe -- this never returns more than one match in

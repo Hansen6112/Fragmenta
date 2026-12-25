@@ -1,8 +1,7 @@
 /*
  * FRAGMENTA — Classes
  * Class supplies a character's combat kit (ability tree actives /
- * Elemental abilities / Apothecary buffs — see engine/combat.js's
- * classHasApothecary and state.flags.isMage) and the *shape* of
+ * Elemental abilities — see state.flags.isMage) and the *shape* of
  * automatic per-level growth,
  * mirroring how data/creaturetags.js's ARCHETYPES shapes an enemy's growth
  * on top of its species base. Race (data/races.js) supplies only flat
@@ -58,7 +57,6 @@ const CLASSES = {
   warrior: {
     name: "Warrior",
     tagline: "Hits hardest, stands longest — a straightforward answer to most problems.",
-    usesApothecary: false,
     isMage: false,
     growthMult: { atk: 1.3, def: 1.25, health: 1.3, magic: 0.2, knowledge: 0.8 },
     secondaryMult: { speed: 0.9, accuracy: 1.0, agility: 1.0 },
@@ -66,7 +64,6 @@ const CLASSES = {
   scout: {
     name: "Scout",
     tagline: "Fast, precise, and gone before the fight settles into a fair one.",
-    usesApothecary: false,
     isMage: false,
     growthMult: { atk: 0.9, def: 0.8, health: 0.85, magic: 0.3, knowledge: 1.1 },
     secondaryMult: { speed: 1.2, accuracy: 1.0, agility: 1.0 },
@@ -80,7 +77,6 @@ const CLASSES = {
   apothecary: {
     name: "Apothecary",
     tagline: "Keeps a party standing and knows more than it hits for.",
-    usesApothecary: true,
     isMage: false,
     // Tree-rules item 6a (18 Dec, live): magic growthMult 0.7 -> 1.1,
     // per Tyler's own split of item 6 -- knowledge growth and the stat
@@ -93,7 +89,6 @@ const CLASSES = {
   mage: {
     name: "Mage",
     tagline: "Tower-trained, registered, and drawing on a discipline most people never touch.",
-    usesApothecary: false,
     isMage: true,
     // Tree-rules item 6a (18 Dec, live): magic growthMult 1.2 -> 1.6 --
     // see apothecary's own comment just above for the full context.
@@ -103,7 +98,6 @@ const CLASSES = {
   bruise: {
     name: "Bruise",
     tagline: "Self-taught, unregistered, and always ready to be somewhere else in a hurry.",
-    usesApothecary: false,
     isMage: true,
     // Tree-rules item 6a (18 Dec, live): magic growthMult 1.0 -> 1.35 --
     // see apothecary's own comment above for the full context.

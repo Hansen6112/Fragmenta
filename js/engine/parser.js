@@ -117,35 +117,25 @@ function stripLeadingWords(str, words) {
   return s;
 }
 
-// Apothecary ability names are two words (Rousing Tonic, Field Triage,
-// Clear Focus, Fleet Step, Steady Grip — Fortify's the one exception), so
-// they can't go through resolveVerb's single-word (words[0]) matching the
-// way every other verb does. Checked directly against the full lowercased
-// input instead: an exact name match is a self-cast, "<name> on <ally>"
-// carries the rest through as-is for useApothecaryAbility's own "on"
-// parsing.
-function matchApothecaryAbilityVerb(lower) {
-  for (const [key, a] of Object.entries(APOTHECARY_ABILITIES)) {
-    const phrase = a.name.toLowerCase();
-    if (lower === phrase) return { key, rest: "" };
-    if (lower.startsWith(phrase + " ")) return { key, rest: lower.slice(phrase.length).trim() };
-  }
-  return null;
-}
-
-// Bulwark (23 Dec): the same multi-word exact-phrase matching as
-// matchApothecaryAbilityVerb above, but over every class-tree node the
-// PLAYER has actually learned (learnedNodes, any class) rather than one
-// fixed table -- so Scout/Apothecary/Mage/Bruise's own future tree
-// actives need no parser change when they land.
+// Bulwark (23 Dec): multi-word exact-phrase matching (two-word ability
+// names like "Rousing Tonic"/"Field Triage" can't go through
+// resolveVerb's single-word (words[0]) matching the way every other
+// verb does -- checked directly against the full lowercased input
+// instead) over every class-tree node the PLAYER has actually learned
+// (learnedNodes, any class) -- so Scout/Apothecary/Mage/Bruise's own
+// future tree actives need no parser change when they land. 24 Dec
+// (second Knowledge-gated-legacy removal pass): this used to be two
+// separate matchers, this one plus matchApothecaryAbilityVerb (a fixed
+// 6-entry table over APOTHECARY_ABILITIES, now deleted along with that
+// table) -- Apothecary's own abilities go through this single generic
+// matcher now, same as every other class's.
 // Remedies (23 Dec): "on <ally>" rest parsing, added for the first
 // tree-granted actives that DO target an ally (healFriendly/
-// cleanseFriendly) -- same two-shape match as matchApothecaryAbilityVerb
-// above (exact phrase alone = self-cast, "<name> on <ally>" carries the
-// rest through), gated on the node's own declared ability shape so
-// every other tree active (no ally target) keeps matching exactly as
-// before, rest always "". Returns {nodeId, rest} now instead of a bare
-// id; every call site updated to match.
+// cleanseFriendly) -- exact phrase alone = self-cast, "<name> on
+// <ally>" carries the rest through, gated on the node's own declared
+// ability shape so every other tree active (no ally target) keeps
+// matching exactly as before, rest always "". Returns {nodeId, rest}
+// now instead of a bare id; every call site updated to match.
 function matchTreeAbilityVerb(lower, state) {
   for (const [nodeId, rank] of Object.entries(state.learnedNodes || {})) {
     if (!(rank > 0)) continue;
@@ -181,7 +171,6 @@ async function handleInput(rawInput, state) {
   const words = lower.split(/\s+/);
   const verb = resolveVerb(words[0], words.length === 1);
   let arg = stripLeadingWords(lower.slice(words[0].length).trim(), ["to", "at", "the", "with"]);
-  const apothecaryAbilityMatch = matchApothecaryAbilityVerb(lower);
   const treeAbilityMatch = state.combat ? matchTreeAbilityVerb(lower, state) : null;
 
   // Combat takes priority for a small set of verbs
@@ -240,24 +229,7 @@ async function handleInput(rawInput, state) {
         if (redirect.redirected) return redirect.lines;
       }
     }
-    // Apothecary gear-fix follow-up (24 Dec): Tonics' Rousing Tonic/
-    // Fortify and Remedies' Field Triage reuse the SAME ids/names as
-    // three entries in the older Knowledge-gated APOTHECARY_ABILITIES
-    // table (data/tactics.js) -- same precedent as Skirmisher's Feint/
-    // Lancer's Disarm reusing a legacy tactic's own id, and that
-    // precedent's own rule is "the tree node wins once learned."
-    // matchTreeAbilityVerb only ever returns a match for a node with
-    // learnedNodes[nodeId] > 0, so checking it FIRST here is sufficient
-    // to honor that rule: learned -> tree wins; not learned -> this is
-    // null and apothecaryAbilityMatch (if any) still falls through
-    // below, unchanged, for every Apothecary ability with no tree
-    // equivalent (Clear Focus/Fleet Step/Steady Grip) and for anyone
-    // who hasn't learned Tonics/Remedies yet. Was the other way around
-    // until now -- confirmed that had let the legacy Knowledge-scaled
-    // version run unconditionally, even fully learned, for every real
-    // fight (abilityUses audit, task #35).
     if (treeAbilityMatch) return useTreeAbility(state, treeAbilityMatch.nodeId, treeAbilityMatch.rest);
-    if (apothecaryAbilityMatch) return useApothecaryAbility(state, apothecaryAbilityMatch.key, apothecaryAbilityMatch.rest);
     if (verb === "fight") return playerAttack(state);
     if (verb === "flee") return attemptFlee(state);
     // Slipstream's Gone in the Mist (24 Dec): a free, cooldown-free row
@@ -293,10 +265,6 @@ async function handleInput(rawInput, state) {
       const options = ["fight", "flee", ...usable, ...(!friendly && aliveEnemies(state).length > 1 ? ["target"] : []), ...(hasUsableConsumable(state) ? ["use"] : []), ...(friendly ? ["talk", "leave"] : [])];
       return [`You're in the middle of an encounter. (${options.join(" / ")})`];
     }
-  }
-
-  if (apothecaryAbilityMatch) {
-    return [`Nothing to ${APOTHECARY_ABILITIES[apothecaryAbilityMatch.key].name.toLowerCase()} outside a fight. Try 'explore' if you're looking for one.`];
   }
 
   switch (verb) {
@@ -2053,33 +2021,25 @@ function cmdSkills(state) {
     return lines;
   }
 
-  if (classHasApothecary(state)) {
-    const lines = [`== Apothecary Abilities == (Knowledge: ${state.knowledge})`];
-    for (const [, a] of Object.entries(APOTHECARY_ABILITIES)) {
-      const unlocked = state.knowledge >= a.knowledgeReq;
-      const status = unlocked ? "unlocked" : `locked — needs Knowledge ${a.knowledgeReq}`;
-      lines.push(`- ${a.name} (${status}): ${a.description}`);
-    }
-    if (!state.flags.apothecaryLevel15ChoiceMade) {
-      lines.push("");
-      lines.push("A permanent choice about how far your care reaches opens at level 15.");
-    }
-    return lines;
-  }
-
-  // Tier 1 item 1 (24 Dec): the old Knowledge-gated Tactics list this
-  // branch used to show is gone -- every class's actives now come from
-  // its own ability trees, so this just lists what's been learned so
-  // far (same source as the in-combat `abilities` menu). Cooldowns only
-  // exist mid-fight, so they aren't shown here.
+  // Tier 1 item 1 (24 Dec) removed Warrior/Scout's own Knowledge-gated
+  // Tactics list this branch used to show; this second pass (24 Dec,
+  // same ruling restated: "all Knowledge gated skills from the legacy
+  // need to be removed in their entirety") removes Apothecary's own
+  // separate Knowledge-gated kit the same way -- every non-mage class's
+  // actives now come from its own ability trees, so this just lists
+  // what's been learned so far (same source as the in-combat
+  // `abilities` menu). Cooldowns only exist mid-fight, so they aren't
+  // shown here.
   const learned = learnedActiveAbilities(state, state.class);
-  if (learned.length === 0) return ["You have no combat-usable abilities learned yet. Spend ability points with `trees` to learn some."];
-  const lines = ["== Learned Abilities =="];
-  for (const node of learned) {
-    lines.push(`- ${node.name} (rank ${state.learnedNodes[node.id]}/${node.maxRank})`);
+  const lines = learned.length === 0
+    ? ["You have no combat-usable abilities learned yet. Spend ability points with `trees` to learn some."]
+    : ["== Learned Abilities ==", ...learned.map((node) => `- ${node.name} (rank ${state.learnedNodes[node.id]}/${node.maxRank})`), "", "See `trees` for the full tree layout, or `abilities` mid-fight for cooldowns."];
+  // Attendant's Instinct/Self-Reliant (Remedies level-15 branch) --
+  // unrelated to the removed legacy kit, kept exactly as it was.
+  if (state.class === "apothecary" && !state.flags.apothecaryLevel15ChoiceMade) {
+    lines.push("");
+    lines.push("A permanent choice about how far your care reaches opens at level 15.");
   }
-  lines.push("");
-  lines.push("See `trees` for the full tree layout, or `abilities` mid-fight for cooldowns.");
   return lines;
 }
 

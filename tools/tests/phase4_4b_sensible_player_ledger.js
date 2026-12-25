@@ -98,12 +98,19 @@ record("P4B-SENSIBLE-TACTICS-CLASS-USES-ABILITY-01", "A Warrior with a real abil
   }
   return { pass: total > 0, total };
 });
-record("P4B-SENSIBLE-APOTHECARY-USES-TONIC-01", "An Apothecary at a knowledge-eligible level casts Rousing Tonic", () => {
+record("P4B-SENSIBLE-APOTHECARY-USES-TONIC-01", "An Apothecary with a Tonics build casts Rousing Tonic", () => {
+  // APOTHECARY_ABILITIES (the legacy Knowledge-gated kit Rousing Tonic
+  // used to also be reachable through, buildless, via plain Knowledge
+  // growth) was removed 24 Dec, second Knowledge-gated-legacy removal
+  // pass -- Tonics' own tree node is the only way to know it now, same
+  // as every other class's tree actives, so this needs a real build
+  // (abilityBuildPrimaryTree) to reach it at all, same technique every
+  // other class's own "USES" test in this file already needs.
   const [easyId] = Object.entries(sb.BESTIARY).find(([id, t]) => !t.scriptedOnly && !t.friendly && !t.special && !t.statsAreFinal && t.dangerClass === "normal") || [];
   sb.seedRandom(seed);
   let total = 0;
   for (let i = 0; i < 10; i++) {
-    const r = sb.runFightSensible({ cls: "apothecary", L: 10, spawn: easyId, party: false, maxRounds: 200 });
+    const r = sb.runFightSensible({ cls: "apothecary", L: 10, spawn: easyId, party: false, maxRounds: 200, abilityBuildPrimaryTree: "tonics" });
     total += r.abilityUses.rousing_tonic || 0;
   }
   return { pass: total > 0, total };

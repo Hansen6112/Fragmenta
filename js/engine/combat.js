@@ -2297,10 +2297,10 @@ function applyWanderersReward(holder, actionKey) {
 // pre-removal Feint/Decoy/Ambush/Disarm -- now called unconditionally
 // from every real player ability/spell dispatch site (resolver.js's
 // generic path, useTreeUtilityAbility including its free-action/
-// waiver branches, useApothecaryAbility, useElementAbility, the last
-// of which already called this unconditionally for all 9 elements
-// before this fix and needed no change), so a Warrior/Scout's own tree
-// actives reach it again. Reworked from a Knowledge grant to a Magic
+// waiver branches, useElementAbility, the last of which already
+// called this unconditionally for all 9 elements before this fix and
+// needed no change), so a Warrior/Scout's own tree actives reach it
+// again. Reworked from a Knowledge grant to a Magic
 // grant (modifiers.js's own perfectMemoryGrant/effect:perfect_memory) --
 // see effectiveMagic's own perfectMemoryMagicBonus term.
 function applyPerfectMemory(holder, actionKey) {
@@ -3487,8 +3487,8 @@ function resolveEnemyAction(state, creatureObj, atkSpread, extraDef) {
     }
   }
   // Brace, generalized: the player's own version fires on a specific
-  // no-damage Tactic/spell (Feint, Stoneskin, the Earth no-damage cast —
-  // see resolveFeint/useApothecaryAbility/useElementAbility); an enemy has
+  // no-damage tree active/spell (Stoneskin, the Earth no-damage cast —
+  // see useTreeUtilityAbility/useElementAbility); an enemy has
   // no equivalent named action, so the closest honest analog is "this
   // creature's own chosen action this round deals no damage at all" — a
   // pure summon, or any dmgMult: 0 active (Protective Cover/Focused Rally/
@@ -7440,15 +7440,14 @@ function applyDodgeBlockNegateBonuses(state) {
   return lines;
 }
 
-// Resolves a cooldowns object key (an element id, an Apothecary ability
-// id, or a tree node id) to its display name — ELEMENT_ABILITIES and
-// APOTHECARY_ABILITIES are both keyed by id with their own .name, so
-// this works for a mage's or an Apothecary's currently-cooling-down
-// technique; anything else (a tree node id) falls through to
+// Resolves a cooldowns object key (an element id or a tree node id) to
+// its display name — ELEMENT_ABILITIES is keyed by id with its own
+// .name, so this works for a mage's currently-cooling-down technique;
+// anything else (a tree node id, including every Apothecary active
+// now that APOTHECARY_ABILITIES is gone) falls through to
 // findAnyClassTreeNode below.
 function cooldownDisplayName(key) {
   if (ELEMENT_ABILITIES[key]) return ELEMENT_ABILITIES[key].name;
-  if (APOTHECARY_ABILITIES[key]) return APOTHECARY_ABILITIES[key].name;
   const node = findAnyClassTreeNode(key);
   if (node) return node.name;
   return key;
@@ -7484,14 +7483,12 @@ function availableActionNames(state) {
       .filter((el) => elementAbilityAvailable(state, el))
       .map((el) => ELEMENT_ABILITIES[el].name.toLowerCase());
   }
-  if (classHasApothecary(state)) {
-    return unlockedApothecaryAbilities(state)
-      .filter((id) => apothecaryAbilityAvailable(state, id))
-      .map((id) => APOTHECARY_ABILITIES[id].name.toLowerCase());
-  }
-  // Tier 1 item 1 (24 Dec, live): the old Knowledge-gated Feint/Decoy/
-  // Ambush/Disarm tactics are gone -- Warrior/Scout now list only their
-  // own learned tree actives here, same as every other class already did.
+  // Tier 1 item 1 (24 Dec) removed Warrior/Scout's Feint/Decoy/Ambush/
+  // Disarm; this second pass (24 Dec, same ruling restated: "all
+  // Knowledge gated skills from the legacy need to be removed in their
+  // entirety") removes Apothecary's own separate Knowledge-gated kit
+  // (APOTHECARY_ABILITIES, data/tactics.js) the same way -- every class
+  // now lists only its own learned tree actives here.
   return learnedActiveAbilities(state, state.class).filter((node) => treeAbilityAvailable(state, node.id)).map((node) => node.name.toLowerCase());
 }
 
@@ -7935,14 +7932,6 @@ function useTreeAbility(state, nodeId, targetArg) {
   return useTreeUtilityAbility(state, nodeId, targetArg);
 }
 
-function apothecaryAbilityAvailable(state, key) {
-  if (!state.combat) return false;
-  const a = APOTHECARY_ABILITIES[key];
-  const bypass = activationRestrictionsBypassed(state);
-  if (state.knowledge < a.knowledgeReq && !bypass) return false;
-  return (state.combat.cooldowns[key] || 0) <= 0;
-}
-
 // Attendant's Instinct / Self-Reliant (level-15 Apothecary branch,
 // parser.js's cmdChoose "pendingApothecaryLevel15Choice" resolution):
 // a flat +20% multiplier on the amount a stat-buff ability grants — mutual
@@ -8068,12 +8057,12 @@ function buildCombatMenu(state, stage) {
 
   if (stage === "attack") {
     options.push({ label: "Attack", command: "fight" });
-    // Element abilities / Apothecary kit / tree actives — identical
-    // source list and identical availability check as
-    // availableActionNames(). The typed verb for a mage ability is the
-    // ability's own NAME (handleInput resolves it through
-    // ELEMENT_VERB_TO_KEY), not the element key itself; a tree active's
-    // typed verb is likewise just its own name (matchTreeAbilityVerb).
+    // Element abilities / tree actives — identical source list and
+    // identical availability check as availableActionNames(). The
+    // typed verb for a mage ability is the ability's own NAME
+    // (handleInput resolves it through ELEMENT_VERB_TO_KEY), not the
+    // element key itself; a tree active's typed verb is likewise just
+    // its own name (matchTreeAbilityVerb).
     if (state.flags.isMage) {
       [state.primaryElement, state.secondaryElement]
         .filter(Boolean)
@@ -8082,24 +8071,20 @@ function buildCombatMenu(state, stage) {
           const ability = ELEMENT_ABILITIES[el];
           options.push({ label: ability.name, command: ability.name.toLowerCase() });
         });
-    } else if (classHasApothecary(state)) {
-      // Self-only when the fight has no living ally (skips the target
-      // picker entirely, same one-click flow Fortify always had); with an
-      // ally up, the button navigates to "apothecary_target:<key>" instead
-      // of running a command directly.
-      const hasAllies = aliveAllies(state).length > 0;
-      unlockedApothecaryAbilities(state)
-        .filter((id) => apothecaryAbilityAvailable(state, id))
-        .forEach((id) => {
-          const a = APOTHECARY_ABILITIES[id];
-          if (hasAllies) options.push({ label: a.name, nextStage: `apothecary_target:${id}` });
-          else options.push({ label: a.name, command: a.name.toLowerCase() });
-        });
     } else {
-      // Tier 1 item 1 (24 Dec, live): Warrior/Scout no longer have the
-      // old Feint/Decoy/Ambush/Disarm tactics to list here -- their own
-      // learned tree actives take that slot instead, same bare-name
-      // button convention the Mage branch above already uses.
+      // Tier 1 item 1 (24 Dec) removed Warrior/Scout's Feint/Decoy/
+      // Ambush/Disarm; this second pass (24 Dec, same ruling restated)
+      // removes Apothecary's own separate Knowledge-gated kit the same
+      // way -- every non-mage class now lists only its own learned
+      // tree actives here, same bare-name button convention the Mage
+      // branch above already uses. A friendly-targeted tree active
+      // (Mending Draught, Rousing Tonic, ...) buttons as a self-cast,
+      // same as it already did for every other class's own
+      // friendly-targeted tree actives (Remedies/Tonics never had a
+      // menu sub-stage for ally-targeting either, only a typed "<name>
+      // on <ally>") -- the apothecary_target: sub-stage the legacy kit
+      // used to need is gone with it, not replaced, since nothing else
+      // in this engine has ever had one.
       learnedActiveAbilities(state, state.class)
         .filter((node) => treeAbilityAvailable(state, node.id))
         .forEach((node) => {
@@ -8124,20 +8109,6 @@ function buildCombatMenu(state, stage) {
         command: `use ${item}`,
       });
     }
-    return options;
-  }
-
-  // Apothecary ability target picker — only reached when the "attack"
-  // stage found a living ally to offer (otherwise the ability button runs
-  // self-cast directly, no sub-stage at all). "Back" from here returns to
-  // "attack" (see main.js's renderCombatMenu), not the top level.
-  if (stage.startsWith("apothecary_target:")) {
-    const a = APOTHECARY_ABILITIES[stage.slice("apothecary_target:".length)];
-    if (!a) return [];
-    options.push({ label: "Yourself", command: a.name.toLowerCase() });
-    aliveAllies(state).forEach((ally) => {
-      options.push({ label: ally.name, command: `${a.name.toLowerCase()} on ${ally.name}` });
-    });
     return options;
   }
 
@@ -9999,8 +9970,9 @@ function applyFirstKingdomCooldown(cooldown) {
 // starts 1 turn shorter (minimum 1)" -- one discount per distinct
 // ability key per fight, tracked in feintingEdgeUsed, applied at every
 // real player cooldown-setting site (resolver.js's generic kit path,
-// useTreeUtilityAbility, useApothecaryAbility, useElementAbility) via
-// this one shared helper rather than four duplicated checks. A cooldown
+// useTreeUtilityAbility -- which Apothecary's own tree actives already
+// dispatch through, same as every other class's, useElementAbility)
+// via this one shared helper rather than three duplicated checks. A cooldown
 // of 0 (already free from some other source) is left alone -- nothing
 // to shorten, and marking the key used here would waste this fight's
 // one-time discount on a cast that didn't need it.
@@ -10023,8 +9995,9 @@ function applyFeintingEdgeDiscount(state, abilityKey, cooldown) {
 // effect:patient_aim note for why that forces priming to live outside
 // the appliesBraceDefense dispatch entirely. Called at every real
 // non-damaging dispatch point, free actions and waived-cost casts
-// included: useTreeUtilityAbility (all three of its branches),
-// useApothecaryAbility, useElementAbility's Earth branch.
+// included: useTreeUtilityAbility (all three of its branches --
+// Apothecary's own tree actives already dispatch through here, same
+// as every other class's), useElementAbility's Earth branch.
 function applyPatientAimPriming(state) {
   if (hasModifier(state, "player", "effect:patient_aim")) state.combat.player.patientAimPrimed = true;
 }
@@ -10056,124 +10029,16 @@ function applyBraceDefenseEffects(state) {
   ];
 }
 
-function classHasApothecary(state) {
-  const cls = CLASSES[state.class];
-  return !!cls && !!cls.usesApothecary;
-}
-
-// Apothecary's kit (data/tactics.js's APOTHECARY_ABILITIES) — a
-// deliberately simpler cousin of the old Feint/Decoy/Ambush/Disarm
-// tactics (removed, Tier 1 item 1, 24 Dec): same Knowledge gate +
-// cooldown + turn/retaliation shape, without the Perfect Timing/
-// Tactical Memory/Borrowed Seconds/First Kingdom cooldown-reduction
-// stack Tactics got, since none of that itemization is written
-// with a support buff in mind. `targetArg` is whatever followed the
-// ability's own name in the typed/menu command — empty for self, or
-// "on <ally>" (matchApothecaryAbilityVerb/the combat-menu's own target
-// sub-stage both produce this same shape) for an ally cast. Self-cast
-// Defense/Attack reuse combat.player.defBuffTurns/atkBuffTurns — the same
-// Math.max-composed buffs Stoneskin and several Divine Regalia effects
-// already share — while Accuracy/Speed/Agility go through the generic
-// combat.player.playerBuffs map crafted potions already use, since those three
-// stats never got their own dedicated fields. Ally-cast always goes
-// through ally.buffs (companion.js's tickAllyBuffs already ages it down),
-// the same storage crafted-potion-on-ally already uses out of combat.
-function useApothecaryAbility(holder, key, targetArg) {
-  const state = holder;
-  const a = APOTHECARY_ABILITIES[key];
-  if (!state.combat) return [`Nothing to ${a.name.toLowerCase()} outside a fight. Try 'explore' if you're looking for one.`];
-  if (!classHasApothecary(state)) return [`${a.name} isn't something your training covers. Try your class's own ability instead.`];
-  if (state.knowledge < a.knowledgeReq && !activationRestrictionsBypassed(state)) return [`You don't know that yet. (needs Knowledge ${a.knowledgeReq}+)`];
-  // 2g: swapped the raw hasEffect for hasModifier, the same registry-aware
-  // presence check pattern used throughout this file for other cooldown
-  // gates. M2 close-out (30 Nov): param renamed state -> holder.
-  if ((state.combat.cooldowns[key] || 0) > 0 && !hasModifier(holder, "player", "effect:perfect_recall")) return [`${a.name} is still recovering — ${state.combat.cooldowns[key]} more turn(s).`];
-
-  const onMatch = (targetArg || "").trim().match(/^on\s+(.+)$/i);
-  let ally = null;
-  if (onMatch) {
-    ally = findAlly(state, onMatch[1]);
-    if (!ally) return [`No one in your party matches "${onMatch[1]}".`];
-  }
-
-  let creature = getCombatCreature(state);
-  const out = beginTurn(state);
-  if (!state.combat) return out;
-  state.combat.turnTaken = true;
-  if (activeEnemySlot(state.combat).hp <= 0) {
-    out.push(...resolveKill(state, creature));
-    if (!state.combat || state.health <= 0) return out;
-    creature = getCombatCreature(state);
-  }
-  out.push(...resolveSpeedInitiative(state, creature));
-  // !state.combat: a faster enemy's pre-emptive strike inside
-  // resolveSpeedInitiative can trigger the dungeon rescue, which heals
-  // the player back up and ends combat outright — checking health alone
-  // would miss that and let this function keep going into further
-  // combat-only logic (e.g. resolveRemainingInitiativeActions) with state.combat
-  // already null.
-  if (!state.combat || state.health <= 0) return out;
-  // Step 1e §4 gap fix: useApothecaryAbility never called applyEndlessStudy/
-  // applyWanderersReward/applyActionTypeTracking at all, unlike every other
-  // player action (playerAttack/useTreeUtilityAbility/usePlayerAction/
-  // useElementAbility all call this same trio right here, before
-  // consumeTrailblazer). Items gear-fix (24 Dec): applyPerfectMemory used
-  // to be deliberately excluded here (its own header used to scope it to
-  // Elemental Abilities only) -- the gear-fix doc, approved by Tyler,
-  // reverses that exclusion: Perfect Memory now fires from every real
-  // player ability/spell dispatch site, Apothecary included.
-  // applyActionTypeTracking's own 3rd argument is documented as one of
-  // exactly "attack"/"tactic"/"elemental" -- apothecary abilities don't fit
-  // any of those, so this introduces a 4th category, "apothecary", which
-  // now feeds Momentum Unbound's rhythm-shift check and Ever Forward's
-  // 3-distinct-types window as its own distinct signal. That's an
-  // interpretation call (the alternative would be folding it into
-  // "tactic"), flagged here rather than guessed silently.
-  out.push(...applyEndlessStudy(state, key), ...applyWanderersReward(state, key), ...applyActionTypeTracking(state, "apothecary"), ...applyPerfectMemory(state, key));
-  // Items gear-fix (24 Dec): Apothecary abilities are non-damaging by
-  // construction (heals/buffs only, applyApothecaryAbilityEffect never
-  // rolls to hit) -- every real (turn-consuming) cast here sends the
-  // same appliesBraceDefense tag Earth's cast already does, so Brace/
-  // Legion:6/Siege Corps:6 reach the Apothecary kit too (applyBraceDefenseEffects,
-  // not the raw hook-wide runOnActionUsed -- see that helper's own
-  // header for why). Patient Aim is primed the same way (see
-  // applyPatientAimPriming's own header for why that one is a plain
-  // call rather than routed through this tag).
-  out.push(...applyBraceDefenseEffects(state));
-  applyPatientAimPriming(state);
-  consumeTrailblazer(state);
-  state.combat.cooldowns[key] = applyFeintingEdgeDiscount(state, key, a.cooldown);
-  out.push(...applyApothecaryAbilityEffect(state, a, ally));
-
-  if (!state.combat || state.health <= 0) return out;
-  // Items gear-fix (24 Dec): used to pass a literal 0 here, so Brace/
-  // Legion:6's newly-granted braceBonusDef/legion6BonusDef (above) had
-  // no real effect -- nothing ever read or cleared them. useElementAbility's
-  // own Earth branch (pipeline.js) already threads consumeRetaliationDefBonus's
-  // return into this exact same 4th parameter; this call is non-damaging
-  // by construction (applyApothecaryAbilityEffect never rolls to hit),
-  // same category as Earth, so it needs the same wiring.
-  const retaliation = resolveRemainingInitiativeActions(state, creature, 2, consumeRetaliationDefBonus(state, "player"));
-  out.push(...retaliation.lines);
-  if (state.health > 0) out.push(...lowHealthTriggerChecks(state));
-  if (retaliation.damage === 0 && state.combat) out.push(...applyDodgeBlockNegateBonuses(state), ...applyLaughingGaleMissBonuses(state), ...applyEndlessHorizonEvasionBonuses(state));
-  if ((retaliation.damage === 0 || (state.combat && state.combat.player.avatarOfWarTurns > 0)) && state.combat) out.push(...maybeRiposte(state, creature));
-  const tl = tacticsLine(state);
-  if (tl) out.push(tl);
-  return checkReflectDeath(state, out);
-}
-
 // Bulwark's Challenge/Hold Fast (23 Dec): a generic resolver for a
 // tree-granted active that has no roll and no enemy target -- a taunt
 // or a self+party timed damage-reduction buff -- dispatched purely off
 // the node's own declared ability.taunt/ability.partyBuff shape, never
 // by node id, the same "read the declared fields" discipline every
-// other player-action resolver in this file already follows
-// (useApothecaryAbility's own stat/allyStat/cleanse dispatch is the
-// closest sibling). A roll-based tree active (Shield Slam) never
-// reaches this function -- it goes through usePlayerAction/getActionDef
-// instead (js/engine/resolver.js, js/data/actions.js), which already
-// handles "roll against an enemy" generically.
+// other player-action resolver in this file already follows. A
+// roll-based tree active (Shield Slam) never reaches this function --
+// it goes through usePlayerAction/getActionDef instead (js/engine/
+// resolver.js, js/data/actions.js), which already handles "roll
+// against an enemy" generically.
 // Counterspell (23 Dec): "5-round cooldown at rank 1 / 4-round at rank
 // 2" -- the ability's own BASE cooldown scales with its own rank, same
 // generic cooldownByRank convention resolver.js's usePlayerAction
@@ -10217,8 +10082,7 @@ function useTreeUtilityAbility(holder, nodeId, targetArg) {
     return [`${node.name} needs a shield in your off-hand.`];
   }
   // Remedies (23 Dec): a friendly-targeted ability resolves its target
-  // the exact same way useApothecaryAbility's own "on <ally>" parsing
-  // does -- an empty/no "on ..." arg means self, a match means that
+  // this way -- an empty/no "on ..." arg means self, a match means that
   // ally, no match is a real error (never silently falls back to self).
   let ally = null;
   // Hedgecraft (24 Dec): selfOnly -- Hedge Mending/Jury-Rigged Ward are
@@ -10317,10 +10181,10 @@ function useTreeUtilityAbility(holder, nodeId, targetArg) {
   out.push(...applyTreeUtilityAbilityEffect(state, node, rank, creature, ally));
 
   if (!state.combat || state.health <= 0) return out;
-  // Items gear-fix (24 Dec): same fix as useApothecaryAbility's own
-  // identical call just above -- a literal 0 here meant Brace/Legion:6's
+  // Items gear-fix (24 Dec): same fix as this function's own other
+  // branches' identical call -- a literal 0 here meant Brace/Legion:6's
   // newly-granted braceBonusDef/legion6BonusDef never actually mitigated
-  // anything. See that call's own note for the full reasoning.
+  // anything.
   const retaliation = resolveRemainingInitiativeActions(state, creature, 2, consumeRetaliationDefBonus(state, "player"));
   out.push(...retaliation.lines);
   if (state.health > 0) out.push(...lowHealthTriggerChecks(state));
@@ -10362,7 +10226,7 @@ function resolveUtilityElementChoice(state, vocabulary, fallback) {
   return requested && keys.includes(requested) ? requested : fallback;
 }
 // The actual mechanical effect behind useTreeUtilityAbility, factored
-// out the same way applyApothecaryAbilityEffect is -- `rank` picks the
+// out into its own function -- `rank` picks the
 // right entry out of each *ByRank array (Framework convention: index 0
 // is rank 1), clamped to the array's own length so a future node that
 // adds ranks later never reads past the end.
@@ -10738,8 +10602,7 @@ function applyTreeUtilityAbilityEffect(state, node, rank, creature, ally) {
   }
   // Remedies' Mending Draught/Panacea (23 Dec): a generic "heal a
   // friendly -- self, a named ally, or (everyFriendly) the whole party
-  // -- for a %-of-max-Health amount" shape, the heal-side sibling of
-  // useApothecaryAbility's own stat/allyStat dispatch. Raw amount is
+  // -- for a %-of-max-Health amount" shape. Raw amount is
   // scaled by rank, then by calculateHealOutgoing (modifiers.js's new
   // heal.outgoing hook, caster-side -- Steady Hands/Critical Care/
   // Attendant's Instinct/Self-Reliant all read it) BEFORE healFighter
@@ -11330,14 +11193,9 @@ function triggerSpikedPlatingIfMelee(state, absorbed, attackerSlot, action) {
 }
 
 // Remedies (23 Dec): clears every active combat status off a
-// friendly -- self clears playerStatuses (the same bag
-// applyApothecaryAbilityEffect's own cleanse branch clears), an ally
+// friendly -- self clears playerStatuses, an ally
 // clears ally.statuses, the REAL in-combat ally status bag (Bleed/
-// Venom/Pinned -- see combat.js's own header on applyAllyStatus),
-// NOT the bag applyApothecaryAbilityEffect's own stale comment
-// describes as "nothing has ever landed on an ally" -- that comment
-// predates ally.statuses and is specific to that legacy function's own
-// cleanse branch, never updated since.
+// Venom/Pinned -- see combat.js's own header on applyAllyStatus).
 function cleanseFriendlyStatuses(state, ally, abilityName) {
   if (!ally) {
     const cleared = Object.keys(state.combat.player.playerStatuses);
@@ -11371,46 +11229,20 @@ function maybeTriggerBloodletting(state, ally, removedStatusIds) {
   return [`Bloodletting mends ${ally ? ally.name : "you"} for ${healed} Health as the sickness leaves.`, ...lines];
 }
 
-// v0.9 follow-up (Fortify, back when it was the only entry): was a
-// hardcoded flat +3, never scaling — confirmed during a playtest pass to
-// compound Apothecary's already-regressing physical damage output, since
-// average enemy Attack climbs from ~4 (level 1) to ~10 (level 25). Scales
-// gently with the same stat that gates every ability here, and applies to
-// all five stat buffs the same way.
-function applyApothecaryAbilityEffect(state, a, ally) {
-  const isSelf = !ally;
-  if (a.cleanse) {
-    if (isSelf) {
-      const cleared = Object.keys(state.combat.player.playerStatuses);
-      cleared.forEach((s) => delete state.combat.player.playerStatuses[s]);
-      return cleared.length ? [`${a.name} clears you: ${cleared.join(", ")}.`] : [`${a.name}, but nothing needed clearing.`];
-    }
-    // No status has ever been able to land on an ally in this engine (see
-    // companion.js's own file-header caveat) — declared-but-inert rather
-    // than faked, same convention applyConsumableEffectToAlly's cleanse
-    // branch already uses for the out-of-combat item version.
-    return [`You use ${a.name} on ${ally.name}, but there's nothing clinging to them to clear.`];
-  }
-
-  const rawAmount = Math.round((3 + Math.floor(state.knowledge / 4)) * apothecaryPotencyMultiplier(state, isSelf));
-  // v0.11: Attack/Defense/Magic buffs land on the PLAYER_STAT_SCALE'd stat
-  // they're added to; Accuracy/Agility/Speed ones stay as-is.
-  const amount = scaledStat(isSelf ? a.stat : a.allyStat || a.stat, rawAmount);
-  if (isSelf) {
-    if (a.stat === "def") {
-      state.combat.player.defBuffTurns = Math.max(state.combat.player.defBuffTurns, 3);
-      state.combat.player.defBuffAmount = Math.max(state.combat.player.defBuffAmount, amount);
-    } else if (a.stat === "atk") {
-      state.combat.player.atkBuffTurns = Math.max(state.combat.player.atkBuffTurns, 3);
-      state.combat.player.atkBuffAmount = Math.max(state.combat.player.atkBuffAmount, amount);
-    } else {
-      state.combat.player.playerBuffs[a.stat] = { amount, turns: 3 };
-    }
-    return [`You use ${a.name} on yourself — +${amount} ${STAT_LABELS[a.stat] || a.stat} for 3 turns.`];
-  }
-
-  const allyStat = a.allyStat || a.stat;
-  if (!ally.buffs) ally.buffs = {};
-  ally.buffs[allyStat] = { amount, turns: 3 };
-  return [`You use ${a.name} on ${ally.name} — +${amount} ${STAT_LABELS[allyStat] || allyStat} for their next 3 rounds of combat.`];
-}
+// applyApothecaryAbilityEffect (the legacy Knowledge-gated kit's own
+// stat-buff/cleanse resolver) was removed here along with
+// useApothecaryAbility/APOTHECARY_ABILITIES (24 Dec, second Knowledge-
+// gated-legacy removal pass). NOTE left for whoever picks this up:
+// apothecaryPotencyMultiplier (below) was that function's ONLY caller
+// -- it is now dead code with nothing left to call it, same for the
+// state.flags.apothecaryAttendantInstinct/apothecarySelfReliant level-
+// 15 choice flags it reads. Left untouched per this task's own scope
+// (explicitly told not to touch Attendant's Instinct/Self-Reliant),
+// but flagged clearly: the REAL, current +20% healing-potency bonus
+// those two names now refer to lives entirely in the Remedies tree
+// nodes' own independent heal.outgoing modifier entries
+// (js/data/abilitytrees.js, gated on learnedNodes, not on these
+// flags) -- this old flag-based mechanism and its level-15 choice
+// prompt (parser.js's cmdChoose/"pendingApothecaryLevel15Choice") were
+// a pre-ability-tree duplicate of the same idea and are now provably
+// orphaned, not merely redundant.

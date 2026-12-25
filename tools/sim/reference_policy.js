@@ -16,7 +16,7 @@
  * against a captured sweep) -- this is a refactor into data, not a
  * behavior change.
  *
- * ability: a real class-tree node id, APOTHECARY_ABILITIES id, or the
+ * ability: a real class-tree node id, ELEMENT_ABILITIES id, or the
  * placeholder "$primaryElement" (mage/bruise only -- resolved to
  * s.primaryElement at evaluation time, since which element ability a
  * character has depends on the character, not the class).

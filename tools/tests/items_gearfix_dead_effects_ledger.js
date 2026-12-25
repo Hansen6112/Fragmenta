@@ -3,8 +3,9 @@
 // 1, 24 Dec) -- feinting_edge, set:Legion:6 (Disciplined Formation),
 // effect:brace's Feint half, effect:patient_aim, effect:perfect_memory.
 // Per Tyler's own two clarifications on this doc: (1) the five effects
-// hook into the REAL non-damaging dispatch points (useTreeUtilityAbility,
-// useApothecaryAbility, useElementAbility's Earth branch), not
+// hook into the REAL non-damaging dispatch points (useTreeUtilityAbility
+// -- which Apothecary's own tree actives already dispatch through, same
+// as every other class's, useElementAbility's Earth branch), not
 // resolver.js alone; (2) a free action (no enemy turn that round) still
 // counts for Perfect Memory/Patient Aim but NOT for Brace/Legion:6's
 // defense bonus. Covers the doc's own "Checks after the fix" bullets.
@@ -179,11 +180,12 @@ record("GEARFIX-BRACE-DOES-NOT-FIRE-ON-A-DAMAGING-CAST-01", "Brace does NOT fire
   withForcedHit(sb, () => sb.G("useTreeAbility")(s, "shield_slam"));
   return { pass: !s.combat.player.braceBonusDef, braceBonusDef: s.combat.player.braceBonusDef };
 });
-record("GEARFIX-BRACE-FIRES-ON-A-REAL-APOTHECARY-CAST-01", "Brace also fires on a real Apothecary cast (Rousing Tonic) -- non-damaging by construction, same as the tree utility kit", () => {
+record("GEARFIX-BRACE-FIRES-ON-A-REAL-APOTHECARY-CAST-01", "Brace also fires on a real Apothecary tree cast (Tonics' Rousing Tonic) -- non-damaging by construction, same as the tree utility kit", () => {
   const sb = buildSandbox(true);
   const s = freshApothecaryInCombat(sb, 20);
+  learnNode(sb, s, "rousing_tonic", 1);
   grantEffect(sb, s, "brace");
-  const captured = withCapturedBraceBonus(sb, () => sb.G("useApothecaryAbility")(s, "rousing_tonic"));
+  const captured = withCapturedBraceBonus(sb, () => sb.G("useTreeUtilityAbility")(s, "rousing_tonic"));
   return { pass: captured === 3, capturedBraceBonus: captured };
 });
 record("GEARFIX-BRACE-STILL-FIRES-ON-EARTH-UNCHANGED-01", "Earth's own Stoneskin cast still grants Brace exactly as before this fix (useElementAbility's own pre-existing consumeRetaliationDefBonus('player') wiring needed no change)", () => {
@@ -260,11 +262,12 @@ record("GEARFIX-PERFECT-MEMORY-FIRES-ON-A-FREE-ACTION-01", "Perfect Memory still
   sb.G("useTreeUtilityAbility")(s, "oath_of_conviction");
   return { pass: s.combat.player.perfectMemoryMagicBonus === 1 };
 });
-record("GEARFIX-PERFECT-MEMORY-FIRES-ON-APOTHECARY-NOW-01", "Perfect Memory now also fires on an Apothecary cast (Rousing Tonic) -- reverses the prior deliberate exclusion, per the gear-fix doc's own approval", () => {
+record("GEARFIX-PERFECT-MEMORY-FIRES-ON-APOTHECARY-NOW-01", "Perfect Memory now also fires on an Apothecary tree cast (Tonics' Rousing Tonic) -- reverses the prior deliberate exclusion, per the gear-fix doc's own approval", () => {
   const sb = buildSandbox(true);
   const s = freshApothecaryInCombat(sb, 20);
+  learnNode(sb, s, "rousing_tonic", 1);
   grantEffect(sb, s, "perfect_memory");
-  sb.G("useApothecaryAbility")(s, "rousing_tonic");
+  sb.G("useTreeUtilityAbility")(s, "rousing_tonic");
   return { pass: s.combat.player.perfectMemoryMagicBonus === 1 };
 });
 record("GEARFIX-PERFECT-MEMORY-FIRES-ON-A-ROLL-BASED-TREE-ACTIVE-TOO-01", "Perfect Memory fires unconditionally on resolver.js's generic kit path now (Shield Slam), not just def.usesPerfectMemory entries", () => {

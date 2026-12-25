@@ -3,7 +3,9 @@
  * completion handoff, 9 Nov 2026).
  *
  * Every player action's actual BEHAVIOR (not its menu text/Knowledge
- * gate, which already lived in APOTHECARY_ABILITIES/ELEMENT_ABILITIES)
+ * gate, which already lived in ELEMENT_ABILITIES -- APOTHECARY_ABILITIES
+ * no longer exists, removed 24 Dec along with the rest of Apothecary's
+ * own Knowledge-gated legacy kit)
  * is declared here as data, under each entry's own
  * `action` block, plus PLAYER_ACTION_DEFS for the handful of actions
  * with no existing table (basic_attack, and test-only actions). The
@@ -163,14 +165,13 @@ const PLAYER_ACTION_DEFS = {
 
 // Bulwark (23 Dec): a class-tree node with an `ability.action` block
 // (js/data/abilitytrees.js's makeNode) is a source here, looked up by
-// id exactly like PLAYER_ACTION_DEFS/APOTHECARY_ABILITIES/
-// ELEMENT_ABILITIES already are -- findAnyClassTreeNode (engine-
-// independent of which class the player actually is, same as this
-// whole function already is) returns null for every id that isn't a
-// tree node at all, so this never shadows a real
-// APOTHECARY_ABILITIES/ELEMENT_ABILITIES/PLAYER_ACTION_DEFS id (no two
-// of those tables, nor any class tree's own node ids, ever collide --
-// the naming audit, tools/audit_ability_trees.js, enforces it). Only
+// id exactly like PLAYER_ACTION_DEFS/ELEMENT_ABILITIES already are --
+// findAnyClassTreeNode (engine-independent of which class the player
+// actually is, same as this whole function already is) returns null
+// for every id that isn't a tree node at all, so this never shadows a
+// real ELEMENT_ABILITIES/PLAYER_ACTION_DEFS id (no two of those
+// tables, nor any class tree's own node ids, ever collide -- the
+// naming audit, tools/audit_ability_trees.js, enforces it). Only
 // a node whose `ability` carries its own `action` sub-block resolves
 // here -- Challenge/Hold Fast (taunt/party-buff shaped, no roll) are
 // dispatched by useTreeUtilityAbility (engine/combat.js) instead,
@@ -184,7 +185,7 @@ function treeAbilityOuter(id) {
   return { name: node.name, cooldown: node.ability.cooldown, cooldownByRank: node.ability.cooldownByRank, action: node.ability.action };
 }
 function getActionDef(id) {
-  const outer = treeAbilityOuter(id) || PLAYER_ACTION_DEFS[id] || APOTHECARY_ABILITIES[id] || ELEMENT_ABILITIES[id];
+  const outer = treeAbilityOuter(id) || PLAYER_ACTION_DEFS[id] || ELEMENT_ABILITIES[id];
   if (!outer) return null;
   // Skirmisher's Decoy (23 Dec): a node whose cooldown varies by rank
   // (cooldownByRank, no flat cooldown at all) still needs a real

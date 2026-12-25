@@ -3,14 +3,15 @@
 // from a policy row, and balance_gate's own world-boss ceiling pass
 // (scenario d) can run named builds (Twin Sentinels, Ossuary) once the
 // trees exist. Infrastructure only, same as steps 1-4: no real
-// APOTHECARY_ABILITIES/ELEMENT_ABILITIES entry carries a .summon/.trap
-// field yet (TACTICS, used for this same purpose before Tyler's Tier 1
-// item 1 removal, 24 Dec, is gone -- APOTHECARY_ABILITIES's own Rousing
-// Tonic is this file's stand-in now), and Twin Sentinels/Ossuary both
-// delegate to buildC today -- every test below proves the PLUMBING
-// using a temporary, restored-in-finally stub, the same technique
-// phase4_reference_policy_ledger.js's own dummy-row test already
-// established for REFERENCE_POLICY.
+// ELEMENT_ABILITIES entry carries a .summon/.trap field yet (TACTICS,
+// used for this same purpose before Tyler's Tier 1 item 1 removal, 24
+// Dec, is gone, and so is its Apothecary counterpart,
+// APOTHECARY_ABILITIES, removed the same way in a second pass the same
+// day -- ELEMENT_ABILITIES's own fire/Ignite is this file's stand-in
+// now), and Twin Sentinels/Ossuary both delegate to buildC today --
+// every test below proves the PLUMBING using a temporary, restored-in-
+// finally stub, the same technique phase4_reference_policy_ledger.js's
+// own dummy-row test already established for REFERENCE_POLICY.
 const { buildSandbox } = require("../sim/sim_common.js");
 const { REFERENCE_POLICY } = require("../sim/reference_policy.js");
 const { runAnchorClassCell } = require("../budget/balance_gate_core.js");
@@ -69,9 +70,9 @@ record("SUM5-POLICY-ROW-SETS-A-TRAP-01", "a policy row naming an ability whose d
   s.recomputeStats(false);
   sb.seedRandom(1);
   sb.G("startCombat")(s, "gloomhawk", 20);
-  const APOTHECARY_ABILITIES = sb.G("APOTHECARY_ABILITIES");
-  const realDef = APOTHECARY_ABILITIES.rousing_tonic;
-  const dummyRow = { ability: "rousing_tonic", requiresHostileEnemy: true, condition: { type: "always" } };
+  const ELEMENT_ABILITIES = sb.G("ELEMENT_ABILITIES");
+  const realDef = ELEMENT_ABILITIES.fire;
+  const dummyRow = { ability: "fire", requiresHostileEnemy: true, condition: { type: "always" } };
   REFERENCE_POLICY.warrior.unshift(dummyRow);
   let picked;
   try {
@@ -82,7 +83,7 @@ record("SUM5-POLICY-ROW-SETS-A-TRAP-01", "a policy row naming an ability whose d
     delete realDef.trap;
     REFERENCE_POLICY.warrior.shift();
   }
-  return { pass: !!picked && picked.key === "rousing_tonic" && !!s.combat.traps && s.combat.traps.length === 1 && s.combat.traps[0].row === "front" };
+  return { pass: !!picked && picked.key === "fire" && !!s.combat.traps && s.combat.traps.length === 1 && s.combat.traps[0].row === "front" };
 });
 
 record("SUM5-PLAIN-ABILITY-ROWS-UNCHANGED-BY-SUMMON-TRAP-CHECK-01", "an ordinary ability def with neither .summon nor .trap still dispatches through its normal table branch -- the new check is additive, not a detour for everything", () => {
