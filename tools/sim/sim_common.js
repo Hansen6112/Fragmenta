@@ -1162,6 +1162,21 @@ function buildSandbox(switchOn) {
       if (!referenceKnows(s, abilityId)) continue;
       if ((s.combat.cooldowns[abilityId] || 0) !== 0) continue;
       if (!referenceConditionHolds(s, row.condition)) continue;
+      // Refused casts (Tyler, 25 Dec item 2): a KNOWN, off-cooldown tree
+      // active can still be unusable right now (Bulwark's Shield Slam
+      // with no shield equipped) -- the real dispatch (resolver.js's
+      // requiresShield gate) refuses it with a flavor line and returns
+      // BEFORE beginTurn, so no real game-time passes; picking the same
+      // refused row every call just burns this sim's own round counter
+      // forever with zero progress (confirmed: a Breaker reference-build
+      // fight ran 47 rounds this way). treeAbilityAvailable is the SAME
+      // generic gate the real combat menu already filters rows through
+      // (availableActionNames/buildCombatMenu) -- only applied when
+      // abilityId actually names a real tree node (findClassTreeNode),
+      // so $primaryElement/legacy-Knowledge/summon-trap-status rows
+      // (never tree nodes) are untouched.
+      const classTreeNode = G("findClassTreeNode")(s.class, abilityId);
+      if (classTreeNode && !G("treeAbilityAvailable")(s, abilityId)) continue;
       return { key: abilityId, fn: referenceAbilityFn(s, abilityId) };
     }
     return null;
