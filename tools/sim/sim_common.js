@@ -469,12 +469,30 @@ function buildSandbox(switchOn) {
   // "separate consumer, not a replacement" instruction) -- "typical
   // obtainable gear," not an optimized build, so effect gear actually
   // shows up.
+  // Tree-matched gear (Tyler, 25 Dec): gearExpected gave every martial
+  // build the same loadout, including an illegal two-hander + shield
+  // combo at gear tier 3 (task #35's own audit). treeId (a real visible-
+  // tree id, e.g. "bulwark" -- the same id balance_gate's own
+  // --abilityBuild already uses) looks up a weapon profile below;
+  // omitted (every existing caller, and every tree not in this table),
+  // byte-identical to today's unprofiled per-slot pick (still gets the
+  // generic two-handed-exclusivity guard now built into expectedGear
+  // itself -- see gear_expected.js).
+  const TREE_WEAPON_PROFILE = {
+    bulwark: "shield_1h",
+    breaker: "two_handed",
+    onslaught: "dual_wield",
+    skirmisher: "dual_wield",
+    marksman: "bow",
+    lancer: "polearm",
+  };
   const expectedGearCache = {};
-  function gearExpected(L, primary) {
+  function gearExpected(L, primary, treeId) {
     const t = gearTier(L);
-    const key = "expected" + t + primary;
+    const weaponProfile = treeId && TREE_WEAPON_PROFILE[treeId];
+    const key = "expected" + t + primary + (weaponProfile || "");
     if (expectedGearCache[key]) return expectedGearCache[key];
-    return (expectedGearCache[key] = expectedGear(ITEM_DEFS, LOOT_BY_TIER, EQUIP_SLOTS, EQUIP_SLOT_CAPACITY, t, primary));
+    return (expectedGearCache[key] = expectedGear(ITEM_DEFS, LOOT_BY_TIER, EQUIP_SLOTS, EQUIP_SLOT_CAPACITY, t, primary, weaponProfile));
   }
 
   // forcePrimaryElement (task #36, the real milestone run): omitted
@@ -504,8 +522,16 @@ function buildSandbox(switchOn) {
     }
     return s;
   }
-  function equipPlayer(s, L, gearFn) {
-    for (const [slot, item] of Object.entries(gearFn(L, s.flags.isMage ? "magic" : "atk"))) s.equipment[slot] = item;
+  // treeId (tree-matched gear, 25 Dec): forwarded to gearFn as a 3rd
+  // argument so a tree-aware gearFn (gearExpected) can pick this
+  // build's own weapon profile; a gearFn with only 2 formal params
+  // (gearFor, or any existing 2-arg closure) just ignores the extra
+  // argument, byte-identical. buildLegalParty below deliberately never
+  // forwards a treeId -- allies get the generic (profile-less) pick,
+  // not the player's own tree-specific one (Tyler's own "allies don't
+  // need the full tree-specific profile" instruction).
+  function equipPlayer(s, L, gearFn, treeId) {
+    for (const [slot, item] of Object.entries(gearFn(L, s.flags.isMage ? "magic" : "atk", treeId))) s.equipment[slot] = item;
     s.recomputeStats(false);
   }
 
@@ -1188,7 +1214,7 @@ function buildSandbox(switchOn) {
       buildVariantFn(s, L);
       if (afterParty) afterParty(s);
     } else {
-      equipPlayer(s, L, opts.gearFn || gearFor);
+      equipPlayer(s, L, opts.gearFn || gearFor, opts.abilityBuildPrimaryTree);
       if (party) {
         buildLegalParty(s, L, opts.gearFn || gearFor);
         if (afterParty) afterParty(s);

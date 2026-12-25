@@ -235,14 +235,14 @@ function runAnchorClassCell(sb, id, cls, L, isWorldBoss, n, seed, buildVariants,
   const partyCellByClass = {}, soloCellByClass = {};
   let partyWins = 0;
   for (let i = 0; i < n; i++) {
-    const rp = sb.runFightSensible({ cls, L, spawn: id, party: true, spawnMode: "asSpawned", maxRounds: 100, gearFn: (lvl, primary) => sb.gearExpected(lvl, primary), abilityBuildPrimaryTree, forcePrimaryElement });
+    const rp = sb.runFightSensible({ cls, L, spawn: id, party: true, spawnMode: "asSpawned", maxRounds: 100, gearFn: (lvl, primary, treeId) => sb.gearExpected(lvl, primary, treeId), abilityBuildPrimaryTree, forcePrimaryElement });
     if (rp) {
       const ec = rp.encounterClass || "normal";
       (partyCellByClass[ec] = partyCellByClass[ec] || newBucket());
       foldFight(partyCellByClass[ec], rp);
       if (rp.won) partyWins++;
     }
-    const rs = sb.runFightSensible({ cls, L, spawn: id, party: false, spawnMode: "asSpawned", maxRounds: 100, gearFn: (lvl, primary) => sb.gearExpected(lvl, primary), abilityBuildPrimaryTree, forcePrimaryElement });
+    const rs = sb.runFightSensible({ cls, L, spawn: id, party: false, spawnMode: "asSpawned", maxRounds: 100, gearFn: (lvl, primary, treeId) => sb.gearExpected(lvl, primary, treeId), abilityBuildPrimaryTree, forcePrimaryElement });
     if (rs) {
       const ec = rs.encounterClass || "normal";
       (soloCellByClass[ec] = soloCellByClass[ec] || newBucket());

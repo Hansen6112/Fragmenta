@@ -72,7 +72,7 @@ function runBuild(classId, treeId) {
   for (let i = 0; i < N; i++) {
     const r = sb.runFightSensible({
       cls: classId, L, spawn: ANCHOR, party: true, spawnMode: "asSpawned", maxRounds: 100,
-      gearFn: (lvl, primary) => sb.gearExpected(lvl, primary), abilityBuildPrimaryTree: treeId,
+      gearFn: (lvl, primary, treeIdArg) => sb.gearExpected(lvl, primary, treeIdArg), abilityBuildPrimaryTree: treeId,
     });
     if (!r) continue;
     fightsRun++;
