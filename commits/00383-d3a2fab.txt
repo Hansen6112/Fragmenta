@@ -1,0 +1,123 @@
+range: 9e606c9ff128ca70317113043ed99e73d0782248..d3a2fab97e7799fd043ec6d20f3f822b5860038b
+=== d3a2fab97e7799fd043ec6d20f3f822b5860038b 2026-12-25 17:44:05 +0000
+Document the armorWeight gap as a tracked Items dependency (Tyler, 25 Dec item 4)
+isWearingLightArmor/isWearingHeavyArmor (js/data/equipment.js) have
+been dormant since the Skirmisher/Juggernaut commits (23/24 Dec) --
+real, dispatched gates with nothing to match, since no chest item in
+items.js declares armorWeight yet. That flag lived only in those two
+commit messages plus a code comment, which apparently wasn't durable
+or visible enough: Light Step, Sidestep, and Iron Hide's own heavy-
+armor bonus are still inactive, and Tyler is asking again.
+
+Add tools/items_dependencies.md, a short register (same spirit as
+tools/combat_asymmetry_register.md's own path-difference table) for
+exactly this class of gap: an engine mechanic that's real and tested
+but blocked on Items/content data that hasn't been authored yet. Point
+both affected comments at it instead of repeating the explanation a
+third time.
+
+No armorWeight values invented or loaded here -- that's real item-
+content authoring, Items' own call, same as weaponCategory went
+through its own reviewed weapon-category-candidates/weapons.csv
+before any tree needed it.
+
+
+ js/data/equipment.js        | 19 +++++++------------
+ tools/items_dependencies.md | 14 ++++++++++++++
+ 2 files changed, 21 insertions(+), 12 deletions(-)
+=== dd44aeb4e7e0d50edf09f1cddd4c564d253593e8 2026-12-25 17:40:19 +0000
+Apothecary policy order: capstones ahead of fillers (Tyler, 25 Dec item 3)
+Tonics and Toxins each had every row sharing the same always
+condition, so with no HP threshold to differentiate them (unlike
+Remedies' own panacea/mending_draught pair just above), plain tier-
+ascending order let the cheapest tier-1 filler win the priority race
+almost every round and starved the tier-4 capstone out entirely --
+elixir_of_the_unbroken and plague_draught were both 0/100 in task
+#35's own audit.
+
+Reorder both groups tier-descending (capstone first, filler last) --
+the big cooldown gets first refusal each round it's up, and whichever
+smaller one is actually off cooldown fills the gap, same reasoning
+Remedies' own ordering already uses by HP threshold instead of tier.
+Confirmed via ability_use_report.js: elixir_of_the_unbroken 0->149
+uses/100, plague_draught 0->131 uses/100, every other Tonics/Toxins
+active still fires except venom_vial (now 0/100) -- the same starvation
+moved from the capstone to the cheapest filler, the expected trade-off
+of this exact ordering fix with no other condition to go on. Flagging
+rather than inventing a smarter scheme, since that's a different,
+unrequested change.
+
+Did NOT touch $primaryElement: Apothecary's own rows have never had
+one (Apothecary isn't an elemental class) -- only Mage/Bruise's policy
+rows carry it, as their own "pre-tree basic Magic attack" fallback.
+Flagging this back rather than guessing whether "drop the
+$primaryElement fallback" meant those two classes' rows instead.
+
+
+ tools/sim/reference_policy.js | 44 +++++++++++++++++++++++++++----------------
+ 1 file changed, 28 insertions(+), 16 deletions(-)
+=== e25f694722cf590a95262747bea50c31ad270ef5 2026-12-25 17:35:46 +0000
+Refused casts: sensibleClassAction checks treeAbilityAvailable (Tyler, 25 Dec item 2)
+sensibleClassAction picked a REFERENCE_POLICY row by checking
+referenceKnows + cooldown + condition only -- never whether the
+ability is actually castable right now. Confirmed root cause: a
+Breaker reference build's own buildReferenceAbilityBuild learns
+shield_slam/shield_training too (tier-1 Warrior nodes apparently
+shared across sub-trees), so shield_slam shows "known," but Breaker's
+own gear never carries a shield -- resolver.js's requiresShield gate
+refuses the cast and returns BEFORE beginTurn, so no real game-time
+passes. Picking the same refused row every round just burns the sim's
+own round counter: 64/300 Breaker fights ran over 25 rounds (some
+hitting the 100-round cap) before this fix; max is now 22.
+
+Add the missing treeAbilityAvailable check, gated to only real tree-
+node ids (findClassTreeNode) so $primaryElement/legacy-Knowledge/
+summon-trap-status rows -- never tree nodes -- are untouched.
+
+New regression test (reference_policy_no_refusal_ledger.js, wired into
+run_all.js): drives real fights for all 15 base-tree builds and
+asserts sensibleClassAction never returns a refused tree-node pick.
+Confirmed it catches the regression (14/15 with the fix reverted,
+Warrior:Breaker failing as expected).
+
+
+ tools/sim/sim_common.js                           |  15 +++
+ tools/tests/reference_policy_no_refusal_ledger.js | 107 ++++++++++++++++++++++
+ tools/tests/run_all.js                            |   1 +
+ 3 files changed, 123 insertions(+)
+=== 3950959a7a1ad44c9ac5327d5dca39fa2bcd557a 2026-12-25 17:24:44 +0000
+Tree-matched gear for reference builds (Tyler, 25 Dec item 1)
+gearExpected picked every slot's median item independently, so martial
+builds could median-pick an illegal two-hander + shield/offhand combo
+(confirmed at gear tier 3 for any Warrior build, task #35's audit).
+
+Add weapon profiles (shield_1h/two_handed/dual_wield/bow/polearm) keyed
+by tree id: Bulwark one-hander+shield, Breaker two-hander, Onslaught/
+Skirmisher one-hander+offhand weapon, Marksman bow, Lancer polearm
+(the item data's own "reach" category, distinct from Breaker's
+two_handed). Tree id threads from runFightSensible's own
+abilityBuildPrimaryTree into gearExpected via gearFn's 3rd argument --
+byte-identical for every caller that doesn't pass one.
+
+The unprofiled (default) path also gets a generic two-handed-
+exclusivity guard: if the median mainhand pick is two-handed-category,
+the offhand slot is skipped regardless of profile. This is what covers
+allies (buildLegalParty deliberately never forwards the player's own
+tree id -- companions get the generic pick, not a tree-specific one)
+and incidentally fixes the same illegal-combo bug for non-profiled
+classes too: Apothecary/Mage/Bruise's own gear tier 3 pick was a
+polearm mainhand, which would have equipped a shield alongside it under
+the old per-slot-independent logic.
+
+Flagging two data gaps found while verifying, neither touched here:
+Breaker has no tier-1/2 two_handed mainhand item at all (bare-handed at
+L3-9), and this generic-path fix means every class's gear tier 3 pick
+should be spot-checked once the full rerun lands, since the "default"
+path's own median winner shifts by tier in ways not obvious up front.
+
+
+ tools/budget/balance_gate_core.js |  4 +--
+ tools/sim/ability_use_report.js   |  2 +-
+ tools/sim/gear_expected.js        | 69 +++++++++++++++++++++++++++++++++++++--
+ tools/sim/sim_common.js           | 38 +++++++++++++++++----
+ 4 files changed, 101 insertions(+), 12 deletions(-)
