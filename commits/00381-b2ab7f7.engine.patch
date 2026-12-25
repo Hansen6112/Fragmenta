@@ -1,0 +1,154 @@
+diff --git a/js/engine/combat.js b/js/engine/combat.js
+index 3328764..d8e4bca 100644
+--- a/js/engine/combat.js
++++ b/js/engine/combat.js
+@@ -7932,18 +7932,6 @@ function useTreeAbility(state, nodeId, targetArg) {
+   return useTreeUtilityAbility(state, nodeId, targetArg);
+ }
+ 
+-// Attendant's Instinct / Self-Reliant (level-15 Apothecary branch,
+-// parser.js's cmdChoose "pendingApothecaryLevel15Choice" resolution):
+-// a flat +20% multiplier on the amount a stat-buff ability grants — mutual
+-// opposites, each scoped to the target the other one excludes. Attendant's
+-// Instinct only when cast on an ally (never self); Self-Reliant only when
+-// self-cast (never an ally). Never both — cmdChoose only ever sets one flag.
+-function apothecaryPotencyMultiplier(state, isSelfCast) {
+-  if (state.flags.apothecaryAttendantInstinct && !isSelfCast) return 1.2;
+-  if (state.flags.apothecarySelfReliant && isSelfCast) return 1.2;
+-  return 1;
+-}
+-
+ function elementAbilityAvailable(state, elementKey) {
+   if (!state.combat) return false;
+   const a = ELEMENT_ABILITIES[elementKey];
+@@ -11232,17 +11220,15 @@ function maybeTriggerBloodletting(state, ally, removedStatusIds) {
+ // applyApothecaryAbilityEffect (the legacy Knowledge-gated kit's own
+ // stat-buff/cleanse resolver) was removed here along with
+ // useApothecaryAbility/APOTHECARY_ABILITIES (24 Dec, second Knowledge-
+-// gated-legacy removal pass). NOTE left for whoever picks this up:
+-// apothecaryPotencyMultiplier (below) was that function's ONLY caller
+-// -- it is now dead code with nothing left to call it, same for the
+-// state.flags.apothecaryAttendantInstinct/apothecarySelfReliant level-
+-// 15 choice flags it reads. Left untouched per this task's own scope
+-// (explicitly told not to touch Attendant's Instinct/Self-Reliant),
+-// but flagged clearly: the REAL, current +20% healing-potency bonus
+-// those two names now refer to lives entirely in the Remedies tree
+-// nodes' own independent heal.outgoing modifier entries
+-// (js/data/abilitytrees.js, gated on learnedNodes, not on these
+-// flags) -- this old flag-based mechanism and its level-15 choice
+-// prompt (parser.js's cmdChoose/"pendingApothecaryLevel15Choice") were
+-// a pre-ability-tree duplicate of the same idea and are now provably
+-// orphaned, not merely redundant.
++// gated-legacy removal pass) -- apothecaryPotencyMultiplier was that
++// function's ONLY caller, and the level-15 "Attendant's Instinct vs.
++// Self-Reliant" choice prompt (parser.js's cmdChoose/
++// pendingApothecaryLevel15Choice, state.js's own level-15 trigger) was
++// how a player set the flags apothecaryPotencyMultiplier read -- both
++// removed outright, 25 Dec, Tyler's own follow-up ruling, since the
++// REAL, current +20% healing-potency bonus those two names refer to
++// lives entirely in the Remedies tree nodes' own independent
++// heal.outgoing modifier entries (js/data/abilitytrees.js, gated on
++// learnedNodes) and always did -- this flag-based mechanism was a
++// pre-ability-tree duplicate of the same idea, never load-bearing once
++// the real tree nodes existed.
+diff --git a/js/engine/parser.js b/js/engine/parser.js
+index 4c084b4..44987ad 100644
+--- a/js/engine/parser.js
++++ b/js/engine/parser.js
+@@ -2031,16 +2031,15 @@ function cmdSkills(state) {
+   // `abilities` menu). Cooldowns only exist mid-fight, so they aren't
+   // shown here.
+   const learned = learnedActiveAbilities(state, state.class);
+-  const lines = learned.length === 0
++  // 25 Dec: the old "a permanent choice... opens at level 15" notice
++  // (and the pendingApothecaryLevel15Choice prompt it referred to) is
++  // gone -- it offered a flag-based +20% potency pick that did nothing
++  // once useApothecaryAbility was removed; Attendant's Instinct/
++  // Self-Reliant are real Remedies tree nodes now, learned with
++  // ability points like any other, no separate prompt needed.
++  return learned.length === 0
+     ? ["You have no combat-usable abilities learned yet. Spend ability points with `trees` to learn some."]
+     : ["== Learned Abilities ==", ...learned.map((node) => `- ${node.name} (rank ${state.learnedNodes[node.id]}/${node.maxRank})`), "", "See `trees` for the full tree layout, or `abilities` mid-fight for cooldowns."];
+-  // Attendant's Instinct/Self-Reliant (Remedies level-15 branch) --
+-  // unrelated to the removed legacy kit, kept exactly as it was.
+-  if (state.class === "apothecary" && !state.flags.apothecaryLevel15ChoiceMade) {
+-    lines.push("");
+-    lines.push("A permanent choice about how far your care reaches opens at level 15.");
+-  }
+-  return lines;
+ }
+ 
+ function cmdChoose(arg, state) {
+@@ -2133,22 +2132,6 @@ function cmdChoose(arg, state) {
+     }
+     return ["Choose 'deepen' to sharpen your own instincts permanently, or 'branch' to learn to vanish at the first sign of a fight."];
+   }
+-  if (state.flags.pendingApothecaryLevel15Choice) {
+-    const a = (arg || "").toLowerCase().trim();
+-    if (a === "attendant" || a === "instinct") {
+-      state.flags.apothecaryAttendantInstinct = true;
+-      state.flags.pendingApothecaryLevel15Choice = false;
+-      state.flags.apothecaryLevel15ChoiceMade = true;
+-      return [`You open your hands wider — every draught and tonic you make lands harder on whoever else needs it, permanently. (+20% potency, ally-cast only)`];
+-    }
+-    if (a === "self" || a === "self reliant" || a === "self-reliant" || a === "selfreliant" || a === "reliant") {
+-      state.flags.apothecarySelfReliant = true;
+-      state.flags.pendingApothecaryLevel15Choice = false;
+-      state.flags.apothecaryLevel15ChoiceMade = true;
+-      return [`You turn your own craft inward — everything you brew and cast on yourself hits harder, permanently. (+20% potency, self-cast only)`];
+-    }
+-    return ["Choose 'attendant' to strengthen every ability regardless of target, or 'self reliant' to strengthen only what you cast on yourself."];
+-  }
+   if (state.flags.pendingDungeonRetreat) {
+     const a = (arg || "").toLowerCase().trim();
+     if (a === "retreat" || a === "confirm" || a === "yes") {
+@@ -2313,21 +2296,6 @@ function buildChoiceMenu(state) {
+       { label: "Learn to vanish at the first sign of a fight", command: "choose branch" },
+     ];
+   }
+-  if (state.flags.pendingApothecaryLevel15Choice) {
+-    // Checked against aliveAllies, not state.party.length — a fallen
+-    // companion stays in the roster (killAlly just sets alive: false), so
+-    // party.length alone would miss the "last ally just died" case and
+-    // silently skip the note even though there's no one to ally-cast on.
+-    let partyNote = "";
+-    if (aliveAllies(state).length === 0) {
+-      partyNote = state.party.length === 0 ? " — you have no companions right now" : " — none of your allies are still standing";
+-    }
+-    return [
+-      { heading: "A turning point — choose your path" },
+-      { label: `Attendant's Instinct (+20% potency, ally-cast only, permanently)${partyNote}`, command: "choose attendant" },
+-      { label: "Self-Reliant (+20% potency, self-cast only, permanently)", command: "choose self reliant" },
+-    ];
+-  }
+   if (state.flags.pendingDungeonRetreat) {
+     const report = dungeonRetreatReport(state);
+     return [
+diff --git a/js/engine/state.js b/js/engine/state.js
+index 2abea91..5a506ef 100644
+--- a/js/engine/state.js
++++ b/js/engine/state.js
+@@ -736,13 +736,16 @@ class GameState {
+             `or learn to vanish at the first sign of a fight (type 'choose branch').`
+         );
+       }
+-      if (this.level === 15 && this.class === "apothecary" && !this.flags.apothecaryLevel15ChoiceMade) {
+-        this.flags.pendingApothecaryLevel15Choice = true;
+-        lines.push(
+-          `You've reached a threshold few apothecaries ever feel coming. Open your hands wider, so your care lands hardest on whoever ` +
+-            `else needs it (type 'choose attendant'), or turn your craft inward, where it counts most (type 'choose self reliant').`
+-        );
+-      }
++      // Apothecary's own level-15 "Attendant's Instinct vs. Self-
++      // Reliant" choice is retired too, same reasoning as Mage's
++      // retirement just above: it used to set a flag
++      // (apothecaryAttendantInstinct/apothecarySelfReliant) that
++      // apothecaryPotencyMultiplier read -- both gone, 25 Dec, once
++      // the legacy Knowledge-gated kit (that function's only caller)
++      // was removed. Attendant's Instinct/Self-Reliant are real
++      // Remedies tree nodes now (js/data/abilitytrees.js), learned
++      // with ability points like any other node, mutually exclusive
++      // via their own exclusiveWith -- no separate prompt needed.
+     }
+     return lines;
+   }

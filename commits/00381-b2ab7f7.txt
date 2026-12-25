@@ -1,0 +1,26 @@
+range: a5cd21733f4d4193e678b173383960b9855fcc07..b2ab7f78f5ca238b6ac41bdacd4726457dc5dc8a
+=== b2ab7f78f5ca238b6ac41bdacd4726457dc5dc8a 2026-12-25 00:24:22 +0000
+Remove Apothecary's dead level-15 Attendant's Instinct/Self-Reliant prompt
+That choice (set via cmdChoose, triggered at level 15) wrote
+state.flags.apothecaryAttendantInstinct/apothecarySelfReliant, read
+only by apothecaryPotencyMultiplier -- whose only caller,
+useApothecaryAbility, was deleted in the legacy Apothecary kit removal
+(a5cd217). The prompt kept appearing and kept "working" from the
+player's point of view, but the choice no longer did anything.
+
+Removed the trigger (state.js), the cmdChoose resolution and its menu
+listing (parser.js), the cmdSkills notice advertising it (parser.js),
+and apothecaryPotencyMultiplier itself (combat.js) -- all now provably
+dead. Attendant's Instinct and Self-Reliant remain fully available as
+real, mutually-exclusive Remedies tree nodes (learned with ability
+points, same as any other node), which is where the actual +20%
+healing-potency bonus has lived all along.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/engine/combat.js | 38 ++++++++++++--------------------------
+ js/engine/parser.js | 46 +++++++---------------------------------------
+ js/engine/state.js  | 17 ++++++++++-------
+ 3 files changed, 29 insertions(+), 72 deletions(-)
