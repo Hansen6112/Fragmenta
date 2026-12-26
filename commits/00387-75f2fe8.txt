@@ -1,0 +1,55 @@
+range: f078b12bc8d5a53f3daa844a1f03436803b8195d..75f2fe85af288275bdb13241074a839afde1926f
+=== 75f2fe85af288275bdb13241074a839afde1926f 2026-12-26 15:46:45 +0000
+Load approved level ranges; wire audit; fix fixtures invalidated by the clamp change
+Step 1 of the 26 Dec enemy-tuning handoff: ran tools/load_level_ranges.js
+--apply against Tyler's approved level_ranges_candidates.csv (144 applied,
+87 already-set faction humanoid bands left alone, 2 scripted-only).
+Wired the new auditLevelRanges invariant into tools/audit.js's live run
+(0 level-range errors against the real bestiary now).
+
+Giving 144 previously-rangeless creatures a real levelRange changes
+clampLevelToRarityBand's effective-level clamp for them (previously they
+fell back to a narrow implicit rarity band). This moved several frozen
+and fixed-level test fixtures that depend on that clamp:
+
+- 8 frozen "legacy oracle" fixtures hardcode stoneback_beetle's output at
+  a fixed requested level; its old fallback silently clamped that down
+  to L5, so the frozen snapshots captured the L5 fight. Rather than
+  regenerate the snapshots, each of these pages now deletes
+  stoneback_beetle's levelRange at runtime so the fight keeps resolving
+  the way the frozen snapshot expects.
+- phase4_4b_sensible_player_ledger.js's flee/death-with-retreat signal
+  test used druith (world_boss) at a fixed low level specifically because
+  it was a bad mismatch; druith's new levelRange floor (22) pushed that
+  fixed level's effective level just high enough that the player always
+  died too fast to ever attempt a flee. Moved the test's requested level
+  from 10 to 18, restoring both signals.
+- phase4_level_range_loader_ledger.js had one test asserting the real,
+  current bestiary.js still fails the audit rule ("most creatures lack a
+  levelRange, so this isn't wired into tools/audit.js yet"). That premise
+  is exactly what this commit makes false; reversed the assertion,
+  renamed it, and updated the file's header comment to match.
+
+tools/tests/fixtures/ is untouched. Full suite: 2190/2190, audit 0
+errors. boss_sweep before/after: all 160 existing boss-roster cells
+byte-identical; all 80 changed cells are from the new CSV rows, each
+moving to its correct (higher) effective level with no winRate cell
+unexpectedly moving at an unchanged level.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/bestiary.js                                | 144 +++++++++++++++++++++
+ tools/audit.js                                     |  20 +++
+ tools/tests/phase1_step1b_pipeline_parity.js       |   7 +
+ tools/tests/phase1_step1c_ally_pipeline_parity.js  |   7 +
+ .../phase1_step1d_ally_attack_pipeline_parity.js   |   7 +
+ ...hase1_step1e_i_player_attack_pipeline_parity.js |   7 +
+ .../phase1_step1e_iii_elements_pipeline_parity.js  |   7 +
+ ...hase2_r1b_avatar_cluster_slice1_proof_ledger.js |   7 +
+ .../phase2_r1b_avatar_freedom_proof_ledger.js      |   7 +
+ .../phase2_r1b_lowhealth_ally_proof_ledger.js      |   7 +
+ tools/tests/phase4_4b_sensible_player_ledger.js    |   8 +-
+ tools/tests/phase4_level_range_loader_ledger.js    |  26 ++--
+ 12 files changed, 241 insertions(+), 13 deletions(-)

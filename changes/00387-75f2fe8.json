@@ -1,0 +1,2018 @@
+[
+ {
+  "reg": "BESTIARY",
+  "id": "stoneback_beetle",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     1,
+     30
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "mirrorfish",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     1,
+     30
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "gloomhawk",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     1,
+     30
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "cave_scorpion",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     1,
+     30
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "ridgeback_boar",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     1,
+     30
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "thornhide",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     6,
+     30
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "veilwing",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     1,
+     30
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "ashwyrm",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     11,
+     30
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "plainswolf",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     1,
+     25
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "river_serpent",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     6,
+     30
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "thunderbird",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     11,
+     30
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "drake",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     11,
+     30
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "dragon",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     22,
+     30
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "vampire_turned",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     1,
+     30
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "vampire_lesser",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     6,
+     30
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "skeleton",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     1,
+     30
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "zombie",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     1,
+     30
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "animated_armor",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     6,
+     30
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "golem_stone",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     6,
+     30
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "elemental_fire",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     11,
+     30
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "elemental_ice",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     11,
+     30
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "banshee",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     11,
+     30
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "wraith",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     11,
+     30
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "stitched",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     11,
+     21
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "diamond_tail",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     11,
+     21
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "druith",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     22,
+     30
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "maur_rau",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     21,
+     30
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "vaelorn",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     21,
+     30
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "street_bandit",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     1,
+     10
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "hired_blade",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     6,
+     18
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "watch_patrol",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     10,
+     20
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "wildBoar",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     1,
+     25
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "razorback",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     6,
+     25
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "direBoar",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     11,
+     25
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "ironTusk",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     16,
+     26
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "tuskKing",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     22,
+     30
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "blackBear",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     1,
+     25
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "brownBear",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     6,
+     25
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "polarBear",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     11,
+     25
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "caveBear",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     16,
+     26
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "greatMatriarchBear",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     22,
+     30
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "timberWolf",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     1,
+     25
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "direWolf",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     6,
+     25
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "duskWolf",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     6,
+     25
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "frostWolf",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     11,
+     25
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "ashWolf",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     11,
+     25
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "emeraldWolf",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     11,
+     25
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "duneWolf",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     11,
+     25
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "crimsonWolf",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     16,
+     30
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "alphaWolf",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     16,
+     30
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "ancientWolf",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     21,
+     30
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "giantRat",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     1,
+     10
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "caveRat",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     6,
+     15
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "direBeaver",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     11,
+     20
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "giantPorcupine",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     16,
+     26
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "burrowKing",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     22,
+     30
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "wildcat",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     1,
+     10
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "lynx",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     6,
+     15
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "panther",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     11,
+     20
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "mountainLion",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     11,
+     20
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "lion",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     16,
+     25
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "sabertooth",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     16,
+     26
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "ancientSabertooth",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     22,
+     30
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "baboon",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     1,
+     25
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "chimpanzee",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     6,
+     25
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "gorilla",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     11,
+     25
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "greatApe",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     16,
+     26
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "greatWhiteApe",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     22,
+     30
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "terrorBird",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     11,
+     20
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "duneOwl",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     11,
+     20
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "shrike",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     16,
+     26
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "boneRoc",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     16,
+     26
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "marshCrocodile",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     1,
+     25
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "riverCrocodile",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     6,
+     25
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "giantCrocodile",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     11,
+     25
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "theFirstScale",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     16,
+     26
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "giantSerpent",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     6,
+     25
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "elderSerpent",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     11,
+     25
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "titanSerpent",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     16,
+     26
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "worldSerpent",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     22,
+     30
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "youngAkharu",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     6,
+     30
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "akharu",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     11,
+     30
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "greatAkharu",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     16,
+     26
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "akharuMatriarch",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     22,
+     30
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "greaterDhulorvae",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     6,
+     30
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "elderDhulorvae",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     11,
+     21
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "wildKethRhovael",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     6,
+     30
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "kethRhovaelGuardian",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     11,
+     21
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "kethRhovaelQueen",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     16,
+     26
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "juvenileDravenDrak",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     11,
+     21
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "adultDravenDrak",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     16,
+     26
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "youngSkrelDrak",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     11,
+     30
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "ancientSkrelDrak",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     21,
+     30
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "valdrekKethLarva",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     1,
+     30
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "valdrekKethHunter",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     6,
+     30
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "valdrekKethBroodQueen",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     22,
+     30
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "elderVorethMauth",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     6,
+     30
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "elderVorethSael",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     6,
+     30
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "elderLorvaunNauri",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     11,
+     30
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "rauThaulnThaun",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     11,
+     30
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "ancientRauThaulnThaun",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     16,
+     26
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "rauThaulnMaur",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     1,
+     30
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "elderRauThaulnMaur",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     6,
+     30
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "ancientRauThaulnMaur",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     11,
+     21
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "rauThaulnRavek",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     1,
+     30
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "elderRauThaulnRavek",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     6,
+     30
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "ancientRauThaulnRavek",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     11,
+     21
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "rauThaulnVaelin",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     6,
+     30
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "elderRauThaulnVaelin",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     11,
+     30
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "rauThaulnVoreth",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     6,
+     30
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "elderRauThaulnVoreth",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     11,
+     30
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "dreadroot",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     22,
+     30
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "lesserElemental",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     1,
+     30
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "elemental",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     6,
+     30
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "greaterElemental",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     11,
+     21
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "primalElemental",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     22,
+     30
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "rootSulDaun",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     6,
+     30
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "mummifiedSulDaun",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     11,
+     30
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "bloatedSulDaun",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     16,
+     26
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "ancientSulDaun",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     22,
+     30
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "armoredSulKeth",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     6,
+     30
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "ancientSulKeth",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     11,
+     30
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "runicSulKeth",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     16,
+     26
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "boneSovereign",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     22,
+     30
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "newSulRau",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     11,
+     30
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "sulRau",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     16,
+     26
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "rampagingSulRau",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     22,
+     30
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "lesserVoranDaun",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     11,
+     30
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "grandVoranDaun",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     22,
+     30
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "mauvenSulei",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     16,
+     26
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "tormentedMauvenSulei",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     22,
+     30
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "mourningSpirit",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     1,
+     30
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "restlessDead",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     6,
+     30
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "orvuinBoss",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     16,
+     26
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "ancientOrvuin",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     22,
+     30
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "homunculus",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     1,
+     30
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "runicServitor",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     6,
+     30
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "arcaneAutomaton",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     11,
+     30
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "runeSentinel",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     16,
+     26
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "primeConstruct",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     22,
+     30
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "lesserThuelnMaur",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     1,
+     30
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "timberThuelnMaur",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     6,
+     30
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "crystalThuelnMaur",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     16,
+     26
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "elderThuelnMaur",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "new": [
+     22,
+     30
+    ]
+   }
+  ]
+ }
+]
