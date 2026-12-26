@@ -1,0 +1,36 @@
+range: 75f2fe85af288275bdb13241074a839afde1926f..3c87170bfc0ed39e8be48d5246021a19084190a7
+=== 3c87170bfc0ed39e8be48d5246021a19084190a7 2026-12-26 16:06:36 +0000
+Step 1b: cap party level at LEVEL_CAP, let the enemy keep its own level
+The sim harness built and geared the whole party (player + allies) at
+the anchor's own level, same L used to spawn the enemy. Step 1's
+widened level ranges made that level real for 35 anchors whose
+levelFor midpoint now lands at 26-29 -- a party that can't exist in
+the live game, where the player stops at LEVEL_CAP (25).
+
+- runFight/runFightSensible (sim_common.js): split L into playerL
+  (min(LEVEL_CAP, L), used for makePlayer/equipPlayer/buildLegalParty/
+  buildVariantFn/expectedConsumables) and the original L (unchanged,
+  used only for startCombat's enemy spawn). boss_sweep.js's runCell
+  goes through runFight, so this covers both harnesses.
+- levelFor: deduplicated the near-identical copy in
+  balance_gate_core.js and boss_sweep.js into one function in
+  sim_common.js. Formula is now round((lo + min(hi, LEVEL_CAP+3)) / 2)
+  instead of the raw, unbounded hi -- in the live game an enemy's
+  level is the player's own +/-3, so LEVEL_CAP+3 (28) is the highest
+  level anyone can actually meet while exploring.
+- Three new tests in phase4_level_range_loader_ledger.js: no party
+  member is ever built above LEVEL_CAP; an enemy asked for at 27 stays
+  27; Bandit Warlord (levelRange 26-30) measures at enemy 27 against a
+  party capped at 25.
+
+Full suite: 2193/2193, audit 0 errors.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ tools/budget/balance_gate_core.js               | 15 +-------
+ tools/sim/boss_sweep.js                         | 10 +----
+ tools/sim/sim_common.js                         | 46 +++++++++++++++++-----
+ tools/tests/phase4_level_range_loader_ledger.js | 51 +++++++++++++++++++++++++
+ 4 files changed, 90 insertions(+), 32 deletions(-)
