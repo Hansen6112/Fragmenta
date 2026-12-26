@@ -3190,7 +3190,18 @@ const CLASS_TREES = {
           id: "sanctum", name: "Sanctum", tier: 4, maxRank: 2, prereq: "retaliating_ward",
           ability: {
             cooldown: 6,
-            tempHealthParty: { pctByRank: [0.15, 0.20] },
+            // Tyler, 26 Dec Player Abilities memo: 15/20% -> 10/13% max
+            // Health temp buffer. One of the 3 abilities carrying most
+            // of Mage's boss/world_boss lead; without it, boss 89.9% ->
+            // 80.4%, world_boss 90.0% -> 83.3%. 10/13% is the memo's own
+            // suggested ballpark, not yet independently re-measured at
+            // this exact value beyond this file's own buffer-size
+            // assertion -- flag to Tyler if the next milestone rerun
+            // wants it nudged further. The "10% less damage for 2
+            // rounds" buff just below is untouched -- the memo's own
+            // breakdown targets the temp-Health buffer specifically,
+            // not that half.
+            tempHealthParty: { pctByRank: [0.10, 0.13] },
             // "takes 10% less damage for 2 rounds" reuses
             // incomingDmgReductionPct (modifiers.js, Hold Fast's own
             // entry) unchanged -- that key's own comment explicitly
@@ -3221,8 +3232,15 @@ const CLASS_TREES = {
           id: "focused_mind", name: "Focused Mind", tier: 1, maxRank: 1,
           modifiers: [{
             hook: "rollToHit.attacker", order: 10, bucket: "conditional", holders: ["player"],
-            value: (ctx) => (ctx.holder.learnedNodes.focused_mind && ctx.holder.flags.isMage && ctx.holder.primaryElement) ? 10 : 0,
-            notes: "Focused Mind: +10 Accuracy with spells. Gated on isMage+primaryElement -- the same condition calculateDamagePlayerActor's own isSpell variable reaches the native Magic-scaling branch through -- since rollToHit.attacker's own ctx (pipeline.js's rollToHitPlayerActor) doesn't carry a per-action isSpell flag to read instead. In practice this never fires for a non-Mage, and only for a Mage who's chosen an element.",
+            value: (ctx) => (ctx.holder.learnedNodes.focused_mind && ctx.holder.flags.isMage && ctx.holder.primaryElement) ? 3 : 0,
+            // Tyler, 26 Dec (Player Abilities memo): +10 -> +3. 1
+            // Accuracy is worth ~3% hit chance at a typical ~50% hit
+            // rate, so +10 was worth roughly 60% more hits for a single
+            // tier-1 point -- measured as one of the 3 abilities
+            // carrying most of Mage's boss/world_boss lead (without it:
+            // 88.8% -> 85.6% boss, 94.8% -> 90.5% world_boss). +3
+            // measured in place of +10: 86.4%/90.8%.
+            notes: "Focused Mind: +3 Accuracy with spells (was +10, Tyler 26 Dec). Gated on isMage+primaryElement -- the same condition calculateDamagePlayerActor's own isSpell variable reaches the native Magic-scaling branch through -- since rollToHit.attacker's own ctx (pipeline.js's rollToHitPlayerActor) doesn't carry a per-action isSpell flag to read instead. In practice this never fires for a non-Mage, and only for a Mage who's chosen an element.",
           }],
         }),
         makeNode({
@@ -3292,13 +3310,21 @@ const CLASS_TREES = {
             action: {
               name: "Twinned Cast", actorKinds: ["player"], actionType: "attack", targeting: "singleEnemy",
               toHit: "roll", formula: "playerCore", damageType: "fromActiveElement",
-              // "Two hits at 90/110% Magic, one in each element, each
-              // with its own rider" -- a genuinely different shape
-              // from the single-roll flow below (resolveTwinElementAttack,
-              // resolver.js), same "early special branch" precedent as
-              // Storm of Steel's own randomSpreadHits, just always on
-              // the SAME target rather than independently re-random.
-              twinElementAttack: { magicPctByRank: [0.90, 1.10] },
+              // "Two hits at 70/85% Magic, one in each element, each
+              // with its own rider" (Tyler, 26 Dec Player Abilities
+              // memo: was 90/110% -- one of the 3 abilities carrying
+              // most of Mage's boss/world_boss lead; without it, boss
+              // 88.8% -> 83.9%, world_boss 94.8% -> 87.0%. 70/85% is the
+              // memo's own suggested ballpark, not yet independently
+              // re-measured at this exact value beyond this file's own
+              // damage-scaling assertion -- flag to Tyler if the next
+              // milestone rerun wants it nudged further) -- a genuinely
+              // different shape from the single-roll flow below
+              // (resolveTwinElementAttack, resolver.js), same "early
+              // special branch" precedent as Storm of Steel's own
+              // randomSpreadHits, just always on the SAME target rather
+              // than independently re-random.
+              twinElementAttack: { magicPctByRank: [0.70, 0.85] },
               appliesRiderChance: 1,
               missLine: (state, creature) => [`Your twin bolts go wide — ${withThe(creature.name, false)} isn't where you expected.`],
               flavorLine: (state, creature) => [`Bolts of ${elementDisplayName(state.primaryElement)} and ${ELEMENTS[state.secondaryElement].name} converge on ${withThe(creature.name, false)}.`],

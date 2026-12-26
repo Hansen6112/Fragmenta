@@ -319,14 +319,14 @@ record("WARDED-MIND-GRANTS-DISORIENTED-AND-INTIMIDATED-IMMUNITY-01", "learning W
 });
 
 // ---- Sanctum (capstone active) ----
-record("SANCTUM-GRANTS-A-BARRIER-TO-EVERY-FRIENDLY-BY-RANK-01", "both the caster and a living ally get their own Temp Health buffer, sized off their own max Health", () => {
+record("SANCTUM-GRANTS-A-BARRIER-TO-EVERY-FRIENDLY-BY-RANK-01", "both the caster and a living ally get their own Temp Health buffer, sized off their own max Health (10% at rank 1, Tyler 26 Dec Player Abilities memo: was 15%)", () => {
   const sb = buildSandbox(true);
   const s = freshMageInCombat(sb, "fire", 20);
   const ally = addAlly(sb, s);
   learn(s, "sanctum", 1);
   withForcedMiss(sb, () => sb.G("useTreeAbility")(s, "sanctum"));
   return {
-    pass: s.combat.player.tempHealth === Math.round(s.maxHealth * 0.15) && ally.tempHealth === Math.round(ally.maxHealth * 0.15) && s.combat.player.tempHealthPlacedByMage === true && ally.tempHealthPlacedByMage === true,
+    pass: s.combat.player.tempHealth === Math.round(s.maxHealth * 0.10) && ally.tempHealth === Math.round(ally.maxHealth * 0.10) && s.combat.player.tempHealthPlacedByMage === true && ally.tempHealthPlacedByMage === true,
     selfTempHealth: s.combat.player.tempHealth, allyTempHealth: ally.tempHealth,
   };
 });
@@ -340,12 +340,12 @@ record("SANCTUM-ALSO-GRANTS-10-PERCENT-INCOMING-DAMAGE-REDUCTION-TO-THE-PARTY-01
   const allyBuff = ally.buffs.incomingDmgReductionPct;
   return { pass: selfBuff && selfBuff.amount === 0.10 && selfBuff.turns === 2 && allyBuff && allyBuff.amount === 0.10, selfBuff, allyBuff };
 });
-record("SANCTUM-RANK2-GRANTS-A-LARGER-BARRIER-01", "rank 2's 20% max Health barrier is larger than rank 1's 15%", () => {
+record("SANCTUM-RANK2-GRANTS-A-LARGER-BARRIER-01", "rank 2's 13% max Health barrier is larger than rank 1's 10% (Tyler 26 Dec Player Abilities memo: was 20%/15%)", () => {
   const sb = buildSandbox(true);
   const s = freshMageInCombat(sb, "fire", 20);
   learn(s, "sanctum", 2);
   withForcedMiss(sb, () => sb.G("useTreeAbility")(s, "sanctum"));
-  return { pass: s.combat.player.tempHealth === Math.round(s.maxHealth * 0.20), tempHealth: s.combat.player.tempHealth };
+  return { pass: s.combat.player.tempHealth === Math.round(s.maxHealth * 0.13), tempHealth: s.combat.player.tempHealth };
 });
 
 const passed = ledger.filter((l) => l.pass).length;

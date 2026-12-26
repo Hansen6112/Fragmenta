@@ -13,7 +13,8 @@
 //    Mage "boost"/magicBoost choice it replaces (state.js's own trigger
 //    removal, not just an addition alongside).
 //  - rollToHit.attacker (pipeline.js, previously-always-zero for
-//    holders: ["player"]) -- Focused Mind's "+10 Accuracy with spells."
+//    holders: ["player"]) -- Focused Mind's "+3 Accuracy with spells"
+//    (was +10, Tyler 26 Dec Player Abilities memo).
 //  - practicedFormsExtraDecrement(state, nodeId) (combat.js), read
 //    inside beginTurn's own per-key cooldown-decrement loop -- Practiced
 //    Forms' "+1 round faster recharge" for a 5+/4+ base-cooldown tree
@@ -156,13 +157,13 @@ record("KABAL-TRAINING-SUPERSEDES-THE-OLD-LEVEL-15-BOOST-CHOICE-01", "the retire
 });
 
 // ---- Focused Mind (passive) ----
-record("FOCUSED-MIND-GRANTS-PLUS10-ACCURACY-FOR-A-MAGE-WITH-AN-ELEMENT-01", "rollToHit.attacker sums to +10 once learned, for a Mage who's chosen a primary element", () => {
+record("FOCUSED-MIND-GRANTS-PLUS3-ACCURACY-FOR-A-MAGE-WITH-AN-ELEMENT-01", "rollToHit.attacker sums to +3 once learned, for a Mage who's chosen a primary element (was +10, Tyler 26 Dec Player Abilities memo)", () => {
   const sb = buildSandbox(true);
   const s = freshMageInCombat(sb, "fire", 20);
   const before = sb.G("sumNumeric")(sb.G("runHook")("rollToHit.attacker", s, "player", { state: s, holder: s, role: "player", creature: {}, targetName: "enemy" }));
   learn(s, "focused_mind", 1);
   const after = sb.G("sumNumeric")(sb.G("runHook")("rollToHit.attacker", s, "player", { state: s, holder: s, role: "player", creature: {}, targetName: "enemy" }));
-  return { pass: before === 0 && after === 10, before, after };
+  return { pass: before === 0 && after === 3, before, after };
 });
 record("FOCUSED-MIND-NEVER-FIRES-FOR-A-NON-MAGE-01", "the same learnedNodes entry on a non-Mage holder (isMage false) contributes nothing", () => {
   const sb = buildSandbox(true);
@@ -366,7 +367,7 @@ record("TWINNED-CAST-HITS-TWICE-ONE-IN-EACH-ELEMENT-WITH-BOTH-RIDERS-01", "a sin
     dmg: before - after, statuses: enemy.statuses, activeElementAfter: s.activeElement,
   };
 });
-record("TWINNED-CAST-RANK2-DEALS-MORE-THAN-RANK1-01", "110% Magic (rank 2) outdamages 90% Magic (rank 1) across both hits, same seeded roll", () => {
+record("TWINNED-CAST-RANK2-DEALS-MORE-THAN-RANK1-01", "85% Magic (rank 2) outdamages 70% Magic (rank 1, Tyler 26 Dec Player Abilities memo: was 110/90%) across both hits, same seeded roll", () => {
   const sb = buildSandbox(true);
   const s1 = freshMageInCombat(sb, "fire", 20);
   s1.secondaryElement = "frost";
