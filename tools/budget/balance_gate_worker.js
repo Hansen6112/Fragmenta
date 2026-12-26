@@ -30,7 +30,7 @@ const { parentPort, workerData } = require("worker_threads");
 const { buildSandbox } = require("../sim/sim_common");
 const { runAnchorClassCell, runHeatedMistCell, runAmbushInformationalCell } = require("./balance_gate_core");
 
-const { tasks, n, seed, coverMitigation, buildVariants, abilityBuilds, forcePrimaryElement } = workerData;
+const { tasks, n, seed, coverMitigation, buildVariants, abilityBuilds, forcePrimaryElement, policyOrderMode } = workerData;
 const sb = buildSandbox(true);
 if (coverMitigation != null) sb.G("setCoverIncomingMitigationOverride")(coverMitigation);
 const out = {};
@@ -41,7 +41,12 @@ for (const t of tasks) {
     // BUILD_VARIANTS names) runs the world-boss ceiling check against
     // each named build -- omitted (undefined), runAnchorClassCell's
     // own default keeps today's exact single-"buildC" behavior.
-    out[t.key] = runAnchorClassCell(sb, t.anchorId, t.cls, t.L, t.isWorldBoss, n, seed, buildVariants, abilityBuilds, forcePrimaryElement);
+    //
+    // policyOrderMode (task #42, --orderSensitivity): omitted
+    // (undefined) for every existing caller -- runFightSensible's own
+    // sensibleClassAction call keeps today's "primaryFirst" default
+    // whenever an abilityBuildPrimaryTree is set, unchanged.
+    out[t.key] = runAnchorClassCell(sb, t.anchorId, t.cls, t.L, t.isWorldBoss, n, seed, buildVariants, abilityBuilds, forcePrimaryElement, policyOrderMode);
   } else if (t.type === "heatedMist") {
     out[t.key] = runHeatedMistCell(sb, t.anchorId, t.cls, t.L, n, seed, forcePrimaryElement);
   } else if (t.type === "ambush") {

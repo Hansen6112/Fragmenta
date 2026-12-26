@@ -229,20 +229,20 @@ function gateVerdict(encounterClass, summary) {
 // through them. Omitted (every existing caller), abilityBuilds[cls] is
 // undefined and runFightSensible's own default (no build applied)
 // keeps today's byte-identical behavior.
-function runAnchorClassCell(sb, id, cls, L, isWorldBoss, n, seed, buildVariants, abilityBuilds, forcePrimaryElement) {
+function runAnchorClassCell(sb, id, cls, L, isWorldBoss, n, seed, buildVariants, abilityBuilds, forcePrimaryElement, policyOrderMode) {
   const abilityBuildPrimaryTree = abilityBuilds && abilityBuilds[cls];
   sb.seedRandom(cellSeed(seed, `${id}:${cls}`));
   const partyCellByClass = {}, soloCellByClass = {};
   let partyWins = 0;
   for (let i = 0; i < n; i++) {
-    const rp = sb.runFightSensible({ cls, L, spawn: id, party: true, spawnMode: "asSpawned", maxRounds: 100, gearFn: (lvl, primary, treeId) => sb.gearExpected(lvl, primary, treeId), abilityBuildPrimaryTree, forcePrimaryElement });
+    const rp = sb.runFightSensible({ cls, L, spawn: id, party: true, spawnMode: "asSpawned", maxRounds: 100, gearFn: (lvl, primary, treeId) => sb.gearExpected(lvl, primary, treeId), abilityBuildPrimaryTree, forcePrimaryElement, policyOrderMode });
     if (rp) {
       const ec = rp.encounterClass || "normal";
       (partyCellByClass[ec] = partyCellByClass[ec] || newBucket());
       foldFight(partyCellByClass[ec], rp);
       if (rp.won) partyWins++;
     }
-    const rs = sb.runFightSensible({ cls, L, spawn: id, party: false, spawnMode: "asSpawned", maxRounds: 100, gearFn: (lvl, primary, treeId) => sb.gearExpected(lvl, primary, treeId), abilityBuildPrimaryTree, forcePrimaryElement });
+    const rs = sb.runFightSensible({ cls, L, spawn: id, party: false, spawnMode: "asSpawned", maxRounds: 100, gearFn: (lvl, primary, treeId) => sb.gearExpected(lvl, primary, treeId), abilityBuildPrimaryTree, forcePrimaryElement, policyOrderMode });
     if (rs) {
       const ec = rs.encounterClass || "normal";
       (soloCellByClass[ec] = soloCellByClass[ec] || newBucket());

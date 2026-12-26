@@ -3,7 +3,7 @@
  * FRAGMENTA -- balance_gate.js (Phase 4 Step 4b: the gate harness, P4-4 +
  * P4-7, per fragmenta-combat-phase4-spec_1.md v0.4 §3 step 4b).
  *
- *   node tools/budget/balance_gate.js --n 150 [--out <file.json>] [--anchors id1,id2] [--classes warrior,scout] [--seed 4242] [--coverMitigation 0.30] [--primaryElement fire]
+ *   node tools/budget/balance_gate.js --n 150 [--out <file.json>] [--anchors id1,id2] [--classes warrior,scout] [--seed 4242] [--coverMitigation 0.30] [--primaryElement fire] [--abilityBuild warrior:bulwark] [--orderSensitivity]
  *
  * --coverMitigation (18 Dec, Tyler's own milestone-run request): sets
  * COVER_INCOMING_MITIGATION (engine/formation.js) in every worker's own
@@ -137,18 +137,60 @@ const ABILITY_BUILDS = ABILITY_BUILD_ARG
 // Omitted (every existing invocation), PRIMARY_ELEMENT stays null and
 // every call keeps today's byte-identical random-per-fight pick.
 const PRIMARY_ELEMENT = argVal("--primaryElement", null);
+// --orderSensitivity (task #42, Tyler's 26 Dec follow-up to the
+// Interpose balance check): report-only, requires --abilityBuild. For
+// each named class:tree, reruns that class's own cells (same anchors/
+// n/seed as the main gate, so only the ability-priority ORDER differs)
+// under 4 policy orderings -- sensibleClassAction's own "primaryFirst"
+// (today's real default once a primary tree is set), "offTreeFirst"
+// (the same partition, deliberately inverted), "reversed" (raw
+// REFERENCE_POLICY order, reversed, ignoring the partition), and
+// "basicOnly" (no ability ever fires -- the floor the other three are
+// measured against). "No wider AI work now" -- this compares existing
+// orderings, it doesn't search for a better one; a boolean, no value.
+const ORDER_SENSITIVITY = args.includes("--orderSensitivity");
+const ORDER_SENSITIVITY_MODES = ["primaryFirst", "offTreeFirst", "reversed", "basicOnly"];
 console.error(`seed: ${SEED}`);
 
 const HEATED_MIST_ANCHOR = "ancientSkrelDrak";
 
-function runWorker(tasks) {
+function runWorker(tasks, policyOrderMode) {
   return new Promise((resolve, reject) => {
     const worker = new Worker(path.join(__dirname, "balance_gate_worker.js"), {
-      workerData: { tasks, n: N, seed: SEED, coverMitigation: COVER_MITIGATION, buildVariants: BUILD_VARIANTS, abilityBuilds: ABILITY_BUILDS, forcePrimaryElement: PRIMARY_ELEMENT },
+      workerData: { tasks, n: N, seed: SEED, coverMitigation: COVER_MITIGATION, buildVariants: BUILD_VARIANTS, abilityBuilds: ABILITY_BUILDS, forcePrimaryElement: PRIMARY_ELEMENT, policyOrderMode },
     });
     worker.on("message", resolve);
     worker.on("error", reject);
   });
+}
+
+// --orderSensitivity's own dispatch: same worker-pool/chunking shape
+// main() uses for the real gate cells, just for a smaller task list
+// (one class's worth of "cell" tasks, no heatedMist/ambush) run once
+// per policyOrderMode, and folded down to party-only per-encounterClass
+// win rates -- report only, nothing here feeds GATE_TABLE/gateVerdict.
+async function runOrderSensitivityCells(tasks, policyOrderMode) {
+  const numWorkers = Math.max(1, Math.min(os.cpus().length, tasks.length || 1));
+  const chunks = Array.from({ length: numWorkers }, () => []);
+  tasks.forEach((t, i) => chunks[i % numWorkers].push(t));
+  const nonEmptyChunks = chunks.filter((c) => c.length);
+  const workerMaps = nonEmptyChunks.length ? await Promise.all(nonEmptyChunks.map((c) => runWorker(c, policyOrderMode))) : [];
+  const merged = Object.assign({}, ...workerMaps);
+  const partyBuckets = {};
+  for (const t of tasks) {
+    const r = merged[t.key];
+    if (!r) continue;
+    for (const [ec, b] of Object.entries(r.partyCellByClass)) {
+      (partyBuckets[ec] = partyBuckets[ec] || newBucket());
+      mergeBucketInto(partyBuckets[ec], b);
+    }
+  }
+  const winRates = {};
+  for (const ec of Object.keys(GATE_TABLE)) {
+    const s = summarizeBucket(partyBuckets[ec]);
+    winRates[ec] = s ? s.winRate : null;
+  }
+  return winRates;
 }
 
 async function main() {
@@ -281,6 +323,35 @@ async function main() {
     }
   }
 
+  // --orderSensitivity (task #42): needs --abilityBuild to mean
+  // anything -- without a primary tree there's no partition to vary.
+  // Scoped to just the class(es) named there, same anchors/n/seed as
+  // the real gate above, so only the ability-priority order differs
+  // between modes.
+  let orderSensitivity = null;
+  if (ORDER_SENSITIVITY) {
+    if (!ABILITY_BUILDS) {
+      console.log("\n--orderSensitivity: skipped -- needs --abilityBuild classId:treeId to name which class's ordering to compare.");
+    } else {
+      const osClasses = Object.keys(ABILITY_BUILDS);
+      const osTasks = [];
+      for (const id of anchors) {
+        const L = levelFor(sb, id);
+        for (const cls of osClasses) {
+          osTasks.push({ type: "cell", key: `${id}:${cls}`, anchorId: id, cls, L, isWorldBoss: worldBossAnchors.has(id) });
+        }
+      }
+      orderSensitivity = {};
+      console.log(`\n--orderSensitivity: ${osClasses.join(",")}, ${ORDER_SENSITIVITY_MODES.length} orderings, same ${anchors.length} anchors/n=${N}/seed=${SEED} as above (report only, not gated):`);
+      for (const mode of ORDER_SENSITIVITY_MODES) {
+        const winRates = await runOrderSensitivityCells(osTasks, mode);
+        orderSensitivity[mode] = winRates;
+        const line = Object.keys(GATE_TABLE).map((ec) => `${ec}=${winRates[ec] == null ? "n/a" : (winRates[ec] * 100).toFixed(1) + "%"}`).join("  ");
+        console.log(`  ${mode.padEnd(14)} ${line}`);
+      }
+    }
+  }
+
   const worldBossCeilingReport = Object.entries(worldBossCeilingByAnchor).map(([id, { L, perClass, perClassByVariant }]) => {
     const rates = Object.values(perClass).filter((v) => v != null).sort((a, b) => a - b);
     const med = rates.length ? rates[Math.floor((rates.length - 1) / 2)] : null;
@@ -323,7 +394,7 @@ async function main() {
     abilityBuilds: ABILITY_BUILDS, primaryElement: PRIMARY_ELEMENT,
     anchorsConsidered: anchors.length, classes,
     summary, floorViolations, cells, worldBossCeiling: worldBossCeilingReport, heatedMist: heatedMistReport,
-    ambushInfo, ambushEnemyFloorViolations,
+    ambushInfo, ambushEnemyFloorViolations, orderSensitivity,
   };
 
   console.log(`anchors considered: ${anchors.length}, classes: ${classes.join(", ")}, n per cell: ${N}`);
