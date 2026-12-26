@@ -25,7 +25,7 @@
  * fold into the real global buckets -- see mergeBucketInto below for
  * why that fold is exact, not approximate.
  */
-const { cellSeed } = require("../sim/sim_common");
+const { cellSeed, levelFor } = require("../sim/sim_common");
 
 // P4-1's own table (danger-class win-rate band + per-fight death ceilings,
 // measured on won-or-fled fights -- a loss outside a dungeon is game
@@ -45,19 +45,6 @@ const FLOOR_MIN_WIN = 0.10; // P4-7: no fight (cell) ever 0%, floor >=10%
 // (the real strongest legal party, sim_common.js's own buildC) -- same
 // threshold solve.js's own ceiling pass uses.
 const WORLD_BOSS_CEILING = 0.90;
-
-// Same median-of-own-levelRange-or-flat-rarity-band convention
-// boss_sweep.js's own levelFor already uses, for "a representative
-// level" to fight this anchor at -- duplicated here rather than shared,
-// matching that file's own precedent of a small per-harness helper
-// rather than growing sim_common.js's own surface for a 4-line formula.
-function levelFor(sb, id) {
-  const t = sb.BESTIARY[id];
-  if (t.levelRange) return Math.round((t.levelRange[0] + t.levelRange[1]) / 2);
-  const SPAWN_RARITIES = sb.G("SPAWN_RARITIES");
-  const r = SPAWN_RARITIES[t.spawnRarity || "common"];
-  return Math.round((r.levelMin + Math.min(r.levelMax, 25)) / 2);
-}
 
 function eligibleAnchors(sb, anchorsFilter) {
   let ids = Object.entries(sb.BESTIARY)

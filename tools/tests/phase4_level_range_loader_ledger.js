@@ -204,6 +204,57 @@ record("P4LR-AUDIT-RULE-AGAINST-TODAYS-REAL-BESTIARY-PASSES-CLEAN-01", "running 
   return { pass: errors.length === 0, errorCount: errors.length };
 });
 
+// Step 1b (26 Dec handoff): players stop at LEVEL_CAP (25), but the
+// harness was building and gearing the whole party at the ANCHOR's
+// own level, which levelFor's new min(hi,28) midpoint (Step 1) can
+// still push above 25 for a wide-ranged enemy. In the live game an
+// enemy's level is the player's own level +/-3, so the highest level
+// anyone can meet while exploring is LEVEL_CAP+3=28 -- levelFor now
+// caps the top of the range there before taking the midpoint, and
+// runFight/runFightSensible separately cap the player/party's own
+// build level at LEVEL_CAP while leaving the enemy at the real,
+// uncapped level.
+record("P4LR-STEP1B-PARTY-NEVER-ABOVE-LEVEL-CAP-01", "no party member (player, companions, mercenary) is ever built above LEVEL_CAP, even against a wide-ranged real anchor whose own levelFor level sits above it", () => {
+  const { buildSandbox } = require("../sim/sim_common.js");
+  const sb = buildSandbox();
+  const LEVEL_CAP = sb.G("LEVEL_CAP");
+  sb.seedRandom(1);
+  let playerLevel, partyLevels;
+  const r = sb.runFightSensible({
+    cls: "warrior", L: 27, spawn: "bandit_warlord", party: true, spawnMode: "asSpawned", maxRounds: 50,
+    afterParty: (s) => { playerLevel = s.level; partyLevels = (s.party || []).map((p) => p.level); },
+  });
+  const pass = !!r && playerLevel === LEVEL_CAP && partyLevels.length > 0 && partyLevels.every((l) => l === LEVEL_CAP);
+  return { pass, LEVEL_CAP, playerLevel, partyLevels };
+});
+
+record("P4LR-STEP1B-ENEMY-KEEPS-ITS-OWN-LEVEL-01", "an enemy asked for at a level above LEVEL_CAP (e.g. 27) is still spawned at that real level -- only the player/party side is capped, never the enemy", () => {
+  const { buildSandbox } = require("../sim/sim_common.js");
+  const sb = buildSandbox();
+  sb.seedRandom(1);
+  let enemyLevel;
+  const r = sb.runFightSensible({
+    cls: "warrior", L: 27, spawn: "bandit_warlord", party: true, spawnMode: "asSpawned", maxRounds: 50,
+    afterCombatStart: (s) => { enemyLevel = s.combat.enemies[0].creatureObj.level; },
+  });
+  return { pass: !!r && enemyLevel === 27, enemyLevel };
+});
+
+record("P4LR-STEP1B-BANDIT-WARLORD-MEASURED-27-VS-25-01", "Bandit Warlord (levelRange 26-30) is measured at its own levelFor level 27 (middle of 26 and min(30,28)) against a party capped at 25", () => {
+  const { buildSandbox, levelFor } = require("../sim/sim_common.js");
+  const sb = buildSandbox();
+  if (!sb.BESTIARY.bandit_warlord) return { pass: false, reason: "bandit_warlord no longer in BESTIARY -- pick a new fixture" };
+  const L = levelFor(sb, "bandit_warlord");
+  sb.seedRandom(1);
+  let playerLevel, enemyLevel;
+  const r = sb.runFightSensible({
+    cls: "warrior", L, spawn: "bandit_warlord", party: true, spawnMode: "asSpawned", maxRounds: 50,
+    afterParty: (s) => { playerLevel = s.level; },
+    afterCombatStart: (s) => { enemyLevel = s.combat.enemies[0].creatureObj.level; },
+  });
+  return { pass: !!r && L === 27 && playerLevel === 25 && enemyLevel === 27, L, playerLevel, enemyLevel, levelRange: sb.BESTIARY.bandit_warlord.levelRange };
+});
+
 const passed = ledger.filter((l) => l.pass).length;
 console.log(ledger.map((l) => `${l.pass ? "PASS" : "FAIL"} ${l.code}: ${l.description}${l.pass ? "" : ` -- ${JSON.stringify(l.detail)}`}`).join("\n"));
 console.log(`RESULT: ${passed}/${ledger.length}`);

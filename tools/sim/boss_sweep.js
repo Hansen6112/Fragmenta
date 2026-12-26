@@ -54,7 +54,7 @@ const fs = require("fs");
 const os = require("os");
 const path = require("path");
 const { Worker } = require("worker_threads");
-const { buildSandbox, pickSeed } = require("./sim_common");
+const { buildSandbox, pickSeed, levelFor } = require("./sim_common");
 
 const args = process.argv.slice(2);
 const argVal = (flag, def) => { const i = args.indexOf(flag); return i >= 0 ? args[i + 1] : def; };
@@ -117,14 +117,6 @@ const NEW_ROWS = [
 const ENEMY_MAGE_ELEMENTS = ["fire", "water", "earth", "lightning", "acid", "force", "transportation", "air", "frost"];
 
 function median(a) { const s = [...a].sort((x, y) => x - y); return s.length ? s[s.length >> 1] : null; }
-
-function levelFor(sb, id) {
-  const t = sb.BESTIARY[id];
-  if (t.levelRange) return Math.round((t.levelRange[0] + t.levelRange[1]) / 2);
-  const SPAWN_RARITIES = sb.G("SPAWN_RARITIES");
-  const r = SPAWN_RARITIES[t.spawnRarity || "common"];
-  return Math.round((r.levelMin + Math.min(r.levelMax, 25)) / 2);
-}
 
 // Builds the SAME flat list of cells the old sequential main() visited,
 // in the SAME order ("existing" rows, then "new" rows, then enemy-mage

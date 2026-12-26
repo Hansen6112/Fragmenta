@@ -71,6 +71,26 @@ function cellSeed(masterSeed, key) {
   return h >>> 0;
 }
 
+// Shared "representative level to fight this anchor at" helper (Step
+// 1b, 26 Dec handoff) -- previously duplicated almost verbatim in
+// balance_gate_core.js and boss_sweep.js. In the live game an enemy's
+// level is the player's own level +/-3, so the highest level anyone
+// can actually meet while exploring is LEVEL_CAP+3; capping the top of
+// a wide levelRange there before taking the midpoint (rather than the
+// raw, unbounded hi, which can run to 30) keeps this a level a real
+// player could actually be measured against -- the enemy itself still
+// fights at this returned level uncapped, only the player/party side
+// (runFight/runFightSensible's own playerL) is separately capped at
+// LEVEL_CAP.
+function levelFor(sb, id) {
+  const t = sb.BESTIARY[id];
+  const meetableCeiling = sb.G("LEVEL_CAP") + 3;
+  if (t.levelRange) return Math.round((t.levelRange[0] + Math.min(t.levelRange[1], meetableCeiling)) / 2);
+  const SPAWN_RARITIES = sb.G("SPAWN_RARITIES");
+  const r = SPAWN_RARITIES[t.spawnRarity || "common"];
+  return Math.round((r.levelMin + Math.min(r.levelMax, 25)) / 2);
+}
+
 function buildSandbox(switchOn) {
   const html = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
   const scripts = [...html.matchAll(/<script src="([^"]+)"/g)].map((m) => m[1]);
@@ -675,10 +695,13 @@ function buildSandbox(switchOn) {
   function runFight(opts) {
     const { cls, L, spawn, party, forceVariant, spawnMode, maxRounds, afterParty, afterCombatStart } = opts;
     setSpawnMode(spawnMode || "asSpawned");
-    const s = makePlayer(cls, L);
-    equipPlayer(s, L, opts.gearFn || gearFor);
+    // Step 1b (26 Dec handoff): same player/enemy level split as
+    // runFightSensible above -- see its own comment.
+    const playerL = Math.min(G("LEVEL_CAP"), L);
+    const s = makePlayer(cls, playerL);
+    equipPlayer(s, playerL, opts.gearFn || gearFor);
     if (party) {
-      buildLegalParty(s, L, opts.gearFn || gearFor);
+      buildLegalParty(s, playerL, opts.gearFn || gearFor);
       // Optional per-fight hook (R1 measurement, 27 Nov): runs right
       // after this fight's OWN freshly-recruited party exists, so a
       // caller can arm setForcedPresence (or similar) on this fight's
@@ -1251,7 +1274,12 @@ function buildSandbox(switchOn) {
     const { cls, L, spawn, party, forceVariant, spawnMode, maxRounds, afterParty, afterCombatStart, useBuildC, forcePrimaryElement } = opts;
     resetStatusCounters(); // 17 Dec handoff, item 4 -- fresh per fight
     setSpawnMode(spawnMode || "asSpawned");
-    const s = makePlayer(cls, L, forcePrimaryElement);
+    // Step 1b (26 Dec handoff): players stop at LEVEL_CAP, but L here can
+    // be an anchor's own level (levelFor's new min(hi,28) midpoint can
+    // still exceed 25). Build and gear the player and allies at the
+    // capped level; the enemy below (startCombat) keeps the real L.
+    const playerL = Math.min(G("LEVEL_CAP"), L);
+    const s = makePlayer(cls, playerL, forcePrimaryElement);
     // Warrior class trees (23 Dec), reference-build wiring: opts.
     // abilityBuildPrimaryTree names a real visible-tree id on this
     // class (e.g. "breaker") -- applies that tree's own reference
@@ -1279,16 +1307,16 @@ function buildSandbox(switchOn) {
     if (buildVariantName) {
       const buildVariantFn = BUILD_VARIANTS[buildVariantName];
       if (!buildVariantFn) throw new Error(`runFightSensible: unknown buildVariant "${buildVariantName}"`);
-      buildVariantFn(s, L);
+      buildVariantFn(s, playerL);
       if (afterParty) afterParty(s);
     } else {
-      equipPlayer(s, L, opts.gearFn || gearFor, opts.abilityBuildPrimaryTree);
+      equipPlayer(s, playerL, opts.gearFn || gearFor, opts.abilityBuildPrimaryTree);
       if (party) {
-        buildLegalParty(s, L, opts.gearFn || gearFor);
+        buildLegalParty(s, playerL, opts.gearFn || gearFor);
         if (afterParty) afterParty(s);
       }
     }
-    const stock = opts.consumables || expectedConsumables(L);
+    const stock = opts.consumables || expectedConsumables(playerL);
     s.inventory = s.inventory.concat(stock.inventory);
     setForceVariant(forceVariant || null);
     // Formation/Ambush spec v0.2 step 6: same "off unless a caller
@@ -1475,4 +1503,4 @@ function runCell(sb, cls, L, cellSpec, key, masterSeed, n) {
   };
 }
 
-module.exports = { buildSandbox, ROOT, mulberry32, cellSeed, pickSeed, runCell };
+module.exports = { buildSandbox, ROOT, mulberry32, cellSeed, pickSeed, runCell, levelFor };
