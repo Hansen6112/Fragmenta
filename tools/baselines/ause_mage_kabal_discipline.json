@@ -241,17 +241,17 @@
       "rows": [
         {
           "id": "counterspell",
-          "uses": 2565,
+          "uses": 3034,
           "hasRow": true
         },
         {
           "id": "twinned_cast",
-          "uses": 2888,
+          "uses": 3535,
           "hasRow": true
         },
         {
           "id": "hand_of_the_kabal",
-          "uses": 1010,
+          "uses": 1995,
           "hasRow": true
         }
       ]

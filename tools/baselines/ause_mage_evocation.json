@@ -241,22 +241,22 @@
       "rows": [
         {
           "id": "evokers_lance",
-          "uses": 2464,
+          "uses": 2290,
           "hasRow": true
         },
         {
           "id": "elemental_burst",
-          "uses": 2442,
+          "uses": 2374,
           "hasRow": true
         },
         {
           "id": "elemental_barrage",
-          "uses": 2415,
+          "uses": 2816,
           "hasRow": true
         },
         {
           "id": "elemental_apex",
-          "uses": 1075,
+          "uses": 1974,
           "hasRow": true
         }
       ]

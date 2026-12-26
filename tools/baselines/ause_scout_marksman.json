@@ -241,22 +241,22 @@
       "rows": [
         {
           "id": "aimed_shot",
-          "uses": 3490,
+          "uses": 3254,
           "hasRow": true
         },
         {
           "id": "pinning_shot",
-          "uses": 1551,
+          "uses": 1525,
           "hasRow": true
         },
         {
           "id": "volley",
-          "uses": 1505,
+          "uses": 2255,
           "hasRow": true
         },
         {
           "id": "deadeye",
-          "uses": 1199,
+          "uses": 1977,
           "hasRow": true
         }
       ]

@@ -241,27 +241,27 @@
       "rows": [
         {
           "id": "rousing_tonic",
-          "uses": 2323,
+          "uses": 2630,
           "hasRow": true
         },
         {
           "id": "fortify",
-          "uses": 3598,
+          "uses": 3706,
           "hasRow": true
         },
         {
           "id": "bracing_salve",
-          "uses": 2889,
+          "uses": 3011,
           "hasRow": true
         },
         {
           "id": "quickening_draught",
-          "uses": 2511,
+          "uses": 3791,
           "hasRow": true
         },
         {
           "id": "elixir_of_the_unbroken",
-          "uses": 1629,
+          "uses": 2732,
           "hasRow": true
         }
       ]

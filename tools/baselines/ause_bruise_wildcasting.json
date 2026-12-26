@@ -241,27 +241,27 @@
       "rows": [
         {
           "id": "raw_bolt",
-          "uses": 2477,
+          "uses": 2133,
           "hasRow": true
         },
         {
           "id": "wild_surge",
-          "uses": 2913,
+          "uses": 2865,
           "hasRow": true
         },
         {
           "id": "overflow",
-          "uses": 1896,
+          "uses": 2061,
           "hasRow": true
         },
         {
           "id": "scattershot",
-          "uses": 2062,
+          "uses": 3185,
           "hasRow": true
         },
         {
           "id": "unbound",
-          "uses": 1431,
+          "uses": 2184,
           "hasRow": true
         }
       ]

@@ -241,17 +241,17 @@
       "rows": [
         {
           "id": "slip",
-          "uses": 5196,
+          "uses": 5251,
           "hasRow": true
         },
         {
           "id": "passing_strike",
-          "uses": 3443,
+          "uses": 3767,
           "hasRow": true
         },
         {
           "id": "gone_in_the_mist",
-          "uses": 1420,
+          "uses": 2338,
           "hasRow": true
         }
       ]

@@ -241,17 +241,17 @@
       "rows": [
         {
           "id": "shield_slam",
-          "uses": 3777,
+          "uses": 4788,
           "hasRow": true
         },
         {
           "id": "challenge",
-          "uses": 2490,
+          "uses": 3365,
           "hasRow": true
         },
         {
           "id": "hold_fast",
-          "uses": 1159,
+          "uses": 1971,
           "hasRow": true
         }
       ]

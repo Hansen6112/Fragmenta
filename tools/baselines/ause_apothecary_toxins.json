@@ -241,32 +241,32 @@
       "rows": [
         {
           "id": "venom_vial",
-          "uses": 1567,
+          "uses": 1584,
           "hasRow": true
         },
         {
           "id": "reagent_flask",
-          "uses": 2402,
+          "uses": 2414,
           "hasRow": true
         },
         {
           "id": "binding_resin",
-          "uses": 1411,
+          "uses": 1837,
           "hasRow": true
         },
         {
           "id": "sleeping_draught",
-          "uses": 2416,
+          "uses": 2908,
           "hasRow": true
         },
         {
           "id": "tainted_cloud",
-          "uses": 2134,
+          "uses": 2545,
           "hasRow": true
         },
         {
           "id": "plague_draught",
-          "uses": 1453,
+          "uses": 2381,
           "hasRow": true
         }
       ]

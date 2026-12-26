@@ -241,22 +241,22 @@
       "rows": [
         {
           "id": "lunge",
-          "uses": 3252,
+          "uses": 3747,
           "hasRow": true
         },
         {
           "id": "disarm",
-          "uses": 1882,
+          "uses": 1985,
           "hasRow": true
         },
         {
           "id": "sweep",
-          "uses": 2444,
+          "uses": 3085,
           "hasRow": true
         },
         {
           "id": "impaler",
-          "uses": 1193,
+          "uses": 2196,
           "hasRow": true
         }
       ]

@@ -241,27 +241,27 @@
       "rows": [
         {
           "id": "ward",
-          "uses": 4641,
+          "uses": 4361,
           "hasRow": true
         },
         {
           "id": "elemental_skin",
-          "uses": 2951,
+          "uses": 2866,
           "hasRow": true
         },
         {
           "id": "binding_glyph",
-          "uses": 2066,
+          "uses": 2246,
           "hasRow": true
         },
         {
           "id": "dispel",
-          "uses": 589,
+          "uses": 1597,
           "hasRow": true
         },
         {
           "id": "sanctum",
-          "uses": 1402,
+          "uses": 2214,
           "hasRow": true
         }
       ]

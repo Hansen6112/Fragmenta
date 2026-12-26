@@ -241,22 +241,22 @@
       "rows": [
         {
           "id": "twin_strike",
-          "uses": 4280,
+          "uses": 4649,
           "hasRow": true
         },
         {
           "id": "press_the_gap",
-          "uses": 1622,
+          "uses": 1496,
           "hasRow": true
         },
         {
           "id": "storm_of_steel",
-          "uses": 2976,
+          "uses": 3740,
           "hasRow": true
         },
         {
           "id": "unending_onslaught",
-          "uses": 1005,
+          "uses": 1506,
           "hasRow": true
         }
       ]

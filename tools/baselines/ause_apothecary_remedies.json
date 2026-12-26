@@ -241,17 +241,17 @@
       "rows": [
         {
           "id": "mending_draught",
-          "uses": 3247,
+          "uses": 3432,
           "hasRow": true
         },
         {
           "id": "field_triage",
-          "uses": 3409,
+          "uses": 3996,
           "hasRow": true
         },
         {
           "id": "panacea",
-          "uses": 699,
+          "uses": 1017,
           "hasRow": true
         }
       ]

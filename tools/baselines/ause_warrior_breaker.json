@@ -241,22 +241,22 @@
       "rows": [
         {
           "id": "heavy_swing",
-          "uses": 3651,
+          "uses": 3407,
           "hasRow": true
         },
         {
           "id": "sunder_armor",
-          "uses": 1988,
+          "uses": 1763,
           "hasRow": true
         },
         {
           "id": "cleave",
-          "uses": 2577,
+          "uses": 2855,
           "hasRow": true
         },
         {
           "id": "breaking_point",
-          "uses": 1589,
+          "uses": 2550,
           "hasRow": true
         }
       ]

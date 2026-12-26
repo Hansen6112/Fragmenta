@@ -241,27 +241,27 @@
       "rows": [
         {
           "id": "hedge_mending",
-          "uses": 734,
+          "uses": 882,
           "hasRow": true
         },
         {
           "id": "flash",
-          "uses": 2363,
+          "uses": 2786,
           "hasRow": true
         },
         {
           "id": "purloin",
-          "uses": 2890,
+          "uses": 3361,
           "hasRow": true
         },
         {
           "id": "jury_rigged_ward",
-          "uses": 3916,
+          "uses": 4262,
           "hasRow": true
         },
         {
           "id": "turn_the_tables",
-          "uses": 1372,
+          "uses": 2207,
           "hasRow": true
         }
       ]

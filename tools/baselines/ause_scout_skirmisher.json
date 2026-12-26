@@ -241,22 +241,22 @@
       "rows": [
         {
           "id": "feint",
-          "uses": 3453,
+          "uses": 3807,
           "hasRow": true
         },
         {
           "id": "decoy",
-          "uses": 2403,
+          "uses": 2994,
           "hasRow": true
         },
         {
           "id": "blade_dance",
-          "uses": 1842,
+          "uses": 3466,
           "hasRow": true
         },
         {
           "id": "untouchable",
-          "uses": 1287,
+          "uses": 2463,
           "hasRow": true
         }
       ]
