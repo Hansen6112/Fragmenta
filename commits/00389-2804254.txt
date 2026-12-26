@@ -1,0 +1,63 @@
+range: 3c87170bfc0ed39e8be48d5246021a19084190a7..2804254ed43981f752c84291691e19d14831823d
+=== 2804254ed43981f752c84291691e19d14831823d 2026-12-26 23:58:40 +0000
+Step 2: fresh 15-build baseline after Step 1b level-cap fix
+n=300, full anchor set (230 anchors), seed 4242, primaryElement=fire,
+tree-matched gear. Rerun all 15 builds now that party/allies are capped
+at LEVEL_CAP and the enemy keeps its own level (Step 1b, 3c87170).
+
+Full suite: 2193/2193, audit 0 errors.
+
+Middle build per class, ranked by win rate over all boss + world_boss
+fights, vs. the handoff's smaller-run guess:
+
+  class       full-run middle build   handoff guess   match
+  warrior     onslaught               onslaught       yes
+  scout       lancer                  lancer           yes
+  apothecary  toxins                  toxins           yes
+  mage        evocation               kabal_discipline NO
+  bruise      slipstream              slipstream       yes
+
+Mage differs: the full run ranks evocation as the median of its three
+trees on boss+world_boss win rate, not kabal_discipline. Flagging per
+"use what the full run says."
+
+Ability-use check: every active across all 15 builds fired at least
+once over the full 230-anchor set (n=10/anchor, 2300 fights/build) —
+no zero-use actives.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ tools/baselines/ause_apothecary_remedies.json   |    6 +-
+ tools/baselines/ause_apothecary_tonics.json     |   10 +-
+ tools/baselines/ause_apothecary_toxins.json     |   12 +-
+ tools/baselines/ause_bruise_hedgecraft.json     |   10 +-
+ tools/baselines/ause_bruise_slipstream.json     |    6 +-
+ tools/baselines/ause_bruise_wildcasting.json    |   10 +-
+ tools/baselines/ause_mage_evocation.json        |    8 +-
+ tools/baselines/ause_mage_kabal_discipline.json |    6 +-
+ tools/baselines/ause_mage_warding.json          |   10 +-
+ tools/baselines/ause_scout_lancer.json          |    8 +-
+ tools/baselines/ause_scout_marksman.json        |    8 +-
+ tools/baselines/ause_scout_skirmisher.json      |    8 +-
+ tools/baselines/ause_warrior_breaker.json       |    8 +-
+ tools/baselines/ause_warrior_bulwark.json       |    6 +-
+ tools/baselines/ause_warrior_onslaught.json     |    8 +-
+ tools/baselines/baseline_report.md              |  311 +-
+ tools/baselines/bg_apothecary_remedies.json     | 7037 ++++++++++---------
+ tools/baselines/bg_apothecary_tonics.json       | 7285 ++++++++++----------
+ tools/baselines/bg_apothecary_toxins.json       | 7355 ++++++++++----------
+ tools/baselines/bg_bruise_hedgecraft.json       | 7299 ++++++++++----------
+ tools/baselines/bg_bruise_slipstream.json       | 6492 +++++++++---------
+ tools/baselines/bg_bruise_wildcasting.json      | 6824 +++++++++----------
+ tools/baselines/bg_mage_evocation.json          | 7013 +++++++++----------
+ tools/baselines/bg_mage_kabal_discipline.json   | 8033 +++++++++++-----------
+ tools/baselines/bg_mage_warding.json            | 6938 +++++++++----------
+ tools/baselines/bg_scout_lancer.json            | 6674 +++++++++---------
+ tools/baselines/bg_scout_marksman.json          | 6217 ++++++++---------
+ tools/baselines/bg_scout_skirmisher.json        | 6830 +++++++++----------
+ tools/baselines/bg_warrior_breaker.json         | 6523 +++++++++---------
+ tools/baselines/bg_warrior_bulwark.json         | 8269 ++++++++++++-----------
+ tools/baselines/bg_warrior_onslaught.json       | 6552 +++++++++---------
+ 31 files changed, 53060 insertions(+), 52716 deletions(-)
