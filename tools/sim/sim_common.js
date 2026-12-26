@@ -1152,9 +1152,62 @@ function buildSandbox(switchOn) {
     if (def && def.status) return () => G("applyEnemyStatus")(G("activeEnemySlot")(s.combat), def.status.id, Object.assign({ appliedBy: "player" }, def.status));
     return () => G("useElementAbility")(s, abilityId);
   }
-  function sensibleClassAction(s, cls) {
-    const rows = REFERENCE_POLICY[cls];
-    if (!rows) return null;
+  // Tyler, 26 Dec (Interpose balance follow-up): REFERENCE_POLICY's
+  // per-class array deliberately covers all three of a class's visible
+  // trees in one list (buildReferenceAbilityBuild gives every build 1
+  // incidental point in each OTHER visible tree, on top of its own
+  // primary tree's full climb) -- but with every row sharing the same
+  // "always" condition, array position alone decided which one fired.
+  // A primary tree's own actives could sit behind an off-tree row that
+  // happens to need nothing but requiresHostileEnemy, crowding the
+  // build's own kit out of play far more than 1 incidental point should.
+  // Tyler's own 26 Dec measurement ruled this out as the explanation
+  // for the (separately resolved -- a measurement mistake, not a real
+  // effect) Interpose discrepancy, but asked for the ordering fixed
+  // anyway as "tidier." A build's own primary-tree actives (plus any
+  // row that isn't a real tree node at all -- $primaryElement, legacy
+  // Knowledge, summon/trap/status rows, none of which belong to any one
+  // tree) now always outrank a row from one of its two OTHER trees,
+  // with each group's own existing relative order preserved. Opt-in via
+  // primaryTreeId: omitted (every existing caller), this is a no-op --
+  // rows stay in their original, unpartitioned order.
+  function treeIdForAbility(cls, abilityId) {
+    for (const tree of G("getClassTrees")(cls)) {
+      if (tree.nodes.some((n) => n.id === abilityId)) return tree.id;
+    }
+    return null;
+  }
+  // orderMode (task #42, the --orderSensitivity comparison; "no wider
+  // AI work now" -- this is the ordering knob alone, nothing smarter):
+  //   "primaryFirst" (default once primaryTreeId is given): the fix
+  //     above -- primary-tree/non-tree rows, then off-tree rows, each
+  //     group's own relative order kept.
+  //   "offTreeFirst": the same partition, inverted -- a deliberate
+  //     worst case, not a real candidate ordering.
+  //   "reversed": REFERENCE_POLICY's raw row order, reversed, ignoring
+  //     the primary/off-tree partition entirely.
+  //   "basicOnly": sensibleClassAction never returns a row at all, so
+  //     runFightSensible's own fallback (a plain attack) is every
+  //     round's action -- the floor this build's full kit is compared
+  //     against.
+  const policyRowsCache = {};
+  function policyRowsForMode(cls, primaryTreeId, mode, rows) {
+    if (mode === "reversed") return [...rows].reverse();
+    const cacheKey = `${cls}:${primaryTreeId}:${mode}`;
+    if (policyRowsCache[cacheKey]) return policyRowsCache[cacheKey];
+    const inTree = [], offTree = [];
+    for (const row of rows) {
+      const treeId = row.ability === "$primaryElement" ? null : treeIdForAbility(cls, row.ability);
+      (treeId && treeId !== primaryTreeId ? offTree : inTree).push(row);
+    }
+    const ordered = mode === "offTreeFirst" ? [...offTree, ...inTree] : [...inTree, ...offTree];
+    return (policyRowsCache[cacheKey] = ordered);
+  }
+  function sensibleClassAction(s, cls, primaryTreeId, orderMode) {
+    if (orderMode === "basicOnly") return null;
+    const baseRows = REFERENCE_POLICY[cls];
+    if (!baseRows) return null;
+    const rows = primaryTreeId ? policyRowsForMode(cls, primaryTreeId, orderMode || "primaryFirst", baseRows) : baseRows;
     for (const row of rows) {
       const abilityId = row.ability === "$primaryElement" ? s.primaryElement : row.ability;
       if (!abilityId) continue;
@@ -1283,7 +1336,7 @@ function buildSandbox(switchOn) {
         rounds++;
         continue;
       }
-      const picked = sensibleClassAction(s, cls);
+      const picked = sensibleClassAction(s, cls, opts.abilityBuildPrimaryTree, opts.policyOrderMode);
       if (picked) {
         abilityUses[picked.key] = (abilityUses[picked.key] || 0) + 1;
         picked.fn();
