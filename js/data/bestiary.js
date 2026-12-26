@@ -100,6 +100,7 @@ const ELEMENTAL_VARIANTS = [
 
 const BESTIARY = {
   stoneback_beetle: {
+    levelRange: [1, 30],
     delivery: "melee",
     attackType: "piercing",
     name: "Stoneback Beetle",
@@ -116,6 +117,7 @@ const BESTIARY = {
     spawnGroup: "pack",
   },
   mirrorfish: {
+    levelRange: [1, 30],
     delivery: "melee",
     attackType: "piercing",
     name: "Mirrorfish",
@@ -132,6 +134,7 @@ const BESTIARY = {
     spawnGroup: "pack",
   },
   gloomhawk: {
+    levelRange: [1, 30],
     delivery: "melee",
     attackType: "slashing",
     name: "Gloomhawk",
@@ -146,6 +149,7 @@ const BESTIARY = {
     spawnGroup: "solitary",
   },
   cave_scorpion: {
+    levelRange: [1, 30],
     delivery: "melee",
     attackType: "piercing",
     name: "Cave Scorpion",
@@ -162,6 +166,7 @@ const BESTIARY = {
     spawnGroup: "pack",
   },
   ridgeback_boar: {
+    levelRange: [1, 30],
     delivery: "melee",
     attackType: "piercing",
     name: "Ridgeback Boar",
@@ -178,6 +183,7 @@ const BESTIARY = {
     spawnGroup: "pack",
   },
   thornhide: {
+    levelRange: [6, 30],
     delivery: "melee",
     attackType: "piercing",
     name: "Thornhide",
@@ -192,6 +198,7 @@ const BESTIARY = {
     spawnGroup: "solitary",
   },
   veilwing: {
+    levelRange: [1, 30],
     delivery: "melee",
     attackType: "blunt",
     name: "Veilwing",
@@ -208,6 +215,7 @@ const BESTIARY = {
     spawnGroup: "pack",
   },
   ashwyrm: {
+    levelRange: [11, 30],
     delivery: "melee",
     attackType: "piercing",
     name: "Ashwyrm",
@@ -222,6 +230,7 @@ const BESTIARY = {
     spawnGroup: "solitary",
   },
   plainswolf: {
+    levelRange: [1, 25],
     delivery: "melee",
     attackType: "piercing",
     name: "Plainswolf",
@@ -238,6 +247,7 @@ const BESTIARY = {
     spawnRarity: "common",
   },
   river_serpent: {
+    levelRange: [6, 30],
     delivery: "melee",
     attackType: "piercing",
     name: "River Serpent",
@@ -252,6 +262,7 @@ const BESTIARY = {
     spawnGroup: "solitary",
   },
   thunderbird: {
+    levelRange: [11, 30],
     delivery: "melee",
     attackType: "slashing",
     name: "Thunderbird",
@@ -267,6 +278,7 @@ const BESTIARY = {
     spawnGroup: "solitary",
   },
   drake: {
+    levelRange: [11, 30],
     delivery: "melee",
     attackType: "slashing",
     name: "Drake",
@@ -283,6 +295,7 @@ const BESTIARY = {
     spawnGroup: "solitary",
   },
   dragon: {
+    levelRange: [22, 30],
     delivery: "melee",
     attackType: "slashing",
     name: "Dragon",
@@ -299,6 +312,7 @@ const BESTIARY = {
     spawnGroup: "solitary",
   },
   vampire_turned: {
+    levelRange: [1, 30],
     delivery: "melee",
     attackType: "blunt",
     name: "The Turned",
@@ -315,6 +329,7 @@ const BESTIARY = {
     spawnGroup: "pack",
   },
   vampire_lesser: {
+    levelRange: [6, 30],
     delivery: "melee",
     attackType: "slashing",
     name: "A Lesser",
@@ -331,6 +346,7 @@ const BESTIARY = {
     spawnGroup: "pack",
   },
   skeleton: {
+    levelRange: [1, 30],
     delivery: "melee",
     attackType: "slashing",
     dmgTags: { blunt: "weak" },
@@ -348,6 +364,7 @@ const BESTIARY = {
     spawnGroup: "squad",
   },
   zombie: {
+    levelRange: [1, 30],
     delivery: "melee",
     attackType: "blunt",
     name: "Zombie",
@@ -364,6 +381,7 @@ const BESTIARY = {
     spawnGroup: "pack",
   },
   animated_armor: {
+    levelRange: [6, 30],
     delivery: "melee",
     attackType: "blunt",
     name: "Animated Armour",
@@ -378,6 +396,7 @@ const BESTIARY = {
     spawnGroup: "solitary",
   },
   golem_stone: {
+    levelRange: [6, 30],
     delivery: "melee",
     attackType: "blunt",
     dmgTags: { poison: "immune" },
@@ -394,6 +413,7 @@ const BESTIARY = {
     spawnGroup: "solitary",
   },
   elemental_fire: {
+    levelRange: [11, 30],
     delivery: "spell",
     attackType: "fire",
     dmgTags: { fire: "resist" },
@@ -409,6 +429,7 @@ const BESTIARY = {
     spawnGroup: "solitary",
   },
   elemental_ice: {
+    levelRange: [11, 30],
     delivery: "spell",
     attackType: "frost",
     dmgTags: { frost: "resist" },
@@ -424,6 +445,7 @@ const BESTIARY = {
     spawnGroup: "solitary",
   },
   banshee: {
+    levelRange: [11, 30],
     delivery: "spell",
     attackType: "spirit",
     name: "Banshee",
@@ -439,6 +461,7 @@ const BESTIARY = {
     spawnGroup: "solitary",
   },
   wraith: {
+    levelRange: [11, 30],
     delivery: "spell",
     attackType: "spirit",
     name: "Wraith",
@@ -453,6 +476,7 @@ const BESTIARY = {
     spawnGroup: "solitary",
   },
   stitched: {
+    levelRange: [11, 21],
     delivery: "melee",
     attackType: "blunt",
     name: "The Stitched",
@@ -467,6 +491,7 @@ const BESTIARY = {
     spawnGroup: "solitary",
   },
   diamond_tail: {
+    levelRange: [11, 21],
     delivery: "melee",
     attackType: "blunt",
     name: "Diamond Tail",
@@ -481,6 +506,7 @@ const BESTIARY = {
     spawnGroup: "solitary",
   },
   druith: {
+    levelRange: [22, 30],
     delivery: "melee",
     attackType: "piercing",
     name: "Druith, the Ancient",
@@ -500,6 +526,7 @@ const BESTIARY = {
     spawnGroup: "solitary",
   },
   maur_rau: {
+    levelRange: [21, 30],
     delivery: "melee",
     attackType: "slashing",
     name: "The Ancient Flyer",
@@ -514,6 +541,7 @@ const BESTIARY = {
     spawnGroup: "solitary",
   },
   vaelorn: {
+    levelRange: [21, 30],
     delivery: "melee",
     attackType: "blunt",
     name: "Vaelorn, a Grove Warden",
@@ -628,6 +656,7 @@ const BESTIARY = {
   // reaches this pool. Nation-agnostic on purpose — a mugging or a hired
   // blade isn't tied to one nation's soil the way a native beast is.
   street_bandit: {
+    levelRange: [1, 10],
     delivery: "melee",
     attackType: "piercing",
     name: "Street Bandit",
@@ -644,6 +673,7 @@ const BESTIARY = {
     spawnGroup: "squad",
   },
   hired_blade: {
+    levelRange: [6, 18],
     delivery: "melee",
     attackType: "slashing",
     name: "Hired Blade",
@@ -660,6 +690,7 @@ const BESTIARY = {
     spawnGroup: "squad",
   },
   watch_patrol: {
+    levelRange: [10, 20],
     delivery: "melee",
     attackType: "blunt",
     name: "Watch Patrol",
@@ -696,6 +727,7 @@ const BESTIARY = {
   // precedent set the first time this bestiary's creatures were retrofit.
   // ---- Suids ----
   wildBoar: {
+    levelRange: [1, 25],
     delivery: "melee",
     attackType: "piercing",
     name: "Wild Boar",
@@ -714,6 +746,7 @@ const BESTIARY = {
     actives: ["bite", "gore"],
   },
   razorback: {
+    levelRange: [6, 25],
     delivery: "melee",
     attackType: "piercing",
     name: "Razorback",
@@ -733,6 +766,7 @@ const BESTIARY = {
     actives: ["gore", "charge"],
   },
   direBoar: {
+    levelRange: [11, 25],
     delivery: "melee",
     attackType: "piercing",
     name: "Dire Boar",
@@ -752,6 +786,7 @@ const BESTIARY = {
     actives: ["reckless_charge", "gore"],
   },
   ironTusk: {
+    levelRange: [16, 26],
     delivery: "melee",
     attackType: "piercing",
     name: "Iron Tusk",
@@ -770,6 +805,7 @@ const BESTIARY = {
     actives: ["gore", "reckless_charge"],
   },
   tuskKing: {
+    levelRange: [22, 30],
     delivery: "melee",
     attackType: "piercing",
     name: "Tusk King",
@@ -789,6 +825,7 @@ const BESTIARY = {
   },
   // ---- Ursines ----
   blackBear: {
+    levelRange: [1, 25],
     delivery: "melee",
     attackType: "slashing",
     name: "Black Bear",
@@ -809,6 +846,7 @@ const BESTIARY = {
     actives: ["bite", "maul"],
   },
   brownBear: {
+    levelRange: [6, 25],
     delivery: "melee",
     attackType: "slashing",
     name: "Brown Bear",
@@ -828,6 +866,7 @@ const BESTIARY = {
     actives: ["maul", "overrun"],
   },
   polarBear: {
+    levelRange: [11, 25],
     delivery: "melee",
     attackType: "slashing",
     name: "Polar Bear",
@@ -847,6 +886,7 @@ const BESTIARY = {
     actives: ["maul", "overrun"],
   },
   caveBear: {
+    levelRange: [16, 26],
     delivery: "melee",
     attackType: "slashing",
     name: "Cave Bear",
@@ -866,6 +906,7 @@ const BESTIARY = {
     actives: ["maul", "overrun"],
   },
   greatMatriarchBear: {
+    levelRange: [22, 30],
     delivery: "melee",
     attackType: "slashing",
     name: "Great Matriarch Bear",
@@ -885,6 +926,7 @@ const BESTIARY = {
   },
   // ---- Lupines ----
   timberWolf: {
+    levelRange: [1, 25],
     delivery: "melee",
     attackType: "piercing",
     name: "Timber Wolf",
@@ -903,6 +945,7 @@ const BESTIARY = {
     actives: ["bite", "pounce", "hamstring_bite"],
   },
   direWolf: {
+    levelRange: [6, 25],
     delivery: "melee",
     attackType: "piercing",
     name: "Dire Wolf",
@@ -921,6 +964,7 @@ const BESTIARY = {
     actives: ["bite", "maul", "howl"],
   },
   duskWolf: {
+    levelRange: [6, 25],
     delivery: "melee",
     attackType: "piercing",
     name: "Dusk Wolf",
@@ -939,6 +983,7 @@ const BESTIARY = {
     actives: ["shadow_pounce", "hamstring_bite", "bite"],
   },
   frostWolf: {
+    levelRange: [11, 25],
     delivery: "melee",
     attackType: "piercing",
     dmgTags: { frost: "resist" },
@@ -959,6 +1004,7 @@ const BESTIARY = {
     actives: ["frost_bite", "bite"],
   },
   ashWolf: {
+    levelRange: [11, 25],
     delivery: "melee",
     attackType: "piercing",
     dmgTags: { fire: "resist" },
@@ -979,6 +1025,7 @@ const BESTIARY = {
     actives: ["searing_bite", "maul"],
   },
   emeraldWolf: {
+    levelRange: [11, 25],
     delivery: "melee",
     attackType: "piercing",
     name: "Emerald Wolf",
@@ -997,6 +1044,7 @@ const BESTIARY = {
     actives: ["brush_stalk", "bite"],
   },
   duneWolf: {
+    levelRange: [11, 25],
     delivery: "melee",
     attackType: "piercing",
     name: "Dune Wolf",
@@ -1015,6 +1063,7 @@ const BESTIARY = {
     actives: ["sand_rush", "bite"],
   },
   crimsonWolf: {
+    levelRange: [16, 30],
     delivery: "melee",
     attackType: "piercing",
     name: "Crimson Wolf",
@@ -1033,6 +1082,7 @@ const BESTIARY = {
     actives: ["rend", "bite"],
   },
   alphaWolf: {
+    levelRange: [16, 30],
     delivery: "melee",
     attackType: "piercing",
     name: "Alpha Wolf",
@@ -1051,6 +1101,7 @@ const BESTIARY = {
     actives: ["rallying_howl", "coordinated_strike"],
   },
   ancientWolf: {
+    levelRange: [21, 30],
     delivery: "melee",
     attackType: "piercing",
     name: "Ancient Wolf",
@@ -1070,6 +1121,7 @@ const BESTIARY = {
   },
   // ---- Rodents ----
   giantRat: {
+    levelRange: [1, 10],
     delivery: "melee",
     attackType: "piercing",
     name: "Giant Rat",
@@ -1088,6 +1140,7 @@ const BESTIARY = {
     actives: ["gnaw"],
   },
   caveRat: {
+    levelRange: [6, 15],
     delivery: "melee",
     attackType: "piercing",
     name: "Cave Rat",
@@ -1106,6 +1159,7 @@ const BESTIARY = {
     actives: ["leap", "gnaw"],
   },
   direBeaver: {
+    levelRange: [11, 20],
     delivery: "melee",
     attackType: "piercing",
     name: "Dire Beaver",
@@ -1125,6 +1179,7 @@ const BESTIARY = {
     actives: ["crushing_bite"],
   },
   giantPorcupine: {
+    levelRange: [16, 26],
     delivery: "melee",
     attackType: "piercing",
     name: "Giant Porcupine",
@@ -1144,6 +1199,7 @@ const BESTIARY = {
     actives: ["quill_burst"],
   },
   burrowKing: {
+    levelRange: [22, 30],
     delivery: "melee",
     attackType: "piercing",
     name: "Burrow King",
@@ -1163,6 +1219,7 @@ const BESTIARY = {
   },
   // ---- Felines ----
   wildcat: {
+    levelRange: [1, 10],
     delivery: "melee",
     attackType: "slashing",
     name: "Wildcat",
@@ -1182,6 +1239,7 @@ const BESTIARY = {
     actives: ["bite", "pounce"],
   },
   lynx: {
+    levelRange: [6, 15],
     delivery: "melee",
     attackType: "slashing",
     name: "Lynx",
@@ -1201,6 +1259,7 @@ const BESTIARY = {
     actives: ["bite", "rend"],
   },
   panther: {
+    levelRange: [11, 20],
     delivery: "melee",
     attackType: "slashing",
     name: "Panther",
@@ -1220,6 +1279,7 @@ const BESTIARY = {
     actives: ["bite", "pounce", "rend"],
   },
   mountainLion: {
+    levelRange: [11, 20],
     delivery: "melee",
     attackType: "slashing",
     name: "Mountain Lion",
@@ -1239,6 +1299,7 @@ const BESTIARY = {
     actives: ["bite", "maul"],
   },
   lion: {
+    levelRange: [16, 25],
     delivery: "melee",
     attackType: "slashing",
     name: "Lion",
@@ -1258,6 +1319,7 @@ const BESTIARY = {
     actives: ["bite", "rallying_roar"],
   },
   sabertooth: {
+    levelRange: [16, 26],
     delivery: "melee",
     attackType: "slashing",
     name: "Sabertooth",
@@ -1277,6 +1339,7 @@ const BESTIARY = {
     actives: ["maul", "crushing_bite"],
   },
   ancientSabertooth: {
+    levelRange: [22, 30],
     delivery: "melee",
     attackType: "slashing",
     name: "Ancient Sabertooth",
@@ -1296,6 +1359,7 @@ const BESTIARY = {
   },
   // ---- Primates ----
   baboon: {
+    levelRange: [1, 25],
     delivery: "melee",
     attackType: "blunt",
     name: "Baboon",
@@ -1315,6 +1379,7 @@ const BESTIARY = {
     actives: ["stone_throw", "bite"],
   },
   chimpanzee: {
+    levelRange: [6, 25],
     delivery: "melee",
     attackType: "blunt",
     name: "Chimpanzee",
@@ -1334,6 +1399,7 @@ const BESTIARY = {
     actives: ["disarm_swipe", "stone_throw"],
   },
   gorilla: {
+    levelRange: [11, 25],
     delivery: "melee",
     attackType: "blunt",
     name: "Gorilla",
@@ -1353,6 +1419,7 @@ const BESTIARY = {
     actives: ["ground_slam", "smash"],
   },
   greatApe: {
+    levelRange: [16, 26],
     delivery: "melee",
     attackType: "blunt",
     name: "Great Ape",
@@ -1371,6 +1438,7 @@ const BESTIARY = {
     actives: ["crushing_grab", "ground_slam"],
   },
   greatWhiteApe: {
+    levelRange: [22, 30],
     delivery: "melee",
     attackType: "blunt",
     name: "Great White Ape",
@@ -1390,6 +1458,7 @@ const BESTIARY = {
   },
   // ---- Birds ----
   terrorBird: {
+    levelRange: [11, 20],
     delivery: "melee",
     attackType: "piercing",
     name: "Terror Bird",
@@ -1409,6 +1478,7 @@ const BESTIARY = {
     actives: ["rending_peck", "talon_rush"],
   },
   duneOwl: {
+    levelRange: [11, 20],
     delivery: "melee",
     attackType: "slashing",
     name: "Dune Owl",
@@ -1428,6 +1498,7 @@ const BESTIARY = {
     actives: ["dive_strike", "screech"],
   },
   shrike: {
+    levelRange: [16, 26],
     delivery: "melee",
     attackType: "piercing",
     name: "Shrike",
@@ -1447,6 +1518,7 @@ const BESTIARY = {
     actives: ["impale", "rending_peck"],
   },
   boneRoc: {
+    levelRange: [16, 26],
     delivery: "melee",
     attackType: "slashing",
     dmgTags: { blunt: "weak" },
@@ -1470,6 +1542,7 @@ const BESTIARY = {
   // Druith skipped — already exists as "Druith, the Ancient" above. ----
   // ---- Crocodilians ----
   marshCrocodile: {
+    levelRange: [1, 25],
     delivery: "melee",
     attackType: "piercing",
     name: "Marsh Crocodile",
@@ -1489,6 +1562,7 @@ const BESTIARY = {
     actives: ["crushing_bite", "tail_whip"],
   },
   riverCrocodile: {
+    levelRange: [6, 25],
     delivery: "melee",
     attackType: "piercing",
     name: "River Crocodile",
@@ -1508,6 +1582,7 @@ const BESTIARY = {
     actives: ["crushing_bite", "death_roll"],
   },
   giantCrocodile: {
+    levelRange: [11, 25],
     delivery: "melee",
     attackType: "piercing",
     name: "Giant Crocodile",
@@ -1527,6 +1602,7 @@ const BESTIARY = {
     actives: ["death_roll", "tail_slam"],
   },
   theFirstScale: {
+    levelRange: [16, 26],
     delivery: "melee",
     attackType: "piercing",
     name: "The First Scale",
@@ -1546,6 +1622,7 @@ const BESTIARY = {
   },
   // ---- Giant Serpents ----
   giantSerpent: {
+    levelRange: [6, 25],
     delivery: "melee",
     attackType: "piercing",
     name: "Giant Serpent",
@@ -1565,6 +1642,7 @@ const BESTIARY = {
     actives: ["venom_strike", "quick_coil"],
   },
   elderSerpent: {
+    levelRange: [11, 25],
     delivery: "melee",
     attackType: "piercing",
     dmgTags: { blunt: "weak" },
@@ -1584,6 +1662,7 @@ const BESTIARY = {
     actives: ["crushing_coil", "venom_strike"],
   },
   titanSerpent: {
+    levelRange: [16, 26],
     delivery: "melee",
     attackType: "piercing",
     name: "Titan Serpent",
@@ -1602,6 +1681,7 @@ const BESTIARY = {
     actives: ["crushing_coil", "devour"],
   },
   worldSerpent: {
+    levelRange: [22, 30],
     delivery: "melee",
     attackType: "piercing",
     name: "World Serpent",
@@ -1624,6 +1704,7 @@ const BESTIARY = {
   // already exist as "Cave Scorpion"/"Stoneback Beetle" above. ----
   // ---- Akharu ----
   youngAkharu: {
+    levelRange: [6, 30],
     delivery: "melee",
     attackType: "piercing",
     name: "Young Akharu",
@@ -1643,6 +1724,7 @@ const BESTIARY = {
     actives: ["venomous_sting", "pincer_slam"],
   },
   akharu: {
+    levelRange: [11, 30],
     delivery: "melee",
     attackType: "piercing",
     name: "Akharu",
@@ -1662,6 +1744,7 @@ const BESTIARY = {
     actives: ["venomous_sting", "pincer_crush", "sand_burrow"],
   },
   greatAkharu: {
+    levelRange: [16, 26],
     delivery: "melee",
     attackType: "piercing",
     name: "Great Akharu",
@@ -1680,6 +1763,7 @@ const BESTIARY = {
     actives: ["venomous_sting", "impaling_strike", "sand_burrow"],
   },
   akharuMatriarch: {
+    levelRange: [22, 30],
     delivery: "melee",
     attackType: "piercing",
     name: "Akharu Matriarch",
@@ -1699,6 +1783,7 @@ const BESTIARY = {
   },
   // ---- Dhulorvae ----
   greaterDhulorvae: {
+    levelRange: [6, 30],
     delivery: "melee",
     attackType: "piercing",
     name: "Greater Dhulorvae",
@@ -1717,6 +1802,7 @@ const BESTIARY = {
     actives: ["venomous_sting_dhulorvae", "pincer_crush_dhulorvae"],
   },
   elderDhulorvae: {
+    levelRange: [11, 21],
     delivery: "melee",
     attackType: "piercing",
     name: "Elder Dhulorvae",
@@ -1736,6 +1822,7 @@ const BESTIARY = {
   },
   // ---- Keth-Rhovael Beetles ----
   wildKethRhovael: {
+    levelRange: [6, 30],
     delivery: "melee",
     attackType: "piercing",
     name: "Wild Keth-Rhovael",
@@ -1754,6 +1841,7 @@ const BESTIARY = {
     actives: ["chitin_charge", "crushing_mandibles"],
   },
   kethRhovaelGuardian: {
+    levelRange: [11, 21],
     delivery: "melee",
     attackType: "piercing",
     name: "Keth-Rhovael Guardian",
@@ -1772,6 +1860,7 @@ const BESTIARY = {
     actives: ["chitin_charge", "crushing_mandibles"],
   },
   kethRhovaelQueen: {
+    levelRange: [16, 26],
     delivery: "melee",
     attackType: "piercing",
     name: "Keth-Rhovael Queen",
@@ -1795,6 +1884,7 @@ const BESTIARY = {
   // Rau's whole family skipped — already exists as "Thunderbird". ----
   // ---- Draven-Drak ----
   juvenileDravenDrak: {
+    levelRange: [11, 21],
     delivery: "melee",
     attackType: "slashing",
     name: "Juvenile Draven-Drak",
@@ -1816,6 +1906,7 @@ const BESTIARY = {
     elementVariants: DRAVEN_DRAK_VARIANTS,
   },
   adultDravenDrak: {
+    levelRange: [16, 26],
     delivery: "melee",
     attackType: "slashing",
     name: "Adult Draven-Drak",
@@ -1838,6 +1929,7 @@ const BESTIARY = {
   },
   // ---- Skrel-Drak ----
   youngSkrelDrak: {
+    levelRange: [11, 30],
     delivery: "melee",
     attackType: "slashing",
     name: "Young Skrel-Drak",
@@ -1860,6 +1952,7 @@ const BESTIARY = {
     elementVariants: SKREL_DRAK_VARIANTS,
   },
   ancientSkrelDrak: {
+    levelRange: [21, 30],
     delivery: "melee",
     attackType: "slashing",
     name: "Ancient Skrel-Drak",
@@ -1897,6 +1990,7 @@ const BESTIARY = {
   // Summon Template earlier in this project. ----
   // ---- Valdrek-Keth ----
   valdrekKethLarva: {
+    levelRange: [1, 30],
     delivery: "melee",
     attackType: "piercing",
     name: "Valdrek-Keth Larva",
@@ -1916,6 +2010,7 @@ const BESTIARY = {
     actives: ["skitter_assault", "crystal_bite"],
   },
   valdrekKethHunter: {
+    levelRange: [6, 30],
     delivery: "melee",
     attackType: "piercing",
     name: "Valdrek-Keth Hunter",
@@ -1935,6 +2030,7 @@ const BESTIARY = {
     actives: ["piercing_tail", "crystal_ram"],
   },
   valdrekKethBroodQueen: {
+    levelRange: [22, 30],
     delivery: "melee",
     attackType: "piercing",
     name: "Valdrek-Keth Brood Queen",
@@ -1955,6 +2051,7 @@ const BESTIARY = {
   },
   // ---- Voreth-Mauth ----
   elderVorethMauth: {
+    levelRange: [6, 30],
     delivery: "melee",
     attackType: "blunt",
     name: "Elder Voreth-Mauth",
@@ -1975,6 +2072,7 @@ const BESTIARY = {
   },
   // ---- Voreth-Sael ----
   elderVorethSael: {
+    levelRange: [6, 30],
     delivery: "melee",
     name: "Elder Voreth-Sael",
     native: "Elder Voreth-Sael",
@@ -1995,6 +2093,7 @@ const BESTIARY = {
   },
   // ---- Lorvaun-Nauri ----
   elderLorvaunNauri: {
+    levelRange: [11, 30],
     delivery: "melee",
     attackType: "piercing",
     dmgTags: { fire: "resist", frost: "resist", water: "resist", air: "resist", lightning: "resist", earth: "resist", acid: "resist", poison: "resist", force: "resist", spatial: "resist", spirit: "resist", necrotic: "resist", divine: "resist" },
@@ -2017,6 +2116,7 @@ const BESTIARY = {
   // Ravek/Vaelin/Voreth. No existing overlaps found for any sub-family. ----
   // ---- rau_thauln_thaun ----
   rauThaulnThaun: {
+    levelRange: [11, 30],
     delivery: "melee",
     attackType: "slashing",
     name: "Rau-Thauln Thaun",
@@ -2036,6 +2136,7 @@ const BESTIARY = {
     actives: ["crushing_maul", "dread_roar"],
   },
   ancientRauThaulnThaun: {
+    levelRange: [16, 26],
     delivery: "melee",
     attackType: "slashing",
     name: "Ancient Rau-Thauln Thaun",
@@ -2056,6 +2157,7 @@ const BESTIARY = {
   },
   // ---- rau_thauln_maur ----
   rauThaulnMaur: {
+    levelRange: [1, 30],
     delivery: "melee",
     attackType: "slashing",
     name: "Rau-Thauln Maur",
@@ -2075,6 +2177,7 @@ const BESTIARY = {
     actives: ["blink_strike", "phase_shift"],
   },
   elderRauThaulnMaur: {
+    levelRange: [6, 30],
     delivery: "melee",
     attackType: "slashing",
     name: "Elder Rau-Thauln Maur",
@@ -2094,6 +2197,7 @@ const BESTIARY = {
     actives: ["blink_strike", "phase_shift", "rift_rend"],
   },
   ancientRauThaulnMaur: {
+    levelRange: [11, 21],
     delivery: "melee",
     attackType: "slashing",
     name: "Ancient Rau-Thauln Maur",
@@ -2114,6 +2218,7 @@ const BESTIARY = {
   },
   // ---- rau_thauln_ravek ----
   rauThaulnRavek: {
+    levelRange: [1, 30],
     delivery: "melee",
     attackType: "slashing",
     name: "Rau-Thauln Ravek",
@@ -2133,6 +2238,7 @@ const BESTIARY = {
     actives: ["burrow_assault", "tunnel_shift"],
   },
   elderRauThaulnRavek: {
+    levelRange: [6, 30],
     delivery: "melee",
     attackType: "slashing",
     name: "Elder Rau-Thauln Ravek",
@@ -2152,6 +2258,7 @@ const BESTIARY = {
     actives: ["burrow_assault", "tunnel_shift", "cavebreaker"],
   },
   ancientRauThaulnRavek: {
+    levelRange: [11, 21],
     delivery: "melee",
     attackType: "slashing",
     name: "Ancient Rau-Thauln Ravek",
@@ -2172,6 +2279,7 @@ const BESTIARY = {
   },
   // ---- rau_thauln_vaelin ----
   rauThaulnVaelin: {
+    levelRange: [6, 30],
     delivery: "melee",
     attackType: "slashing",
     name: "Rau-Thauln Vaelin",
@@ -2191,6 +2299,7 @@ const BESTIARY = {
     actives: ["diving_pounce", "branchbound_retreat"],
   },
   elderRauThaulnVaelin: {
+    levelRange: [11, 30],
     delivery: "melee",
     attackType: "slashing",
     name: "Elder Rau-Thauln Vaelin",
@@ -2211,6 +2320,7 @@ const BESTIARY = {
   },
   // ---- rau_thauln_voreth ----
   rauThaulnVoreth: {
+    levelRange: [6, 30],
     delivery: "melee",
     name: "Rau-Thauln Voreth",
     native: "Rau-Thauln Voreth",
@@ -2231,6 +2341,7 @@ const BESTIARY = {
     actives: ["phantom_strike", "veilstep"],
   },
   elderRauThaulnVoreth: {
+    levelRange: [11, 30],
     delivery: "melee",
     name: "Elder Rau-Thauln Voreth",
     native: "Elder Rau-Thauln Voreth",
@@ -2256,6 +2367,7 @@ const BESTIARY = {
   // (a deliberately friendly, non-combat unique NPC of the same name and
   // grove), so only Dreadroot — its corrupted counterpart — is added. ----
   dreadroot: {
+    levelRange: [22, 30],
     delivery: "melee",
     attackType: "blunt",
     name: "Dreadroot",
@@ -2276,6 +2388,7 @@ const BESTIARY = {
   },
   // ---- Elementals ----
   lesserElemental: {
+    levelRange: [1, 30],
     delivery: "spell",
     attackType: "fromCreature",
     name: "Lesser Elemental",
@@ -2295,6 +2408,7 @@ const BESTIARY = {
     elementVariants: ELEMENTAL_VARIANTS,
   },
   elemental: {
+    levelRange: [6, 30],
     delivery: "spell",
     attackType: "fromCreature",
     name: "Elemental",
@@ -2314,6 +2428,7 @@ const BESTIARY = {
     elementVariants: ELEMENTAL_VARIANTS,
   },
   greaterElemental: {
+    levelRange: [11, 21],
     delivery: "spell",
     attackType: "fromCreature",
     name: "Greater Elemental",
@@ -2333,6 +2448,7 @@ const BESTIARY = {
     elementVariants: ELEMENTAL_VARIANTS,
   },
   primalElemental: {
+    levelRange: [22, 30],
     delivery: "spell",
     attackType: "fromCreature",
     name: "Primal Elemental",
@@ -2361,6 +2477,7 @@ const BESTIARY = {
   // Zombie's weak baseline, not transcribed from the codex. ----
   // ---- Sul-Daun ----
   rootSulDaun: {
+    levelRange: [6, 30],
     delivery: "melee",
     attackType: "blunt",
     name: "Root Sul-Daun",
@@ -2380,6 +2497,7 @@ const BESTIARY = {
     actives: ["root_snare", "putrid_bite"],
   },
   mummifiedSulDaun: {
+    levelRange: [11, 30],
     delivery: "melee",
     attackType: "blunt",
     name: "Mummified Sul-Daun",
@@ -2403,6 +2521,7 @@ const BESTIARY = {
     actives: ["crushing_grip"],
   },
   bloatedSulDaun: {
+    levelRange: [16, 26],
     delivery: "melee",
     attackType: "blunt",
     name: "Bloated Sul-Daun",
@@ -2421,6 +2540,7 @@ const BESTIARY = {
     actives: ["putrid_burst", "grasping_dead"],
   },
   ancientSulDaun: {
+    levelRange: [22, 30],
     delivery: "melee",
     attackType: "blunt",
     name: "Ancient Sul-Daun",
@@ -2440,6 +2560,7 @@ const BESTIARY = {
   },
   // ---- Sul-Keth ----
   armoredSulKeth: {
+    levelRange: [6, 30],
     delivery: "melee",
     attackType: "slashing",
     dmgTags: { blunt: "weak" },
@@ -2459,6 +2580,7 @@ const BESTIARY = {
     actives: ["shield_crush", "bone_slash"],
   },
   ancientSulKeth: {
+    levelRange: [11, 30],
     delivery: "melee",
     attackType: "blunt",
     dmgTags: { blunt: "weak" },
@@ -2478,6 +2600,7 @@ const BESTIARY = {
     actives: ["crushing_bones", "bone_prison"],
   },
   runicSulKeth: {
+    levelRange: [16, 26],
     delivery: "melee",
     attackType: "slashing",
     dmgTags: { blunt: "weak" },
@@ -2497,6 +2620,7 @@ const BESTIARY = {
     actives: ["bone_prison", "bone_storm"],
   },
   boneSovereign: {
+    levelRange: [22, 30],
     delivery: "melee",
     attackType: "slashing",
     dmgTags: { blunt: "weak" },
@@ -2522,6 +2646,7 @@ const BESTIARY = {
   // Orvuin (matches "Banshee") are skipped. ----
   // ---- Sul-Rau ----
   newSulRau: {
+    levelRange: [11, 30],
     delivery: "melee",
     attackType: "slashing",
     name: "New Sul-Rau",
@@ -2540,6 +2665,7 @@ const BESTIARY = {
     actives: ["sever_the_heart", "relentless_assault"],
   },
   sulRau: {
+    levelRange: [16, 26],
     delivery: "melee",
     attackType: "slashing",
     name: "Sul-Rau",
@@ -2558,6 +2684,7 @@ const BESTIARY = {
     actives: ["soul_rend", "execute_the_guilty"],
   },
   rampagingSulRau: {
+    levelRange: [22, 30],
     delivery: "melee",
     attackType: "slashing",
     name: "Rampaging Sul-Rau",
@@ -2577,6 +2704,7 @@ const BESTIARY = {
   },
   // ---- Voran-Daun ----
   lesserVoranDaun: {
+    levelRange: [11, 30],
     delivery: "melee",
     attackType: "blunt",
     name: "Lesser Voran-Daun",
@@ -2595,6 +2723,7 @@ const BESTIARY = {
     actives: ["flesh_hammer", "rending_claw"],
   },
   grandVoranDaun: {
+    levelRange: [22, 30],
     delivery: "melee",
     attackType: "blunt",
     name: "Grand Voran-Daun",
@@ -2614,6 +2743,7 @@ const BESTIARY = {
   },
   // ---- Mauven-Sulei ----
   mauvenSulei: {
+    levelRange: [16, 26],
     delivery: "spell",
     attackType: "spirit",
     name: "Mauven-Sulei",
@@ -2632,6 +2762,7 @@ const BESTIARY = {
     actives: ["soul_drain", "wail_beyond_death", "spirit_rend"],
   },
   tormentedMauvenSulei: {
+    levelRange: [22, 30],
     delivery: "spell",
     attackType: "spirit",
     name: "Tormented Mauven-Sulei",
@@ -2651,6 +2782,7 @@ const BESTIARY = {
   },
   // ---- Orvuin ----
   mourningSpirit: {
+    levelRange: [1, 30],
     delivery: "spell",
     attackType: "spirit",
     name: "Mourning Spirit",
@@ -2669,6 +2801,7 @@ const BESTIARY = {
     actives: ["spectral_touch"],
   },
   restlessDead: {
+    levelRange: [6, 30],
     delivery: "spell",
     attackType: "spirit",
     name: "Restless Dead",
@@ -2687,6 +2820,7 @@ const BESTIARY = {
     actives: ["soul_chill", "spectral_touch"],
   },
   orvuinBoss: {
+    levelRange: [16, 26],
     delivery: "spell",
     attackType: "spirit",
     name: "Orvuin",
@@ -2705,6 +2839,7 @@ const BESTIARY = {
     actives: ["wail_of_the_forgotten", "deathly_lament", "soul_rend_orvuin"],
   },
   ancientOrvuin: {
+    levelRange: [22, 30],
     delivery: "spell",
     attackType: "spirit",
     name: "Ancient Orvuin",
@@ -2726,6 +2861,7 @@ const BESTIARY = {
   // Stone Thueln-Maur skipped — already exists as "Stone Golem". ----
   // ---- Homunculus family ----
   homunculus: {
+    levelRange: [1, 30],
     delivery: "melee",
     attackType: "blunt",
     dmgTags: { poison: "immune", blunt: "weak" },
@@ -2746,6 +2882,7 @@ const BESTIARY = {
     actives: ["arcane_jab"],
   },
   runicServitor: {
+    levelRange: [6, 30],
     delivery: "melee",
     attackType: "blunt",
     name: "Runic Servitor",
@@ -2764,6 +2901,7 @@ const BESTIARY = {
     actives: ["shield_bash", "guard_protocol"],
   },
   arcaneAutomaton: {
+    levelRange: [11, 30],
     delivery: "melee",
     attackType: "blunt",
     dmgTags: { poison: "immune" },
@@ -2784,6 +2922,7 @@ const BESTIARY = {
     actives: ["overclock", "arcane_strike"],
   },
   runeSentinel: {
+    levelRange: [16, 26],
     delivery: "melee",
     attackType: "blunt",
     name: "Rune Sentinel",
@@ -2802,6 +2941,7 @@ const BESTIARY = {
     actives: ["rune_pulse", "arcane_barrier"],
   },
   primeConstruct: {
+    levelRange: [22, 30],
     delivery: "melee",
     attackType: "blunt",
     dmgTags: { poison: "immune" },
@@ -2823,6 +2963,7 @@ const BESTIARY = {
   },
   // ---- Thueln-Maur ----
   lesserThuelnMaur: {
+    levelRange: [1, 30],
     delivery: "melee",
     attackType: "blunt",
     dmgTags: { blunt: "weak" },
@@ -2842,6 +2983,7 @@ const BESTIARY = {
     actives: ["stone_fist"],
   },
   timberThuelnMaur: {
+    levelRange: [6, 30],
     delivery: "melee",
     attackType: "blunt",
     name: "Timber Thueln-Maur",
@@ -2860,6 +3002,7 @@ const BESTIARY = {
     actives: ["root_snare", "branch_slam"],
   },
   crystalThuelnMaur: {
+    levelRange: [16, 26],
     delivery: "melee",
     attackType: "blunt",
     name: "Crystal Thueln-Maur",
@@ -2878,6 +3021,7 @@ const BESTIARY = {
     actives: ["crystal_lance", "mana_pulse"],
   },
   elderThuelnMaur: {
+    levelRange: [22, 30],
     delivery: "melee",
     attackType: "blunt",
     name: "Elder Thueln-Maur",

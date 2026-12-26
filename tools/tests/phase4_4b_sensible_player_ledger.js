@@ -163,7 +163,13 @@ record("P4B-SENSIBLE-FLEE-AND-DEATHWITHRETREAT-SIGNAL-01", "Against a badly mism
   let anyFled = 0, anyDeathWithRetreat = 0, badFledWin = 0, badFledDeath = 0;
   for (let sd = 1; sd <= 150; sd++) {
     sb.seedRandom(sd);
-    const r = sb.runFightSensible({ cls: "warrior", L: 10, spawn: "druith", party: false, maxRounds: 100 });
+    // 26 Dec level-range load gave druith a real levelRange ([22,30]);
+    // its effective level at a requested L10 rose from the old fallback's
+    // 20 to 22, which was enough to make this "badly mismatched" solo
+    // fight always-lethal-too-fast-to-flee. Bumped the ask to L18 so the
+    // fight is still a bad mismatch but leaves room to flee or die-with-
+    // retreat, same as this test always intended.
+    const r = sb.runFightSensible({ cls: "warrior", L: 18, spawn: "druith", party: false, maxRounds: 100 });
     if (!r) continue;
     if (r.fledAttempted) anyFled++;
     if (r.deathWithRetreat) anyDeathWithRetreat++;

@@ -295,6 +295,26 @@ for (const [id, c] of Object.entries(BESTIARY)) {
   if (hi < unlock) err("level-range", `${id}.levelRange ${JSON.stringify(c.levelRange)} ends below its own spawnRarity "${c.spawnRarity || "common"}"'s unlock level (${unlock}) -- it could never spawn`);
 }
 
+// ---- 17 Dec handoff item 5, wired live now that the load has landed
+// (26 Dec, level_ranges_candidates.csv applied): every non-scripted,
+// non-levelBandExempt creature now needs a real levelRange (the P4-8
+// check above only validates one when it's PRESENT, so a creature with
+// none at all slipped through it entirely -- today, with 144 newly
+// loaded plus the 87 already-approved faction humanoids, that should
+// be every creature except the 2 scriptedOnly ones). Also checks the
+// LOWER bound this time (P4-8 only ever checked the upper one) -- a
+// creature whose levelRange starts below its own rarity's unlock level
+// is reachable at a level rollEncounterGroup's own rarity gate would
+// never actually offer it at, same "content bug, not a design choice"
+// reasoning as the hi<unlock check just above.
+for (const [id, c] of Object.entries(BESTIARY)) {
+  if (c.scriptedOnly || c.levelBandExempt) continue;
+  if (!c.levelRange) { err("level-range", `${id}: missing levelRange`); continue; }
+  const [lo] = c.levelRange;
+  const unlock = SPAWN_RARITY_UNLOCK_LEVEL_TABLE[c.spawnRarity] ?? SPAWN_RARITY_UNLOCK_LEVEL_TABLE.common;
+  if (lo < unlock) err("level-range", `${id}.levelRange ${JSON.stringify(c.levelRange)}'s own lower bound (${lo}) is below its spawnRarity "${c.spawnRarity || "common"}"'s unlock level (${unlock})`);
+}
+
 // ---- Phase 4 Step 4d §1 (Tyler, 14 Dec): spawnGroup now fully gates
 // whether an anchor can ever draw company (rollEncounterGroup,
 // js/data/creaturetags.js) -- every non-scripted, non-friendly creature

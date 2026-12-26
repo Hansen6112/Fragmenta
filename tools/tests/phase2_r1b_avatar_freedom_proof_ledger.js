@@ -18,6 +18,13 @@ const { seedPageRandom } = require('./seed_rng');
   console.log(`seed: ${seed}`);
   await page.goto('http://localhost:8949/index.html');
   await page.waitForSelector('#input');
+  // 26 Dec level-range load (Tyler-approved) gave stoneback_beetle a real
+  // levelRange ([1,30]); this frozen fixture pre-dates that and hardcodes
+  // its old, silently-clamped-to-L5 output. Strip the levelRange back off
+  // in this page only so this fight keeps resolving the way the frozen
+  // snapshot expects -- the snapshot itself also captures the levelRange
+  // field, so just changing the requested level isn't enough.
+  await page.evaluate(() => { delete BESTIARY.stoneback_beetle.levelRange; });
 
   const out = await page.evaluate(() => {
     const ledger = [];

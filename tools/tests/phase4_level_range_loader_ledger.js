@@ -1,15 +1,17 @@
-// Phase 4: level-range loader, ready but not loaded (17 Dec handoff,
-// item 5). Plain Node ledger (no Playwright) -- every test here runs
-// against a SYNTHETIC CSV and a SYNTHETIC bestiary.js-shaped source
-// file, built fresh in a temp directory per test and cleaned up
-// after. Proves the mechanism, not the real content -- the real
+// Phase 4: level-range loader (17 Dec handoff, item 5). Plain Node
+// ledger (no Playwright) -- most tests here run against a SYNTHETIC
+// CSV and a SYNTHETIC bestiary.js-shaped source file, built fresh in
+// a temp directory per test and cleaned up after. Proves the
+// mechanism, not the real content -- the real
 // level_ranges_candidates.csv (233 rows, Tyler's own upload, 18 Dec)
-// has already been dry-run directly (233 rows read, 144 to apply, 87
-// already approved, 2 scripted, 0 not found, 0 invalid -- matching
-// its own needs_decision column's counts exactly), confirming the
+// was dry-run directly (233 rows read, 144 to apply, 87 already
+// approved, 2 scripted, 0 not found, 0 invalid -- matching its own
+// needs_decision column's counts exactly), confirming the
 // combined-range column support below against the real file, not
-// just a synthetic one. --apply still hasn't run -- that's a separate
-// decision, Tyler's to make.
+// just a synthetic one. Tyler approved the CSV and --apply landed on
+// 26 Dec (144 applied, audit wired into tools/audit.js's live run) --
+// the one test below that checks the REAL bestiary.js now expects
+// that applied, clean state instead of the old "not loaded yet" one.
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
@@ -194,12 +196,12 @@ record("P4LR-AUDIT-RULE-PASSES-CLEAN-DATA-01", "auditLevelRanges reports zero er
   return { pass: errors.length === 0, errors };
 });
 
-record("P4LR-AUDIT-RULE-AGAINST-TODAYS-REAL-BESTIARY-WOULD-FAIL-01", "running auditLevelRanges against the REAL, current bestiary.js reports real errors today (most creatures still lack a levelRange) -- confirms this check is correctly NOT wired into tools/audit.js's own live run yet, per this file's own header comment", () => {
+record("P4LR-AUDIT-RULE-AGAINST-TODAYS-REAL-BESTIARY-PASSES-CLEAN-01", "running auditLevelRanges against the REAL, current bestiary.js reports zero errors -- the 26 Dec level_ranges_candidates.csv --apply run landed (144 applied, 87 already set, 2 scripted) and this check is now wired into tools/audit.js's own live run, matching", () => {
   const { buildSandbox } = require("../sim/sim_common.js");
   const sb = buildSandbox();
   const unlockLevelTable = sb.G("SPAWN_RARITY_UNLOCK_LEVEL");
   const errors = auditLevelRanges(sb.BESTIARY, unlockLevelTable);
-  return { pass: errors.length > 0, errorCount: errors.length };
+  return { pass: errors.length === 0, errorCount: errors.length };
 });
 
 const passed = ledger.filter((l) => l.pass).length;
