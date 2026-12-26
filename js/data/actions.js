@@ -559,7 +559,24 @@ const PIPELINE_HOOKS = {
     const chance = [0.10, 0.20, 0.30][Math.min(rank, 3) - 1];
     if (Math.random() >= chance) return { dmg: edmg, lines: [] };
     state.combat.player.interposeUsedThisRound = true;
-    const redirected = interposeRedirectedDamage(state, ally, edmg);
+    // Tyler, 26 Dec (Player Abilities memo): measured, a full-damage
+    // redirect made Bulwark WORSE than not taking Interpose at all --
+    // the player falling loses the fight, an ally falling doesn't, so
+    // eating the whole hit cost far more (boss 64.9% -> without
+    // Interpose 75.1%) than it saved (~0.01 fewer ally deaths/fight).
+    // Halved to match The Last Wall's own 0.5 multiplier, same
+    // "a redirected hit costs half" rule the capstone already uses --
+    // on top of (not instead of) "using your Defense" below.
+    const interposedDamage = Math.max(1, Math.round(interposeRedirectedDamage(state, ally, edmg) * 0.5));
+    // Same memo, coder note: this used to go straight to
+    // applyPlayerDamage, skipping every calculateDamage.incoming
+    // "incomingMitigation" bucket entry -- Hold Fast's own -20/30% self
+    // damage reduction included -- the one step every OTHER hit on the
+    // player runs through (mitigateAndApplyHitOnPlayer's own chain).
+    // No cover/extraMitigation term: Interpose isn't a melee hit on the
+    // player's own formation position, it's a redirect, so only the
+    // generic bucket (Hold Fast etc.) applies here, not cover.
+    const redirected = calculateIncomingDamage(state, "player", { state, holder: state, role: "player", edmg: interposedDamage }, 0).edmg;
     const lines = [`You interpose -- the blow meant for ${ally.name} lands on you instead.`, ...applyPlayerDamage(state, redirected)];
     return { dmg: 0, lines };
   },
@@ -581,7 +598,12 @@ const PIPELINE_HOOKS = {
     if ((state.combat.player.lastWallUsesThisCombat || 0) >= maxUses) return { dmg: edmg, lines: [] };
     if (ally.health - edmg > 0) return { dmg: edmg, lines: [] };
     state.combat.player.lastWallUsesThisCombat += 1;
-    const redirected = Math.round(edmg * 0.5);
+    const halved = Math.round(edmg * 0.5);
+    // Same coder note as bulwarkInterpose just above (Tyler, 26 Dec
+    // Player Abilities memo): route the redirected half-hit through the
+    // player's own incomingMitigation bucket (Hold Fast etc.) before
+    // applyPlayerDamage, instead of skipping it.
+    const redirected = calculateIncomingDamage(state, "player", { state, holder: state, role: "player", edmg: halved }, 0).edmg;
     const lines = [`The Last Wall -- you take the blow meant to fell ${ally.name} instead.`, ...applyPlayerDamage(state, redirected)];
     grantTaunt(state.combat.player, 1);
     lines.push("Every enemy's fury turns on you.");

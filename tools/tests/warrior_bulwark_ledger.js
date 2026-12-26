@@ -320,6 +320,42 @@ record("INTERPOSE-RESETS-EACH-ROUND-01", "resolveSpeedInitiative (the per-round 
   sb.G("resolveSpeedInitiative")(s, creature);
   return { pass: s.combat.player.interposeUsedThisRound === false };
 });
+record("INTERPOSE-REDIRECT-IS-HALF-OF-THE-DEFENSE-REMITIGATED-HIT-01", "Tyler, 26 Dec Player Abilities memo: a full-damage redirect made Bulwark worse than not taking Interpose at all -- the actual Health loss is now ~half of interposeRedirectedDamage's own un-halved result, matching The Last Wall's own 0.5 multiplier", () => {
+  const sb = buildSandbox(true);
+  const s = freshWarriorInCombat(sb, 20);
+  equipShield(sb, s);
+  learnBulwarkNode(sb, s, "interpose", 3);
+  const ally = s.recruitAlly("kessa");
+  sb.G("recomputeAllyStats")(ally, 20);
+  const unhalved = sb.G("interposeRedirectedDamage")(s, ally, 20);
+  const healthBefore = s.health;
+  const result = withFixedRandom(sb, 0, () => sb.G("PIPELINE_HOOKS").bulwarkInterpose({ state: s, ally, edmg: 20 }));
+  const actualLoss = healthBefore - s.health;
+  const expected = Math.max(1, Math.round(unhalved * 0.5));
+  return { pass: result.dmg === 0 && actualLoss === expected && actualLoss < unhalved, result, unhalved, expected, actualLoss };
+});
+record("INTERPOSE-REDIRECT-NOW-COUNTS-HOLD-FASTS-OWN-DAMAGE-REDUCTION-01", "Tyler, 26 Dec Player Abilities memo's coder note: a redirected hit used to go straight to applyPlayerDamage, skipping Hold Fast's own incomingMitigation bucket entirely -- it now counts, same as every other hit on the player", () => {
+  const sb = buildSandbox(true);
+  const sPlain = freshWarriorInCombat(sb, 20);
+  equipShield(sb, sPlain);
+  learnBulwarkNode(sb, sPlain, "interpose", 3);
+  const allyPlain = sPlain.recruitAlly("kessa");
+  sb.G("recomputeAllyStats")(allyPlain, 20);
+  const beforePlain = sPlain.health;
+  withFixedRandom(sb, 0, () => sb.G("PIPELINE_HOOKS").bulwarkInterpose({ state: sPlain, ally: allyPlain, edmg: 20 }));
+  const lossPlain = beforePlain - sPlain.health;
+
+  const sHeld = freshWarriorInCombat(sb, 20);
+  equipShield(sb, sHeld);
+  learnBulwarkNode(sb, sHeld, "interpose", 3);
+  const allyHeld = sHeld.recruitAlly("kessa");
+  sb.G("recomputeAllyStats")(allyHeld, 20);
+  sHeld.combat.player.playerBuffs.incomingDmgReductionPct = { amount: 0.2, turns: 2 };
+  const beforeHeld = sHeld.health;
+  withFixedRandom(sb, 0, () => sb.G("PIPELINE_HOOKS").bulwarkInterpose({ state: sHeld, ally: allyHeld, edmg: 20 }));
+  const lossHeld = beforeHeld - sHeld.health;
+  return { pass: lossHeld < lossPlain, lossPlain, lossHeld };
+});
 
 // ---- The Last Wall (capstone, passive reaction) ----
 record("LAST-WALL-DOES-NOTHING-IF-THE-ALLY-WOULDNT-FALL-01", "The Last Wall only intercepts a hit that would actually drop the ally to 0 or below -- a survivable hit passes through untouched", () => {
@@ -362,6 +398,30 @@ record("LAST-WALL-RANK1-ONCE-PER-FIGHT-RANK2-TWICE-01", "rank 1 allows exactly o
   s.learnedNodes.the_last_wall = 2;
   const third = sb.G("PIPELINE_HOOKS").bulwarkLastWall({ state: s, ally, edmg: 20 });
   return { pass: second.dmg === 20 && third.dmg === 0, second, third };
+});
+record("LAST-WALL-REDIRECT-NOW-COUNTS-HOLD-FASTS-OWN-DAMAGE-REDUCTION-01", "Tyler, 26 Dec Player Abilities memo's coder note (same fix as Interpose's own entry above): the redirected half-hit used to go straight to applyPlayerDamage, skipping Hold Fast's own incomingMitigation bucket -- it now counts", () => {
+  const sb = buildSandbox(true);
+  const sPlain = freshWarriorInCombat(sb, 20);
+  equipShield(sb, sPlain);
+  learnBulwarkNode(sb, sPlain, "the_last_wall", 1);
+  const allyPlain = sPlain.recruitAlly("kessa");
+  sb.G("recomputeAllyStats")(allyPlain, 20);
+  allyPlain.health = 15;
+  const beforePlain = sPlain.health;
+  sb.G("PIPELINE_HOOKS").bulwarkLastWall({ state: sPlain, ally: allyPlain, edmg: 20 });
+  const lossPlain = beforePlain - sPlain.health;
+
+  const sHeld = freshWarriorInCombat(sb, 20);
+  equipShield(sb, sHeld);
+  learnBulwarkNode(sb, sHeld, "the_last_wall", 1);
+  const allyHeld = sHeld.recruitAlly("kessa");
+  sb.G("recomputeAllyStats")(allyHeld, 20);
+  allyHeld.health = 15;
+  sHeld.combat.player.playerBuffs.incomingDmgReductionPct = { amount: 0.2, turns: 2 };
+  const beforeHeld = sHeld.health;
+  sb.G("PIPELINE_HOOKS").bulwarkLastWall({ state: sHeld, ally: allyHeld, edmg: 20 });
+  const lossHeld = beforeHeld - sHeld.health;
+  return { pass: lossPlain === 10 && lossHeld < lossPlain, lossPlain, lossHeld };
 });
 
 const passed = ledger.filter((l) => l.pass).length;
