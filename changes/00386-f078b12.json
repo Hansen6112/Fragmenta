@@ -1,0 +1,993 @@
+[
+ {
+  "reg": "MODIFIERS",
+  "id": "tree:mage:kabal_discipline:focused_mind:0",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "notes",
+    "old": "Focused Mind: +10 Accuracy with spells. Gated on isMage+primaryElement -- the same condition calculateDamagePlayerActor's own isSpell variable reaches the native Magic-scaling branch through -- since rollToHit.attacker's own ctx (pipeline.js's rollToHitPlayerActor) doesn't carry a per-action isSpell flag to read instead. In practice this never fires for a non-Mage, and only for a Mage who's chosen an element.",
+    "new": "Focused Mind: +3 Accuracy with spells (was +10, Tyler 26 Dec). Gated on isMage+primaryElement -- the same condition calculateDamagePlayerActor's own isSpell variable reaches the native Magic-scaling branch through -- since rollToHit.attacker's own ctx (pipeline.js's rollToHitPlayerActor) doesn't carry a per-action isSpell flag to read instead. In practice this never fires for a non-Mage, and only for a Mage who's chosen an element."
+   }
+  ]
+ },
+ {
+  "reg": "CLASS_TREES",
+  "id": "mage",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "1",
+    "old": {
+     "id": "warding",
+     "name": "Warding",
+     "classId": "mage",
+     "kind": "visible",
+     "unlock": null,
+     "nodes": [
+      {
+       "id": "ward",
+       "name": "Ward",
+       "tier": 1,
+       "maxRank": 3,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 3,
+        "tempHealthFriendly": {
+         "pctByRank": [
+          0.12,
+          0.15,
+          0.18
+         ]
+        }
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "steady_will",
+       "name": "Steady Will",
+       "tier": 1,
+       "maxRank": 3,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "elemental_skin",
+       "name": "Elemental Skin",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "ward",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": [
+        {
+         "source": {
+          "kind": "always"
+         },
+         "hook": "calculateDamage.incoming",
+         "order": 58,
+         "bucket": "incomingMitigation",
+         "holders": [
+          "player",
+          "ally"
+         ],
+         "value": "[fn]",
+         "notes": "Elemental Skin: the warded friendly takes 25% less damage from the caster's active element while the buff is up."
+        }
+       ],
+       "ability": {
+        "cooldown": 4,
+        "buffFriendly": {
+         "buffKey": "defPctBuff",
+         "amountByRank": [
+          0.15,
+          0.25
+         ],
+         "turns": 3
+        },
+        "elementalWardFriendly": {
+         "pctByRank": [
+          0.25,
+          0.25
+         ],
+         "turns": 3
+        }
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "binding_glyph",
+       "name": "Binding Glyph",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "steady_will",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 4,
+        "action": {
+         "name": "Binding Glyph",
+         "actorKinds": [
+          "player"
+         ],
+         "actionType": "attack",
+         "targeting": "singleEnemy",
+         "toHit": "roll",
+         "formula": "playerCore",
+         "damageType": "fromActiveElement",
+         "magicPctByRank": [
+          0.6,
+          0.6
+         ],
+         "appliesRiderChance": 1,
+         "onHitChanceEffect": {
+          "chance": 1,
+          "hookName": "inflictStatusOnHit",
+          "statusId": "rooted",
+          "turnsByRank": [
+           1,
+           2
+          ]
+         },
+         "missLine": "[fn]",
+         "missProvokesRiposte": true,
+         "flavorLine": "[fn]",
+         "onHitEffectsForm": "gated",
+         "arenaRiposte": true,
+         "runsLowHealthChecks": true,
+         "followupForm": "gated"
+        }
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "retaliating_ward",
+       "name": "Retaliating Ward",
+       "tier": 3,
+       "maxRank": 3,
+       "prereq": "elemental_skin",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "dispel",
+       "name": "Dispel",
+       "tier": 3,
+       "maxRank": 2,
+       "prereq": "binding_glyph",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 5,
+        "dispelEnemy": true
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "warded_mind",
+       "name": "Warded Mind",
+       "tier": 3,
+       "maxRank": 1,
+       "prereq": "binding_glyph",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": [
+        "disoriented",
+        "intimidated"
+       ],
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "sanctum",
+       "name": "Sanctum",
+       "tier": 4,
+       "maxRank": 2,
+       "prereq": "retaliating_ward",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 6,
+        "tempHealthParty": {
+         "pctByRank": [
+          0.15,
+          0.2
+         ]
+        },
+        "partyBuff": {
+         "selfPctByRank": [
+          0.1,
+          0.1
+         ],
+         "allyPctByRank": [
+          0.1,
+          0.1
+         ],
+         "turns": 2
+        }
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      }
+     ],
+     "tierGates": null,
+     "attunementAtTier": null
+    },
+    "new": {
+     "id": "warding",
+     "name": "Warding",
+     "classId": "mage",
+     "kind": "visible",
+     "unlock": null,
+     "nodes": [
+      {
+       "id": "ward",
+       "name": "Ward",
+       "tier": 1,
+       "maxRank": 3,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 3,
+        "tempHealthFriendly": {
+         "pctByRank": [
+          0.12,
+          0.15,
+          0.18
+         ]
+        }
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "steady_will",
+       "name": "Steady Will",
+       "tier": 1,
+       "maxRank": 3,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "elemental_skin",
+       "name": "Elemental Skin",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "ward",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": [
+        {
+         "source": {
+          "kind": "always"
+         },
+         "hook": "calculateDamage.incoming",
+         "order": 58,
+         "bucket": "incomingMitigation",
+         "holders": [
+          "player",
+          "ally"
+         ],
+         "value": "[fn]",
+         "notes": "Elemental Skin: the warded friendly takes 25% less damage from the caster's active element while the buff is up."
+        }
+       ],
+       "ability": {
+        "cooldown": 4,
+        "buffFriendly": {
+         "buffKey": "defPctBuff",
+         "amountByRank": [
+          0.15,
+          0.25
+         ],
+         "turns": 3
+        },
+        "elementalWardFriendly": {
+         "pctByRank": [
+          0.25,
+          0.25
+         ],
+         "turns": 3
+        }
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "binding_glyph",
+       "name": "Binding Glyph",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "steady_will",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 4,
+        "action": {
+         "name": "Binding Glyph",
+         "actorKinds": [
+          "player"
+         ],
+         "actionType": "attack",
+         "targeting": "singleEnemy",
+         "toHit": "roll",
+         "formula": "playerCore",
+         "damageType": "fromActiveElement",
+         "magicPctByRank": [
+          0.6,
+          0.6
+         ],
+         "appliesRiderChance": 1,
+         "onHitChanceEffect": {
+          "chance": 1,
+          "hookName": "inflictStatusOnHit",
+          "statusId": "rooted",
+          "turnsByRank": [
+           1,
+           2
+          ]
+         },
+         "missLine": "[fn]",
+         "missProvokesRiposte": true,
+         "flavorLine": "[fn]",
+         "onHitEffectsForm": "gated",
+         "arenaRiposte": true,
+         "runsLowHealthChecks": true,
+         "followupForm": "gated"
+        }
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "retaliating_ward",
+       "name": "Retaliating Ward",
+       "tier": 3,
+       "maxRank": 3,
+       "prereq": "elemental_skin",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "dispel",
+       "name": "Dispel",
+       "tier": 3,
+       "maxRank": 2,
+       "prereq": "binding_glyph",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 5,
+        "dispelEnemy": true
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "warded_mind",
+       "name": "Warded Mind",
+       "tier": 3,
+       "maxRank": 1,
+       "prereq": "binding_glyph",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": [
+        "disoriented",
+        "intimidated"
+       ],
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "sanctum",
+       "name": "Sanctum",
+       "tier": 4,
+       "maxRank": 2,
+       "prereq": "retaliating_ward",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 6,
+        "tempHealthParty": {
+         "pctByRank": [
+          0.1,
+          0.13
+         ]
+        },
+        "partyBuff": {
+         "selfPctByRank": [
+          0.1,
+          0.1
+         ],
+         "allyPctByRank": [
+          0.1,
+          0.1
+         ],
+         "turns": 2
+        }
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      }
+     ],
+     "tierGates": null,
+     "attunementAtTier": null
+    }
+   },
+   {
+    "f": "2",
+    "old": {
+     "id": "kabal_discipline",
+     "name": "Kabal Discipline",
+     "classId": "mage",
+     "kind": "visible",
+     "unlock": null,
+     "nodes": [
+      {
+       "id": "kabal_training",
+       "name": "Kabal Training",
+       "tier": 1,
+       "maxRank": 3,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": {
+        "stat": "magic",
+        "amountByRank": [
+         2,
+         4,
+         6
+        ]
+       },
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "focused_mind",
+       "name": "Focused Mind",
+       "tier": 1,
+       "maxRank": 1,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": [
+        {
+         "hook": "rollToHit.attacker",
+         "order": 10,
+         "bucket": "conditional",
+         "holders": [
+          "player"
+         ],
+         "value": "[fn]",
+         "notes": "Focused Mind: +10 Accuracy with spells. Gated on isMage+primaryElement -- the same condition calculateDamagePlayerActor's own isSpell variable reaches the native Magic-scaling branch through -- since rollToHit.attacker's own ctx (pipeline.js's rollToHitPlayerActor) doesn't carry a per-action isSpell flag to read instead. In practice this never fires for a non-Mage, and only for a Mage who's chosen an element."
+        }
+       ],
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "practiced_forms",
+       "name": "Practiced Forms",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "kabal_training",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "counterspell",
+       "name": "Counterspell",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "focused_mind",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldownByRank": [
+         5,
+         4
+        ],
+        "counterspellArm": true
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "trained_penetration",
+       "name": "Trained Penetration",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "kabal_training",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": [
+        {
+         "hook": "calculateDamage.tags",
+         "order": 50,
+         "bucket": "conditional",
+         "holders": [
+          "player"
+         ],
+         "value": "[fn]",
+         "notes": "Trained Penetration: enemies resistant to your element resist 25/50% less (0.625/0.75 instead of the base 0.5 'resist' multiplier from DAMAGE_TAG_MULTIPLIER). calculateDamage.tags is a direct-override hook (dmgTagMultiplierForAttacker reads the first entry whose result is a number), not summed through a bucket cap -- bucket here is a label only, same convention as the Fragmenta 6pc set's own tagValueOverride entry."
+        }
+       ],
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "twin_attunement",
+       "name": "Twin Attunement",
+       "tier": 3,
+       "maxRank": 1,
+       "prereq": "counterspell",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": true,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "twinned_cast",
+       "name": "Twinned Cast",
+       "tier": 3,
+       "maxRank": 2,
+       "prereq": "twin_attunement",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 5,
+        "action": {
+         "name": "Twinned Cast",
+         "actorKinds": [
+          "player"
+         ],
+         "actionType": "attack",
+         "targeting": "singleEnemy",
+         "toHit": "roll",
+         "formula": "playerCore",
+         "damageType": "fromActiveElement",
+         "twinElementAttack": {
+          "magicPctByRank": [
+           0.9,
+           1.1
+          ]
+         },
+         "appliesRiderChance": 1,
+         "missLine": "[fn]",
+         "flavorLine": "[fn]",
+         "onHitEffectsForm": "gated",
+         "runsLowHealthChecks": true,
+         "followupForm": "gated"
+        }
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "kabal_composure",
+       "name": "Kabal Composure",
+       "tier": 3,
+       "maxRank": 3,
+       "prereq": "trained_penetration",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": [
+        {
+         "hook": "calculateDamage.outgoing",
+         "order": 47,
+         "bucket": "conditional",
+         "holders": [
+          "player"
+         ],
+         "value": "[fn]",
+         "notes": "Kabal Composure: +4/7/10% spell damage while above 50% Health. Gated on ctx.isSpell, same convention as Channeling (Evocation)."
+        }
+       ],
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "hand_of_the_kabal",
+       "name": "Hand of the Kabal",
+       "tier": 4,
+       "maxRank": 2,
+       "prereq": "twinned_cast",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": [
+        {
+         "hook": "calculateDamage.outgoing",
+         "order": 48,
+         "bucket": "conditional",
+         "holders": [
+          "player"
+         ],
+         "value": "[fn]",
+         "notes": "Hand of the Kabal: for 3 rounds, your spells deal +15/25% more damage."
+        }
+       ],
+       "ability": {
+        "cooldown": 6,
+        "selfTimedField": {
+         "field": "handOfTheKabalTurnsLeft",
+         "turns": 3,
+         "message": "[fn]"
+        }
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      }
+     ],
+     "tierGates": null,
+     "attunementAtTier": null
+    },
+    "new": {
+     "id": "kabal_discipline",
+     "name": "Kabal Discipline",
+     "classId": "mage",
+     "kind": "visible",
+     "unlock": null,
+     "nodes": [
+      {
+       "id": "kabal_training",
+       "name": "Kabal Training",
+       "tier": 1,
+       "maxRank": 3,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": {
+        "stat": "magic",
+        "amountByRank": [
+         2,
+         4,
+         6
+        ]
+       },
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "focused_mind",
+       "name": "Focused Mind",
+       "tier": 1,
+       "maxRank": 1,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": [
+        {
+         "hook": "rollToHit.attacker",
+         "order": 10,
+         "bucket": "conditional",
+         "holders": [
+          "player"
+         ],
+         "value": "[fn]",
+         "notes": "Focused Mind: +3 Accuracy with spells (was +10, Tyler 26 Dec). Gated on isMage+primaryElement -- the same condition calculateDamagePlayerActor's own isSpell variable reaches the native Magic-scaling branch through -- since rollToHit.attacker's own ctx (pipeline.js's rollToHitPlayerActor) doesn't carry a per-action isSpell flag to read instead. In practice this never fires for a non-Mage, and only for a Mage who's chosen an element."
+        }
+       ],
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "practiced_forms",
+       "name": "Practiced Forms",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "kabal_training",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "counterspell",
+       "name": "Counterspell",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "focused_mind",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldownByRank": [
+         5,
+         4
+        ],
+        "counterspellArm": true
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "trained_penetration",
+       "name": "Trained Penetration",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "kabal_training",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": [
+        {
+         "hook": "calculateDamage.tags",
+         "order": 50,
+         "bucket": "conditional",
+         "holders": [
+          "player"
+         ],
+         "value": "[fn]",
+         "notes": "Trained Penetration: enemies resistant to your element resist 25/50% less (0.625/0.75 instead of the base 0.5 'resist' multiplier from DAMAGE_TAG_MULTIPLIER). calculateDamage.tags is a direct-override hook (dmgTagMultiplierForAttacker reads the first entry whose result is a number), not summed through a bucket cap -- bucket here is a label only, same convention as the Fragmenta 6pc set's own tagValueOverride entry."
+        }
+       ],
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "twin_attunement",
+       "name": "Twin Attunement",
+       "tier": 3,
+       "maxRank": 1,
+       "prereq": "counterspell",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": true,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "twinned_cast",
+       "name": "Twinned Cast",
+       "tier": 3,
+       "maxRank": 2,
+       "prereq": "twin_attunement",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 5,
+        "action": {
+         "name": "Twinned Cast",
+         "actorKinds": [
+          "player"
+         ],
+         "actionType": "attack",
+         "targeting": "singleEnemy",
+         "toHit": "roll",
+         "formula": "playerCore",
+         "damageType": "fromActiveElement",
+         "twinElementAttack": {
+          "magicPctByRank": [
+           0.7,
+           0.85
+          ]
+         },
+         "appliesRiderChance": 1,
+         "missLine": "[fn]",
+         "flavorLine": "[fn]",
+         "onHitEffectsForm": "gated",
+         "runsLowHealthChecks": true,
+         "followupForm": "gated"
+        }
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "kabal_composure",
+       "name": "Kabal Composure",
+       "tier": 3,
+       "maxRank": 3,
+       "prereq": "trained_penetration",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": [
+        {
+         "hook": "calculateDamage.outgoing",
+         "order": 47,
+         "bucket": "conditional",
+         "holders": [
+          "player"
+         ],
+         "value": "[fn]",
+         "notes": "Kabal Composure: +4/7/10% spell damage while above 50% Health. Gated on ctx.isSpell, same convention as Channeling (Evocation)."
+        }
+       ],
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "hand_of_the_kabal",
+       "name": "Hand of the Kabal",
+       "tier": 4,
+       "maxRank": 2,
+       "prereq": "twinned_cast",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": [
+        {
+         "hook": "calculateDamage.outgoing",
+         "order": 48,
+         "bucket": "conditional",
+         "holders": [
+          "player"
+         ],
+         "value": "[fn]",
+         "notes": "Hand of the Kabal: for 3 rounds, your spells deal +15/25% more damage."
+        }
+       ],
+       "ability": {
+        "cooldown": 6,
+        "selfTimedField": {
+         "field": "handOfTheKabalTurnsLeft",
+         "turns": 3,
+         "message": "[fn]"
+        }
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      }
+     ],
+     "tierGates": null,
+     "attunementAtTier": null
+    }
+   }
+  ]
+ }
+]

@@ -1,0 +1,108 @@
+range: 39a4803d9b1f5cdd6b13e7da5ffc321d50813e73..f078b12bc8d5a53f3daa844a1f03436803b8195d
+=== f078b12bc8d5a53f3daa844a1f03436803b8195d 2026-12-26 05:34:52 +0000
+balance_gate.js: add --orderSensitivity comparison flag (Tyler, 26 Dec)
+Report-only, requires --abilityBuild: reruns the named class's own
+cells (same anchors/n/seed as the real gate, so only the ability-
+priority order differs) under 4 policy orderings --
+sensibleClassAction's own "primaryFirst" (today's real default once a
+primary tree is set), "offTreeFirst" (the same partition, deliberately
+inverted), "reversed" (raw REFERENCE_POLICY order, ignoring the
+partition), and "basicOnly" (no ability ever fires -- the floor the
+other three are measured against). Prints a comparison table and
+writes the same win rates into --out's own JSON under orderSensitivity.
+No gate, no wider AI work -- the ordering knob alone, for Tyler's own
+rerun once the solver's done.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ tools/budget/balance_gate.js        | 79 +++++++++++++++++++++++++++++++++++--
+ tools/budget/balance_gate_core.js   |  6 +--
+ tools/budget/balance_gate_worker.js |  9 ++++-
+ 3 files changed, 85 insertions(+), 9 deletions(-)
+=== df6fded6a7179773d88105565d4a5cc4c665c59a 2026-12-26 05:34:46 +0000
+Reference builds: primary-tree actives outrank off-tree pickups in REFERENCE_POLICY order (Tyler, 26 Dec)
+REFERENCE_POLICY's per-class array deliberately covers all three
+visible trees in one list (a reference build gets 1 incidental point
+in each OTHER tree on top of its own primary tree's full climb), but
+every row shared the same "always" condition, so plain array position
+decided which one fired. A primary tree's own actives could sit behind
+an off-tree row needing nothing but requiresHostileEnemy, crowding the
+build's own kit out far more than 1 incidental point should (Bulwark's
+Breaker-pickup Heavy Swing ahead of its own Challenge/Hold Fast, by
+this measure).
+
+Ruled out as the cause of the separately-resolved Interpose win-rate
+discrepancy (that was a measurement mistake, not a real effect), but
+asked for anyway as "tidier." sensibleClassAction now takes an opt-in
+primaryTreeId: when given, a build's own primary-tree rows (plus any
+row that isn't a real tree node at all) always come before a row from
+one of its other two trees, each group's own relative order kept.
+Omitted -- every existing caller -- this is an exact no-op.
+
+Also threads through an orderMode knob (primaryFirst/offTreeFirst/
+reversed/basicOnly) for the companion --orderSensitivity flag.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ tools/sim/sim_common.js                            |  61 +++++++++++-
+ .../reference_policy_primary_tree_order_ledger.js  | 107 +++++++++++++++++++++
+ 2 files changed, 164 insertions(+), 4 deletions(-)
+=== be168666233c0675c6a504d32f434a7060e7f488 2026-12-26 01:10:12 +0000
+Mage: trim Focused Mind, Twinned Cast, Sanctum (Tyler, 26 Dec Player Abilities memo)
+Three of the abilities carrying most of Mage's boss/world_boss lead:
+
+- Focused Mind: +10 Accuracy -> +3. Measured directly (86.4%/90.8%
+  boss/world_boss in place of 88.8%/94.8%) -- 1 Accuracy is worth
+  ~3% hit chance at a typical ~50% hit rate, so +10 for a single
+  tier-1 point was worth roughly 60% more hits.
+- Twinned Cast: 90/110% Magic per hit -> 70/85%. Memo's own suggested
+  ballpark (not yet independently re-measured at this exact value
+  beyond this commit's own damage-scaling test) -- without it at all,
+  boss 88.8% -> 83.9%, world_boss 94.8% -> 87.0%.
+- Sanctum: 15/20% max Health temp buffer -> 10/13%. Same memo ballpark,
+  not yet independently re-measured -- without it, boss 89.9% -> 80.4%,
+  world_boss 90.0% -> 83.3%. The "10% less damage for 2 rounds" half is
+  untouched.
+
+Existing tests updated for the new hardcoded values; none needed new
+assertions since all three nodes already had rank/presence coverage.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/abilitytrees.js                     | 46 ++++++++++++++++++++++-------
+ tools/tests/mage_kabal_discipline_ledger.js |  9 +++---
+ tools/tests/mage_warding_ledger.js          |  8 ++---
+ 3 files changed, 45 insertions(+), 18 deletions(-)
+=== ef8321e92ce115be1d44fbca01b1c9484c047d27 2026-12-26 01:10:03 +0000
+Bulwark: Interpose/Last Wall halved, both now count Hold Fast (Tyler, 26 Dec Player Abilities memo)
+Interpose's full-damage redirect made Bulwark worse than not taking it
+at all -- the player falling loses the fight, an ally falling doesn't,
+so eating the whole hit cost far more than it saved. Halved to match
+The Last Wall's own 0.5 multiplier (the "a redirected hit costs half"
+rule the capstone already used).
+
+Coder note from the same memo: both abilities went straight to
+applyPlayerDamage, skipping every calculateDamage.incoming
+"incomingMitigation" bucket entry -- Hold Fast's own -20/30% self
+damage reduction included, the one step every OTHER hit on the player
+runs through (mitigateAndApplyHitOnPlayer's own chain). Both now route
+the redirected damage through calculateIncomingDamage first (no cover
+term -- a redirect isn't a melee hit on the player's own formation
+position).
+
+New tests confirm the halving and the Hold Fast fix for each ability
+directly, driving PIPELINE_HOOKS.bulwarkInterpose/bulwarkLastWall.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/actions.js                    | 26 +++++++++++++--
+ tools/tests/warrior_bulwark_ledger.js | 60 +++++++++++++++++++++++++++++++++++
+ 2 files changed, 84 insertions(+), 2 deletions(-)
