@@ -1,0 +1,21 @@
+range: 782dba4d8ca406517c3c56522f6108b557fd0afe..7b4a94b6d6ef2ab14da114e25b528cf2e43be79b
+=== 7b4a94b6d6ef2ab14da114e25b528cf2e43be79b 2026-12-27 06:14:49 +0000
+Step 4: pilot solve run (25 anchors, post-Step-2b stats)
+Raw solve.js output for the Step 4 pilot roster (11 wolves, 4
+kethrhovael, 2 lorvaun_nauri, plus highway_captain, bandit_warlord,
+ashwyrm, dragon, rampagingSulRau, ovum_champion, roadlord,
+greatMatriarchBear) at --nSearch 100 --nConfirm 300 --maxIter 8
+--seed 4242, run after Step 2b's rarity-growth removal.
+
+16 extreme-scale flags, 12 class-balance flags (>15pt spread, for the
+Player Abilities chat, not acted on here), 3 Build C ceiling flags
+(dragon, greatMatriarchBear, rampagingSulRau). Full pilot_step4_report.js
+analysis (both-ends check, class gaps, histogram) to follow in a
+separate commit once that script finishes running.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ tools/baselines/pilot_step4_solve.json | 5470 ++++++++++++++++++++++++++++++++
+ 1 file changed, 5470 insertions(+)
