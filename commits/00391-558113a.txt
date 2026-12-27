@@ -1,0 +1,26 @@
+range: 3687be2eecb10a1c1f16d27ba925dd866ffe520e..558113a760273dbf2b054765cc5992e1a2626209
+=== 558113a760273dbf2b054765cc5992e1a2626209 2026-12-27 04:20:29 +0000
+Step 4: add pilot report script (both-ends check, class gaps, histogram)
+tools/budget/pilot_step4_report.js reads a solve.js --out JSON and adds
+the reporting Step 4 (26 Dec handoff) and Tyler's same-day additions
+ask for, none of which solve.js's own per-anchor print loop produces:
+
+- Both-ends check: measures each anchor at its levelRange's own lo and
+  min(hi, LEVEL_CAP+3), at the already-solved final scale, party capped
+  at 25 -- reports any end outside the approved range without solving
+  for it.
+- Class averages across the pilot's elites/bosses/world_bosses, plus
+  best-to-worst class gap per enemy -- no class is changed.
+- All-or-nothing fights surfaced from solve_core.js's own bracketed/
+  closestAbove/closestBelow fields (Step 3 item 7).
+- Too hard / on target / too easy histogram against the real gate.
+
+Verified against a 2-anchor smoke solve before wiring into the real
+25-enemy pilot run.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ tools/budget/pilot_step4_report.js | 204 +++++++++++++++++++++++++++++++++++++
+ 1 file changed, 204 insertions(+)
