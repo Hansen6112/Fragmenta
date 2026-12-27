@@ -20,6 +20,27 @@
 
 **Full suite:** 2198/2198, audit 0 — no frozen fixture moved (every fixture that exercises a specific enemy's stats happens to use a common-rarity creature).
 
-**Consequence for the solver:** every boss/world-boss anchor that is `rare` rarity or above just got meaningfully easier at scale 1 than the Step 2 baseline (commit 2804254) measured it, since that baseline ran BEFORE this fix. The five middle builds were rerun against the same full 230-anchor set, same seed/n/settings as Step 2, to capture the new numbers before the Step 4 pilot resumes — see `tools/baselines/bg_<class>_<tree>_step2b_after.json` and the companion delta report.
+**Consequence for the solver:** every boss/world-boss anchor that is `rare` rarity or above just got meaningfully easier at scale 1 than the Step 2 baseline (commit 2804254) measured it, since that baseline ran BEFORE this fix. The five middle builds were rerun against the same full 230-anchor set, same seed/n/settings as Step 2, to capture the new numbers before the Step 4 pilot resumes — see `tools/baselines/bg_<class>_<tree>_step2b_after.json`.
+
+## Five-build rerun (warrior:onslaught, scout:lancer, apothecary:toxins, mage:evocation, bruise:slipstream)
+
+Same settings as Step 2's own baseline (`--n 300 --seed 4242`, full 230-anchor set, `--primaryElement fire`), rerun after the Step 2b code change, diffed against the committed Step 2 files (`bg_<class>_<tree>.json`).
+
+**Every build moved the same way, and the size of the move lines up exactly with rarity:**
+
+| danger class / mode | typical delta (party) | typical delta (solo) |
+|---|---|---|
+| normal | ~0 (party already ~100%) | +2 to +4pt |
+| elite | +4 to +6pt | +8 to +12pt |
+| boss | +4 to +7pt | +20 to +34pt |
+| world_boss | +15 to +28pt (several builds now 100%) | +30 to +62pt |
+
+Boss/world_boss solo win rates moved the most — exactly where rarity-driven growth used to pile on top of Danger Class the hardest, and exactly where the player no longer has party support to absorb it.
+
+**`worldBossCeiling` (balance_gate's own existing check) now flags `dragon`, `druith`, `tuskKing` at a perfect 1.0 median for every one of the five classes.** All three are `rare` or `unique` rarity `world_boss`es — precisely the creatures that lost the most growth. This is the expected, reported consequence of the fix, not a bug: Step 2b was never meant to retune these anchors itself, only to stop rarity from double-scaling them on top of Danger Class.
+
+**`floorViolations` still lists several anchors near 0% win rate, unchanged by this fix** — `roadlord`, `ovum_champion`, `vigilis_unit_commander`, `arbitarius_commander`, `disgraced_ovum_fighter` (warrior/apothecary/bruise), `veiled_executor` (mage). All of these are `spawnRarity: "common"` — Step 2b has no effect on them by construction; their difficulty is Danger Class + level alone, which is exactly what Step 4/5's solver is meant to calibrate per-creature. `roadlord` and `ovum_champion` are two of the four enemies the pilot list was already widened to cover.
+
+No stat changes were made to `bestiary.js` to react to either the ceiling or the floor findings — reported only, per standing instruction.
 
 Not in scope here: `bestiary.js` per-creature stat overrides, player abilities, status numbers — only the shared growth formula changed.
