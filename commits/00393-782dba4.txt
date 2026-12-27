@@ -1,0 +1,38 @@
+range: abc70851748cc63206fb69761af676ced9d3f95f..782dba4d8ca406517c3c56522f6108b557fd0afe
+=== 782dba4d8ca406517c3c56522f6108b557fd0afe 2026-12-27 05:43:37 +0000
+Step 2b: five-build rerun on post-rarity-removal stats
+Reran the five confirmed middle builds (warrior:onslaught,
+scout:lancer, apothecary:toxins, mage:evocation, bruise:slipstream)
+against the full 230-anchor set at Step 2's own settings (--n 300
+--seed 4242 --primaryElement fire), after the spawnRarityWeight
+removal, and diffed against the committed Step 2 baseline
+(bg_<class>_<tree>.json from 2804254).
+
+Every build moved the same way, scaled with Danger Class: ~0pt at
+normal/party up to +62pt at world_boss/solo. dragon, druith and
+tuskKing (all rare/unique world_bosses) now hit balance_gate's own
+worldBossCeiling check at a perfect 1.0 median for every class --
+the expected effect of no longer double-scaling their growth through
+rarity on top of Danger Class, not a new bug. floorViolations still
+lists several near-0% common-rarity anchors (roadlord,
+ovum_champion, vigilis_unit_commander, arbitarius_commander,
+disgraced_ovum_fighter, veiled_executor), untouched by this fix since
+they were never rarity-scaled in the first place -- their own
+difficulty is Danger Class + level alone, which Step 4/5's solver is
+meant to calibrate.
+
+No bestiary.js stat changes made in response to either finding --
+reported only, per standing instruction. Full numbers in
+tools/baselines/step2b_boss_sweep_before_after.md.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ .../bg_apothecary_toxins_step2b_after.json         | 12779 +++++++++++++++++++
+ .../bg_bruise_slipstream_step2b_after.json         | 12719 ++++++++++++++++++
+ .../baselines/bg_mage_evocation_step2b_after.json  | 12687 ++++++++++++++++++
+ tools/baselines/bg_scout_lancer_step2b_after.json  | 12720 ++++++++++++++++++
+ .../bg_warrior_onslaught_step2b_after.json         | 12757 ++++++++++++++++++
+ tools/baselines/step2b_boss_sweep_before_after.md  |    23 +-
+ 6 files changed, 63684 insertions(+), 1 deletion(-)
