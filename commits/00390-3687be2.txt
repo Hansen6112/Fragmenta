@@ -1,0 +1,60 @@
+range: 2804254ed43981f752c84291691e19d14831823d..3687be2eecb10a1c1f16d27ba925dd866ffe520e
+=== 3687be2eecb10a1c1f16d27ba925dd866ffe520e 2026-12-27 04:15:15 +0000
+Step 3: fix the enemy power solver (26 Dec handoff)
+Seven numbered changes to tools/budget/solve_core.js, solve.js and
+solve_worker.js:
+
+1. Builds: every pass (search, confirm, Build C ceiling) now plays the
+   five recorded middle builds (tools/baselines/middle_builds.json,
+   Step 2's output) with forcePrimaryElement "fire". measureEncounter/
+   solveEncounter throw loudly if a class has no recorded build.
+2. One scale per creature: sim_common.js gains setPowerScaleMap, a
+   per-bestiaryId power-scale hook (separate from the existing
+   family-keyed setPowerScale, which keeps its own tests). The solver
+   now threads a single scaleMap through the whole run instead of a
+   single family multiplier.
+3. Bottom-up by tier: solve.js's main() solves Normal, then Elite,
+   then Boss, then World boss, so every escort (always danger-class <=
+   its own anchor) is already settled by the time its leader's tier
+   comes up. Within a tier, up to 3 passes repeat until no anchor's
+   scale moves by more than 10% from the previous pass.
+4. Leave good fights alone: scale 1 already inside the full WIN_BANDS
+   range skips the search entirely.
+5. Aim for the middle: the bisection search now targets new, narrower
+   MIDDLE_BANDS sub-ranges instead of the full WIN_BANDS, so sample
+   noise at confirm time doesn't push a result back out of the gate.
+6. Flag extremes: finalScale below 0.5 or above 3 is marked
+   extremeScaleFlag for its own review list.
+7. No forced value: a search that never lands the real gate (not even
+   within sample noise) is reported NOT BRACKETED, with the closest
+   tested scale on each side, instead of silently printing finalScale
+   as if it were a real answer.
+
+Also: solve_core.js's own levelFor duplicate is dropped in favor of
+sim_common.js's shared, Step-1b-aware levelFor (mid of [lo,
+min(hi,28)]) -- the old copy predated Step 1b and had no level cap at
+all.
+
+Tests: 5 new (phase4_step3_solver_ledger.js) covering the four cases
+the handoff names -- learned abilities, escort scale from the map,
+solving a leader never touches its escorts' map entry, same seed same
+result -- plus a fail-loudly check. Updated phase4_4c_solver_power_scale_ledger.js's
+and phase4_build_c_ledger.js's own direct measureEncounter/
+solveEncounter calls to the new signatures (same assertions).
+
+Full suite: 2198/2198, audit 0.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ tools/baselines/middle_builds.json                 |   8 +
+ tools/budget/solve.js                              | 321 ++++++++++++---------
+ tools/budget/solve_core.js                         | 256 +++++++++++-----
+ tools/budget/solve_worker.js                       |  36 +--
+ tools/sim/sim_common.js                            |  37 ++-
+ tools/tests/phase4_4c_solver_power_scale_ledger.js |  18 +-
+ tools/tests/phase4_build_c_ledger.js               |  26 +-
+ tools/tests/phase4_step3_solver_ledger.js          | 132 +++++++++
+ tools/tests/run_all.js                             |   1 +
+ 9 files changed, 589 insertions(+), 246 deletions(-)
