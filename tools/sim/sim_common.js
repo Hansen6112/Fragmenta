@@ -247,6 +247,41 @@ function buildSandbox(switchOn) {
     ctx.__powerScaleMult = mult == null ? 1 : mult;
   }
 
+  // Step 3 (26 Dec handoff, item 2): "one scale per creature" -- a
+  // second, independent power-scale hook keyed by bestiaryId directly
+  // (never by `group`), so the solver can give an anchor and its
+  // escorts each their OWN scale (an escort already solved as its own
+  // anchor in an earlier tier keeps that exact scale; an unsolved one
+  // defaults to 1) instead of moving a whole family together. Wraps
+  // buildFightCreature a second time -- __origBuildFightCreature2
+  // captures the FAMILY-scale wrap above, so the two compose safely in
+  // series; in practice only one of the two globals is ever non-default
+  // at a time (the solver now uses only this one, the family hook stays
+  // for its own existing tests), so there is no double-scaling in
+  // practice, only in theory if a caller mixed both at once.
+  vm.runInContext(
+    `var __origBuildFightCreature2 = buildFightCreature;
+     var __powerScaleMap = null;
+     buildFightCreature = function (template, level, dangerClassOverride, bestiaryId, locationTags) {
+       var creature = __origBuildFightCreature2(template, level, dangerClassOverride, bestiaryId, locationTags);
+       var mult = (__powerScaleMap && bestiaryId && __powerScaleMap[bestiaryId] != null) ? __powerScaleMap[bestiaryId] : 1;
+       if (mult !== 1) {
+         creature.hp = Math.max(1, Math.round(creature.hp * mult));
+         creature.atk = Math.max(0, Math.round(creature.atk * mult));
+         creature.def = Math.max(0, Math.round(creature.def * mult));
+       }
+       return creature;
+     };`,
+    ctx
+  );
+  // `map`: a plain object of { [bestiaryId]: scale }. A creature with no
+  // entry (or mapped to 1) is unaffected -- the same "unsolved escort
+  // defaults to today's stats" behavior the handoff's own item 2
+  // describes. Pass null/undefined to clear.
+  function setPowerScaleMap(map) {
+    ctx.__powerScaleMap = map || null;
+  }
+
   const origRollEncounterGroup = G("rollEncounterGroup");
   // Phase 4 Step 4d §2 (14 Dec): rollEncounterGroup's own return value
   // carries an `isLightEncounter` property (whether this roll used
@@ -1408,7 +1443,7 @@ function buildSandbox(switchOn) {
   return {
     G, BESTIARY, CLASS_IDS, gearFor, gearForTierOffset, gearExpected, gearTier, makePlayer, equipPlayer,
     buildLegalParty, runFight, injuryGroupsOf, allyInjuryGroupsOf, spawnEnemyMage, setForceVariant, setSpawnMode,
-    seedRandom, setForcedPresence, expectedConsumables, determineEncounterClass, runFightSensible, setPowerScale,
+    seedRandom, setForcedPresence, expectedConsumables, determineEncounterClass, runFightSensible, setPowerScale, setPowerScaleMap,
     getLastEncounterWasLight,
     sensibleClassAction, referenceKnows, referenceConditionHolds,
     buildC,

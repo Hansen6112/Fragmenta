@@ -7,32 +7,32 @@
  * worker's assigned slice of anchors through the shared solveEncounter
  * (solve_core.js), post the {id: result} map back.
  *
- * Unlike boss_sweep.js's own cells (one flat independent task each),
- * solve.js's own unit of work is a whole ANCHOR: solveEncounter's
- * bisection search is inherently sequential WITHIN one anchor (each
- * iteration's scale choice depends on the previous iteration's
- * result), so an anchor can't be split further -- but every anchor is
- * fully independent of every other one (different family, different
- * seed-derived RNG stream via cellSeed(seed, "<id>:<cls>:<tag>"), no
- * shared mutable state except sb.setPowerScale's own global, which
- * solveEncounter already resets to {null, 1} after every measure call
- * and which only ever matters within one worker's own single-threaded
- * sandbox anyway). So the parallel unit here is "one anchor, start to
- * finish," not "one fight" or "one class."
+ * Step 3 (26 Dec handoff): the unit of work is now "one anchor, against
+ * a snapshot of everyone else's scale" rather than "one anchor, full
+ * stop" -- main() calls this once PER PASS, PER TIER, handing in the
+ * scaleMap as it stands at the start of that pass (every earlier
+ * tier's final scale, plus this tier's own previous pass's scale if
+ * any). solveEncounter only ever writes `id`'s own candidate scale into
+ * a local copy of that map per trial -- this worker never mutates
+ * workerData.scaleMap itself, and posts back a plain {id: result} map
+ * for main() to fold into the NEXT pass's snapshot after every worker
+ * in this pass has finished (so anchors in the same pass never see
+ * each other's pass-N result until pass N+1 -- the same "escorts are
+ * read-only, already-settled, single-value lookups" rule a single
+ * anchor's own trial loop already follows).
  */
 const { parentPort, workerData } = require("worker_threads");
 const { buildSandbox } = require("../sim/sim_common");
-const { levelFor, familyKeyFor, solveEncounter, WIN_BANDS } = require("./solve_core");
+const { levelFor, solveEncounter, eligibleAnchors } = require("./solve_core");
 
-const { anchorIds, classes, nSearch, nConfirm, maxIter, seed } = workerData;
+const { anchorIds, classes, abilityBuilds, scaleMap, nSearch, nConfirm, maxIter, seed } = workerData;
 const sb = buildSandbox(true);
 const out = {};
 for (const id of anchorIds) {
   const t = sb.BESTIARY[id];
-  const band = WIN_BANDS[t.dangerClass || "normal"];
+  const dangerClass = t.dangerClass || "normal";
   const L = levelFor(sb, id);
-  const familyKey = familyKeyFor(sb, id);
-  const r = solveEncounter(sb, id, familyKey, classes, L, band, t.dangerClass || "normal", { nSearch, nConfirm, maxIter, seed });
-  out[id] = { ...r, dangerClass: t.dangerClass || "normal" };
+  const r = solveEncounter(sb, id, L, scaleMap, classes, dangerClass, abilityBuilds, { nSearch, nConfirm, maxIter, seed });
+  out[id] = { ...r, dangerClass };
 }
 parentPort.postMessage(out);

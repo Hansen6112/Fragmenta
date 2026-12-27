@@ -25,6 +25,16 @@ const { buildSandbox } = require("../sim/sim_common.js");
 // own `n`/seed were already (and still are) real per-call parameters.
 const { measureEncounter, solveEncounter } = require("../budget/solve.js");
 
+// Step 3 (26 Dec handoff): measureEncounter/solveEncounter's own
+// signatures changed shape (a per-creature scaleMap replaces the
+// retired familyKey/scale pair; a required abilityBuilds map replaces
+// the old unlearned-by-default reference player; solveEncounter now
+// derives its own band from dangerClass via WIN_BANDS instead of
+// taking one as a parameter) -- every call below updated to match,
+// same assertions otherwise.
+const TEST_ABILITY_BUILDS = { warrior: "onslaught" };
+const TEST_ABILITY_BUILDS_ALL = { warrior: "onslaught", scout: "lancer", apothecary: "toxins", mage: "evocation", bruise: "slipstream" };
+
 const ledger = [];
 function record(code, description, fn) {
   let passed = false, errors = 0, detail = null;
@@ -94,10 +104,10 @@ record("P4BC-SOLVER-CEILING-PASS-USES-BUILD-C-01", "measureEncounter's \"buildC\
   };
   try {
     sb.setSpawnMode("asSpawned");
-    measureEncounter(sb, "ashwyrm", "ashwyrm", 12, 1, 3, "p4bc-test-buildc", ["warrior"], "buildC");
+    measureEncounter(sb, "ashwyrm", 12, { ashwyrm: 1 }, 3, "p4bc-test-buildc", ["warrior"], TEST_ABILITY_BUILDS, "buildC");
   } finally {
     sb.runFightSensible = orig;
-    sb.setPowerScale(null, 1);
+    sb.setPowerScaleMap(null);
     sb.setSpawnMode("alone");
   }
   return { pass: buildCCalls > 0 && otherCalls === 0, buildCCalls, otherCalls };
@@ -116,10 +126,10 @@ record("P4BC-SOLVE-ENCOUNTER-CEILING-PASS-ROUTES-THROUGH-BUILD-C-01", "solveEnco
   try {
     sb.setSpawnMode("asSpawned");
     sb.seedRandom(4242);
-    r = solveEncounter(sb, "ashwyrm", "ashwyrm", ["warrior"], 12, { winMin: 0.75, winMax: 0.90 }, "elite", { nSearch: 20, nConfirm: 30, maxIter: 8, seed: 4242 });
+    r = solveEncounter(sb, "ashwyrm", 12, {}, ["warrior"], "elite", TEST_ABILITY_BUILDS, { nSearch: 20, nConfirm: 30, maxIter: 8, seed: 4242 });
   } finally {
     sb.runFightSensible = orig;
-    sb.setPowerScale(null, 1);
+    sb.setPowerScaleMap(null);
     sb.setSpawnMode("alone");
   }
   return { pass: buildCCalls > 0 && plainCalls > 0 && !!r.buildCConfirm, buildCCalls, plainCalls, hasBuildCConfirm: !!r.buildCConfirm };
@@ -130,8 +140,8 @@ record("P4BC-WORLD-BOSS-CEILING-FLAG-MATCHES-BUILD-C-MEDIAN-01", "solveEncounter
   const { solveEncounter } = require("../budget/solve.js");
   sb.setSpawnMode("asSpawned");
   sb.seedRandom(4242);
-  const r = solveEncounter(sb, "dragon", "dragon", sb.CLASS_IDS, 13, { winMin: 0.25, winMax: 0.50 }, "world_boss", { nSearch: 20, nConfirm: 30, maxIter: 8, seed: 4242 });
-  sb.setPowerScale(null, 1);
+  const r = solveEncounter(sb, "dragon", 13, {}, sb.CLASS_IDS, "world_boss", TEST_ABILITY_BUILDS_ALL, { nSearch: 20, nConfirm: 30, maxIter: 8, seed: 4242 });
+  sb.setPowerScaleMap(null);
   sb.setSpawnMode("alone");
   const expectedFlag = r.buildCConfirm.median != null && r.buildCConfirm.median >= 0.90;
   return { pass: r.worldBossCeilingFlag === expectedFlag && r.buildCConfirm.median != null, median: r.buildCConfirm.median, flag: r.worldBossCeilingFlag };
@@ -142,8 +152,8 @@ record("P4BC-WORLD-BOSS-CEILING-FLAG-OFF-FOR-NON-WORLD-BOSS-01", "worldBossCeili
   const { solveEncounter } = require("../budget/solve.js");
   sb.setSpawnMode("asSpawned");
   sb.seedRandom(4242);
-  const r = solveEncounter(sb, "ashwyrm", "ashwyrm", ["warrior"], 12, { winMin: 0.75, winMax: 0.90 }, "elite", { nSearch: 20, nConfirm: 30, maxIter: 8, seed: 4242 });
-  sb.setPowerScale(null, 1);
+  const r = solveEncounter(sb, "ashwyrm", 12, {}, ["warrior"], "elite", TEST_ABILITY_BUILDS, { nSearch: 20, nConfirm: 30, maxIter: 8, seed: 4242 });
+  sb.setPowerScaleMap(null);
   sb.setSpawnMode("alone");
   return { pass: r.worldBossCeilingFlag === false, flag: r.worldBossCeilingFlag, buildCMedian: r.buildCConfirm.median };
 });

@@ -159,7 +159,15 @@ record("P4C-POWERSCALE-FAMILY-SCALES-WHOLE-GROUP-01", "setPowerScale keyed by a 
 // rather than inferring gear mode from outcomes, so this fails loudly
 // on the exact silent-default mistake that slipped through before,
 // not just on a win-rate drift that could have a dozen other causes.
-record("P4C-SOLVER-USES-EXPECTED-GEAR-01", "measureEncounter (tools/budget/solve.js) calls sb.gearExpected, never sb.gearFor, for its default (search/confirm) gear mode", () => {
+// Step 3 (26 Dec handoff): measureEncounter's signature now takes a
+// per-creature scaleMap (sim_common.js's setPowerScaleMap) and a
+// required abilityBuilds map (classId -> treeId, "fail loudly if a
+// build is missing") instead of the retired single familyKey/scale
+// pair -- these two tests' own gear-mode assertion is otherwise
+// unchanged, just called with the new shape.
+const TEST_ABILITY_BUILDS = { warrior: "onslaught" };
+
+record("P4C-SOLVER-USES-EXPECTED-GEAR-01", "measureEncounter (tools/budget/solve_core.js) calls sb.gearExpected, never sb.gearFor, for its default (search/confirm) gear mode", () => {
   const { measureEncounter } = require("../budget/solve.js");
   let expectedCalls = 0, bestCalls = 0;
   const origExpected = sb.gearExpected, origFor = sb.gearFor;
@@ -167,11 +175,11 @@ record("P4C-SOLVER-USES-EXPECTED-GEAR-01", "measureEncounter (tools/budget/solve
   sb.gearFor = (...a) => { bestCalls++; return origFor(...a); };
   try {
     sb.setSpawnMode("asSpawned");
-    measureEncounter(sb, "ashwyrm", "ashwyrm", 12, 1, 3, "p4c-test-default", ["warrior"]);
+    measureEncounter(sb, "ashwyrm", 12, { ashwyrm: 1 }, 3, "p4c-test-default", ["warrior"], TEST_ABILITY_BUILDS);
   } finally {
     sb.gearExpected = origExpected;
     sb.gearFor = origFor;
-    sb.setPowerScale(null, 1);
+    sb.setPowerScaleMap(null);
     sb.setSpawnMode("alone");
   }
   return { pass: expectedCalls > 0 && bestCalls === 0, expectedCalls, bestCalls };
@@ -185,11 +193,11 @@ record("P4C-SOLVER-CEILING-PASS-USES-BEST-GEAR-01", "measureEncounter's explicit
   sb.gearFor = (...a) => { bestCalls++; return origFor(...a); };
   try {
     sb.setSpawnMode("asSpawned");
-    measureEncounter(sb, "ashwyrm", "ashwyrm", 12, 1, 3, "p4c-test-best", ["warrior"], "best");
+    measureEncounter(sb, "ashwyrm", 12, { ashwyrm: 1 }, 3, "p4c-test-best", ["warrior"], TEST_ABILITY_BUILDS, "best");
   } finally {
     sb.gearExpected = origExpected;
     sb.gearFor = origFor;
-    sb.setPowerScale(null, 1);
+    sb.setPowerScaleMap(null);
     sb.setSpawnMode("alone");
   }
   return { pass: bestCalls > 0 && expectedCalls === 0, expectedCalls, bestCalls };

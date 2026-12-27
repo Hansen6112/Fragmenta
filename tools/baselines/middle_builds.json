@@ -1,0 +1,8 @@
+{
+  "_comment": "Step 2 (26 Dec handoff): middle build per class, ranked by win rate over all boss + world_boss fights, from the fresh 15-build baseline after Step 1b (tools/baselines/baseline_report.md, commit 2804254). Confirmed by Tyler. Used by the Step 3 solver (tools/budget/solve_core.js) as the test player's learned abilities, with forcePrimaryElement \"fire\", in every measurement pass including Build C.",
+  "warrior": "onslaught",
+  "scout": "lancer",
+  "apothecary": "toxins",
+  "mage": "evocation",
+  "bruise": "slipstream"
+}
