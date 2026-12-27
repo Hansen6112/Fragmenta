@@ -384,27 +384,32 @@ function threatBudgetForLevel(level) {
   return row ? row.budget : LEVEL_BAND_THREAT_BUDGET[LEVEL_BAND_THREAT_BUDGET.length - 1].budget;
 }
 
-// Spawn Rarity -> { weight (per-level stat growth rate, step 4c's job to
-// retire once the power solver re-derives stats from Danger Class +
-// level instead — untouched here), levelMin/levelMax (today's own FLAT
-// rarity-band FALLBACK, used only for a creature with no `levelRange` of
-// its own yet — see levelRangeForCreature below; inclusive at both ends,
-// the small overlaps at 5/10/15 intentional, a smooth handoff rather
-// than a hard cliff), spawnFrequency (Phase 4 P4-8, 12 Dec: how often a
+// Spawn Rarity -> { levelMin/levelMax (today's own FLAT rarity-band
+// FALLBACK, used only for a creature with no `levelRange` of its own
+// yet — see levelRangeForCreature below; inclusive at both ends, the
+// small overlaps at 5/10/15 intentional, a smooth handoff rather than a
+// hard cliff), spawnFrequency (Phase 4 P4-8, 12 Dec: how often a
 // creature of this rarity is picked among an ELIGIBLE pool — commons
-// most often, rarer tiers less; a separate field from `weight` on
-// purpose, since reusing that one field for two very differently-scaled
-// purposes, growth RATE vs. pick FREQUENCY, would silently wreck
-// computeCreatureStats' own growth formula the moment real frequency
-// numbers landed; starting values for the gate, same as Fading's own
-// Resolve numbers). Unique has no ceiling (levelMax: Infinity) — nothing
-// above it exists.
+// most often, rarer tiers less; starting values for the gate, same as
+// Fading's own Resolve numbers). Unique has no ceiling (levelMax:
+// Infinity) — nothing above it exists.
+//
+// Step 2b (Phase 4 enemy-tuning handoff, 12 Dec approved / 27 Dec
+// applied): this table used to also carry a `weight` field (a per-level
+// stat growth RATE, 1-5 by rarity) that computeCreatureStats folded
+// into every creature's hp/atk/def growth. Removed along with that use
+// — Danger Class + level alone drive enemy power now that the Step 4c
+// power solver re-derives stats that way, exactly what this comment
+// block's own 12 Dec note already said would happen; a creature's
+// rarity still governs WHEN it can appear (spawnFrequency, the
+// levelMin/levelMax fallback) but no longer how much it scales once it
+// does.
 const SPAWN_RARITIES = {
-  common: { weight: 1, levelMin: 1, levelMax: 5, spawnFrequency: 50 },
-  uncommon: { weight: 2, levelMin: 5, levelMax: 10, spawnFrequency: 25 },
-  rare: { weight: 3, levelMin: 10, levelMax: 15, spawnFrequency: 12 },
-  epic: { weight: 4, levelMin: 15, levelMax: 19, spawnFrequency: 6 },
-  unique: { weight: 5, levelMin: 20, levelMax: Infinity, spawnFrequency: 3 },
+  common: { levelMin: 1, levelMax: 5, spawnFrequency: 50 },
+  uncommon: { levelMin: 5, levelMax: 10, spawnFrequency: 25 },
+  rare: { levelMin: 10, levelMax: 15, spawnFrequency: 12 },
+  epic: { levelMin: 15, levelMax: 19, spawnFrequency: 6 },
+  unique: { levelMin: 20, levelMax: Infinity, spawnFrequency: 3 },
 };
 const SPAWN_RARITY_RANK = { common: 0, uncommon: 1, rare: 2, epic: 3, unique: 4 };
 const DEFAULT_SPAWN_RARITY = "common";
@@ -433,11 +438,6 @@ function dangerClassMultiplier(dangerClassId) {
 
 function dangerClassRank(creature) {
   return DANGER_CLASS_RANK[creature.dangerClass || DEFAULT_DANGER_CLASS] ?? 0;
-}
-
-function spawnRarityWeight(spawnRarityId) {
-  const row = SPAWN_RARITIES[spawnRarityId];
-  return row ? row.weight : SPAWN_RARITIES[DEFAULT_SPAWN_RARITY].weight;
 }
 
 function spawnRarityRank(creature) {
@@ -527,48 +527,62 @@ function rollEncounterLevel(playerLevel) {
 }
 
 // Turns a species' hand-authored hp/atk/def/spd/acc/agi (the "Species
-// Base") into the actual stats a specific leveled, rarity-weighted,
-// archetyped, danger-classed encounter uses. Health/Attack/Defense:
-//   Final = (Species Base + (Level-1) * Rarity Weight * CREATURE_GROWTH_SCALE) * Archetype Mult * Danger Class Stat Mult (v0.11: per-stat, see DANGER_CLASS_STAT_MULTS)
+// Base") into the actual stats a specific leveled, archetyped,
+// danger-classed encounter uses. Health/Attack/Defense:
+//   Final = (Species Base + (Level-1) * CREATURE_GROWTH_SCALE) * Archetype Mult * Danger Class Stat Mult (v0.11: per-stat, see DANGER_CLASS_STAT_MULTS)
 // Speed/Accuracy/Agility (see SECONDARY_STAT_GROWTH_PER_LEVEL below):
 //   Final = (Species Base + (Level-1) * SECONDARY_STAT_GROWTH_PER_LEVEL) * Archetype Mult
 // Health is floored at 1 (a creature can't exist at 0 Health); every other
 // stat floors at 0 rather than 1, since some creatures are intentionally
 // harmless or immobile (e.g. Vaelorn's atk: 0).
 //
-// Both constants were tuned against actual simulated fights (not picked on
-// paper) — the original formula applied the SAME per-level growth and
-// Danger Class multiplier to every one of the six stats, and a level-10
-// Uncommon/Normal creature came out with ~28 Accuracy/~30 Agility against a
-// same-level player's own ~9/~7 (an unwinnable gap even before Attack/
-// Defense/Health entered into it), while a level-25 Unique/Normal creature
-// still ran away with the fight on Attack/Defense alone even after Speed/
-// Accuracy/Agility were fixed. CREATURE_GROWTH_SCALE reins in Health/
-// Attack/Defense's growth to be in the same ballpark as a player's own
-// per-level growth (a Class's own growth rates are ~0.2-0.8 per stat per
-// level; RarityWeight alone was 1-5 per level, before this).
+// Step 2b (Phase 4 enemy-tuning handoff, 12 Dec approved / 27 Dec
+// applied): Health/Attack/Defense's growth used to ALSO multiply by
+// spawnRarityWeight (1-5 by rarity, SPAWN_RARITIES' own former `weight`
+// field) -- removed. Danger Class + level are now the only levers that
+// scale a creature's power; rarity still governs when a creature can
+// appear (spawnFrequency, the levelMin/levelMax fallback) and nothing
+// else. This was a deliberate, reported rebalance, not a quiet
+// side-effect: every non-Common creature's own growth term drops
+// (a Unique's was 5x a Common's; now every rarity grows at the same
+// rate), which is exactly the kind of change boss_sweep's own
+// before/after comparison exists to surface. CREATURE_GROWTH_SCALE's
+// own value is UNCHANGED by this -- retuning it, if the before/after
+// numbers call for it, is its own separate decision, not folded in
+// here.
+//
+// CREATURE_GROWTH_SCALE was tuned against actual simulated fights (not
+// picked on paper) -- the original formula applied the SAME per-level
+// growth and Danger Class multiplier to every one of the six stats, and
+// a level-10 Uncommon/Normal creature came out with ~28 Accuracy/~30
+// Agility against a same-level player's own ~9/~7 (an unwinnable gap
+// even before Attack/Defense/Health entered into it), while a level-25
+// Unique/Normal creature still ran away with the fight on Attack/
+// Defense alone even after Speed/Accuracy/Agility were fixed.
+// CREATURE_GROWTH_SCALE reins in Health/Attack/Defense's growth to be in
+// the same ballpark as a player's own per-level growth (a Class's own
+// growth rates are ~0.2-0.8 per stat per level).
 const CREATURE_GROWTH_SCALE = 0.2;
-// Accuracy/Agility/Speed deliberately DON'T scale off RarityWeight or
-// Danger Class at all — they feed threshold-y, near-binary combat math
-// (hit chance clamps at 10%/90%; Speed decides who acts first outright)
+// Accuracy/Agility/Speed deliberately DON'T scale off rarity or Danger
+// Class at all — they feed threshold-y, near-binary combat math (hit
+// chance clamps at 10%/90%; Speed decides who acts first outright)
 // where a modest numeric edge swings outcomes far more than the same-sized
 // edge in Health/Attack/Defense, which just shifts damage/HP pools
-// smoothly. A Unique World Boss should hit far harder and tank far more
-// than a Common Normal creature — but not ALSO be several times more
-// accurate/evasive/fast, or it becomes nearly unhittable and always acts
-// first regardless of the player's own level. Instead they grow at a flat
-// per-level rate (SECONDARY_STAT_GROWTH_PER_LEVEL) calibrated to roughly
-// match a player's own average Accuracy/Agility/Speed growth (a Class's
-// own growth rates are ~0.2-0.6 per stat per level) — Archetype is what
-// differentiates them instead (a Skirmisher IS supposed to be quicker and
-// more evasive than a Tank, at any rarity or danger class).
+// smoothly. A World Boss should hit far harder and tank far more than a
+// Normal creature — but not ALSO be several times more accurate/evasive/
+// fast, or it becomes nearly unhittable and always acts first regardless
+// of the player's own level. Instead they grow at a flat per-level rate
+// (SECONDARY_STAT_GROWTH_PER_LEVEL) calibrated to roughly match a
+// player's own average Accuracy/Agility/Speed growth (a Class's own
+// growth rates are ~0.2-0.6 per stat per level) — Archetype is what
+// differentiates them instead (a Skirmisher IS supposed to be quicker
+// and more evasive than a Tank, at any danger class).
 const SECONDARY_STAT_GROWTH_PER_LEVEL = 0.4;
 function computeCreatureStats(creature, level) {
-  const rarityWeight = spawnRarityWeight(creature.spawnRarity);
   const levels = Math.max(0, level - 1);
   const secondaryGrowth = levels * SECONDARY_STAT_GROWTH_PER_LEVEL;
   const scale = (base, statKey, floor, secondary) => {
-    const g = secondary ? secondaryGrowth : levels * rarityWeight * CREATURE_GROWTH_SCALE;
+    const g = secondary ? secondaryGrowth : levels * CREATURE_GROWTH_SCALE;
     const d = secondary ? 1 : dangerClassStatMultiplier(creature.dangerClass, statKey); // v0.11: per-stat split
     return Math.max(floor, Math.round((((base || 0) + g) * archetypeMultiplier(statKey, creature.archetype)) * d));
   };

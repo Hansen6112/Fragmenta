@@ -3049,10 +3049,11 @@ const BESTIARY = {
   // codex's own "VERIFIED UNEQUIPPED" snapshot — exactly for every
   // secondary stat, within ±1 for a handful of primary stats (the nearest
   // integer base the formula's discrete rounding allows), at
-  // spawnRarity "common" (rarityWeight 1 — the only weight that keeps
-  // every stat's reverse-fit base non-negative all the way up to level
-  // 26; a creature's toughness here comes from Danger Class + Archetype,
-  // not a faster growth rate). levelBandExempt (data/creaturetags.js's
+  // spawnRarity "common" (Step 2b, 27 Dec: rarity no longer carries its
+  // own growth rate at all — every rarity grows at the same rate now,
+  // so this choice no longer affects these stats' own growth; a
+  // creature's toughness here comes from Danger Class + Archetype).
+  // levelBandExempt (data/creaturetags.js's
   // clampLevelToRarityBand) lets each identity scale across its own full
   // stated level band even though that band is wider than Common's
   // official 1-5 eligibility window — these are hand-placed by a future
