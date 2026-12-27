@@ -1,0 +1,41 @@
+range: 7b4a94b6d6ef2ab14da114e25b528cf2e43be79b..61feeeeaafd1a9cb57f838007bf337fbefff246b
+=== 61feeeeaafd1a9cb57f838007bf337fbefff246b 2026-12-27 06:26:55 +0000
+Step 4: pilot report (both-ends, class gaps, histogram)
+Full pilot_step4_report.js output for the 25-anchor pilot solve
+(tools/baselines/pilot_step4_solve.json), post-Step-2b stats.
+
+20/25 on the strict real gate, 1 borderline-too-easy
+(greatMatriarchBear, +1.7pt over winMax, within noise), 4 too hard
+(direWolf just under its band within noise; crimsonWolf, alphaWolf,
+ancientWolf genuinely NOT BRACKETED -- the solver drove them to its
+scale floor (~0.0039) and their median win rate still plateaus around
+33-46%, below their elite/boss band, meaning something other than raw
+stat scale is capping the player's ceiling against them).
+
+Both-ends check: 39 of 50 tested ends (lo/hi per anchor) land outside
+the approved range -- most of these anchors are only well-tuned near
+their solved mid-level, not across their whole eligible level-range
+span (several wolves collapse to 1-3% win rate at their range's high
+end).
+
+Class averages across the pilot's elites/bosses/world-bosses: scout
+73.5%, mage 73.3%, bruise 53.2%, warrior 54.0%, apothecary 51.9% --
+no class changed. Widest per-enemy gaps: rampagingSulRau 68pt
+(mage/bruise), dragon 62pt (scout/bruise), greatMatriarchBear 60pt
+(mage/warrior) -- confirming why greatMatriarchBear was added to the
+pilot list.
+
+16 extreme-scale flags, 12 class-balance flags (>15pt spread, for the
+Player Abilities chat, not acted on), 3 Build C ceiling flags (dragon,
+greatMatriarchBear, rampagingSulRau, all >=90% median with the
+strongest legal party build -- expected check, not a stop condition).
+
+No bestiary.js stat changes made. Stopping after the pilot per
+standing instruction.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ tools/baselines/pilot_step4_report.md | 181 ++++++++++++++++++++++++++++++++++
+ 1 file changed, 181 insertions(+)
