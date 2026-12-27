@@ -1,0 +1,57 @@
+[
+ {
+  "reg": "SPAWN_RARITIES",
+  "id": "common",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weight",
+    "old": 1
+   }
+  ]
+ },
+ {
+  "reg": "SPAWN_RARITIES",
+  "id": "uncommon",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weight",
+    "old": 2
+   }
+  ]
+ },
+ {
+  "reg": "SPAWN_RARITIES",
+  "id": "rare",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weight",
+    "old": 3
+   }
+  ]
+ },
+ {
+  "reg": "SPAWN_RARITIES",
+  "id": "epic",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weight",
+    "old": 4
+   }
+  ]
+ },
+ {
+  "reg": "SPAWN_RARITIES",
+  "id": "unique",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "weight",
+    "old": 5
+   }
+  ]
+ }
+]

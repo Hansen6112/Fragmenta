@@ -1,0 +1,41 @@
+range: 558113a760273dbf2b054765cc5992e1a2626209..abc70851748cc63206fb69761af676ced9d3f95f
+=== abc70851748cc63206fb69761af676ced9d3f95f 2026-12-27 04:51:35 +0000
+Step 2b: remove spawnRarityWeight from computeCreatureStats
+Phase 4 enemy-tuning handoff, approved 12 Dec: rarity was still
+multiplying every creature's hp/atk/def per-level growth on top of
+Danger Class (spawnRarityWeight, 1-5 by rarity, in
+computeCreatureStats). Removed that multiplier along with the now-dead
+spawnRarityWeight() function and the now-unused `weight` field on
+SPAWN_RARITIES. Danger Class + level are the only levers that scale a
+creature's power now; rarity still governs spawn eligibility
+(spawnFrequency, the levelMin/levelMax fallback) and nothing else.
+CREATURE_GROWTH_SCALE itself is unchanged.
+
+boss_sweep before/after (--gear expected --n 200 --seed 4242 --rows
+all, 285 cells): all 160 existing boss-roster cells byte-identical
+(all common rarity, so the removal is a no-op for them). 82 of 125
+"new" cells changed across 19 rows, all common->non-common rarity,
+every change moving the same direction (easier, never harder), scaled
+with the rarity weight removed (unique variants up to +96.5pt win
+rate; low non-common rarities <5pt). Full numbers in
+tools/baselines/step2b_boss_sweep_before_after.md.
+
+Full suite: 2198/2198, audit 0 -- no frozen fixture moved (every
+fixture that pins a specific enemy's stats happens to use a
+common-rarity creature).
+
+This invalidates the Step 2 baseline's own win rates for any rare+
+rarity boss/world-boss anchor; the five confirmed middle builds are
+being rerun against the full 230-anchor set under the new formula
+before the Step 4 pilot resumes.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/bestiary.js                               |    9 +-
+ js/data/creaturetags.js                           |  118 +-
+ tools/baselines/step2b_boss_sweep_after.json      | 6664 ++++++++++++++++++++
+ tools/baselines/step2b_boss_sweep_before.json     | 6722 +++++++++++++++++++++
+ tools/baselines/step2b_boss_sweep_before_after.md |   25 +
+ 5 files changed, 13482 insertions(+), 56 deletions(-)
