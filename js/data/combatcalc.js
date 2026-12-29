@@ -1,0 +1,300 @@
+/*
+ * FRAGMENTA -- combat calculator (combat design plan, 28 Dec 2026, step 1).
+ *
+ * Turns an enemy's labels (level, danger class, archetype, abilities, gear)
+ * into finished stats and a price, and does the same for companions.
+ *
+ * NOT USED BY THE GAME YET. Nothing in js/engine calls this file, so adding
+ * it changes no fight. Step 2 of the plan switches fights over to it.
+ * Every number is a starting value from the plan unless a comment says so.
+ */
+
+const CALC_PLAYER_LEVEL_CAP = 25;
+const CALC_ENEMY_LEVEL_CAP = 30;
+const CALC_STAT_KEYS = ["health", "attack", "defense", "magic", "accuracy", "agility", "speed"];
+
+// Level 1 stats, and what each level after the first adds.
+const CALC_CHART = {
+  tank: { base: { health: 41, attack: 20, defense: 15, accuracy: 7, agility: 2, speed: 2 }, growth: { health: 4.9, attack: 2.0, defense: 0.8 } },
+  bruiser: { base: { health: 30, attack: 23, defense: 10, accuracy: 7, agility: 4, speed: 4 }, growth: { health: 3.6, attack: 2.5, defense: 0.6 } },
+  skirmisher: { base: { health: 19, attack: 21, defense: 9, accuracy: 7, agility: 8, speed: 8 }, growth: { health: 2.3, attack: 2.3, defense: 0.5 } },
+  assassin: { base: { health: 12, attack: 27, defense: 7, accuracy: 9, agility: 7, speed: 9 }, growth: { health: 1.5, attack: 2.5, defense: 0.4 } },
+  artillery: { base: { health: 14, attack: 30, defense: 7, accuracy: 10, agility: 4, speed: 3 }, growth: { health: 1.8, attack: 2.7, defense: 0.4 } },
+  controller: { base: { health: 24, attack: 24, defense: 10, accuracy: 7, agility: 5, speed: 5 }, growth: { health: 2.8, attack: 2.3, defense: 0.6 } },
+};
+const CALC_SHARED_GROWTH = { accuracy: 0.45, agility: 0.4, speed: 0.4 };
+const CALC_ARCHETYPES = Object.keys(CALC_CHART);
+
+// Lowers Health, Attack and Defense to make room for one ordinary ability,
+// so an enemy that has one still costs about 20.
+const CALC_ABILITY_ALLOWANCE = 0.93;
+
+// Non-casters: Magic is only their defense against magic.
+const CALC_MAGIC_FROM_DEFENSE = 0.6;
+// Spellcasters: Magic starts at the Attack value and grows at 75% of its rate.
+const CALC_CASTER_MAGIC_GROWTH = 0.75;
+const CALC_CASTER_ATTACK_SHARE = 0.5;
+
+// Elites and up keep only 40% of the difference between archetypes.
+const CALC_BIG_ENEMY_SPREAD = 0.4;
+// `alone` Health is only a starting point: calcEnemy resizes it.
+const CALC_DANGER = {
+  normal: { health: 1, attack: 1, points: 1, actives: [1, 2] },
+  elite: { health: 3.3, attack: 1.3, points: 1.2, actives: [2, 3] },
+  boss: { health: 8.7, attack: 1.5, points: 1.4, actives: [3, 4] },
+  world_boss: { health: 25, attack: 1.7, points: 1.6, actives: [4, 5] },
+};
+
+const CALC_TWEAK_LIMIT = 0.2;
+
+// Points for a full normal fight, by the PLAYER's level.
+const CALC_POINTS_BY_LEVEL = [
+  { maxLevel: 1, points: 13 }, { maxLevel: 2, points: 15 }, { maxLevel: 3, points: 17 },
+  { maxLevel: 4, points: 24 }, { maxLevel: 5, points: 35 }, { maxLevel: 6, points: 45 },
+  { maxLevel: 9, points: 55 }, { maxLevel: 10, points: 70 }, { maxLevel: 15, points: 85 },
+  { maxLevel: Infinity, points: 100 },
+];
+
+const CALC_THREAT_SCALE = 23.8;
+const CALC_SPEED_VALUE = 0.035;
+
+// The typical player: the average of the Warrior (Onslaught) and Scout
+// (Lancer) in ordinary gear, frozen on 28 Dec 2026 at commit 61feeee. It is
+// a fixed table on purpose, so changing a class never reprices enemies.
+// Columns: health, attack, defense, magic, accuracy, agility, speed.
+const CALC_TYPICAL_PLAYER = [
+  [52, 28, 18, 20, 7, 5, 5], // 1
+  [54, 29, 18, 20, 7, 5, 5], // 2
+  [56, 30, 20, 20, 8, 6, 6], // 3
+  [58, 31, 20, 20, 8, 6, 6], // 4
+  [60, 32, 21, 20, 9, 7, 6.5], // 5
+  [70, 35, 33, 19, 10, 7, 7], // 6
+  [72, 35, 35, 19, 10, 7, 7.5], // 7
+  [73, 37, 35, 20, 11, 8, 8], // 8
+  [75, 38, 36, 20, 11, 8, 8.5], // 9
+  [78, 39, 37, 20, 12, 9, 8.5], // 10
+  [80, 40, 37, 20, 12, 9, 9.5], // 11
+  [89, 54, 36, 22, 11, 10, 9.5], // 12
+  [91, 56, 36, 22, 12, 11, 10], // 13
+  [93, 56, 38, 23, 12, 11, 10.5], // 14
+  [95, 58, 38, 23, 13, 12, 11], // 15
+  [97, 59, 39, 23, 13, 12, 11], // 16
+  [99, 59, 39, 23, 13, 12, 12], // 17
+  [85, 55, 66, 33, 15, 12, 12], // 18
+  [87, 55, 67, 33, 15, 12, 12.5], // 19
+  [89, 57, 69, 34, 16, 13, 13], // 20
+  [90, 57, 72.5, 34, 16, 13, 13.5], // 21
+  [93, 58, 74.5, 35, 16, 13, 14], // 22
+  [95, 60, 75.5, 35, 17, 14, 14.5], // 23
+  [97, 60, 75.5, 35, 17, 14, 14.5], // 24
+  [98, 62, 77.5, 35, 18, 15, 15.5], // 25
+];
+
+// The standard companion in ordinary gear, frozen the same day. It equals
+// Kessa's Health, Attack and Defense, but is NOT read from her: she can
+// change without moving the standard.
+// Columns: health, attack, defense, accuracy, agility, speed.
+const CALC_STANDARD_COMPANION = [
+  [56, 32, 18, 7, 6, 6], // 1
+  [60, 34, 18, 7, 6, 6], // 2
+  [64, 34, 20, 8, 7, 6], // 3
+  [70, 36, 20, 8, 7, 7], // 4
+  [74, 38, 22, 8, 7, 7], // 5
+  [86, 42, 34, 10, 7, 7], // 6
+  [90, 42, 34, 10, 8, 7], // 7
+  [94, 44, 36, 10, 8, 7], // 8
+  [100, 46, 36, 10, 8, 8], // 9
+  [104, 46, 38, 11, 8, 8], // 10
+  [108, 48, 38, 11, 9, 8], // 11
+  [116, 64, 36, 10, 10, 8], // 12
+  [120, 64, 38, 11, 10, 8], // 13
+  [126, 66, 38, 11, 10, 9], // 14
+  [130, 68, 40, 11, 11, 9], // 15
+  [134, 70, 40, 12, 11, 9], // 16
+  [138, 70, 40, 12, 11, 9], // 17
+  [130, 66, 68, 13, 10, 9], // 18
+  [136, 68, 68, 13, 11, 10], // 19
+  [140, 68, 70, 14, 11, 10], // 20
+  [144, 70, 70, 14, 11, 10], // 21
+  [148, 72, 70, 14, 11, 10], // 22
+  [152, 72, 72, 15, 12, 10], // 23
+  [158, 74, 72, 15, 12, 11], // 24
+  [162, 76, 74, 15, 12, 11], // 25
+];
+
+// Companion specialists. Attack is worked out so total strength matches the
+// standard. Health and Defense shares come from the plan's level 10 examples.
+const CALC_COMPANION_SPREADS = {
+  allrounder: { health: 1, defense: 1 },
+  tank: { health: 1.4, defense: 1.5 },
+  striker: { health: 0.7, defense: 0.71 },
+};
+
+// What an ability adds to the price of the enemy that has it.
+const CALC_ABILITY_PRICES = { basic: 0, utility: 0, heavy: 0.2, afflicting: 0.2, area: 0.5 };
+// An enemy uses one ability a turn, so only its best one counts in full.
+const CALC_EXTRA_ABILITY_SHARE = 0.25;
+// The strongest heavy hit the review tested was 1.6x. Anything past this is
+// reported as unpriced instead of quietly costing the same.
+const CALC_HEAVY_HIT_TESTED_MAX = 1.8;
+const CALC_UNTESTED_ABILITY_FIELDS = ["selfBuff", "summon", "healOnHitPct", "healSelfPct", "selfHealPct", "executeBelowPct", "grantsPreparedState"];
+
+function calcClampLevel(level, cap) {
+  return Math.max(1, Math.min(cap, Math.round(level || 1)));
+}
+
+function calcTypicalPlayer(playerLevel) {
+  const [health, attack, defense, magic, accuracy, agility, speed] = CALC_TYPICAL_PLAYER[calcClampLevel(playerLevel, CALC_PLAYER_LEVEL_CAP) - 1];
+  return { health, attack, defense, magic, accuracy, agility, speed };
+}
+
+function calcFightPoints(playerLevel, dangerClass) {
+  const level = calcClampLevel(playerLevel, CALC_PLAYER_LEVEL_CAP);
+  return CALC_POINTS_BY_LEVEL.find((r) => level <= r.maxLevel).points * CALC_DANGER[dangerClass || "normal"].points;
+}
+
+// Same rules as combat.js's mitigate() and hit chance, repeated here because
+// data files load before the engine. The calculator test checks they agree.
+function calcDamage(power, defense) {
+  return power > 0 ? (power * power) / (power + Math.max(0, defense || 0)) : 0;
+}
+function calcHitChance(accuracy, agility) {
+  return Math.min(0.9, Math.max(0.1, 0.5 + 0.03 * (accuracy - agility)));
+}
+
+// Chart stats for a normal enemy, before rounding.
+function calcChartStats(archetype, level) {
+  const row = CALC_CHART[archetype];
+  const n = level - 1;
+  const out = {};
+  for (const k of ["health", "attack", "defense"]) out[k] = (row.base[k] + row.growth[k] * n) * CALC_ABILITY_ALLOWANCE;
+  for (const k of ["accuracy", "agility", "speed"]) out[k] = row.base[k] + CALC_SHARED_GROWTH[k] * n;
+  out.casterMagic = (row.base.attack + row.growth.attack * CALC_CASTER_MAGIC_GROWTH * n) * CALC_ABILITY_ALLOWANCE;
+  return out;
+}
+
+// Pulls an elite, boss or world boss toward the average archetype.
+function calcSoftenedStats(archetype, level) {
+  const own = calcChartStats(archetype, level);
+  const all = CALC_ARCHETYPES.map((a) => calcChartStats(a, level));
+  const out = {};
+  for (const k of Object.keys(own)) {
+    const mean = all.reduce((sum, s) => sum + s[k], 0) / all.length;
+    out[k] = mean + (own[k] - mean) * CALC_BIG_ENEMY_SPREAD;
+  }
+  return out;
+}
+
+// Which price group an enemyabilities.js entry falls in. null = no tested
+// price exists yet.
+function calcAbilityGroup(ability) {
+  if (!ability) return null;
+  if (CALC_UNTESTED_ABILITY_FIELDS.some((f) => ability[f])) return null;
+  const mult = ability.dmgMult || 0;
+  if (ability.aoe) return mult > 0 ? "area" : null;
+  if (mult < 1) return "utility";
+  if (mult > CALC_HEAVY_HIT_TESTED_MAX) return null;
+  if (ability.inflict) return mult > 1 ? "afflicting" : "basic";
+  return mult >= 1.3 ? "heavy" : "basic";
+}
+
+// What a whole kit adds to the price: the best ability in full, plus a share
+// of each other one.
+function calcAbilityPrice(added) {
+  const best = Math.max(0, ...added);
+  const total = added.reduce((sum, v) => sum + v, 0);
+  return best + (total - best) * CALC_EXTRA_ABILITY_SHARE;
+}
+
+// Threat of finished stats, measured against the typical player of
+// `playerLevel` -- never against the enemy's own level.
+function calcThreat(stats, playerLevel, spellcaster) {
+  const p = calcTypicalPlayer(playerLevel);
+  const hitsSurvived = stats.health / calcDamage(p.attack, stats.defense);
+  const hurt = spellcaster ? calcDamage(stats.magic, (2 * p.magic + p.defense) / 3) : calcDamage(stats.attack, p.defense);
+  const hitFactor = calcHitChance(stats.accuracy, p.agility) / calcHitChance(p.accuracy, stats.agility);
+  const speedFactor = Math.max(0.1, 1 + CALC_SPEED_VALUE * (stats.speed - p.speed));
+  return CALC_THREAT_SCALE * Math.sqrt(hitsSurvived * (hurt / p.health) * hitFactor) * speedFactor;
+}
+
+/*
+ * The calculator. `labels`:
+ *   level, dangerClass, archetype          required
+ *   playerLevel   who it's priced against; default: the enemy's own level, up to 25
+ *   spellcaster   true if it attacks with Magic
+ *   alone         true if a boss or elite never has company; its Health is
+ *                 resized so its price equals the whole fight's points
+ *   tweaks        { health: 1.1, ... }, each within 20%
+ *   gear          { health: 12, attack: 4, ... }, added in full
+ *   abilities     enemyabilities.js entries (objects)
+ * Returns { stats, price, errors, unpriced }. Errors mean it breaks a rule;
+ * unpriced lists abilities with no tested price, so the price is too low.
+ */
+function calcEnemy(labels) {
+  const errors = [];
+  const dangerClass = labels.dangerClass || "normal";
+  const danger = CALC_DANGER[dangerClass];
+  if (!danger) return { stats: null, price: null, errors: [`unknown danger class "${dangerClass}"`], unpriced: [] };
+  if (!CALC_CHART[labels.archetype]) return { stats: null, price: null, errors: [`unknown archetype "${labels.archetype}"`], unpriced: [] };
+
+  const level = calcClampLevel(labels.level, CALC_ENEMY_LEVEL_CAP);
+  const ownPlayerLevel = Math.min(level, CALC_PLAYER_LEVEL_CAP);
+  const playerLevel = labels.playerLevel == null ? ownPlayerLevel : calcClampLevel(labels.playerLevel, CALC_PLAYER_LEVEL_CAP);
+  const abilities = labels.abilities || [];
+  const alone = !!labels.alone;
+  if (alone && dangerClass === "normal") errors.push("a normal enemy can't be sized to fill a whole fight");
+
+  const chart = dangerClass === "normal" ? calcChartStats(labels.archetype, level) : calcSoftenedStats(labels.archetype, level);
+  const raw = {
+    health: chart.health * danger.health,
+    attack: chart.attack * danger.attack * (labels.spellcaster ? CALC_CASTER_ATTACK_SHARE : 1),
+    defense: chart.defense,
+    magic: labels.spellcaster ? chart.casterMagic * danger.attack : chart.defense * CALC_MAGIC_FROM_DEFENSE,
+    accuracy: chart.accuracy, agility: chart.agility, speed: chart.speed,
+  };
+  const stats = {};
+  for (const k of CALC_STAT_KEYS) {
+    const tweak = (labels.tweaks && labels.tweaks[k]) || 1;
+    if (Math.abs(tweak - 1) > CALC_TWEAK_LIMIT + 1e-9) errors.push(`${k} tweak is over 20%`);
+    stats[k] = Math.round(raw[k] * tweak) + ((labels.gear && labels.gear[k]) || 0);
+  }
+  stats.health = Math.max(1, stats.health);
+
+  const unpriced = [];
+  const added = [];
+  for (const a of abilities) {
+    const group = calcAbilityGroup(a);
+    if (a && a.aoe && dangerClass === "normal") errors.push(`${a.name || "an ability"}: area attacks are for elites and above`);
+    if (group === null) unpriced.push((a && a.name) || "unknown");
+    else added.push(CALC_ABILITY_PRICES[group]);
+  }
+  const abilityPrice = calcAbilityPrice(added);
+  const actives = abilities.filter((a) => a && a.type !== "passive").length;
+  if (actives > danger.actives[1]) errors.push(`${actives} active abilities; the most for this danger class is ${danger.actives[1]}`);
+
+  const priceAt = (pl) => calcThreat(stats, pl, labels.spellcaster) * (1 + abilityPrice);
+  if (alone && dangerClass !== "normal") {
+    // Price rises with the square root of Health, so this lands exactly.
+    stats.health = Math.max(1, Math.round(stats.health * Math.pow(calcFightPoints(ownPlayerLevel, dangerClass) / priceAt(ownPlayerLevel), 2)));
+  }
+  return { stats, price: priceAt(playerLevel), errors, unpriced };
+}
+
+// A companion's Health, Attack and Defense, ordinary gear included. Every
+// spread has the standard's total strength: hits survived x damage dealt,
+// against the average normal enemy of that level.
+function calcCompanion(archetype, level) {
+  const spread = CALC_COMPANION_SPREADS[archetype];
+  if (!spread) return null;
+  const lv = calcClampLevel(level, CALC_PLAYER_LEVEL_CAP);
+  const [health, attack, defense, accuracy, agility, speed] = CALC_STANDARD_COMPANION[lv - 1];
+  const foes = CALC_ARCHETYPES.map((a) => calcChartStats(a, lv));
+  const foeAttack = foes.reduce((s, f) => s + f.attack, 0) / foes.length;
+  const foeDefense = foes.reduce((s, f) => s + f.defense, 0) / foes.length;
+  const survive = (h, d) => h / calcDamage(foeAttack, d);
+  const out = { health: Math.round(health * spread.health), defense: Math.round(defense * spread.defense) };
+  const damageNeeded = (survive(health, defense) * calcDamage(attack, foeDefense)) / survive(out.health, out.defense);
+  // Inverse of calcDamage: the Attack that deals `damageNeeded`.
+  out.attack = Math.round((damageNeeded + Math.sqrt(damageNeeded * damageNeeded + 4 * damageNeeded * foeDefense)) / 2);
+  return { health: out.health, attack: out.attack, defense: out.defense, accuracy, agility, speed };
+}
