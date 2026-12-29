@@ -291,7 +291,7 @@ for (const [id, c] of Object.entries(BESTIARY)) {
     continue;
   }
   if (c.levelBandExempt) continue; // hand-placed only -- never randomly rolled, so the unlock-eligibility window doesn't apply
-  const unlock = SPAWN_RARITY_UNLOCK_LEVEL_TABLE[c.spawnRarity] ?? SPAWN_RARITY_UNLOCK_LEVEL_TABLE.common;
+  const unlock = c.unlockLevel ?? SPAWN_RARITY_UNLOCK_LEVEL_TABLE[c.spawnRarity] ?? SPAWN_RARITY_UNLOCK_LEVEL_TABLE.common;
   if (hi < unlock) err("level-range", `${id}.levelRange ${JSON.stringify(c.levelRange)} ends below its own spawnRarity "${c.spawnRarity || "common"}"'s unlock level (${unlock}) -- it could never spawn`);
 }
 
@@ -311,7 +311,7 @@ for (const [id, c] of Object.entries(BESTIARY)) {
   if (c.scriptedOnly || c.levelBandExempt) continue;
   if (!c.levelRange) { err("level-range", `${id}: missing levelRange`); continue; }
   const [lo] = c.levelRange;
-  const unlock = SPAWN_RARITY_UNLOCK_LEVEL_TABLE[c.spawnRarity] ?? SPAWN_RARITY_UNLOCK_LEVEL_TABLE.common;
+  const unlock = c.unlockLevel ?? SPAWN_RARITY_UNLOCK_LEVEL_TABLE[c.spawnRarity] ?? SPAWN_RARITY_UNLOCK_LEVEL_TABLE.common;
   if (lo < unlock) err("level-range", `${id}.levelRange ${JSON.stringify(c.levelRange)}'s own lower bound (${lo}) is below its spawnRarity "${c.spawnRarity || "common"}"'s unlock level (${unlock})`);
 }
 

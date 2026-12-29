@@ -6,7 +6,7 @@
  *
  * Step 2 (28 Dec 2026): fights are built from these points and prices
  * (creaturetags.js rollEncounterGroup). An enemy only gets its STATS from
- * here if its bestiary entry has a `chart` field; none does until step 3.
+ * here if its bestiary entry has a `chart` field (step 3 is adding them).
  * Every number is a starting value from the plan unless a comment says so.
  */
 

@@ -113,23 +113,82 @@ record("CALC-SOLITARY-01", "a normal enemy that always fights alone costs 65% of
   return { pass: bad.length === 0, bad: bad.slice(0, 2) };
 });
 
+// The first nine enemies Tyler approved (28 Dec 2026). Lowest and highest
+// level, then health/attack/defense/magic/accuracy/agility/speed and price at
+// each, without gear, from the Director's list.
+const FIRST_NINE = {
+  brownBear: ["tank", [4, 52, 24, 16, 10, 8, 3, 3, 18.7], [25, 679, 82, 32, 19, 18, 12, 12, 65.0]],
+  cave_scorpion: ["assassin", [1, 11, 25, 7, 4, 9, 7, 9, 13.4], [30, 52, 93, 17, 10, 22, 19, 21, 31.1]],
+  imperial_road_bandit: ["tank", [4, 52, 24, 16, 10, 8, 3, 3, 18.7], [10, 79, 35, 21, 12, 11, 6, 6, 20.3]],
+  mourningSpirit: ["controller", [1, 22, 11, 9, 22, 7, 5, 5, 13.8], [30, 98, 42, 25, 69, 20, 17, 17, 31.8]],
+  roadside_lookout: ["artillery", [3, 16, 33, 7, 4, 11, 5, 4, 13.7], [9, 26, 48, 9, 6, 14, 7, 6, 15.2]],
+  skeleton: ["bruiser", [1, 28, 21, 9, 6, 7, 4, 4, 14.4], [30, 125, 89, 25, 15, 20, 16, 16, 36.7]],
+  street_bandit: ["skirmisher", [1, 18, 20, 8, 5, 7, 8, 8, 11.7], [10, 37, 39, 13, 8, 11, 12, 12, 16.1]],
+  timberWolf: ["skirmisher", [1, 18, 20, 8, 5, 7, 8, 8, 11.7], [25, 69, 71, 20, 12, 18, 18, 18, 20.1]],
+  wildBoar: ["bruiser", [1, 28, 21, 9, 6, 7, 4, 4, 14.4], [25, 108, 77, 23, 14, 18, 14, 14, 25.5]],
+};
+
 // ---- step 2: the engine uses it ----
 const B = sb.BESTIARY;
 const build = G("buildFightCreature");
-const live = B.brownBear;
+const live = B.marshCrocodile; // still on its old stats; swap for another when it moves
 const charted = Object.assign({}, live, { chart: {} });
 
-record("STEP2-CHART-FIELD-01", "a bestiary entry gets calculator stats only if it has a `chart` field, and no entry has one before step 3", () => {
-  const old = build(live, 12, null, "brownBear"), now = build(charted, 12, null, "brownBear");
+record("STEP2-CHART-FIELD-01", "a bestiary entry gets calculator stats only if it has a `chart` field, and only the approved ones do", () => {
+  const old = build(live, 12, null, "marshCrocodile"), now = build(charted, 12, null, "marshCrocodile");
   const want = calcEnemy({ level: 12, archetype: "tank", alone: true, abilities: live.actives.map(ability) }).stats;
   const users = Object.keys(B).filter((id) => B[id].chart);
-  return { pass: users.length === 0 && old.hp !== now.hp && now.hp === want.health && now.atk === want.attack && now.magic === want.magic, users, now: now.hp, want: want.health };
+  return { pass: users.sort().join() === Object.keys(FIRST_NINE).sort().join() && old.hp !== now.hp && now.hp === want.health && now.atk === want.attack && now.magic === want.magic, users, now: now.hp, want: want.health };
 });
 
 record("STEP2-REWARD-01", "XP rises with a solitary enemy's extra strength; everyone else's is unchanged", () => {
   const xp = G("xpFromKill");
-  const strong = build(charted, 12, null, "brownBear"), old = build(live, 12, null, "brownBear");
+  const strong = build(charted, 12, null, "marshCrocodile"), old = build(live, 12, null, "marshCrocodile");
   return { pass: old.rewardMult === undefined && xp({ level: 12 }, old) === 36 && strong.rewardMult > 1 && xp({ level: 12 }, strong) === Math.round(36 * strong.rewardMult), mult: strong.rewardMult };
+});
+
+// ---- step 3: real enemies ----
+record("STEP3-FIRST-NINE-01", "the first nine enemies match the approved list, break no rule and have no unpriced ability", () => {
+  const bad = [];
+  for (const [id, [archetype, low, high]] of Object.entries(FIRST_NINE)) {
+    const t = B[id];
+    if (t.levelRange.join() !== [low[0], high[0]].join()) bad.push([id, "levels", t.levelRange]);
+    for (const row of [low, high]) {
+      const c = build(Object.assign({}, t, { equipment: undefined }), row[0], null, id);
+      const r = calcEnemy({ level: row[0], archetype, spellcaster: t.spellcaster, alone: t.spawnGroup === "solitary", abilities: t.actives.map(ability) });
+      const got = [c.level, c.hp, c.atk, c.def, c.magic, c.acc, c.agi, c.spd, Math.round(r.price * 10) / 10];
+      if (got.join() !== row.join() || c.archetype !== archetype || r.errors.length || r.unpriced.length) bad.push([id, got, row, r.errors, r.unpriced]);
+    }
+  }
+  const bearFrom = [3, 4].map((L) => G("isLevelEligibleForCreature")(L, B.brownBear.spawnRarity, B.brownBear.levelRange, B.brownBear.unlockLevel)).join();
+  return { pass: bad.length === 0 && bearFrom === "false,true", bad, bearFrom };
+});
+
+record("STEP3-CASTER-01", "a spellcaster's hits use Magic, not Attack; other enemies still use Attack", () => {
+  const power = G("effectiveEnemyAtk");
+  const at = (id) => { const c = build(B[id], 10, null, id); return [power({ combat: { enemies: [{ creatureObj: c, alive: true, hp: c.hp }], activeIndex: 0 } }, c), c]; };
+  const [spirit, s] = at("mourningSpirit"), [boar, b] = at("wildBoar");
+  return { pass: spirit === s.magic && s.magic > s.atk && boar === b.atk, spirit, magic: s.magic, atk: s.atk, boar };
+});
+
+record("STEP3-FRONT-ROW-01", "a tank by its new archetype is placed before other enemies, including one merged from an old archetype", () => {
+  const merged = Object.assign({}, B.wildBoar, { archetype: "juggernaut", chart: { archetype: "tank" } });
+  const wolf = { creatureObj: build(B.timberWolf, 8, null, "timberWolf") };
+  const tanks = [build(B.imperial_road_bandit, 8, null, "imperial_road_bandit"), build(merged, 8, null, "wildBoar")].map((creatureObj) => ({ creatureObj }));
+  G("assignEnemyFormationPositions")([wolf, ...tanks]);
+  return { pass: tanks[0].position === "F2" && tanks[1].position === "F1" && wolf.position === "F3", got: [wolf, ...tanks].map((e) => e.position) };
+});
+
+record("STEP3-LOW-LEVEL-01", "at levels 1-3 no enemy is above the player's level, in any place; from level 4 it can be up to 3 above", () => {
+  const over = [], top = {};
+  for (const L of [1, 2, 3, 4]) for (let i = 0; i < 400; i++) { const r = G("rollEncounterLevel")(L); top[L] = Math.max(top[L] || 0, r); if (L < 4 && r > L) over.push([L, r]); }
+  const lifted = [];
+  const tags = G("TERRAIN_TAGS"), places = G("LOCATIONS");
+  for (const [key, place] of Object.entries(places)) for (const L of [1, 2, 3]) for (let level = 1; level <= L; level++) {
+    const pool = G("creaturesForTags")(tags[place.terrain] || [], place.nation).filter((id) => !B[id].requiresHostility);
+    for (const id of pool.length ? G("creaturesEligibleAtLevel")(pool, level) : []) if (build(B[id], level, null, id).level > L) lifted.push([key, L, level, id]);
+  }
+  return { pass: over.length === 0 && top[4] === 7 && lifted.length === 0, over: over.slice(0, 2), top, lifted: lifted.slice(0, 5), n: lifted.length };
 });
 
 // A made-up pack, so these don't depend on live enemies' stats.

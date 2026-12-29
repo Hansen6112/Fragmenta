@@ -369,7 +369,10 @@ function effectiveEnemyAtk(state, creature) {
   // reading creature.atk directly made every physical-path hit from one
   // (a failed flee, any swing at an ally) NaN, which then poisoned
   // state.health / ally.health permanently. Fall back to their magic.
-  const base = creature.atk != null ? creature.atk : creature.magic != null ? creature.magic : 1;
+  // A bestiary spellcaster (`spellcaster: true`) has both, and always hits
+  // with its Magic.
+  const usesMagic = creature.magic != null && (creature.spellcaster || creature.atk == null);
+  const base = usesMagic ? creature.magic : creature.atk != null ? creature.atk : 1;
   // Phase 3 3c: stat.atk (calculateStatBonus, modifiers.js) -- DRA-P03/
   // First Sword's Legacy's own +3 Attack while their attempt.start-set
   // flag is active, a non-mutating read replacing the old bespoke
@@ -8213,7 +8216,7 @@ function chartCreatureStats(template, level, equipment) {
   return { rewardMult, scaled: { hp: stats.health, atk: stats.attack, def: stats.defense, magic: stats.magic, acc: stats.accuracy, agi: stats.agility, spd: stats.speed } };
 }
 function buildFightCreature(template, level, dangerClassOverride, bestiaryId, locationTags) {
-  const clampedLevel = clampLevelToRarityBand(level, template.spawnRarity, template.levelBandExempt, template.levelRange);
+  const clampedLevel = clampLevelToRarityBand(level, template.spawnRarity, template.levelBandExempt, template.levelRange, template.unlockLevel);
   const effectiveTemplate = dangerClassOverride ? Object.assign({}, template, { dangerClass: dangerClassOverride }) : template;
   const equipment = resolveEnemyEquipment(effectiveTemplate, clampedLevel);
   const charted = effectiveTemplate.chart ? chartCreatureStats(effectiveTemplate, clampedLevel, equipment) : null;
@@ -8242,6 +8245,8 @@ function buildFightCreature(template, level, dangerClassOverride, bestiaryId, lo
   }
   const creature = Object.assign({}, effectiveTemplate, scaled, { level: clampedLevel, bestiaryKey: bestiaryId });
   if (charted && charted.rewardMult !== 1) creature.rewardMult = charted.rewardMult;
+  // The chart archetype is the real one: formation.js puts tanks in front by it.
+  if (charted && effectiveTemplate.chart.archetype) creature.archetype = effectiveTemplate.chart.archetype;
   if (equipment) {
     creature.equipment = equipment;
     creature.equipmentKnowledge = enemyEquipmentBonus(equipment, "knowledge");

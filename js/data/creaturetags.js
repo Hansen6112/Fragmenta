@@ -369,8 +369,11 @@ function spawnRarityRank(creature) {
 // this is a stopgap for content not yet reviewed, not a design choice of
 // its own, and every creature that gets a real levelRange immediately
 // stops needing it.
-function levelRangeForCreature(spawnRarityId, levelRange) {
-  const unlockLevel = SPAWN_RARITY_UNLOCK_LEVEL[spawnRarityId] ?? SPAWN_RARITY_UNLOCK_LEVEL[DEFAULT_SPAWN_RARITY];
+// ownUnlockLevel (BESTIARY field `unlockLevel`, optional) replaces the
+// rarity's unlock level for one creature: Brown Bear appears from level 4
+// but stays uncommon (Tyler, 28 Dec 2026).
+function levelRangeForCreature(spawnRarityId, levelRange, ownUnlockLevel) {
+  const unlockLevel = ownUnlockLevel ?? SPAWN_RARITY_UNLOCK_LEVEL[spawnRarityId] ?? SPAWN_RARITY_UNLOCK_LEVEL[DEFAULT_SPAWN_RARITY];
   if (levelRange) return [Math.max(levelRange[0], unlockLevel), levelRange[1]];
   const row = SPAWN_RARITIES[spawnRarityId] || SPAWN_RARITIES[DEFAULT_SPAWN_RARITY];
   return [row.levelMin, row.levelMax];
@@ -381,8 +384,8 @@ function levelRangeForCreature(spawnRarityId, levelRange) {
 // (data/bestiary.js creaturesEligibleAtLevel) to decide which creatures
 // are even candidates at a given level, and by clampLevelToRarityBand
 // below to decide what level a chosen one actually scales at.
-function isLevelEligibleForCreature(level, spawnRarityId, levelRange) {
-  const [lo, hi] = levelRangeForCreature(spawnRarityId, levelRange);
+function isLevelEligibleForCreature(level, spawnRarityId, levelRange, ownUnlockLevel) {
+  const [lo, hi] = levelRangeForCreature(spawnRarityId, levelRange, ownUnlockLevel);
   return level >= lo && level <= hi;
 }
 // Old rarity-only signature, kept for anything that only has a
@@ -415,9 +418,9 @@ function isLevelEligibleForRarity(level, spawnRarityId) {
 // every caller passes it through, levelBandExempt stops doing anything
 // DIFFERENT from just having a wide-enough levelRange — kept rather than
 // removed, since nothing forces every hand-placed identity to carry one.
-function clampLevelToRarityBand(level, spawnRarityId, levelBandExempt, levelRange) {
+function clampLevelToRarityBand(level, spawnRarityId, levelBandExempt, levelRange, ownUnlockLevel) {
   if (levelBandExempt) return level;
-  const [lo, hi] = levelRangeForCreature(spawnRarityId, levelRange);
+  const [lo, hi] = levelRangeForCreature(spawnRarityId, levelRange, ownUnlockLevel);
   return Math.max(lo, Math.min(hi, level));
 }
 
@@ -431,11 +434,16 @@ function isNotableCreature(creature) {
 
 // Rolls the level a spawned creature encounter uses: the player's own
 // level, plus or minus up to 3, floored at 1 (nothing can be level 0).
+// At levels 1-3 the player is usually alone, so an enemy is never above
+// their level (Tyler, 28 Dec 2026).
 // Quest/job-tied creatures (BESTIARY's `special` flag, or any dynamically
 // generated creature a job/quest builds directly) are exempt from this —
 // callers simply don't route those through this function.
+const NO_HIGHER_ENEMIES_THROUGH_LEVEL = 3;
 function rollEncounterLevel(playerLevel) {
-  return Math.max(1, (playerLevel || 1) + randInt(-3, 3));
+  const player = playerLevel || 1;
+  const above = player <= NO_HIGHER_ENEMIES_THROUGH_LEVEL ? 0 : 3;
+  return Math.max(1, player + randInt(-3, above));
 }
 
 // Turns a species' hand-authored hp/atk/def/spd/acc/agi (the "Species

@@ -264,7 +264,7 @@ const { seedPageRandom } = require('./seed_rng');
     });
     record('DRA-ACTIVE-04', 'Black-Ice Cleave: dmgMult 1.35, cooldown 3, 25% chance to inflict Chilled on hit (statistically present over many trials)', () => {
       let chilledCount = 0;
-      const TRIALS = 60;
+      const TRIALS = 600; // 60 failed about 1 run in 200 by bad luck alone
       for (let i = 0; i < TRIALS; i++) {
         const s = freshDregnar();
         const c = activeEnemySlot(s.combat).creatureObj;
@@ -279,7 +279,7 @@ const { seedPageRandom } = require('./seed_rng');
     });
     record('DRA-ACTIVE-05', 'Frostbite Brand: dmgMult 1.10, cooldown 2, 30% chance to inflict Chilled on hit (statistically present over many trials) — numerically distinct entry from frost_bite, not an alias', () => {
       let chilledCount = 0;
-      const TRIALS = 60;
+      const TRIALS = 600; // 60 failed about 1 run in 200 by bad luck alone
       for (let i = 0; i < TRIALS; i++) {
         const s = freshDregnar();
         const c = activeEnemySlot(s.combat).creatureObj;
