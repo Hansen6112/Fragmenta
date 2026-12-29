@@ -191,13 +191,9 @@ function rollEncounterGroup(anchorId, level, playerLevel) {
     const dangerClass = (pick && pick.dangerClass) || DEFAULT_DANGER_CLASS;
     return { id: pickId, dangerClass };
   };
-  // Enemies audit, 18 Dec: a per-creature cap on top of the level-based
-  // one above — e.g. Black Bear's own packs max out at 2, regardless of
-  // how many a given level would otherwise allow. Scoped to the ANCHOR
-  // only (template === BESTIARY[anchorId], above); a mixed group capping
-  // how many of a capped creature join as escort is a follow-up, not
-  // needed for Black Bear today (it's the sole `pack` member of its own
-  // `bear` group, so nothing else could draw it as an escort pick).
+  // A creature's own `maxGroupSize` limits the whole group when it leads
+  // (Black Bear, Cave Scorpion: 2). When it joins someone else's group, it
+  // limits how many of that creature can join (Tyler, 29 Dec 2026).
   const cap = Math.min(maxGroupSizeForLevel(playerLevel != null ? playerLevel : encounterLevel), template.maxGroupSize || Infinity);
   const pointsLevel = playerLevel != null ? playerLevel : encounterLevel;
   const prices = {};
@@ -219,6 +215,8 @@ function rollEncounterGroup(anchorId, level, playerLevel) {
   while (members.length < cap && remainingPoints >= cheapestPoolCost && attempts < maxAttempts) {
     attempts++;
     const candidate = pickNatural();
+    const ownLimit = BESTIARY[candidate.id].maxGroupSize || Infinity;
+    if (members.filter((m) => m.id === candidate.id).length >= ownLimit) continue;
     const cost = priceOf(candidate.id);
     if (cost > remainingPoints) continue;
     members.push(candidate);

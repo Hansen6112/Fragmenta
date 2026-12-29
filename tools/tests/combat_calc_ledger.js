@@ -179,6 +179,27 @@ record("STEP3-FRONT-ROW-01", "a tank by its new archetype is placed before other
   return { pass: tanks[0].position === "F2" && tanks[1].position === "F1" && wolf.position === "F3", got: [wolf, ...tanks].map((e) => e.position) };
 });
 
+record("STEP3-BACK-ROW-01", "ranged and spell enemies start in the back row, even alone; a melee enemy gets the front whatever the order", () => {
+  const rows = (...ids) => { const g = ids.map((id) => ({ creatureObj: build(B[id], 8, null, id) })); G("assignEnemyFormationPositions")(g); return g.map((e) => e.position).join(); };
+  const got = {
+    alone: rows("roadside_lookout"), spirits: rows("mourningSpirit", "mourningSpirit"),
+    mixed: rows("roadside_lookout", "imperial_road_bandit"),
+    fourRanged: rows("roadside_lookout", "roadside_lookout", "roadside_lookout", "roadside_lookout", "imperial_road_bandit"),
+    fourMelee: rows("timberWolf", "timberWolf", "timberWolf", "timberWolf", "roadside_lookout"),
+  };
+  const want = { alone: "B2", spirits: "B2,B1", mixed: "B2,F2", fourRanged: "B2,B1,B3,F1,F2", fourMelee: "F2,F1,F3,B2,B1" };
+  return { pass: JSON.stringify(got) === JSON.stringify(want), got };
+});
+
+record("STEP3-SCORPION-LIMIT-01", "never more than two Cave Scorpions, whether one leads or a Greater Dhulorvae does; Quick Stab gives +3 Accuracy", () => {
+  const most = {};
+  for (const leader of ["cave_scorpion", "greaterDhulorvae"]) for (const L of [8, 12, 18, 25]) for (let i = 0; i < 200; i++) {
+    const n = G("rollEncounterGroup")(leader, L, L).filter((m) => m.id === "cave_scorpion").length;
+    most[leader] = Math.max(most[leader] || 0, n);
+  }
+  return { pass: most.cave_scorpion === 2 && most.greaterDhulorvae === 2 && ability("quick_stab").accBonus === 3, most };
+});
+
 record("STEP3-LOW-LEVEL-01", "at levels 1-3 no enemy is above the player's level, in any place; from level 4 it can be up to 3 above", () => {
   const over = [], top = {};
   for (const L of [1, 2, 3, 4]) for (let i = 0; i < 400; i++) { const r = G("rollEncounterLevel")(L); top[L] = Math.max(top[L] || 0, r); if (L < 4 && r > L) over.push([L, r]); }

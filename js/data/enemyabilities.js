@@ -1021,7 +1021,7 @@ const ENEMY_ABILITIES = {
   // ids are reused regardless of that label mismatch, per Appendix A's own
   // "no change to approved effect" dependency note on each one).
   club_smash: { damageType: "blunt", name: "Club Smash", type: "active", cooldown: 3, dmgMult: 1.5 }, // SANG-A001 / IA-01
-  quick_stab: { damageType: "piercing", name: "Quick Stab", type: "active", cooldown: 3, dmgMult: 1.25, accBonus: 10 }, // IA-03
+  quick_stab: { damageType: "piercing", name: "Quick Stab", type: "active", cooldown: 3, dmgMult: 1.25, accBonus: 3 }, // IA-03
   committed_slash: { damageType: "slashing", name: "Committed Slash", type: "active", cooldown: 4, dmgMult: 1.6, selfDebuff: { def: -5, turns: 1 } }, // IA-04
   spotters_signal: { damageType: "inherit", name: "Spotter's Signal", type: "active", cooldown: 5, dmgMult: 0, packAuraBuff: { acc: 8, turns: 2 } }, // IA-06
   crossbow_volley: { damageType: "piercing", name: "Crossbow Volley", type: "active", cooldown: 3, dmgMult: 1.3 }, // IA-07

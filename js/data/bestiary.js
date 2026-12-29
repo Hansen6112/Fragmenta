@@ -165,6 +165,7 @@ const BESTIARY = {
     faction: "wild",
     group: "dhulorvae",
     spawnGroup: "pack",
+    maxGroupSize: 2,
     actives: ["venomous_sting_dhulorvae"],
   },
   ridgeback_boar: {
