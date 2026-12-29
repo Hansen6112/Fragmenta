@@ -1,7 +1,6 @@
-// Combat design plan, step 1 (28 Dec 2026): js/data/combatcalc.js, the
-// calculator that turns labels into stats and a price. Plain Node ledger.
-const fs = require("fs");
-const path = require("path");
+// Combat design plan, steps 1-2 (28 Dec 2026): js/data/combatcalc.js,
+// the calculator that turns labels into stats and a price, and the fights
+// built from it. Plain Node ledger.
 const { buildSandbox } = require("../sim/sim_common.js");
 const { pickSeed } = require("./seed_rng");
 
@@ -83,7 +82,7 @@ record("CALC-GEAR-TWEAK-01", "gear adds in full, and both gear and tweaks change
 record("CALC-RULES-01", "breaking a rule is reported: tweak over 20%, area attack on a normal, too many abilities, unknown labels", () => {
   const e = (o) => calcEnemy(Object.assign({ level: 10, archetype: "bruiser" }, o)).errors.length;
   const heavy = ability("charge");
-  return { pass: e({ tweaks: { attack: 1.3 } }) === 1 && e({ abilities: [ability("ground_slam")] }) === 1 && e({ dangerClass: "elite", abilities: [ability("ground_slam")] }) === 0 && e({ abilities: [heavy, heavy, heavy] }) === 1 && e({ archetype: "leader" }) === 1 && e({ dangerClass: "epic" }) === 1 && e({ alone: true }) === 1 && e({}) === 0 };
+  return { pass: e({ tweaks: { attack: 1.3 } }) === 1 && e({ abilities: [ability("ground_slam")] }) === 1 && e({ dangerClass: "elite", abilities: [ability("ground_slam")] }) === 0 && e({ abilities: [heavy, heavy, heavy] }) === 1 && e({ archetype: "leader" }) === 1 && e({ dangerClass: "epic" }) === 1 && e({ alone: true }) === 0 && e({}) === 0 };
 });
 
 record("CALC-ABILITY-PRICE-01", "only the best ability counts in full; untested kinds are reported, never priced at zero in silence", () => {
@@ -101,10 +100,78 @@ record("CALC-COMPANION-01", "companions match the plan's level 10 examples", () 
   return { pass: got.allrounder === "104/46/38" && got.tank === "146/30/57" && got.striker === "73/70/27", got };
 });
 
-record("CALC-INERT-01", "no engine file uses the calculator yet, so no live fight can change (step 2 replaces this test)", () => {
-  const dir = path.join(__dirname, "../../js/engine");
-  const users = fs.readdirSync(dir).filter((f) => /\bcalc(Enemy|Companion|Threat|FightPoints)\b/.test(fs.readFileSync(path.join(dir, f), "utf8")));
-  return { pass: users.length === 0, users };
+record("CALC-SOLITARY-01", "a normal enemy that always fights alone costs 65% of its level's points, never gets weaker, and pays for it", () => {
+  const bad = [];
+  for (const a of ARCHETYPES) for (const level of [1, 3, 5, 8, 12, 18, 25]) {
+    const plain = calcEnemy({ level, archetype: a, abilities: [ability("maul")] });
+    const solo = calcEnemy({ level, archetype: a, abilities: [ability("maul")], alone: true });
+    const target = calcFightPoints(level, "normal") * 0.65;
+    const priceOk = plain.price >= target ? solo.price === plain.price : Math.abs(solo.price - target) < target * 0.03;
+    const statsOk = solo.stats.health >= plain.stats.health && solo.stats.attack >= plain.stats.attack && solo.stats.attack <= Math.round(plain.stats.attack * 1.3);
+    if (!priceOk || !statsOk || Math.abs(solo.rewardMult - solo.price / plain.price) > 1e-9) bad.push([a, level, plain, solo]);
+  }
+  return { pass: bad.length === 0, bad: bad.slice(0, 2) };
+});
+
+// ---- step 2: the engine uses it ----
+const B = sb.BESTIARY;
+const build = G("buildFightCreature");
+const live = B.brownBear;
+const charted = Object.assign({}, live, { chart: {} });
+
+record("STEP2-CHART-FIELD-01", "a bestiary entry gets calculator stats only if it has a `chart` field, and no entry has one before step 3", () => {
+  const old = build(live, 12, null, "brownBear"), now = build(charted, 12, null, "brownBear");
+  const want = calcEnemy({ level: 12, archetype: "tank", alone: true, abilities: live.actives.map(ability) }).stats;
+  const users = Object.keys(B).filter((id) => B[id].chart);
+  return { pass: users.length === 0 && old.hp !== now.hp && now.hp === want.health && now.atk === want.attack && now.magic === want.magic, users, now: now.hp, want: want.health };
+});
+
+record("STEP2-REWARD-01", "XP rises with a solitary enemy's extra strength; everyone else's is unchanged", () => {
+  const xp = G("xpFromKill");
+  const strong = build(charted, 12, null, "brownBear"), old = build(live, 12, null, "brownBear");
+  return { pass: old.rewardMult === undefined && xp({ level: 12 }, old) === 36 && strong.rewardMult > 1 && xp({ level: 12 }, strong) === Math.round(36 * strong.rewardMult), mult: strong.rewardMult };
+});
+
+// A made-up pack, so these don't depend on live enemies' stats.
+for (const a of ARCHETYPES) for (const d of ["normal", "elite", "boss"]) {
+  B[`calc_test_${d}_${a}`] = { name: `${d} ${a}`, chart: {}, dangerClass: d, archetype: a, spawnRarity: "common", levelRange: [1, 30], spawnGroup: "pack", faction: "wild", group: "calc_test", actives: ["maul"], passives: [], tags: [] };
+}
+const roll = (id, level, playerLevel) => G("rollEncounterGroup")(id, level, playerLevel);
+const price = (id, level, playerLevel) => G("calcCreaturePrice")(build(B[id], level, null, id), playerLevel);
+
+record("STEP2-FIGHT-POINTS-01", "a fight never costs more than its points unless the leader alone does, and a full fight can't fit one more enemy", () => {
+  const bad = [];
+  let full = 0;
+  for (const d of ["normal", "elite", "boss"]) for (const level of [1, 4, 6, 10, 12, 18, 25]) for (let i = 0; i < 40; i++) {
+    const lead = `calc_test_${d}_${ARCHETYPES[i % 6]}`;
+    const group = roll(lead, level, level);
+    const points = calcFightPoints(level, d), total = group.reduce((s, m) => s + price(m.id, level, level), 0);
+    if (total > points + 1e-6 && group.length > 1) bad.push(["over", d, level, total, points]);
+    if (group[0].id !== lead) bad.push(["leader missing", d, level]);
+    if (!group.isLightEncounter && group.length < G("maxGroupSizeForLevel")(level)) {
+      full++;
+      const cheapest = Math.min(...ARCHETYPES.map((a) => price(`calc_test_normal_${a}`, level, level)));
+      if (total + cheapest <= points) bad.push(["stopped early", d, level, total, points]);
+    }
+  }
+  return { pass: bad.length === 0 && full > 0, bad: bad.slice(0, 3), full };
+});
+
+record("STEP2-PLAYER-LEVEL-01", "points come from the player's level: the same enemies bring fewer friends to a lower-level player", () => {
+  const avg = (playerLevel) => { let n = 0; for (let i = 0; i < 200; i++) n += roll("calc_test_normal_bruiser", 15, playerLevel).length; return n / 200; };
+  const low = avg(12), high = avg(18);
+  return { pass: low < high, low, high };
+});
+
+record("STEP2-GROUP-LIMIT-01", "group limits: 1 at levels 1-2, 2 at 3-5, 3 at 6-9, 4 at 10-11, 5 from 12", () => {
+  const cap = G("maxGroupSizeForLevel");
+  const got = [1, 2, 3, 5, 6, 9, 10, 11, 12, 25].map(cap).join();
+  return { pass: got === "1,1,2,2,3,3,4,4,5,5", got };
+});
+
+record("STEP2-FALLEN-01", "a fallen mercenary has no Resolve and is targeted most; companions keep 3 and sit in between", () => {
+  const resolve = G("fadingResolveFor"), weight = G("fadingTargetWeightFor");
+  return { pass: resolve("mercenary") === 0 && resolve("companion") === 3 && resolve(undefined) === 0 && weight("mercenary") === 0.6 && weight("companion") === 0.35 };
 });
 
 for (const r of ledger) {

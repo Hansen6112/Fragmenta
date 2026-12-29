@@ -53,7 +53,7 @@ const { seedPageRandom } = require('./seed_rng');
       creature.atk = 0; // harmless to the player -- isolates the ally-side mechanic under test
       const ally = s.recruitAlly('kessa');
       ally.allyType = allyType;
-      ally.resolve = FADING_RESOLVE[allyType];
+      ally.resolve = fadingResolveFor(allyType);
       return { s, creature, ally };
     }
 
@@ -74,17 +74,15 @@ const { seedPageRandom } = require('./seed_rng');
       return { pass: startedFading && resolvedDown && diedOn4th, startedFading, survived, diedOn4th };
     });
 
-    // ---- §6: Mercenary (Resolve 1) dies on the 2nd hit while fading ----
-    record('P4A-FADE-MERCENARY-RESOLVE1-01', 'A Mercenary (Resolve 1) survives 1 hit while fading and dies on the 2nd', () => {
+    // ---- Mercenary (no Resolve, Tyler 28 Dec 2026) dies on the next hit ----
+    record('P4A-FADE-MERCENARY-NO-RESOLVE-01', 'A Mercenary falls and fades, then dies on the very next hit', () => {
       const { s, creature, ally } = freshFightWithAlly('mercenary');
       ally.health = 0;
       withForcedHit(() => resolveEnemyAttackOnAlly(s, creature, ally, null, null));
-      const startedFading = ally.fading === true && ally.resolve === 1;
+      const startedFading = ally.fading === true && ally.alive === true && ally.resolve === 0;
       withForcedHit(() => resolveEnemyAttackOnAlly(s, creature, ally, null, null));
-      const survivedFirst = ally.alive === true && ally.fading === true && ally.resolve === 0;
-      withForcedHit(() => resolveEnemyAttackOnAlly(s, creature, ally, null, null));
-      const diedOn2nd = ally.alive === false && ally.fading === false;
-      return { pass: startedFading && survivedFirst && diedOn2nd, startedFading, survivedFirst, diedOn2nd };
+      const died = ally.alive === false && ally.fading === false;
+      return { pass: startedFading && died, startedFading, died };
     });
 
     // ---- §6: a rallied ally keeps its reduced Resolve ----

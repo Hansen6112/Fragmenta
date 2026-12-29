@@ -4073,17 +4073,15 @@ function playerTargetShare(aliveAllyCount) {
 }
 // Phase 4 4a §2, widened by Formation spec v0.1 step 3 (18 Dec), §1.6:
 // picks one ally from `allies` (a mix of standing and fading ones),
-// weighting each fading ally at FADING_TARGET_WEIGHT (0.15x) a standing
-// ally's own share, THEN multiplying by its own position factor
-// (targetPositionFactor, engine/formation.js) — "weighted at 0.15x a
-// standing ally's share... finishing a fallen ally happens in bad
-// situations," now further reshaped by melee/ranged/spell × front/back-
+// weighting each fading ally at its FADING_TARGET_WEIGHT (by allyType) of a
+// standing ally's own share, THEN multiplying by its own position factor
+// (targetPositionFactor, engine/formation.js) — further reshaped by melee/ranged/spell × front/back-
 // row/cover. `positionInWeight` is a value already in
 // [0, sum of these weights) — the caller derives it from its OWN single
 // Math.random() draw (never a second one here), the same "one roll maps
 // deterministically to a target" shape this function always had.
 function allyTargetWeight(a, delivery, state) {
-  return (a.fading ? FADING_TARGET_WEIGHT : 1) * targetPositionFactor(delivery, "player", a.position, state);
+  return (a.fading ? fadingTargetWeightFor(a.allyType) : 1) * targetPositionFactor(delivery, "player", a.position, state);
 }
 function weightedAllyAt(allies, positionInWeight, delivery, state) {
   let acc = 0;
@@ -4174,8 +4172,7 @@ function pickEnemyAttackTargetCore(state, delivery, attackerCreature) {
   const allies = adjusted.allies;
   const concealedAccuracyPenalty = adjusted.alone ? 25 : 0;
   const standingCount = allies.filter((a) => !a.fading).length;
-  const fadingCount = allies.length - standingCount;
-  const totalWeight = standingCount + fadingCount * FADING_TARGET_WEIGHT;
+  const totalWeight = allies.reduce((sum, a) => sum + (a.fading ? fadingTargetWeightFor(a.allyType) : 0), standingCount);
   const alliesWeightFactored = allies.reduce((sum, a) => sum + allyTargetWeight(a, dlv, state), 0);
   // A downed player (state.playerDowned — resolvePlayerDefeatOrDowned) is
   // out of the fight entirely, same as a dead ally: never a valid target.
@@ -4926,7 +4923,9 @@ function startAllyFading(state, ally, damageType) {
   ally.fading = true;
   ally.fadeDamageType = damageType;
   clearAllyHarmfulStatuses(ally);
-  const fellLine = `${ally.name} falls and begins to fade (Resolve ${ally.resolve}).`;
+  const fellLine = ally.resolve > 0
+    ? `${ally.name} falls and begins to fade (Resolve ${ally.resolve}).`
+    : `${ally.name} falls and begins to fade. The next hit will kill them.`;
   const wipeLines = checkPartyWipeOnLastAllyDown(state);
   return wipeLines ? [fellLine, ...wipeLines] : [fellLine];
 }
@@ -8194,12 +8193,32 @@ function enemyEquipmentBonus(equipment, statKey) {
 // only to bias pickElementVariant below. Omitted by the one other
 // caller (resolveEnemySummon), which falls back to a plain uniform pick
 // -- a mid-fight summon has no location of its own to bias toward.
+// Stats from the combat calculator, for a bestiary entry with a `chart`
+// field: { archetype, tweaks } (archetype defaults to the entry's own). Gear
+// goes in here, not afterwards, so a lone enemy is sized with it on.
+function chartCreatureStats(template, level, equipment) {
+  const gear = {};
+  if (equipment) {
+    for (const [stat, key, bonus] of [["health", "health", "health"], ["attack", "atk", "atk"], ["defense", "def", "def"], ["accuracy", "acc", "accuracy"], ["agility", "agi", "agility"]]) {
+      gear[stat] = scaledStat(key, enemyEquipmentBonus(equipment, bonus));
+    }
+  }
+  const { stats, rewardMult, errors } = calcEnemy({
+    level, dangerClass: template.dangerClass, archetype: template.chart.archetype || template.archetype,
+    spellcaster: template.spellcaster, tweaks: template.chart.tweaks, gear,
+    alone: (template.spawnGroup || "solitary") === "solitary",
+    abilities: (template.actives || []).map(getEnemyAbility),
+  });
+  if (!stats) throw new Error(`${template.name}: ${errors.join("; ")}`);
+  return { rewardMult, scaled: { hp: stats.health, atk: stats.attack, def: stats.defense, magic: stats.magic, acc: stats.accuracy, agi: stats.agility, spd: stats.speed } };
+}
 function buildFightCreature(template, level, dangerClassOverride, bestiaryId, locationTags) {
   const clampedLevel = clampLevelToRarityBand(level, template.spawnRarity, template.levelBandExempt, template.levelRange);
   const effectiveTemplate = dangerClassOverride ? Object.assign({}, template, { dangerClass: dangerClassOverride }) : template;
-  const scaled = computeCreatureStats(effectiveTemplate, clampedLevel);
   const equipment = resolveEnemyEquipment(effectiveTemplate, clampedLevel);
-  if (equipment) {
+  const charted = effectiveTemplate.chart ? chartCreatureStats(effectiveTemplate, clampedLevel, equipment) : null;
+  const scaled = charted ? charted.scaled : computeCreatureStats(effectiveTemplate, clampedLevel);
+  if (equipment && !charted) {
     // v0.11: enemy gear goes through the same PLAYER_STAT_SCALE a player
     // wearing that item gets — the item is worth the same either way.
     scaled.hp += scaledStat("health", enemyEquipmentBonus(equipment, "health"));
@@ -8222,6 +8241,7 @@ function buildFightCreature(template, level, dangerClassOverride, bestiaryId, lo
     scaled.agi += scaledStat("agi", enemyEquipmentBonus(equipment, "agility"));
   }
   const creature = Object.assign({}, effectiveTemplate, scaled, { level: clampedLevel, bestiaryKey: bestiaryId });
+  if (charted && charted.rewardMult !== 1) creature.rewardMult = charted.rewardMult;
   if (equipment) {
     creature.equipment = equipment;
     creature.equipmentKnowledge = enemyEquipmentBonus(equipment, "knowledge");
@@ -8357,7 +8377,7 @@ function startCombat(holder, creatureIdOrObject, preRolledLevel) {
     if (a.allyType !== "companion" && a.allyType !== "mercenary") a.allyType = (ALLY_DEFS[a.defId] && ALLY_DEFS[a.defId].allyType) || "mercenary";
     if (!Array.isArray(a.injuries)) a.injuries = [];
     a.fading = false;
-    a.resolve = FADING_RESOLVE[a.allyType] || FADING_RESOLVE.mercenary;
+    a.resolve = fadingResolveFor(a.allyType);
     a.fadeDamageType = null;
   });
   // R1 (27 Nov): the delete above is the fix modifiers.js's own
@@ -9586,7 +9606,7 @@ function resolveKill(state, creature) {
     // — see startCombat) and its Danger Class multiplier, replacing the old
     // flat tier-based formula.
     const rewardLevel = creature.level || state.level;
-    goldFound = Math.round(randInt(1, 4) * Math.ceil(rewardLevel / 5) * dangerClassMultiplier(creature.dangerClass) * bounty);
+    goldFound = Math.round(randInt(1, 4) * Math.ceil(rewardLevel / 5) * dangerClassMultiplier(creature.dangerClass) * bounty * (creature.rewardMult || 1));
     state.gold += goldFound;
     out.push(`You find ${goldFound} gold on/near the creature.`);
     loot = rollCreatureLoot(state, creature);

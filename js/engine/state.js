@@ -111,16 +111,21 @@ const INJURY_MAX_LOAD = 6; // D3: 3 severe injuries' worth — the 7th fall kill
 // HP falls and begins Fading (ally.fading = true, HP stays 0) instead of
 // dying outright; every hit that lands on it while fading spends one
 // Resolve mark and inflicts an injury, and only a hit with no Resolve
-// left actually kills it. FADING_RESOLVE is keyed by `allyType`
+// left actually kills it. A mercenary has none, so the next hit after a
+// fall kills them (Tyler, 28 Dec 2026). FADING_RESOLVE is keyed by `allyType`
 // ("companion" | "mercenary", ALLY_DEFS' own field) — data, so the
 // starting values are the gate's own tuning input (P4-1), not hardcoded
-// into the mechanic. FADING_TARGET_WEIGHT is pickEnemyAttackTarget's own
-// (combat.js) single named tuning constant for how far below a standing
-// ally's share a fading one is weighted (0.15x) — finishing a fallen ally
-// should mostly happen in a bad situation (everyone down, an area
-// attack), not as routine mop-up.
-const FADING_RESOLVE = { companion: 3, mercenary: 1 };
-const FADING_TARGET_WEIGHT = 0.15;
+// into the mechanic. FADING_TARGET_WEIGHT is how likely an enemy is to go
+// for a fallen ally compared with a standing one (pickEnemyAttackTarget,
+// combat.js): mercenaries most, companions less.
+const FADING_RESOLVE = { companion: 3, mercenary: 0 };
+const FADING_TARGET_WEIGHT = { companion: 0.35, mercenary: 0.6 };
+function fadingResolveFor(allyType) {
+  return FADING_RESOLVE[allyType] != null ? FADING_RESOLVE[allyType] : FADING_RESOLVE.mercenary;
+}
+function fadingTargetWeightFor(allyType) {
+  return FADING_TARGET_WEIGHT[allyType] != null ? FADING_TARGET_WEIGHT[allyType] : FADING_TARGET_WEIGHT.mercenary;
+}
 
 // Injury groups (spec §6) — damage type -> group, and each group's 2-3
 // mechanical slots. The slot names below ARE the spec's own table
@@ -518,7 +523,7 @@ class GameState {
       // ally is never caught mid-combat (however that comes about) with
       // no Resolve pool to read.
       fading: false,
-      resolve: FADING_RESOLVE[ALLY_DEFS[defId].allyType] || FADING_RESOLVE.mercenary,
+      resolve: fadingResolveFor(ALLY_DEFS[defId].allyType),
       fadeDamageType: null,
     };
     // Some allies (Hadrian — data/hadrian.js) arrive already wearing

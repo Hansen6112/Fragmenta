@@ -4,8 +4,9 @@
  * Turns an enemy's labels (level, danger class, archetype, abilities, gear)
  * into finished stats and a price, and does the same for companions.
  *
- * NOT USED BY THE GAME YET. Nothing in js/engine calls this file, so adding
- * it changes no fight. Step 2 of the plan switches fights over to it.
+ * Step 2 (28 Dec 2026): fights are built from these points and prices
+ * (creaturetags.js rollEncounterGroup). An enemy only gets its STATS from
+ * here if its bestiary entry has a `chart` field; none does until step 3.
  * Every number is a starting value from the plan unless a comment says so.
  */
 
@@ -47,11 +48,18 @@ const CALC_DANGER = {
 
 const CALC_TWEAK_LIMIT = 0.2;
 
+// A normal enemy that always fights alone is strengthened until it costs
+// this share of the fight's points. Attack rises first, up to the limit;
+// Health covers the rest. It is never weakened.
+const CALC_SOLITARY_SHARE = 0.65;
+const CALC_SOLITARY_ATTACK_LIMIT = 1.3;
+
 // Points for a full normal fight, by the PLAYER's level.
 const CALC_POINTS_BY_LEVEL = [
   { maxLevel: 1, points: 13 }, { maxLevel: 2, points: 15 }, { maxLevel: 3, points: 17 },
-  { maxLevel: 4, points: 24 }, { maxLevel: 5, points: 35 }, { maxLevel: 6, points: 45 },
-  { maxLevel: 9, points: 55 }, { maxLevel: 10, points: 70 }, { maxLevel: 15, points: 85 },
+  { maxLevel: 4, points: 24 }, { maxLevel: 5, points: 35 }, { maxLevel: 6, points: 40 },
+  { maxLevel: 9, points: 55 }, { maxLevel: 10, points: 70 }, { maxLevel: 11, points: 75 }, { maxLevel: 13, points: 85 },
+  { maxLevel: 15, points: 95 },
   { maxLevel: Infinity, points: 100 },
 ];
 
@@ -222,27 +230,28 @@ function calcThreat(stats, playerLevel, spellcaster) {
  *   level, dangerClass, archetype          required
  *   playerLevel   who it's priced against; default: the enemy's own level, up to 25
  *   spellcaster   true if it attacks with Magic
- *   alone         true if a boss or elite never has company; its Health is
- *                 resized so its price equals the whole fight's points
+ *   alone         true if it never has company. An elite or bigger has its
+ *                 Health resized so its price equals the whole fight's
+ *                 points; a normal enemy is strengthened (CALC_SOLITARY_*)
  *   tweaks        { health: 1.1, ... }, each within 20%
  *   gear          { health: 12, attack: 4, ... }, added in full
  *   abilities     enemyabilities.js entries (objects)
- * Returns { stats, price, errors, unpriced }. Errors mean it breaks a rule;
+ * Returns { stats, price, rewardMult, errors, unpriced }. `rewardMult` is how
+ * much a solitary normal enemy's price rose, for its XP and gold. Errors mean it breaks a rule;
  * unpriced lists abilities with no tested price, so the price is too low.
  */
 function calcEnemy(labels) {
   const errors = [];
   const dangerClass = labels.dangerClass || "normal";
   const danger = CALC_DANGER[dangerClass];
-  if (!danger) return { stats: null, price: null, errors: [`unknown danger class "${dangerClass}"`], unpriced: [] };
-  if (!CALC_CHART[labels.archetype]) return { stats: null, price: null, errors: [`unknown archetype "${labels.archetype}"`], unpriced: [] };
+  if (!danger) return { stats: null, price: null, rewardMult: 1, errors: [`unknown danger class "${dangerClass}"`], unpriced: [] };
+  if (!CALC_CHART[labels.archetype]) return { stats: null, price: null, rewardMult: 1, errors: [`unknown archetype "${labels.archetype}"`], unpriced: [] };
 
   const level = calcClampLevel(labels.level, CALC_ENEMY_LEVEL_CAP);
   const ownPlayerLevel = Math.min(level, CALC_PLAYER_LEVEL_CAP);
   const playerLevel = labels.playerLevel == null ? ownPlayerLevel : calcClampLevel(labels.playerLevel, CALC_PLAYER_LEVEL_CAP);
   const abilities = labels.abilities || [];
   const alone = !!labels.alone;
-  if (alone && dangerClass === "normal") errors.push("a normal enemy can't be sized to fill a whole fight");
 
   const chart = dangerClass === "normal" ? calcChartStats(labels.archetype, level) : calcSoftenedStats(labels.archetype, level);
   const raw = {
@@ -273,11 +282,34 @@ function calcEnemy(labels) {
   if (actives > danger.actives[1]) errors.push(`${actives} active abilities; the most for this danger class is ${danger.actives[1]}`);
 
   const priceAt = (pl) => calcThreat(stats, pl, labels.spellcaster) * (1 + abilityPrice);
-  if (alone && dangerClass !== "normal") {
+  let rewardMult = 1;
+  if (alone && dangerClass === "normal") {
+    const unsized = priceAt(ownPlayerLevel);
+    const target = calcFightPoints(ownPlayerLevel, "normal") * CALC_SOLITARY_SHARE;
+    if (unsized < target) {
+      const power = labels.spellcaster ? "magic" : "attack";
+      const before = stats[power];
+      stats[power] = Math.round(before * CALC_SOLITARY_ATTACK_LIMIT);
+      while (stats[power] > before && priceAt(ownPlayerLevel) > target) stats[power] -= 1;
+      stats.health = Math.round(stats.health * Math.max(1, Math.pow(target / priceAt(ownPlayerLevel), 2)));
+      rewardMult = priceAt(ownPlayerLevel) / unsized;
+    }
+  } else if (alone) {
     // Price rises with the square root of Health, so this lands exactly.
     stats.health = Math.max(1, Math.round(stats.health * Math.pow(calcFightPoints(ownPlayerLevel, dangerClass) / priceAt(ownPlayerLevel), 2)));
   }
-  return { stats, price: priceAt(playerLevel), errors, unpriced };
+  return { stats, price: priceAt(playerLevel), rewardMult, errors, unpriced };
+}
+
+// Price of a creature the engine has already built (buildFightCreature), from
+// its finished stats, gear and abilities. Works for old and new stats alike.
+function calcCreaturePrice(creature, playerLevel) {
+  const stats = {
+    health: creature.hp, attack: creature.atk, defense: creature.def, magic: creature.magic || 0,
+    accuracy: creature.acc, agility: creature.agi, speed: creature.spd,
+  };
+  const added = (creature.actives || []).map((id) => CALC_ABILITY_PRICES[calcAbilityGroup(getEnemyAbility(id))] || 0);
+  return calcThreat(stats, playerLevel, !!creature.spellcaster) * (1 + calcAbilityPrice(added));
 }
 
 // A companion's Health, Attack and Defense, ordinary gear included. Every
