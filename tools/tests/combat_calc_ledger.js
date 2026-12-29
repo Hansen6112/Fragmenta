@@ -94,6 +94,12 @@ record("CALC-ABILITY-PRICE-01", "only the best ability counts in full; untested 
   return { pass: Math.abs(one - 1.2) < 1e-9 && Math.abs(two - 1.25) < 1e-9 && summon.unpriced.length === 1 && group(ability("bite")) === "basic" && group(ability("howl")) === "utility" && group(ability("gore")) === "afflicting" && group(ability("ground_slam")) === "area", one, two, unpriced: summon.unpriced };
 });
 
+record("CALC-ACCURACY-PRICE-01", "an attack's Accuracy bonus costs 2% a point up to 20%, on top of its normal price", () => {
+  const cost = G("calcAbilityCost");
+  const got = [cost(ability("quick_stab")), cost(ability("precise_shot")), cost({ dmgMult: 1.2, accBonus: 15 }), cost({ dmgMult: 1.2, accBonus: -5 }), cost(ability("maul"))].map((v) => Math.round(v * 100));
+  return { pass: got.join() === "6,40,20,0,20", got };
+});
+
 record("CALC-COMPANION-01", "companions match the plan's level 10 examples", () => {
   const pick = (a) => { const c = calcCompanion(a, 10); return [c.health, c.attack, c.defense].join("/"); };
   const got = { allrounder: pick("allrounder"), tank: pick("tank"), striker: pick("striker") };
@@ -123,7 +129,7 @@ const FIRST_NINE = {
   mourningSpirit: ["controller", [1, 22, 11, 9, 22, 7, 5, 5, 13.8], [30, 98, 42, 25, 69, 20, 17, 17, 31.8]],
   roadside_lookout: ["artillery", [3, 16, 33, 7, 4, 11, 5, 4, 13.7], [9, 26, 48, 9, 6, 14, 7, 6, 15.2]],
   skeleton: ["bruiser", [1, 28, 21, 9, 6, 7, 4, 4, 14.4], [30, 125, 89, 25, 15, 20, 16, 16, 36.7]],
-  street_bandit: ["skirmisher", [1, 18, 20, 8, 5, 7, 8, 8, 11.7], [10, 37, 39, 13, 8, 11, 12, 12, 16.1]],
+  street_bandit: ["skirmisher", [1, 18, 20, 8, 5, 7, 8, 8, 12.4], [10, 37, 39, 13, 8, 11, 12, 12, 17.1]],
   timberWolf: ["skirmisher", [1, 18, 20, 8, 5, 7, 8, 8, 11.7], [25, 69, 71, 20, 12, 18, 18, 18, 20.1]],
   wildBoar: ["bruiser", [1, 28, 21, 9, 6, 7, 4, 4, 14.4], [25, 108, 77, 23, 14, 18, 14, 14, 25.5]],
 };

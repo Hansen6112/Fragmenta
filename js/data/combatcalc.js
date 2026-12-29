@@ -140,6 +140,10 @@ const CALC_COMPANION_SPREADS = {
 
 // What an ability adds to the price of the enemy that has it.
 const CALC_ABILITY_PRICES = { basic: 0, utility: 0, heavy: 0.2, afflicting: 0.2, area: 0.5 };
+// An attack's own Accuracy bonus costs 2% a point, up to 20%, on top of its
+// group price (Tyler, 29 Dec 2026): +10 measured the same as a heavy hit.
+const CALC_ACCURACY_BONUS_PRICE = 0.02;
+const CALC_ACCURACY_BONUS_PRICE_MAX = 0.2;
 // An enemy uses one ability a turn, so only its best one counts in full.
 const CALC_EXTRA_ABILITY_SHARE = 0.25;
 // The strongest heavy hit the review tested was 1.6x. Anything past this is
@@ -204,6 +208,14 @@ function calcAbilityGroup(ability) {
   if (mult > CALC_HEAVY_HIT_TESTED_MAX) return null;
   if (ability.inflict) return mult > 1 ? "afflicting" : "basic";
   return mult >= 1.3 ? "heavy" : "basic";
+}
+
+// What one ability costs, Accuracy bonus included. null = no tested price.
+function calcAbilityCost(ability) {
+  const group = calcAbilityGroup(ability);
+  if (group === null) return null;
+  const accuracy = ability.dmgMult > 0 ? Math.max(0, ability.accBonus || 0) : 0;
+  return CALC_ABILITY_PRICES[group] + Math.min(CALC_ACCURACY_BONUS_PRICE_MAX, accuracy * CALC_ACCURACY_BONUS_PRICE);
 }
 
 // What a whole kit adds to the price: the best ability in full, plus a share
@@ -272,10 +284,10 @@ function calcEnemy(labels) {
   const unpriced = [];
   const added = [];
   for (const a of abilities) {
-    const group = calcAbilityGroup(a);
+    const cost = calcAbilityCost(a);
     if (a && a.aoe && dangerClass === "normal") errors.push(`${a.name || "an ability"}: area attacks are for elites and above`);
-    if (group === null) unpriced.push((a && a.name) || "unknown");
-    else added.push(CALC_ABILITY_PRICES[group]);
+    if (cost === null) unpriced.push((a && a.name) || "unknown");
+    else added.push(cost);
   }
   const abilityPrice = calcAbilityPrice(added);
   const actives = abilities.filter((a) => a && a.type !== "passive").length;
@@ -308,7 +320,7 @@ function calcCreaturePrice(creature, playerLevel) {
     health: creature.hp, attack: creature.atk, defense: creature.def, magic: creature.magic || 0,
     accuracy: creature.acc, agility: creature.agi, speed: creature.spd,
   };
-  const added = (creature.actives || []).map((id) => CALC_ABILITY_PRICES[calcAbilityGroup(getEnemyAbility(id))] || 0);
+  const added = (creature.actives || []).map((id) => calcAbilityCost(getEnemyAbility(id)) || 0);
   return calcThreat(stats, playerLevel, !!creature.spellcaster) * (1 + calcAbilityPrice(added));
 }
 
