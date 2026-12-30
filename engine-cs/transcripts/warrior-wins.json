@@ -47,6 +47,18 @@
     "speed": 5,
     "accuracy": 11,
     "agility": 5,
+    "equipment": {
+     "mainhand": null,
+     "offhand": null,
+     "helmet": null,
+     "chest": null,
+     "gloves": null,
+     "boots": null,
+     "rings": null,
+     "necklace": null,
+     "cloak": null,
+     "trinkets": []
+    },
     "day": 1,
     "hour": 8,
     "minute": 0,
@@ -69,7 +81,8 @@
        "rewardMult": 1,
        "cooldowns": {
         "gloom_dive": 4
-       }
+       },
+       "statuses": {}
       }
      ],
      "playerStatuses": [
@@ -112,6 +125,18 @@
     "speed": 5,
     "accuracy": 11,
     "agility": 5,
+    "equipment": {
+     "mainhand": null,
+     "offhand": null,
+     "helmet": null,
+     "chest": null,
+     "gloves": null,
+     "boots": null,
+     "rings": null,
+     "necklace": null,
+     "cloak": null,
+     "trinkets": []
+    },
     "day": 1,
     "hour": 8,
     "minute": 0,
@@ -135,7 +160,8 @@
        "cooldowns": {
         "gloom_dive": 3,
         "rending_peck": 3
-       }
+       },
+       "statuses": {}
       }
      ],
      "playerStatuses": [
@@ -180,6 +206,18 @@
     "speed": 5,
     "accuracy": 11,
     "agility": 5,
+    "equipment": {
+     "mainhand": null,
+     "offhand": null,
+     "helmet": null,
+     "chest": null,
+     "gloves": null,
+     "boots": null,
+     "rings": null,
+     "necklace": null,
+     "cloak": null,
+     "trinkets": []
+    },
     "day": 1,
     "hour": 8,
     "minute": 19,

@@ -63,14 +63,87 @@ namespace Fragmenta.Engine
             return lines;
         }
 
+        /// <summary>Puts on the first carried item whose name contains this text.</summary>
+        public List<string> Equip(string name)
+        {
+            if (State.Combat != null) return Busy();
+            string? item = State.Inventory.Find(i => Matches(i, name));
+            if (item == null) return new List<string> { $"You aren't carrying \"{name}\"." };
+            _data.Items.TryGetValue(item, out Item? defined);
+            string? slotId = defined?.Slot;
+            if (defined == null) _data.UndefinedItemSlots.TryGetValue(item, out slotId);
+            if (slotId == null) return new List<string> { $"{item} isn't something you can equip." };
+            if (slotId == "consumable") return new List<string> { $"{item} isn't gear — try 'use {item}' instead." };
+            EquipSlot? slot = _data.EquipSlots.Find(s => s.Id == slotId);
+            if (slot == null) return new List<string> { $"{item} isn't gear — it's not something you wear or wield." };
+
+            Equipment worn = State.Equipment;
+            var lines = new List<string>();
+            if (slot.Capacity > 1)
+            {
+                if (worn.In(slot.Id).Count >= slot.Capacity) return new List<string> { "Both trinket slots are already full. Unequip one first." };
+            }
+            else
+            {
+                string? mainhand = worn.In("mainhand").FirstOrDefault();
+                if (slot.Id == "offhand" && mainhand != null && IsTwoHanded(mainhand)) return new List<string> { $"You can't equip {item} one-handed — both hands are full with {mainhand}." };
+                string? current = worn.In(slot.Id).FirstOrDefault();
+                if (current != null)
+                {
+                    TakeOff(slot.Id, current);
+                    lines.Add($"You unequip {current} to make room.");
+                }
+                string? offhand = worn.In("offhand").FirstOrDefault();
+                if (slot.Id == "mainhand" && offhand != null && IsTwoHanded(item))
+                {
+                    TakeOff("offhand", offhand);
+                    lines.Add($"{item} needs both hands — you stow {offhand}.");
+                }
+            }
+            worn.Add(slot.Id, item);
+            State.Inventory.Remove(item);
+            State.RecomputeStats();
+            lines.Add($"You equip {Text.ItemLine(_data, item)}. ({slot.Label})");
+            return lines;
+        }
+
+        /// <summary>Takes off the first worn item whose name contains this text.</summary>
+        public List<string> Unequip(string name)
+        {
+            if (State.Combat != null) return Busy();
+            foreach (EquipSlot slot in _data.EquipSlots)
+            {
+                string? item = State.Equipment.In(slot.Id).FirstOrDefault(i => Matches(i, name));
+                if (item == null) continue;
+                TakeOff(slot.Id, item);
+                State.RecomputeStats();
+                return new List<string> { $"You unequip {item}." };
+            }
+            return new List<string> { $"You don't have \"{name}\" equipped." };
+        }
+
+        private void TakeOff(string slot, string item)
+        {
+            State.Equipment.Remove(slot, item);
+            State.Inventory.Add(item);
+        }
+
+        private bool IsTwoHanded(string item) =>
+            _data.Items.TryGetValue(item, out Item? defined) && defined.WeaponCategory != null && _data.TwoHandedCategories.Contains(defined.WeaponCategory);
+
+        private List<string> Busy() => new List<string> { $"You're in the middle of an encounter. {Prompt()}" };
+
+        private static bool Matches(string itemOrEnemy, string text) => itemOrEnemy.IndexOf(text, StringComparison.OrdinalIgnoreCase) >= 0;
+
         public List<string> Attack()
         {
             CombatState combat = RequireFight();
             Pipeline pipeline = NewPipeline();
             var lines = new List<string>();
 
+            Enemy target = combat.Target;
             StartRound(lines);
-            if (State.Health <= 0) return lines;
+            if (State.Combat == null || State.Health <= 0) return lines;
 
             // Decided once, before anyone acts: being slowed by the first
             // enemy doesn't let the next one go early as well.
@@ -84,17 +157,26 @@ namespace Fragmenta.Engine
                 if (State.Health <= 0) return lines;
             }
 
-            if (pipeline.PlayerAttack(lines))
+            bool hit = pipeline.PlayerAttack(target, lines);
+            if (combat.Target.Hp <= 0)
             {
-                Kill(combat.Target, lines);
+                Kill(target, lines);
                 if (State.Combat == null) return lines;
+                target = combat.Target;
             }
 
+            int guard = hit && State.Equipment.HasEffect("guarded_strike") ? 2 : 0;
+            bool targetMissed = false;
             foreach (Enemy enemy in FastestFirst())
             {
                 if (State.Health <= 0) break;
                 if (enemy.ActedEarly) lines.Add($"{Text.WithThe(enemy.Template.Name, capitalize: true)} already acted first this round and doesn't get a follow-up strike.");
-                else pipeline.EnemyAttack(enemy, lines);
+                else if (pipeline.EnemyAttack(enemy, lines, guard) == 0 && enemy == combat.Target) targetMissed = true;
+            }
+            if (targetMissed && State.Equipment.HasEffect("riposte"))
+            {
+                pipeline.Riposte(target, lines);
+                if (target.Alive && target.Hp <= 0) Kill(target, lines);
             }
 
             lines.Add(Prompt());
@@ -113,9 +195,9 @@ namespace Fragmenta.Engine
             CombatState combat = RequireFight();
             List<Enemy> living = combat.Living.ToList();
             if (living.Count <= 1) return new List<string> { "There's only one thing to fight here." };
-            if (name == null) return living.Select(e => $"{(e == combat.Target ? "-> " : "   ")}{e.Template.Name} ({e.Hp}/{e.Stats.Hp} HP)").ToList();
+            if (name == null) return living.Select(e => $"{(e == combat.Target ? "-> " : "   ")}{e.Template.Name} ({e.Hp}/{e.Stats.Hp} HP){(e.Bleed != null ? $" [Bleeding {e.Bleed.TurnsLeft}]" : "")}").ToList();
 
-            Enemy? match = living.Find(e => e.Template.Name.IndexOf(name, StringComparison.OrdinalIgnoreCase) >= 0);
+            Enemy? match = living.Find(e => Matches(e.Template.Name, name));
             if (match == null) return new List<string> { $"Nothing here matches \"{name}\"." };
             combat.TargetIndex = combat.Enemies.IndexOf(match);
             return new List<string> { $"You turn your attention to {Text.WithThe(match.Template.Name)}." };
@@ -131,25 +213,44 @@ namespace Fragmenta.Engine
             {
                 State.Combat = null;
                 lines.Add($"You break away from {Text.WithThe(enemy.Template.Name)} and put distance between you.");
+                Regrow(lines);
                 lines.AddRange(State.AdvanceTime(_rng.Int(10, 30)));
                 return lines;
             }
 
             StartRound(lines);
-            if (State.Health <= 0) return lines;
-            NewPipeline().EnemyFreeHit(enemy, lines);
+            if (State.Combat == null || State.Health <= 0) return lines;
+            NewPipeline().EnemyFreeHit(State.Combat.Target, lines);
             // Unlike an attack, a failed escape prints the prompt only when
             // there is more to choose than "fight / flee".
             if (PromptExtras().Count > 0) lines.Add(Prompt());
             return lines;
         }
 
-        // Cooldowns go down, then the player's statuses take effect.
+        // Each enemy bleeds and its cooldowns go down, then the player's
+        // statuses take effect. The bleeding can end the fight.
         private void StartRound(List<string> lines)
         {
             CombatState combat = State.Combat!;
-            foreach (Enemy enemy in combat.Living)
+            int targetIndex = combat.TargetIndex;
+            foreach (Enemy enemy in combat.Enemies)
             {
+                if (!enemy.Alive) continue;
+                if (enemy.Bleed != null)
+                {
+                    enemy.Hp -= enemy.Bleed.Damage;
+                    enemy.LastHurtByBleed = true;
+                    lines.Add($"{Text.WithThe(enemy.Template.Name, capitalize: true)} is still bleeding for {enemy.Bleed.Damage} damage.");
+                    if (enemy.Hp <= 0)
+                    {
+                        enemy.Bleed = null;
+                        combat.TargetIndex = combat.Enemies.IndexOf(enemy);
+                        Kill(enemy, lines);
+                        if (State.Combat == null) return;
+                        if (combat.Enemies[targetIndex].Alive) combat.TargetIndex = targetIndex;
+                    }
+                    else if (--enemy.Bleed.TurnsLeft <= 0) enemy.Bleed = null;
+                }
                 foreach (string id in enemy.Cooldowns.Keys.ToArray()) enemy.Cooldowns[id] = Math.Max(0, enemy.Cooldowns[id] - 1);
             }
 
@@ -165,17 +266,21 @@ namespace Fragmenta.Engine
                 status.TurnsLeft -= 1;
                 if (status.TurnsLeft <= 0) combat.PlayerStatuses.Remove(status);
             }
+            if (State.Health > 0) combat.Round += 1;
         }
 
         // Equally fast enemies act in the order they arrived.
         private List<Enemy> FastestFirst() => State.Combat!.Living.OrderByDescending(e => e.Stats.Spd).ToList();
 
-        // Ends the fight if this was the last enemy.
+        // The current target dies. `enemy` is who is named and paid for: see
+        // Pipeline.PlayerAttack. Ends the fight if it was the last one.
         private void Kill(Enemy enemy, List<string> lines)
         {
+            CombatState combat = State.Combat!;
+            Enemy dead = combat.Target;
             CreatureTemplate template = enemy.Template;
             double danger = _data.DangerClassMultipliers[template.DangerClass];
-            lines.Add($"{Text.WithThe(template.Name, capitalize: true)} falls, its wounds finally too much to survive. {template.CombatNotes}".Trim());
+            lines.Add($"{Text.WithThe(template.Name, capitalize: true)} {(dead.LastHurtByBleed ? "finally bleeds out." : "falls, its wounds finally too much to survive.")} {template.CombatNotes}".Trim());
 
             int gold = JsMath.Round(_rng.Int(1, 4) * Math.Ceiling(enemy.Level / 5.0) * danger * enemy.Stats.RewardMult);
             State.Gold += gold;
@@ -188,8 +293,7 @@ namespace Fragmenta.Engine
                 lines.Add($"It was also carrying {Text.ItemLine(_data, loot)}.");
             }
 
-            CombatState combat = State.Combat!;
-            enemy.Alive = false;
+            dead.Alive = false;
             int remaining = combat.Living.Count();
             if (remaining > 0)
             {
@@ -202,7 +306,17 @@ namespace Fragmenta.Engine
                 lines.AddRange(State.AdvanceTime(_rng.Int(10, 30)));
             }
             State.RecomputeStats();
+            Regrow(lines);
             lines.AddRange(State.GainXp(JsMath.Round(enemy.Level * 3 * danger * enemy.Stats.RewardMult)));
+        }
+
+        // Regrowth heals after every kill, not only at the end of the fight.
+        private void Regrow(List<string> lines)
+        {
+            if (!State.Equipment.HasEffect("regrowth")) return;
+            int healed = Math.Min((int)Math.Ceiling(State.MaxHealth * 0.05), State.MaxHealth - State.Health);
+            State.Health += healed;
+            lines.Add($"Regrowth mends you for {healed} health.");
         }
 
         private string? RollLoot(CreatureTemplate template, double danger)
@@ -218,7 +332,7 @@ namespace Fragmenta.Engine
         private List<string> PromptExtras()
         {
             var extras = new List<string>();
-            if (State.Combat!.Living.Count() > 1) extras.Add("target");
+            if (State.Combat != null && State.Combat.Living.Count() > 1) extras.Add("target");
             if (HasConsumable) extras.Add("use");
             return extras;
         }

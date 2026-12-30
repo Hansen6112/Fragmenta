@@ -9,9 +9,9 @@ namespace Fragmenta.Engine
     /// The player attacks CombatState.Target and enemies attack the player, so
     /// choosing the target has no code here yet.
     ///
-    /// The JavaScript steps also ask every gear, set and ability-tree bonus
-    /// whether it applies. For a character with none of those, each answer is
-    /// "no change", so those checks are left out until the bonuses are ported.
+    /// The JavaScript steps ask every item, set and ability-tree bonus whether
+    /// it applies. Here the ported item effects are checked where they matter,
+    /// and Equipment refuses the rest.
     /// </summary>
     internal sealed class Pipeline
     {
@@ -30,28 +30,82 @@ namespace Fragmenta.Engine
 
         // ---- The player attacks ----
 
-        /// <summary>Returns true if the enemy's Health reached 0.</summary>
-        public bool PlayerAttack(List<string> lines)
+        /// <summary>
+        /// `aimedAt` is the target from when the round began. If it has bled to
+        /// death since, the hit lands on the new target but uses the old one's
+        /// name and stats, as in the JavaScript game. Returns whether it hit.
+        /// </summary>
+        public bool PlayerAttack(Enemy aimedAt, List<string> lines)
         {
-            Enemy enemy = _combat.Target;
-            string name = Text.WithThe(enemy.Template.Name);
-            if (enemy.Template.DmgTags.ContainsKey(PlayerDamageType)) throw new NotSupportedException($"{enemy.Template.Name}: resisting {PlayerDamageType} damage is not ported yet.");
-            if (!RollToHit(PlayerAccuracy, enemy.Stats.Agi))
+            string name = Text.WithThe(aimedAt.Template.Name);
+            if (!RollToHit(PlayerAccuracy, aimedAt.Stats.Agi))
             {
                 lines.Add($"Your attack goes wide — {name} isn't where you expected.");
                 return false;
             }
             // JAVASCRIPT BUG, copied: an enemy behind another should take 30%
             // less from a melee hit, but playerAttack doesn't pass its position on.
-            int damage = AtLeastOne(Mitigate(_rng.Int(Math.Max(1, _state.Atk - 2), _state.Atk + 2), enemy.Stats.Def));
-            enemy.Hp -= damage;
+            int damage = AtLeastOne(RollPlayerDamage(aimedAt));
+            GainMomentum();
+            if (!_combat.FirstHitLanded && Has("opening_reach")) damage = JsMath.Round(damage * (1 + (1.15 - 1)));
+            _combat.FirstHitLanded = true;
+
+            Enemy hit = _combat.Target;
+            hit.Hp -= damage;
+            hit.LastHurtByBleed = false;
             lines.Add($"You strike {name} for {damage} damage.");
-            return enemy.Hp <= 0;
+            if (hit.Hp > 0 && Has("deep_cut") && _rng.Next() < 0.2)
+            {
+                hit.Bleed = new Bleed(Math.Max(1, JsMath.Round(_state.Atk / 6.0)));
+                lines.Add($"{Text.WithThe(aimedAt.Template.Name, capitalize: true)} is left bleeding.");
+            }
+            return true;
         }
+
+        /// <summary>Riposte: a free strike at half damage after the target misses.</summary>
+        public void Riposte(Enemy enemy, List<string> lines)
+        {
+            if (!RollToHit(PlayerAccuracy, enemy.Stats.Agi))
+            {
+                lines.Add("You seize the opening, but the riposte doesn't land.");
+                return;
+            }
+            double full = RollPlayerDamage(enemy);
+            full = JsMath.Round(full * (1 - (_combat.IsCovered(enemy) ? _data.Formation.CoverDamageReduction : 0)));
+            GainMomentum();
+            int damage = JsMath.Round(Math.Max(1, full) * 0.5);
+            enemy.Hp -= damage;
+            enemy.LastHurtByBleed = false;
+            lines.Add($"You seize the opening — a free riposte for {damage} damage.");
+        }
+
+        private double RollPlayerDamage(Enemy enemy)
+        {
+            string damageType = _state.Equipment.Mainhand?.DamageType ?? "blunt";
+            if (_data.DamageFamilies[damageType] != "physical" || enemy.Template.DmgTags.ContainsKey(damageType))
+                throw new NotSupportedException($"{damageType} damage against {enemy.Template.Name} is not ported yet.");
+
+            int attack = Math.Max(1, _state.Atk + BalanceBonus);
+            double defense = Math.Max(0, enemy.Stats.Def - (Has("armor_crack") ? 2 : 0));
+            double dealt = Mitigate(_rng.Int(Math.Max(1, attack - 2), attack + 2), defense);
+
+            // Bonuses of one kind add up, and the kinds multiply each other.
+            // Written as 1.2 - 1 because 0.2 rounds differently.
+            double conditional = 0;
+            if (Has("crushing_impact") && defense > attack) conditional += 1.2 - 1;
+            if (Has("executioner") && _combat.Target.Hp <= _combat.Target.Stats.Hp * 0.3) conditional += 0.2;
+            if (Has("hunters_instinct") && _combat.Round == 1) conditional += 1.3 - 1;
+            double stacking = Has("momentum") ? 1 + _combat.MomentumStacks * 0.1 - 1 : 0;
+            double multiplier = (1 + Math.Min(conditional, _data.DamageBonusCaps.Conditional)) * (1 + Math.Min(stacking, _data.DamageBonusCaps.Stacking));
+            return dealt * multiplier;
+        }
+
+        private void GainMomentum() => _combat.MomentumStacks = Math.Min(5, _combat.MomentumStacks + 1);
 
         // ---- The enemy attacks ----
 
-        public void EnemyAttack(Enemy enemy, List<string> lines)
+        /// <summary>Returns the damage done, which is 0 for a miss.</summary>
+        public int EnemyAttack(Enemy enemy, List<string> lines, int extraDefense = 0)
         {
             string name = Text.WithThe(enemy.Template.Name, capitalize: true);
             EnemyAbility? ability = ChooseAbility(enemy);
@@ -61,17 +115,18 @@ namespace Fragmenta.Engine
             if (!RollToHit(enemy.Stats.Acc + accuracyBonus, _state.Agility))
             {
                 lines.Add($"{name} attacks, but you're not where it expected you to be.");
-                return;
+                return 0;
             }
 
             string damageType = ability == null || ability.DamageType == "inherit" ? enemy.Template.AttackType : ability.DamageType;
-            int damage = AtLeastOne(Mitigate(ability != null ? AbilityPower(enemy.Stats.Atk, ability) : BasicPower(enemy.Stats.Atk, 2), PlayerResistance(damageType)));
+            int damage = AtLeastOne(Mitigate(ability != null ? AbilityPower(enemy.Stats.Atk, ability) : BasicPower(enemy.Stats.Atk, 2), PlayerResistance(damageType, extraDefense)));
             // Rounded twice, as in the JavaScript game.
             if (covered && (ability?.Delivery ?? enemy.Template.Delivery) == "melee") damage = AtLeastOne(damage * (1 - _data.Formation.BackRowMeleePenalty));
             _state.Health -= damage;
             lines.Add(ability != null ? $"{name} uses {ability.Name} on you for {damage} damage." : $"{name} hits back for {damage} damage.");
             if (ability?.Inflict != null) TryInflict(ability.Inflict, enemy, lines);
             if (_state.Health <= 0) lines.Add(Text.PlayerFalls);
+            return damage;
         }
 
         /// <summary>The hit the player takes for failing to flee. It never misses and never uses an ability.</summary>
@@ -113,6 +168,7 @@ namespace Fragmenta.Engine
                 id = inflict.Status!;
                 effect = _data.Statuses[id];
             }
+            if (effect.Debuff?.Def < 0 && Has("corrosionproof")) effect = effect.WithDefensePenalty(Math.Min(0, effect.Debuff.Def + 2));
 
             PlayerStatus? status = _combat.PlayerStatuses.Find(s => s.Id == id);
             if (status != null && !effect.Stackable && effect.EscalatesTo != null)
@@ -142,17 +198,22 @@ namespace Fragmenta.Engine
 
         // ---- Shared arithmetic ----
 
-        // Without a weapon the player hits with their fists.
-        private const string PlayerDamageType = "blunt";
+        private bool Has(string effect) => _state.Equipment.HasEffect(effect);
+
+        // Perfect Balance: more Attack and Defense while the two are close.
+        private int BalanceBonus => Has("perfect_balance") && Math.Abs(_state.Atk - _state.Def) <= 2 * _data.Player.StatScale ? JsMath.Round(2 * _data.Player.StatScale) : 0;
 
         // JAVASCRIPT BUG, copied: any penalty at all takes Defense to 0,
         // because applyStatDefFloor returns the "no change" 0 of an ability
         // the player doesn't have. It should be _state.Def plus the penalty.
-        private double PlayerDefense => StatusTotal(d => d.Def) < 0 ? 0 : _state.Def;
+        private double PlayerDefense => StatusTotal(d => d.Def) < 0 ? 0 : _state.Def + BalanceBonus;
 
         // Magic does most of the work against anything that isn't physical.
-        private double PlayerResistance(string damageType) =>
-            _data.DamageFamilies[damageType] == "physical" ? PlayerDefense : (2 * _state.Magic + PlayerDefense) / 3;
+        private double PlayerResistance(string damageType, int extraDefense)
+        {
+            double defense = PlayerDefense + extraDefense;
+            return _data.DamageFamilies[damageType] == "physical" ? defense : (2 * _state.Magic + defense) / 3;
+        }
 
         public double PlayerAccuracy => Math.Max(0, _state.Accuracy + StatusTotal(d => d.Acc));
 

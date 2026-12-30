@@ -5,7 +5,7 @@ using System.Linq;
 namespace Fragmenta.Engine
 {
     /// <summary>
-    /// The player's character (js/engine/state.js). Gear, companions, ability
+    /// The player's character (js/engine/state.js). Companions, ability
     /// trees and injuries are not ported, so nothing here reads them yet.
     /// </summary>
     public sealed class GameState
@@ -28,6 +28,7 @@ namespace Fragmenta.Engine
             Level = level;
             Gold = _origin.Gold;
             Inventory = new List<string>(_origin.Inventory);
+            Equipment = new Equipment(data);
             RecomputeStats();
             Health = MaxHealth;
         }
@@ -39,6 +40,7 @@ namespace Fragmenta.Engine
         public int AbilityPoints { get; private set; }
         public int Gold { get; set; }
         public List<string> Inventory { get; }
+        public Equipment Equipment { get; }
 
         public int Health { get; set; }
         public int MaxHealth { get; private set; }
@@ -64,7 +66,7 @@ namespace Fragmenta.Engine
         public double StealthMod => _class.StealthMod;
 
         /// <summary>
-        /// Works out every stat from race, origin, class, level and tiredness.
+        /// Works out every stat from race, origin, class, level, gear and tiredness.
         /// A higher maximum Health also adds that much Health.
         /// </summary>
         public void RecomputeStats()
@@ -75,18 +77,18 @@ namespace Fragmenta.Engine
             int n = Level - 1;
 
             // The order of the multiplications matters for exact rounding.
-            double Total(double? start, int race, double? bought, double? growthRate, double? classMult, double? originMult) =>
-                start!.Value + race + (bought ?? 0) + JsMath.Round(growthRate!.Value * classMult!.Value * (originMult ?? 1) * n);
+            double Total(string stat, double? start, int race, double? bought, double? growthRate, double? classMult, double? originMult) =>
+                start!.Value + race + (bought ?? 0) + JsMath.Round(growthRate!.Value * classMult!.Value * (originMult ?? 1) * n) + Equipment.Bonus(stat);
             int Scaled(double value) => JsMath.Round(value * _data.Player.StatScale);
 
-            Atk = Scaled(Total(b.Atk, _race.AtkMod, _pointBuy.Atk, growth.Atk, cls.Atk, org.Atk));
-            Def = Scaled(Total(b.Def, _race.DefMod, _pointBuy.Def, growth.Def, cls.Def, org.Def));
-            MaxHealth = Scaled(Total(b.Health, _race.HealthMod, _pointBuy.Health, growth.Health, cls.Health, org.Health));
-            Magic = Scaled(Total(b.Magic, _race.MagicMod, _pointBuy.Magic, growth.Magic, cls.Magic, org.Magic));
-            Knowledge = (int)Total(b.Knowledge, _race.KnowledgeMod, _pointBuy.Knowledge, growth.Knowledge, cls.Knowledge, org.Knowledge);
-            Speed = (int)Total(b.Speed, _race.SpeedMod, _pointBuy.Speed, rate, second.Speed, org.Speed);
-            Accuracy = (int)Total(b.Accuracy, _race.AccuracyMod, _pointBuy.Accuracy, rate, second.Accuracy, org.Accuracy);
-            Agility = (int)Total(b.Agility, _race.AgilityMod, _pointBuy.Agility, rate, second.Agility, org.Agility);
+            Atk = Scaled(Total("atk", b.Atk, _race.AtkMod, _pointBuy.Atk, growth.Atk, cls.Atk, org.Atk));
+            Def = Scaled(Total("def", b.Def, _race.DefMod, _pointBuy.Def, growth.Def, cls.Def, org.Def));
+            MaxHealth = Scaled(Total("health", b.Health, _race.HealthMod, _pointBuy.Health, growth.Health, cls.Health, org.Health));
+            Magic = Scaled(Total("magic", b.Magic, _race.MagicMod, _pointBuy.Magic, growth.Magic, cls.Magic, org.Magic));
+            Knowledge = (int)Total("knowledge", b.Knowledge, _race.KnowledgeMod, _pointBuy.Knowledge, growth.Knowledge, cls.Knowledge, org.Knowledge);
+            Speed = (int)Total("speed", b.Speed, _race.SpeedMod, _pointBuy.Speed, rate, second.Speed, org.Speed);
+            Accuracy = (int)Total("accuracy", b.Accuracy, _race.AccuracyMod, _pointBuy.Accuracy, rate, second.Accuracy, org.Accuracy);
+            Agility = (int)Total("agility", b.Agility, _race.AgilityMod, _pointBuy.Agility, rate, second.Agility, org.Agility);
 
             FatigueTier? tired = FatigueTierFor(Day - LastSleptDay);
             if (tired != null)

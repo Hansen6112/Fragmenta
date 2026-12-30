@@ -17,17 +17,19 @@ public sealed class RecordedFightTests
     [TestCase("apothecary-falls")]
     [TestCase("warrior-beats-outlaws")]
     [TestCase("scout-fights-five")]
+    [TestCase("warrior-in-gear")]
     public void Recorded_fight_plays_out_the_same(string name) =>
         Assert.That(Transcript.Parse(File.ReadAllText(Transcript.PathTo("transcripts", name + ".json"))).FirstDifference(Data), Is.Null);
 
     /// <summary>
     /// Many varied fights. Set FRAGMENTA_FIGHTS to a file made with
-    /// record_fights.js --bulk to check more than the committed ones.
+    /// record_fights.js --bulk or --effects to check more than the committed ones.
     /// </summary>
-    [Test]
-    public void Bulk_recorded_fights_play_out_the_same()
+    [TestCase("bulk.jsonl")]
+    [TestCase("gear-effects.jsonl")]
+    public void Bulk_recorded_fights_play_out_the_same(string file)
     {
-        string path = Environment.GetEnvironmentVariable("FRAGMENTA_FIGHTS") ?? Transcript.PathTo("transcripts", "bulk.jsonl");
+        string path = Environment.GetEnvironmentVariable("FRAGMENTA_FIGHTS") ?? Transcript.PathTo("transcripts", file);
         int count = 0;
         var differences = new List<string>();
         foreach (string line in File.ReadLines(path))
@@ -65,6 +67,15 @@ public sealed class RecordedFightTests
     [Test]
     public void Data_with_an_unknown_field_is_refused() =>
         Assert.That(() => GameData.FromJson("{\"creatures\":{\"x\":{\"passives\":[\"thick_hide\"]}}}"), Throws.InstanceOf<JsonSerializationException>());
+
+    [TestCase("Oathbreaker")]
+    public void Gear_that_is_not_ported_is_refused(string item)
+    {
+        var state = new GameState(Data, "human", "human_legionary", "warrior");
+        state.Inventory.Add(item);
+        Assert.That(() => new Game(Data, state, new Rng(1)).Equip(item), Throws.InstanceOf<NotSupportedException>());
+        Assert.That(state.Inventory, Does.Contain(item));
+    }
 
     // C#'s own rounding gives 2 for 2.5, which would change damage.
     [TestCase(2.5, 3)]

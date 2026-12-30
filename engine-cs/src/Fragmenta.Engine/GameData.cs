@@ -22,6 +22,15 @@ namespace Fragmenta.Engine
         /// <summary>Damage type to family, such as "poison" to "corrosive".</summary>
         public Dictionary<string, string> DamageFamilies = new Dictionary<string, string>();
         public Dictionary<string, Item> Items = new Dictionary<string, Item>();
+        /// <summary>Slots for starting belongings that have no Item.</summary>
+        public Dictionary<string, string> UndefinedItemSlots = new Dictionary<string, string>();
+        public Dictionary<string, ItemSet> Sets = new Dictionary<string, ItemSet>();
+        /// <summary>Item effects that change nothing that has been ported so far.</summary>
+        public List<string> InertEffects = new List<string>();
+        public List<EquipSlot> EquipSlots = new List<EquipSlot>();
+        public List<string> TwoHandedCategories = new List<string>();
+        /// <summary>The most that several damage bonuses of one kind can add up to.</summary>
+        public DamageBonusCaps DamageBonusCaps = new DamageBonusCaps();
         public Dictionary<int, List<string>> LootPools = new Dictionary<int, List<string>>();
         public Dictionary<int, string> ItemTierNames = new Dictionary<int, string>();
         public Dictionary<string, int> ItemTierBySpawnRarity = new Dictionary<string, int>();
@@ -37,12 +46,15 @@ namespace Fragmenta.Engine
         public CalculatorRules Calculator = new CalculatorRules();
 
         /// <summary>
-        /// Reads the exported JSON. A field this engine doesn't know is an
+        /// Reads the exported JSON files. A field this engine doesn't know is an
         /// error, so a mechanic that hasn't been ported can't be skipped silently.
         /// </summary>
-        public static GameData FromJson(string json) =>
-            JsonConvert.DeserializeObject<GameData>(json, new JsonSerializerSettings { MissingMemberHandling = MissingMemberHandling.Error })
-            ?? throw new ArgumentException("The game data is empty.", nameof(json));
+        public static GameData FromJson(params string[] files)
+        {
+            var data = new GameData();
+            foreach (string json in files) JsonConvert.PopulateObject(json, data, new JsonSerializerSettings { MissingMemberHandling = MissingMemberHandling.Error });
+            return data;
+        }
     }
 
     /// <summary>One number per stat. Growth tables leave out the stats they don't change.</summary>
@@ -160,6 +172,14 @@ namespace Fragmenta.Engine
         public bool Stackable;
         public int MaxStacks = 1;
         public int Turns;
+
+        internal StatusEffect WithDefensePenalty(int def)
+        {
+            var copy = (StatusEffect)MemberwiseClone();
+            copy.Debuff = new Debuff { Acc = Debuff!.Acc, Spd = Debuff.Spd, Def = def };
+            return copy;
+        }
+
         /// <summary>What it becomes when it is inflicted again before it ends.</summary>
         public string? EscalatesTo;
     }
@@ -179,6 +199,29 @@ namespace Fragmenta.Engine
         public string Slot = "";
         public int Tier;
         public List<ItemBonus> Bonuses = new List<ItemBonus>();
+        public List<string> Effects = new List<string>();
+        public string? Set;
+        public string? WeaponCategory;
+        public string? DamageType;
+    }
+
+    public sealed class ItemSet
+    {
+        /// <summary>Number of pieces to the stats they add.</summary>
+        public Dictionary<int, Dictionary<string, double>> Bonuses = new Dictionary<int, Dictionary<string, double>>();
+        /// <summary>The number of pieces at which it does something that isn't ported.</summary>
+        public int? FirstUnportedTier;
+    }
+
+    public sealed class EquipSlot
+    {
+        public string Id = "", Label = "";
+        public int Capacity;
+    }
+
+    public sealed class DamageBonusCaps
+    {
+        public double Conditional, Stacking;
     }
 
     public sealed class ItemBonus
@@ -214,7 +257,7 @@ namespace Fragmenta.Engine
     public sealed class FormationRules
     {
         public int CoverAccuracyBonus;
-        public double BackRowMeleePenalty;
+        public double CoverDamageReduction, BackRowMeleePenalty;
     }
 
     public sealed class HandWrittenStatRules

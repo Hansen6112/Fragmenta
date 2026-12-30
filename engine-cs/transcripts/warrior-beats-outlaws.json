@@ -45,6 +45,18 @@
     "speed": 7,
     "accuracy": 15,
     "agility": 7,
+    "equipment": {
+     "mainhand": null,
+     "offhand": null,
+     "helmet": null,
+     "chest": null,
+     "gloves": null,
+     "boots": null,
+     "rings": null,
+     "necklace": null,
+     "cloak": null,
+     "trinkets": []
+    },
     "day": 1,
     "hour": 20,
     "minute": 0,
@@ -65,7 +77,8 @@
        "acc": 8,
        "agi": 6,
        "rewardMult": 1,
-       "cooldowns": {}
+       "cooldowns": {},
+       "statuses": {}
       },
       {
        "id": "street_bandit",
@@ -81,7 +94,8 @@
        "acc": 10,
        "agi": 10,
        "rewardMult": 1,
-       "cooldowns": {}
+       "cooldowns": {},
+       "statuses": {}
       },
       {
        "id": "street_bandit",
@@ -97,7 +111,8 @@
        "acc": 10,
        "agi": 10,
        "rewardMult": 1,
-       "cooldowns": {}
+       "cooldowns": {},
+       "statuses": {}
       }
      ],
      "playerStatuses": []
@@ -132,6 +147,18 @@
     "speed": 7,
     "accuracy": 15,
     "agility": 7,
+    "equipment": {
+     "mainhand": null,
+     "offhand": null,
+     "helmet": null,
+     "chest": null,
+     "gloves": null,
+     "boots": null,
+     "rings": null,
+     "necklace": null,
+     "cloak": null,
+     "trinkets": []
+    },
     "day": 1,
     "hour": 20,
     "minute": 0,
@@ -152,7 +179,8 @@
        "acc": 8,
        "agi": 6,
        "rewardMult": 1,
-       "cooldowns": {}
+       "cooldowns": {},
+       "statuses": {}
       },
       {
        "id": "street_bandit",
@@ -168,7 +196,8 @@
        "acc": 10,
        "agi": 10,
        "rewardMult": 1,
-       "cooldowns": {}
+       "cooldowns": {},
+       "statuses": {}
       },
       {
        "id": "street_bandit",
@@ -184,7 +213,8 @@
        "acc": 10,
        "agi": 10,
        "rewardMult": 1,
-       "cooldowns": {}
+       "cooldowns": {},
+       "statuses": {}
       }
      ],
      "playerStatuses": []
@@ -217,6 +247,18 @@
     "speed": 7,
     "accuracy": 15,
     "agility": 7,
+    "equipment": {
+     "mainhand": null,
+     "offhand": null,
+     "helmet": null,
+     "chest": null,
+     "gloves": null,
+     "boots": null,
+     "rings": null,
+     "necklace": null,
+     "cloak": null,
+     "trinkets": []
+    },
     "day": 1,
     "hour": 20,
     "minute": 0,
@@ -237,7 +279,8 @@
        "acc": 8,
        "agi": 6,
        "rewardMult": 1,
-       "cooldowns": {}
+       "cooldowns": {},
+       "statuses": {}
       },
       {
        "id": "street_bandit",
@@ -253,7 +296,8 @@
        "acc": 10,
        "agi": 10,
        "rewardMult": 1,
-       "cooldowns": {}
+       "cooldowns": {},
+       "statuses": {}
       },
       {
        "id": "street_bandit",
@@ -269,7 +313,8 @@
        "acc": 10,
        "agi": 10,
        "rewardMult": 1,
-       "cooldowns": {}
+       "cooldowns": {},
+       "statuses": {}
       }
      ],
      "playerStatuses": []
@@ -310,6 +355,18 @@
     "speed": 7,
     "accuracy": 15,
     "agility": 7,
+    "equipment": {
+     "mainhand": null,
+     "offhand": null,
+     "helmet": null,
+     "chest": null,
+     "gloves": null,
+     "boots": null,
+     "rings": null,
+     "necklace": null,
+     "cloak": null,
+     "trinkets": []
+    },
     "day": 1,
     "hour": 20,
     "minute": 0,
@@ -330,7 +387,8 @@
        "acc": 8,
        "agi": 6,
        "rewardMult": 1,
-       "cooldowns": {}
+       "cooldowns": {},
+       "statuses": {}
       },
       {
        "id": "street_bandit",
@@ -348,7 +406,8 @@
        "rewardMult": 1,
        "cooldowns": {
         "quick_stab": 3
-       }
+       },
+       "statuses": {}
       },
       {
        "id": "street_bandit",
@@ -366,7 +425,8 @@
        "rewardMult": 1,
        "cooldowns": {
         "quick_stab": 3
-       }
+       },
+       "statuses": {}
       }
      ],
      "playerStatuses": []
@@ -410,6 +470,18 @@
     "speed": 7,
     "accuracy": 15,
     "agility": 7,
+    "equipment": {
+     "mainhand": null,
+     "offhand": null,
+     "helmet": null,
+     "chest": null,
+     "gloves": null,
+     "boots": null,
+     "rings": null,
+     "necklace": null,
+     "cloak": null,
+     "trinkets": []
+    },
     "day": 1,
     "hour": 20,
     "minute": 0,
@@ -430,7 +502,8 @@
        "acc": 8,
        "agi": 6,
        "rewardMult": 1,
-       "cooldowns": {}
+       "cooldowns": {},
+       "statuses": {}
       },
       {
        "id": "street_bandit",
@@ -448,7 +521,8 @@
        "rewardMult": 1,
        "cooldowns": {
         "quick_stab": 2
-       }
+       },
+       "statuses": {}
       },
       {
        "id": "street_bandit",
@@ -466,7 +540,8 @@
        "rewardMult": 1,
        "cooldowns": {
         "quick_stab": 2
-       }
+       },
+       "statuses": {}
       }
      ],
      "playerStatuses": []
@@ -504,6 +579,18 @@
     "speed": 7,
     "accuracy": 15,
     "agility": 7,
+    "equipment": {
+     "mainhand": null,
+     "offhand": null,
+     "helmet": null,
+     "chest": null,
+     "gloves": null,
+     "boots": null,
+     "rings": null,
+     "necklace": null,
+     "cloak": null,
+     "trinkets": []
+    },
     "day": 1,
     "hour": 20,
     "minute": 0,
@@ -524,7 +611,8 @@
        "acc": 8,
        "agi": 6,
        "rewardMult": 1,
-       "cooldowns": {}
+       "cooldowns": {},
+       "statuses": {}
       },
       {
        "id": "street_bandit",
@@ -542,7 +630,8 @@
        "rewardMult": 1,
        "cooldowns": {
         "quick_stab": 2
-       }
+       },
+       "statuses": {}
       },
       {
        "id": "street_bandit",
@@ -560,7 +649,8 @@
        "rewardMult": 1,
        "cooldowns": {
         "quick_stab": 1
-       }
+       },
+       "statuses": {}
       }
      ],
      "playerStatuses": []
@@ -598,6 +688,18 @@
     "speed": 7,
     "accuracy": 15,
     "agility": 7,
+    "equipment": {
+     "mainhand": null,
+     "offhand": null,
+     "helmet": null,
+     "chest": null,
+     "gloves": null,
+     "boots": null,
+     "rings": null,
+     "necklace": null,
+     "cloak": null,
+     "trinkets": []
+    },
     "day": 1,
     "hour": 20,
     "minute": 0,
@@ -618,7 +720,8 @@
        "acc": 8,
        "agi": 6,
        "rewardMult": 1,
-       "cooldowns": {}
+       "cooldowns": {},
+       "statuses": {}
       },
       {
        "id": "street_bandit",
@@ -636,7 +739,8 @@
        "rewardMult": 1,
        "cooldowns": {
         "quick_stab": 2
-       }
+       },
+       "statuses": {}
       },
       {
        "id": "street_bandit",
@@ -654,7 +758,8 @@
        "rewardMult": 1,
        "cooldowns": {
         "quick_stab": 3
-       }
+       },
+       "statuses": {}
       }
      ],
      "playerStatuses": []
@@ -692,6 +797,18 @@
     "speed": 7,
     "accuracy": 15,
     "agility": 7,
+    "equipment": {
+     "mainhand": null,
+     "offhand": null,
+     "helmet": null,
+     "chest": null,
+     "gloves": null,
+     "boots": null,
+     "rings": null,
+     "necklace": null,
+     "cloak": null,
+     "trinkets": []
+    },
     "day": 1,
     "hour": 20,
     "minute": 0,
@@ -712,7 +829,8 @@
        "acc": 8,
        "agi": 6,
        "rewardMult": 1,
-       "cooldowns": {}
+       "cooldowns": {},
+       "statuses": {}
       },
       {
        "id": "street_bandit",
@@ -730,7 +848,8 @@
        "rewardMult": 1,
        "cooldowns": {
         "quick_stab": 2
-       }
+       },
+       "statuses": {}
       },
       {
        "id": "street_bandit",
@@ -748,7 +867,8 @@
        "rewardMult": 1,
        "cooldowns": {
         "quick_stab": 2
-       }
+       },
+       "statuses": {}
       }
      ],
      "playerStatuses": []
@@ -791,6 +911,18 @@
     "speed": 7,
     "accuracy": 15,
     "agility": 7,
+    "equipment": {
+     "mainhand": null,
+     "offhand": null,
+     "helmet": null,
+     "chest": null,
+     "gloves": null,
+     "boots": null,
+     "rings": null,
+     "necklace": null,
+     "cloak": null,
+     "trinkets": []
+    },
     "day": 1,
     "hour": 20,
     "minute": 0,
@@ -811,7 +943,8 @@
        "acc": 8,
        "agi": 6,
        "rewardMult": 1,
-       "cooldowns": {}
+       "cooldowns": {},
+       "statuses": {}
       },
       {
        "id": "street_bandit",
@@ -829,7 +962,8 @@
        "rewardMult": 1,
        "cooldowns": {
         "quick_stab": 2
-       }
+       },
+       "statuses": {}
       },
       {
        "id": "street_bandit",
@@ -847,7 +981,8 @@
        "rewardMult": 1,
        "cooldowns": {
         "quick_stab": 1
-       }
+       },
+       "statuses": {}
       }
      ],
      "playerStatuses": []
@@ -886,6 +1021,18 @@
     "speed": 7,
     "accuracy": 15,
     "agility": 7,
+    "equipment": {
+     "mainhand": null,
+     "offhand": null,
+     "helmet": null,
+     "chest": null,
+     "gloves": null,
+     "boots": null,
+     "rings": null,
+     "necklace": null,
+     "cloak": null,
+     "trinkets": []
+    },
     "day": 1,
     "hour": 20,
     "minute": 10,

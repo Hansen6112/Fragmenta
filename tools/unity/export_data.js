@@ -2,8 +2,8 @@
 /*
  * FRAGMENTA -- exports the game data the C# engine needs, from js/data to JSON.
  *
- *   node tools/unity/export_data.js           write engine-cs/data/basic_fight.json
- *   node tools/unity/export_data.js --check   exit 1 if that file is out of date
+ *   node tools/unity/export_data.js           write engine-cs/data/
+ *   node tools/unity/export_data.js --check   exit 1 if those files are out of date
  *
  * Only what the ported fights read: see engine-cs/README.md. Creatures and
  * abilities are exported with every field they have, except those left out by
@@ -14,8 +14,9 @@
 const fs = require("fs");
 const path = require("path");
 const { buildSandbox } = require("../sim/sim_common.js");
+const { INERT_EFFECTS, firstUnportedTier } = require("./ported_gear.js");
 
-const OUT = path.join(__dirname, "..", "..", "engine-cs", "data", "basic_fight.json");
+const DIR = path.join(__dirname, "..", "..", "engine-cs", "data");
 // Every normal creature that can join one of these in a group must be here too.
 const CREATURES = [
   "gloomhawk", "stoneback_beetle", "mirrorfish", "cave_scorpion", "ridgeback_boar", "veilwing",
@@ -23,8 +24,7 @@ const CREATURES = [
 ];
 const CLASS_IDS = ["warrior", "scout", "apothecary"]; // Mage and Bruise attack with elements, not ported yet
 
-function buildData() {
-  const { G } = buildSandbox(true);
+function buildData(G) {
   const pick = (obj, keys) => Object.fromEntries(keys.map((k) => [k, obj[k]]));
   // Text the C# engine never shows or reads.
   const without = (obj, keys) => Object.fromEntries(Object.entries(obj).filter(([k]) => !keys.includes(k)));
@@ -66,10 +66,17 @@ function buildData() {
     lootPools[tier] = G("COMBAT_LOOT_POOL")[tier];
   }
   // Bonuses are a list because the order they print in matters.
-  const itemNames = [...new Set([...Object.values(lootPools).flat(), ...Object.values(origins).flatMap((o) => o.inventory)])];
-  const items = Object.fromEntries(itemNames.filter((n) => ITEM_DEFS[n]).map((n) => {
-    const d = ITEM_DEFS[n];
-    return [n, { slot: d.slot, tier: d.tier, bonuses: Object.entries(d.bonuses || {}).map(([stat, amount]) => ({ stat, amount })) }];
+  const items = Object.fromEntries(Object.entries(ITEM_DEFS).map(([name, d]) => [name, {
+    ...without(d, ["source", "region", "dismantle", "useEffect", "revives", "teachesRecipe", "teachesSchematic", "respecToken"]),
+    bonuses: Object.entries(d.bonuses || {}).map(([stat, amount]) => ({ stat, amount })),
+  }]));
+  // Some starting belongings have no definition. The game guesses their slot from the name.
+  const undefinedItemSlots = Object.fromEntries(Object.values(origins).flatMap((o) => o.inventory)
+    .filter((n) => !ITEM_DEFS[n] && G("inferEquipSlot")(n)).map((n) => [n, G("inferEquipSlot")(n)]));
+  const sets = Object.fromEntries(Object.entries(G("SETS")).map(([name, set]) => {
+    const stop = firstUnportedTier(set);
+    const tiers = Object.entries(set.bonuses).filter(([tier]) => stop == null || Number(tier) < stop);
+    return [name, { bonuses: Object.fromEntries(tiers.map(([tier, b]) => [tier, b.bonuses])), firstUnportedTier: stop }];
   }));
 
   return {
@@ -93,7 +100,10 @@ function buildData() {
     // The player's statuses escalate on the first reapply: escalatesAt is for enemies only.
     statuses: Object.fromEntries([...allStatusIds].map((id) => [id, without(G("getStatusEffect")(id), ["v2", "escalatesAt"])])),
     damageFamilies: pick(G("DAMAGE_TYPE_FAMILY"), [...damageTypes]),
-    items, lootPools,
+    items, lootPools, undefinedItemSlots, sets,
+    inertEffects: INERT_EFFECTS,
+    equipSlots: G("EQUIP_SLOTS").map((id) => ({ id, label: G("EQUIP_SLOT_LABELS")[id], capacity: G("EQUIP_SLOT_CAPACITY")[id] })),
+    twoHandedCategories: G("TWO_HANDED_WEAPON_CATEGORIES"),
     itemTierNames: G("ITEM_RARITY_NAMES"),
     itemTierBySpawnRarity: tierByRarity,
     statLabels: G("STAT_LABELS"),
@@ -106,8 +116,10 @@ function buildData() {
     },
     formation: {
       coverAccuracyBonus: G("COVER_ACCURACY_BONUS"),
+      coverDamageReduction: Math.min(G("MOD_BUCKET_CAPS").incomingMitigation, G("COVER_INCOMING_MITIGATION")),
       backRowMeleePenalty: G("BACK_ROW_MELEE_PENALTY"),
     },
+    damageBonusCaps: pick(G("MOD_BUCKET_CAPS"), ["conditional", "stacking"]),
     // For the enemies the calculator doesn't cover yet.
     handWrittenStats: {
       archetypes: G("ARCHETYPES"), growthPerLevel: G("CREATURE_GROWTH_SCALE"), secondaryGrowthPerLevel: G("SECONDARY_STAT_GROWTH_PER_LEVEL"),
@@ -130,11 +142,17 @@ function buildData() {
   };
 }
 
-const text = JSON.stringify(buildData(), null, 1) + "\n";
-if (process.argv.includes("--check")) {
-  const same = fs.existsSync(OUT) && fs.readFileSync(OUT, "utf8") === text;
-  console.log(same ? "C# data is up to date" : "C# data is OUT OF DATE: run node tools/unity/export_data.js");
-  process.exit(same ? 0 : 1);
+const { items, ...rest } = buildData(buildSandbox(true).G);
+const files = {
+  "basic_fight.json": JSON.stringify(rest, null, 1) + "\n",
+  // One item per line, so that a change to one is easy to see.
+  "items.json": `{"items":{\n${Object.entries(items).map(([n, d]) => `${JSON.stringify(n)}:${JSON.stringify(d)}`).join(",\n")}\n}}\n`,
+};
+let stale = 0;
+for (const [name, text] of Object.entries(files)) {
+  const file = path.join(DIR, name);
+  if (!process.argv.includes("--check")) { fs.writeFileSync(file, text); console.log(`wrote ${name} (${text.length} bytes)`); continue; }
+  if (!fs.existsSync(file) || fs.readFileSync(file, "utf8") !== text) { stale++; console.log(`OUT OF DATE: ${name}`); }
 }
-fs.writeFileSync(OUT, text);
-console.log(`wrote ${path.relative(process.cwd(), OUT)} (${text.length} bytes)`);
+if (stale) { console.log("Run node tools/unity/export_data.js"); process.exitCode = 1; }
+else if (process.argv.includes("--check")) console.log("C# data is up to date");

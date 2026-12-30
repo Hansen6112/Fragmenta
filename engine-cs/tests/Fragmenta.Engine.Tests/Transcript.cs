@@ -19,7 +19,7 @@ public sealed class Transcript
 
     public static string PathTo(params string[] parts) => Path.Combine(new[] { AppContext.BaseDirectory }.Concat(parts).ToArray());
 
-    public static GameData LoadData() => GameData.FromJson(File.ReadAllText(PathTo("data", "basic_fight.json")));
+    public static GameData LoadData() => GameData.FromJson(File.ReadAllText(PathTo("data", "basic_fight.json")), File.ReadAllText(PathTo("data", "items.json")));
 
     /// <summary>Plays the same commands in C#. Returns null, or a description of the first difference.</summary>
     public string? FirstDifference(GameData data)
@@ -29,6 +29,7 @@ public sealed class Transcript
             Xp = Character.Xp,
             Hour = Character.Hour,
         };
+        state.Inventory.AddRange(Character.Items);
         var rng = new Rng(Seed);
         var game = new Game(data, state, rng);
 
@@ -49,12 +50,14 @@ public sealed class Transcript
         return null;
     }
 
-    private static List<string> Run(Game game, string command) => command.Split(' ') switch
+    private static List<string> Run(Game game, string command) => command.Split(' ', 2) switch
     {
         ["attack"] => game.Attack(),
         ["flee"] => game.Flee(),
         ["target"] => game.Target(null),
         ["target", var name] => game.Target(name),
+        ["equip", var name] => game.Equip(name),
+        ["unequip", var name] => game.Unequip(name),
         ["encounter", var id] => game.StartFight(id),
         _ => throw new InvalidDataException($"Unknown command in transcript: {command}"),
     };
@@ -65,6 +68,7 @@ public sealed class Transcript
         level = s.Level, xp = s.Xp, skillPoints = s.SkillPoints, abilityPoints = s.AbilityPoints, gold = s.Gold, inventory = s.Inventory,
         health = s.Health, maxHealth = s.MaxHealth, atk = s.Atk, def = s.Def, magic = s.Magic, knowledge = s.Knowledge,
         speed = s.Speed, accuracy = s.Accuracy, agility = s.Agility,
+        equipment = Data(s.Equipment),
         day = s.Day, hour = s.Hour, minute = s.Minute,
         combat = s.Combat == null ? null : new
         {
@@ -74,10 +78,16 @@ public sealed class Transcript
                 id = e.Id, level = e.Level, alive = e.Alive, position = e.Position, hp = e.Hp, maxHp = e.Stats.Hp,
                 atk = e.Stats.Atk, def = e.Stats.Def, magic = e.Stats.Magic, spd = e.Stats.Spd, acc = e.Stats.Acc, agi = e.Stats.Agi,
                 rewardMult = e.Stats.RewardMult, cooldowns = e.Cooldowns,
+                statuses = e.Bleed == null ? new object() : new { bleed = new { turnsLeft = e.Bleed.TurnsLeft, stacks = 1, dotPerTurn = e.Bleed.Damage, appliedBy = "player" } },
             }),
             playerStatuses = s.Combat.PlayerStatuses.Select(p => new { id = p.Id, turnsLeft = p.TurnsLeft, stacks = p.Stacks }),
         },
     });
+
+    private static readonly string[] Slots = { "mainhand", "offhand", "helmet", "chest", "gloves", "boots", "rings", "necklace", "cloak", "trinkets" };
+
+    private static Dictionary<string, object?> Data(Equipment worn) =>
+        Slots.ToDictionary(s => s, s => s == "trinkets" ? worn.In(s) : (object?)worn.In(s).FirstOrDefault());
 
     private static string? Compare(JToken expected, JToken actual, string path)
     {
@@ -105,6 +115,7 @@ public sealed class RecordedCharacter
     public string Race = "", Origin = "", Class = "";
     public StatTable PointBuy = new();
     public int Level, Xp, Hour;
+    public List<string> Items = new();
 }
 
 public sealed class RecordedStep

@@ -7,7 +7,7 @@ correct, until this one matches it.
 
 ## What works
 
-One player without gear against normal enemies, alone or in groups of up to
+One player, with or without gear, against normal enemies, alone or in groups of up to
 five. The ten enemies so far are Gloomhawk (always alone), Stoneback Beetle,
 Mirrorfish, Cave Scorpion, Ridgeback Boar, Veilwing, The Turned, A Lesser,
 Street Bandit and Hired Blade.
@@ -18,13 +18,21 @@ Street Bandit and Hired Blade.
 - choosing a target, killing enemies one at a time
 - each enemy's abilities, with Bleeding, Venomed, Disoriented, Drowsy, Asleep
   and Defense penalties
+- putting gear on and taking it off, what items and sets add to stats,
+  two-handed weapons, and 12 item effects: Guarded Strike, Opening Reach,
+  Crushing Impact, Executioner, Armor Crack, Deep Cut, Regrowth, Hunter's
+  Instinct, Momentum, Perfect Balance, Corrosionproof and Riposte
 - fleeing, defeat, gold, loot, XP, level-ups, the clock and tiredness
 
 ## What doesn't yet
 
-Mage and Bruise (they attack with elements), gear, companions, ability trees,
-using items, injuries, enemies that attack from range or have passives, elites and bosses.
-The engine stops with an error on a class, enemy or data field it doesn't support.
+Mage and Bruise (they attack with elements), companions, ability trees, set
+bonuses that do more than add to stats, the remaining item effects, using items, injuries, enemies that attack from range or have passives, elites and bosses.
+The engine stops with an error on a class, enemy, item or data field it doesn't support.
+
+1,636 of the 1,842 items that can be worn work. `tools/unity/ported_gear.js`
+lists the effects that are ported, and those that change nothing yet because
+they are about travel, shops, abilities or elements.
 
 ## JavaScript bugs it copies
 
@@ -35,6 +43,13 @@ It has to match the JavaScript game, so these are the same in both. Fix them in
   their Defense to 0 (`applyStatDefFloor` in `js/data/modifiers.js`).
 - The player's basic attack ignores cover. An enemy behind another should take
   30% less from a melee hit (`playerAttack` in `js/engine/pipeline.js`).
+- When the player's target bleeds to death as a round starts, their attack hits
+  the next enemy but uses the dead one's name, stats, gold and XP (`creature` in
+  `playerAttack`).
+- Regrowth heals after every kill. Its description says after combat ends
+  (`resolveKill` in `js/engine/combat.js`).
+- Reconnaissance Cloak's Speed does nothing: `js/data/items.js` calls it `spd`
+  where stats read `speed`.
 
 ## Checking it
 

@@ -1,0 +1,71 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace Fragmenta.Engine
+{
+    /// <summary>
+    /// What the player is wearing and what it adds (js/data/equipment.js,
+    /// js/data/sets.js). Refuses gear that does something that isn't ported.
+    /// </summary>
+    public sealed class Equipment
+    {
+        // Must match PORTED_EFFECTS in tools/unity/ported_gear.js.
+        private static readonly HashSet<string> PortedEffects = new HashSet<string>
+        {
+            "guarded_strike", "opening_reach", "crushing_impact", "executioner", "armor_crack", "deep_cut", "regrowth", "hunters_instinct",
+            "momentum", "perfect_balance", "corrosionproof", "riposte",
+        };
+
+        private readonly GameData _data;
+        private readonly Dictionary<string, List<string>> _worn;
+
+        public Equipment(GameData data)
+        {
+            _data = data;
+            _worn = data.EquipSlots.ToDictionary(s => s.Id, s => new List<string>());
+        }
+
+        /// <summary>The items in one slot. Only trinkets have more than one.</summary>
+        public IReadOnlyList<string> In(string slot) => _worn[slot];
+
+        /// <summary>Everything worn, in slot order.</summary>
+        public IEnumerable<string> All => _data.EquipSlots.SelectMany(s => _worn[s.Id]);
+
+        public Item? Mainhand => Defined(_worn["mainhand"]).FirstOrDefault();
+
+        public bool HasEffect(string id) => Defined(All).Any(i => i.Effects.Contains(id));
+
+        /// <summary>What items and sets add to a stat, before it is scaled.</summary>
+        public double Bonus(string stat)
+        {
+            double total = Defined(All).SelectMany(i => i.Bonuses).Where(b => b.Stat == stat).Sum(b => b.Amount);
+            foreach (KeyValuePair<string, ItemSet> set in _data.Sets)
+            {
+                int pieces = Pieces(set.Key);
+                foreach (KeyValuePair<int, Dictionary<string, double>> tier in set.Value.Bonuses)
+                {
+                    if (pieces >= tier.Key && tier.Value.TryGetValue(stat, out double amount)) total += amount;
+                }
+            }
+            return total;
+        }
+
+        internal void Add(string slot, string name)
+        {
+            if (_data.Items.TryGetValue(name, out Item? item))
+            {
+                string? effect = item.Effects.Find(e => !PortedEffects.Contains(e) && !_data.InertEffects.Contains(e));
+                if (effect != null) throw new NotSupportedException($"{name}: the {effect} effect is not ported yet.");
+                if (item.Set != null && Pieces(item.Set) + 1 >= _data.Sets[item.Set].FirstUnportedTier) throw new NotSupportedException($"{name}: this many pieces of the {item.Set} set are not ported yet.");
+            }
+            _worn[slot].Add(name);
+        }
+
+        internal void Remove(string slot, string name) => _worn[slot].Remove(name);
+
+        private int Pieces(string set) => Defined(All).Count(i => i.Set == set);
+
+        private IEnumerable<Item> Defined(IEnumerable<string> names) => names.Where(_data.Items.ContainsKey).Select(n => _data.Items[n]);
+    }
+}

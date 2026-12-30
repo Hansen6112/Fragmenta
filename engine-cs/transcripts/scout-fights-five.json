@@ -51,6 +51,18 @@
     "speed": 13,
     "accuracy": 23,
     "agility": 11,
+    "equipment": {
+     "mainhand": null,
+     "offhand": null,
+     "helmet": null,
+     "chest": null,
+     "gloves": null,
+     "boots": null,
+     "rings": null,
+     "necklace": null,
+     "cloak": null,
+     "trinkets": []
+    },
     "day": 1,
     "hour": 1,
     "minute": 0,
@@ -73,7 +85,8 @@
        "rewardMult": 1,
        "cooldowns": {
         "pounce": 3
-       }
+       },
+       "statuses": {}
       },
       {
        "id": "vampire_turned",
@@ -91,7 +104,8 @@
        "rewardMult": 1,
        "cooldowns": {
         "bite": 0
-       }
+       },
+       "statuses": {}
       },
       {
        "id": "vampire_turned",
@@ -109,7 +123,8 @@
        "rewardMult": 1,
        "cooldowns": {
         "bite": 0
-       }
+       },
+       "statuses": {}
       },
       {
        "id": "vampire_turned",
@@ -127,7 +142,8 @@
        "rewardMult": 1,
        "cooldowns": {
         "bite": 0
-       }
+       },
+       "statuses": {}
       },
       {
        "id": "vampire_lesser",
@@ -143,7 +159,8 @@
        "acc": 11,
        "agi": 9,
        "rewardMult": 1,
-       "cooldowns": {}
+       "cooldowns": {},
+       "statuses": {}
       }
      ],
      "playerStatuses": [
@@ -182,6 +199,18 @@
     "speed": 13,
     "accuracy": 23,
     "agility": 11,
+    "equipment": {
+     "mainhand": null,
+     "offhand": null,
+     "helmet": null,
+     "chest": null,
+     "gloves": null,
+     "boots": null,
+     "rings": null,
+     "necklace": null,
+     "cloak": null,
+     "trinkets": []
+    },
     "day": 1,
     "hour": 1,
     "minute": 0,
@@ -204,7 +233,8 @@
        "rewardMult": 1,
        "cooldowns": {
         "pounce": 3
-       }
+       },
+       "statuses": {}
       },
       {
        "id": "vampire_turned",
@@ -222,7 +252,8 @@
        "rewardMult": 1,
        "cooldowns": {
         "bite": 0
-       }
+       },
+       "statuses": {}
       },
       {
        "id": "vampire_turned",
@@ -240,7 +271,8 @@
        "rewardMult": 1,
        "cooldowns": {
         "bite": 0
-       }
+       },
+       "statuses": {}
       },
       {
        "id": "vampire_turned",
@@ -258,7 +290,8 @@
        "rewardMult": 1,
        "cooldowns": {
         "bite": 0
-       }
+       },
+       "statuses": {}
       },
       {
        "id": "vampire_lesser",
@@ -274,7 +307,8 @@
        "acc": 11,
        "agi": 9,
        "rewardMult": 1,
-       "cooldowns": {}
+       "cooldowns": {},
+       "statuses": {}
       }
      ],
      "playerStatuses": [
@@ -320,6 +354,18 @@
     "speed": 13,
     "accuracy": 23,
     "agility": 11,
+    "equipment": {
+     "mainhand": null,
+     "offhand": null,
+     "helmet": null,
+     "chest": null,
+     "gloves": null,
+     "boots": null,
+     "rings": null,
+     "necklace": null,
+     "cloak": null,
+     "trinkets": []
+    },
     "day": 1,
     "hour": 1,
     "minute": 0,
@@ -343,7 +389,8 @@
        "cooldowns": {
         "pounce": 2,
         "bite": 0
-       }
+       },
+       "statuses": {}
       },
       {
        "id": "vampire_turned",
@@ -361,7 +408,8 @@
        "rewardMult": 1,
        "cooldowns": {
         "bite": 0
-       }
+       },
+       "statuses": {}
       },
       {
        "id": "vampire_turned",
@@ -379,7 +427,8 @@
        "rewardMult": 1,
        "cooldowns": {
         "bite": 0
-       }
+       },
+       "statuses": {}
       },
       {
        "id": "vampire_turned",
@@ -398,7 +447,8 @@
        "cooldowns": {
         "bite": 0,
         "pounce": 3
-       }
+       },
+       "statuses": {}
       },
       {
        "id": "vampire_lesser",
@@ -414,7 +464,8 @@
        "acc": 11,
        "agi": 9,
        "rewardMult": 1,
-       "cooldowns": {}
+       "cooldowns": {},
+       "statuses": {}
       }
      ],
      "playerStatuses": [
@@ -464,6 +515,18 @@
     "speed": 13,
     "accuracy": 23,
     "agility": 11,
+    "equipment": {
+     "mainhand": null,
+     "offhand": null,
+     "helmet": null,
+     "chest": null,
+     "gloves": null,
+     "boots": null,
+     "rings": null,
+     "necklace": null,
+     "cloak": null,
+     "trinkets": []
+    },
     "day": 1,
     "hour": 1,
     "minute": 0,
@@ -487,7 +550,8 @@
        "cooldowns": {
         "pounce": 1,
         "bite": 0
-       }
+       },
+       "statuses": {}
       },
       {
        "id": "vampire_turned",
@@ -505,7 +569,8 @@
        "rewardMult": 1,
        "cooldowns": {
         "bite": 0
-       }
+       },
+       "statuses": {}
       },
       {
        "id": "vampire_turned",
@@ -523,7 +588,8 @@
        "rewardMult": 1,
        "cooldowns": {
         "bite": 0
-       }
+       },
+       "statuses": {}
       },
       {
        "id": "vampire_turned",
@@ -542,7 +608,8 @@
        "cooldowns": {
         "bite": 0,
         "pounce": 2
-       }
+       },
+       "statuses": {}
       },
       {
        "id": "vampire_lesser",
@@ -558,7 +625,8 @@
        "acc": 11,
        "agi": 9,
        "rewardMult": 1,
-       "cooldowns": {}
+       "cooldowns": {},
+       "statuses": {}
       }
      ],
      "playerStatuses": [
@@ -603,6 +671,18 @@
     "speed": 13,
     "accuracy": 23,
     "agility": 11,
+    "equipment": {
+     "mainhand": null,
+     "offhand": null,
+     "helmet": null,
+     "chest": null,
+     "gloves": null,
+     "boots": null,
+     "rings": null,
+     "necklace": null,
+     "cloak": null,
+     "trinkets": []
+    },
     "day": 1,
     "hour": 1,
     "minute": 0,
@@ -626,7 +706,8 @@
        "cooldowns": {
         "pounce": 0,
         "bite": 0
-       }
+       },
+       "statuses": {}
       },
       {
        "id": "vampire_turned",
@@ -645,7 +726,8 @@
        "cooldowns": {
         "bite": 0,
         "pounce": 3
-       }
+       },
+       "statuses": {}
       },
       {
        "id": "vampire_turned",
@@ -663,7 +745,8 @@
        "rewardMult": 1,
        "cooldowns": {
         "bite": 0
-       }
+       },
+       "statuses": {}
       },
       {
        "id": "vampire_turned",
@@ -682,7 +765,8 @@
        "cooldowns": {
         "bite": 0,
         "pounce": 1
-       }
+       },
+       "statuses": {}
       },
       {
        "id": "vampire_lesser",
@@ -698,7 +782,8 @@
        "acc": 11,
        "agi": 9,
        "rewardMult": 1,
-       "cooldowns": {}
+       "cooldowns": {},
+       "statuses": {}
       }
      ],
      "playerStatuses": [

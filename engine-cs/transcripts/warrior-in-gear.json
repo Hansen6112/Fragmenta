@@ -1,0 +1,372 @@
+{
+ "name": "warrior-in-gear",
+ "seed": 1,
+ "character": {
+  "race": "human",
+  "origin": "human_legionary",
+  "class": "warrior",
+  "pointBuy": {
+   "accuracy": 4
+  },
+  "level": 9,
+  "xp": 0,
+  "hour": 8,
+  "items": [
+   "a white ash saber",
+   "an iron-rim buckler",
+   "marrow grips",
+   "a woven vine pendant",
+   "a legion veteran's band"
+  ]
+ },
+ "steps": [
+  {
+   "command": "equip a white ash saber",
+   "lines": [
+    "You equip a white ash saber (Fine, +4 Attack). (Main Hand)"
+   ],
+   "draws": 0,
+   "state": {
+    "level": 9,
+    "xp": 0,
+    "skillPoints": 1,
+    "abilityPoints": 0,
+    "gold": 15,
+    "inventory": [
+     "a short sword",
+     "a legion-issue shield",
+     "a few days' rations",
+     "an iron-rim buckler",
+     "marrow grips",
+     "a woven vine pendant",
+     "a legion veteran's band"
+    ],
+    "health": 66,
+    "maxHealth": 66,
+    "atk": 40,
+    "def": 14,
+    "magic": 20,
+    "knowledge": 8,
+    "speed": 8,
+    "accuracy": 14,
+    "agility": 8,
+    "equipment": {
+     "mainhand": "a white ash saber",
+     "offhand": null,
+     "helmet": null,
+     "chest": null,
+     "gloves": null,
+     "boots": null,
+     "rings": null,
+     "necklace": null,
+     "cloak": null,
+     "trinkets": []
+    },
+    "day": 1,
+    "hour": 8,
+    "minute": 0,
+    "combat": null
+   }
+  },
+  {
+   "command": "equip an iron-rim buckler",
+   "lines": [
+    "You equip an iron-rim buckler (Fine, +4 Defense). (Off Hand)"
+   ],
+   "draws": 0,
+   "state": {
+    "level": 9,
+    "xp": 0,
+    "skillPoints": 1,
+    "abilityPoints": 0,
+    "gold": 15,
+    "inventory": [
+     "a short sword",
+     "a legion-issue shield",
+     "a few days' rations",
+     "marrow grips",
+     "a woven vine pendant",
+     "a legion veteran's band"
+    ],
+    "health": 66,
+    "maxHealth": 66,
+    "atk": 40,
+    "def": 18,
+    "magic": 20,
+    "knowledge": 8,
+    "speed": 8,
+    "accuracy": 14,
+    "agility": 8,
+    "equipment": {
+     "mainhand": "a white ash saber",
+     "offhand": "an iron-rim buckler",
+     "helmet": null,
+     "chest": null,
+     "gloves": null,
+     "boots": null,
+     "rings": null,
+     "necklace": null,
+     "cloak": null,
+     "trinkets": []
+    },
+    "day": 1,
+    "hour": 8,
+    "minute": 0,
+    "combat": null
+   }
+  },
+  {
+   "command": "equip marrow grips",
+   "lines": [
+    "You equip marrow grips (Superior, +6 Attack). (Gloves)"
+   ],
+   "draws": 0,
+   "state": {
+    "level": 9,
+    "xp": 0,
+    "skillPoints": 1,
+    "abilityPoints": 0,
+    "gold": 15,
+    "inventory": [
+     "a short sword",
+     "a legion-issue shield",
+     "a few days' rations",
+     "a woven vine pendant",
+     "a legion veteran's band"
+    ],
+    "health": 66,
+    "maxHealth": 66,
+    "atk": 46,
+    "def": 18,
+    "magic": 20,
+    "knowledge": 8,
+    "speed": 8,
+    "accuracy": 14,
+    "agility": 8,
+    "equipment": {
+     "mainhand": "a white ash saber",
+     "offhand": "an iron-rim buckler",
+     "helmet": null,
+     "chest": null,
+     "gloves": "marrow grips",
+     "boots": null,
+     "rings": null,
+     "necklace": null,
+     "cloak": null,
+     "trinkets": []
+    },
+    "day": 1,
+    "hour": 8,
+    "minute": 0,
+    "combat": null
+   }
+  },
+  {
+   "command": "equip a woven vine pendant",
+   "lines": [
+    "You equip a woven vine pendant (Superior, +4 Health, +2 Magic). (Necklace)"
+   ],
+   "draws": 0,
+   "state": {
+    "level": 9,
+    "xp": 0,
+    "skillPoints": 1,
+    "abilityPoints": 0,
+    "gold": 15,
+    "inventory": [
+     "a short sword",
+     "a legion-issue shield",
+     "a few days' rations",
+     "a legion veteran's band"
+    ],
+    "health": 70,
+    "maxHealth": 70,
+    "atk": 46,
+    "def": 18,
+    "magic": 22,
+    "knowledge": 8,
+    "speed": 8,
+    "accuracy": 14,
+    "agility": 8,
+    "equipment": {
+     "mainhand": "a white ash saber",
+     "offhand": "an iron-rim buckler",
+     "helmet": null,
+     "chest": null,
+     "gloves": "marrow grips",
+     "boots": null,
+     "rings": null,
+     "necklace": "a woven vine pendant",
+     "cloak": null,
+     "trinkets": []
+    },
+    "day": 1,
+    "hour": 8,
+    "minute": 0,
+    "combat": null
+   }
+  },
+  {
+   "command": "equip a legion veteran's band",
+   "lines": [
+    "You equip a legion veteran's band (Fine, +4 Defense). (Rings)"
+   ],
+   "draws": 0,
+   "state": {
+    "level": 9,
+    "xp": 0,
+    "skillPoints": 1,
+    "abilityPoints": 0,
+    "gold": 15,
+    "inventory": [
+     "a short sword",
+     "a legion-issue shield",
+     "a few days' rations"
+    ],
+    "health": 70,
+    "maxHealth": 70,
+    "atk": 46,
+    "def": 22,
+    "magic": 22,
+    "knowledge": 8,
+    "speed": 8,
+    "accuracy": 14,
+    "agility": 8,
+    "equipment": {
+     "mainhand": "a white ash saber",
+     "offhand": "an iron-rim buckler",
+     "helmet": null,
+     "chest": null,
+     "gloves": "marrow grips",
+     "boots": null,
+     "rings": "a legion veteran's band",
+     "necklace": "a woven vine pendant",
+     "cloak": null,
+     "trinkets": []
+    },
+    "day": 1,
+    "hour": 8,
+    "minute": 0,
+    "combat": null
+   }
+  },
+  {
+   "command": "encounter street_bandit",
+   "lines": [
+    "A Street Bandit blocks your path.",
+    "An opportunist working the back alleys and closed-up storefronts of a city's rougher quarters — quick with a knife, quicker to run if a fight turns against them.",
+    "(fight / flee)"
+   ],
+   "draws": 5,
+   "state": {
+    "level": 9,
+    "xp": 0,
+    "skillPoints": 1,
+    "abilityPoints": 0,
+    "gold": 15,
+    "inventory": [
+     "a short sword",
+     "a legion-issue shield",
+     "a few days' rations"
+    ],
+    "health": 70,
+    "maxHealth": 70,
+    "atk": 46,
+    "def": 22,
+    "magic": 22,
+    "knowledge": 8,
+    "speed": 8,
+    "accuracy": 14,
+    "agility": 8,
+    "equipment": {
+     "mainhand": "a white ash saber",
+     "offhand": "an iron-rim buckler",
+     "helmet": null,
+     "chest": null,
+     "gloves": "marrow grips",
+     "boots": null,
+     "rings": "a legion veteran's band",
+     "necklace": "a woven vine pendant",
+     "cloak": null,
+     "trinkets": []
+    },
+    "day": 1,
+    "hour": 8,
+    "minute": 0,
+    "combat": {
+     "target": 0,
+     "enemies": [
+      {
+       "id": "street_bandit",
+       "level": 10,
+       "alive": true,
+       "position": "F2",
+       "hp": 37,
+       "maxHp": 37,
+       "atk": 39,
+       "def": 13,
+       "magic": 8,
+       "spd": 12,
+       "acc": 11,
+       "agi": 12,
+       "rewardMult": 1,
+       "cooldowns": {},
+       "statuses": {}
+      }
+     ],
+     "playerStatuses": []
+    }
+   }
+  },
+  {
+   "command": "attack",
+   "lines": [
+    "The Street Bandit is faster than you and acts first this round!",
+    "The Street Bandit uses Quick Stab on you for 36 damage.",
+    "You strike the Street Bandit for 38 damage.",
+    "The Street Bandit falls, its wounds finally too much to survive. Rarely alone. Watch for a second one covering the exit.",
+    "You find 4 gold on/near the creature.",
+    "Regrowth mends you for 4 health.",
+    "(+30 XP)"
+   ],
+   "draws": 13,
+   "state": {
+    "level": 9,
+    "xp": 30,
+    "skillPoints": 1,
+    "abilityPoints": 0,
+    "gold": 19,
+    "inventory": [
+     "a short sword",
+     "a legion-issue shield",
+     "a few days' rations"
+    ],
+    "health": 38,
+    "maxHealth": 70,
+    "atk": 46,
+    "def": 22,
+    "magic": 22,
+    "knowledge": 8,
+    "speed": 8,
+    "accuracy": 14,
+    "agility": 8,
+    "equipment": {
+     "mainhand": "a white ash saber",
+     "offhand": "an iron-rim buckler",
+     "helmet": null,
+     "chest": null,
+     "gloves": "marrow grips",
+     "boots": null,
+     "rings": "a legion veteran's band",
+     "necklace": "a woven vine pendant",
+     "cloak": null,
+     "trinkets": []
+    },
+    "day": 1,
+    "hour": 8,
+    "minute": 12,
+    "combat": null
+   }
+  }
+ ]
+}
