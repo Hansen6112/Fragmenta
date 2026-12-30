@@ -9,7 +9,7 @@
 // singleTauntCreature, incomingDmgReductionPct, the Punishing Block
 // counter, statusImmune, the ally-protection hooks) is exercised by at
 // least one test here.
-const { buildSandbox } = require("../sim/sim_common.js");
+const { buildSandbox } = require("./plain_sandbox.js");
 
 const ledger = [];
 function record(code, description, fn) {

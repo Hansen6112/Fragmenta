@@ -34,7 +34,7 @@
 // directly (not through the AI's own target-picking heuristics) for
 // full control over which enemy slot/position/dmgReduction a hit
 // lands on.
-const { buildSandbox } = require("../sim/sim_common.js");
+const { buildSandbox } = require("./plain_sandbox.js");
 
 const ledger = [];
 function record(code, description, fn) {

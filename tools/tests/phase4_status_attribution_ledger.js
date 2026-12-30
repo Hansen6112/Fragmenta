@@ -16,7 +16,7 @@
 // directly (0 applications with it off, real applications with it on)
 // before writing this file. balance_gate.js's own sandbox already
 // builds this way.
-const { buildSandbox } = require("../sim/sim_common.js");
+const { buildSandbox } = require("./plain_sandbox.js");
 const { newBucket, foldFight, summarizeBucket } = require("../budget/balance_gate.js");
 
 const ledger = [];

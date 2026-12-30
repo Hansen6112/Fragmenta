@@ -46,7 +46,9 @@ function abilityPointsEarnedAtLevel(level) {
 // Danger Class multiplier, replacing the old flat tier-based formula.
 function xpFromKill(state, creature) {
   const level = creature.level || state.level;
-  return Math.round(level * 3 * dangerClassMultiplier(creature.dangerClass));
+  // rewardMult: a solitary normal enemy made stronger to fill a fight pays
+  // for it in XP and gold (combat.js buildFightCreature).
+  return Math.round(level * 3 * dangerClassMultiplier(creature.dangerClass) * (creature.rewardMult || 1));
 }
 
 // Guild contracts (kind: "guild") pay out more XP than an equivalent-

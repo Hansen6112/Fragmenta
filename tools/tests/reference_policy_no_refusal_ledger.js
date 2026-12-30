@@ -15,7 +15,7 @@
 // of the 15 real base-tree builds and asserts that invariant holds:
 // whenever sensibleClassAction returns a tree-node pick, that pick is
 // genuinely castable, never refused.
-const { buildSandbox } = require("../sim/sim_common.js");
+const { buildSandbox } = require("./plain_sandbox.js");
 
 const ledger = [];
 function record(code, description, fn) {

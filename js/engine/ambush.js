@@ -100,7 +100,9 @@ function determineAmbushState(state, enemies, roomAmbushOverride) {
   if (isWorldBoss) return "none";
   if (roomAmbushOverride === "enemy") return "enemy";
   if (Math.random() < ambushBeAmbushedChance(enemies)) return "enemy";
-  if (Math.random() < ambushDetectChance(state)) {
+  // Keen Senses: a group with one of these in it is never caught off guard.
+  const alert = (enemies || []).some((e) => liveEnemyPassives(e.creatureObj, "ignoresAmbush").length);
+  if (Math.random() < ambushDetectChance(state) && !alert) {
     // Detected the group -- the spec's own next step is a 3-way player
     // choice (ambush/engage/slip away), with slip's own slipCaughtChance
     // roll. No command surfaces that choice yet (detectChance is always

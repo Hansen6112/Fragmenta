@@ -65,31 +65,16 @@ function pickWeightedElement(nationId) {
 }
 
 // tier: 1-5, same danger scale as BESTIARY creatures.
-// v0.11 combat retune: enemy mages used to be sized purely by the
-// location's danger tier (magic 3+3t, hp 6+4t — capped at 18 magic/26 hp
-// even when a level-25 player met one), so they fell off completely past
-// the early game. They now scale like any other creature: a Species Base
-// (below) run through computeCreatureStats at an encounter level rolled
-// off the PLAYER's level, as an Artillery-archetype Normal. `magic` is
-// carried through the attack slot of that formula. `tier` still picks
-// nothing but flavor if `playerLevel` is supplied; callers that don't
-// pass it fall back to the old tier*5 level.
-const ENEMY_MAGE_BASE = { hp: 50, magic: 20, def: 2, spd: 6, acc: 6, agi: 5 }; // fitted (v0.11) to an Artillery Normal — glass cannon: ~2-3 rounds to kill, ~8-11 to die, levels 4-20
-function enemyMageSpawnRarity(level) {
-  if (level < 5) return "common";
-  if (level < 10) return "uncommon";
-  if (level < 15) return "rare";
-  if (level < 20) return "epic";
-  return "unique";
-}
+// Stats come from the combat calculator (data/combatcalc.js, 30 Dec 2026),
+// like the bestiary's normal enemies: a solitary artillery spellcaster at a
+// level rolled off the PLAYER's. `tier` only sets the level for callers that
+// don't pass `playerLevel` (tier*5). To adjust them, change ENEMY_MAGE_CHART.
+const ENEMY_MAGE_CHART = { archetype: "artillery", tweaks: {} };
 
 function generateEnemyMage(nationId, tier, playerLevel) {
   const t = Math.max(1, Math.min(5, tier || 1));
   const level = playerLevel != null ? rollEncounterLevel(playerLevel) : t * 5;
-  const stats = computeCreatureStats(
-    { hp: ENEMY_MAGE_BASE.hp, atk: ENEMY_MAGE_BASE.magic, def: ENEMY_MAGE_BASE.def, spd: ENEMY_MAGE_BASE.spd, acc: ENEMY_MAGE_BASE.acc, agi: ENEMY_MAGE_BASE.agi, archetype: "artillery", dangerClass: "normal", spawnRarity: enemyMageSpawnRarity(level) },
-    level
-  );
+  const { stats, rewardMult } = calcEnemy({ level, playerLevel, archetype: ENEMY_MAGE_CHART.archetype, tweaks: ENEMY_MAGE_CHART.tweaks, spellcaster: true, alone: true });
   const titles = ENEMY_MAGE_TITLES[nationId] || ENEMY_MAGE_TITLES.kabal;
   const title = titles[Math.floor(Math.random() * titles.length)];
   const flavorName = generateNameForNation(nationId);
@@ -100,13 +85,12 @@ function generateEnemyMage(nationId, tier, playerLevel) {
     id: "enemy_mage_" + Math.random().toString(36).slice(2, 9),
     name: `${title} ${flavorName}`,
     native: nation ? nation.name : "Unknown",
-    // Enemy mages aren't routed through the BESTIARY level-roll/rarity
-    // system (see combat.js startCombat) — their own tier-based scaling
-    // below is untouched, but the gold/XP/flee/kingslayer formulas that
-    // used to read a flat `tier` now read a Level, so this is a simple
-    // proportional stand-in (location danger 1-5 -> level 5-25) rather
-    // than a real roll.
     level,
+    rewardMult, // pays for the strength a lone enemy gets, as for the bestiary's
+    archetype: ENEMY_MAGE_CHART.archetype,
+    dangerClass: "normal",
+    spawnGroup: "solitary",
+    spellcaster: true, // attacks with magic, not atk
     element,
     // Step 4 follow-up (Tyler 13 Nov): an Enemy Mage's own spells use its
     // element, same as a player Mage's -- resolveDamageType's fallback
@@ -117,16 +101,17 @@ function generateEnemyMage(nationId, tier, playerLevel) {
     // player-target (resolveEnemyAttackOnPlayer) and ally-target
     // (resolveEnemyAttackOnAlly) paths, which already read creature.attackType.
     attackType: elementKeyToDamageType(element),
-    magic: stats.atk,
-    def: stats.def,
-    hp: stats.hp,
-    spd: stats.spd,
-    acc: stats.acc,
-    agi: stats.agi,
+    hp: stats.health,
+    atk: stats.attack,
+    magic: stats.magic,
+    def: stats.defense,
+    spd: stats.speed,
+    acc: stats.accuracy,
+    agi: stats.agility,
     description: `${ELEMENTS[element].description} A rival practitioner, and not a friendly one — ${ELEMENTS[element].name.toLowerCase()} already gathers at their fingertips.`,
     combatNotes: "An elemental combatant — its magic favors and disfavors specific elements just like yours does.",
     tags: ["mage_encounter"],
-    statScaled: true, // already on the v0.11 scale via computeCreatureStats — see combat.js legacyScaledCreature
+    statScaled: true, // already finished stats — see combat.js legacyScaledCreature
     friendly: false,
     // Enemies audit, 18 Dec: this function sets no `delivery` of its own,
     // so an Enemy Mage fell through enemyAttackDelivery's "|| melee"

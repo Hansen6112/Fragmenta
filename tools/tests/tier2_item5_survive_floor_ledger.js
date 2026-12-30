@@ -7,7 +7,7 @@
 // hook), so every test here registers its own stub entry directly,
 // the same "test with stub abilities" shape treerules_item1's own
 // TR1-FLOOR-* tests already used for the player side.
-const { buildSandbox } = require("../sim/sim_common.js");
+const { buildSandbox } = require("./plain_sandbox.js");
 
 const ledger = [];
 function record(code, description, fn) {

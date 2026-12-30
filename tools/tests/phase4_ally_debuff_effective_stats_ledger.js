@@ -19,7 +19,7 @@
 // case already calls effectiveAllyAgility uniformly too -- both
 // confirmed correct by direct test here, not just by reading the
 // source, so a future regression in either would be caught.
-const { buildSandbox } = require("../sim/sim_common.js");
+const { buildSandbox } = require("./plain_sandbox.js");
 
 const ledger = [];
 function record(code, description, fn) {

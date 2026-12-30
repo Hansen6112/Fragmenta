@@ -2,7 +2,7 @@
 // corpses (§1.7) -- the corpse record, once-per-corpse raising
 // (Raise Sul-Keth/Ossuary-style stubs), and the noCorpse candidate CSV
 // generator. Not live -- stub abilities throughout, same as steps 1-2.
-const { buildSandbox } = require("../sim/sim_common.js");
+const { buildSandbox } = require("./plain_sandbox.js");
 const fs = require("fs");
 const path = require("path");
 

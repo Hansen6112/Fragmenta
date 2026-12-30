@@ -12,7 +12,7 @@
 // gloomhawk instead (spawnGroup "solitary", permanently immune), same
 // precedent tools/audit.js's own header comment documents for
 // test_ally_proof_ledger.js moving off stoneback_beetle.
-const { buildSandbox } = require("../sim/sim_common.js");
+const { buildSandbox } = require("./plain_sandbox.js");
 
 const ledger = [];
 function record(code, description, fn) {

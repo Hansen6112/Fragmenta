@@ -8,7 +8,7 @@
 // tookDamageThisRound/patientDrawStacks, rollToHit.attacker's new
 // state/holder/role ctx fields, action.critChanceMultiplierByRank) is
 // exercised by at least one test here.
-const { buildSandbox } = require("../sim/sim_common.js");
+const { buildSandbox } = require("./plain_sandbox.js");
 
 const ledger = [];
 function record(code, description, fn) {

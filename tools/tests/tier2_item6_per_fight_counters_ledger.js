@@ -5,7 +5,7 @@
 // every test here drives the primitive directly against a plain stub
 // holder with made-up field names (rage/volatility/strain), the same
 // "test with stub abilities" shape every other Tier 2 item used.
-const { buildSandbox } = require("../sim/sim_common.js");
+const { buildSandbox } = require("./plain_sandbox.js");
 
 const ledger = [];
 function record(code, description, fn) {

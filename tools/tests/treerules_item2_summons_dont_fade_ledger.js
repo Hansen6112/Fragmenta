@@ -9,7 +9,7 @@
 // summon:true, alive, health, maxHealth), and drives it through
 // resolveAllyHitOutcome (js/engine/combat.js), the one real dispatcher
 // every ally-damage call site already routes through.
-const { buildSandbox } = require("../sim/sim_common.js");
+const { buildSandbox } = require("./plain_sandbox.js");
 
 const ledger = [];
 function record(code, description, fn) {

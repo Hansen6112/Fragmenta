@@ -5,7 +5,7 @@
 // effects don't fire on a summon's hit; summon kills count for "an
 // enemy has died this fight" but not "when you kill"). Not live --
 // stub abilities/stub party records throughout, same as step 1.
-const { buildSandbox } = require("../sim/sim_common.js");
+const { buildSandbox } = require("./plain_sandbox.js");
 
 const ledger = [];
 function record(code, description, fn) {

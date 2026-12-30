@@ -4,7 +4,7 @@
 // subtracted from the attacker's hit chance BEFORE the existing
 // [0.10, 0.90] clamp. Plain Node ledger (no Playwright) -- requires
 // the real sandboxed engine via sim_common.js's buildSandbox.
-const { buildSandbox } = require("../sim/sim_common.js");
+const { buildSandbox } = require("./plain_sandbox.js");
 
 const ledger = [];
 function record(code, description, fn) {

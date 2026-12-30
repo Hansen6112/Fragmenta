@@ -16,7 +16,7 @@
 // feature's Math.random() consumption. Tests in this file that want
 // the real roll path call setForcedAmbushState(null) explicitly first
 // to opt back in -- see each test's own comment for why.
-const { buildSandbox } = require("../sim/sim_common.js");
+const { buildSandbox } = require("./plain_sandbox.js");
 
 const ledger = [];
 function record(code, description, fn) {

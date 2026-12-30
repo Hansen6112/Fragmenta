@@ -6,7 +6,7 @@
 // ability-exists shape as step 4, and for the same reason not in the
 // boss_sweep list. Plain Node ledger (no Playwright) -- requires the
 // real sandboxed engine via sim_common.js's buildSandbox.
-const { buildSandbox } = require("../sim/sim_common.js");
+const { buildSandbox } = require("./plain_sandbox.js");
 
 const ledger = [];
 function record(code, description, fn) {

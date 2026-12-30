@@ -20,7 +20,7 @@
 //      the shared floor; a SECOND lethal hit the same fight can't use
 //      the OTHER one either, even though its own per-source flag was
 //      never touched.
-const { buildSandbox } = require("../sim/sim_common.js");
+const { buildSandbox } = require("./plain_sandbox.js");
 
 const ledger = [];
 function record(code, description, fn) {

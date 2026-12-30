@@ -10,11 +10,10 @@
  * data/elementabilities.js on the player's own side.
  *
  * This is deliberately NOT a 1:1 transcription of every nuance in the
- * codex. AUDIT NOTE (code-health pass): this header previously claimed
- * leader auras and pack-count bonuses "ARE real" — they are not; no engine
- * code handles the leaderAura/packCount triggers, nor ~40 other passive
- * triggers declared below (run tools/audit.js for the live list). A
- * passive whose trigger isn't handled is silently inert. A few codex mechanics (mid-fight summoning more
+ * codex. Some passives still have no engine code, and
+ * the shared ones in engine/enemypassives.js are switched on for normal
+ * enemies only (tools/audit.js lists every passive that does nothing, and
+ * fails if a normal enemy has one). A few codex mechanics (mid-fight summoning more
  * packmates, an instant-execute clause, "reforms on death") are authored
  * per-ability below only where a batch actually needs them, added
  * incrementally rather than pre-built speculatively.
@@ -308,12 +307,13 @@ const ENEMY_ABILITIES = {
   quill_burst: { damageType: "piercing", name: "Quill Burst", type: "active", cooldown: 5, dmgMult: 1.2, aoe: true },
   earth_tunnel: { damageType: "inherit", name: "Earth Tunnel", type: "active", cooldown: 5, dmgMult: 0, selfHealPct: 0.08, selfBuff: { agi: 10, turns: 2 } },
   stone_throw: { delivery: "ranged", damageType: "earth", name: "Stone Throw", type: "active", cooldown: 2, dmgMult: 0.9 },
-  disarm_swipe: { damageType: "inherit", name: "Disarm", type: "active", cooldown: 3, dmgMult: 1.1, inflict: { custom: { atk: -10, turns: 2, pctOfSelf: true }, chance: 1 } },
+  disarm_swipe: { damageType: "inherit", name: "Disarm", type: "active", cooldown: 3, dmgMult: 1.1, inflict: { custom: { atkPct: -0.1, turns: 2 }, chance: 1 } },
   ground_slam: { damageType: "blunt", name: "Ground Slam", type: "active", cooldown: 4, dmgMult: 1.4, aoe: true, inflict: { custom: { spd: -10, turns: 1 }, chance: 1 } },
   crushing_grab: { damageType: "blunt", name: "Crushing Grab", type: "active", cooldown: 4, dmgMult: 1.7, inflict: { custom: { agi: -10, turns: 2 }, chance: 1 } },
   crushing_swing: { damageType: "blunt", name: "Crushing Swing", type: "active", cooldown: 4, dmgMult: 2.2 },
   sweeping_blow: { damageType: "slashing", name: "Sweeping Blow", type: "active", cooldown: 5, dmgMult: 1.4, aoe: true },
   rending_peck: { damageType: "piercing", name: "Rending Peck", type: "active", cooldown: 3, dmgMult: 1.4, inflict: { status: "bleed", chance: 0.35 } },
+  gloom_dive: { name: "Gloom Dive", type: "active", damageType: "slashing", cooldown: 4, dmgMult: 1.3, inflict: { status: "disoriented", chance: 1 } },
   talon_rush: { damageType: "slashing", name: "Talon Rush", type: "active", cooldown: 4, dmgMult: 1.7 },
   dive_strike: { damageType: "slashing", name: "Dive Strike", type: "active", cooldown: 4, dmgMult: 1.8 },
   screech: { damageType: "inherit", name: "Screech", type: "active", cooldown: 5, dmgMult: 0, aoe: true, inflict: { custom: { acc: -10, turns: 2 }, chance: 1 } },
@@ -392,18 +392,18 @@ const ENEMY_ABILITIES = {
   predators_momentum: { name: "Predator's Momentum", type: "passive", trigger: "onKill", selfBuff: { atkPct: 0.15, turns: 3 } },
   ancient_resilience: { name: "Ancient Resilience", type: "passive", trigger: "regenPerTurn", pct: 0.03 },
   keen_senses: { name: "Keen Senses", type: "passive", trigger: "ignoresAmbush" },
-  pack_hunter: { name: "Pack Hunter", type: "passive", trigger: "packCount", perAlly: { atkPct: 0.02, acc: 2 }, maxStacks: 5 },
+  pack_hunter: { name: "Pack Hunter", type: "passive", trigger: "packCount", perAlly: { atkPct: 0.03 }, maxStacks: 4 },
   crushing_jaws: { name: "Crushing Jaws", type: "passive", trigger: "bonusVsStatus", status: "bleed", mult: 1.2 },
-  ambush_bonus: { name: "Ambush", type: "passive", trigger: "firstAttack", critChanceBonus: 0.25 },
-  winter_coat: { name: "Winter Coat", type: "passive", trigger: "elementalResist", immuneTo: "chilled", elementDmgPct: { water: 0.5 } },
-  ash_hide: { name: "Ash Hide", type: "passive", trigger: "elementalResist", immuneTo: "burning", elementDmgPct: { fire: 0.5 } },
-  forest_camouflage: { name: "Forest Camouflage", type: "passive", trigger: "firstAttack", opponentAccPenalty: -15 },
+  ambush_bonus: { name: "Ambush", type: "passive", trigger: "firstAttack", dmgMultBonus: 1.2 },
+  winter_coat: { name: "Winter Coat", type: "passive", trigger: "meleeHitTaken", inflictOnAttacker: { status: "chilled", chance: 0.2 } },
+  ash_hide: { name: "Ash Hide", type: "passive", trigger: "meleeHitTaken", inflictOnAttacker: { status: "burning", chance: 0.2 } },
+  forest_camouflage: { name: "Forest Camouflage", type: "passive", trigger: "firstAttackAgainst", accPenalty: 10 },
   relentless_pursuit: { name: "Relentless Pursuit", type: "passive", trigger: "consecutiveSameTarget", perHit: { atkPct: 0.03 }, maxPct: 0.15 },
   blood_frenzy: { name: "Blood Frenzy", type: "passive", trigger: "onOpponentStatusStart", status: "bleed", selfBuff: { atk: 3, turns: 3 } },
   alphas_command: { name: "Alpha's Command", type: "passive", trigger: "leaderAura", buff: { atkPct: 0.1, acc: 10, spd: 5 } },
   lord_of_the_pack: { name: "Lord of the Pack", type: "passive", trigger: "leaderAura", buff: { atkPct: 0.15, acc: 15, agi: 10 } },
-  swarm: { name: "Swarm", type: "passive", trigger: "packCount", perAlly: { acc: 2 }, maxStacks: 5 },
-  tunnel_fighter: { name: "Tunnel Fighter", type: "passive", trigger: "combatStartBuff", turns: 2, buff: { agi: 10 } },
+  swarm: { name: "Swarm", type: "passive", trigger: "packCount", perAlly: { acc: 1 }, maxStacks: 3 },
+  tunnel_fighter: { name: "Tunnel Fighter", type: "passive", trigger: "combatStartSelfBuff", selfBuff: { agi: 5, turns: 2 } },
   powerful_bite: { name: "Powerful Bite", type: "passive", trigger: "critInflictsCustom", custom: { def: -5, turns: 2 } },
   quills: { name: "Quills", type: "passive", trigger: "onHitTaken", reflectPctOfAtk: 0.15 },
   endless_swarm: { name: "Endless Swarm", type: "passive", trigger: "onAllyDeath", selfBuff: { atk: 3, acc: 3 } },
@@ -412,7 +412,7 @@ const ENEMY_ABILITIES = {
   killer_instinct: { name: "Killer Instinct", type: "passive", trigger: "bonusVsHealthAbovePct", pct: 0.75, mult: 1.2 },
   pride_leader: { name: "Pride Leader", type: "passive", trigger: "leaderAura", buff: { atkPct: 0.08, acc: 5, spd: 5 } },
   apex_predator: { name: "Apex Predator", type: "passive", trigger: "healthBelowPct", threshold: 0.5, selfBuff: { atkPct: 0.15, acc: 10, agi: 10 }, oncePerCombat: true },
-  mob_confidence: { name: "Mob Confidence", type: "passive", trigger: "packCount", perAlly: { acc: 5 }, maxStacks: 3 },
+  mob_confidence: { name: "Mob Confidence", type: "passive", trigger: "packCount", perAlly: { atkPct: 0.04 }, maxStacks: 3 },
   intimidating_presence: { name: "Intimidating Presence", type: "passive", trigger: "leaderAura", buff: { def: 5 }, opponentPenalty: { acc: -5 } },
   adaptive_fighter: { name: "Adaptive Fighter", type: "passive", trigger: "afterNHitsFromSameTarget", n: 3, selfBuff: { def: 10, acc: 10 } },
   tool_mastery: { name: "Tool Mastery", type: "passive", trigger: "flatDamageBonus", dmgMultBonus: 1.2, accBonus: 10 },
@@ -432,7 +432,7 @@ const ENEMY_ABILITIES = {
   defensive_formation: { name: "Defensive Formation", type: "passive", trigger: "packCount", perAlly: { def: 5 }, maxStacks: 1 },
   royal_pheromones: { name: "Royal Pheromones", type: "passive", trigger: "leaderAura", buff: { atkPct: 0.1, acc: 10 } },
   hollow_frame: { name: "Hollow Frame", type: "passive", trigger: "elementalResist", immuneTo: ["bleed"], piercingDmgPct: 0.8 },
-  reinforced_bones: { name: "Reinforced Bones", type: "passive", trigger: "healthAboveBuff", threshold: 0.5, selfBuff: { def: 15 } },
+  reinforced_bones: { name: "Reinforced Bones", type: "passive", trigger: "healthAboveBuff", threshold: 0.5, selfBuff: { defPct: 0.25 } },
   reassemble: { name: "Reassemble", type: "passive", trigger: "reformOnDeath", pctMaxHp: 0.2, exceptDamageType: "blunt", oncePerCombat: true },
   runic_bones: { name: "Runic Bones", type: "passive", trigger: "defensePenetration", pct: 0.2, defenseReductionImmune: true },
   ossified_commander: { name: "Ossified Commander", type: "passive", trigger: "leaderAura", buff: { acc: 10, spd: 10 } },
@@ -531,7 +531,7 @@ const ENEMY_ABILITIES = {
   // to without Brood Call, unlike every other "not yet wired" entry above,
   // which at least describes a real single-creature mechanic.
   powdered_wings: { name: "Powdered Wings", type: "passive", trigger: "onHitTaken", inflictStatusOnAttacker: "drowsy" },
-  dust_cloud: { damageType: "poison", name: "Dust Cloud", type: "active", cooldown: 3, dmgMult: 0.8, inflict: { status: "drowsy", chance: 1 } },
+  dust_cloud: { delivery: "spell", damageType: "poison", name: "Dust Cloud", type: "active", cooldown: 3, dmgMult: 0.8, inflict: { status: "drowsy", chance: 1 } },
   // Thick Dust's whole effect ("Dust Cloud hits everyone instead") is
   // represented by giving Elder Voreth-Mauth this AoE variant directly,
   // rather than a separate passive that does nothing on its own.
@@ -586,7 +586,7 @@ const ENEMY_ABILITIES = {
   // Shift specifically having just been used — no dispatch hook for
   // "after using ability X" beyond the one-shot firstAttack case (see
   // Crystal Momentum above for the same gap).
-  blink_predator: { name: "Blink Predator", type: "passive", trigger: "onActiveUse", watchFor: "phase_shift", selfBuff: { acc: 15, atkPct: 0.15, turns: 1 } },
+  blink_predator: { name: "Blink Predator", type: "passive", trigger: "onActiveUse", watchFor: "phase_shift", selfBuff: { atkPct: 0.15, acc: 5 } },
   master_blink_predator: { name: "Master Blink Predator", type: "passive", trigger: "onActiveUse", watchFor: "phase_shift", ignoreDefensePct: 0.25 },
   perfect_blink: { name: "Perfect Blink", type: "passive", trigger: "onActiveUse", watchFor: "phase_shift", dodgeChanceBonus: 0.2, turns: 1 },
   blink_strike: { damageType: "spatial", name: "Blink Strike", type: "active", cooldown: 3, dmgMult: 1.6, inflict: { status: "spatial_fracture", chance: 1 } },
@@ -594,7 +594,7 @@ const ENEMY_ABILITIES = {
   rift_rend: { damageType: "spatial", name: "Rift Rend", type: "active", cooldown: 5, dmgMult: 1.95, bonusVsStatus: { status: "spatial_fracture", mult: 1.3 } },
   impossible_pursuit: { damageType: "inherit", name: "Impossible Pursuit", type: "active", cooldown: 6, dmgMult: 2.2, bonusVsHealthBelowPct: { pct: 0.5, mult: 1.4 } },
   // ---- Ravek ----
-  tunnel_hunter: { name: "Tunnel Hunter", type: "passive", trigger: "onActiveUse", watchFor: "tunnel_shift", selfBuff: { spd: 10, atkPct: 0.15, turns: 1 } },
+  tunnel_hunter: { name: "Tunnel Hunter", type: "passive", trigger: "onActiveUse", watchFor: "tunnel_shift", selfBuff: { atkPct: 0.15, spd: 10 } },
   master_tunnel_hunter: { name: "Master Tunnel Hunter", type: "passive", trigger: "onActiveUse", watchFor: "tunnel_shift", ignoreDefensePct: 0.2 },
   living_tunnel_network: { name: "Living Tunnel Network", type: "passive", trigger: "onActiveUse", watchFor: "tunnel_shift", dmgReductionPct: 0.15, turns: 1 },
   burrow_assault: { damageType: "inherit", name: "Burrow Assault", type: "active", cooldown: 3, dmgMult: 1.55, inflict: { status: "unsteady", chance: 1 } },
@@ -609,7 +609,7 @@ const ENEMY_ABILITIES = {
   // Decisions Addendum (Tyler, 12 Nov 2026, approved): talons -- Slashing.
   death_from_above: { name: "Death From Above", type: "active", cooldown: 5, dmgMult: 2.0, damageType: "slashing", bonusVsStatus: { status: "off_balance", mult: 1.3 } },
   // ---- Voreth ----
-  illusory_form: { name: "Illusory Form", type: "passive", trigger: "independentMissChance", chance: 0.25 },
+  illusory_form: { name: "Illusory Form", type: "passive", trigger: "independentMissChance", chance: 0.15 },
   perfect_illusion: { name: "Perfect Illusion", type: "passive", trigger: "onMirrorScalesProc", selfBuff: { spd: 10, acc: 10, turns: 1 } },
   // Decisions Addendum (Tyler, 12 Nov 2026, approved): claws, not Spirit
   // -- same "illusion lives in the status, not the damage type" ruling
@@ -635,7 +635,7 @@ const ENEMY_ABILITIES = {
   // damage-taken multipliers every 2 turns) and Arcane Core (which reads
   // that same toggle state) have no engine hook — declared for fidelity
   // only, same as Diamond Shell's periodic shield above.
-  elemental_form: { name: "Elemental Form", type: "passive", trigger: "periodicFormToggle", everyNTurns: 2 },
+  elemental_form: { name: "Elemental Form", type: "passive", trigger: "periodicFormToggle", everyNTurns: 2, secondForm: { physicalTakenMult: 0.75, dealtMult: 0.85 } },
   arcane_core: { name: "Arcane Core", type: "passive", trigger: "onFormToggle", manifestDmgReductionPct: 0.15, etherealDmgBonusPct: 0.15 },
   primal_core: { name: "Primal Core", type: "passive", trigger: "everyPctHealthLostStacking", pct: 0.25, selfBuff: { atk: 5, def: 5 } },
   // Elemental Strike's source text gives 7 element-specific status
@@ -757,7 +757,7 @@ const ENEMY_ABILITIES = {
   // Not yet wired — applies its debuff to whoever THIS creature hits on
   // ANY attack (not just its actives), which the passive-dispatch surface
   // doesn't cover.
-  lingering_regret: { name: "Lingering Regret", type: "passive", trigger: "debuffOnHitDealt", debuff: { atkPct: -0.1 }, turns: 1 },
+  lingering_regret: { name: "Lingering Regret", type: "passive", trigger: "debuffOnHitDealt", debuff: { atkPct: -0.1 }, turns: 2 },
   soul_chill: { damageType: "spirit", name: "Soul Chill", type: "active", cooldown: 4, dmgMult: 1.2, inflict: { custom: { spd: -15, turns: 2 }, chance: 1 } },
   // Not yet wired — reacts to ANY combatant dying, which resolveKill
   // doesn't currently broadcast to other alive enemies (matches Blighted
@@ -1021,7 +1021,7 @@ const ENEMY_ABILITIES = {
   // ids are reused regardless of that label mismatch, per Appendix A's own
   // "no change to approved effect" dependency note on each one).
   club_smash: { damageType: "blunt", name: "Club Smash", type: "active", cooldown: 3, dmgMult: 1.5 }, // SANG-A001 / IA-01
-  quick_stab: { damageType: "piercing", name: "Quick Stab", type: "active", cooldown: 3, dmgMult: 1.25, accBonus: 10 }, // IA-03
+  quick_stab: { damageType: "piercing", name: "Quick Stab", type: "active", cooldown: 3, dmgMult: 1.25, accBonus: 3 }, // IA-03
   committed_slash: { damageType: "slashing", name: "Committed Slash", type: "active", cooldown: 4, dmgMult: 1.6, selfDebuff: { def: -5, turns: 1 } }, // IA-04
   spotters_signal: { damageType: "inherit", name: "Spotter's Signal", type: "active", cooldown: 5, dmgMult: 0, packAuraBuff: { acc: 8, turns: 2 } }, // IA-06
   crossbow_volley: { damageType: "piercing", name: "Crossbow Volley", type: "active", cooldown: 3, dmgMult: 1.3 }, // IA-07
@@ -1281,10 +1281,8 @@ const ENEMY_ABILITIES = {
   // `const { turns, ...debuff } = inflict.custom` already supports —
   // Grasping Dead (above, `{ spd: -15, agi: -10, turns: 2 }`) is the
   // existing two-stat precedent; no new engine code. The ATK half is
-  // declared faithfully to the codex but, like disarm_swipe's own -ATK
-  // inflict and Imperial Military's Sabotaging Bolt/Weapon Hook, lands on
-  // a stat effectivePlayerAtk never actually reads — a pre-existing
-  // engine gap, not introduced here. The ACC half works normally.
+  // a flat Attack penalty, read by effectivePlayerAtk and
+  // effectiveAllyAtk like Sabotaging Bolt's and Weapon Hook's.
   sang_sec_checkpoint_suppression: { damageType: "inherit", name: "Checkpoint Suppression", type: "active", cooldown: 5, dmgMult: 1.1, inflict: { custom: { atk: -10, acc: -5, turns: 2 }, chance: 1 } },
   // Analytical Discipline (passive) / Identify Weakness / Precision
   // Interrogation / Restraining Strike (Imperial Investigator):
@@ -1419,13 +1417,17 @@ const ENEMY_ABILITIES = {
   // that already supports several different abilities on different
   // creatures sharing one pool — precedent: Criminal Underworld's
   // Dreadroot note in that same function). Zero new engine code.
-  sang_iag_call_for_help: { damageType: "inherit", name: "Call for Help", type: "active", cooldown: 5, dmgMult: 0, summon: { creatureId: "militia_volunteer", count: 1, capKey: "sang_iag_militia_reinforcements", maxActive: 6, maxLifetime: 10, noArrivalAttack: true } },
+  // 30 Dec 2026 (militia fix, approved by Tyler; the cap of one is this
+  // build's choice): calls can't take a fight past the group limit or the
+  // points for the player's level, and bring one at most. Before, volunteers called
+  // volunteers and a new player almost always lost.
+  sang_iag_call_for_help: { damageType: "inherit", name: "Call for Help", type: "active", cooldown: 5, dmgMult: 0, summon: { creatureId: "militia_volunteer", count: 1, capKey: "sang_iag_militia_reinforcements", maxLifetime: 1, obeysGroupLimit: true, noArrivalAttack: true } },
   // Rural Militia Fighter (Bruiser -> bruiser, family "militia", group
   // "sang_iag_militia"):
   sang_iag_rough_fighter: { name: "Rough Fighter", type: "passive", trigger: "flatStatBonus", stat: "atk", amount: 5 },
   sang_iag_heavy_axe_swing: { damageType: "slashing", name: "Heavy Axe Swing", type: "active", cooldown: 3, dmgMult: 1.55 },
   sang_iag_reckless_blow: { damageType: "inherit", name: "Reckless Blow", type: "active", cooldown: 4, dmgMult: 1.75, selfDebuff: { def: -8, turns: 2 } },
-  sang_iag_rally_the_locals: { damageType: "inherit", name: "Rally the Locals", type: "active", cooldown: 5, dmgMult: 0, summon: { creatureId: "militia_volunteer", countMin: 1, countMax: 2, capKey: "sang_iag_militia_reinforcements", maxActive: 6, maxLifetime: 10, noArrivalAttack: true } },
+  sang_iag_rally_the_locals: { damageType: "inherit", name: "Rally the Locals", type: "active", cooldown: 5, dmgMult: 0, summon: { creatureId: "militia_volunteer", countMin: 1, countMax: 2, capKey: "sang_iag_militia_reinforcements", maxLifetime: 1, obeysGroupLimit: true, noArrivalAttack: true } },
   // Independent Scout (Skirmisher -> skirmisher; no family tag — the
   // codex's own family groupings don't include this identity):
   // Watchful Approach: the exact existing combatStartSelfBuff trigger

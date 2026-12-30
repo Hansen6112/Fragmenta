@@ -40,7 +40,7 @@
 //    target also loses its next action," reusing tryApplyEnemyStun
 //    (combat.js, Tier 2 item 5/11) exactly as that function's own
 //    header anticipated.
-const { buildSandbox } = require("../sim/sim_common.js");
+const { buildSandbox } = require("./plain_sandbox.js");
 
 const ledger = [];
 function record(code, description, fn) {

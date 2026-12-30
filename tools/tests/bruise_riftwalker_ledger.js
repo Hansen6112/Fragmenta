@@ -43,7 +43,7 @@
 //  - applyAndReact.onMiss, wired for the first time (resolveEnemyAttackOnPlayer,
 //    pipeline.js) -- declared in MOD_HOOKS (modifiers.js) but never
 //    dispatched anywhere before this tree.
-const { buildSandbox } = require("../sim/sim_common.js");
+const { buildSandbox } = require("./plain_sandbox.js");
 
 const ledger = [];
 function record(code, description, fn) {

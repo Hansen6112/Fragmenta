@@ -68,8 +68,24 @@ async function seedPageRandom(page) {
     // that specifically wants a live roll calls
     // window.setForcedAmbushState(null) itself after goto.
     window.__forcedAmbushState = "none";
+    // See plainPracticeDummy below: same thing, once the page's scripts
+    // have loaded (BESTIARY is a top-level const, so not on window).
+    window.addEventListener("DOMContentLoaded", () => {
+      if (typeof BESTIARY === "undefined") return;
+      delete BESTIARY.stoneback_beetle.actives;
+      delete BESTIARY.stoneback_beetle.chart;
+    });
   }, seed);
   return seed;
 }
 
-module.exports = { seedPageRandom, pickSeed };
+// The Stoneback Beetle is the practice dummy of the older ledgers, whose
+// recorded results expect the plain creature it was: no abilities, old
+// stats. The live one has abilities since 30 Dec 2026, so those ledgers
+// strip it back. Never use this in a test about the beetle itself.
+function plainPracticeDummy(BESTIARY) {
+  delete BESTIARY.stoneback_beetle.actives;
+  delete BESTIARY.stoneback_beetle.chart;
+}
+
+module.exports = { seedPageRandom, pickSeed, plainPracticeDummy };

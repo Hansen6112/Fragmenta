@@ -67,24 +67,14 @@ const CREATURE_FACTIONS = [
 // distinction is flavor-text only (see rollEncounterGroup's callers).
 const SPAWN_GROUP_KINDS = ["solitary", "pack", "squad"]; // vocabulary only — checked by tools/audit.js
 
-// v0.11c: the largest group (anchor included) that can spawn against a
-// player of a given level. Under the v0.11 ratio Defense rule a hit never
-// clamps to 0, so every squadmate is a real threat — several entry-tier
-// attackers acting every round against one level-1 character was a
-// near-certain loss (Combat Test v0.11b, §3). Rather than weakening group
-// members (which would make a pack less dangerous than its members are
-// alone), group SIZE is gated by level band, so groups grow as the
-// character does: solo only through level 2 (v0.11d — the forced-solo
-// window before a first mercenary hire is affordable), 2 through 5, 3
-// through 10, 4 through 15, 5 from 16.
-// Keyed off the PLAYER's level, not the encounter's rolled level (+/-3), so
-// an unlucky high roll can't spawn a level-10-sized group on a level-5
-// character. Leader underlings count toward the same cap.
+// The most enemies in one fight (leader included), by the PLAYER's level, so
+// an unlucky high roll can't put a bigger group on a low-level character.
+// Tyler, 28 Dec 2026.
 const GROUP_SIZE_CAP_BY_LEVEL = [
   { maxLevel: 2, cap: 1 },
   { maxLevel: 5, cap: 2 },
-  { maxLevel: 10, cap: 3 },
-  { maxLevel: 15, cap: 4 },
+  { maxLevel: 9, cap: 3 },
+  { maxLevel: 11, cap: 4 },
   { maxLevel: Infinity, cap: 5 },
 ];
 function maxGroupSizeForLevel(level) {
@@ -92,14 +82,9 @@ function maxGroupSizeForLevel(level) {
   return row ? row.cap : 5;
 }
 
-// Phase 4 Step 4d addition (§2, 14 Dec): not every encounter spends its
-// whole threat budget. Usually a HEAVY fill (70-100% of budget); about 1
-// in 8 is deliberately LIGHT (25-50%), so an easy encounter can happen
-// on its own merits (a real roll, not just "a low-cost anchor happened
-// to spawn alone"). Named data, a tuning value for the gate -- same
-// "starting values" spirit as LEVEL_BAND_THREAT_BUDGET and Fading's own
-// Resolve numbers above.
-const ENCOUNTER_FILL = { normal: [0.70, 1.00], light: [0.25, 0.50], lightChance: 0.125 };
+// About 1 fight in 8 is easy on purpose and spends far fewer points. Every
+// other fight tries to spend them all.
+const ENCOUNTER_FILL = { normal: [1.00, 1.00], light: [0.25, 0.50], lightChance: 0.125 };
 function rollEncounterFillFraction() {
   const isLight = Math.random() < ENCOUNTER_FILL.lightChance;
   const [lo, hi] = isLight ? ENCOUNTER_FILL.light : ENCOUNTER_FILL.normal;
@@ -159,48 +144,17 @@ function isLevelEligible(creature, level) {
 // comparison against a pre-frozen string, so any new flat field there
 // breaks every one of them on shape alone, independent of behavior.
 //
-// Phase 4 Step 4d (P4-1/§4 "4b. Encounter threat budget", 15 Dec; tag
-// rules tightened 14 Dec per Tyler's own follow-up ruling, §1-2 below):
-// THE REPLACEMENT for the old group-size roll. Escorts and underlings
-// now come out of ONE shared threat budget (threatBudgetForLevel, sized
-// to the PLAYER's level band) instead of two independent, additive
-// rules (a weighted pack/squad size roll, PLUS a separate "+2
-// underlings" for any Leader) that never looked at how strong the
-// anchor itself already was:
-// - The anchor's own cost (threatCostForCreature) is spent FIRST, out of
-//   the same budget every escort draws from. A high-cost Boss/World-boss
-//   anchor can eat most or all of its own band's budget just by
-//   existing, leaving little or no room for extra members — fixing
-//   "escorted bosses stop being 0%": the escort now comes out of the
-//   anchor's own budget instead of being added on top of its full power.
-// - `spawnGroup` fully GATES whether an anchor can draw company at all
-//   (Tyler, 14 Dec — tightened from the first 4d cut, which let ANY
-//   anchor with an eligible pool draw escorts regardless of its own
-//   tag): "solitary" (the default for an untagged creature) always
-//   spawns alone, period — its own power is the whole encounter, and it
-//   never appears in anyone ELSE's group either (poolmatesFor, above).
-//   "pack"/"squad" draw from the same faction+group pool as before,
-//   including Leader/underling archetypes, now budget-gated instead of
-//   an independent additive rule. A trivial lone Boss gets fixed by
-//   RETAGGING it spawnGroup "squad" (content work, not this function),
-//   not by forcing company onto something the Codex calls solitary.
-// - An encounter doesn't always spend its WHOLE budget —
-//   rollEncounterFillFraction rolls a fill target (usually 70-100%,
-//   occasionally a deliberately light 25-50%) first, so an easy
-//   encounter can happen on its own merits (§2).
-// - Still capped by maxGroupSizeForLevel (today's hard body-count
-//   ceiling, unchanged) — the budget decides how much total threat an
-//   encounter can afford, the cap decides how many bodies can physically
-//   be in it, same two-knob shape P4-4's own "not through party size"
-//   framing describes.
-// Every pick keeps its OWN natural Danger Class — never downgraded to
-// fit the anchor's class (Gate 5B.8 Combat Testing Pass 3, Section 2) —
-// and eligibility is enforced purely by excluding any pool member whose
-// own levelRange doesn't cover this encounter's level or who outranks
-// the anchor (same as before 4d; untouched below). If the eligible pool
-// is smaller than the budget allows (or empty), the escort simply comes
-// up short rather than looping forever or falling back to an ineligible
-// pick.
+// Combat design plan step 2 (28 Dec 2026): builds the whole fight.
+// 1. The leader sets the points: calcFightPoints(player's level, its danger
+//    class). The party the player brings never matters.
+// 2. The leader always appears, even if it costs more than the points.
+// 3. Packmates are added while they fit the points and the group limit.
+// Prices come from each enemy's finished stats at this level, gear and
+// abilities included, measured against the PLAYER's level (calcCreaturePrice).
+// Unchanged: a "solitary" leader is always alone; everyone comes from the
+// leader's own faction and group, fits the level and doesn't outrank it; a
+// boss's packmates rank strictly below it.
+// The array also carries `isLightEncounter`, read only by the sim harness.
 function rollEncounterGroup(anchorId, level, playerLevel) {
   const template = BESTIARY[anchorId];
   const anchorDangerClass = (template && template.dangerClass) || DEFAULT_DANGER_CLASS;
@@ -237,20 +191,20 @@ function rollEncounterGroup(anchorId, level, playerLevel) {
     const dangerClass = (pick && pick.dangerClass) || DEFAULT_DANGER_CLASS;
     return { id: pickId, dangerClass };
   };
-  // Enemies audit, 18 Dec: a per-creature cap on top of the level-based
-  // one above — e.g. Black Bear's own packs max out at 2, regardless of
-  // how many a given level would otherwise allow. Scoped to the ANCHOR
-  // only (template === BESTIARY[anchorId], above); a mixed group capping
-  // how many of a capped creature join as escort is a follow-up, not
-  // needed for Black Bear today (it's the sole `pack` member of its own
-  // `bear` group, so nothing else could draw it as an escort pick).
+  // A creature's own `maxGroupSize` limits the whole group when it leads
+  // (Black Bear, Cave Scorpion: 2). When it joins someone else's group, it
+  // limits how many of that creature can join (Tyler, 29 Dec 2026).
   const cap = Math.min(maxGroupSizeForLevel(playerLevel != null ? playerLevel : encounterLevel), template.maxGroupSize || Infinity);
-  const effectiveLevel = playerLevel != null ? playerLevel : encounterLevel;
-  const totalBudget = threatBudgetForLevel(effectiveLevel);
+  const pointsLevel = playerLevel != null ? playerLevel : encounterLevel;
+  const prices = {};
+  const priceOf = (id) => {
+    if (prices[id] == null) prices[id] = calcCreaturePrice(buildFightCreature(BESTIARY[id], encounterLevel, null, id), pointsLevel);
+    return prices[id];
+  };
   const { fraction: fillFraction, isLight } = rollEncounterFillFraction();
   members.isLightEncounter = isLight;
-  let remainingBudget = totalBudget * fillFraction - threatCostForCreature(template);
-  const cheapestPoolCost = Math.min(...pool.map((id) => threatCostForCreature(BESTIARY[id])));
+  let remainingPoints = calcFightPoints(pointsLevel, anchorDangerClass) * fillFraction - priceOf(anchorId);
+  const cheapestPoolCost = Math.min(...pool.map(priceOf));
   // Bounded attempt count, not an unconditional while(true): a random
   // pick can land on an unaffordable pool member several times in a row
   // even when a cheaper one exists, so this guards against spinning
@@ -258,13 +212,15 @@ function rollEncounterGroup(anchorId, level, playerLevel) {
   // comes up short" above.
   let attempts = 0;
   const maxAttempts = pool.length * 10 + 10;
-  while (members.length < cap && remainingBudget >= cheapestPoolCost && attempts < maxAttempts) {
+  while (members.length < cap && remainingPoints >= cheapestPoolCost && attempts < maxAttempts) {
     attempts++;
     const candidate = pickNatural();
-    const cost = threatCostForCreature(BESTIARY[candidate.id]);
-    if (cost > remainingBudget) continue;
+    const ownLimit = BESTIARY[candidate.id].maxGroupSize || Infinity;
+    if (members.filter((m) => m.id === candidate.id).length >= ownLimit) continue;
+    const cost = priceOf(candidate.id);
+    if (cost > remainingPoints) continue;
     members.push(candidate);
-    remainingBudget -= cost;
+    remainingPoints -= cost;
   }
   return members;
 }
@@ -337,52 +293,6 @@ function dangerClassStatMultiplier(dangerClassId, statKey) {
 }
 const DANGER_CLASS_RANK = { normal: 0, elite: 1, boss: 2, world_boss: 3 };
 const DEFAULT_DANGER_CLASS = "normal";
-
-// Phase 4 Step 4d (P4-1/§4 "4b. Encounter threat budget", 15 Dec): "Each
-// creature has a threat cost from its solved power." Tyler, 14 Dec:
-// "Threat cost stays a placeholder until the first real solver run" --
-// this reuses DANGER_CLASS_STAT_MULTS' own Health column (the same
-// cost for every creature in a given Danger Class, not yet anything
-// per-creature) as that placeholder: the column already calibrated (via
-// tools/combatsim.js, not picked on paper) to "carry the full ratio
-// between the bands' kill times," the best single number this codebase
-// has today for "how much of a bigger deal is this creature."
-//
-// PLANNED CHANGE (not yet made): once the solver's first real run
-// ships, this reads each creature's own SOLVED power instead -- worked
-// out automatically, not hand-maintained here -- so two creatures in
-// the same Danger Class can cost differently once their own solved
-// stats actually differ. A creature added later gets its own real cost
-// the first time it goes through the solver (Phase 5); until then, it
-// falls back to this same placeholder.
-function threatCostForCreature(creature) {
-  return dangerClassStatMultiplier((creature && creature.dangerClass) || DEFAULT_DANGER_CLASS, "health");
-}
-
-// The total threat an encounter can spend (anchor + every escort/
-// underling together), sized to the PLAYER's level band -- "smaller at
-// low levels," same banding shape as GROUP_SIZE_CAP_BY_LEVEL above, but
-// a separate table: that one caps how many BODIES can ever join (a hard
-// ceiling regardless of budget -- "still capped by the band's group
-// size"), this one caps how much combined THREAT they can represent.
-// Starting values for the gate (like Fading's own Resolve numbers) --
-// chosen so a Boss anchor's own cost (7.0) already consumes most of
-// the budget even at the top band, leaving little or no room for extra
-// escorts (fixing "escorted bosses stop being 0%": the escort now comes
-// OUT OF the anchor's own budget instead of being added on top of its
-// full power), while a cheap Normal anchor (1.0) has plenty of room
-// left for company at any band past the forced-solo window.
-const LEVEL_BAND_THREAT_BUDGET = [
-  { maxLevel: 2, budget: 1.0 },
-  { maxLevel: 5, budget: 2.0 },
-  { maxLevel: 10, budget: 4.0 },
-  { maxLevel: 15, budget: 9.0 },
-  { maxLevel: Infinity, budget: 15.0 },
-];
-function threatBudgetForLevel(level) {
-  const row = LEVEL_BAND_THREAT_BUDGET.find((r) => (level || 1) <= r.maxLevel);
-  return row ? row.budget : LEVEL_BAND_THREAT_BUDGET[LEVEL_BAND_THREAT_BUDGET.length - 1].budget;
-}
 
 // Spawn Rarity -> { levelMin/levelMax (today's own FLAT rarity-band
 // FALLBACK, used only for a creature with no `levelRange` of its own
@@ -457,8 +367,11 @@ function spawnRarityRank(creature) {
 // this is a stopgap for content not yet reviewed, not a design choice of
 // its own, and every creature that gets a real levelRange immediately
 // stops needing it.
-function levelRangeForCreature(spawnRarityId, levelRange) {
-  const unlockLevel = SPAWN_RARITY_UNLOCK_LEVEL[spawnRarityId] ?? SPAWN_RARITY_UNLOCK_LEVEL[DEFAULT_SPAWN_RARITY];
+// ownUnlockLevel (BESTIARY field `unlockLevel`, optional) replaces the
+// rarity's unlock level for one creature: Brown Bear appears from level 4
+// but stays uncommon (Tyler, 28 Dec 2026).
+function levelRangeForCreature(spawnRarityId, levelRange, ownUnlockLevel) {
+  const unlockLevel = ownUnlockLevel ?? SPAWN_RARITY_UNLOCK_LEVEL[spawnRarityId] ?? SPAWN_RARITY_UNLOCK_LEVEL[DEFAULT_SPAWN_RARITY];
   if (levelRange) return [Math.max(levelRange[0], unlockLevel), levelRange[1]];
   const row = SPAWN_RARITIES[spawnRarityId] || SPAWN_RARITIES[DEFAULT_SPAWN_RARITY];
   return [row.levelMin, row.levelMax];
@@ -469,8 +382,8 @@ function levelRangeForCreature(spawnRarityId, levelRange) {
 // (data/bestiary.js creaturesEligibleAtLevel) to decide which creatures
 // are even candidates at a given level, and by clampLevelToRarityBand
 // below to decide what level a chosen one actually scales at.
-function isLevelEligibleForCreature(level, spawnRarityId, levelRange) {
-  const [lo, hi] = levelRangeForCreature(spawnRarityId, levelRange);
+function isLevelEligibleForCreature(level, spawnRarityId, levelRange, ownUnlockLevel) {
+  const [lo, hi] = levelRangeForCreature(spawnRarityId, levelRange, ownUnlockLevel);
   return level >= lo && level <= hi;
 }
 // Old rarity-only signature, kept for anything that only has a
@@ -503,9 +416,9 @@ function isLevelEligibleForRarity(level, spawnRarityId) {
 // every caller passes it through, levelBandExempt stops doing anything
 // DIFFERENT from just having a wide-enough levelRange — kept rather than
 // removed, since nothing forces every hand-placed identity to carry one.
-function clampLevelToRarityBand(level, spawnRarityId, levelBandExempt, levelRange) {
+function clampLevelToRarityBand(level, spawnRarityId, levelBandExempt, levelRange, ownUnlockLevel) {
   if (levelBandExempt) return level;
-  const [lo, hi] = levelRangeForCreature(spawnRarityId, levelRange);
+  const [lo, hi] = levelRangeForCreature(spawnRarityId, levelRange, ownUnlockLevel);
   return Math.max(lo, Math.min(hi, level));
 }
 
@@ -519,11 +432,16 @@ function isNotableCreature(creature) {
 
 // Rolls the level a spawned creature encounter uses: the player's own
 // level, plus or minus up to 3, floored at 1 (nothing can be level 0).
+// At levels 1-3 the player is usually alone, so an enemy is never above
+// their level (Tyler, 28 Dec 2026).
 // Quest/job-tied creatures (BESTIARY's `special` flag, or any dynamically
 // generated creature a job/quest builds directly) are exempt from this —
 // callers simply don't route those through this function.
+const NO_HIGHER_ENEMIES_THROUGH_LEVEL = 3;
 function rollEncounterLevel(playerLevel) {
-  return Math.max(1, (playerLevel || 1) + randInt(-3, 3));
+  const player = playerLevel || 1;
+  const above = player <= NO_HIGHER_ENEMIES_THROUGH_LEVEL ? 0 : 3;
+  return Math.max(1, player + randInt(-3, above));
 }
 
 // Turns a species' hand-authored hp/atk/def/spd/acc/agi (the "Species

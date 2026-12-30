@@ -4,7 +4,7 @@
 // Not live -- no ability sets a trap yet, so every test below sets one
 // directly via setTrap/state.flags.hasTripwire, same stub approach as
 // steps 1-3.
-const { buildSandbox } = require("../sim/sim_common.js");
+const { buildSandbox } = require("./plain_sandbox.js");
 
 const ledger = [];
 function record(code, description, fn) {
@@ -178,7 +178,7 @@ record("SUM4-MELEE-AOE-TRIGGERS-TRAPPED-ROW-ONCE-01", "a melee area attack hitti
   sb.G("setTrap")(s, BEAR_TRAP);
   const enemy = s.combat.enemies[0];
   const hpBefore = enemy.hp;
-  const abilityCtx = { aoe: true, dmgMult: 0.5, name: "Ground Slam", formula: "enemyAbility" }; // delivery defaults to "melee"
+  const abilityCtx = { aoe: true, dmgMult: 0.5, name: "Ground Slam" }; // delivery defaults to "melee"
   const resolveEnemyAttackOnPlayer = sb.G("resolveEnemyAttackOnPlayer");
   const resolveEnemyAttackOnAlly = sb.G("resolveEnemyAttackOnAlly");
   resolveEnemyAttackOnPlayer(s, enemy.creatureObj, 2, 0, abilityCtx);

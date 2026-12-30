@@ -369,7 +369,10 @@ function effectiveEnemyAtk(state, creature) {
   // reading creature.atk directly made every physical-path hit from one
   // (a failed flee, any swing at an ally) NaN, which then poisoned
   // state.health / ally.health permanently. Fall back to their magic.
-  const base = creature.atk != null ? creature.atk : creature.magic != null ? creature.magic : 1;
+  // A bestiary spellcaster (`spellcaster: true`) has both, and always hits
+  // with its Magic.
+  const usesMagic = creature.magic != null && (creature.spellcaster || creature.atk == null);
+  const base = usesMagic ? creature.magic : creature.atk != null ? creature.atk : 1;
   // Phase 3 3c: stat.atk (calculateStatBonus, modifiers.js) -- DRA-P03/
   // First Sword's Legacy's own +3 Attack while their attempt.start-set
   // flag is active, a non-mutating read replacing the old bespoke
@@ -389,7 +392,9 @@ function effectiveEnemyAtk(state, creature) {
   // the creature's own base Attack, same point effectiveEnemyDefense's
   // own pctPenalty is applied, before the additive flat terms.
   const pctPenalty = enemyStatusPctStatTotal(slot, "atkPct");
-  return Math.max(1, base * (1 + pctPenalty) - (slot.enemyAtkPenalty || 0) + statusPenalty + bonus);
+  const own = enemySlotForCreature(state, creature);
+  const passivePct = own && own.passiveAttackMods ? own.passiveAttackMods.atkPct : 0;
+  return Math.max(1, base * (1 + pctPenalty + passivePct) - (slot.enemyAtkPenalty || 0) + statusPenalty + bonus);
 }
 
 // Enemy status system, spec v0.2, step 1 -- the enemyDefPenalty sibling of
@@ -421,7 +426,7 @@ function effectiveEnemyDefense(state, creature) {
   // from here before now. Applied as a multiplier on the creature's own
   // base Defense, same point in the formula flat penalties are added.
   const pctPenalty = enemyStatusPctStatTotal(slot, "defPct");
-  return Math.max(0, (creature.def || 0) * (1 + pctPenalty)) - (slot.enemyDefPenalty || 0) + statusPenalty;
+  return Math.max(0, (creature.def || 0) * enemyPassiveDefenseMult(slot) * (1 + pctPenalty)) - (slot.enemyDefPenalty || 0) + statusPenalty;
 }
 // Breaker (23 Dec): the shared creature->slot lookup effectiveEnemyDefense
 // already does inline, factored out so Weight of Iron's own status check
@@ -448,13 +453,13 @@ function enemySlotForCreature(state, creature) {
 // already set for Disarm's own attack penalty. Takes the enemy's own
 // PER_ENEMY_FIELDS wrapper (NOT creatureObj) -- see the comment above.
 function effectiveEnemyAgility(enemySlot) {
-  return Math.max(0, (enemySlot.creatureObj.agi || 0) + enemyStatusFlatStatTotal(enemySlot, "agi"));
+  return Math.max(0, (enemySlot.creatureObj.agi || 0) + enemyStatusFlatStatTotal(enemySlot, "agi") + enemyPassiveAgility(enemySlot));
 }
 function effectiveEnemySpeed(enemySlot) {
   return Math.max(0, (enemySlot.creatureObj.spd || 0) + enemyStatusFlatStatTotal(enemySlot, "spd"));
 }
 function effectiveEnemyAccuracy(enemySlot) {
-  return Math.max(0, (enemySlot.creatureObj.acc || 0) + enemyStatusFlatStatTotal(enemySlot, "acc"));
+  return Math.max(0, (enemySlot.creatureObj.acc || 0) + enemyStatusFlatStatTotal(enemySlot, "acc") + (enemySlot.passiveAttackMods ? enemySlot.passiveAttackMods.acc : 0));
 }
 
 // Whether an attack connects at all, before any damage math or special
@@ -765,7 +770,11 @@ function computeEffectivePlayerAtk(state, siegeCorpsTerm) {
     (combat.player.avatarOfCreationAtkStacks || 0) +
     (combat.player.vanguardMomentumStacks || 0);
   const atk = state.atk + flatStat(flatStacks) + atkBuff + playerBuffStatTotal(state, "atk");
-  return Math.round(atk * dungeonTorchRationMultiplier(state, "atk") * sovereigntyMultiplier(state));
+  // Attack penalties from enemy statuses, same order as effectiveAllyAtk:
+  // flat ones (Weapon Hook, Boarding Hook, ...), then percentage ones
+  // (Disarm, Feared, Lingering Regret, ...).
+  const statusPct = Math.max(-0.9, playerStatusStatPctTotal(state, "atkPct"));
+  return Math.round(Math.max(1, atk + playerStatusStatTotal(state, "atk")) * (1 + statusPct) * dungeonTorchRationMultiplier(state, "atk") * sovereigntyMultiplier(state));
 }
 function effectivePlayerAtk(state) {
   // Same formula rollPlayerDamage's physical branch has always inlined —
@@ -2805,7 +2814,7 @@ function rollPlayerDamage(state, creature, activeElement) {
     // Riposte uses this exact branch (see pipeline.js's byte-identical
     // sibling, rollPlayerDamageCoreForPipeline, for the full note).
     // applyEnemyFlatDamageReduction is passive armor, unaffected.
-    dmg = applyEnemyFlatDamageReduction(dmg, creature);
+    dmg = applyEnemyIncomingPassives(state, creature, dmg, { physical: !isSpell, abilityKey: null });
     if (!isSpell) applyEnemyOnHitTakenPassives(state, creature, dmg);
   }
   if (state.combat) activeEnemySlot(state.combat).hitsTakenFromPlayer = (activeEnemySlot(state.combat).hitsTakenFromPlayer || 0) + 1;
@@ -3441,6 +3450,7 @@ function resolveEnemyAction(state, creatureObj, atkSpread, extraDef) {
     return { lines: [`${withThe(creatureObj.name, true)} is still reeling and doesn't attack.`], damage: 0 };
   }
   const abilityCtx = resolveEnemyActiveAbility(state, creatureObj);
+  prepareEnemyPassiveAttack(state, creatureObj, abilityCtx);
   // Hedgecraft's Turn the Tables (24 Dec): captures the last NAMED
   // enemy ability used against the party this fight (dmgMult/
   // damageType/name only -- the doc-sanctioned damage-only replay, see
@@ -3525,6 +3535,12 @@ function resolveEnemyAction(state, creatureObj, atkSpread, extraDef) {
   // the same idea.
   if (abilityCtx && (abilityCtx.summon || abilityCtx.dmgMult === 0)) {
     runOnActionUsed(creatureObj, "enemy", { holder: creatureObj, role: "enemy", actionTags: ["appliesBraceDefense"] });
+  }
+  // A guard and a basic attack in the same turn: the buff is already on
+  // (above), so what's left is an ordinary attack.
+  if (enemyGuardsAndAttacks(creatureObj, abilityCtx)) {
+    const attack = resolveEnemySingleTargetAttempt(state, creatureObj, atkSpread, extraDef, null, firstAttackPassiveBonus(state, creatureObj));
+    return Object.assign({}, attack, { lines: [`${withThe(creatureObj.name, true)} uses ${abilityCtx.name} and attacks.`, ...attack.lines] });
   }
   // Summons (Burrow Call, Nest Call, Brood Call, Grave Bloom) are a pure
   // support action — nothing is attacked, so this returns before ever
@@ -4073,17 +4089,15 @@ function playerTargetShare(aliveAllyCount) {
 }
 // Phase 4 4a §2, widened by Formation spec v0.1 step 3 (18 Dec), §1.6:
 // picks one ally from `allies` (a mix of standing and fading ones),
-// weighting each fading ally at FADING_TARGET_WEIGHT (0.15x) a standing
-// ally's own share, THEN multiplying by its own position factor
-// (targetPositionFactor, engine/formation.js) — "weighted at 0.15x a
-// standing ally's share... finishing a fallen ally happens in bad
-// situations," now further reshaped by melee/ranged/spell × front/back-
+// weighting each fading ally at its FADING_TARGET_WEIGHT (by allyType) of a
+// standing ally's own share, THEN multiplying by its own position factor
+// (targetPositionFactor, engine/formation.js) — further reshaped by melee/ranged/spell × front/back-
 // row/cover. `positionInWeight` is a value already in
 // [0, sum of these weights) — the caller derives it from its OWN single
 // Math.random() draw (never a second one here), the same "one roll maps
 // deterministically to a target" shape this function always had.
 function allyTargetWeight(a, delivery, state) {
-  return (a.fading ? FADING_TARGET_WEIGHT : 1) * targetPositionFactor(delivery, "player", a.position, state);
+  return (a.fading ? fadingTargetWeightFor(a.allyType) : 1) * targetPositionFactor(delivery, "player", a.position, state);
 }
 function weightedAllyAt(allies, positionInWeight, delivery, state) {
   let acc = 0;
@@ -4174,8 +4188,7 @@ function pickEnemyAttackTargetCore(state, delivery, attackerCreature) {
   const allies = adjusted.allies;
   const concealedAccuracyPenalty = adjusted.alone ? 25 : 0;
   const standingCount = allies.filter((a) => !a.fading).length;
-  const fadingCount = allies.length - standingCount;
-  const totalWeight = standingCount + fadingCount * FADING_TARGET_WEIGHT;
+  const totalWeight = allies.reduce((sum, a) => sum + (a.fading ? fadingTargetWeightFor(a.allyType) : 0), standingCount);
   const alliesWeightFactored = allies.reduce((sum, a) => sum + allyTargetWeight(a, dlv, state), 0);
   // A downed player (state.playerDowned — resolvePlayerDefeatOrDowned) is
   // out of the fight entirely, same as a dead ally: never a valid target.
@@ -4270,7 +4283,7 @@ function playerHasAccOrSpdDebuff(state) {
 // of acc/spd (its own narrower pair, per the codex's own wording).
 function playerHasAccOrAtkDebuff(state) {
   const statuses = (state.combat && state.combat.player.playerStatuses) || {};
-  return Object.values(statuses).some((entry) => entry.debuff && ((entry.debuff.acc || 0) < 0 || (entry.debuff.atk || 0) < 0));
+  return Object.values(statuses).some((entry) => entry.debuff && ["acc", "atk", "atkPct"].some((k) => (entry.debuff[k] || 0) < 0));
 }
 // Opportunistic Strike (Contract Blade, Sanguivorum Independent Armed
 // Groups): "1.6x, or 1.8x vs a target with ANY negative combat status" —
@@ -4320,6 +4333,9 @@ function resolveEnemyActiveAbility(state, creature) {
       const allyCount = combat.enemies.filter((e) => e.alive).length;
       if (allyCount >= a.summon.onlyIfAlliesBelow) return false;
     }
+    // Militia calls: not used at all when nobody could come, so the turn
+    // isn't wasted.
+    if (a.summon && a.summon.obeysGroupLimit && summonRoomInGroupLimit(state, a.summon, id) <= 0) return false;
     // Final Directive (Arbitarius Commander, Sanguivorum Imperial
     // Military): a new eligibility gate — "only usable at wearer HP<=40%"
     // — checked here against the enemy record's own e.hp/e.maxHp, same
@@ -4382,7 +4398,8 @@ function resolveEnemyActiveAbility(state, creature) {
   if (abilityOverride && abilityOverride.dmgMult != null) dmgMult = abilityOverride.dmgMult;
   // First-attack bonuses (Ambush, Silent Hunter, Patient Hunter, Ambush
   // Predator, Prepared Opening/H08) — see firstAttackPassiveBonus above.
-  const firstBonus = firstAttackPassiveBonus(state, creature);
+  // A guard leaves the bonus for the basic attack that follows it.
+  const firstBonus = enemyGuardsAndAttacks(creature, ability) ? { dmgMultBonus: 1, accBonus: 0 } : firstAttackPassiveBonus(state, creature);
   dmgMult *= firstBonus.dmgMultBonus;
   const firstAttackAccBonus = firstBonus.accBonus;
   if (ability.bonusVsStatus) {
@@ -4606,6 +4623,22 @@ function buildSummonedEnemyRecord(id, creature, sourceKey, dynamicCreature, arri
 // scoped to this one ability even if several abilities summon in the
 // same fight. Caller decides the summoned creatures' level — always the
 // summoner's own level, same as ordinary pack members share the anchor's.
+// How many more this summon may bring: the group limit for the player's
+// level, what the fight's points can still pay for, and its own total for
+// the fight. Fallen enemies free up both.
+function summonRoomInGroupLimit(state, spec, sourceKey) {
+  const combat = state.combat;
+  const living = combat.enemies.filter((e) => e.alive);
+  const spent = living.reduce((sum, e) => sum + calcCreaturePrice(Object.assign({}, e.creatureObj, { hp: e.maxHp }), state.level), 0);
+  const level = Math.max(...living.map((e) => e.creatureObj.level || 1));
+  const each = calcCreaturePrice(buildFightCreature(BESTIARY[spec.creatureId], level, null, spec.creatureId), state.level);
+  const leader = combat.enemies[0].creatureObj.dangerClass || "normal";
+  const affordable = Math.floor((calcFightPoints(state.level, leader) - spent) / each);
+  const room = Math.min(affordable, maxGroupSizeForLevel(state.level) - living.length);
+  if (spec.maxLifetime == null) return room;
+  const used = (combat.summonLifetimeCounts || {})[spec.capKey || sourceKey] || 0;
+  return Math.min(room, spec.maxLifetime - used);
+}
 function resolveEnemySummon(state, level, spec, sourceKey, summonerName, summonerCreature) {
   const combat = state.combat;
   // `capKey` lets two different summoning abilities on the SAME creature
@@ -4628,6 +4661,7 @@ function resolveEnemySummon(state, level, spec, sourceKey, summonerName, summone
     const usedLifetime = combat.summonLifetimeCounts[key] || 0;
     room = Math.min(room, Math.max(0, spec.maxLifetime - usedLifetime));
   }
+  if (spec.obeysGroupLimit) room = Math.min(room, summonRoomInGroupLimit(state, spec, sourceKey));
   let count = spec.count != null ? spec.count : randInt(spec.countMin, spec.countMax);
   count = Math.min(count, room);
   if (count <= 0) {
@@ -4926,7 +4960,9 @@ function startAllyFading(state, ally, damageType) {
   ally.fading = true;
   ally.fadeDamageType = damageType;
   clearAllyHarmfulStatuses(ally);
-  const fellLine = `${ally.name} falls and begins to fade (Resolve ${ally.resolve}).`;
+  const fellLine = ally.resolve > 0
+    ? `${ally.name} falls and begins to fade (Resolve ${ally.resolve}).`
+    : `${ally.name} falls and begins to fade. The next hit will kill them.`;
   const wipeLines = checkPartyWipeOnLastAllyDown(state);
   return wipeLines ? [fellLine, ...wipeLines] : [fellLine];
 }
@@ -6985,6 +7021,7 @@ function tickEnemyPassives(state, e) {
     creature.sureFoundationBonusDef = 0;
   }
   if (!e.alive || e.maxHp <= 0) return lines;
+  lines.push(...tickEnemyPassiveForms(e));
   for (const pid of creature.passives || []) {
     const p = getEnemyAbility(pid);
     if (!p) continue;
@@ -8194,12 +8231,35 @@ function enemyEquipmentBonus(equipment, statKey) {
 // only to bias pickElementVariant below. Omitted by the one other
 // caller (resolveEnemySummon), which falls back to a plain uniform pick
 // -- a mid-fight summon has no location of its own to bias toward.
-function buildFightCreature(template, level, dangerClassOverride, bestiaryId, locationTags) {
-  const clampedLevel = clampLevelToRarityBand(level, template.spawnRarity, template.levelBandExempt, template.levelRange);
-  const effectiveTemplate = dangerClassOverride ? Object.assign({}, template, { dangerClass: dangerClassOverride }) : template;
-  const scaled = computeCreatureStats(effectiveTemplate, clampedLevel);
-  const equipment = resolveEnemyEquipment(effectiveTemplate, clampedLevel);
+// Stats from the combat calculator, for a bestiary entry with a `chart`
+// field: { archetype, tweaks } (archetype defaults to the entry's own). Gear
+// goes in here, not afterwards, so a lone enemy is sized with it on.
+function chartCreatureStats(template, level, equipment, playerLevel) {
+  const gear = {};
   if (equipment) {
+    for (const [stat, key, bonus] of [["health", "health", "health"], ["attack", "atk", "atk"], ["defense", "def", "def"], ["accuracy", "acc", "accuracy"], ["agility", "agi", "agility"]]) {
+      gear[stat] = scaledStat(key, enemyEquipmentBonus(equipment, bonus));
+    }
+  }
+  const { stats, rewardMult, errors } = calcEnemy({
+    level, playerLevel, dangerClass: template.dangerClass, archetype: template.chart.archetype || template.archetype,
+    spellcaster: template.spellcaster, tweaks: template.chart.tweaks, gear,
+    alone: (template.spawnGroup || "solitary") === "solitary",
+    abilities: (template.actives || []).map(getEnemyAbility),
+    passives: template.passives,
+  });
+  if (!stats) throw new Error(`${template.name}: ${errors.join("; ")}`);
+  return { rewardMult, scaled: { hp: stats.health, atk: stats.attack, def: stats.defense, magic: stats.magic, acc: stats.accuracy, agi: stats.agility, spd: stats.speed } };
+}
+// playerLevel (optional): sizes a lone normal enemy for the player's fight
+// points when it is above the player's level; left out, its own level is used.
+function buildFightCreature(template, level, dangerClassOverride, bestiaryId, locationTags, playerLevel) {
+  const clampedLevel = clampLevelToRarityBand(level, template.spawnRarity, template.levelBandExempt, template.levelRange, template.unlockLevel);
+  const effectiveTemplate = dangerClassOverride ? Object.assign({}, template, { dangerClass: dangerClassOverride }) : template;
+  const equipment = resolveEnemyEquipment(effectiveTemplate, clampedLevel);
+  const charted = effectiveTemplate.chart ? chartCreatureStats(effectiveTemplate, clampedLevel, equipment, playerLevel) : null;
+  const scaled = charted ? charted.scaled : computeCreatureStats(effectiveTemplate, clampedLevel);
+  if (equipment && !charted) {
     // v0.11: enemy gear goes through the same PLAYER_STAT_SCALE a player
     // wearing that item gets — the item is worth the same either way.
     scaled.hp += scaledStat("health", enemyEquipmentBonus(equipment, "health"));
@@ -8222,6 +8282,9 @@ function buildFightCreature(template, level, dangerClassOverride, bestiaryId, lo
     scaled.agi += scaledStat("agi", enemyEquipmentBonus(equipment, "agility"));
   }
   const creature = Object.assign({}, effectiveTemplate, scaled, { level: clampedLevel, bestiaryKey: bestiaryId });
+  if (charted && charted.rewardMult !== 1) creature.rewardMult = charted.rewardMult;
+  // The chart archetype is the real one: formation.js puts tanks in front by it.
+  if (charted && effectiveTemplate.chart.archetype) creature.archetype = effectiveTemplate.chart.archetype;
   if (equipment) {
     creature.equipment = equipment;
     creature.equipmentKnowledge = enemyEquipmentBonus(equipment, "knowledge");
@@ -8357,7 +8420,7 @@ function startCombat(holder, creatureIdOrObject, preRolledLevel) {
     if (a.allyType !== "companion" && a.allyType !== "mercenary") a.allyType = (ALLY_DEFS[a.defId] && ALLY_DEFS[a.defId].allyType) || "mercenary";
     if (!Array.isArray(a.injuries)) a.injuries = [];
     a.fading = false;
-    a.resolve = FADING_RESOLVE[a.allyType] || FADING_RESOLVE.mercenary;
+    a.resolve = fadingResolveFor(a.allyType);
     a.fadeDamageType = null;
   });
   // R1 (27 Nov): the delete above is the fix modifiers.js's own
@@ -8411,7 +8474,7 @@ function startCombat(holder, creatureIdOrObject, preRolledLevel) {
     const locationTags = loc ? TERRAIN_TAGS[loc.terrain] || [] : null;
     roster = rollEncounterGroup(creatureIdOrObject, rolled, state.level).map((member) => ({ // v0.11c: group size capped by player level band
       id: member.id,
-      creature: buildFightCreature(BESTIARY[member.id], rolled, member.dangerClass, member.id, locationTags),
+      creature: buildFightCreature(BESTIARY[member.id], rolled, member.dangerClass, member.id, locationTags, state.level),
       dynamicCreature: false,
     }));
   }
@@ -9586,7 +9649,7 @@ function resolveKill(state, creature) {
     // — see startCombat) and its Danger Class multiplier, replacing the old
     // flat tier-based formula.
     const rewardLevel = creature.level || state.level;
-    goldFound = Math.round(randInt(1, 4) * Math.ceil(rewardLevel / 5) * dangerClassMultiplier(creature.dangerClass) * bounty);
+    goldFound = Math.round(randInt(1, 4) * Math.ceil(rewardLevel / 5) * dangerClassMultiplier(creature.dangerClass) * bounty * (creature.rewardMult || 1));
     state.gold += goldFound;
     out.push(`You find ${goldFound} gold on/near the creature.`);
     loot = rollCreatureLoot(state, creature);

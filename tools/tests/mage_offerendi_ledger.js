@@ -46,7 +46,7 @@
 // utility path -- no existing primitive lets one node fire both, and
 // this tree's own ground rules ask a new primitive to be checked, not
 // assumed. Not tested here since it isn't built.
-const { buildSandbox } = require("../sim/sim_common.js");
+const { buildSandbox } = require("./plain_sandbox.js");
 
 const ledger = [];
 function record(code, description, fn) {

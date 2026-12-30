@@ -49,7 +49,7 @@
 //    remaining cooldown among the target's actives (closest to
 //    available again, so the most worth delaying), the doc naming only
 //    "an ability" with no stated tie-break.
-const { buildSandbox } = require("../sim/sim_common.js");
+const { buildSandbox } = require("./plain_sandbox.js");
 
 const ledger = [];
 function record(code, description, fn) {

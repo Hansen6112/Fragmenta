@@ -9,7 +9,7 @@
 // resolver.js alone; (2) a free action (no enemy turn that round) still
 // counts for Perfect Memory/Patient Aim but NOT for Brace/Legion:6's
 // defense bonus. Covers the doc's own "Checks after the fix" bullets.
-const { buildSandbox } = require("../sim/sim_common.js");
+const { buildSandbox } = require("./plain_sandbox.js");
 
 const ledger = [];
 function record(code, description, fn) {

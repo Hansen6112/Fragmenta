@@ -5,7 +5,7 @@
 // also marked stub_root/stub_pair_a/stub_pair_b/stub_modifier_node/
 // stub_capstone with an `ability` field -- stub_rank_node stays
 // ability-less on purpose).
-const { buildSandbox } = require("../sim/sim_common.js");
+const { buildSandbox } = require("./plain_sandbox.js");
 
 const ledger = [];
 function record(code, description, fn) {

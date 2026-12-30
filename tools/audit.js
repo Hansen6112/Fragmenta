@@ -127,13 +127,45 @@ for (const [id, c] of Object.entries(BESTIARY)) {
     err("bestiary", `${id} can never spawn — none of its tags [${c.tags}] is emitted by any terrain/sublocation`);
   }
 }
+// A passive does nothing if no code runs its trigger, or if code runs but
+// reads none of its numbers (Ambush's old crit chance). Elites and bigger
+// that have one are listed in known_dead_passives.json until their own
+// balance pass (Tyler, 30 Dec 2026); a normal enemy may never have one.
+const KNOWN_DEAD_PASSIVES = JSON.parse(fs.readFileSync(path.join(__dirname, "known_dead_passives.json"), "utf8"));
+const knownDeadSeen = new Set();
+const enemyPassivesSrc = engineSrc.slice(engineSrc.indexOf("function enemyPassivesLive"), engineSrc.indexOf("function tickEnemyPassiveForms") + 400);
+const SWITCHED_OFF_FOR_BIGGER = new Set([...enemyPassivesSrc.matchAll(/liveEnemyPassives\([^"]*?"(\w+)"\)/g)].map((m) => m[1]));
+const passiveCode = [...scripts.filter((f) => f.startsWith("js/")), ""].filter((f) => f && !f.endsWith("data/enemyabilities.js") && !f.endsWith("data/bestiary.js"))
+  .map((f) => fs.readFileSync(path.join(ROOT, f), "utf8").replace(/^\s*\/\/.*$/gm, "").replace(/^\s*notes:.*$/gm, "")).join("\n");
+function deadPassiveReason(id, a) {
+  if (a.trigger && !handledTrigger(a.trigger) && !handledTrigger(id)) return `no engine code runs its trigger ("${a.trigger}")`;
+  const fields = Object.keys(a).filter((k) => !["name", "type", "trigger", "description", "oncePerCombat"].includes(k));
+  const read = (k) => new RegExp(`\\b${k}\\b`).test(passiveCode);
+  if (fields.length && !fields.some(read)) return `nothing reads ${fields.join(", ")}`;
+  return null;
+}
 for (const [id, a] of Object.entries(ENEMY_ABILITIES)) {
-  if (a.type === "passive" && a.trigger && !handledTrigger(a.trigger) && !handledTrigger(id)) {
-    const users = Object.entries(BESTIARY).filter(([, c]) => (c.passives || []).includes(id)).length;
-    if (users) warn("ability", `passive ${id} (trigger "${a.trigger}") is on ${users} creature(s) but no engine code handles that trigger — inert`);
+  if (a.type === "passive") {
+    const why = deadPassiveReason(id, a);
+    if (why) for (const [cid, c] of Object.entries(BESTIARY)) {
+      if (!(c.passives || []).includes(id) || c.friendly) continue;
+      const known = (KNOWN_DEAD_PASSIVES[cid] || []).includes(id);
+      if ((c.dangerClass || "normal") === "normal" || !known) err("ability", `${cid}'s passive ${id} does nothing: ${why}`);
+      else knownDeadSeen.add(`${cid}:${id}`);
+    }
+    // Shared effects that only normal enemies have switched on so far.
+    else if (SWITCHED_OFF_FOR_BIGGER.has(a.trigger)) for (const [cid, c] of Object.entries(BESTIARY)) {
+      if (!(c.passives || []).includes(id) || (c.dangerClass || "normal") === "normal") continue;
+      if ((KNOWN_DEAD_PASSIVES[cid] || []).includes(id)) knownDeadSeen.add(`${cid}:${id}`);
+      else err("ability", `${cid}'s passive ${id} is switched off for its danger class and isn't on the known list`);
+    }
   }
   const inflict = a.inflict && a.inflict.status;
   if (inflict && !STATUS_EFFECTS[inflict]) err("ability", `${id}.inflict.status "${inflict}" is not a STATUS_EFFECTS key`);
+}
+
+for (const [cid, ids] of Object.entries(KNOWN_DEAD_PASSIVES)) for (const id of ids) {
+  if (!knownDeadSeen.has(`${cid}:${id}`)) warn("ability", `known_dead_passives.json lists ${cid}'s ${id}, which works now or is gone -- take it off the list`);
 }
 
 // ---- B3: `special` is fully retired (Phase 3 3a) ----
@@ -291,7 +323,7 @@ for (const [id, c] of Object.entries(BESTIARY)) {
     continue;
   }
   if (c.levelBandExempt) continue; // hand-placed only -- never randomly rolled, so the unlock-eligibility window doesn't apply
-  const unlock = SPAWN_RARITY_UNLOCK_LEVEL_TABLE[c.spawnRarity] ?? SPAWN_RARITY_UNLOCK_LEVEL_TABLE.common;
+  const unlock = c.unlockLevel ?? SPAWN_RARITY_UNLOCK_LEVEL_TABLE[c.spawnRarity] ?? SPAWN_RARITY_UNLOCK_LEVEL_TABLE.common;
   if (hi < unlock) err("level-range", `${id}.levelRange ${JSON.stringify(c.levelRange)} ends below its own spawnRarity "${c.spawnRarity || "common"}"'s unlock level (${unlock}) -- it could never spawn`);
 }
 
@@ -311,7 +343,7 @@ for (const [id, c] of Object.entries(BESTIARY)) {
   if (c.scriptedOnly || c.levelBandExempt) continue;
   if (!c.levelRange) { err("level-range", `${id}: missing levelRange`); continue; }
   const [lo] = c.levelRange;
-  const unlock = SPAWN_RARITY_UNLOCK_LEVEL_TABLE[c.spawnRarity] ?? SPAWN_RARITY_UNLOCK_LEVEL_TABLE.common;
+  const unlock = c.unlockLevel ?? SPAWN_RARITY_UNLOCK_LEVEL_TABLE[c.spawnRarity] ?? SPAWN_RARITY_UNLOCK_LEVEL_TABLE.common;
   if (lo < unlock) err("level-range", `${id}.levelRange ${JSON.stringify(c.levelRange)}'s own lower bound (${lo}) is below its spawnRarity "${c.spawnRarity || "common"}"'s unlock level (${unlock})`);
 }
 
@@ -1163,6 +1195,8 @@ const M1_INERT_PASSIVE_TRIGGERS = new Set([
   "etherealCheatDeath", "etherealRegen", "etherealToggle", "firstMagicalHitPerRoundReduction",
   "flatDamageBonus", "healthAboveBuff", "heartCheatDeath", "ignoresAmbush",
   "independentMissChance", "leaderAura", "markedQuarrySelect", "onActiveUse",
+  // js/engine/enemypassives.js reads these straight off the passive, not the registry
+  "meleeHitTaken", "firstAttackAgainst",
   "onAlliedSulDaunDeath", "onAllyDeath", "onAllyPassiveStack", "onAnyDeath", "onCrit",
   "onFormToggle", "onHitLanded", "onMirrorScalesProc", "onOpponentStatusStart",
   "onPlayerElementalStatusInflicted", "onPlayerIntimidated", "packCount",

@@ -34,7 +34,7 @@
 //    (Overflow's own established pattern) -- a damage-only replay of the
 //    last enemy ability used this fight, at 60/80% power. Casting with
 //    nothing captured yet resolves gracefully (0 bonus, no crash).
-const { buildSandbox } = require("../sim/sim_common.js");
+const { buildSandbox } = require("./plain_sandbox.js");
 
 const ledger = [];
 function record(code, description, fn) {

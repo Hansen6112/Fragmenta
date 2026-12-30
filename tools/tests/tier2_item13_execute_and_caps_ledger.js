@@ -8,7 +8,7 @@
 // takes 250% Attack instead") and the Warrior's Immovable ("No single
 // hit can take more than 25% of your max Health"). Neither ability
 // exists yet, so every test drives the primitives directly.
-const { buildSandbox } = require("../sim/sim_common.js");
+const { buildSandbox } = require("./plain_sandbox.js");
 
 const ledger = [];
 function record(code, description, fn) {

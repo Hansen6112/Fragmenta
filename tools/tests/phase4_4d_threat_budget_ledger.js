@@ -1,13 +1,13 @@
 // Phase 4 Step 4d (P4-1/§4 "4b. Encounter threat budget", 15 Dec; tag
 // rules tightened and "easy encounters" added 14 Dec per Tyler's own
 // follow-up ruling): rollEncounterGroup (js/data/creaturetags.js)
-// spends ONE shared threat budget (threatBudgetForLevel, sized to the
-// player's level band) on the anchor's own cost first, then on
+// spends ONE shared pool of points (calcFightPoints, by the player's
+// level; combat design plan step 2, 28 Dec 2026) on the anchor's own cost first, then on
 // escorts/underlings -- but only when the anchor's own `spawnGroup` tag
 // says it may draw company at all ("solitary" always spawns alone,
 // "pack"/"squad" draw from the same faction+group pool as before,
 // excluding any solitary-tagged member of that pool). An encounter also
-// rolls a fill target (usually 70-100% of budget, ~1 in 8 a deliberately
+// rolls a fill target (all of them, or ~1 in 8 a deliberately
 // light 25-50%) before spending, so an easy encounter can happen on its
 // own merits. Same Playwright-against-the-real-engine pattern as every
 // other ledger in this suite.
@@ -37,24 +37,10 @@ const { seedPageRandom } = require('./seed_rng');
       ledger.push({ code, description, pass: passed && errors === 0, errors, detail });
     }
 
-    // ---- threatCostForCreature / threatBudgetForLevel ----
-    record('P4D-THREATCOST-BY-DANGERCLASS-01', 'threatCostForCreature reuses DANGER_CLASS_STAT_MULTS.health per danger class (normal=1.0, elite=2.9, boss=7.0, world_boss=13.0)', () => {
-      const vals = {
-        normal: threatCostForCreature({ dangerClass: 'normal' }),
-        elite: threatCostForCreature({ dangerClass: 'elite' }),
-        boss: threatCostForCreature({ dangerClass: 'boss' }),
-        world_boss: threatCostForCreature({ dangerClass: 'world_boss' }),
-      };
-      return { pass: vals.normal === 1.0 && vals.elite === 2.9 && vals.boss === 7.0 && vals.world_boss === 13.0, vals };
-    });
-    record('P4D-THREATCOST-DEFAULTS-TO-NORMAL-01', 'A creature with no dangerClass at all costs the same as an explicit Normal', () => {
-      return { pass: threatCostForCreature({}) === threatCostForCreature({ dangerClass: 'normal' }) };
-    });
-    record('P4D-THREATBUDGET-GROWS-WITH-LEVEL-01', 'threatBudgetForLevel is monotonically non-decreasing across the level bands, and smaller at low levels (P4-4)', () => {
-      const atLevels = [1, 2, 5, 10, 15, 16, 30].map((L) => threatBudgetForLevel(L));
-      let monotonic = true;
-      for (let i = 1; i < atLevels.length; i++) if (atLevels[i] < atLevels[i - 1]) monotonic = false;
-      return { pass: monotonic && atLevels[0] < atLevels[atLevels.length - 1], atLevels };
+    // ---- points and prices (combat design plan step 2, 28 Dec 2026) ----
+    record('P4D-POINTS-GROW-WITH-LEVEL-01', 'a fight\'s points never fall as the player levels up, and are smaller at low levels', () => {
+      const atLevels = Array.from({ length: 25 }, (_, i) => calcFightPoints(i + 1, 'normal'));
+      return { pass: atLevels.every((v, i) => i === 0 || v >= atLevels[i - 1]) && atLevels[0] < atLevels[24], atLevels };
     });
 
     // ---- §1: solitary always alone, never joins anyone else's group ----
@@ -91,14 +77,14 @@ const { seedPageRandom } = require('./seed_rng');
     });
 
     // ---- §1: squad boss still escorted out of the budget ----
-    record('P4D-SQUAD-BOSS-ESCORTED-FROM-BUDGET-01', 'roadlord (squad, Boss cost 7.0) draws escorts at a level with budget room, and the group\'s total cost never exceeds the level\'s own fill-adjusted budget', () => {
+    record('P4D-BOSS-ESCORTED-FROM-BUDGET-01', 'kethRhovaelGuardian (pack, Boss) draws escorts when there are points left, and the group never costs more than the fight\'s points unless the leader alone does', () => {
       let anyEscort = false, violations = [];
       for (let i = 0; i < 100; i++) {
-        const group = rollEncounterGroup('roadlord', 28, 28);
+        const group = rollEncounterGroup('kethRhovaelGuardian', 20, 20);
         if (group.length > 1) anyEscort = true;
-        const total = group.reduce((sum, m) => sum + threatCostForCreature(BESTIARY[m.id]), 0);
-        const anchorCost = threatCostForCreature(BESTIARY.roadlord);
-        const fullBudget = threatBudgetForLevel(28);
+        const total = group.reduce((sum, m) => sum + calcCreaturePrice(buildFightCreature(BESTIARY[m.id], 20, null, m.id), 20), 0);
+        const anchorCost = calcCreaturePrice(buildFightCreature(BESTIARY.kethRhovaelGuardian, 20, null, 'kethRhovaelGuardian'), 20);
+        const fullBudget = calcFightPoints(20, 'boss');
         if (total > Math.max(fullBudget, anchorCost) + 1e-9) violations.push({ total, fullBudget, group: group.map((m) => m.id) });
       }
       return { pass: anyEscort && violations.length === 0, anyEscort, violations: violations.slice(0, 3) };
@@ -131,14 +117,6 @@ const { seedPageRandom } = require('./seed_rng');
         if (group.isLightEncounter) anyFlag = true;
       }
       return { pass: !anyFlag, anyFlag };
-    });
-
-    // ---- world-boss anchor leaves little room, even at the top band ----
-    record('P4D-WORLDBOSS-LEAVES-LESS-ROOM-THAN-NORMAL-01', "A World-boss-cost anchor (13.0) leaves far less budget room at the top band (15.0) than a Normal-cost anchor (1.0) would -- confirmed directly on the cost numbers (the whole point of 'the escort comes out of the same budget instead of being added on top')", () => {
-      const topBudget = threatBudgetForLevel(30);
-      const worldBossRoom = topBudget - threatCostForCreature({ dangerClass: 'world_boss' });
-      const normalRoom = topBudget - threatCostForCreature({ dangerClass: 'normal' });
-      return { pass: worldBossRoom < normalRoom, worldBossRoom, normalRoom, topBudget };
     });
 
     // ---- backward-compatible shape ----

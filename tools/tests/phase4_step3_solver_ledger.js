@@ -5,7 +5,7 @@
 // ledger (no Playwright), same shape as the other sim-backed phase4
 // ledgers -- the code under test lives in tools/sim/sim_common.js's own
 // VM sandbox and tools/budget/solve_core.js, not a browser page.
-const { buildSandbox } = require("../sim/sim_common.js");
+const { buildSandbox } = require("./plain_sandbox.js");
 const { solveEncounter } = require("../budget/solve_core.js");
 const { pickSeed } = require("./seed_rng");
 

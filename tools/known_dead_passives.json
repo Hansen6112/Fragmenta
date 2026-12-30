@@ -1,0 +1,156 @@
+{
+  "adultDravenDrak": [
+    "ancient_instinct"
+  ],
+  "alphaWolf": [
+    "alphas_command"
+  ],
+  "ancientRauThaulnMaur": [
+    "blink_predator",
+    "master_blink_predator",
+    "perfect_blink"
+  ],
+  "ancientRauThaulnRavek": [
+    "living_tunnel_network",
+    "master_tunnel_hunter",
+    "tunnel_hunter"
+  ],
+  "ancientRauThaulnThaun": [
+    "sovereign_predator"
+  ],
+  "ancientSkrelDrak": [
+    "ancient_draconic_insight",
+    "sovereign_territory"
+  ],
+  "ancientSulDaun": [
+    "unending_horde"
+  ],
+  "ancientSulKeth": [
+    "reassemble"
+  ],
+  "ancientWolf": [
+    "lord_of_the_pack"
+  ],
+  "bloatedSulDaun": [
+    "volatile_corpse"
+  ],
+  "boneSovereign": [
+    "ossified_commander"
+  ],
+  "burrowKing": [
+    "endless_swarm"
+  ],
+  "crimsonWolf": [
+    "blood_frenzy"
+  ],
+  "crystalThuelnMaur": [
+    "arcane_reflection"
+  ],
+  "direBeaver": [
+    "powerful_bite"
+  ],
+  "elderLorvaunNauri": [
+    "crystal_momentum"
+  ],
+  "elderRauThaulnMaur": [
+    "blink_predator",
+    "master_blink_predator"
+  ],
+  "elderRauThaulnRavek": [
+    "master_tunnel_hunter",
+    "tunnel_hunter"
+  ],
+  "elderRauThaulnVaelin": [
+    "master_canopy_hunter"
+  ],
+  "elderRauThaulnVoreth": [
+    "illusory_form",
+    "perfect_illusion"
+  ],
+  "elderVorethSael": [
+    "distorted_reality",
+    "mirror_scales"
+  ],
+  "elemental": [
+    "elemental_form"
+  ],
+  "gorilla": [
+    "intimidating_presence"
+  ],
+  "grandVoranDaun": [
+    "four_living_hearts",
+    "unstoppable_momentum"
+  ],
+  "greatAkharu": [
+    "titanic_momentum"
+  ],
+  "greatApe": [
+    "adaptive_fighter"
+  ],
+  "greatWhiteApe": [
+    "tool_mastery"
+  ],
+  "greaterElemental": [
+    "arcane_core",
+    "elemental_form"
+  ],
+  "ironTusk": [
+    "iron_tusks"
+  ],
+  "kethRhovaelGuardian": [
+    "defensive_formation"
+  ],
+  "kethRhovaelQueen": [
+    "royal_pheromones"
+  ],
+  "lion": [
+    "pride_leader"
+  ],
+  "mauvenSulei": [
+    "ethereal_form",
+    "refusal_of_the_river",
+    "veil_of_agony"
+  ],
+  "mountainLion": [
+    "relentless_pursuit"
+  ],
+  "newSulRau": [
+    "unfinished_vengeance"
+  ],
+  "orvuinBoss": [
+    "echoes_of_death"
+  ],
+  "primalElemental": [
+    "elemental_form"
+  ],
+  "rampagingSulRau": [
+    "living_memory"
+  ],
+  "runeSentinel": [
+    "guardian_directive"
+  ],
+  "runicSulKeth": [
+    "runic_bones"
+  ],
+  "shrike": [
+    "butchers_instinct"
+  ],
+  "sulRau": [
+    "living_memory",
+    "unfinished_vengeance"
+  ],
+  "terrorBird": [
+    "relentless_chase"
+  ],
+  "theFirstScale": [
+    "primal_adaptation"
+  ],
+  "tormentedMauvenSulei": [
+    "endless_torment",
+    "ethereal_form",
+    "refusal_of_the_river"
+  ],
+  "valdrekKethBroodQueen": [
+    "diamond_shell"
+  ]
+}

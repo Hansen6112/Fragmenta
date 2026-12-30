@@ -6433,6 +6433,12 @@ registerModifier("passive:smugglers_caution", {
   params: { selfBuff: { def: 5, turns: 2 } }, when: null, holders: ["enemy"], state: null,
   notes: "Smuggler's Caution (IA-13): at combat start, +5 Defense for 2 turns, silently (no printed line, matching the original code's bare applyEnemySelfModifier call with no lines.push). Dispatched once per enemy present from startCombat's own loop.",
 });
+registerModifier("passive:tunnel_fighter", {
+  source: { kind: "passive", id: "tunnel_fighter" },
+  hook: "fight.start", order: 2, bucket: null, value: null, behavior: "combatStartSelfBuffApply",
+  params: { selfBuff: { agi: 5, turns: 2 } }, when: null, holders: ["enemy"], state: null,
+  notes: "Tunnel Fighter: at combat start, +5 Agility for 2 turns, silently. See passive:smugglers_caution's own note.",
+});
 registerModifier("passive:rapid_reconnaissance", {
   source: { kind: "passive", id: "rapid_reconnaissance" },
   hook: "fight.start", order: 2, bucket: null, value: null, behavior: "combatStartSelfBuffApply",
@@ -6492,14 +6498,8 @@ registerBehavior("firstAttackBonusValue", (ctx, entry) => entry.params);
 registerModifier("passive:ambush_bonus", {
   source: { kind: "passive", id: "ambush_bonus" },
   hook: "calculateDamage.firstAttack", order: 1, bucket: "conditional", value: null, behavior: "firstAttackBonusValue",
-  params: {}, when: null, holders: ["enemy"], state: null,
-  notes: "Ambush: its only real field is critChanceBonus, a dead field (confirmed, zero reads anywhere outside enemyabilities.js) -- no dmgMultBonus/accBonus, so this contributes nothing today. Registered anyway for catalogue completeness/parity with its siblings.",
-});
-registerModifier("passive:forest_camouflage", {
-  source: { kind: "passive", id: "forest_camouflage" },
-  hook: "calculateDamage.firstAttack", order: 1, bucket: "conditional", value: null, behavior: "firstAttackBonusValue",
-  params: {}, when: null, holders: ["enemy"], state: null,
-  notes: "Forest Camouflage: its only real field is opponentAccPenalty, a dead field (confirmed, zero reads anywhere outside enemyabilities.js) -- no dmgMultBonus/accBonus, so this contributes nothing today. See passive:ambush_bonus's own note.",
+  params: { dmgMultBonus: 1.2 }, when: null, holders: ["enemy"], state: null,
+  notes: "Ambush: first attack this fight, +20% damage (Tyler, 30 Dec 2026; it used to declare a crit chance nothing read).",
 });
 registerModifier("passive:patient_hunter", {
   source: { kind: "passive", id: "patient_hunter" },

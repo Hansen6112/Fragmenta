@@ -203,7 +203,7 @@ function stat(state, combatant, key) {
       // has holders including "enemy" today, and this accessor has no
       // reduction concept of its own (base === reduced always, per the
       // comment above), so this is a true no-op today, wired for R2.
-      case "def": return applyStatDefFloor(creature, "enemy", creature.def || 0, creature.def || 0);
+      case "def": return applyStatDefFloor(creature, "enemy", creature.def || 0, creature.def || 0) * enemyPassiveDefenseMult(combatant.ref);
       default: return notYetMigrated("enemy", key);
     }
   }

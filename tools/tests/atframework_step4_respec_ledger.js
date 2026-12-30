@@ -2,7 +2,7 @@
 // Covers respecAbilityTrees (js/engine/abilitytrees.js) and the real
 // `respec` parser command/cmdRespec against the placeholder "a respec
 // token" item (js/data/items.js) and its 100 x level gold cost.
-const { buildSandbox } = require("../sim/sim_common.js");
+const { buildSandbox } = require("./plain_sandbox.js");
 
 const ledger = [];
 function record(code, description, fn) {

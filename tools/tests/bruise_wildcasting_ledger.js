@@ -34,7 +34,7 @@
 //  - selfTimedField's own turnsByRank (Unbound) plus a new
 //    decrement-with-expiry-side-effect block in beginTurn (combat.js),
 //    mirroring avatarOfKnowledgeTurns' own shape.
-const { buildSandbox } = require("../sim/sim_common.js");
+const { buildSandbox } = require("./plain_sandbox.js");
 
 const ledger = [];
 function record(code, description, fn) {

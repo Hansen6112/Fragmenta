@@ -13,7 +13,7 @@
 // attemptFlee's oathOfConvictionSworn check, the
 // chanceInflictStatusOnDamageType/bloodiedResolveHeal behaviors) is
 // exercised by at least one test here.
-const { buildSandbox } = require("../sim/sim_common.js");
+const { buildSandbox } = require("./plain_sandbox.js");
 
 const ledger = [];
 function record(code, description, fn) {

@@ -67,7 +67,7 @@
 //    rank 2 -- an earlier, lower in-smoke-test reading turned out to
 //    be the test letting the player get downed by enemy retaliation
 //    mid-loop and silently skipping later attacks, not an engine bug.
-const { buildSandbox } = require("../sim/sim_common.js");
+const { buildSandbox } = require("./plain_sandbox.js");
 
 const ledger = [];
 function record(code, description, fn) {

@@ -232,7 +232,7 @@ function auditLevelRanges(bestiary, unlockLevelTable) {
     if (c.scriptedOnly || c.levelBandExempt) continue;
     if (!c.levelRange) { errors.push(`${id}: missing levelRange`); continue; }
     const [lo] = c.levelRange;
-    const unlock = unlockLevelTable[c.spawnRarity] ?? unlockLevelTable.common;
+    const unlock = c.unlockLevel ?? unlockLevelTable[c.spawnRarity] ?? unlockLevelTable.common;
     if (lo < unlock) errors.push(`${id}.levelRange ${JSON.stringify(c.levelRange)}'s own lower bound (${lo}) is below its spawnRarity "${c.spawnRarity || "common"}"'s unlock level (${unlock})`);
   }
   return errors;

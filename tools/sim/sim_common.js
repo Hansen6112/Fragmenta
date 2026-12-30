@@ -91,6 +91,16 @@ function levelFor(sb, id) {
   return Math.round((r.levelMin + Math.min(r.levelMax, 25)) / 2);
 }
 
+let _sandboxSeed = null;
+function sandboxDefaultSeed() {
+  if (_sandboxSeed == null) {
+    const given = process.env.TEST_SEED;
+    _sandboxSeed = given != null && given !== "" ? Number(given) >>> 0 : Math.floor(Math.random() * 0xffffffff) >>> 0;
+    process.on("exit", (code) => { if (code || /[\\/]tests[\\/]/.test(process.argv[1] || "")) console.error(`seed: ${_sandboxSeed}`); });
+  }
+  return _sandboxSeed;
+}
+
 function buildSandbox(switchOn) {
   const html = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
   const scripts = [...html.matchAll(/<script src="([^"]+)"/g)].map((m) => m[1]);
@@ -113,6 +123,10 @@ function buildSandbox(switchOn) {
   const simMath = {};
   for (const k of Object.getOwnPropertyNames(Math)) simMath[k] = Math[k];
   function seedRandom(seed) { simMath.random = mulberry32(seed); }
+  // Every sandbox starts from a known seed, so a test that fails now and then
+  // can be repeated: TEST_SEED=<printed number> node tools/tests/<file>.js.
+  // The seed is only printed when the process exits with a failure.
+  seedRandom(sandboxDefaultSeed());
   const ctx = {
     console: { log() {}, warn() {}, error() {} }, Math: simMath, JSON, Date, setTimeout: () => 0, clearTimeout() {},
     localStorage: { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: (k) => { delete store[k]; } },
@@ -227,8 +241,8 @@ function buildSandbox(switchOn) {
      var __powerScaleFamily = null;
      var __powerScaleMult = 1;
      function __familyKeyFor(bestiaryId, template) { return (template && template.group) ? template.group : bestiaryId; }
-     buildFightCreature = function (template, level, dangerClassOverride, bestiaryId, locationTags) {
-       var creature = __origBuildFightCreature(template, level, dangerClassOverride, bestiaryId, locationTags);
+     buildFightCreature = function (template, level, dangerClassOverride, bestiaryId, locationTags, playerLevel) {
+       var creature = __origBuildFightCreature(template, level, dangerClassOverride, bestiaryId, locationTags, playerLevel);
        if (__powerScaleFamily && __familyKeyFor(bestiaryId, template) === __powerScaleFamily && __powerScaleMult !== 1) {
          creature.hp = Math.max(1, Math.round(creature.hp * __powerScaleMult));
          creature.atk = Math.max(0, Math.round(creature.atk * __powerScaleMult));
@@ -262,8 +276,8 @@ function buildSandbox(switchOn) {
   vm.runInContext(
     `var __origBuildFightCreature2 = buildFightCreature;
      var __powerScaleMap = null;
-     buildFightCreature = function (template, level, dangerClassOverride, bestiaryId, locationTags) {
-       var creature = __origBuildFightCreature2(template, level, dangerClassOverride, bestiaryId, locationTags);
+     buildFightCreature = function (template, level, dangerClassOverride, bestiaryId, locationTags, playerLevel) {
+       var creature = __origBuildFightCreature2(template, level, dangerClassOverride, bestiaryId, locationTags, playerLevel);
        var mult = (__powerScaleMap && bestiaryId && __powerScaleMap[bestiaryId] != null) ? __powerScaleMap[bestiaryId] : 1;
        if (mult !== 1) {
          creature.hp = Math.max(1, Math.round(creature.hp * mult));

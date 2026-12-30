@@ -15,7 +15,7 @@
 // pre-existing enemy ability disarm_swipe ("Disarm", enemyabilities.js)
 // -- node tools/audit.js reports this one M8 error and will keep
 // reporting it until that's resolved.
-const { buildSandbox } = require("../sim/sim_common.js");
+const { buildSandbox } = require("./plain_sandbox.js");
 
 const ledger = [];
 function record(code, description, fn) {

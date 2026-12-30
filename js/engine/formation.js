@@ -42,10 +42,8 @@ function playerBasicAttackDelivery(state) {
 function allyBasicAttackDelivery(ally) {
   return "melee";
 }
-// An enemy's own basic attack. Reads an optional `creature.delivery`
-// (the Codex-confirmed candidate CSV, tools/generate_enemy_delivery_candidates.js
-// -- generated, not loaded yet), falling back to melee for every
-// creature that doesn't have one, which today is every creature.
+// An enemy's own basic attack: its bestiary `delivery`, or melee if it has
+// none. Also decides which row it starts in (assignEnemyFormationPositions).
 function enemyBasicAttackDelivery(creature) {
   return creature.delivery || "melee";
 }
@@ -119,14 +117,11 @@ function assignPlayerSideFormationPositions(state) {
   });
 }
 
-// Enemy-side default placement (§1.3, automatic): melee fills front
-// first then back; ranged/spell fills back first then front. Step 1 has
-// no real per-creature `delivery` yet (step 2 adds it, plus the Codex-
-// confirmed candidate CSV), so every enemy is placed as melee for
-// now — a provisional call, not a design decision, and one step 2
-// supersedes outright rather than building on. Boss/tank/juggernaut
-// tie-break (§1.3) is already answerable today from dangerClass/
-// archetype, so it's applied even at this provisional stage.
+// Enemy-side default placement (§1.3, automatic): melee fills the front row
+// first, then the back; ranged and spell fill the back row first, then the
+// front. Within each, bosses pick first, then tanks, so they get the centre.
+// Melee is placed first so a melee enemy never loses a front position to an
+// overflowing ranged one.
 function enemyPlacementPriority(enemySlot) {
   const c = enemySlot.creatureObj;
   if (c.dangerClass === "boss" || c.dangerClass === "world_boss") return 0;
@@ -134,16 +129,18 @@ function enemyPlacementPriority(enemySlot) {
   return 2;
 }
 function assignEnemyFormationPositions(enemies) {
-  const order = ["F2", "F1", "F3", "B2", "B1", "B3"];
+  const FILL_ORDER = { front: ["F2", "F1", "F3", "B2", "B1", "B3"], back: ["B2", "B1", "B3", "F2", "F1", "F3"] };
   const taken = new Set();
-  const sorted = enemies
-    .map((e, i) => ({ e, i }))
-    .sort((a, b) => enemyPlacementPriority(a.e) - enemyPlacementPriority(b.e) || a.i - b.i);
-  sorted.forEach(({ e }) => {
-    const slot = order.find((p) => !taken.has(p));
-    e.position = slot || null;
-    if (slot) taken.add(slot);
-  });
+  const place = (row) => enemies
+    .filter((e) => (enemyBasicAttackDelivery(e.creatureObj) === "melee" ? "front" : "back") === row)
+    .sort((a, b) => enemyPlacementPriority(a) - enemyPlacementPriority(b))
+    .forEach((e) => {
+      const slot = FILL_ORDER[row].find((p) => !taken.has(p));
+      e.position = slot || null;
+      if (slot) taken.add(slot);
+    });
+  place("front");
+  place("back");
 }
 
 // Step 3 (18 Dec), §1.4/§1.5: cover and the back-row melee penalty share
