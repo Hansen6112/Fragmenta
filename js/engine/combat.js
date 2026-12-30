@@ -8211,6 +8211,7 @@ function chartCreatureStats(template, level, equipment) {
     spellcaster: template.spellcaster, tweaks: template.chart.tweaks, gear,
     alone: (template.spawnGroup || "solitary") === "solitary",
     abilities: (template.actives || []).map(getEnemyAbility),
+    passives: template.passives,
   });
   if (!stats) throw new Error(`${template.name}: ${errors.join("; ")}`);
   return { rewardMult, scaled: { hp: stats.health, atk: stats.attack, def: stats.defense, magic: stats.magic, acc: stats.accuracy, agi: stats.agility, spd: stats.speed } };

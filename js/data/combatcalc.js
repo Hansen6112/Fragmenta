@@ -54,8 +54,18 @@ const CALC_TWEAK_LIMIT = 0.2;
 const CALC_SOLITARY_SHARE = 0.65;
 const CALC_SOLITARY_ATTACK_LIMIT = 1.3;
 
-// Points for a full normal fight, by the PLAYER's level.
-const CALC_POINTS_BY_LEVEL = [
+// Points for a full fight, by the PLAYER's level. Normal fights have their
+// own table, raised from level 6 on 30 Dec 2026 so full groups turn up more.
+// Elites and bigger were already hard enough, so they stay on the old one
+// (times CALC_DANGER's `points`).
+const CALC_NORMAL_POINTS_BY_LEVEL = [
+  { maxLevel: 1, points: 13 }, { maxLevel: 2, points: 15 }, { maxLevel: 3, points: 17 },
+  { maxLevel: 4, points: 24 }, { maxLevel: 5, points: 35 }, { maxLevel: 6, points: 45 },
+  { maxLevel: 9, points: 60 }, { maxLevel: 10, points: 80 }, { maxLevel: 11, points: 85 }, { maxLevel: 13, points: 90 },
+  { maxLevel: 15, points: 100 },
+  { maxLevel: Infinity, points: 110 },
+];
+const CALC_BIG_POINTS_BY_LEVEL = [
   { maxLevel: 1, points: 13 }, { maxLevel: 2, points: 15 }, { maxLevel: 3, points: 17 },
   { maxLevel: 4, points: 24 }, { maxLevel: 5, points: 35 }, { maxLevel: 6, points: 40 },
   { maxLevel: 9, points: 55 }, { maxLevel: 10, points: 70 }, { maxLevel: 11, points: 75 }, { maxLevel: 13, points: 85 },
@@ -162,7 +172,9 @@ function calcTypicalPlayer(playerLevel) {
 
 function calcFightPoints(playerLevel, dangerClass) {
   const level = calcClampLevel(playerLevel, CALC_PLAYER_LEVEL_CAP);
-  return CALC_POINTS_BY_LEVEL.find((r) => level <= r.maxLevel).points * CALC_DANGER[dangerClass || "normal"].points;
+  const danger = dangerClass || "normal";
+  const table = danger === "normal" ? CALC_NORMAL_POINTS_BY_LEVEL : CALC_BIG_POINTS_BY_LEVEL;
+  return table.find((r) => level <= r.maxLevel).points * CALC_DANGER[danger].points;
 }
 
 // Same rules as combat.js's mitigate() and hit chance, repeated here because
@@ -226,6 +238,54 @@ function calcAbilityPrice(added) {
   return best + (total - best) * CALC_EXTRA_ABILITY_SHARE;
 }
 
+// What passives add to the price (Tyler, 30 Dec 2026), on top of the ability
+// price: free, +10% or +20%, and never more than 20% for the whole enemy.
+// A passive that isn't listed has no tested price: it's unmeasured, or no
+// engine code runs it yet. Measure it, then add it here.
+const CALC_PASSIVE_PRICE_MAX = 0.2;
+const CALC_PASSIVE_PRICES = {
+  // Accuracy on the first attack or while an ally lives, counterattacks,
+  // small bonuses that build as Health drops
+  small: { price: 0.1, ids: ["prepared_opening", "patient_hunter", "silent_hunter", "range_calculation", "sang_iag_executioners_patience",
+    "criminal_command", "marine_discipline", "section_discipline", "sang_iag_mercenary_authority", "combined_arms_authority",
+    "quills", "sang_sec_arena_riposte", "sang_iag_arena_counter", "dominance", "kings_fury"] },
+  // Big Accuracy bonuses that build or last, full-strength counterattacks
+  large: { price: 0.2, ids: ["apex_predator", "runic_core", "endless_mourning", "territorial_apex", "rage_unbound",
+    "adaptive_carapace", "ancient_predator", "sky_sovereign", "residual_memory"] },
+  // Healing every turn: free in a group, where fights are too short for it
+  healing: { price: 0, alonePrice: 0.2, ids: ["black_ichor", "living_timber", "ancient_resilience", "rootbound", "living_heart"] },
+  free: { price: 0, ids: [
+    // low-health and lost-health bonuses without Accuracy
+    "cornered", "shed_skin", "perfect_construction", "arena_ferocity", "veterans_guard", "battle_hardened", "commanders_resolve",
+    "sang_sec_veteran_enforcement", "sang_iag_battle_tested", "sang_iag_arena_resolve", "sang_iag_warleaders_resolve",
+    "ancient_apex", "ancient_majesty", "royal_instinct", "primal_core", "unyielding", "veteran_discipline", "resolute_command", "last_stand",
+    // damage reduction (only works against the player's own hits today: price again once fixed)
+    "hardened_carapace", "earthen_form", "thick_hide", "thick_hide_2", "wing_guard", "thick_scales", "hardened_exoskeleton",
+    "elder_carapace", "crystal_hide", "ancient_preservation", "reinforced_frame", "perfect_fleshcraft",
+    // first-hit damage, small reactions, one-time and situational effects
+    "burrow_ambush", "canopy_hunter", "ambush_predator", "desert_predator", "impact_discipline", "field_experience",
+    "barbed_hide", "crystal_hide_reflect", "powdered_wings", "countering_guard", "apex_instinct", "predators_momentum", "roadlords_momentum",
+    "draconic_presence", "predators_presence", "haunting_presence", "smugglers_caution", "rapid_reconnaissance", "sang_iag_watchful_approach",
+    // Attack or Defense while an ally lives
+    "pack_discipline", "ruthless_authority", "command_discipline", "handlers_discipline", "sang_sec_captains_authority",
+    "sang_iag_arena_handler", "sang_iag_militia_authority",
+    // constant stat bonuses: already in the finished stats the price is read from
+    "mil_veteran_discipline", "sang_sec_veteran_watch_discipline", "sang_sec_gatekeepers_discipline", "sang_sec_analytical_discipline",
+    "sang_sec_arena_veterans_discipline_acc", "sang_sec_arena_veterans_discipline_def", "sang_iag_rough_fighter",
+    "sang_iag_professional_guard", "sang_iag_arena_training", "sang_iag_champions_discipline",
+  ] },
+};
+
+// One passive's price by id, or null if it has no tested one.
+function calcPassiveCost(id, alone) {
+  const tier = Object.values(CALC_PASSIVE_PRICES).find((t) => t.ids.includes(id));
+  if (!tier) return null;
+  return alone && tier.alonePrice != null ? tier.alonePrice : tier.price;
+}
+function calcPassivePrice(ids, alone) {
+  return Math.min(CALC_PASSIVE_PRICE_MAX, (ids || []).reduce((sum, id) => sum + (calcPassiveCost(id, alone) || 0), 0));
+}
+
 // Threat of finished stats, measured against the typical player of
 // `playerLevel` -- never against the enemy's own level.
 function calcThreat(stats, playerLevel, spellcaster) {
@@ -247,10 +307,11 @@ function calcThreat(stats, playerLevel, spellcaster) {
  *                 points; a normal enemy is strengthened (CALC_SOLITARY_*)
  *   tweaks        { health: 1.1, ... }, each within 20%
  *   gear          { health: 12, attack: 4, ... }, added in full
- *   abilities     enemyabilities.js entries (objects)
+ *   abilities     its active abilities: enemyabilities.js entries (objects)
+ *   passives      its passive ids
  * Returns { stats, price, rewardMult, errors, unpriced }. `rewardMult` is how
  * much a solitary normal enemy's price rose, for its XP and gold. Errors mean it breaks a rule;
- * unpriced lists abilities with no tested price, so the price is too low.
+ * unpriced lists abilities and passives with no tested price, so the price is too low.
  */
 function calcEnemy(labels) {
   const errors = [];
@@ -289,7 +350,8 @@ function calcEnemy(labels) {
     if (cost === null) unpriced.push((a && a.name) || "unknown");
     else added.push(cost);
   }
-  const abilityPrice = calcAbilityPrice(added);
+  for (const id of labels.passives || []) if (calcPassiveCost(id, alone) === null) unpriced.push(id);
+  const abilityPrice = calcAbilityPrice(added) + calcPassivePrice(labels.passives, alone);
   const actives = abilities.filter((a) => a && a.type !== "passive").length;
   if (actives > danger.actives[1]) errors.push(`${actives} active abilities; the most for this danger class is ${danger.actives[1]}`);
 
@@ -321,7 +383,8 @@ function calcCreaturePrice(creature, playerLevel) {
     accuracy: creature.acc, agility: creature.agi, speed: creature.spd,
   };
   const added = (creature.actives || []).map((id) => calcAbilityCost(getEnemyAbility(id)) || 0);
-  return calcThreat(stats, playerLevel, !!creature.spellcaster) * (1 + calcAbilityPrice(added));
+  const passivePrice = calcPassivePrice(creature.passives, creature.spawnGroup === "solitary");
+  return calcThreat(stats, playerLevel, !!creature.spellcaster) * (1 + calcAbilityPrice(added) + passivePrice);
 }
 
 // A companion's Health, Attack and Defense, ordinary gear included. Every

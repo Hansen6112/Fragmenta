@@ -100,6 +100,13 @@ record("CALC-ACCURACY-PRICE-01", "an attack's Accuracy bonus costs 2% a point up
   return { pass: got.join() === "6,40,20,0,20", got };
 });
 
+record("CALC-POINTS-SPLIT-01", "normal fights have more points from level 6; elites and bigger keep the old totals", () => {
+  const at = (d) => [1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15, 16, 25].map((L) => Math.round(calcFightPoints(L, d) * 10) / 10).join();
+  const got = { normal: at("normal"), elite: at("elite"), boss: at("boss"), world: at("world_boss") };
+  const old = [13, 15, 17, 24, 35, 40, 55, 55, 70, 75, 85, 85, 95, 95, 100, 100], times = (m) => old.map((v) => Math.round(v * m * 10) / 10).join();
+  return { pass: got.normal === "13,15,17,24,35,45,60,60,80,85,90,90,100,100,110,110" && got.elite === times(1.2) && got.boss === times(1.4) && got.world === times(1.6), got };
+});
+
 record("CALC-COMPANION-01", "companions match the plan's level 10 examples", () => {
   const pick = (a) => { const c = calcCompanion(a, 10); return [c.health, c.attack, c.defense].join("/"); };
   const got = { allrounder: pick("allrounder"), tank: pick("tank"), striker: pick("striker") };
@@ -121,9 +128,10 @@ record("CALC-SOLITARY-01", "a normal enemy that always fights alone costs 65% of
 
 // The first nine enemies Tyler approved (28 Dec 2026). Lowest and highest
 // level, then health/attack/defense/magic/accuracy/agility/speed and price at
-// each, without gear, from the Director's list.
+// each, without gear, from the Director's list. Brown Bear's high end rose
+// with the normal points on 30 Dec 2026: it fights alone, at 65% of them.
 const FIRST_NINE = {
-  brownBear: ["tank", [4, 52, 24, 16, 10, 8, 3, 3, 18.7], [25, 679, 82, 32, 19, 18, 12, 12, 65.0]],
+  brownBear: ["tank", [4, 52, 24, 16, 10, 8, 3, 3, 18.7], [25, 822, 82, 32, 19, 18, 12, 12, 71.5]],
   cave_scorpion: ["assassin", [1, 11, 25, 7, 4, 9, 7, 9, 13.4], [30, 52, 93, 17, 10, 22, 19, 21, 31.1]],
   imperial_road_bandit: ["tank", [4, 52, 24, 16, 10, 8, 3, 3, 18.7], [10, 79, 35, 21, 12, 11, 6, 6, 20.3]],
   mourningSpirit: ["controller", [1, 22, 11, 9, 22, 7, 5, 5, 13.8], [30, 98, 42, 25, 69, 20, 17, 17, 31.8]],
@@ -168,6 +176,24 @@ record("STEP3-FIRST-NINE-01", "the first nine enemies match the approved list, b
   }
   const bearFrom = [3, 4].map((L) => G("isLevelEligibleForCreature")(L, B.brownBear.spawnRarity, B.brownBear.levelRange, B.brownBear.unlockLevel)).join();
   return { pass: bad.length === 0 && bearFrom === "false,true", bad, bearFrom };
+});
+
+record("CALC-PASSIVE-PRICE-01", "passives cost 0, 10 or 20%, at most 20% together; healing only when alone; unmeasured ones are reported", () => {
+  const cost = G("calcPassiveCost"), total = G("calcPassivePrice");
+  const base = { level: 12, archetype: "bruiser", abilities: [ability("maul")] };
+  const plain = calcEnemy(base).price;
+  const share = (passives, more) => Math.round(100 * (calcEnemy(Object.assign({}, base, more, { passives })).price / plain - 1) * 1.2);
+  const got = {
+    tiers: [cost("cornered"), cost("prepared_opening"), cost("adaptive_carapace"), cost("black_ichor"), cost("black_ichor", true)].join(),
+    capped: total(["adaptive_carapace", "prepared_opening"]), onTop: [share(["cornered"]), share(["prepared_opening"]), share(["adaptive_carapace", "dominance"])].join(),
+    unpriced: calcEnemy(Object.assign({}, base, { passives: ["pack_hunter", "ambush_bonus", "cornered"] })).unpriced.join(),
+  };
+  const E = G("ENEMY_ABILITIES"), ids = Object.values(G("CALC_PASSIVE_PRICES")).flatMap((x) => x.ids);
+  const bad = ids.filter((id, i) => !E[id] || E[id].type !== "passive" || ids.indexOf(id) !== i);
+  // The engine reads the same price off a built creature.
+  const c = build(B.rural_militia_fighter, 10, null, "x"), price0 = G("calcCreaturePrice")(Object.assign({}, c, { passives: [], actives: ["maul"] }), 10);
+  const price1 = G("calcCreaturePrice")(Object.assign({}, c, { passives: ["prepared_opening"], actives: ["maul"] }), 10);
+  return { pass: got.tiers === "0,0.1,0.2,0,0.2" && got.capped === 0.2 && got.onTop === "0,10,20" && got.unpriced === "pack_hunter,ambush_bonus" && bad.length === 0 && Math.abs(price1 / price0 - 1.3 / 1.2) < 1e-9, got, bad };
 });
 
 record("STEP3-CASTER-01", "a spellcaster's hits use Magic, not Attack; other enemies still use Attack", () => {
