@@ -3343,9 +3343,16 @@ function playerAttack(state) {
   // here and in the step's own report instead of silently corrected.
   // enemySlot below is a thin shim, NOT a real per-fight record: its
   // creatureObj is fixed to this same stale `creature`, while its
-  // mutable fields (hp/maxHp/lastDamageType) forward to state.combat's
-  // own proxy, reproducing exactly which parts of the original read
-  // stale and which stay live.
+  // mutable fields (hp/maxHp/lastDamageType/position) forward to
+  // state.combat's own proxy, reproducing exactly which parts of the
+  // original read stale and which stay live. `position` added here
+  // (bug fix, 30 Dec 2026) -- rollPlayerDamageCoreForPipeline's own
+  // coverMit computation reads enemySlot.position to find out if this
+  // target is covered, and a basic attack's enemySlot never carried one
+  // (it predates the Formation spec's cover mechanic), so
+  // isBackRowCovered's own `if (!position) return false` guard always
+  // took the no-cover branch for a plain basic attack, letting it hit a
+  // covered back-row enemy at full damage.
   const enemySlot = {
     creatureObj: creature,
     get hp() { return activeEnemySlot(state.combat).hp; },
@@ -3353,6 +3360,7 @@ function playerAttack(state) {
     get maxHp() { return activeEnemySlot(state.combat).maxHp; },
     get lastDamageType() { return activeEnemySlot(state.combat).lastDamageType; },
     set lastDamageType(v) { activeEnemySlot(state.combat).lastDamageType = v; },
+    get position() { return activeEnemySlot(state.combat).position; },
   };
   const actor = makePlayerCombatant(state);
   const target = makeEnemyCombatant(state, enemySlot, state.combat.activeIndex);
@@ -3667,6 +3675,12 @@ function useElementAbility(holder, elementKey) {
     // for why priming is a plain call, not routed through the tag above.
     applyPatientAimPriming(state);
   } else {
+    // position added here (bug fix, 30 Dec 2026) -- same missing-forward
+    // gap as playerAttack's own enemySlot shim just above in this file;
+    // see that shim's own comment. A plain element cast is "spell"
+    // delivery (cover only mitigates "melee"), so this one was latent
+    // rather than visibly wrong, but it's the same shape and the same
+    // fix.
     const enemySlot = {
       creatureObj: creature,
       get hp() { return activeEnemySlot(state.combat).hp; },
@@ -3674,6 +3688,7 @@ function useElementAbility(holder, elementKey) {
       get maxHp() { return activeEnemySlot(state.combat).maxHp; },
       get lastDamageType() { return activeEnemySlot(state.combat).lastDamageType; },
       set lastDamageType(v) { activeEnemySlot(state.combat).lastDamageType = v; },
+      get position() { return activeEnemySlot(state.combat).position; },
     };
     const actor = makePlayerCombatant(state);
     const target = makeEnemyCombatant(state, enemySlot, state.combat.activeIndex);
