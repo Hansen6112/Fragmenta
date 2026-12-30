@@ -216,9 +216,11 @@ function calcAbilityGroup(ability) {
   // A call that obeys the fight's points costs nothing extra: whoever comes
   // is paid for on arrival.
   if (ability.summon && ability.summon.obeysGroupLimit) return "utility";
-  // Self-buffs to Defense, Agility or Speed measured at nothing or less (30
-  // Dec 2026): a guard that skips the attack makes a normal enemy about 15%
-  // weaker, and one on an attack adds nothing. Other self-buffs are untested.
+  // Measured 30 Dec 2026, now that a guard comes with an attack: nothing for
+  // Defense, damage reduction or a one-turn dodge. Dodging for two turns or
+  // more is worth 9-18%, so it costs the same as a heavy hit. Other
+  // self-buffs are untested.
+  if (ability.selfBuff && ability.selfBuff.agi && ability.selfBuff.turns >= 2) return "heavy";
   if (ability.selfBuff && Object.keys(ability.selfBuff).some((k) => !["def", "dmgReduction", "agi", "spd", "turns"].includes(k))) return null;
   if (CALC_UNTESTED_ABILITY_FIELDS.some((f) => ability[f])) return null;
   const mult = ability.dmgMult || 0;

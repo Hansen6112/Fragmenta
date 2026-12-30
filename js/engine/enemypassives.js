@@ -22,6 +22,20 @@ function liveEnemyPassives(creature, trigger) {
   return creature.passives.map((id) => getEnemyAbility(id)).filter((p) => p && p.trigger === trigger);
 }
 
+// ---- guarding ----
+// Tyler, 30 Dec 2026: a guard, brace, dodge or shift no longer costs the
+// enemy its attack; it does both in one turn. That means any ability that
+// deals no damage itself and only makes the user (or its pack) harder to
+// hit or hurt. War cries, aiming and calls for help still take the turn.
+// Normal enemies only for now, like the passives above.
+const GUARD_STATS = ["def", "dmgReduction", "agi", "spd", "turns", "maxTargets", "groupKey"];
+function enemyGuardsAndAttacks(creature, ability) {
+  if (!ability || ability.dmgMult !== 0 || !enemyPassivesLive(creature)) return false;
+  if (ability.aoe || ability.summon || ability.inflict || ability.healSelfPct || ability.banksNextAttackAccBonus || ability.grantsPreparedState) return false;
+  const buffs = [ability.selfBuff, ability.packAuraBuff].filter(Boolean);
+  return buffs.length > 0 && buffs.every((b) => Object.keys(b).every((k) => GUARD_STATS.includes(k)));
+}
+
 // ---- the enemy attacks ----
 // Works out this action's Attack and Accuracy bonuses. effectiveEnemyAtk and
 // effectiveEnemyAccuracy (combat.js) read them off the slot.

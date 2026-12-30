@@ -3536,6 +3536,12 @@ function resolveEnemyAction(state, creatureObj, atkSpread, extraDef) {
   if (abilityCtx && (abilityCtx.summon || abilityCtx.dmgMult === 0)) {
     runOnActionUsed(creatureObj, "enemy", { holder: creatureObj, role: "enemy", actionTags: ["appliesBraceDefense"] });
   }
+  // A guard and a basic attack in the same turn: the buff is already on
+  // (above), so what's left is an ordinary attack.
+  if (enemyGuardsAndAttacks(creatureObj, abilityCtx)) {
+    const attack = resolveEnemySingleTargetAttempt(state, creatureObj, atkSpread, extraDef, null, firstAttackPassiveBonus(state, creatureObj));
+    return Object.assign({}, attack, { lines: [`${withThe(creatureObj.name, true)} uses ${abilityCtx.name} and attacks.`, ...attack.lines] });
+  }
   // Summons (Burrow Call, Nest Call, Brood Call, Grave Bloom) are a pure
   // support action — nothing is attacked, so this returns before ever
   // reaching the aoe/single-target damage paths below.
@@ -4392,7 +4398,8 @@ function resolveEnemyActiveAbility(state, creature) {
   if (abilityOverride && abilityOverride.dmgMult != null) dmgMult = abilityOverride.dmgMult;
   // First-attack bonuses (Ambush, Silent Hunter, Patient Hunter, Ambush
   // Predator, Prepared Opening/H08) — see firstAttackPassiveBonus above.
-  const firstBonus = firstAttackPassiveBonus(state, creature);
+  // A guard leaves the bonus for the basic attack that follows it.
+  const firstBonus = enemyGuardsAndAttacks(creature, ability) ? { dmgMultBonus: 1, accBonus: 0 } : firstAttackPassiveBonus(state, creature);
   dmgMult *= firstBonus.dmgMultBonus;
   const firstAttackAccBonus = firstBonus.accBonus;
   if (ability.bonusVsStatus) {

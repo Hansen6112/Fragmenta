@@ -41,6 +41,32 @@ const mult = (S, target) => G("enemyPassiveDamageMult")(S, S.combat.enemies[0], 
 const close = (a, b) => Math.abs(a - b) < 1e-9;
 const slot = (S) => S.combat.enemies[0];
 
+// Runs one action with `ability` as the only one the enemy has.
+function act(id, ability, own = {}) {
+  const S = fight([id], { own: Object.assign({ actives: [ability] }, own) });
+  const before = S.health + S.party.reduce((sum, a) => sum + a.health, 0);
+  const c = slot(S).creatureObj, was = { def: c.def || 0, dr: c.dmgReduction || 0, agi: c.agi || 0 };
+  G("globalThis.__ac = attackConnects; attackConnects = () => true");
+  let r; try { r = G("resolveEnemyAction")(S, c, 1, 0); } finally { G("attackConnects = globalThis.__ac"); }
+  const hurt = before - (S.health + S.party.reduce((sum, a) => sum + a.health, 0));
+  return { hurt, def: c.def - was.def, dr: (c.dmgReduction || 0) - was.dr, agi: c.agi - was.agi, lines: r.lines };
+}
+
+record("GUARD-AND-ATTACK-01", "a normal enemy's guard, brace or dodge comes with a basic attack in the same turn", () => {
+  const got = {};
+  got.stance = act("city_watchman", "guarded_stance"); got.brace = act("ferratum_infantryman", "ferratum_brace"); got.dodge = act("rauThaulnVoreth", "veilstep");
+  const pass = Object.values(got).every((g) => g.hurt > 5 && / and attacks\./.test(g.lines[0])) && close(got.stance.dr, 0.2) && got.brace.def === 8 && got.dodge.agi === 20;
+  return { pass, got };
+});
+
+record("GUARD-AND-ATTACK-02", "elites, and abilities that aim or give orders, still spend the turn", () => {
+  const rule = G("enemyGuardsAndAttacks"), a = (id) => G("getEnemyAbility")(id);
+  const n = B.city_watchman, elite = B.mercenary_veteran;
+  const yes = ["guarded_stance", "ferratum_brace", "phase_shift", "guard_protocol", "steady_the_line"].filter((id) => !rule(n, a(id)));
+  const no = ["howl", "focused_rally", "calculated_preparation", "sang_iag_take_aim", "sang_sec_crowd_control", "maul", "savage_rush"].filter((id) => rule(n, a(id)));
+  return { pass: !yes.length && !no.length && !rule(elite, a("guarded_stance")), yes, no };
+});
+
 record("PASSIVE-PACK-01", "pack bonuses grow with living packmates, stop at their limit, and vanish when the pack dies", () => {
   const got = {};
   for (const id of ["timberWolf", "giantRat", "baboon"]) {
