@@ -307,7 +307,7 @@ const ENEMY_ABILITIES = {
   quill_burst: { damageType: "piercing", name: "Quill Burst", type: "active", cooldown: 5, dmgMult: 1.2, aoe: true },
   earth_tunnel: { damageType: "inherit", name: "Earth Tunnel", type: "active", cooldown: 5, dmgMult: 0, selfHealPct: 0.08, selfBuff: { agi: 10, turns: 2 } },
   stone_throw: { delivery: "ranged", damageType: "earth", name: "Stone Throw", type: "active", cooldown: 2, dmgMult: 0.9 },
-  disarm_swipe: { damageType: "inherit", name: "Disarm", type: "active", cooldown: 3, dmgMult: 1.1, inflict: { custom: { atk: -10, turns: 2, pctOfSelf: true }, chance: 1 } },
+  disarm_swipe: { damageType: "inherit", name: "Disarm", type: "active", cooldown: 3, dmgMult: 1.1, inflict: { custom: { atkPct: -0.1, turns: 2 }, chance: 1 } },
   ground_slam: { damageType: "blunt", name: "Ground Slam", type: "active", cooldown: 4, dmgMult: 1.4, aoe: true, inflict: { custom: { spd: -10, turns: 1 }, chance: 1 } },
   crushing_grab: { damageType: "blunt", name: "Crushing Grab", type: "active", cooldown: 4, dmgMult: 1.7, inflict: { custom: { agi: -10, turns: 2 }, chance: 1 } },
   crushing_swing: { damageType: "blunt", name: "Crushing Swing", type: "active", cooldown: 4, dmgMult: 2.2 },
@@ -1280,10 +1280,8 @@ const ENEMY_ABILITIES = {
   // `const { turns, ...debuff } = inflict.custom` already supports —
   // Grasping Dead (above, `{ spd: -15, agi: -10, turns: 2 }`) is the
   // existing two-stat precedent; no new engine code. The ATK half is
-  // declared faithfully to the codex but, like disarm_swipe's own -ATK
-  // inflict and Imperial Military's Sabotaging Bolt/Weapon Hook, lands on
-  // a stat effectivePlayerAtk never actually reads — a pre-existing
-  // engine gap, not introduced here. The ACC half works normally.
+  // a flat Attack penalty, read by effectivePlayerAtk and
+  // effectiveAllyAtk like Sabotaging Bolt's and Weapon Hook's.
   sang_sec_checkpoint_suppression: { damageType: "inherit", name: "Checkpoint Suppression", type: "active", cooldown: 5, dmgMult: 1.1, inflict: { custom: { atk: -10, acc: -5, turns: 2 }, chance: 1 } },
   // Analytical Discipline (passive) / Identify Weakness / Precision
   // Interrogation / Restraining Strike (Imperial Investigator):

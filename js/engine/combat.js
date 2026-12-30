@@ -770,10 +770,11 @@ function computeEffectivePlayerAtk(state, siegeCorpsTerm) {
     (combat.player.avatarOfCreationAtkStacks || 0) +
     (combat.player.vanguardMomentumStacks || 0);
   const atk = state.atk + flatStat(flatStacks) + atkBuff + playerBuffStatTotal(state, "atk");
-  // Percentage Attack penalties (Feared, Intimidated, Lingering Regret).
-  // Flat ones (Disarm, Weapon Hook, ...) still don't reach the player.
+  // Attack penalties from enemy statuses, same order as effectiveAllyAtk:
+  // flat ones (Weapon Hook, Boarding Hook, ...), then percentage ones
+  // (Disarm, Feared, Lingering Regret, ...).
   const statusPct = Math.max(-0.9, playerStatusStatPctTotal(state, "atkPct"));
-  return Math.round(atk * (1 + statusPct) * dungeonTorchRationMultiplier(state, "atk") * sovereigntyMultiplier(state));
+  return Math.round(Math.max(1, atk + playerStatusStatTotal(state, "atk")) * (1 + statusPct) * dungeonTorchRationMultiplier(state, "atk") * sovereigntyMultiplier(state));
 }
 function effectivePlayerAtk(state) {
   // Same formula rollPlayerDamage's physical branch has always inlined —
@@ -4276,7 +4277,7 @@ function playerHasAccOrSpdDebuff(state) {
 // of acc/spd (its own narrower pair, per the codex's own wording).
 function playerHasAccOrAtkDebuff(state) {
   const statuses = (state.combat && state.combat.player.playerStatuses) || {};
-  return Object.values(statuses).some((entry) => entry.debuff && ((entry.debuff.acc || 0) < 0 || (entry.debuff.atk || 0) < 0));
+  return Object.values(statuses).some((entry) => entry.debuff && ["acc", "atk", "atkPct"].some((k) => (entry.debuff[k] || 0) < 0));
 }
 // Opportunistic Strike (Contract Blade, Sanguivorum Independent Armed
 // Groups): "1.6x, or 1.8x vs a target with ANY negative combat status" —

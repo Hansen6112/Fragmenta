@@ -151,6 +151,17 @@ record("PASSIVE-REGRET-01", "Lingering Regret: a hit cuts the target's Attack by
   return { pass: Object.values(got).every(([d, a]) => Math.abs(d - 0.9) < 0.02 && a === 1), got };
 });
 
+record("ATTACK-PENALTY-01", "Disarm takes 10% of the target's Attack and the flat penalties take their number, from the player and allies alike", () => {
+  const got = {};
+  const want = { disarm_swipe: "10%", weapon_hook: 8, sabotaging_bolt: 8, sang_sec_crowd_control: 8, sang_iag_disabling_slice: 8, sang_sec_boarding_hook: 10, sang_sec_checkpoint_suppression: 10, sang_iag_entangling_net: 5 };
+  for (const id of Object.keys(want)) for (const who of ["player", "ally"]) {
+    const S = fight(["wildBoar"]), T = who === "ally" ? allyOf(S) : player(S), atk = () => G("stat")(S, T, "atk"), before = atk(), inflict = G("getEnemyAbility")(id).inflict;
+    if (who === "ally") G("applyAbilityInflictOnAlly")(S.party[0], inflict, "x"); else G("applyAbilityInflict")(S, inflict, "x");
+    const lost = before - atk(); got[`${id}/${who}`] = want[id] === "10%" ? Math.abs(lost / before - 0.1) < 0.02 : lost === want[id];
+  }
+  return { pass: Object.values(got).every(Boolean), got };
+});
+
 record("PASSIVE-HOMUNCULUS-01", "Homunculus is immune to venom, bleeding and fear, and has no leftover passive", () => ({ pass: B.homunculus.statusImmune.join() === "bleed,fear,venom" && !B.homunculus.passives, got: B.homunculus.statusImmune }));
 
 record("PASSIVE-KEEN-SENSES-01", "Keen Senses: the party can't ambush its group", () => {
