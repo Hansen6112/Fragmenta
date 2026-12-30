@@ -336,18 +336,20 @@ record("WILD-SWINGS-HITS-4-TIMES-AT-RANK-1-ALL-ON-SAME-TARGET-01", "hitCountByRa
 });
 
 // ---- Throw Caution / Bloodlust ----
-record("THROW-CAUTION-FLAT-DEF-PENALTY-AND-CRIT-BY-RANK-01", "-20% Defense at either rank (checked against the registry entry's own raw value, since stat.def's own aggregate is multiplicative, not summed); +15% at rank 1, +25% at rank 2 crit chance", () => {
+record("THROW-CAUTION-FLAT-DEF-PENALTY-AND-CRIT-BY-RANK-01", "-20% Defense at either rank, checked end-to-end against effectivePlayerDef (a ratio statMultiplier, not a bare override -- that bare-override shape used to make applyStatDefFloor's own dispatch replace, not scale, the real Defense); +15% at rank 1, +25% at rank 2 crit chance", () => {
   const sb = plainSandbox();
   const s1 = freshWarriorInCombat(sb, 20);
+  s1.def = 20;
+  const effectivePlayerDef = sb.G("effectivePlayerDef");
+  const defBefore = effectivePlayerDef(s1);
   learn(s1, "throw_caution", 1);
-  const defEntry = sb.G("MODIFIERS")["tree:warrior:throw_caution_def"];
-  const def1 = defEntry.value({ holder: s1 });
+  const def1 = effectivePlayerDef(s1);
   const crit1 = sb.G("sumNumeric")(sb.G("runHook")("stat.critChance", s1, "player", { state: s1, holder: s1, role: "player" }));
   const sb2 = plainSandbox();
   const s2 = freshWarriorInCombat(sb2, 20);
   learn(s2, "throw_caution", 2);
   const crit2 = sb2.G("sumNumeric")(sb2.G("runHook")("stat.critChance", s2, "player", { state: s2, holder: s2, role: "player" }));
-  return { pass: Math.abs(def1 - -0.20) < 0.001 && Math.abs(crit1 - 0.15) < 0.001 && Math.abs(crit2 - 0.25) < 0.001, def1, crit1, crit2 };
+  return { pass: defBefore === 20 && def1 === 16 && Math.abs(crit1 - 0.15) < 0.001 && Math.abs(crit2 - 0.25) < 0.001, defBefore, def1, crit1, crit2 };
 });
 record("BLOODLUST-REFUNDS-10-RAGE-ON-A-CRIT-01", "a forced crit with Bloodlust learned refunds 10 Rage on top of Rising Rage's own normal gain", () => {
   const sb = plainSandbox();
