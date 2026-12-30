@@ -10,12 +10,12 @@
  *     enemyMeleeHitReaction: something attacks it
  *   - tickEnemyPassiveForms: once a round
  *
- * These are switched on for NORMAL enemies only. Elites and bigger share
- * some of the passives but wait for their own balance pass: to switch them
- * on, change enemyPassivesLive.
+ * Switched on for every enemy on calculator stats (elites and bigger since
+ * 30 Dec 2026). Scripted fights such as Dregnar Ashvein's have no `chart`
+ * and keep their own hand-tuned behavior.
  */
 function enemyPassivesLive(creature) {
-  return (creature.dangerClass || "normal") === "normal";
+  return (creature.dangerClass || "normal") === "normal" || !!creature.chart;
 }
 function liveEnemyPassives(creature, trigger) {
   if (!creature || !creature.passives || !enemyPassivesLive(creature)) return [];
@@ -27,7 +27,7 @@ function liveEnemyPassives(creature, trigger) {
 // enemy its attack; it does both in one turn. That means any ability that
 // deals no damage itself and only makes the user (or its pack) harder to
 // hit or hurt. War cries, aiming and calls for help still take the turn.
-// Normal enemies only for now, like the passives above.
+// Every enemy on calculator stats, like the passives above.
 const GUARD_STATS = ["def", "dmgReduction", "agi", "spd", "turns", "maxTargets", "groupKey"];
 function enemyGuardsAndAttacks(creature, ability) {
   if (!ability || ability.dmgMult !== 0 || !enemyPassivesLive(creature)) return false;
