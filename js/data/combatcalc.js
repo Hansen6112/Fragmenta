@@ -372,15 +372,18 @@ function calcEnemy(labels) {
   const priceAt = (pl) => calcThreat(stats, pl, labels.spellcaster) * (1 + abilityPrice);
   let rewardMult = 1;
   if (alone && dangerClass === "normal") {
-    const unsized = priceAt(ownPlayerLevel);
-    const target = calcFightPoints(ownPlayerLevel, "normal") * CALC_SOLITARY_SHARE;
+    // The share is of the PLAYER's fight points, so a lone enemy a few levels
+    // above the player isn't built for a bigger fight (30 Dec 2026).
+    const sizeLevel = Math.min(ownPlayerLevel, playerLevel);
+    const unsized = priceAt(sizeLevel);
+    const target = calcFightPoints(sizeLevel, "normal") * CALC_SOLITARY_SHARE;
     if (unsized < target) {
       const power = labels.spellcaster ? "magic" : "attack";
       const before = stats[power];
       stats[power] = Math.round(before * CALC_SOLITARY_ATTACK_LIMIT);
-      while (stats[power] > before && priceAt(ownPlayerLevel) > target) stats[power] -= 1;
-      stats.health = Math.round(stats.health * Math.max(1, Math.pow(target / priceAt(ownPlayerLevel), 2)));
-      rewardMult = priceAt(ownPlayerLevel) / unsized;
+      while (stats[power] > before && priceAt(sizeLevel) > target) stats[power] -= 1;
+      stats.health = Math.round(stats.health * Math.max(1, Math.pow(target / priceAt(sizeLevel), 2)));
+      rewardMult = priceAt(sizeLevel) / unsized;
     }
   } else if (alone) {
     // Price rises with the square root of Health, so this lands exactly.

@@ -213,6 +213,35 @@ record("STEP3-BY-LEVEL-FIVE-01", "the 43 enemies that appear by level 5 and the 
   return { pass: BY_LEVEL_FIVE.length === 43 && AFTER_LEVEL_FIVE.length === 35 && bad.length === 0, bad };
 });
 
+record("LONE-PLAYER-POINTS-01", "a lone normal enemy above the player's level is only built up as far as the player's fight points allow", () => {
+  const over = [];
+  for (const L of [1, 2, 3, 4, 5, 6, 8, 10, 12, 16, 22, 25]) for (const id of Object.keys(B)) {
+    const t = B[id];
+    if (!t.chart || (t.dangerClass || "normal") !== "normal" || (t.spawnGroup || "solitary") !== "solitary") continue;
+    for (const up of L <= 3 ? [0] : [0, 1, 2, 3]) {
+      if (L + up < t.levelRange[0] || L + up > t.levelRange[1]) continue;
+      const S = sb.makePlayer("warrior", L); G("setForcedAmbushState")("none"); G("startCombat")(S, id, L + up);
+      const price = G("calcCreaturePrice")(S.combat.enemies[0].creatureObj, L);
+      // Its plain, unsized self may already cost more; a leader always appears.
+      const plain = calcEnemy({ level: L + up, playerLevel: L, archetype: t.chart.archetype, tweaks: t.chart.tweaks, abilities: (t.actives || []).map(ability), passives: t.passives }).price;
+      if (price > Math.max(plain * 1.06, calcFightPoints(L, "normal"))) over.push([id, L, up, Math.round(price)]);
+    }
+  }
+  return { pass: over.length === 0, over: over.slice(0, 8) };
+});
+
+record("MAGE-CHART-01", "random enemy mages use the calculator, attack with Magic, and fit the player's fight points at every level", () => {
+  const bad = [], spread = {};
+  for (let L = 1; L <= 25; L++) for (let i = 0; i < 25; i++) {
+    const m = G("generateEnemyMage")("sanguivorum", 1, L);
+    const want = calcEnemy({ level: m.level, playerLevel: L, archetype: "artillery", spellcaster: true, alone: true }).stats;
+    const price = G("calcCreaturePrice")(m, L);
+    if (m.hp !== want.health || m.magic !== want.magic || m.def !== want.defense || !m.spellcaster || price > calcFightPoints(L, "normal") || (L <= 3 && m.level > L)) bad.push([L, m.level, m.hp, price]);
+    if (m.level === L) spread[L] = m.magic;
+  }
+  return { pass: bad.length === 0 && spread[25] > 2 * spread[4], bad: bad.slice(0, 5) };
+});
+
 record("STEP3-MILITIA-CALLS-01", "militia calls stay inside the group limit and the fight's points, and bring one at most", () => {
   const over = [], most = {};
   for (const [id, call] of [["militia_volunteer", "sang_iag_call_for_help"], ["rural_militia_fighter", "sang_iag_rally_the_locals"]]) for (const L of [1, 3, 5, 8, 12]) {

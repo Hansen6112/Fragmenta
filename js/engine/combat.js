@@ -8234,7 +8234,7 @@ function enemyEquipmentBonus(equipment, statKey) {
 // Stats from the combat calculator, for a bestiary entry with a `chart`
 // field: { archetype, tweaks } (archetype defaults to the entry's own). Gear
 // goes in here, not afterwards, so a lone enemy is sized with it on.
-function chartCreatureStats(template, level, equipment) {
+function chartCreatureStats(template, level, equipment, playerLevel) {
   const gear = {};
   if (equipment) {
     for (const [stat, key, bonus] of [["health", "health", "health"], ["attack", "atk", "atk"], ["defense", "def", "def"], ["accuracy", "acc", "accuracy"], ["agility", "agi", "agility"]]) {
@@ -8242,7 +8242,7 @@ function chartCreatureStats(template, level, equipment) {
     }
   }
   const { stats, rewardMult, errors } = calcEnemy({
-    level, dangerClass: template.dangerClass, archetype: template.chart.archetype || template.archetype,
+    level, playerLevel, dangerClass: template.dangerClass, archetype: template.chart.archetype || template.archetype,
     spellcaster: template.spellcaster, tweaks: template.chart.tweaks, gear,
     alone: (template.spawnGroup || "solitary") === "solitary",
     abilities: (template.actives || []).map(getEnemyAbility),
@@ -8251,11 +8251,13 @@ function chartCreatureStats(template, level, equipment) {
   if (!stats) throw new Error(`${template.name}: ${errors.join("; ")}`);
   return { rewardMult, scaled: { hp: stats.health, atk: stats.attack, def: stats.defense, magic: stats.magic, acc: stats.accuracy, agi: stats.agility, spd: stats.speed } };
 }
-function buildFightCreature(template, level, dangerClassOverride, bestiaryId, locationTags) {
+// playerLevel (optional): sizes a lone normal enemy for the player's fight
+// points when it is above the player's level; left out, its own level is used.
+function buildFightCreature(template, level, dangerClassOverride, bestiaryId, locationTags, playerLevel) {
   const clampedLevel = clampLevelToRarityBand(level, template.spawnRarity, template.levelBandExempt, template.levelRange, template.unlockLevel);
   const effectiveTemplate = dangerClassOverride ? Object.assign({}, template, { dangerClass: dangerClassOverride }) : template;
   const equipment = resolveEnemyEquipment(effectiveTemplate, clampedLevel);
-  const charted = effectiveTemplate.chart ? chartCreatureStats(effectiveTemplate, clampedLevel, equipment) : null;
+  const charted = effectiveTemplate.chart ? chartCreatureStats(effectiveTemplate, clampedLevel, equipment, playerLevel) : null;
   const scaled = charted ? charted.scaled : computeCreatureStats(effectiveTemplate, clampedLevel);
   if (equipment && !charted) {
     // v0.11: enemy gear goes through the same PLAYER_STAT_SCALE a player
@@ -8472,7 +8474,7 @@ function startCombat(holder, creatureIdOrObject, preRolledLevel) {
     const locationTags = loc ? TERRAIN_TAGS[loc.terrain] || [] : null;
     roster = rollEncounterGroup(creatureIdOrObject, rolled, state.level).map((member) => ({ // v0.11c: group size capped by player level band
       id: member.id,
-      creature: buildFightCreature(BESTIARY[member.id], rolled, member.dangerClass, member.id, locationTags),
+      creature: buildFightCreature(BESTIARY[member.id], rolled, member.dangerClass, member.id, locationTags, state.level),
       dynamicCreature: false,
     }));
   }

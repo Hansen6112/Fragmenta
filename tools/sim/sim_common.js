@@ -241,8 +241,8 @@ function buildSandbox(switchOn) {
      var __powerScaleFamily = null;
      var __powerScaleMult = 1;
      function __familyKeyFor(bestiaryId, template) { return (template && template.group) ? template.group : bestiaryId; }
-     buildFightCreature = function (template, level, dangerClassOverride, bestiaryId, locationTags) {
-       var creature = __origBuildFightCreature(template, level, dangerClassOverride, bestiaryId, locationTags);
+     buildFightCreature = function (template, level, dangerClassOverride, bestiaryId, locationTags, playerLevel) {
+       var creature = __origBuildFightCreature(template, level, dangerClassOverride, bestiaryId, locationTags, playerLevel);
        if (__powerScaleFamily && __familyKeyFor(bestiaryId, template) === __powerScaleFamily && __powerScaleMult !== 1) {
          creature.hp = Math.max(1, Math.round(creature.hp * __powerScaleMult));
          creature.atk = Math.max(0, Math.round(creature.atk * __powerScaleMult));
@@ -276,8 +276,8 @@ function buildSandbox(switchOn) {
   vm.runInContext(
     `var __origBuildFightCreature2 = buildFightCreature;
      var __powerScaleMap = null;
-     buildFightCreature = function (template, level, dangerClassOverride, bestiaryId, locationTags) {
-       var creature = __origBuildFightCreature2(template, level, dangerClassOverride, bestiaryId, locationTags);
+     buildFightCreature = function (template, level, dangerClassOverride, bestiaryId, locationTags, playerLevel) {
+       var creature = __origBuildFightCreature2(template, level, dangerClassOverride, bestiaryId, locationTags, playerLevel);
        var mult = (__powerScaleMap && bestiaryId && __powerScaleMap[bestiaryId] != null) ? __powerScaleMap[bestiaryId] : 1;
        if (mult !== 1) {
          creature.hp = Math.max(1, Math.round(creature.hp * mult));
