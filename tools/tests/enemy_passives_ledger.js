@@ -59,12 +59,12 @@ record("GUARD-AND-ATTACK-01", "a normal enemy's guard, brace or dodge comes with
   return { pass, got };
 });
 
-record("GUARD-AND-ATTACK-02", "elites, and abilities that aim or give orders, still spend the turn", () => {
+record("GUARD-AND-ATTACK-02", "elites guard and attack too; abilities that aim or give orders still spend the turn, and scripted enemies are left alone", () => {
   const rule = G("enemyGuardsAndAttacks"), a = (id) => G("getEnemyAbility")(id);
   const n = B.city_watchman, elite = B.mercenary_veteran;
   const yes = ["guarded_stance", "ferratum_brace", "phase_shift", "guard_protocol", "steady_the_line"].filter((id) => !rule(n, a(id)));
   const no = ["howl", "focused_rally", "calculated_preparation", "sang_iag_take_aim", "sang_sec_crowd_control", "maul", "savage_rush"].filter((id) => rule(n, a(id)));
-  return { pass: !yes.length && !no.length && !rule(elite, a("guarded_stance")), yes, no };
+  return { pass: !yes.length && !no.length && rule(elite, a("guarded_stance")) && !rule(B.dregnar_ashvein, a("guarded_stance")), yes, no };
 });
 
 record("PASSIVE-PACK-01", "pack bonuses grow with living packmates, stop at their limit, and vanish when the pack dies", () => {
@@ -203,10 +203,10 @@ record("PASSIVE-ARMOR-ALLIES-01", "damage reduction counts against allies' hits 
   return { pass: ratio > 0.77 && ratio < 0.83, ratio };
 });
 
-record("PASSIVE-BIGGER-OFF-01", "elites and bigger that share these passives are unchanged until their own pass", () => {
+record("PASSIVE-BIGGER-ON-01", "elites and bigger use the shared passives too; scripted enemies are left alone", () => {
   const ids = Object.keys(B).filter((id) => (B[id].dangerClass || "normal") !== "normal");
   const live = ids.filter((id) => ["packCount", "independentMissChance", "periodicFormToggle", "onActiveUse", "consecutiveSameTarget", "bonusVsStatus"].some((t) => G("liveEnemyPassives")(B[id], t).length));
-  return { pass: ids.length > 100 && live.length === 0, live };
+  return { pass: ids.length > 100 && ["elderRauThaulnMaur", "elderRauThaulnRavek", "elderRauThaulnVoreth", "elemental", "mountainLion"].every((id) => live.includes(id)) && !live.some((id) => B[id].scriptedOnly), live };
 });
 
 const failed = ledger.filter((l) => !l.pass);

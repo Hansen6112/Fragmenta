@@ -41,12 +41,16 @@ const CALC_BIG_ENEMY_SPREAD = 0.4;
 // `alone` Health is only a starting point: calcEnemy resizes it.
 const CALC_DANGER = {
   normal: { health: 1, attack: 1, points: 1, actives: [1, 2] },
-  elite: { health: 3.3, attack: 1.3, points: 1.2, actives: [2, 3] },
-  boss: { health: 8.7, attack: 1.5, points: 1.4, actives: [3, 4] },
-  world_boss: { health: 25, attack: 1.7, points: 1.6, actives: [4, 5] },
+  elite: { health: 3.3, attack: 1.3, points: 1.2, aloneShare: 0.95, actives: [2, 3] },
+  boss: { health: 7, attack: 1.5, points: 1.4, aloneShare: 0.87, actives: [3, 4] },
+  world_boss: { health: 25, attack: 1.7, points: 1.6, aloneShare: 0.85, actives: [4, 5] },
 };
 
 const CALC_TWEAK_LIMIT = 0.2;
+const CALC_LONE_HEALTH_FROM = 16;
+const CALC_LONE_HEALTH_GROWTH = 0.01;
+// Lone elites are eased while the player's party is still small.
+const CALC_LONE_SMALL_PARTY = { maxLevel: 9, share: 0.84 };
 
 // A normal enemy that always fights alone is strengthened until it costs
 // this share of the fight's points. Attack rises first, up to the limit;
@@ -247,6 +251,42 @@ function calcAbilityPrice(added) {
   return best + (total - best) * CALC_EXTRA_ABILITY_SHARE;
 }
 
+// ---- elites and bigger: price the whole kit (30 Dec 2026) ----
+// A flat price per ability suits normal enemies, whose fights are short. A
+// boss works through its whole kit for ten rounds against a full party, so
+// its price comes from the damage it does in an average turn, where a basic
+// attack is 1. An area attack counts once for everybody it hits.
+const CALC_KIT_PARTY_BY_LEVEL = [{ maxLevel: 3, size: 1 }, { maxLevel: 6, size: 2 }, { maxLevel: 9, size: 3 }, { maxLevel: Infinity, size: 4 }];
+// An effect left on whoever is hit is worth this share of the hit.
+const CALC_KIT_EFFECT_SHARE = 0.1;
+// Conditional bonuses (against a status, below half Health) apply this often.
+const CALC_KIT_BONUS_SHARE = 0.4;
+// Healing itself for X% of its Health this often is worth X% more Health
+// for each use; a fight has time for about ten turns.
+const CALC_KIT_TURNS = 10;
+
+// Returns the number to multiply a big enemy's threat by. Summoned creatures
+// aren't counted: see `kitPrice` on the bestiary entry's chart.
+function calcKitFactor(abilities, playerLevel) {
+  const party = CALC_KIT_PARTY_BY_LEVEL.find((r) => playerLevel <= r.maxLevel).size;
+  const uses = (abilities || []).filter(Boolean).map((a) => {
+    let value = a.dmgMult || 0;
+    if (value > 0) {
+      const bonus = (a.bonusVsStatus && a.bonusVsStatus.mult > 1 ? a.bonusVsStatus.mult - 1 : 0) + (a.bonusVsHealthBelowPct ? a.bonusVsHealthBelowPct.mult - 1 : 0) + (a.executeBelowPct || 0);
+      value *= 1 + bonus * CALC_KIT_BONUS_SHARE + (a.inflict ? CALC_KIT_EFFECT_SHARE : 0) + Math.min(0.2, (a.accBonus || 0) * CALC_ACCURACY_BONUS_PRICE);
+      if (a.aoe) value *= Math.min(party, a.aoeMaxTargets || party);
+    } else if ((a.selfBuff || a.packAuraBuff) && !a.inflict && !a.summon) {
+      value = 1; // a guard comes with a basic attack; a war cry about pays for itself
+    }
+    return { value, often: 1 / ((a.cooldown || 1) + 1), heal: (a.healSelfPct || 0) + (a.healOnHitPct || 0) * 0.1 };
+  });
+  const busy = uses.reduce((sum, u) => sum + u.often, 0);
+  const fit = busy > 1 ? 1 / busy : 1;
+  let output = 1 - busy * fit, health = 1;
+  for (const u of uses) { output += u.often * fit * u.value; health += u.often * fit * u.heal * CALC_KIT_TURNS; }
+  return Math.sqrt(output * health);
+}
+
 // What passives add to the price (Tyler, 30 Dec 2026), on top of the ability
 // price: free, +10% or +20%, and never more than 20% for the whole enemy.
 // A passive that isn't listed has no tested price: it's unmeasured, or no
@@ -298,6 +338,16 @@ function calcPassiveCost(id, alone) {
 }
 function calcPassivePrice(ids, alone) {
   return Math.min(CALC_PASSIVE_PRICE_MAX, (ids || []).reduce((sum, id) => sum + (calcPassiveCost(id, alone) || 0), 0));
+}
+
+// Acting twice a turn (`flurry`) doubles the damage, so threat rises by the
+// square root of 2.
+const CALC_FLURRY_FACTOR = Math.SQRT2;
+
+// Everything that multiplies the threat of an enemy's bare stats.
+function calcTraitFactor({ dangerClass, abilities, abilityPrice, passivePrice, flurry, kitPrice }, playerLevel) {
+  const kit = (dangerClass || "normal") === "normal" ? 1 + abilityPrice : calcKitFactor(abilities, playerLevel);
+  return (kit + passivePrice) * (flurry ? CALC_FLURRY_FACTOR : 1) * (1 + (kitPrice || 0));
 }
 
 // Threat of finished stats, measured against the typical player of
@@ -365,11 +415,14 @@ function calcEnemy(labels) {
     else added.push(cost);
   }
   for (const id of labels.passives || []) if (calcPassiveCost(id, alone) === null) unpriced.push(id);
-  const abilityPrice = calcAbilityPrice(added) + calcPassivePrice(labels.passives, alone);
+  const traits = {
+    dangerClass, abilities, flurry: labels.flurry, kitPrice: labels.kitPrice,
+    abilityPrice: calcAbilityPrice(added), passivePrice: calcPassivePrice(labels.passives, alone),
+  };
   const actives = abilities.filter((a) => a && a.type !== "passive").length;
   if (actives > danger.actives[1]) errors.push(`${actives} active abilities; the most for this danger class is ${danger.actives[1]}`);
 
-  const priceAt = (pl) => calcThreat(stats, pl, labels.spellcaster) * (1 + abilityPrice);
+  const priceAt = (pl) => calcThreat(stats, pl, labels.spellcaster) * calcTraitFactor(traits, pl);
   let rewardMult = 1;
   if (alone && dangerClass === "normal") {
     // The share is of the PLAYER's fight points, so a lone enemy a few levels
@@ -387,7 +440,20 @@ function calcEnemy(labels) {
     }
   } else if (alone) {
     // Price rises with the square root of Health, so this lands exactly.
-    stats.health = Math.max(1, Math.round(stats.health * Math.pow(calcFightPoints(ownPlayerLevel, dangerClass) / priceAt(ownPlayerLevel), 2)));
+    const sizeLevel = Math.min(ownPlayerLevel, playerLevel);
+    const target = calcFightPoints(sizeLevel, dangerClass) * danger.aloneShare * (sizeLevel <= CALC_LONE_SMALL_PARTY.maxLevel ? CALC_LONE_SMALL_PARTY.share : 1);
+    stats.health = Math.max(1, Math.round(stats.health * Math.pow(target / priceAt(sizeLevel), 2)));
+    // Fight points stop rising at player level 16, but Attack keeps growing,
+    // so on its own the rule above would take Health away with every level.
+    // From there Health is kept and grows slowly; Attack gives way instead.
+    if (level > CALC_LONE_HEALTH_FROM) {
+      const at = calcEnemy(Object.assign({}, labels, { level: CALC_LONE_HEALTH_FROM, playerLevel: null }));
+      stats.health = Math.round(at.stats.health * (1 + CALC_LONE_HEALTH_GROWTH * (level - CALC_LONE_HEALTH_FROM)));
+      const power = labels.spellcaster ? "magic" : "attack";
+      let low = 1, high = stats[power] * 2;
+      while (high - low > 1) { stats[power] = Math.floor((low + high) / 2); if (priceAt(sizeLevel) > target) high = stats[power]; else low = stats[power]; }
+      stats[power] = low;
+    }
   }
   return { stats, price: priceAt(playerLevel), rewardMult, errors, unpriced };
 }
@@ -400,8 +466,11 @@ function calcCreaturePrice(creature, playerLevel) {
     accuracy: creature.acc, agility: creature.agi, speed: creature.spd,
   };
   const added = (creature.actives || []).map((id) => calcAbilityCost(getEnemyAbility(id)) || 0);
-  const passivePrice = calcPassivePrice(creature.passives, creature.spawnGroup === "solitary");
-  return calcThreat(stats, playerLevel, !!creature.spellcaster) * (1 + calcAbilityPrice(added) + passivePrice);
+  const passivePrice = calcPassivePrice(creature.passives, creature.spawnGroup === "solitary" || !!creature.fightsAlone);
+  return calcThreat(stats, playerLevel, !!creature.spellcaster) * calcTraitFactor({
+    dangerClass: creature.dangerClass, abilities: (creature.actives || []).map((id) => getEnemyAbility(id)), abilityPrice: calcAbilityPrice(added),
+    passivePrice, flurry: creature.flurry, kitPrice: creature.chart && creature.chart.kitPrice,
+  }, playerLevel);
 }
 
 // A companion's Health, Attack and Defense, ordinary gear included. Every

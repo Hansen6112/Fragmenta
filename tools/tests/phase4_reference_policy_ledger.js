@@ -46,8 +46,9 @@ const GOLDEN_SWEEPS = {
   // tree build, so sensibleClassAction never picks anything here
   // anymore; the player (no Feint damage bonus to lean on either) dies
   // to bandit_warlord before either sweep reaches its old length, which
-  // is why these two are shorter than before.
-  warrior: [null, null, null],
+  // is why these two are shorter than before. (30 Dec: on calculator stats
+  // the warlord also ends the Warrior's fight after one round.)
+  warrior: [null],
   scout: [null],
   // Apothecary's own Knowledge-gated APOTHECARY_ABILITIES table
   // (rousing_tonic/fortify/field_triage/clear_focus/fleet_step/

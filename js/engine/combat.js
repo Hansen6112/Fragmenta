@@ -8244,9 +8244,9 @@ function chartCreatureStats(template, level, equipment, playerLevel) {
   const { stats, rewardMult, errors } = calcEnemy({
     level, playerLevel, dangerClass: template.dangerClass, archetype: template.chart.archetype || template.archetype,
     spellcaster: template.spellcaster, tweaks: template.chart.tweaks, gear,
-    alone: (template.spawnGroup || "solitary") === "solitary",
+    alone: (template.spawnGroup || "solitary") === "solitary" || !!template.fightsAlone,
     abilities: (template.actives || []).map(getEnemyAbility),
-    passives: template.passives,
+    passives: template.passives, flurry: template.flurry, kitPrice: template.chart.kitPrice,
   });
   if (!stats) throw new Error(`${template.name}: ${errors.join("; ")}`);
   return { rewardMult, scaled: { hp: stats.health, atk: stats.attack, def: stats.defense, magic: stats.magic, acc: stats.accuracy, agi: stats.agility, spd: stats.speed } };
@@ -8472,9 +8472,15 @@ function startCombat(holder, creatureIdOrObject, preRolledLevel) {
     // whichever variant actually fits this encounter.
     const loc = DAMAGE_TYPES_V2 ? state.currentLocation() : null;
     const locationTags = loc ? TERRAIN_TAGS[loc.terrain] || [] : null;
-    roster = rollEncounterGroup(creatureIdOrObject, rolled, state.level).map((member) => ({ // v0.11c: group size capped by player level band
+    const group = rollEncounterGroup(creatureIdOrObject, rolled, state.level); // v0.11c: group size capped by player level band
+    // An elite or bigger whose pack or squad had nobody to send is fighting
+    // alone after all, so it's sized for the whole fight like any other lone
+    // one (30 Dec 2026). Not in a deliberately easy encounter.
+    const leader = BESTIARY[creatureIdOrObject];
+    const endedUpAlone = group.length === 1 && !group.isLightEncounter && leader.chart && (leader.dangerClass || "normal") !== "normal";
+    roster = group.map((member) => ({
       id: member.id,
-      creature: buildFightCreature(BESTIARY[member.id], rolled, member.dangerClass, member.id, locationTags, state.level),
+      creature: buildFightCreature(endedUpAlone ? Object.assign({}, leader, { fightsAlone: true }) : BESTIARY[member.id], rolled, member.dangerClass, member.id, locationTags, state.level),
       dynamicCreature: false,
     }));
   }

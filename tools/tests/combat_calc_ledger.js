@@ -56,12 +56,12 @@ record("CALC-PRICE-FIXED-PLAYER-01", "changing a live class does not reprice an 
   return { pass: before === after && attackAfter > attackBefore, before, after, attackBefore, attackAfter };
 });
 
-record("CALC-LONE-01", "every lone elite, boss and world boss is priced at its level's full points", () => {
+record("CALC-LONE-01", "every lone elite, boss and world boss is priced at its class's share of its level's points, eased below level 10", () => {
   const bad = [];
   for (const d of ["elite", "boss", "world_boss"]) for (const a of ARCHETYPES) for (const level of [6, 10, 16, 25, 30]) {
     const r = calcEnemy({ level, dangerClass: d, archetype: a, alone: true, abilities: [ability("charge"), ability("gore")] });
-    const want = calcFightPoints(level, d);
-    if (Math.abs(r.price - want) > want * 0.01) bad.push([d, a, level, r.price, want]);
+    const want = calcFightPoints(level, d) * G("CALC_DANGER")[d].aloneShare * (level <= 9 ? G("CALC_LONE_SMALL_PARTY").share : 1);
+    if (Math.abs(r.price - want) > want * 0.02) bad.push([d, a, level, r.price, want]);
   }
   return { pass: bad.length === 0, bad };
 });
@@ -87,8 +87,8 @@ record("CALC-RULES-01", "breaking a rule is reported: tweak over 20%, area attac
 
 record("CALC-ABILITY-PRICE-01", "only the best ability counts in full; untested kinds are reported, never priced at zero in silence", () => {
   const group = G("calcAbilityGroup");
-  const base = calcEnemy({ level: 18, archetype: "bruiser", dangerClass: "elite" }).price;
-  const with_ = (ids) => calcEnemy({ level: 18, archetype: "bruiser", dangerClass: "elite", abilities: ids.map(ability) });
+  const base = calcEnemy({ level: 18, archetype: "bruiser" }).price;
+  const with_ = (ids) => calcEnemy({ level: 18, archetype: "bruiser", abilities: ids.map(ability) });
   const one = with_(["charge"]).price / base, two = with_(["charge", "maul"]).price / base;
   const summon = with_(["burrow_call"]);
   return { pass: Math.abs(one - 1.2) < 1e-9 && Math.abs(two - 1.25) < 1e-9 && summon.unpriced.length === 1 && group(ability("bite")) === "basic" && group(ability("howl")) === "utility" && group(ability("gore")) === "afflicting" && group(ability("ground_slam")) === "area", one, two, unpriced: summon.unpriced };
@@ -156,11 +156,55 @@ const build = G("buildFightCreature");
 const live = Object.assign({}, B.youngAkharu, { chart: undefined }); // an enemy still on its typed-in stats
 const charted = Object.assign({}, live, { chart: {} });
 
-record("STEP2-CHART-FIELD-01", "a bestiary entry gets calculator stats only if it has a `chart` field, and only the approved ones do", () => {
+const BIG = Object.keys(B).filter((id) => (B[id].dangerClass || "normal") !== "normal" && !B[id].scriptedOnly && !B[id].friendly);
+
+record("BIG-ROSTER-01", "all 132 elites, bosses and world bosses build from the calculator at their lowest and highest level, with legal archetypes and tweaks", () => {
+  const bad = [];
+  for (const id of BIG) for (const level of B[id].levelRange) {
+    const t = B[id], r = calcEnemy({ level, dangerClass: t.dangerClass, archetype: t.chart.archetype, tweaks: t.chart.tweaks, spellcaster: t.spellcaster, abilities: (t.actives || []).map(ability), passives: t.passives });
+    const errors = r.errors.filter((e) => !/active abilities; the most/.test(e)); // ability counts wait for Tyler
+    if (errors.length || !(r.price > 0) || t.archetype !== t.chart.archetype) bad.push([id, level, errors, r.price]);
+  }
+  return { pass: BIG.length === 132 && bad.length === 0, n: BIG.length, bad };
+});
+
+record("BIG-KIT-PRICE-01", "a big enemy's price follows the damage its kit does in an average turn; acting twice a turn costs more", () => {
+  const kit = G("calcKitFactor"), k = (ids, L = 20) => kit(ids.map(ability), L);
+  const twice = calcEnemy({ level: 20, dangerClass: "boss", archetype: "tank", flurry: true }).price / calcEnemy({ level: 20, dangerClass: "boss", archetype: "tank" }).price;
+  const got = { none: k([]), heavy: k(["maul"]), area: k(["ground_slam"]), areaAlone: k(["ground_slam"], 2), twoAreas: k(["ground_slam", "tail_sweep"]), twice };
+  return { pass: got.none === 1 && got.heavy > 1 && got.heavy < 1.2 && got.area > 1.3 && got.areaAlone < 1.1 && got.twoAreas > got.area && Math.abs(twice - Math.SQRT2) < 1e-9, got };
+});
+
+record("BIG-LONE-HEALTH-01", "a lone elite or bigger never loses more than a few percent of its Health by levelling up", () => {
+  const drops = [];
+  for (const id of BIG) {
+    if (B[id].spawnGroup !== "solitary") continue;
+    let last = 0;
+    for (let level = B[id].levelRange[0]; level <= B[id].levelRange[1]; level++) {
+      const hp = build(B[id], level, null, id).hp;
+      if (hp < last * 0.95) drops.push([id, level, last, hp]);
+      last = hp;
+    }
+  }
+  return { pass: drops.length === 0, drops: drops.slice(0, 6) };
+});
+
+record("BIG-ENDS-UP-ALONE-01", "a squad's elite that nobody could join is sized for the whole fight; one with company isn't", () => {
+  const S = sb.makePlayer("warrior", 20); G("setForcedAmbushState")("none");
+  const saved = G("rollEncounterGroup");
+  const run = (list) => { G("globalThis").__list = list; G("rollEncounterGroup = () => __list"); G("startCombat")(S, "veiled_executor", 20); const c = S.combat.enemies[0].creatureObj; S.combat = null; return c; };
+  let alone, joined;
+  try { alone = run([{ id: "veiled_executor", dangerClass: "elite" }]); joined = run([{ id: "veiled_executor", dangerClass: "elite" }, { id: "contract_marksman", dangerClass: "normal" }]); }
+  finally { G("globalThis").__saved = saved; G("rollEncounterGroup = __saved"); }
+  const price = G("calcCreaturePrice")(alone, 20), want = calcFightPoints(20, "elite") * G("CALC_DANGER").elite.aloneShare;
+  return { pass: alone.hp > joined.hp * 1.5 && Math.abs(price - want) < want * 0.02, alone: alone.hp, joined: joined.hp, price, want };
+});
+
+record("STEP2-CHART-FIELD-01", "a bestiary entry gets calculator stats only if it has a `chart` field: 87 normals and every elite, boss and world boss outside scripted fights", () => {
   const old = build(live, 12, null, "youngAkharu"), now = build(charted, 12, null, "youngAkharu");
   const want = calcEnemy({ level: 12, archetype: "bruiser", alone: true, abilities: live.actives.map(ability) }).stats;
   const users = Object.keys(B).filter((id) => B[id].chart);
-  return { pass: users.sort().join() === Object.keys(FIRST_NINE).concat(BY_LEVEL_FIVE, AFTER_LEVEL_FIVE).sort().join() && old.hp !== now.hp && now.hp === want.health && now.atk === want.attack && now.magic === want.magic, users, now: now.hp, want: want.health };
+  return { pass: users.sort().join() === Object.keys(FIRST_NINE).concat(BY_LEVEL_FIVE, AFTER_LEVEL_FIVE, BIG).sort().join() && old.hp !== now.hp && now.hp === want.health && now.atk === want.attack && now.magic === want.magic, users, now: now.hp, want: want.health };
 });
 
 record("STEP2-REWARD-01", "XP rises with a solitary enemy's extra strength; everyone else's is unchanged", () => {

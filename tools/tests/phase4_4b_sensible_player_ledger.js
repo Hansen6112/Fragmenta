@@ -179,11 +179,11 @@ record("P4B-SENSIBLE-FLEE-AND-DEATHWITHRETREAT-SIGNAL-01", "Against a badly mism
   return { pass: anyFled > 0 && anyDeathWithRetreat > 0 && badFledWin === 0 && badFledDeath === 0, anyFled, anyDeathWithRetreat, badFledWin, badFledDeath };
 });
 record("P4B-SENSIBLE-RALLIES-A-FADING-ALLY-01", "In a full reference party against a real world-boss anchor (a level where allies actually go down -- confirmed by direct measurement), across many seeds, the sensible player rallies at least one fading ally", () => {
-  if (!sb.BESTIARY.druith) return { pass: false, reason: "druith no longer in BESTIARY -- pick a new world_boss fixture" };
+  if (!sb.BESTIARY.dreadroot) return { pass: false, reason: "dreadroot no longer in BESTIARY -- pick a new world_boss fixture" };
   let totalRallies = 0, totalAllyDeaths = 0;
   for (let sd = 1; sd <= 150; sd++) {
     sb.seedRandom(sd);
-    const r = sb.runFightSensible({ cls: "warrior", L: 10, spawn: "druith", party: true, maxRounds: 100 });
+    const r = sb.runFightSensible({ cls: "warrior", L: 22, spawn: "dreadroot", party: true, maxRounds: 100 });
     if (r) { totalRallies += r.ralliesUsed; totalAllyDeaths += r.allyDeaths; }
   }
   return { pass: totalRallies > 0, totalRallies, totalAllyDeaths };
