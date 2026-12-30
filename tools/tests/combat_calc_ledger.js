@@ -148,7 +148,7 @@ const BY_LEVEL_FIVE = `stoneback_beetle mirrorfish gloomhawk ridgeback_boar veil
   tribal_initiate desert_tribal_fighter junior_merchant_guard caravan_guard fedahl_recruit bahrun_sailor farahl_scout ramahsi_bowman khandari_infantryman street_ruffian petty_cutpurse
   roadside_bandit street_thug market_cutpurse legion_recruit ferratum_infantryman agilum_scout aqualis_sailor junior_city_watchman market_watchman road_warden militia_volunteer rural_militia_fighter independent_scout`.split(/\s+/);
 // Normal enemies that first appear at level 6 or later and had a legal kit.
-const AFTER_LEVEL_FIVE = "razorback frostWolf ashWolf emeraldWolf duneWolf caveRat lynx chimpanzee riverCrocodile giantSerpent youngAkharu rauThaulnVaelin rauThaulnVoreth rootSulDaun armoredSulKeth restlessDead runicServitor timberThuelnMaur caravan_sellsword tribal_hunter city_watchman veteran_merchant_guard veteran_fedahl bandit_lookout bandit_cutthroat highway_cutthroat caravan_ambusher ferratum_veteran ingenum_field_engineer gradus_veteran legion_hound harbor_watchman veteran_city_guard road_convoy_guard contract_marksman".split(" ");
+const AFTER_LEVEL_FIVE = "razorback frostWolf ashWolf emeraldWolf duneWolf caveRat lynx chimpanzee riverCrocodile giantSerpent youngAkharu rauThaulnVaelin rauThaulnVoreth rootSulDaun armoredSulKeth restlessDead runicServitor timberThuelnMaur caravan_sellsword tribal_hunter city_watchman veteran_merchant_guard veteran_fedahl bandit_lookout bandit_cutthroat highway_cutthroat caravan_ambusher ferratum_veteran ingenum_field_engineer gradus_veteran legion_hound harbor_watchman veteran_city_guard road_convoy_guard contract_marksman vampire_lesser animated_armor hired_blade river_serpent golem_stone thornhide contract_blade direWolf duskWolf panther youngSkrelDrak".split(" ");
 
 // ---- step 2: the engine uses it ----
 const B = sb.BESTIARY;
@@ -204,13 +204,13 @@ record("CALC-PASSIVE-PRICE-01", "passives cost 0, 10 or 20%, at most 20% togethe
   return { pass: got.tiers === "0,0.1,0.2,0,0.2" && got.capped === 0.2 && got.onTop === "0,10,20" && got.unpriced === "reassemble,leader_nonsense" && bad.length === 0 && Math.abs(price1 / price0 - 1.3 / 1.2) < 1e-9, got, bad };
 });
 
-record("STEP3-BY-LEVEL-FIVE-01", "the 43 enemies that appear by level 5 and the 35 that appear later break no rule and have no unpriced ability or passive", () => {
+record("STEP3-BY-LEVEL-FIVE-01", "the 43 enemies that appear by level 5 and the 46 that appear later break no rule and have no unpriced ability or passive", () => {
   const bad = [];
   for (const id of BY_LEVEL_FIVE.concat(AFTER_LEVEL_FIVE)) for (const level of B[id].levelRange) {
     const t = B[id], r = calcEnemy({ level, archetype: t.chart.archetype, tweaks: t.chart.tweaks, spellcaster: t.spellcaster, alone: t.spawnGroup === "solitary", abilities: (t.actives || []).map(ability), passives: t.passives });
     if (r.errors.length || r.unpriced.length || !(t.actives || []).length) bad.push([id, level, r.errors, r.unpriced]);
   }
-  return { pass: BY_LEVEL_FIVE.length === 43 && AFTER_LEVEL_FIVE.length === 35 && bad.length === 0, bad };
+  return { pass: BY_LEVEL_FIVE.length === 43 && AFTER_LEVEL_FIVE.length === 46 && bad.length === 0, bad };
 });
 
 record("LONE-PLAYER-POINTS-01", "a lone normal enemy above the player's level is only built up as far as the player's fight points allow", () => {

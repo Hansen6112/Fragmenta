@@ -805,6 +805,7 @@ const ENEMY_ABILITIES = {
   // King's Maul/Rallying Roar in the Wild Mammals batch.
   earthen_form: { name: "Earthen Form", type: "passive", trigger: "flatDamageReduction", pct: 0.1 },
   stone_fist: { damageType: "earth", name: "Stone Fist", type: "active", cooldown: 3, dmgMult: 1.4 },
+  crushing_blow: { name: "Crushing Blow", type: "active", damageType: "blunt", cooldown: 4, dmgMult: 1.5, inflict: { status: "crushed", chance: 1 } },
   living_timber: { name: "Living Timber", type: "passive", trigger: "regenPerTurn", pct: 0.03 },
   branch_slam: { damageType: "blunt", name: "Branch Slam", type: "active", cooldown: 4, dmgMult: 1.5, inflict: { custom: { spd: -10, turns: 2 }, chance: 1 } },
   // Not yet wired — no hook floors a specific stat against reduction
