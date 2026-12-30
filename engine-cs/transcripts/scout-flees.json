@@ -1,0 +1,217 @@
+{
+ "name": "scout-flees",
+ "seed": 4,
+ "character": {
+  "race": "elf",
+  "origin": "elf_thornwatch",
+  "class": "scout",
+  "pointBuy": {},
+  "level": 2,
+  "xp": 0,
+  "hour": 17
+ },
+ "steps": [
+  {
+   "command": "encounter gloomhawk",
+   "lines": [
+    "A Gloomhawk blocks your path.",
+    "An eagle-sized raptor that dampens magic in a radius around itself and remembers every face that's wronged it — sometimes for days, sometimes across a continent.",
+    "(fight / flee)"
+   ],
+   "draws": 3,
+   "state": {
+    "level": 2,
+    "xp": 0,
+    "skillPoints": 1,
+    "abilityPoints": 0,
+    "gold": 12,
+    "inventory": [
+     "a hunting bow",
+     "a quiver of arrows",
+     "forest-worn boots"
+    ],
+    "health": 42,
+    "maxHealth": 42,
+    "atk": 22,
+    "def": 2,
+    "magic": 22,
+    "knowledge": 6,
+    "speed": 7,
+    "accuracy": 7,
+    "agility": 6,
+    "day": 1,
+    "hour": 17,
+    "minute": 0,
+    "combat": {
+     "enemy": {
+      "id": "gloomhawk",
+      "level": 2,
+      "hp": 25,
+      "maxHp": 25,
+      "atk": 24,
+      "def": 10,
+      "magic": 6,
+      "spd": 5,
+      "acc": 7,
+      "agi": 5,
+      "rewardMult": 1,
+      "cooldowns": {}
+     },
+     "playerStatuses": []
+    }
+   }
+  },
+  {
+   "command": "attack",
+   "lines": [
+    "You strike the Gloomhawk for 14 damage.",
+    "The Gloomhawk uses Gloom Dive on you for 32 damage.",
+    "The Gloomhawk inflicts Disoriented.",
+    "(fight / flee)"
+   ],
+   "draws": 9,
+   "state": {
+    "level": 2,
+    "xp": 0,
+    "skillPoints": 1,
+    "abilityPoints": 0,
+    "gold": 12,
+    "inventory": [
+     "a hunting bow",
+     "a quiver of arrows",
+     "forest-worn boots"
+    ],
+    "health": 10,
+    "maxHealth": 42,
+    "atk": 22,
+    "def": 2,
+    "magic": 22,
+    "knowledge": 6,
+    "speed": 7,
+    "accuracy": 7,
+    "agility": 6,
+    "day": 1,
+    "hour": 17,
+    "minute": 0,
+    "combat": {
+     "enemy": {
+      "id": "gloomhawk",
+      "level": 2,
+      "hp": 11,
+      "maxHp": 25,
+      "atk": 24,
+      "def": 10,
+      "magic": 6,
+      "spd": 5,
+      "acc": 7,
+      "agi": 5,
+      "rewardMult": 1,
+      "cooldowns": {
+       "gloom_dive": 4
+      }
+     },
+     "playerStatuses": [
+      {
+       "id": "disoriented",
+       "turnsLeft": 2,
+       "stacks": 1
+      }
+     ]
+    }
+   }
+  },
+  {
+   "command": "attack",
+   "lines": [
+    "The Gloomhawk is faster than you and acts first this round!",
+    "The Gloomhawk attacks, but you're not where it expected you to be.",
+    "Your attack goes wide — the Gloomhawk isn't where you expected.",
+    "The Gloomhawk already acted first this round and doesn't get a follow-up strike.",
+    "(fight / flee)"
+   ],
+   "draws": 12,
+   "state": {
+    "level": 2,
+    "xp": 0,
+    "skillPoints": 1,
+    "abilityPoints": 0,
+    "gold": 12,
+    "inventory": [
+     "a hunting bow",
+     "a quiver of arrows",
+     "forest-worn boots"
+    ],
+    "health": 10,
+    "maxHealth": 42,
+    "atk": 22,
+    "def": 2,
+    "magic": 22,
+    "knowledge": 6,
+    "speed": 7,
+    "accuracy": 7,
+    "agility": 6,
+    "day": 1,
+    "hour": 17,
+    "minute": 0,
+    "combat": {
+     "enemy": {
+      "id": "gloomhawk",
+      "level": 2,
+      "hp": 11,
+      "maxHp": 25,
+      "atk": 24,
+      "def": 10,
+      "magic": 6,
+      "spd": 5,
+      "acc": 7,
+      "agi": 5,
+      "rewardMult": 1,
+      "cooldowns": {
+       "gloom_dive": 3,
+       "rending_peck": 3
+      }
+     },
+     "playerStatuses": [
+      {
+       "id": "disoriented",
+       "turnsLeft": 1,
+       "stacks": 1
+      }
+     ]
+    }
+   }
+  },
+  {
+   "command": "flee",
+   "lines": [
+    "You break away from the Gloomhawk and put distance between you."
+   ],
+   "draws": 14,
+   "state": {
+    "level": 2,
+    "xp": 0,
+    "skillPoints": 1,
+    "abilityPoints": 0,
+    "gold": 12,
+    "inventory": [
+     "a hunting bow",
+     "a quiver of arrows",
+     "forest-worn boots"
+    ],
+    "health": 10,
+    "maxHealth": 42,
+    "atk": 22,
+    "def": 2,
+    "magic": 22,
+    "knowledge": 6,
+    "speed": 7,
+    "accuracy": 7,
+    "agility": 6,
+    "day": 1,
+    "hour": 17,
+    "minute": 28,
+    "combat": null
+   }
+  }
+ ]
+}

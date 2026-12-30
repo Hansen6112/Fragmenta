@@ -1,0 +1,112 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
+
+namespace Fragmenta.Engine.Tests;
+
+/// <summary>A fight recorded from the JavaScript game by tools/unity/record_fights.js.</summary>
+public sealed class Transcript
+{
+    public string Name = "";
+    public uint Seed;
+    public RecordedCharacter Character = new();
+    public List<RecordedStep> Steps = new();
+
+    public static Transcript Parse(string json) => JsonConvert.DeserializeObject<Transcript>(json)!;
+
+    public static string PathTo(params string[] parts) => Path.Combine(new[] { AppContext.BaseDirectory }.Concat(parts).ToArray());
+
+    public static GameData LoadData() => GameData.FromJson(File.ReadAllText(PathTo("data", "basic_fight.json")));
+
+    /// <summary>Plays the same commands in C#. Returns null, or a description of the first difference.</summary>
+    public string? FirstDifference(GameData data)
+    {
+        var state = new GameState(data, Character.Race, Character.Origin, Character.Class, Character.PointBuy, Character.Level)
+        {
+            Xp = Character.Xp,
+            Hour = Character.Hour,
+        };
+        var rng = new Rng(Seed);
+        var game = new Game(data, state, rng);
+
+        for (int i = 0; i < Steps.Count; i++)
+        {
+            RecordedStep step = Steps[i];
+            string where = $"{Name}, step {i + 1} ({step.Command})";
+            List<string> lines = Run(game, step.Command);
+            for (int n = 0; n < Math.Max(lines.Count, step.Lines.Count); n++)
+            {
+                string expected = n < step.Lines.Count ? step.Lines[n] : "(nothing)", actual = n < lines.Count ? lines[n] : "(nothing)";
+                if (expected != actual) return $"{where}, line {n + 1}\n  JavaScript: {expected}\n  C#:         {actual}";
+            }
+            if (rng.Draws != step.Draws) return $"{where}: JavaScript had used {step.Draws} random numbers, C# {rng.Draws}";
+            string? stateDifference = Compare(step.State, Snapshot(state), "state");
+            if (stateDifference != null) return $"{where}: {stateDifference}";
+        }
+        return null;
+    }
+
+    private static List<string> Run(Game game, string command) => command.Split(' ') switch
+    {
+        ["attack"] => game.Attack(),
+        ["flee"] => game.Flee(),
+        ["encounter", var id] => game.StartFight(id),
+        _ => throw new InvalidDataException($"Unknown command in transcript: {command}"),
+    };
+
+    // The same shape as snapshot() in record_fights.js.
+    private static JObject Snapshot(GameState s) => JObject.FromObject(new
+    {
+        level = s.Level, xp = s.Xp, skillPoints = s.SkillPoints, abilityPoints = s.AbilityPoints, gold = s.Gold, inventory = s.Inventory,
+        health = s.Health, maxHealth = s.MaxHealth, atk = s.Atk, def = s.Def, magic = s.Magic, knowledge = s.Knowledge,
+        speed = s.Speed, accuracy = s.Accuracy, agility = s.Agility,
+        day = s.Day, hour = s.Hour, minute = s.Minute,
+        combat = s.Combat == null ? null : new
+        {
+            enemy = new
+            {
+                id = s.Combat.Enemy.Id, level = s.Combat.Enemy.Level, hp = s.Combat.Enemy.Hp, maxHp = s.Combat.Enemy.Stats.Hp,
+                atk = s.Combat.Enemy.Stats.Atk, def = s.Combat.Enemy.Stats.Def, magic = s.Combat.Enemy.Stats.Magic,
+                spd = s.Combat.Enemy.Stats.Spd, acc = s.Combat.Enemy.Stats.Acc, agi = s.Combat.Enemy.Stats.Agi,
+                rewardMult = s.Combat.Enemy.Stats.RewardMult, cooldowns = s.Combat.Enemy.Cooldowns,
+            },
+            playerStatuses = s.Combat.PlayerStatuses.Select(p => new { id = p.Id, turnsLeft = p.TurnsLeft, stacks = p.Stacks }),
+        },
+    });
+
+    private static string? Compare(JToken expected, JToken actual, string path)
+    {
+        if (expected is JObject eo && actual is JObject ao)
+        {
+            foreach (string key in eo.Properties().Select(p => p.Name).Union(ao.Properties().Select(p => p.Name)))
+            {
+                string? d = Compare(eo[key] ?? JValue.CreateUndefined(), ao[key] ?? JValue.CreateUndefined(), $"{path}.{key}");
+                if (d != null) return d;
+            }
+            return null;
+        }
+        // Whole numbers and decimals are one kind of number in JavaScript.
+        bool same = IsNumber(expected) && IsNumber(actual) ? (double)expected == (double)actual : JToken.DeepEquals(expected, actual);
+        return same ? null : $"{path} is {expected.ToString(Formatting.None)} in JavaScript, {actual.ToString(Formatting.None)} in C#";
+    }
+
+    private static bool IsNumber(JToken t) => t.Type is JTokenType.Integer or JTokenType.Float;
+}
+
+public sealed class RecordedCharacter
+{
+    public string Race = "", Origin = "", Class = "";
+    public StatTable PointBuy = new();
+    public int Level, Xp, Hour;
+}
+
+public sealed class RecordedStep
+{
+    public string Command = "";
+    public List<string> Lines = new();
+    public int Draws;
+    public JObject State = new();
+}

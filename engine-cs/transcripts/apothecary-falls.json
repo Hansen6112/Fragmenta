@@ -1,0 +1,414 @@
+{
+ "name": "apothecary-falls",
+ "seed": 4,
+ "character": {
+  "race": "dwarf",
+  "origin": "dwarf_emigrant",
+  "class": "apothecary",
+  "pointBuy": {},
+  "level": 3,
+  "xp": 0,
+  "hour": 8
+ },
+ "steps": [
+  {
+   "command": "encounter gloomhawk",
+   "lines": [
+    "A Gloomhawk blocks your path.",
+    "An eagle-sized raptor that dampens magic in a radius around itself and remembers every face that's wronged it — sometimes for days, sometimes across a continent.",
+    "(fight / flee)"
+   ],
+   "draws": 3,
+   "state": {
+    "level": 3,
+    "xp": 0,
+    "skillPoints": 1,
+    "abilityPoints": 0,
+    "gold": 15,
+    "inventory": [
+     "a short sword",
+     "a legion-issue shield",
+     "a few days' rations"
+    ],
+    "health": 56,
+    "maxHealth": 56,
+    "atk": 30,
+    "def": 16,
+    "magic": 14,
+    "knowledge": 6,
+    "speed": 4,
+    "accuracy": 7,
+    "agility": 6,
+    "day": 1,
+    "hour": 8,
+    "minute": 0,
+    "combat": {
+     "enemy": {
+      "id": "gloomhawk",
+      "level": 3,
+      "hp": 28,
+      "maxHp": 28,
+      "atk": 27,
+      "def": 10,
+      "magic": 6,
+      "spd": 6,
+      "acc": 8,
+      "agi": 6,
+      "rewardMult": 1,
+      "cooldowns": {}
+     },
+     "playerStatuses": []
+    }
+   }
+  },
+  {
+   "command": "attack",
+   "lines": [
+    "The Gloomhawk is faster than you and acts first this round!",
+    "The Gloomhawk uses Rending Peck on you for 27 damage.",
+    "The Gloomhawk inflicts Bleeding.",
+    "Your attack goes wide — the Gloomhawk isn't where you expected.",
+    "The Gloomhawk already acted first this round and doesn't get a follow-up strike.",
+    "(fight / flee)"
+   ],
+   "draws": 8,
+   "state": {
+    "level": 3,
+    "xp": 0,
+    "skillPoints": 1,
+    "abilityPoints": 0,
+    "gold": 15,
+    "inventory": [
+     "a short sword",
+     "a legion-issue shield",
+     "a few days' rations"
+    ],
+    "health": 29,
+    "maxHealth": 56,
+    "atk": 30,
+    "def": 16,
+    "magic": 14,
+    "knowledge": 6,
+    "speed": 4,
+    "accuracy": 7,
+    "agility": 6,
+    "day": 1,
+    "hour": 8,
+    "minute": 0,
+    "combat": {
+     "enemy": {
+      "id": "gloomhawk",
+      "level": 3,
+      "hp": 28,
+      "maxHp": 28,
+      "atk": 27,
+      "def": 10,
+      "magic": 6,
+      "spd": 6,
+      "acc": 8,
+      "agi": 6,
+      "rewardMult": 1,
+      "cooldowns": {
+       "rending_peck": 3
+      }
+     },
+     "playerStatuses": [
+      {
+       "id": "bleed",
+       "turnsLeft": 2,
+       "stacks": 1
+      }
+     ]
+    }
+   }
+  },
+  {
+   "command": "attack",
+   "lines": [
+    "Bleeding saps 3 health.",
+    "The Gloomhawk is faster than you and acts first this round!",
+    "The Gloomhawk attacks, but you're not where it expected you to be.",
+    "Your attack goes wide — the Gloomhawk isn't where you expected.",
+    "The Gloomhawk already acted first this round and doesn't get a follow-up strike.",
+    "(fight / flee)"
+   ],
+   "draws": 11,
+   "state": {
+    "level": 3,
+    "xp": 0,
+    "skillPoints": 1,
+    "abilityPoints": 0,
+    "gold": 15,
+    "inventory": [
+     "a short sword",
+     "a legion-issue shield",
+     "a few days' rations"
+    ],
+    "health": 26,
+    "maxHealth": 56,
+    "atk": 30,
+    "def": 16,
+    "magic": 14,
+    "knowledge": 6,
+    "speed": 4,
+    "accuracy": 7,
+    "agility": 6,
+    "day": 1,
+    "hour": 8,
+    "minute": 0,
+    "combat": {
+     "enemy": {
+      "id": "gloomhawk",
+      "level": 3,
+      "hp": 28,
+      "maxHp": 28,
+      "atk": 27,
+      "def": 10,
+      "magic": 6,
+      "spd": 6,
+      "acc": 8,
+      "agi": 6,
+      "rewardMult": 1,
+      "cooldowns": {
+       "rending_peck": 2,
+       "gloom_dive": 4
+      }
+     },
+     "playerStatuses": [
+      {
+       "id": "bleed",
+       "turnsLeft": 1,
+       "stacks": 1
+      }
+     ]
+    }
+   }
+  },
+  {
+   "command": "attack",
+   "lines": [
+    "Bleeding saps 3 health.",
+    "The Gloomhawk is faster than you and acts first this round!",
+    "The Gloomhawk hits back for 18 damage.",
+    "Your attack goes wide — the Gloomhawk isn't where you expected.",
+    "The Gloomhawk already acted first this round and doesn't get a follow-up strike.",
+    "(fight / flee)"
+   ],
+   "draws": 14,
+   "state": {
+    "level": 3,
+    "xp": 0,
+    "skillPoints": 1,
+    "abilityPoints": 0,
+    "gold": 15,
+    "inventory": [
+     "a short sword",
+     "a legion-issue shield",
+     "a few days' rations"
+    ],
+    "health": 5,
+    "maxHealth": 56,
+    "atk": 30,
+    "def": 16,
+    "magic": 14,
+    "knowledge": 6,
+    "speed": 4,
+    "accuracy": 7,
+    "agility": 6,
+    "day": 1,
+    "hour": 8,
+    "minute": 0,
+    "combat": {
+     "enemy": {
+      "id": "gloomhawk",
+      "level": 3,
+      "hp": 28,
+      "maxHp": 28,
+      "atk": 27,
+      "def": 10,
+      "magic": 6,
+      "spd": 6,
+      "acc": 8,
+      "agi": 6,
+      "rewardMult": 1,
+      "cooldowns": {
+       "rending_peck": 1,
+       "gloom_dive": 3
+      }
+     },
+     "playerStatuses": []
+    }
+   }
+  },
+  {
+   "command": "attack",
+   "lines": [
+    "The Gloomhawk is faster than you and acts first this round!",
+    "The Gloomhawk attacks, but you're not where it expected you to be.",
+    "You strike the Gloomhawk for 23 damage.",
+    "The Gloomhawk already acted first this round and doesn't get a follow-up strike.",
+    "(fight / flee)"
+   ],
+   "draws": 18,
+   "state": {
+    "level": 3,
+    "xp": 0,
+    "skillPoints": 1,
+    "abilityPoints": 0,
+    "gold": 15,
+    "inventory": [
+     "a short sword",
+     "a legion-issue shield",
+     "a few days' rations"
+    ],
+    "health": 5,
+    "maxHealth": 56,
+    "atk": 30,
+    "def": 16,
+    "magic": 14,
+    "knowledge": 6,
+    "speed": 4,
+    "accuracy": 7,
+    "agility": 6,
+    "day": 1,
+    "hour": 8,
+    "minute": 0,
+    "combat": {
+     "enemy": {
+      "id": "gloomhawk",
+      "level": 3,
+      "hp": 5,
+      "maxHp": 28,
+      "atk": 27,
+      "def": 10,
+      "magic": 6,
+      "spd": 6,
+      "acc": 8,
+      "agi": 6,
+      "rewardMult": 1,
+      "cooldowns": {
+       "rending_peck": 3,
+       "gloom_dive": 2
+      }
+     },
+     "playerStatuses": []
+    }
+   }
+  },
+  {
+   "command": "attack",
+   "lines": [
+    "The Gloomhawk is faster than you and acts first this round!",
+    "The Gloomhawk attacks, but you're not where it expected you to be.",
+    "Your attack goes wide — the Gloomhawk isn't where you expected.",
+    "The Gloomhawk already acted first this round and doesn't get a follow-up strike.",
+    "(fight / flee)"
+   ],
+   "draws": 20,
+   "state": {
+    "level": 3,
+    "xp": 0,
+    "skillPoints": 1,
+    "abilityPoints": 0,
+    "gold": 15,
+    "inventory": [
+     "a short sword",
+     "a legion-issue shield",
+     "a few days' rations"
+    ],
+    "health": 5,
+    "maxHealth": 56,
+    "atk": 30,
+    "def": 16,
+    "magic": 14,
+    "knowledge": 6,
+    "speed": 4,
+    "accuracy": 7,
+    "agility": 6,
+    "day": 1,
+    "hour": 8,
+    "minute": 0,
+    "combat": {
+     "enemy": {
+      "id": "gloomhawk",
+      "level": 3,
+      "hp": 5,
+      "maxHp": 28,
+      "atk": 27,
+      "def": 10,
+      "magic": 6,
+      "spd": 6,
+      "acc": 8,
+      "agi": 6,
+      "rewardMult": 1,
+      "cooldowns": {
+       "rending_peck": 2,
+       "gloom_dive": 1
+      }
+     },
+     "playerStatuses": []
+    }
+   }
+  },
+  {
+   "command": "attack",
+   "lines": [
+    "The Gloomhawk is faster than you and acts first this round!",
+    "The Gloomhawk uses Gloom Dive on you for 23 damage.",
+    "The Gloomhawk inflicts Disoriented.",
+    "Everything goes dark."
+   ],
+   "draws": 24,
+   "state": {
+    "level": 3,
+    "xp": 0,
+    "skillPoints": 1,
+    "abilityPoints": 0,
+    "gold": 15,
+    "inventory": [
+     "a short sword",
+     "a legion-issue shield",
+     "a few days' rations"
+    ],
+    "health": -18,
+    "maxHealth": 56,
+    "atk": 30,
+    "def": 16,
+    "magic": 14,
+    "knowledge": 6,
+    "speed": 4,
+    "accuracy": 7,
+    "agility": 6,
+    "day": 1,
+    "hour": 8,
+    "minute": 0,
+    "combat": {
+     "enemy": {
+      "id": "gloomhawk",
+      "level": 3,
+      "hp": 5,
+      "maxHp": 28,
+      "atk": 27,
+      "def": 10,
+      "magic": 6,
+      "spd": 6,
+      "acc": 8,
+      "agi": 6,
+      "rewardMult": 1,
+      "cooldowns": {
+       "rending_peck": 1,
+       "gloom_dive": 4
+      }
+     },
+     "playerStatuses": [
+      {
+       "id": "disoriented",
+       "turnsLeft": 2,
+       "stacks": 1
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

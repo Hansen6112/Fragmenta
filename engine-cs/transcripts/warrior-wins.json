@@ -1,0 +1,180 @@
+{
+ "name": "warrior-wins",
+ "seed": 6,
+ "character": {
+  "race": "human",
+  "origin": "human_legionary",
+  "class": "warrior",
+  "pointBuy": {
+   "atk": 4,
+   "health": 6,
+   "accuracy": 4,
+   "def": 1
+  },
+  "level": 1,
+  "xp": 97,
+  "hour": 8
+ },
+ "steps": [
+  {
+   "command": "encounter gloomhawk",
+   "lines": [
+    "A Gloomhawk blocks your path.",
+    "An eagle-sized raptor that dampens magic in a radius around itself and remembers every face that's wronged it — sometimes for days, sometimes across a continent.",
+    "Out of nowhere, your enemies strike first!",
+    "The Gloomhawk uses Gloom Dive on you for 23 damage.",
+    "The Gloomhawk inflicts Disoriented.",
+    "(fight / flee)"
+   ],
+   "draws": 6,
+   "state": {
+    "level": 1,
+    "xp": 97,
+    "skillPoints": 1,
+    "abilityPoints": 0,
+    "gold": 15,
+    "inventory": [
+     "a short sword",
+     "a legion-issue shield",
+     "a few days' rations"
+    ],
+    "health": 37,
+    "maxHealth": 60,
+    "atk": 34,
+    "def": 8,
+    "magic": 18,
+    "knowledge": 5,
+    "speed": 5,
+    "accuracy": 11,
+    "agility": 5,
+    "day": 1,
+    "hour": 8,
+    "minute": 0,
+    "combat": {
+     "enemy": {
+      "id": "gloomhawk",
+      "level": 1,
+      "hp": 22,
+      "maxHp": 22,
+      "atk": 22,
+      "def": 9,
+      "magic": 6,
+      "spd": 5,
+      "acc": 7,
+      "agi": 5,
+      "rewardMult": 1,
+      "cooldowns": {
+       "gloom_dive": 4
+      }
+     },
+     "playerStatuses": [
+      {
+       "id": "disoriented",
+       "turnsLeft": 2,
+       "stacks": 1
+      }
+     ]
+    }
+   }
+  },
+  {
+   "command": "attack",
+   "lines": [
+    "The Gloomhawk is faster than you and acts first this round!",
+    "The Gloomhawk attacks, but you're not where it expected you to be.",
+    "Your attack goes wide — the Gloomhawk isn't where you expected.",
+    "The Gloomhawk already acted first this round and doesn't get a follow-up strike.",
+    "(fight / flee)"
+   ],
+   "draws": 9,
+   "state": {
+    "level": 1,
+    "xp": 97,
+    "skillPoints": 1,
+    "abilityPoints": 0,
+    "gold": 15,
+    "inventory": [
+     "a short sword",
+     "a legion-issue shield",
+     "a few days' rations"
+    ],
+    "health": 37,
+    "maxHealth": 60,
+    "atk": 34,
+    "def": 8,
+    "magic": 18,
+    "knowledge": 5,
+    "speed": 5,
+    "accuracy": 11,
+    "agility": 5,
+    "day": 1,
+    "hour": 8,
+    "minute": 0,
+    "combat": {
+     "enemy": {
+      "id": "gloomhawk",
+      "level": 1,
+      "hp": 22,
+      "maxHp": 22,
+      "atk": 22,
+      "def": 9,
+      "magic": 6,
+      "spd": 5,
+      "acc": 7,
+      "agi": 5,
+      "rewardMult": 1,
+      "cooldowns": {
+       "gloom_dive": 3,
+       "rending_peck": 3
+      }
+     },
+     "playerStatuses": [
+      {
+       "id": "disoriented",
+       "turnsLeft": 1,
+       "stacks": 1
+      }
+     ]
+    }
+   }
+  },
+  {
+   "command": "attack",
+   "lines": [
+    "You strike the Gloomhawk for 29 damage.",
+    "The Gloomhawk falls, its wounds finally too much to survive. Suppresses magic nearby. Holds grudges; avoid provoking it twice.",
+    "You find 2 gold on/near the creature.",
+    "It was also carrying a woven desert shemagh (Common, +2 Defense).",
+    "(+3 XP)",
+    "*** Level up! You are now level 2. ***"
+   ],
+   "draws": 15,
+   "state": {
+    "level": 2,
+    "xp": 0,
+    "skillPoints": 1,
+    "abilityPoints": 1,
+    "gold": 17,
+    "inventory": [
+     "a short sword",
+     "a legion-issue shield",
+     "a few days' rations",
+     "a woven desert shemagh"
+    ],
+    "health": 39,
+    "maxHealth": 62,
+    "atk": 36,
+    "def": 8,
+    "magic": 18,
+    "knowledge": 5,
+    "speed": 5,
+    "accuracy": 11,
+    "agility": 5,
+    "day": 1,
+    "hour": 8,
+    "minute": 19,
+    "combat": null
+   }
+  }
+ ]
+}
