@@ -58,6 +58,12 @@ namespace Fragmenta.Engine
         /// <summary>Rounds until each used ability is ready again.</summary>
         public Dictionary<string, int> Cooldowns { get; } = new Dictionary<string, int>();
 
+        /// <summary>Defense it has lost for now by using its own abilities.</summary>
+        public List<SelfDebuff> SelfDebuffs { get; } = new List<SelfDebuff>();
+
+        /// <summary>Its Defense at the moment, which can be below 0.</summary>
+        public int Def => Stats.Def + SelfDebuffs.Sum(d => d.Def);
+
         /// <summary>The bleeding the player has given it, or null.</summary>
         public Bleed? Bleed { get; set; }
 

@@ -251,6 +251,7 @@ namespace Fragmenta.Engine
                     }
                     else if (--enemy.Bleed.TurnsLeft <= 0) enemy.Bleed = null;
                 }
+                enemy.SelfDebuffs.RemoveAll(d => --d.Turns <= 0);
                 foreach (string id in enemy.Cooldowns.Keys.ToArray()) enemy.Cooldowns[id] = Math.Max(0, enemy.Cooldowns[id] - 1);
             }
 

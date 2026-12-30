@@ -33,8 +33,8 @@ const BULK_COUNT = 250;
 const EFFECT_SEED = 31;
 const EFFECT_COUNT = 300;
 const EFFECT_PICKS = {
-  guarded_strike: [5, 7], opening_reach: [1, 2], crushing_impact: [18, 25], executioner: [1, 3], armor_crack: [0, 2], deep_cut: [7, 31, 58],
-  regrowth: [1, 5], hunters_instinct: [0, 1, 2, 3], momentum: [0, 2], perfect_balance: [4, 7], corrosionproof: [3, 12], riposte: [8, 14, 32],
+  guarded_strike: [5, 7], opening_reach: [1, 2], crushing_impact: [7, 9], executioner: [8, 9], armor_crack: [0, 2], deep_cut: [7, 31, 47, 58, 83],
+  regrowth: [1, 5], hunters_instinct: [0, 1, 2, 3], momentum: [0, 2], perfect_balance: [18, 38], corrosionproof: [0, 10], riposte: [8, 14, 32, 51, 223],
 };
 const BULK_SEED = 20261230;
 
@@ -134,9 +134,10 @@ const NAMED = [
   { name: "warrior-wins", seed: 6, fleeFrom: null, character: { race: "human", origin: "human_legionary", class: "warrior", pointBuy: { atk: 4, health: 6, accuracy: 4, def: 1 }, level: 1, xp: 97, hour: 8 } },
   { name: "scout-flees", seed: 4, fleeFrom: 3, character: { race: "elf", origin: "elf_thornwatch", class: "scout", pointBuy: {}, level: 2, xp: 0, hour: 17 } },
   { name: "apothecary-falls", seed: 4, fleeFrom: null, character: { race: "dwarf", origin: "dwarf_emigrant", class: "apothecary", pointBuy: {}, level: 3, xp: 0, hour: 8 } },
-  { name: "warrior-beats-outlaws", seed: 14, enemy: "hired_blade", script: ["target", "target bandit"], fleeFrom: null, character: { race: "human", origin: "human_legionary", class: "warrior", pointBuy: { atk: 6, health: 40, accuracy: 6, def: 3 }, level: 7, xp: 0, hour: 20 } },
+  { name: "warrior-beats-outlaws", seed: 53, enemy: "hired_blade", script: ["target", "target bandit"], fleeFrom: null, character: { race: "human", origin: "human_legionary", class: "warrior", pointBuy: { atk: 6, health: 40, accuracy: 6, def: 3 }, level: 7, xp: 0, hour: 20 } },
   { name: "scout-fights-five", seed: 14, enemy: "vampire_turned", script: ["target lesser"], fleeFrom: null, character: { race: "elf", origin: "elf_thornwatch", class: "scout", pointBuy: { atk: 20, health: 200, accuracy: 10 }, level: 14, xp: 0, hour: 1 } },
   { name: "warrior-in-gear", seed: 1, enemy: "street_bandit", equip: GEAR, fleeFrom: null, character: { race: "human", origin: "human_legionary", class: "warrior", pointBuy: { accuracy: 4 }, level: 9, xp: 0, hour: 8, items: GEAR } },
+  { name: "archer-ignores-cover", seed: 14, enemy: "vampire_turned", script: ["target lesser"], equip: ["a hunting bow"], fleeFrom: null, character: { race: "elf", origin: "elf_thornwatch", class: "scout", pointBuy: { atk: 20, health: 200, accuracy: 10 }, level: 14, xp: 0, hour: 1, items: ["a hunting bow"] } },
 ];
 
 // Up to one item a slot, sometimes more, of a tier near the character's level.

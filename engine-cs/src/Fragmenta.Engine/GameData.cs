@@ -145,6 +145,22 @@ namespace Fragmenta.Engine
         public double DmgMult;
         public int AccBonus;
         public Inflict? Inflict;
+        /// <summary>Hits harder when the player has this status.</summary>
+        public BonusVsStatus? BonusVsStatus;
+        /// <summary>What using it costs the creature, whether or not it hits.</summary>
+        public SelfDebuff? SelfDebuff;
+    }
+
+    public sealed class BonusVsStatus
+    {
+        public string Status = "";
+        public double Mult;
+    }
+
+    public sealed class SelfDebuff
+    {
+        public int Def;
+        public int Turns;
     }
 
     public sealed class Inflict

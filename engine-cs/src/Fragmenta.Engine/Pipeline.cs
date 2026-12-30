@@ -43,9 +43,8 @@ namespace Fragmenta.Engine
                 lines.Add($"Your attack goes wide — {name} isn't where you expected.");
                 return false;
             }
-            // JAVASCRIPT BUG, copied: an enemy behind another should take 30%
-            // less from a melee hit, but playerAttack doesn't pass its position on.
-            int damage = AtLeastOne(RollPlayerDamage(aimedAt));
+            bool ranged = _state.Equipment.Mainhand?.WeaponCategory == "bow";
+            int damage = AtLeastOne(RollPlayerDamage(aimedAt) * (!ranged && _combat.IsCovered(_combat.Target) ? 1 - _data.Formation.CoverDamageReduction : 1));
             GainMomentum();
             if (!_combat.FirstHitLanded && Has("opening_reach")) damage = JsMath.Round(damage * (1 + (1.15 - 1)));
             _combat.FirstHitLanded = true;
@@ -86,7 +85,7 @@ namespace Fragmenta.Engine
                 throw new NotSupportedException($"{damageType} damage against {enemy.Template.Name} is not ported yet.");
 
             int attack = Math.Max(1, _state.Atk + BalanceBonus);
-            double defense = Math.Max(0, enemy.Stats.Def - (Has("armor_crack") ? 2 : 0));
+            double defense = Math.Max(0, enemy.Def - (Has("armor_crack") ? 2 : 0));
             double dealt = Mitigate(_rng.Int(Math.Max(1, attack - 2), attack + 2), defense);
 
             // Bonuses of one kind add up, and the kinds multiply each other.
@@ -109,6 +108,7 @@ namespace Fragmenta.Engine
         {
             string name = Text.WithThe(enemy.Template.Name, capitalize: true);
             EnemyAbility? ability = ChooseAbility(enemy);
+            if (ability?.SelfDebuff != null) enemy.SelfDebuffs.Add(new SelfDebuff { Def = ability.SelfDebuff.Def, Turns = ability.SelfDebuff.Turns });
 
             bool covered = _combat.IsCovered(enemy);
             int accuracyBonus = (ability?.AccBonus ?? 0) + (covered ? _data.Formation.CoverAccuracyBonus : 0);
@@ -203,10 +203,7 @@ namespace Fragmenta.Engine
         // Perfect Balance: more Attack and Defense while the two are close.
         private int BalanceBonus => Has("perfect_balance") && Math.Abs(_state.Atk - _state.Def) <= 2 * _data.Player.StatScale ? JsMath.Round(2 * _data.Player.StatScale) : 0;
 
-        // JAVASCRIPT BUG, copied: any penalty at all takes Defense to 0,
-        // because applyStatDefFloor returns the "no change" 0 of an ability
-        // the player doesn't have. It should be _state.Def plus the penalty.
-        private double PlayerDefense => StatusTotal(d => d.Def) < 0 ? 0 : _state.Def + BalanceBonus;
+        private double PlayerDefense => _state.Def + BalanceBonus + StatusTotal(d => d.Def);
 
         // Magic does most of the work against anything that isn't physical.
         private double PlayerResistance(string damageType, int extraDefense)
@@ -234,7 +231,12 @@ namespace Fragmenta.Engine
 
         private double BasicPower(int atk, int spread) => _rng.Int(Math.Max(1, atk - 1), atk + spread);
 
-        private double AbilityPower(int atk, EnemyAbility ability) => atk * ability.DmgMult * (0.9 + _rng.Next() * 0.2);
+        private double AbilityPower(int atk, EnemyAbility ability)
+        {
+            BonusVsStatus? bonus = ability.BonusVsStatus;
+            double multiplier = ability.DmgMult * (bonus != null && _combat.PlayerStatuses.Exists(s => s.Id == bonus.Status) ? bonus.Mult : 1);
+            return atk * multiplier * (0.9 + _rng.Next() * 0.2);
+        }
 
         private static double Mitigate(double power, double defense) => power * power / (power + Math.Max(0, defense));
 

@@ -76,7 +76,7 @@ public sealed class Transcript
             enemies = s.Combat.Enemies.Select(e => new
             {
                 id = e.Id, level = e.Level, alive = e.Alive, position = e.Position, hp = e.Hp, maxHp = e.Stats.Hp,
-                atk = e.Stats.Atk, def = e.Stats.Def, magic = e.Stats.Magic, spd = e.Stats.Spd, acc = e.Stats.Acc, agi = e.Stats.Agi,
+                atk = e.Stats.Atk, def = e.Def, magic = e.Stats.Magic, spd = e.Stats.Spd, acc = e.Stats.Acc, agi = e.Stats.Agi,
                 rewardMult = e.Stats.RewardMult, cooldowns = e.Cooldowns,
                 statuses = e.Bleed == null ? new object() : new { bleed = new { turnsLeft = e.Bleed.TurnsLeft, stacks = 1, dotPerTurn = e.Bleed.Damage, appliedBy = "player" } },
             }),
