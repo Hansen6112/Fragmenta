@@ -47,6 +47,8 @@
 //    AskUserQuestion (adding the plumbing generically, 3 call sites)
 //    over scoping Skrel to the self-burn alone.
 const { buildSandbox } = require("../sim/sim_common.js");
+const { plainPracticeDummy } = require("./seed_rng.js");
+function plainSandbox() { const sb = buildSandbox(true); plainPracticeDummy(sb.BESTIARY); return sb; }
 
 const ledger = [];
 function record(code, description, fn) {
@@ -133,26 +135,26 @@ function withForcedHitNoVariance(sb, fn) {
 
 // ---- Tier gates (structural) ----
 record("DEEPFIRE-TOTAL-POINTS-MATCH-DOC-16-01", "Deepfire's 7 nodes sum to 16 points to master, exactly matching the doc (16, not 18 -- the fuse ability was removed)", () => {
-  const sb = buildSandbox(true);
+  const sb = plainSandbox();
   const tree = sb.G("CLASS_TREES").apothecary.find((t) => t.id === "deepfire_alchemy");
   const total = tree.nodes.reduce((sum, n) => sum + (n.maxRank || 1), 0);
   return { pass: total === 16 && tree.nodes.length === 7, total, nodeCount: tree.nodes.length };
 });
 record("DEEPFIRE-TIER3-SPENDS-14-TOTAL-TIERS1-3-01", "tiers 1-3 sum to exactly 14, matching the doc's own \"capstone reachable at exactly 14\"", () => {
-  const sb = buildSandbox(true);
+  const sb = plainSandbox();
   const tree = sb.G("CLASS_TREES").apothecary.find((t) => t.id === "deepfire_alchemy");
   const tiers1to3 = tree.nodes.filter((n) => n.tier <= 3).reduce((sum, n) => sum + (n.maxRank || 1), 0);
   return { pass: tiers1to3 === 14, tiers1to3 };
 });
 record("DEEPFIRE-EVERY-TIER-GATE-IS-REACHABLE-WITH-THE-OWN-OVERRIDE-01", "each tier gate (3/7/14, tier 3 overridden from the shared 8) is reachable by real points spent in strictly lower tiers", () => {
-  const sb = buildSandbox(true);
+  const sb = plainSandbox();
   const tree = sb.G("CLASS_TREES").apothecary.find((t) => t.id === "deepfire_alchemy");
   const gates = Object.assign({}, sb.G("TREE_TIER_GATES"), tree.tierGates || {});
   const below = (tier) => tree.nodes.filter((n) => n.tier < tier).reduce((sum, n) => sum + (n.maxRank || 1), 0);
   return { pass: gates[3] === 7 && below(2) >= gates[2] && below(3) >= gates[3] && below(4) >= gates[4], gate3: gates[3], tier2: below(2), tier3: below(3), tier4: below(4) };
 });
 record("DEEPFIRE-TIER3-NODE-IS-UNREACHABLE-WITHOUT-THE-OVERRIDE-WOULD-FAIL-STRUCTURAL-CHECK-01", "sanity: the shared table's own gate (8) would NOT be satisfiable by tiers 1-2 alone -- confirms the override was actually necessary, not cosmetic", () => {
-  const sb = buildSandbox(true);
+  const sb = plainSandbox();
   const tree = sb.G("CLASS_TREES").apothecary.find((t) => t.id === "deepfire_alchemy");
   const sharedGates = sb.G("TREE_TIER_GATES");
   const below3 = tree.nodes.filter((n) => n.tier < 3).reduce((sum, n) => sum + (n.maxRank || 1), 0);
@@ -161,14 +163,14 @@ record("DEEPFIRE-TIER3-NODE-IS-UNREACHABLE-WITHOUT-THE-OVERRIDE-WOULD-FAIL-STRUC
 
 // ---- Velth Charge (active) ----
 record("VELTH-CHARGE-DEALS-FIRE-DAMAGE-SCALING-BY-RANK-01", "rank 2 (120% Magic) deals more direct damage than rank 1 (100% Magic)", () => {
-  const sb = buildSandbox(true);
+  const sb = plainSandbox();
   const s1 = freshApothecaryInCombat(sb, 20);
   learn(sb, s1, "velth_charge", 1);
   const before1 = sb.G("activeEnemySlot")(s1.combat).hp;
   withForcedHit(sb, () => sb.G("useTreeAbility")(s1, "velth_charge"));
   const dmg1 = before1 - sb.G("activeEnemySlot")(s1.combat).hp;
 
-  const sb2 = buildSandbox(true);
+  const sb2 = plainSandbox();
   const s2 = freshApothecaryInCombat(sb2, 20);
   learn(sb2, s2, "velth_charge", 2);
   const before2 = sb2.G("activeEnemySlot")(s2.combat).hp;
@@ -177,7 +179,7 @@ record("VELTH-CHARGE-DEALS-FIRE-DAMAGE-SCALING-BY-RANK-01", "rank 2 (120% Magic)
   return { pass: dmg1 > 0 && dmg2 > dmg1, dmg1, dmg2 };
 });
 record("VELTH-CHARGE-APPLIES-BURNING-01", "the inflictStatusOnHit hook puts the real \"burning\" status onto the enemy", () => {
-  const sb = buildSandbox(true);
+  const sb = plainSandbox();
   const s = freshApothecaryInCombat(sb, 20);
   learn(sb, s, "velth_charge", 1);
   withForcedHit(sb, () => sb.G("useTreeAbility")(s, "velth_charge"));
@@ -185,7 +187,7 @@ record("VELTH-CHARGE-APPLIES-BURNING-01", "the inflictStatusOnHit hook puts the 
   return { pass: !!(enemy.statuses && enemy.statuses.burning), statuses: enemy.statuses };
 });
 record("VELTH-CHARGE-WITHOUT-VOLATILITY-LEARNED-GAINS-NO-STACK-01", "a bomb cast with Volatility at rank 0 never touches deepfireVolatilityStacks", () => {
-  const sb = buildSandbox(true);
+  const sb = plainSandbox();
   const s = freshApothecaryInCombat(sb, 20);
   learn(sb, s, "velth_charge", 1);
   withForcedHit(sb, () => sb.G("useTreeAbility")(s, "velth_charge"));
@@ -194,7 +196,7 @@ record("VELTH-CHARGE-WITHOUT-VOLATILITY-LEARNED-GAINS-NO-STACK-01", "a bomb cast
 
 // ---- Volatility (passive) ----
 record("VOLATILITY-GAINS-ONE-STACK-PER-BOMB-THROWN-01", "each of 3 bomb casts (action.bomb) adds exactly 1 stack, capped at 5", () => {
-  const sb = buildSandbox(true);
+  const sb = plainSandbox();
   const s = freshApothecaryInCombat(sb, 20);
   learn(sb, s, "velth_charge", 1);
   learn(sb, s, "volatility", 1);
@@ -209,7 +211,7 @@ record("VOLATILITY-GAINS-ONE-STACK-PER-BOMB-THROWN-01", "each of 3 bomb casts (a
   return { pass: after1 === 1 && after2 === 2 && after3 === 3, after1, after2, after3 };
 });
 record("VOLATILITY-BOOSTS-ONLY-BOMB-ACTIONS-BY-RANK-AND-STACKS-01", "+2/3/4% per stack (by rank), scoped to velth_charge/athek_pot/valdrek_charge -- zero on gethak_unbound (its own separate bonus) or basic_attack, zero at rank 0", () => {
-  const sb = buildSandbox(true);
+  const sb = plainSandbox();
   const s = freshApothecaryInCombat(sb, 20);
   const mod = sb.G("MODIFIERS")["tree:apothecary:deepfire_alchemy:volatility:0"];
   s.combat.player.deepfireVolatilityStacks = 3;
@@ -226,7 +228,7 @@ record("VOLATILITY-BOOSTS-ONLY-BOMB-ACTIONS-BY-RANK-AND-STACKS-01", "+2/3/4% per
   return { pass: rank0 === 0 && Math.abs(onVelth - 0.12) < 1e-9 && Math.abs(onAthek - 0.12) < 1e-9 && onGethak === 0 && onBasic === 0, rank0, onVelth, onAthek, onGethak, onBasic };
 });
 record("VOLATILITY-AT-CAP-SELF-BURNS-FOR-5-PERCENT-MAX-HEALTH-01", "the 5th stack (reaching cap) also costs the caster 5% of max Health via applySelfHealthCost", () => {
-  const sb = buildSandbox(true);
+  const sb = plainSandbox();
   const s = freshApothecaryInCombat(sb, 20);
   learn(sb, s, "velth_charge", 1);
   learn(sb, s, "volatility", 1);
@@ -237,7 +239,7 @@ record("VOLATILITY-AT-CAP-SELF-BURNS-FOR-5-PERCENT-MAX-HEALTH-01", "the 5th stac
   return { pass: s.combat.player.deepfireVolatilityStacks === 5 && burn === Math.ceil(1000 * 0.05), burn, stacks: s.combat.player.deepfireVolatilityStacks };
 });
 record("VOLATILITY-SKREL-REDUCES-THE-SELF-BURN-01", "Skrel rank 2 (30% less Fire damage) cuts the at-cap self-burn by the same percentage", () => {
-  const sb = buildSandbox(true);
+  const sb = plainSandbox();
   const s = freshApothecaryInCombat(sb, 20);
   learn(sb, s, "velth_charge", 1);
   learn(sb, s, "volatility", 1);
@@ -251,7 +253,7 @@ record("VOLATILITY-SKREL-REDUCES-THE-SELF-BURN-01", "Skrel rank 2 (30% less Fire
 
 // ---- Athek Pot (active) ----
 record("ATHEK-POT-HITS-FRONT-ROW-ONLY-LEAVES-BACK-ROW-UNTOUCHED-01", "splashFrontRowOnly restricts Athek Pot to F-column enemies, the doc's \"every enemy in a row\"", () => {
-  const sb = buildSandbox(true);
+  const sb = plainSandbox();
   const s = freshApothecaryInCombat(sb, 20);
   s.combat.enemies.length = 1;
   s.combat.enemies[0].position = "F1";
@@ -263,13 +265,13 @@ record("ATHEK-POT-HITS-FRONT-ROW-ONLY-LEAVES-BACK-ROW-UNTOUCHED-01", "splashFron
   return { pass: !!(front.statuses && front.statuses.obscured) && !back.statuses.obscured, frontStatuses: front.statuses, backStatuses: back.statuses };
 });
 record("ATHEK-POT-RANK-1-APPLIES-OBSCURED-FOR-1-ROUND-RANK-2-FOR-2-01", "turnsByRank gives rank 1 a single round of Obscured and rank 2 two rounds", () => {
-  const sb = buildSandbox(true);
+  const sb = plainSandbox();
   const s1 = freshApothecaryInCombat(sb, 20);
   learn(sb, s1, "athek_pot", 1);
   withForcedHit(sb, () => sb.G("useTreeAbility")(s1, "athek_pot"));
   const obscured1 = sb.G("activeEnemySlot")(s1.combat).statuses.obscured;
 
-  const sb2 = buildSandbox(true);
+  const sb2 = plainSandbox();
   const s2 = freshApothecaryInCombat(sb2, 20);
   learn(sb2, s2, "athek_pot", 2);
   withForcedHit(sb2, () => sb2.G("useTreeAbility")(s2, "athek_pot"));
@@ -279,7 +281,7 @@ record("ATHEK-POT-RANK-1-APPLIES-OBSCURED-FOR-1-ROUND-RANK-2-FOR-2-01", "turnsBy
 
 // ---- Valdrek Charge (active, multi-target) ----
 record("VALDREK-CHARGE-HITS-EVERY-ENEMY-FOR-THE-SAME-PCT-01", "unrestricted packSplash with equal magicPctByRank/splashMagicPctByRank -- true AoE, same amount for primary and splash (doc: \"every enemy takes 70%/85%\")", () => {
-  const sb = buildSandbox(true);
+  const sb = plainSandbox();
   const s = freshApothecaryInCombat(sb, 20);
   s.combat.enemies.length = 1;
   s.combat.enemies[0].position = "F1";
@@ -292,7 +294,7 @@ record("VALDREK-CHARGE-HITS-EVERY-ENEMY-FOR-THE-SAME-PCT-01", "unrestricted pack
   return { pass: dmg1 > 10 && Math.abs(dmg1 - dmg2) <= 1, dmg1, dmg2 };
 });
 record("VALDREK-CHARGE-APPLIES-BURNING-TO-EVERY-TARGET-01", "both the primary and splash target get Burning from the same onHitChanceEffect", () => {
-  const sb = buildSandbox(true);
+  const sb = plainSandbox();
   const s = freshApothecaryInCombat(sb, 20);
   s.combat.enemies.length = 1;
   s.combat.enemies[0].position = "F1";
@@ -305,7 +307,7 @@ record("VALDREK-CHARGE-APPLIES-BURNING-TO-EVERY-TARGET-01", "both the primary an
 
 // ---- Packed Powder (passive) ----
 record("PACKED-POWDER-ADDS-SPLASH-DAMAGE-TO-VELTH-CHARGE-ONLY-WHEN-LEARNED-01", "Velth Charge, normally single-target, hits a second enemy in the row for a fraction of its own damage once Packed Powder is learned -- zero splash at rank 0", () => {
-  const sb = buildSandbox(true);
+  const sb = plainSandbox();
   const s0 = freshApothecaryInCombat(sb, 20);
   s0.combat.enemies.length = 1;
   s0.combat.enemies[0].position = "F1";
@@ -315,7 +317,7 @@ record("PACKED-POWDER-ADDS-SPLASH-DAMAGE-TO-VELTH-CHARGE-ONLY-WHEN-LEARNED-01", 
   withForcedHit(sb, () => sb.G("useTreeAbility")(s0, "velth_charge"));
   const noSplashDmg = 100000 - splash0.hp;
 
-  const sb2 = buildSandbox(true);
+  const sb2 = plainSandbox();
   const s2 = freshApothecaryInCombat(sb2, 20);
   s2.combat.enemies.length = 1;
   s2.combat.enemies[0].position = "F1";
@@ -330,7 +332,7 @@ record("PACKED-POWDER-ADDS-SPLASH-DAMAGE-TO-VELTH-CHARGE-ONLY-WHEN-LEARNED-01", 
   return { pass: noSplashDmg === 0 && splashDmg > 0 && splashDmg < primaryDmg, noSplashDmg, primaryDmg, splashDmg };
 });
 record("PACKED-POWDER-DOES-NOT-ADD-A-SECOND-SPLASH-TO-AN-ALREADY-MULTI-TARGET-BOMB-01", "Valdrek Charge (already packSplash) doesn't declare packedPowderSplashEligible -- Packed Powder changes nothing about its existing splash pct", () => {
-  const sb = buildSandbox(true);
+  const sb = plainSandbox();
   const s1 = freshApothecaryInCombat(sb, 20);
   s1.combat.enemies.length = 1;
   s1.combat.enemies[0].position = "F1";
@@ -340,7 +342,7 @@ record("PACKED-POWDER-DOES-NOT-ADD-A-SECOND-SPLASH-TO-AN-ALREADY-MULTI-TARGET-BO
   withForcedHitNoVariance(sb, () => sb.G("useTreeAbility")(s1, "valdrek_charge"));
   const dmgWithout = 100000 - splash1.hp;
 
-  const sb2 = buildSandbox(true);
+  const sb2 = plainSandbox();
   const s2 = freshApothecaryInCombat(sb2, 20);
   s2.combat.enemies.length = 1;
   s2.combat.enemies[0].position = "F1";
@@ -355,7 +357,7 @@ record("PACKED-POWDER-DOES-NOT-ADD-A-SECOND-SPLASH-TO-AN-ALREADY-MULTI-TARGET-BO
 
 // ---- Skrel (passive) ----
 record("SKREL-REDUCES-REAL-INCOMING-FIRE-DAMAGE-ONLY-01", "the calculateDamage.incoming entry only discounts ctx.damageType === \"fire\", leaving non-Fire hits untouched, zero at rank 0", () => {
-  const sb = buildSandbox(true);
+  const sb = plainSandbox();
   const s = freshApothecaryInCombat(sb, 20);
   const mod = sb.G("MODIFIERS")["tree:apothecary:deepfire_alchemy:skrel:0"];
   const rank0 = mod.value({ holder: s, damageType: "fire" });
@@ -369,7 +371,7 @@ record("SKREL-REDUCES-REAL-INCOMING-FIRE-DAMAGE-ONLY-01", "the calculateDamage.i
 
 // ---- Gethak Unbound (capstone, multi-target) ----
 record("GETHAK-UNBOUND-SPENDS-ALL-VOLATILITY-ONCE-01", "casting the capstone zeroes deepfireVolatilityStacks regardless of how many were banked", () => {
-  const sb = buildSandbox(true);
+  const sb = plainSandbox();
   const s = freshApothecaryInCombat(sb, 20);
   learn(sb, s, "gethak_unbound", 1);
   s.combat.player.deepfireVolatilityStacks = 4;
@@ -377,7 +379,7 @@ record("GETHAK-UNBOUND-SPENDS-ALL-VOLATILITY-ONCE-01", "casting the capstone zer
   return { pass: s.combat.player.deepfireVolatilityStacks === 0, stacks: s.combat.player.deepfireVolatilityStacks };
 });
 record("GETHAK-UNBOUND-DAMAGE-SCALES-WITH-STACKS-SPENT-AND-RANK-01", "more stacks spent at cast time deals more damage; rank 2's per-stack bonus (20%) beats rank 1's (15%) at the same stack count", () => {
-  const sb = buildSandbox(true);
+  const sb = plainSandbox();
   const s1 = freshApothecaryInCombat(sb, 20);
   learn(sb, s1, "gethak_unbound", 1);
   s1.combat.player.deepfireVolatilityStacks = 1;
@@ -385,7 +387,7 @@ record("GETHAK-UNBOUND-DAMAGE-SCALES-WITH-STACKS-SPENT-AND-RANK-01", "more stack
   withForcedHitNoVariance(sb, () => sb.G("useTreeAbility")(s1, "gethak_unbound"));
   const dmgLowStacks = before1 - sb.G("activeEnemySlot")(s1.combat).hp;
 
-  const sb2 = buildSandbox(true);
+  const sb2 = plainSandbox();
   const s2 = freshApothecaryInCombat(sb2, 20);
   learn(sb2, s2, "gethak_unbound", 1);
   s2.combat.player.deepfireVolatilityStacks = 5;
@@ -393,7 +395,7 @@ record("GETHAK-UNBOUND-DAMAGE-SCALES-WITH-STACKS-SPENT-AND-RANK-01", "more stack
   withForcedHitNoVariance(sb2, () => sb2.G("useTreeAbility")(s2, "gethak_unbound"));
   const dmgHighStacks = before2 - sb2.G("activeEnemySlot")(s2.combat).hp;
 
-  const sb3 = buildSandbox(true);
+  const sb3 = plainSandbox();
   const s3 = freshApothecaryInCombat(sb3, 20);
   learn(sb3, s3, "gethak_unbound", 2);
   s3.combat.player.deepfireVolatilityStacks = 5;
@@ -403,7 +405,7 @@ record("GETHAK-UNBOUND-DAMAGE-SCALES-WITH-STACKS-SPENT-AND-RANK-01", "more stack
   return { pass: dmgHighStacks > dmgLowStacks && dmgHighStacksRank2 > dmgHighStacks, dmgLowStacks, dmgHighStacks, dmgHighStacksRank2 };
 });
 record("GETHAK-UNBOUND-GIVES-EVERY-PACKSPLASH-TARGET-THE-SAME-FROZEN-BONUS-01", "with 5 stacks spent, BOTH the primary and the splash target get the full per-stack bonus -- the frozen pendingGethakUnboundBonusPct isn't zeroed out after the first target", () => {
-  const sb = buildSandbox(true);
+  const sb = plainSandbox();
   const s = freshApothecaryInCombat(sb, 20);
   s.combat.enemies.length = 1;
   s.combat.enemies[0].position = "F1";
@@ -417,7 +419,7 @@ record("GETHAK-UNBOUND-GIVES-EVERY-PACKSPLASH-TARGET-THE-SAME-FROZEN-BONUS-01", 
   return { pass: dmg1 > 0 && Math.abs(dmg1 - dmg2) <= 1, dmg1, dmg2 };
 });
 record("GETHAK-UNBOUND-APPLIES-STAGGERED-TO-EVERY-TARGET-01", "both the primary and splash target get the real \"stagger\" status", () => {
-  const sb = buildSandbox(true);
+  const sb = plainSandbox();
   const s = freshApothecaryInCombat(sb, 20);
   s.combat.enemies.length = 1;
   s.combat.enemies[0].position = "F1";

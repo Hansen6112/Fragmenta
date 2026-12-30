@@ -313,6 +313,7 @@ const ENEMY_ABILITIES = {
   crushing_swing: { damageType: "blunt", name: "Crushing Swing", type: "active", cooldown: 4, dmgMult: 2.2 },
   sweeping_blow: { damageType: "slashing", name: "Sweeping Blow", type: "active", cooldown: 5, dmgMult: 1.4, aoe: true },
   rending_peck: { damageType: "piercing", name: "Rending Peck", type: "active", cooldown: 3, dmgMult: 1.4, inflict: { status: "bleed", chance: 0.35 } },
+  gloom_dive: { name: "Gloom Dive", type: "active", damageType: "slashing", cooldown: 4, dmgMult: 1.3, inflict: { status: "disoriented", chance: 1 } },
   talon_rush: { damageType: "slashing", name: "Talon Rush", type: "active", cooldown: 4, dmgMult: 1.7 },
   dive_strike: { damageType: "slashing", name: "Dive Strike", type: "active", cooldown: 4, dmgMult: 1.8 },
   screech: { damageType: "inherit", name: "Screech", type: "active", cooldown: 5, dmgMult: 0, aoe: true, inflict: { custom: { acc: -10, turns: 2 }, chance: 1 } },
@@ -530,7 +531,7 @@ const ENEMY_ABILITIES = {
   // to without Brood Call, unlike every other "not yet wired" entry above,
   // which at least describes a real single-creature mechanic.
   powdered_wings: { name: "Powdered Wings", type: "passive", trigger: "onHitTaken", inflictStatusOnAttacker: "drowsy" },
-  dust_cloud: { damageType: "poison", name: "Dust Cloud", type: "active", cooldown: 3, dmgMult: 0.8, inflict: { status: "drowsy", chance: 1 } },
+  dust_cloud: { delivery: "spell", damageType: "poison", name: "Dust Cloud", type: "active", cooldown: 3, dmgMult: 0.8, inflict: { status: "drowsy", chance: 1 } },
   // Thick Dust's whole effect ("Dust Cloud hits everyone instead") is
   // represented by giving Elder Voreth-Mauth this AoE variant directly,
   // rather than a separate passive that does nothing on its own.

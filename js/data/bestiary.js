@@ -115,6 +115,7 @@ const BESTIARY = {
     faction: "wild",
     group: "kethrhovael",
     spawnGroup: "pack",
+    actives: ["chitin_charge", "gnaw"],
   },
   mirrorfish: {
     levelRange: [1, 30],
@@ -132,6 +133,7 @@ const BESTIARY = {
     faction: "wild",
     group: "voreth_sael",
     spawnGroup: "pack",
+    actives: ["reflection_strike"],
   },
   gloomhawk: {
     levelRange: [1, 30],
@@ -147,6 +149,9 @@ const BESTIARY = {
     dangerClass: "normal",
     spawnRarity: "common",
     spawnGroup: "solitary",
+    actives: ["rending_peck", "gloom_dive"],
+    faction: "wild",
+    group: "bird",
   },
   cave_scorpion: {
     levelRange: [1, 30],
@@ -184,6 +189,7 @@ const BESTIARY = {
     faction: "wild",
     group: "lorvaun_nauri",
     spawnGroup: "pack",
+    actives: ["crystal_gore", "bite"],
   },
   thornhide: {
     levelRange: [6, 30],
@@ -216,6 +222,8 @@ const BESTIARY = {
     faction: "wild",
     group: "voreth_mauth",
     spawnGroup: "pack",
+    actives: ["dust_cloud"],
+    dmgTags: { frost: "resist", fire: "weak" },
   },
   ashwyrm: {
     levelRange: [11, 30],
@@ -248,6 +256,7 @@ const BESTIARY = {
     archetype: "skirmisher",
     dangerClass: "normal",
     spawnRarity: "common",
+    actives: ["pounce", "hamstring_bite"],
   },
   river_serpent: {
     levelRange: [6, 30],
@@ -330,6 +339,7 @@ const BESTIARY = {
     faction: "undead",
     group: "sul_voran",
     spawnGroup: "pack",
+    actives: ["bite", "pounce"],
   },
   vampire_lesser: {
     levelRange: [6, 30],
@@ -384,6 +394,8 @@ const BESTIARY = {
     faction: "undead",
     group: "sul_daun",
     spawnGroup: "pack",
+    actives: ["putrid_bite", "grasping_dead"],
+    dmgTags: { divine: "weak", necrotic: "resist" },
   },
   animated_armor: {
     levelRange: [6, 30],
@@ -2417,6 +2429,7 @@ const BESTIARY = {
     passives: ["elemental_form"],
     actives: ["elemental_strike", "elemental_shift"],
     elementVariants: ELEMENTAL_VARIANTS,
+    spellcaster: true,
   },
   elemental: {
     levelRange: [6, 30],
@@ -4948,7 +4961,8 @@ const BESTIARY = {
     levelBandExempt: true,
     levelRange: [1, 5],
     equipment: { chest: "Rough Militia Tunic", boots: "worn traveler's boots", mainhand: "Village Militia Spear", offhand: "Militia Wooden Shield" },
-    actives: ["sang_iag_militia_thrust", "sang_iag_desperate_guard", "sang_iag_call_for_help"],
+    actives: ["sang_iag_militia_thrust", "sang_iag_call_for_help"],
+    roles: ["summoner"],
   },
   rural_militia_fighter: {
     delivery: "melee",
@@ -4974,7 +4988,8 @@ const BESTIARY = {
       { maxLevel: 12, equipment: { helmet: "Reinforced Militia Helm", chest: "Hardened Militia Coat", gloves: "Veteran Militia Gloves", boots: "highland march boots", mainhand: "Veteran Militia War Axe", offhand: "Reinforced Militia Shield", cloak: "Weathered Local Cloak" } },
     ],
     passives: ["sang_iag_rough_fighter"],
-    actives: ["sang_iag_heavy_axe_swing", "sang_iag_reckless_blow", "sang_iag_rally_the_locals"],
+    actives: ["sang_iag_heavy_axe_swing", "sang_iag_rally_the_locals"],
+    roles: ["summoner"],
   },
   independent_scout: {
     delivery: "ranged",
