@@ -188,6 +188,7 @@ const LEDGERS = [
   "reference_policy_no_refusal_ledger.js",
   "spell_power_divisor_linearity_ledger.js",
   "combat_calc_ledger.js",
+  "enemy_passives_ledger.js",
 ];
 
 function waitForServer(url, timeoutMs) {

@@ -248,7 +248,10 @@ const CALC_PASSIVE_PRICES = {
   // small bonuses that build as Health drops
   small: { price: 0.1, ids: ["prepared_opening", "patient_hunter", "silent_hunter", "range_calculation", "sang_iag_executioners_patience",
     "criminal_command", "marine_discipline", "section_discipline", "sang_iag_mercenary_authority", "combined_arms_authority",
-    "quills", "sang_sec_arena_riposte", "sang_iag_arena_counter", "dominance", "kings_fury"] },
+    "quills", "sang_sec_arena_riposte", "sang_iag_arena_counter", "dominance", "kings_fury",
+    // measured 30 Dec 2026: pack bonuses, dodging, the attack after a shift, 20% damage reduction
+    "swarm", "mob_confidence", "illusory_form", "forest_camouflage", "blink_predator", "tunnel_hunter",
+    "thick_hide_2", "wing_guard", "hardened_exoskeleton", "elder_carapace"] },
   // Big Accuracy bonuses that build or last, full-strength counterattacks
   large: { price: 0.2, ids: ["apex_predator", "runic_core", "endless_mourning", "territorial_apex", "rage_unbound",
     "adaptive_carapace", "ancient_predator", "sky_sovereign", "residual_memory"] },
@@ -259,13 +262,15 @@ const CALC_PASSIVE_PRICES = {
     "cornered", "shed_skin", "perfect_construction", "arena_ferocity", "veterans_guard", "battle_hardened", "commanders_resolve",
     "sang_sec_veteran_enforcement", "sang_iag_battle_tested", "sang_iag_arena_resolve", "sang_iag_warleaders_resolve",
     "ancient_apex", "ancient_majesty", "royal_instinct", "primal_core", "unyielding", "veteran_discipline", "resolute_command", "last_stand",
-    // damage reduction (only works against the player's own hits today: price again once fixed)
-    "hardened_carapace", "earthen_form", "thick_hide", "thick_hide_2", "wing_guard", "thick_scales", "hardened_exoskeleton",
-    "elder_carapace", "crystal_hide", "ancient_preservation", "reinforced_frame", "perfect_fleshcraft",
+    // damage reduction of 10-15%, measured again once allies felt it too
+    "hardened_carapace", "earthen_form", "thick_hide", "thick_scales", "crystal_hide", "ancient_preservation", "reinforced_frame", "perfect_fleshcraft",
     // first-hit damage, small reactions, one-time and situational effects
     "burrow_ambush", "canopy_hunter", "ambush_predator", "desert_predator", "impact_discipline", "field_experience",
     "barbed_hide", "crystal_hide_reflect", "powdered_wings", "countering_guard", "apex_instinct", "predators_momentum", "roadlords_momentum",
     "draconic_presence", "predators_presence", "haunting_presence", "smugglers_caution", "rapid_reconnaissance", "sang_iag_watchful_approach",
+    // the rest of the 24 normal enemies' passives, measured 30 Dec 2026 at 7% or less
+    "pack_hunter", "keen_senses", "crushing_jaws", "opportunist", "killer_instinct", "relentless_pursuit", "ambush_bonus",
+    "tunnel_fighter", "winter_coat", "ash_hide", "draconic_insight", "elemental_form", "reinforced_bones", "lingering_regret",
     // Attack or Defense while an ally lives
     "pack_discipline", "ruthless_authority", "command_discipline", "handlers_discipline", "sang_sec_captains_authority",
     "sang_iag_arena_handler", "sang_iag_militia_authority",

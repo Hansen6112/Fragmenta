@@ -392,7 +392,9 @@ function effectiveEnemyAtk(state, creature) {
   // the creature's own base Attack, same point effectiveEnemyDefense's
   // own pctPenalty is applied, before the additive flat terms.
   const pctPenalty = enemyStatusPctStatTotal(slot, "atkPct");
-  return Math.max(1, base * (1 + pctPenalty) - (slot.enemyAtkPenalty || 0) + statusPenalty + bonus);
+  const own = enemySlotForCreature(state, creature);
+  const passivePct = own && own.passiveAttackMods ? own.passiveAttackMods.atkPct : 0;
+  return Math.max(1, base * (1 + pctPenalty + passivePct) - (slot.enemyAtkPenalty || 0) + statusPenalty + bonus);
 }
 
 // Enemy status system, spec v0.2, step 1 -- the enemyDefPenalty sibling of
@@ -424,7 +426,7 @@ function effectiveEnemyDefense(state, creature) {
   // from here before now. Applied as a multiplier on the creature's own
   // base Defense, same point in the formula flat penalties are added.
   const pctPenalty = enemyStatusPctStatTotal(slot, "defPct");
-  return Math.max(0, (creature.def || 0) * (1 + pctPenalty)) - (slot.enemyDefPenalty || 0) + statusPenalty;
+  return Math.max(0, (creature.def || 0) * enemyPassiveDefenseMult(slot) * (1 + pctPenalty)) - (slot.enemyDefPenalty || 0) + statusPenalty;
 }
 // Breaker (23 Dec): the shared creature->slot lookup effectiveEnemyDefense
 // already does inline, factored out so Weight of Iron's own status check
@@ -451,13 +453,13 @@ function enemySlotForCreature(state, creature) {
 // already set for Disarm's own attack penalty. Takes the enemy's own
 // PER_ENEMY_FIELDS wrapper (NOT creatureObj) -- see the comment above.
 function effectiveEnemyAgility(enemySlot) {
-  return Math.max(0, (enemySlot.creatureObj.agi || 0) + enemyStatusFlatStatTotal(enemySlot, "agi"));
+  return Math.max(0, (enemySlot.creatureObj.agi || 0) + enemyStatusFlatStatTotal(enemySlot, "agi") + enemyPassiveAgility(enemySlot));
 }
 function effectiveEnemySpeed(enemySlot) {
   return Math.max(0, (enemySlot.creatureObj.spd || 0) + enemyStatusFlatStatTotal(enemySlot, "spd"));
 }
 function effectiveEnemyAccuracy(enemySlot) {
-  return Math.max(0, (enemySlot.creatureObj.acc || 0) + enemyStatusFlatStatTotal(enemySlot, "acc"));
+  return Math.max(0, (enemySlot.creatureObj.acc || 0) + enemyStatusFlatStatTotal(enemySlot, "acc") + (enemySlot.passiveAttackMods ? enemySlot.passiveAttackMods.acc : 0));
 }
 
 // Whether an attack connects at all, before any damage math or special
@@ -768,7 +770,10 @@ function computeEffectivePlayerAtk(state, siegeCorpsTerm) {
     (combat.player.avatarOfCreationAtkStacks || 0) +
     (combat.player.vanguardMomentumStacks || 0);
   const atk = state.atk + flatStat(flatStacks) + atkBuff + playerBuffStatTotal(state, "atk");
-  return Math.round(atk * dungeonTorchRationMultiplier(state, "atk") * sovereigntyMultiplier(state));
+  // Percentage Attack penalties (Feared, Intimidated, Lingering Regret).
+  // Flat ones (Disarm, Weapon Hook, ...) still don't reach the player.
+  const statusPct = Math.max(-0.9, playerStatusStatPctTotal(state, "atkPct"));
+  return Math.round(atk * (1 + statusPct) * dungeonTorchRationMultiplier(state, "atk") * sovereigntyMultiplier(state));
 }
 function effectivePlayerAtk(state) {
   // Same formula rollPlayerDamage's physical branch has always inlined —
@@ -2808,7 +2813,7 @@ function rollPlayerDamage(state, creature, activeElement) {
     // Riposte uses this exact branch (see pipeline.js's byte-identical
     // sibling, rollPlayerDamageCoreForPipeline, for the full note).
     // applyEnemyFlatDamageReduction is passive armor, unaffected.
-    dmg = applyEnemyFlatDamageReduction(dmg, creature);
+    dmg = applyEnemyIncomingPassives(state, creature, dmg, { physical: !isSpell, abilityKey: null });
     if (!isSpell) applyEnemyOnHitTakenPassives(state, creature, dmg);
   }
   if (state.combat) activeEnemySlot(state.combat).hitsTakenFromPlayer = (activeEnemySlot(state.combat).hitsTakenFromPlayer || 0) + 1;
@@ -3444,6 +3449,7 @@ function resolveEnemyAction(state, creatureObj, atkSpread, extraDef) {
     return { lines: [`${withThe(creatureObj.name, true)} is still reeling and doesn't attack.`], damage: 0 };
   }
   const abilityCtx = resolveEnemyActiveAbility(state, creatureObj);
+  prepareEnemyPassiveAttack(state, creatureObj, abilityCtx);
   // Hedgecraft's Turn the Tables (24 Dec): captures the last NAMED
   // enemy ability used against the party this fight (dmgMult/
   // damageType/name only -- the doc-sanctioned damage-only replay, see
@@ -6987,6 +6993,7 @@ function tickEnemyPassives(state, e) {
     creature.sureFoundationBonusDef = 0;
   }
   if (!e.alive || e.maxHp <= 0) return lines;
+  lines.push(...tickEnemyPassiveForms(e));
   for (const pid of creature.passives || []) {
     const p = getEnemyAbility(pid);
     if (!p) continue;

@@ -491,8 +491,16 @@ function rollToHit(actor, target, action, ctx) {
   // check Spell Echo's own original code never had (it's just half of
   // damage ALREADY dealt by the first casting, never its own roll).
   if (action.isReaction && action.toHit === "none" && actor.kind === "player" && target.kind === "enemy") return { hit: true };
-  if (actor.kind === "ally" && target.kind === "enemy") return rollToHitAllyActor(actor, target, action, ctx);
-  if (actor.kind === "player" && target.kind === "enemy") return rollToHitPlayerActor(actor, target, action, ctx);
+  if (target.kind === "enemy" && (actor.kind === "ally" || actor.kind === "player")) {
+    const slot = target.store;
+    const hitInfo = actor.kind === "ally" ? rollToHitAllyActor(actor, target, action, ctx) : rollToHitPlayerActor(actor, target, action, ctx);
+    noteEnemyAttacked(slot);
+    if (hitInfo.hit && action.toHit !== "none" && enemyPassiveEvades(slot)) {
+      const name = withThe(slot.creatureObj.name, false);
+      return { hit: false, result: { lines: [`${actor.kind === "ally" ? `${actor.ref.name}'s blow passes` : "Your blow passes"} through ${name}. It was never quite there.`], damage: null } };
+    }
+    return hitInfo;
+  }
   if (!(actor.kind === "enemy" && (target.kind === "player" || target.kind === "ally"))) {
     throw new Error(`rollToHit(): "${actor.kind}" -> "${target.kind}" not migrated yet.`);
   }
@@ -753,7 +761,12 @@ function calculateDamage(actor, target, action, ctx, hitInfo) {
   // magic branches) now lives in the named formula table (js/data/
   // actions.js's PIPELINE_FORMULAS), resolved by NAME (action.formula) —
   // today's math only, moved verbatim, no new math.
-  return PIPELINE_FORMULAS[action.formula](actor, target, action, ctx, hitInfo);
+  const dmgInfo = PIPELINE_FORMULAS[action.formula](actor, target, action, ctx, hitInfo);
+  if (!action.isReaction && dmgInfo.edmg > 0) {
+    dmgInfo.edmg = Math.max(1, Math.round(dmgInfo.edmg * enemyPassiveDamageMult(state, actor.ref, target)));
+    dmgInfo.passiveHit = true;
+  }
+  return dmgInfo;
 }
 
 // Bugfix (12 Dec, Tyler): dmgInfo.kind is a per-branch DISPATCH tag
@@ -796,8 +809,12 @@ function applyAndReact(actor, target, dmgInfo, ctx, action) {
   // Foundation re-granting and element-on-hit hooks -- none of which
   // maybeRiposte ever had.
   if (action.isReaction && actor.kind === "player" && target.kind === "enemy") return applyAndReactReactionOnEnemy(actor, target, dmgInfo, ctx, action);
-  if (actor.kind === "ally" && target.kind === "enemy") return applyAndReactAllyActor(actor, target, dmgInfo, ctx, action);
-  if (actor.kind === "player" && target.kind === "enemy") return applyAndReactPlayerActor(actor, target, dmgInfo, ctx, action);
+  if (target.kind === "enemy" && (actor.kind === "ally" || actor.kind === "player")) {
+    const slot = target.store;
+    const result = actor.kind === "ally" ? applyAndReactAllyActor(actor, target, dmgInfo, ctx, action) : applyAndReactPlayerActor(actor, target, dmgInfo, ctx, action);
+    if (ctx.state.combat && slot.hp > 0) result.lines.push(...enemyMeleeHitReaction(ctx.state, slot, actor, action.delivery));
+    return result;
+  }
   if (!(actor.kind === "enemy" && (target.kind === "player" || target.kind === "ally"))) {
     throw new Error(`applyAndReact(): "${actor.kind}" -> "${target.kind}" not migrated yet.`);
   }
@@ -1105,6 +1122,7 @@ function resolveEnemyAttackOnPlayer(state, creature, atkSpread, extraDef, abilit
   if (dmgInfo.shortCircuit) return { lines: [...trapLines, ...dmgInfo.result.lines], damage: dmgInfo.result.damage };
 
   const result = applyAndReact(actor, targets[0], dmgInfo, ctx, chosen);
+  if (dmgInfo.passiveHit && state.combat) result.lines.push(...noteEnemyPassiveHit(state, actor.ref, targets[0], dmgInfo.edmg));
   return trapLines.length ? { lines: [...trapLines, ...result.lines], damage: result.damage } : result;
 }
 
@@ -1165,6 +1183,7 @@ function resolveEnemyAttackOnAlly(state, creature, ally, abilityCtx, basicFirstB
   }
 
   const result = applyAndReact(actor, targets[0], dmgInfo, ctx, chosen);
+  if (dmgInfo.passiveHit && state.combat) result.lines.push(...noteEnemyPassiveHit(state, actor.ref, targets[0], dmgInfo.edmg));
   // R1b (27 Nov): the applyAndReact.onLowHealth hook (Avatar of X and
   // siblings) was only ever dispatched for the player, at combat.js's
   // own lowHealthTriggerChecks(state) -- 11 scattered call sites, one
@@ -1329,6 +1348,9 @@ function calculateDamageAllyActor(actor, target, action, ctx, hitInfo) {
   for (const hookName of (action.hooks && action.hooks.onDamage) || []) {
     edmg = PIPELINE_HOOKS[hookName]({ state: ctx.state, actor, target, ally: actor.ref, creature: target.store.creatureObj, edmg, action, ctx });
   }
+  // Damage reduction and the like count against allies too (30 Dec 2026).
+  const abilityKey = action.ability ? `${actor.ref.name}:${action.ability.id || action.ability.name}` : null;
+  edmg = applyEnemyIncomingPassives(ctx.state, target.store.creatureObj, edmg, { physical: true, abilityKey });
   return Object.assign({ shortCircuit: false, edmg, kind: "ally" }, core.extra);
 }
 
@@ -2878,7 +2900,9 @@ function rollPlayerDamageCoreForPipeline(actor, target, ctx, activeElement, acti
     // Powdered Wings/Residual Memory): Formation spec v0.1 step 2's own
     // "never for ranged/spell" rule -- a Mage/Bruise's own attack (or
     // Riposte, see combat.js's own sibling) is a spell by definition.
-    dmg = applyEnemyFlatDamageReduction(dmg, creature);
+    const isAbility = action && (action.elementOnHit || (state.learnedNodes && state.learnedNodes[action.id]));
+    const usedAbility = isAbility ? `player:${action.id}` : null;
+    dmg = applyEnemyIncomingPassives(state, creature, dmg, { physical: !isSpell, abilityKey: usedAbility });
     if (!isSpell) applyEnemyOnHitTakenPassives(state, creature, dmg);
   }
   if (state.combat) activeEnemySlot(state.combat).hitsTakenFromPlayer = (activeEnemySlot(state.combat).hitsTakenFromPlayer || 0) + 1;

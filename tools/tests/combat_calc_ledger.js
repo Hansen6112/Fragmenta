@@ -186,14 +186,14 @@ record("CALC-PASSIVE-PRICE-01", "passives cost 0, 10 or 20%, at most 20% togethe
   const got = {
     tiers: [cost("cornered"), cost("prepared_opening"), cost("adaptive_carapace"), cost("black_ichor"), cost("black_ichor", true)].join(),
     capped: total(["adaptive_carapace", "prepared_opening"]), onTop: [share(["cornered"]), share(["prepared_opening"]), share(["adaptive_carapace", "dominance"])].join(),
-    unpriced: calcEnemy(Object.assign({}, base, { passives: ["pack_hunter", "ambush_bonus", "cornered"] })).unpriced.join(),
+    unpriced: calcEnemy(Object.assign({}, base, { passives: ["reassemble", "leader_nonsense", "cornered"] })).unpriced.join(),
   };
   const E = G("ENEMY_ABILITIES"), ids = Object.values(G("CALC_PASSIVE_PRICES")).flatMap((x) => x.ids);
   const bad = ids.filter((id, i) => !E[id] || E[id].type !== "passive" || ids.indexOf(id) !== i);
   // The engine reads the same price off a built creature.
   const c = build(B.rural_militia_fighter, 10, null, "x"), price0 = G("calcCreaturePrice")(Object.assign({}, c, { passives: [], actives: ["maul"] }), 10);
   const price1 = G("calcCreaturePrice")(Object.assign({}, c, { passives: ["prepared_opening"], actives: ["maul"] }), 10);
-  return { pass: got.tiers === "0,0.1,0.2,0,0.2" && got.capped === 0.2 && got.onTop === "0,10,20" && got.unpriced === "pack_hunter,ambush_bonus" && bad.length === 0 && Math.abs(price1 / price0 - 1.3 / 1.2) < 1e-9, got, bad };
+  return { pass: got.tiers === "0,0.1,0.2,0,0.2" && got.capped === 0.2 && got.onTop === "0,10,20" && got.unpriced === "reassemble,leader_nonsense" && bad.length === 0 && Math.abs(price1 / price0 - 1.3 / 1.2) < 1e-9, got, bad };
 });
 
 record("STEP3-CASTER-01", "a spellcaster's hits use Magic, not Attack; other enemies still use Attack", () => {

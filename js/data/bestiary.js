@@ -2878,7 +2878,7 @@ const BESTIARY = {
     delivery: "melee",
     attackType: "blunt",
     dmgTags: { poison: "immune", blunt: "weak" },
-    statusImmune: ["bleed", "fear"],
+    statusImmune: ["bleed", "fear", "venom"],
     name: "Homunculus",
     native: "Homunculus",
     tags: ["ruins", "underground"],
@@ -2891,7 +2891,6 @@ const BESTIARY = {
     faction: "construct",
     group: "homunculus",
     spawnGroup: "pack",
-    passives: ["artificial_construct"],
     actives: ["arcane_jab"],
   },
   runicServitor: {
