@@ -43,7 +43,7 @@
 //  - tree:bruise:unified_theory (modifiers.js, calculateDamage.outgoingFlatBonus) --
 //    an INTERPRETATION of "primary element's damage bonus from
 //    Knowledge" as (Magic - Attack), flagged in that entry's own note.
-const { buildSandbox } = require("../sim/sim_common.js");
+const { buildSandbox } = require("./plain_sandbox.js");
 
 const ledger = [];
 function record(code, description, fn) {

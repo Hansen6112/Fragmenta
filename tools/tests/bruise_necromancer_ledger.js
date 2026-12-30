@@ -47,7 +47,7 @@
 // since the doc gives Ossuary no separate base of its own to apply a
 // multiplier against, and it is a standalone capstone row, not a
 // modifier on Raise Sul-Keth's own numbers.
-const { buildSandbox } = require("../sim/sim_common.js");
+const { buildSandbox } = require("./plain_sandbox.js");
 
 const ledger = [];
 function record(code, description, fn) {

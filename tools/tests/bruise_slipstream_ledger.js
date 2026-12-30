@@ -35,7 +35,7 @@
 //    Mist's free, cooldown-free row change, standalone from Slip's own
 //    node/cooldown (see useShift's own header for why Slip itself
 //    couldn't just be made free).
-const { buildSandbox } = require("../sim/sim_common.js");
+const { buildSandbox } = require("./plain_sandbox.js");
 
 const ledger = [];
 function record(code, description, fn) {

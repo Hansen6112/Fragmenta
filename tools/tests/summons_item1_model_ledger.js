@@ -7,7 +7,7 @@
 // everything with stub abilities" instruction. Plain Node ledger (no
 // Playwright), real sandboxed engine via sim_common.js's buildSandbox,
 // same pattern as every other sim-backed ledger this engagement uses.
-const { buildSandbox } = require("../sim/sim_common.js");
+const { buildSandbox } = require("./plain_sandbox.js");
 
 const ledger = [];
 function record(code, description, fn) {

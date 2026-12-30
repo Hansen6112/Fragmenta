@@ -38,7 +38,7 @@
 // flagged to Tyler, not something this tree's own tests re-verify
 // (that's scout_lancer_ledger.js/warrior_karmhals_rite_ledger.js's job,
 // both re-run clean after the fix).
-const { buildSandbox } = require("../sim/sim_common.js");
+const { buildSandbox } = require("./plain_sandbox.js");
 
 const ledger = [];
 function record(code, description, fn) {

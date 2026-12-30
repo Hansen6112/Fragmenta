@@ -4327,6 +4327,9 @@ function resolveEnemyActiveAbility(state, creature) {
       const allyCount = combat.enemies.filter((e) => e.alive).length;
       if (allyCount >= a.summon.onlyIfAlliesBelow) return false;
     }
+    // Militia calls: not used at all when nobody could come, so the turn
+    // isn't wasted.
+    if (a.summon && a.summon.obeysGroupLimit && summonRoomInGroupLimit(state, a.summon, id) <= 0) return false;
     // Final Directive (Arbitarius Commander, Sanguivorum Imperial
     // Military): a new eligibility gate — "only usable at wearer HP<=40%"
     // — checked here against the enemy record's own e.hp/e.maxHp, same
@@ -4613,6 +4616,22 @@ function buildSummonedEnemyRecord(id, creature, sourceKey, dynamicCreature, arri
 // scoped to this one ability even if several abilities summon in the
 // same fight. Caller decides the summoned creatures' level — always the
 // summoner's own level, same as ordinary pack members share the anchor's.
+// How many more this summon may bring: the group limit for the player's
+// level, what the fight's points can still pay for, and its own total for
+// the fight. Fallen enemies free up both.
+function summonRoomInGroupLimit(state, spec, sourceKey) {
+  const combat = state.combat;
+  const living = combat.enemies.filter((e) => e.alive);
+  const spent = living.reduce((sum, e) => sum + calcCreaturePrice(Object.assign({}, e.creatureObj, { hp: e.maxHp }), state.level), 0);
+  const level = Math.max(...living.map((e) => e.creatureObj.level || 1));
+  const each = calcCreaturePrice(buildFightCreature(BESTIARY[spec.creatureId], level, null, spec.creatureId), state.level);
+  const leader = combat.enemies[0].creatureObj.dangerClass || "normal";
+  const affordable = Math.floor((calcFightPoints(state.level, leader) - spent) / each);
+  const room = Math.min(affordable, maxGroupSizeForLevel(state.level) - living.length);
+  if (spec.maxLifetime == null) return room;
+  const used = (combat.summonLifetimeCounts || {})[spec.capKey || sourceKey] || 0;
+  return Math.min(room, spec.maxLifetime - used);
+}
 function resolveEnemySummon(state, level, spec, sourceKey, summonerName, summonerCreature) {
   const combat = state.combat;
   // `capKey` lets two different summoning abilities on the SAME creature
@@ -4635,6 +4654,7 @@ function resolveEnemySummon(state, level, spec, sourceKey, summonerName, summone
     const usedLifetime = combat.summonLifetimeCounts[key] || 0;
     room = Math.min(room, Math.max(0, spec.maxLifetime - usedLifetime));
   }
+  if (spec.obeysGroupLimit) room = Math.min(room, summonRoomInGroupLimit(state, spec, sourceKey));
   let count = spec.count != null ? spec.count : randInt(spec.countMin, spec.countMax);
   count = Math.min(count, room);
   if (count <= 0) {

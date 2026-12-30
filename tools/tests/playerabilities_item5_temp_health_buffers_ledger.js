@@ -7,7 +7,7 @@
 // Warding-tree ability exists to) -- these tests exercise the new
 // primitives directly, plus confirm the pre-existing Overflowing Life
 // mechanic (additive, NOT this item's "larger applies" rule) is untouched.
-const { buildSandbox } = require("../sim/sim_common.js");
+const { buildSandbox } = require("./plain_sandbox.js");
 
 const ledger = [];
 function record(code, description, fn) {

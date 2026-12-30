@@ -38,7 +38,7 @@
 //  2. Twice the Knife's "a second, smaller hit (50% damage)" is
 //     approximated as a flat +50% multiplier on one hit, not a
 //     genuinely separate hit/accuracy roll.
-const { buildSandbox } = require("../sim/sim_common.js");
+const { buildSandbox } = require("./plain_sandbox.js");
 
 const ledger = [];
 function record(code, description, fn) {

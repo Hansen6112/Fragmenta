@@ -6,7 +6,7 @@
 // per fight, that resets a chosen cooldown") and any future free
 // action shaped the same way. No such ability exists yet, so every
 // test drives canUseFreeAction/markFreeActionUsed directly.
-const { buildSandbox } = require("../sim/sim_common.js");
+const { buildSandbox } = require("./plain_sandbox.js");
 
 const ledger = [];
 function record(code, description, fn) {

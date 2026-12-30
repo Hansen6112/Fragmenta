@@ -26,7 +26,7 @@
 // round against a boss/world_boss -- confirmed by direct grep, fixed
 // in combat.js, and treerules_item5_boss_control_resist_ledger.js's
 // own SHORT_STATUSES list updated to match.
-const { buildSandbox } = require("../sim/sim_common.js");
+const { buildSandbox } = require("./plain_sandbox.js");
 
 const ledger = [];
 function record(code, description, fn) {

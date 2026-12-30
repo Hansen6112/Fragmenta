@@ -43,7 +43,7 @@
 //  - elementalWardFriendlyChoice reuses the Mage's own elementalWardPct
 //    bag/consumer (Warding's Elemental Skin), just keyed to a player-
 //    chosen element instead of state.activeElement.
-const { buildSandbox } = require("../sim/sim_common.js");
+const { buildSandbox } = require("./plain_sandbox.js");
 
 const ledger = [];
 function record(code, description, fn) {

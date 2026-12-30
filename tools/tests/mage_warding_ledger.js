@@ -37,7 +37,7 @@
 // Not re-tested here (already covered by enemystatus's and tier2_item1's
 // own ledgers) -- this file only confirms Warding's own nodes dispatch
 // into the existing primitives correctly.
-const { buildSandbox } = require("../sim/sim_common.js");
+const { buildSandbox } = require("./plain_sandbox.js");
 
 const ledger = [];
 function record(code, description, fn) {

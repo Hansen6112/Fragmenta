@@ -142,22 +142,28 @@ const FIRST_NINE = {
   wildBoar: ["bruiser", [1, 28, 21, 9, 6, 7, 4, 4, 14.4], [25, 108, 77, 23, 14, 18, 14, 14, 25.5]],
 };
 
+// The other 43 normal enemies that can appear by level 5 (30 Dec 2026).
+const BY_LEVEL_FIVE = `stoneback_beetle mirrorfish gloomhawk ridgeback_boar veilwing plainswolf vampire_turned zombie blackBear giantRat
+  wildcat baboon marshCrocodile valdrekKethLarva rauThaulnMaur rauThaulnRavek lesserElemental homunculus lesserThuelnMaur
+  tribal_initiate desert_tribal_fighter junior_merchant_guard caravan_guard fedahl_recruit bahrun_sailor farahl_scout ramahsi_bowman khandari_infantryman street_ruffian petty_cutpurse
+  roadside_bandit street_thug market_cutpurse legion_recruit ferratum_infantryman agilum_scout aqualis_sailor junior_city_watchman market_watchman road_warden militia_volunteer rural_militia_fighter independent_scout`.split(/\s+/);
+
 // ---- step 2: the engine uses it ----
 const B = sb.BESTIARY;
 const build = G("buildFightCreature");
-const live = B.marshCrocodile; // still on its old stats; swap for another when it moves
+const live = B.youngAkharu; // still on its old stats; swap for another when it moves
 const charted = Object.assign({}, live, { chart: {} });
 
 record("STEP2-CHART-FIELD-01", "a bestiary entry gets calculator stats only if it has a `chart` field, and only the approved ones do", () => {
-  const old = build(live, 12, null, "marshCrocodile"), now = build(charted, 12, null, "marshCrocodile");
-  const want = calcEnemy({ level: 12, archetype: "tank", alone: true, abilities: live.actives.map(ability) }).stats;
+  const old = build(live, 12, null, "youngAkharu"), now = build(charted, 12, null, "youngAkharu");
+  const want = calcEnemy({ level: 12, archetype: "bruiser", alone: true, abilities: live.actives.map(ability) }).stats;
   const users = Object.keys(B).filter((id) => B[id].chart);
-  return { pass: users.sort().join() === Object.keys(FIRST_NINE).sort().join() && old.hp !== now.hp && now.hp === want.health && now.atk === want.attack && now.magic === want.magic, users, now: now.hp, want: want.health };
+  return { pass: users.sort().join() === Object.keys(FIRST_NINE).concat(BY_LEVEL_FIVE).sort().join() && old.hp !== now.hp && now.hp === want.health && now.atk === want.attack && now.magic === want.magic, users, now: now.hp, want: want.health };
 });
 
 record("STEP2-REWARD-01", "XP rises with a solitary enemy's extra strength; everyone else's is unchanged", () => {
   const xp = G("xpFromKill");
-  const strong = build(charted, 12, null, "marshCrocodile"), old = build(live, 12, null, "marshCrocodile");
+  const strong = build(charted, 12, null, "youngAkharu"), old = build(live, 12, null, "youngAkharu");
   return { pass: old.rewardMult === undefined && xp({ level: 12 }, old) === 36 && strong.rewardMult > 1 && xp({ level: 12 }, strong) === Math.round(36 * strong.rewardMult), mult: strong.rewardMult };
 });
 
@@ -194,6 +200,29 @@ record("CALC-PASSIVE-PRICE-01", "passives cost 0, 10 or 20%, at most 20% togethe
   const c = build(B.rural_militia_fighter, 10, null, "x"), price0 = G("calcCreaturePrice")(Object.assign({}, c, { passives: [], actives: ["maul"] }), 10);
   const price1 = G("calcCreaturePrice")(Object.assign({}, c, { passives: ["prepared_opening"], actives: ["maul"] }), 10);
   return { pass: got.tiers === "0,0.1,0.2,0,0.2" && got.capped === 0.2 && got.onTop === "0,10,20" && got.unpriced === "reassemble,leader_nonsense" && bad.length === 0 && Math.abs(price1 / price0 - 1.3 / 1.2) < 1e-9, got, bad };
+});
+
+record("STEP3-BY-LEVEL-FIVE-01", "the 43 enemies that appear by level 5 break no rule and have no unpriced ability or passive", () => {
+  const bad = [];
+  for (const id of BY_LEVEL_FIVE) for (const level of B[id].levelRange) {
+    const t = B[id], r = calcEnemy({ level, archetype: t.chart.archetype, tweaks: t.chart.tweaks, spellcaster: t.spellcaster, alone: t.spawnGroup === "solitary", abilities: (t.actives || []).map(ability), passives: t.passives });
+    if (r.errors.length || r.unpriced.length || !(t.actives || []).length) bad.push([id, level, r.errors, r.unpriced]);
+  }
+  return { pass: BY_LEVEL_FIVE.length === 43 && bad.length === 0, bad };
+});
+
+record("STEP3-MILITIA-CALLS-01", "militia calls stay inside the group limit and the fight's points, and bring one at most", () => {
+  const over = [], most = {};
+  for (const [id, call] of [["militia_volunteer", "sang_iag_call_for_help"], ["rural_militia_fighter", "sang_iag_rally_the_locals"]]) for (const L of [1, 3, 5, 8, 12]) {
+    if (L < B[id].levelRange[0]) continue;
+    const S = sb.makePlayer("warrior", L); G("setForcedAmbushState")("none"); G("startCombat")(S, id, Math.min(L, B[id].levelRange[1]));
+    let came = 0;
+    for (let i = 0; i < 6; i++) { const n = S.combat.enemies.length; G("resolveEnemySummon")(S, Math.min(L, B[id].levelRange[1]), ability(call).summon, call, "x", S.combat.enemies[0].creatureObj); came += S.combat.enemies.length - n; }
+    const cost = S.combat.enemies.reduce((sum, e) => sum + G("calcCreaturePrice")(e.creatureObj, L), 0);
+    if (S.combat.enemies.length > G("maxGroupSizeForLevel")(L) || came > 1 || (came && cost > calcFightPoints(L, "normal") + 1e-9)) over.push([id, L, S.combat.enemies.length, came, cost]);
+    most[`${id}/${L}`] = came;
+  }
+  return { pass: over.length === 0 && most["militia_volunteer/1"] === 0 && most["militia_volunteer/3"] === 0, over, most };
 });
 
 record("STEP3-CASTER-01", "a spellcaster's hits use Magic, not Attack; other enemies still use Attack", () => {

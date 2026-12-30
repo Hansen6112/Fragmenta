@@ -56,7 +56,7 @@
 // not new persistent cross-fight state; "very high Agility" reuses
 // summons.js's own pre-existing 2.0x familiar factor, no new number
 // introduced.
-const { buildSandbox } = require("../sim/sim_common.js");
+const { buildSandbox } = require("./plain_sandbox.js");
 
 const ledger = [];
 function record(code, description, fn) {

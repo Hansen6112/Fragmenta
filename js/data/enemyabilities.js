@@ -1417,13 +1417,17 @@ const ENEMY_ABILITIES = {
   // that already supports several different abilities on different
   // creatures sharing one pool — precedent: Criminal Underworld's
   // Dreadroot note in that same function). Zero new engine code.
-  sang_iag_call_for_help: { damageType: "inherit", name: "Call for Help", type: "active", cooldown: 5, dmgMult: 0, summon: { creatureId: "militia_volunteer", count: 1, capKey: "sang_iag_militia_reinforcements", maxActive: 6, maxLifetime: 10, noArrivalAttack: true } },
+  // 30 Dec 2026 (militia fix, approved by Tyler; the cap of one is this
+  // build's choice): calls can't take a fight past the group limit or the
+  // points for the player's level, and bring one at most. Before, volunteers called
+  // volunteers and a new player almost always lost.
+  sang_iag_call_for_help: { damageType: "inherit", name: "Call for Help", type: "active", cooldown: 5, dmgMult: 0, summon: { creatureId: "militia_volunteer", count: 1, capKey: "sang_iag_militia_reinforcements", maxLifetime: 1, obeysGroupLimit: true, noArrivalAttack: true } },
   // Rural Militia Fighter (Bruiser -> bruiser, family "militia", group
   // "sang_iag_militia"):
   sang_iag_rough_fighter: { name: "Rough Fighter", type: "passive", trigger: "flatStatBonus", stat: "atk", amount: 5 },
   sang_iag_heavy_axe_swing: { damageType: "slashing", name: "Heavy Axe Swing", type: "active", cooldown: 3, dmgMult: 1.55 },
   sang_iag_reckless_blow: { damageType: "inherit", name: "Reckless Blow", type: "active", cooldown: 4, dmgMult: 1.75, selfDebuff: { def: -8, turns: 2 } },
-  sang_iag_rally_the_locals: { damageType: "inherit", name: "Rally the Locals", type: "active", cooldown: 5, dmgMult: 0, summon: { creatureId: "militia_volunteer", countMin: 1, countMax: 2, capKey: "sang_iag_militia_reinforcements", maxActive: 6, maxLifetime: 10, noArrivalAttack: true } },
+  sang_iag_rally_the_locals: { damageType: "inherit", name: "Rally the Locals", type: "active", cooldown: 5, dmgMult: 0, summon: { creatureId: "militia_volunteer", countMin: 1, countMax: 2, capKey: "sang_iag_militia_reinforcements", maxLifetime: 1, obeysGroupLimit: true, noArrivalAttack: true } },
   // Independent Scout (Skirmisher -> skirmisher; no family tag — the
   // codex's own family groupings don't include this identity):
   // Watchful Approach: the exact existing combatStartSelfBuff trigger

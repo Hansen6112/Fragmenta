@@ -8,7 +8,7 @@
 // real engine scripts, so there's no browser page to drive. Same
 // "RESULT: X/Y on stdout" contract tools/tests/run_all.js expects from
 // every ledger in this suite, Playwright-based or not.
-const { buildSandbox } = require("../sim/sim_common.js");
+const { buildSandbox } = require("./plain_sandbox.js");
 const { pickSeed } = require("./seed_rng");
 
 const seed = pickSeed();

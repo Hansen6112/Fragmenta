@@ -9,7 +9,7 @@
 // healFriendly/cleanseFriendly, waivesActionCostIfLearned,
 // healPctPerTurn on tickPlayerBuffs/tickAllyBuffs) is exercised by at
 // least one test here.
-const { buildSandbox } = require("../sim/sim_common.js");
+const { buildSandbox } = require("./plain_sandbox.js");
 
 const ledger = [];
 function record(code, description, fn) {

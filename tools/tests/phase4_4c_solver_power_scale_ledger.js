@@ -10,7 +10,7 @@
 // Plain Node ledger (no Playwright), same as phase4_4b_sensible_player_
 // ledger.js -- the code under test lives in tools/sim/sim_common.js's
 // own VM sandbox, not a browser page.
-const { buildSandbox } = require("../sim/sim_common.js");
+const { buildSandbox } = require("./plain_sandbox.js");
 const { pickSeed } = require("./seed_rng");
 
 const seed = pickSeed();

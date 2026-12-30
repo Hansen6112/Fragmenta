@@ -3,7 +3,7 @@
 // Guaranteed crits bypass the cap; the x1.5/x2.0 multipliers
 // themselves are unchanged. Plain Node ledger (no Playwright) --
 // requires the real sandboxed engine via sim_common.js's buildSandbox.
-const { buildSandbox } = require("../sim/sim_common.js");
+const { buildSandbox } = require("./plain_sandbox.js");
 
 const ledger = [];
 function record(code, description, fn) {

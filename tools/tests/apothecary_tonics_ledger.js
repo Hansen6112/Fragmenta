@@ -24,7 +24,7 @@
 // wholesale, so a "before/after" comparison across two casts must
 // snapshot the .amount/.turns primitives immediately, not hold the
 // object itself.
-const { buildSandbox } = require("../sim/sim_common.js");
+const { buildSandbox } = require("./plain_sandbox.js");
 
 const ledger = [];
 function record(code, description, fn) {

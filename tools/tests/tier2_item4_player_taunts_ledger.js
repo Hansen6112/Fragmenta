@@ -7,7 +7,7 @@
 // beginTurn, mirroring companion.js's own ally-side tick. Nothing live
 // sets combat.player.tauntTurnsLeft -- no tree ability exists -- so
 // every existing fight's pickEnemyAttackTarget call is unaffected.
-const { buildSandbox } = require("../sim/sim_common.js");
+const { buildSandbox } = require("./plain_sandbox.js");
 
 const ledger = [];
 function record(code, description, fn) {

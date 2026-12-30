@@ -7,7 +7,7 @@
 // used. Killer-identity attribution ("you killed it," Predator's Way/
 // Breaking Point) stays explicitly unbuilt -- this hook only ever
 // reports "an enemy died."
-const { buildSandbox } = require("../sim/sim_common.js");
+const { buildSandbox } = require("./plain_sandbox.js");
 
 const ledger = [];
 function record(code, description, fn) {

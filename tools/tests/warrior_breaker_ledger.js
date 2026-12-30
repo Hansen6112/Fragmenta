@@ -10,7 +10,7 @@
 // resolvePlayerSplashTargets, actionIdInFlight + the onKill registry
 // hook's first real consumer, enemySlotForCreature/enemyHasStatus) is
 // exercised by at least one test here.
-const { buildSandbox } = require("../sim/sim_common.js");
+const { buildSandbox } = require("./plain_sandbox.js");
 
 const ledger = [];
 function record(code, description, fn) {

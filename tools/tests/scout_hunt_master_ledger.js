@@ -48,7 +48,7 @@
 // (apex_predator/coordinated_strike/press_the_advantage) are untouched,
 // only the display `name` field moved, so every id-keyed reference
 // below (learn/useTreeAbility/runHookEntry calls) needed no change.
-const { buildSandbox } = require("../sim/sim_common.js");
+const { buildSandbox } = require("./plain_sandbox.js");
 
 const ledger = [];
 function record(code, description, fn) {

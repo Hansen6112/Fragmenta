@@ -159,7 +159,7 @@ const CALC_EXTRA_ABILITY_SHARE = 0.25;
 // The strongest heavy hit the review tested was 1.6x. Anything past this is
 // reported as unpriced instead of quietly costing the same.
 const CALC_HEAVY_HIT_TESTED_MAX = 1.8;
-const CALC_UNTESTED_ABILITY_FIELDS = ["selfBuff", "summon", "healOnHitPct", "healSelfPct", "selfHealPct", "executeBelowPct", "grantsPreparedState"];
+const CALC_UNTESTED_ABILITY_FIELDS = ["summon", "healOnHitPct", "healSelfPct", "selfHealPct", "executeBelowPct", "grantsPreparedState"];
 
 function calcClampLevel(level, cap) {
   return Math.max(1, Math.min(cap, Math.round(level || 1)));
@@ -213,6 +213,13 @@ function calcSoftenedStats(archetype, level) {
 // price exists yet.
 function calcAbilityGroup(ability) {
   if (!ability) return null;
+  // A call that obeys the fight's points costs nothing extra: whoever comes
+  // is paid for on arrival.
+  if (ability.summon && ability.summon.obeysGroupLimit) return "utility";
+  // Self-buffs to Defense, Agility or Speed measured at nothing or less (30
+  // Dec 2026): a guard that skips the attack makes a normal enemy about 15%
+  // weaker, and one on an attack adds nothing. Other self-buffs are untested.
+  if (ability.selfBuff && Object.keys(ability.selfBuff).some((k) => !["def", "dmgReduction", "agi", "spd", "turns"].includes(k))) return null;
   if (CALC_UNTESTED_ABILITY_FIELDS.some((f) => ability[f])) return null;
   const mult = ability.dmgMult || 0;
   if (ability.aoe) return mult > 0 ? "area" : null;

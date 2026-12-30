@@ -5,7 +5,7 @@
 // Counter (any delivery). reflectDamageToAttacker reuses
 // resolveEnemyDotTick's existing no-hit, no-reaction tick pipeline, so
 // these tests exercise it directly against a real 2-enemy fight.
-const { buildSandbox } = require("../sim/sim_common.js");
+const { buildSandbox } = require("./plain_sandbox.js");
 
 const ledger = [];
 function record(code, description, fn) {

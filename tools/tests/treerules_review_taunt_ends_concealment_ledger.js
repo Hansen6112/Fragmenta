@@ -4,7 +4,7 @@
 // taunt-granting call site now routes through -- companion.js's own
 // Hadrian-kit resolver (the one real taunt-activation call site today)
 // is migrated to it here.
-const { buildSandbox } = require("../sim/sim_common.js");
+const { buildSandbox } = require("./plain_sandbox.js");
 
 const ledger = [];
 function record(code, description, fn) {

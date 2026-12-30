@@ -38,7 +38,7 @@
 // Those fixes are exercised by playerabilities_item4_element_riders_ledger.js's
 // own updated test, not re-verified individually here; this file only
 // confirms Evocation's own nodes correctly dispatch into them.
-const { buildSandbox } = require("../sim/sim_common.js");
+const { buildSandbox } = require("./plain_sandbox.js");
 
 const ledger = [];
 function record(code, description, fn) {

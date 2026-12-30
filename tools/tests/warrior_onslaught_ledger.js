@@ -10,7 +10,7 @@
 // alliesHitCountThisRound per-enemy-slot tracker, the selfTimedField
 // ability shape, battle_rhythm's reuse of applyAndReact.onHitDealt) is
 // exercised by at least one test here.
-const { buildSandbox } = require("../sim/sim_common.js");
+const { buildSandbox } = require("./plain_sandbox.js");
 
 const ledger = [];
 function record(code, description, fn) {

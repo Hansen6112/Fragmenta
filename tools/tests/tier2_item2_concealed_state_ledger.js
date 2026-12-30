@@ -14,7 +14,7 @@
 // pickEnemyAttackTarget call is unaffected; these tests exercise the new
 // primitives directly, the same shape every other inert infra item in
 // this engagement has used.
-const { buildSandbox } = require("../sim/sim_common.js");
+const { buildSandbox } = require("./plain_sandbox.js");
 
 const ledger = [];
 function record(code, description, fn) {
