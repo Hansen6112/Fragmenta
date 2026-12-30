@@ -53,6 +53,8 @@ public sealed class Transcript
     {
         ["attack"] => game.Attack(),
         ["flee"] => game.Flee(),
+        ["target"] => game.Target(null),
+        ["target", var name] => game.Target(name),
         ["encounter", var id] => game.StartFight(id),
         _ => throw new InvalidDataException($"Unknown command in transcript: {command}"),
     };
@@ -66,13 +68,13 @@ public sealed class Transcript
         day = s.Day, hour = s.Hour, minute = s.Minute,
         combat = s.Combat == null ? null : new
         {
-            enemy = new
+            target = s.Combat.TargetIndex,
+            enemies = s.Combat.Enemies.Select(e => new
             {
-                id = s.Combat.Enemy.Id, level = s.Combat.Enemy.Level, hp = s.Combat.Enemy.Hp, maxHp = s.Combat.Enemy.Stats.Hp,
-                atk = s.Combat.Enemy.Stats.Atk, def = s.Combat.Enemy.Stats.Def, magic = s.Combat.Enemy.Stats.Magic,
-                spd = s.Combat.Enemy.Stats.Spd, acc = s.Combat.Enemy.Stats.Acc, agi = s.Combat.Enemy.Stats.Agi,
-                rewardMult = s.Combat.Enemy.Stats.RewardMult, cooldowns = s.Combat.Enemy.Cooldowns,
-            },
+                id = e.Id, level = e.Level, alive = e.Alive, position = e.Position, hp = e.Hp, maxHp = e.Stats.Hp,
+                atk = e.Stats.Atk, def = e.Stats.Def, magic = e.Stats.Magic, spd = e.Stats.Spd, acc = e.Stats.Acc, agi = e.Stats.Agi,
+                rewardMult = e.Stats.RewardMult, cooldowns = e.Cooldowns,
+            }),
             playerStatuses = s.Combat.PlayerStatuses.Select(p => new { id = p.Id, turnsLeft = p.TurnsLeft, stacks = p.Stacks }),
         },
     });
@@ -88,6 +90,8 @@ public sealed class Transcript
             }
             return null;
         }
+        if (expected is JArray ea && actual is JArray aa && ea.Count == aa.Count)
+            return ea.Select((item, i) => Compare(item, aa[i], $"{path}[{i}]")).FirstOrDefault(d => d != null);
         // Whole numbers and decimals are one kind of number in JavaScript.
         bool same = IsNumber(expected) && IsNumber(actual) ? (double)expected == (double)actual : JToken.DeepEquals(expected, actual);
         return same ? null : $"{path} is {expected.ToString(Formatting.None)} in JavaScript, {actual.ToString(Formatting.None)} in C#";

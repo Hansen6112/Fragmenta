@@ -5,17 +5,22 @@
  *   node tools/unity/export_data.js           write engine-cs/data/basic_fight.json
  *   node tools/unity/export_data.js --check   exit 1 if that file is out of date
  *
- * Only what one basic fight reads: see engine-cs/README.md. Creatures and
- * abilities are exported with every field they have. The C# loader refuses a
- * field it doesn't know, so a new mechanic on an exported creature stops the
- * C# tests with a clear error instead of being ignored.
+ * Only what the ported fights read: see engine-cs/README.md. Creatures and
+ * abilities are exported with every field they have, except those left out by
+ * name below. The C# loader refuses a field it doesn't know, so a new mechanic
+ * on an exported creature stops the C# tests with a clear error instead of
+ * being ignored.
  */
 const fs = require("fs");
 const path = require("path");
 const { buildSandbox } = require("../sim/sim_common.js");
 
 const OUT = path.join(__dirname, "..", "..", "engine-cs", "data", "basic_fight.json");
-const CREATURES = ["gloomhawk"];
+// Every normal creature that can join one of these in a group must be here too.
+const CREATURES = [
+  "gloomhawk", "stoneback_beetle", "mirrorfish", "cave_scorpion", "ridgeback_boar", "veilwing",
+  "vampire_turned", "vampire_lesser", "street_bandit", "hired_blade",
+];
 const CLASS_IDS = ["warrior", "scout", "apothecary"]; // Mage and Bruise attack with elements, not ported yet
 
 function buildData() {
@@ -28,6 +33,23 @@ function buildData() {
   const creatures = pick(BESTIARY, CREATURES);
   const abilityIds = [...new Set(CREATURES.flatMap((id) => BESTIARY[id].actives || []))];
   const statusIds = [...new Set(abilityIds.map((id) => ENEMY_ABILITIES[id].inflict && ENEMY_ABILITIES[id].inflict.status).filter(Boolean))];
+  // A status can turn into another one, such as Drowsy into Asleep. A Set
+  // also visits what is added while it is being read.
+  const allStatusIds = new Set(statusIds);
+  for (const id of allStatusIds) { const next = G("getStatusEffect")(id).escalatesTo; if (next) allStatusIds.add(next); }
+
+  // Who can join each creature's group, in the order the game picks from.
+  // Elites and bosses never join a normal creature's group.
+  const packmates = {};
+  for (const id of CREATURES) {
+    if (BESTIARY[id].dangerClass !== "normal") throw new Error(`${id}: only normal creatures are ported`);
+    if ((BESTIARY[id].spawnGroup || "solitary") === "solitary") continue;
+    packmates[id] = G("poolmatesFor")(BESTIARY[id]).filter((other) => BESTIARY[other].dangerClass === "normal");
+    const missing = packmates[id].filter((other) => !CREATURES.includes(other));
+    if (missing.length) throw new Error(`${id} can now appear with ${missing.join(", ")}: add to CREATURES`);
+  }
+  const damageTypes = new Set([...abilityIds.map((id) => ENEMY_ABILITIES[id].damageType), ...CREATURES.map((id) => BESTIARY[id].attackType)]);
+  damageTypes.delete("inherit"); // "the creature's own attack type"
 
   const origins = Object.fromEntries(Object.entries(G("ORIGINS")).filter(([, o]) => o.raceKey)
     .map(([id, o]) => [id, { raceKey: o.raceKey, gold: o.gold, inventory: o.inventory, growthMult: o.growthMult || {} }]));
@@ -64,8 +86,13 @@ function buildData() {
     },
     races, origins, classes,
     creatures: Object.fromEntries(Object.entries(creatures).map(([id, c]) => [id, without(c, ["native", "tags"])])),
-    abilities: pick(ENEMY_ABILITIES, abilityIds),
-    statuses: pick(G("STATUS_EFFECTS"), statusIds),
+    packmates,
+    // chargeOrPounce only matters to one ability-tree node, and nothing reads
+    // selfBuffOnKill yet.
+    abilities: Object.fromEntries(abilityIds.map((id) => [id, without(ENEMY_ABILITIES[id], ["chargeOrPounce", "selfBuffOnKill"])])),
+    // The player's statuses escalate on the first reapply: escalatesAt is for enemies only.
+    statuses: Object.fromEntries([...allStatusIds].map((id) => [id, without(G("getStatusEffect")(id), ["v2", "escalatesAt"])])),
+    damageFamilies: pick(G("DAMAGE_TYPE_FAMILY"), [...damageTypes]),
     items, lootPools,
     itemTierNames: G("ITEM_RARITY_NAMES"),
     itemTierBySpawnRarity: tierByRarity,
@@ -73,6 +100,18 @@ function buildData() {
     dangerClassMultipliers: G("DANGER_CLASSES"),
     spawnRarityRanks: G("SPAWN_RARITY_RANK"),
     spawnRarityUnlockLevels: G("SPAWN_RARITY_UNLOCK_LEVEL"),
+    encounters: {
+      groupSizeCaps: G("GROUP_SIZE_CAP_BY_LEVEL"),
+      normalFill: G("ENCOUNTER_FILL").normal, lightFill: G("ENCOUNTER_FILL").light, lightChance: G("ENCOUNTER_FILL").lightChance,
+    },
+    formation: {
+      coverAccuracyBonus: G("COVER_ACCURACY_BONUS"),
+      backRowMeleePenalty: G("BACK_ROW_MELEE_PENALTY"),
+    },
+    // For the enemies the calculator doesn't cover yet.
+    handWrittenStats: {
+      archetypes: G("ARCHETYPES"), growthPerLevel: G("CREATURE_GROWTH_SCALE"), secondaryGrowthPerLevel: G("SECONDARY_STAT_GROWTH_PER_LEVEL"),
+    },
     noHigherEnemiesThroughLevel: G("NO_HIGHER_ENEMIES_THROUGH_LEVEL"),
     dayparts: Object.entries(G("DAYPARTS")).map(([id, r]) => ({ id, start: r.start, end: r.end, line: G("DAYPART_TRANSITION_LINES")[id] })),
     calculator: {

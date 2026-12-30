@@ -360,7 +360,297 @@
    ],
    "faction": "wild",
    "group": "bird"
+  },
+  "stoneback_beetle": {
+   "levelRange": [
+    1,
+    30
+   ],
+   "delivery": "melee",
+   "attackType": "piercing",
+   "name": "Stoneback Beetle",
+   "hp": 60,
+   "atk": 18,
+   "def": 1,
+   "spd": 3,
+   "acc": 4,
+   "agi": 3,
+   "description": "A fist-sized, dark-shelled beetle, faintly luminescent at the abdomen. Rarely a threat alone — but corner a nest and hundreds of simultaneous defensive bites can kill an unprepared traveler.",
+   "combatNotes": "Swarms when threatened. Smoke is the best deterrent.",
+   "archetype": "skirmisher",
+   "chart": {
+    "archetype": "skirmisher"
+   },
+   "dangerClass": "normal",
+   "spawnRarity": "common",
+   "faction": "wild",
+   "group": "kethrhovael",
+   "spawnGroup": "pack",
+   "actives": [
+    "chitin_charge",
+    "gnaw"
+   ]
+  },
+  "mirrorfish": {
+   "levelRange": [
+    1,
+    30
+   ],
+   "delivery": "melee",
+   "attackType": "piercing",
+   "name": "Mirrorfish",
+   "hp": 60,
+   "atk": 0,
+   "def": 0,
+   "spd": 4,
+   "acc": 2,
+   "agi": 5,
+   "description": "An ordinary-looking silver fish whose scales reflect magical workings back at whoever cast them. Not dangerous — the river it swims in might be.",
+   "combatNotes": "Not a combat creature.",
+   "archetype": "controller",
+   "chart": {
+    "archetype": "controller"
+   },
+   "dangerClass": "normal",
+   "spawnRarity": "common",
+   "faction": "wild",
+   "group": "voreth_sael",
+   "spawnGroup": "pack",
+   "actives": [
+    "reflection_strike"
+   ]
+  },
+  "cave_scorpion": {
+   "levelRange": [
+    1,
+    30
+   ],
+   "delivery": "melee",
+   "attackType": "piercing",
+   "name": "Cave Scorpion",
+   "hp": 13,
+   "atk": 13,
+   "def": 2,
+   "spd": 7,
+   "acc": 6,
+   "agi": 6,
+   "description": "No longer than a forearm, but the venom is the danger, not the creature — effects vary sharply by region, from Sanguivorum's numbing-paralysis progression to Norrvael's blood-freezing sting.",
+   "combatNotes": "Venom effect varies by region. Treat promptly.",
+   "archetype": "assassin",
+   "chart": {
+    "archetype": "assassin"
+   },
+   "dangerClass": "normal",
+   "spawnRarity": "common",
+   "faction": "wild",
+   "group": "dhulorvae",
+   "spawnGroup": "pack",
+   "maxGroupSize": 2,
+   "actives": [
+    "venomous_sting_dhulorvae"
+   ]
+  },
+  "ridgeback_boar": {
+   "levelRange": [
+    1,
+    30
+   ],
+   "delivery": "melee",
+   "attackType": "piercing",
+   "name": "Ridgeback Boar",
+   "hp": 64,
+   "atk": 18,
+   "def": 3,
+   "spd": 6,
+   "acc": 5,
+   "agi": 4,
+   "description": "An ordinary boar with a crystalline ridge running spine to tusk. Elders learn the Somersault Charge — rolling the ridge in as a piercing weapon that goes through armor.",
+   "combatNotes": "Scarred adults may Somersault Charge — do not stand in a straight line with one.",
+   "archetype": "bruiser",
+   "chart": {
+    "archetype": "bruiser"
+   },
+   "dangerClass": "normal",
+   "spawnRarity": "common",
+   "faction": "wild",
+   "group": "lorvaun_nauri",
+   "spawnGroup": "pack",
+   "actives": [
+    "crystal_gore",
+    "bite"
+   ]
+  },
+  "veilwing": {
+   "levelRange": [
+    1,
+    30
+   ],
+   "delivery": "melee",
+   "attackType": "blunt",
+   "name": "Veilwing",
+   "hp": 47,
+   "atk": 19,
+   "def": 1,
+   "spd": 6,
+   "acc": 5,
+   "agi": 7,
+   "description": "A large cold-loving moth whose wing-dust is a dose-response sedative. It will not chase you — it will put you to sleep where you stand if you give it reason to.",
+   "combatNotes": "Heavy exposure to wing dust causes fatal sleep. Fight from distance or not at all.",
+   "archetype": "controller",
+   "chart": {
+    "archetype": "controller"
+   },
+   "dangerClass": "normal",
+   "spawnRarity": "common",
+   "faction": "wild",
+   "group": "voreth_mauth",
+   "spawnGroup": "pack",
+   "actives": [
+    "dust_cloud"
+   ],
+   "dmgTags": {
+    "frost": "resist",
+    "fire": "weak"
+   }
+  },
+  "vampire_turned": {
+   "levelRange": [
+    1,
+    30
+   ],
+   "delivery": "melee",
+   "attackType": "blunt",
+   "name": "The Turned",
+   "hp": 38,
+   "atk": 17,
+   "def": 2,
+   "spd": 5,
+   "acc": 4,
+   "agi": 4,
+   "description": "The first stage of the vampiric condition — still human in mind, growing irritable and blood-aware. Treatable within 48 hours of infection.",
+   "combatNotes": "Treat quickly: sunlight, blessed water, or Faith-path healing before the window closes.",
+   "archetype": "skirmisher",
+   "chart": {
+    "archetype": "skirmisher"
+   },
+   "dangerClass": "normal",
+   "spawnRarity": "common",
+   "faction": "undead",
+   "group": "sul_voran",
+   "spawnGroup": "pack",
+   "actives": [
+    "bite",
+    "pounce"
+   ]
+  },
+  "vampire_lesser": {
+   "levelRange": [
+    6,
+    30
+   ],
+   "delivery": "melee",
+   "attackType": "slashing",
+   "name": "A Lesser",
+   "hp": 61,
+   "atk": 17,
+   "def": 3,
+   "spd": 8,
+   "acc": 6,
+   "agi": 6,
+   "description": "Feral and tactically dangerous, drawn to its own kind, subordinate to any Full-Blood nearby.",
+   "combatNotes": "Never engage alone. Eliminate flight capability first.",
+   "archetype": "bruiser",
+   "dangerClass": "normal",
+   "spawnRarity": "uncommon",
+   "faction": "undead",
+   "group": "sul_voran",
+   "spawnGroup": "pack"
+  },
+  "street_bandit": {
+   "levelRange": [
+    1,
+    10
+   ],
+   "delivery": "melee",
+   "attackType": "piercing",
+   "name": "Street Bandit",
+   "hp": 43,
+   "atk": 14,
+   "def": 2,
+   "spd": 5,
+   "acc": 5,
+   "agi": 6,
+   "description": "An opportunist working the back alleys and closed-up storefronts of a city's rougher quarters — quick with a knife, quicker to run if a fight turns against them.",
+   "combatNotes": "Rarely alone. Watch for a second one covering the exit.",
+   "archetype": "skirmisher",
+   "chart": {
+    "archetype": "skirmisher"
+   },
+   "dangerClass": "normal",
+   "spawnRarity": "common",
+   "faction": "neutral",
+   "group": "outlaws",
+   "spawnGroup": "squad",
+   "actives": [
+    "quick_stab"
+   ]
+  },
+  "hired_blade": {
+   "levelRange": [
+    6,
+    18
+   ],
+   "delivery": "melee",
+   "attackType": "slashing",
+   "name": "Hired Blade",
+   "hp": 71,
+   "atk": 19,
+   "def": 4,
+   "spd": 6,
+   "acc": 6,
+   "agi": 5,
+   "description": "A professional, not a desperate one — mercenaries who've traded a Legion or guild contract for whatever a client in a city's underworld is willing to pay instead.",
+   "combatNotes": "Better trained and better armed than a street bandit. Don't mistake the calm for hesitation.",
+   "archetype": "bruiser",
+   "dangerClass": "normal",
+   "spawnRarity": "uncommon",
+   "faction": "neutral",
+   "group": "outlaws",
+   "spawnGroup": "squad"
   }
+ },
+ "packmates": {
+  "stoneback_beetle": [
+   "stoneback_beetle"
+  ],
+  "mirrorfish": [
+   "mirrorfish"
+  ],
+  "cave_scorpion": [
+   "cave_scorpion"
+  ],
+  "ridgeback_boar": [
+   "ridgeback_boar"
+  ],
+  "veilwing": [
+   "veilwing"
+  ],
+  "vampire_turned": [
+   "vampire_turned",
+   "vampire_lesser"
+  ],
+  "vampire_lesser": [
+   "vampire_turned",
+   "vampire_lesser"
+  ],
+  "street_bandit": [
+   "street_bandit",
+   "hired_blade"
+  ],
+  "hired_blade": [
+   "street_bandit",
+   "hired_blade"
+  ]
  },
  "abilities": {
   "rending_peck": {
@@ -384,6 +674,94 @@
     "status": "disoriented",
     "chance": 1
    }
+  },
+  "chitin_charge": {
+   "damageType": "blunt",
+   "name": "Chitin Charge",
+   "type": "active",
+   "cooldown": 3,
+   "dmgMult": 1.5
+  },
+  "gnaw": {
+   "damageType": "piercing",
+   "name": "Gnaw",
+   "type": "active",
+   "cooldown": 0,
+   "dmgMult": 1,
+   "inflict": {
+    "custom": {
+     "def": -2,
+     "turns": 2
+    },
+    "chance": 0.2
+   }
+  },
+  "reflection_strike": {
+   "name": "Reflection Strike",
+   "type": "active",
+   "cooldown": 2,
+   "dmgMult": 1.45,
+   "damageType": "piercing",
+   "inflict": {
+    "status": "disoriented",
+    "chance": 1
+   }
+  },
+  "venomous_sting_dhulorvae": {
+   "damageType": "poison",
+   "name": "Venomous Sting",
+   "type": "active",
+   "cooldown": 3,
+   "dmgMult": 1.45,
+   "inflict": {
+    "status": "venom",
+    "chance": 1
+   }
+  },
+  "crystal_gore": {
+   "damageType": "piercing",
+   "name": "Crystal Gore",
+   "type": "active",
+   "cooldown": 3,
+   "dmgMult": 1.55
+  },
+  "bite": {
+   "damageType": "piercing",
+   "name": "Bite",
+   "type": "active",
+   "cooldown": 0,
+   "dmgMult": 1,
+   "inflict": {
+    "status": "bleed",
+    "chance": 0.2
+   }
+  },
+  "dust_cloud": {
+   "delivery": "spell",
+   "damageType": "poison",
+   "name": "Dust Cloud",
+   "type": "active",
+   "cooldown": 3,
+   "dmgMult": 0.8,
+   "inflict": {
+    "status": "drowsy",
+    "chance": 1
+   }
+  },
+  "pounce": {
+   "damageType": "inherit",
+   "name": "Pounce",
+   "type": "active",
+   "cooldown": 3,
+   "dmgMult": 1.4
+  },
+  "quick_stab": {
+   "damageType": "piercing",
+   "name": "Quick Stab",
+   "type": "active",
+   "cooldown": 3,
+   "dmgMult": 1.25,
+   "accBonus": 3
   }
  },
  "statuses": {
@@ -407,7 +785,42 @@
    },
    "stackable": false,
    "turns": 2
+  },
+  "venom": {
+   "name": "Venomed",
+   "general": true,
+   "dot": {
+    "pctMaxHp": 0.02
+   },
+   "stackable": true,
+   "turns": 3,
+   "damageType": "poison",
+   "maxStacks": 3
+  },
+  "drowsy": {
+   "name": "Drowsy",
+   "general": true,
+   "debuff": {
+    "spd": -10,
+    "acc": -5
+   },
+   "stackable": false,
+   "turns": 2,
+   "escalatesTo": "asleep"
+  },
+  "asleep": {
+   "name": "Asleep",
+   "general": true,
+   "debuff": {},
+   "stackable": false,
+   "turns": 1
   }
+ },
+ "damageFamilies": {
+  "piercing": "physical",
+  "slashing": "physical",
+  "blunt": "physical",
+  "poison": "corrosive"
  },
  "items": {
   "a nicked legion gladius": {
@@ -1465,6 +1878,2199 @@
     }
    ]
   },
+  "a well-balanced arming sword": {
+   "slot": "mainhand",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "atk",
+     "amount": 2
+    }
+   ]
+  },
+  "a dwarven mining pick, honed for war": {
+   "slot": "mainhand",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "atk",
+     "amount": 2
+    }
+   ]
+  },
+  "a reinforced legion scutum": {
+   "slot": "offhand",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "def",
+     "amount": 2
+    }
+   ]
+  },
+  "a dwarven ironclad buckler": {
+   "slot": "offhand",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "def",
+     "amount": 2
+    }
+   ]
+  },
+  "a legion centurion's helm": {
+   "slot": "helmet",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "def",
+     "amount": 2
+    }
+   ]
+  },
+  "a lizardfolk bone-crest helm": {
+   "slot": "helmet",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "def",
+     "amount": 2
+    }
+   ]
+  },
+  "a legion breastplate, dented but sound": {
+   "slot": "chest",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "def",
+     "amount": 2
+    }
+   ]
+  },
+  "a scaled lizardfolk hide vest": {
+   "slot": "chest",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "def",
+     "amount": 2
+    }
+   ]
+  },
+  "reinforced legion vambraces": {
+   "slot": "gloves",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "def",
+     "amount": 2
+    }
+   ]
+  },
+  "dwarven forge-gauntlets": {
+   "slot": "gloves",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "atk",
+     "amount": 2
+    }
+   ]
+  },
+  "legion march boots": {
+   "slot": "boots",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "def",
+     "amount": 2
+    }
+   ]
+  },
+  "dwarven ironclad boots": {
+   "slot": "boots",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "def",
+     "amount": 2
+    }
+   ]
+  },
+  "a merchant's brass seal-ring": {
+   "slot": "rings",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "health",
+     "amount": 2
+    }
+   ]
+  },
+  "a merchant's coin necklace": {
+   "slot": "necklace",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "health",
+     "amount": 2
+    }
+   ]
+  },
+  "a dwarven clan-chain": {
+   "slot": "necklace",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "def",
+     "amount": 2
+    }
+   ]
+  },
+  "a dwarven ash-cloak": {
+   "slot": "cloak",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "def",
+     "amount": 2
+    }
+   ]
+  },
+  "a merchant's lucky coin": {
+   "slot": "trinkets",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "health",
+     "amount": 2
+    }
+   ]
+  },
+  "a dwarven luck-rune": {
+   "slot": "trinkets",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "def",
+     "amount": 2
+    }
+   ]
+  },
+  "an elven thornwood bow": {
+   "slot": "mainhand",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "atk",
+     "amount": 1
+    },
+    {
+     "stat": "accuracy",
+     "amount": 1
+    }
+   ]
+  },
+  "a Norrvael watchman's poleaxe": {
+   "slot": "mainhand",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "atk",
+     "amount": 1
+    },
+    {
+     "stat": "def",
+     "amount": 1
+    }
+   ]
+  },
+  "a lizardfolk marsh-hunting spear": {
+   "slot": "mainhand",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "atk",
+     "amount": 2
+    }
+   ]
+  },
+  "a Vaeloris woven-root buckler": {
+   "slot": "offhand",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "def",
+     "amount": 2
+    }
+   ]
+  },
+  "a Norrvael steel-rimmed shield": {
+   "slot": "offhand",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "def",
+     "amount": 2
+    }
+   ]
+  },
+  "a legion auxiliary helm": {
+   "slot": "helmet",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "def",
+     "amount": 2
+    }
+   ]
+  },
+  "a dwarven quarry helm with cheek guards": {
+   "slot": "helmet",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "def",
+     "amount": 2
+    }
+   ]
+  },
+  "a lizardfolk scale jerkin": {
+   "slot": "chest",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "def",
+     "amount": 2
+    }
+   ]
+  },
+  "a dwarven forge apron lined with rings": {
+   "slot": "chest",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "atk",
+     "amount": 1
+    },
+    {
+     "stat": "def",
+     "amount": 1
+    }
+   ]
+  },
+  "Vaeloris climbing wraps": {
+   "slot": "gloves",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "def",
+     "amount": 1
+    },
+    {
+     "stat": "agility",
+     "amount": 1
+    }
+   ]
+  },
+  "Vaeloris root-grip boots": {
+   "slot": "boots",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "def",
+     "amount": 1
+    },
+    {
+     "stat": "speed",
+     "amount": 1
+    }
+   ]
+  },
+  "a Vaeloris moss-lined cape": {
+   "slot": "cloak",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "health",
+     "amount": 1
+    },
+    {
+     "stat": "def",
+     "amount": 1
+    }
+   ]
+  },
+  "a Vaeloris pressed healing leaf": {
+   "slot": "trinkets",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "health",
+     "amount": 2
+    }
+   ]
+  },
+  "a legion officer's broken command whistle": {
+   "slot": "trinkets",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "atk",
+     "amount": 1
+    },
+    {
+     "stat": "def",
+     "amount": 1
+    }
+   ]
+  },
+  "an engineer's riveted helm": {
+   "slot": "helmet",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "def",
+     "amount": 2
+    }
+   ]
+  },
+  "a mason's iron ring": {
+   "slot": "rings",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "def",
+     "amount": 2
+    }
+   ]
+  },
+  "legion duelist's gauntlets": {
+   "slot": "gloves",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "atk",
+     "amount": 2
+    }
+   ]
+  },
+  "a legion veteran's band": {
+   "slot": "rings",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "def",
+     "amount": 2
+    }
+   ]
+  },
+  "a raven whistle": {
+   "slot": "necklace",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "magic",
+     "amount": 2
+    }
+   ]
+  },
+  "a marsh reed spear": {
+   "slot": "mainhand",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "atk",
+     "amount": 2
+    }
+   ]
+  },
+  "a chain coif": {
+   "slot": "helmet",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "def",
+     "amount": 2
+    }
+   ]
+  },
+  "a riveted mail shirt": {
+   "slot": "chest",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "def",
+     "amount": 2
+    }
+   ]
+  },
+  "reinforced march boots": {
+   "slot": "boots",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "def",
+     "amount": 2
+    }
+   ]
+  },
+  "an archer's silver band": {
+   "slot": "rings",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "atk",
+     "amount": 2
+    }
+   ]
+  },
+  "a river stone charm": {
+   "slot": "necklace",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "magic",
+     "amount": 2
+    }
+   ]
+  },
+  "a scout's weather cloak": {
+   "slot": "cloak",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "accuracy",
+     "amount": 1
+    }
+   ]
+  },
+  "a hunter's trophy fang": {
+   "slot": "trinkets",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "atk",
+     "amount": 2
+    }
+   ]
+  },
+  "a boar hunter's spear": {
+   "slot": "mainhand",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "atk",
+     "amount": 2
+    }
+   ]
+  },
+  "a reinforced hide shield": {
+   "slot": "offhand",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "def",
+     "amount": 2
+    }
+   ]
+  },
+  "a woodsman's hood": {
+   "slot": "helmet",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "agility",
+     "amount": 1
+    }
+   ]
+  },
+  "a frontier coat": {
+   "slot": "chest",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "def",
+     "amount": 2
+    }
+   ]
+  },
+  "butcher's gloves": {
+   "slot": "gloves",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "atk",
+     "amount": 2
+    }
+   ]
+  },
+  "hunter's trail boots": {
+   "slot": "boots",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "def",
+     "amount": 2
+    }
+   ]
+  },
+  "a silver archer's band": {
+   "slot": "rings",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "atk",
+     "amount": 2
+    }
+   ]
+  },
+  "a hunter's antler token": {
+   "slot": "trinkets",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "atk",
+     "amount": 2
+    }
+   ]
+  },
+  "a vaeloris ashwood hunting bow": {
+   "slot": "mainhand",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "atk",
+     "amount": 2
+    }
+   ]
+  },
+  "a vaeloris bark buckler": {
+   "slot": "offhand",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "def",
+     "amount": 2
+    }
+   ]
+  },
+  "a vaeloris canopy hood": {
+   "slot": "helmet",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "agility",
+     "amount": 1
+    }
+   ]
+  },
+  "a vaeloris leafwoven vest": {
+   "slot": "chest",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "def",
+     "amount": 2
+    }
+   ]
+  },
+  "thorn archer gloves": {
+   "slot": "gloves",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "atk",
+     "amount": 2
+    }
+   ]
+  },
+  "a living vine ring": {
+   "slot": "rings",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "magic",
+     "amount": 2
+    }
+   ]
+  },
+  "elderwood prayer beads": {
+   "slot": "necklace",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "magic",
+     "amount": 2
+    }
+   ]
+  },
+  "a mossweave cloak": {
+   "slot": "cloak",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "agility",
+     "amount": 1
+    }
+   ]
+  },
+  "a canopy seed charm": {
+   "slot": "trinkets",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "health",
+     "amount": 2
+    }
+   ]
+  },
+  "a blood oak charm": {
+   "slot": "trinkets",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "health",
+     "amount": 2
+    }
+   ]
+  },
+  "a thornwood spear": {
+   "slot": "mainhand",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "atk",
+     "amount": 2
+    }
+   ]
+  },
+  "a living acorn": {
+   "slot": "trinkets",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "magic",
+     "amount": 2
+    }
+   ]
+  },
+  "a basalt war pick": {
+   "slot": "mainhand",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "atk",
+     "amount": 2
+    }
+   ]
+  },
+  "a basalt totem": {
+   "slot": "trinkets",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "atk",
+     "amount": 2
+    }
+   ]
+  },
+  "an icebreaker axe": {
+   "slot": "mainhand",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "atk",
+     "amount": 2
+    }
+   ]
+  },
+  "a lighthouse beacon": {
+   "slot": "trinkets",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "def",
+     "amount": 2
+    }
+   ]
+  },
+  "an oasis guard spear": {
+   "slot": "mainhand",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "atk",
+     "amount": 2
+    }
+   ]
+  },
+  "an oasis water charm": {
+   "slot": "trinkets",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "health",
+     "amount": 2
+    }
+   ]
+  },
+  "a healing tonic": {
+   "slot": "consumable",
+   "tier": 2,
+   "bonuses": []
+  },
+  "Bahrun Boarding Hook": {
+   "slot": "mainhand",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "atk",
+     "amount": 2
+    }
+   ]
+  },
+  "Farahl Scout Lance": {
+   "slot": "mainhand",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "atk",
+     "amount": 2
+    }
+   ]
+  },
+  "Ramahsi Patrol Bow": {
+   "slot": "mainhand",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "atk",
+     "amount": 2
+    }
+   ]
+  },
+  "Cutpurse's Dagger": {
+   "slot": "mainhand",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "atk",
+     "amount": 2
+    },
+    {
+     "stat": "agility",
+     "amount": 1
+    }
+   ]
+  },
+  "Reinforced Travel Leather": {
+   "slot": "chest",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "def",
+     "amount": 2
+    }
+   ]
+  },
+  "Crossbowman's Gloves": {
+   "slot": "gloves",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "accuracy",
+     "amount": 2
+    }
+   ]
+  },
+  "Spotter's Lens": {
+   "slot": "trinkets",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "accuracy",
+     "amount": 2
+    }
+   ]
+  },
+  "Cutthroat's Leather Coat": {
+   "slot": "chest",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "def",
+     "amount": 2
+    }
+   ]
+  },
+  "Highway Cutthroat's Blade V1": {
+   "slot": "mainhand",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "atk",
+     "amount": 4
+    }
+   ]
+  },
+  "Veteran Knife-Fighter's Gloves": {
+   "slot": "gloves",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "agility",
+     "amount": 2
+    }
+   ]
+  },
+  "Reinforced Dark Cloak": {
+   "slot": "cloak",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "def",
+     "amount": 2
+    }
+   ]
+  },
+  "Iron-Banded Hood": {
+   "slot": "helmet",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "def",
+     "amount": 2
+    }
+   ]
+  },
+  "Reinforced Ambusher's Leather": {
+   "slot": "chest",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "def",
+     "amount": 3
+    }
+   ]
+  },
+  "Concealed Leather Hood": {
+   "slot": "helmet",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "def",
+     "amount": 2
+    }
+   ]
+  },
+  "Fine Sword Gloves": {
+   "slot": "gloves",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "accuracy",
+     "amount": 2
+    }
+   ]
+  },
+  "Border Travel Boots": {
+   "slot": "boots",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "agility",
+     "amount": 2
+    }
+   ]
+  },
+  "Concealment Cloak": {
+   "slot": "cloak",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "def",
+     "amount": 2
+    }
+   ]
+  },
+  "Arena Fighting Wraps": {
+   "slot": "gloves",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "atk",
+     "amount": 2
+    },
+    {
+     "stat": "agility",
+     "amount": 2
+    }
+   ]
+  },
+  "Arena Sandals": {
+   "slot": "boots",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "agility",
+     "amount": 3
+    }
+   ]
+  },
+  "Ovum Outcast Secondary Blade": {
+   "slot": "offhand",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "atk",
+     "amount": 3
+    }
+   ]
+  },
+  "Arena Veteran's Token": {
+   "slot": "trinkets",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "accuracy",
+     "amount": 2
+    }
+   ]
+  },
+  "Handler's Leather Cap": {
+   "slot": "helmet",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "def",
+     "amount": 2
+    }
+   ]
+  },
+  "Reinforced Handler Gloves": {
+   "slot": "gloves",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "def",
+     "amount": 2
+    }
+   ]
+  },
+  "Outlaw Hunting Boots": {
+   "slot": "boots",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "def",
+     "amount": 2
+    }
+   ]
+  },
+  "Weathered Hunting Cloak": {
+   "slot": "cloak",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "def",
+     "amount": 2
+    }
+   ]
+  },
+  "Packmaster's Whistle": {
+   "slot": "trinkets",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "accuracy",
+     "amount": 2
+    }
+   ]
+  },
+  "Ferratum Iron Helm": {
+   "slot": "helmet",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "def",
+     "amount": 2
+    }
+   ]
+  },
+  "March Greaves": {
+   "slot": "boots",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "def",
+     "amount": 2
+    }
+   ]
+  },
+  "Veteran Ferratum Helm V1": {
+   "slot": "helmet",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "def",
+     "amount": 3
+    }
+   ]
+  },
+  "Reinforced Greaves V1": {
+   "slot": "boots",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "def",
+     "amount": 3
+    }
+   ]
+  },
+  "Veteran Gauntlets V3": {
+   "slot": "gloves",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "def",
+     "amount": 2
+    }
+   ]
+  },
+  "Engineer's Leather Coat": {
+   "slot": "chest",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "def",
+     "amount": 2
+    }
+   ]
+  },
+  "Engineer's Toolkit": {
+   "slot": "trinkets",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "accuracy",
+     "amount": 2
+    }
+   ]
+  },
+  "Ballistarius Headguard": {
+   "slot": "helmet",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "def",
+     "amount": 2
+    }
+   ]
+  },
+  "Stabilizer Boots": {
+   "slot": "boots",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "def",
+     "amount": 2
+    }
+   ]
+  },
+  "Ingenum Sidearm": {
+   "slot": "offhand",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "atk",
+     "amount": 2
+    }
+   ]
+  },
+  "Ballistarius Tool Case": {
+   "slot": "trinkets",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "health",
+     "amount": 2
+    }
+   ]
+  },
+  "Agilum Scout Vest": {
+   "slot": "chest",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "def",
+     "amount": 2
+    }
+   ]
+  },
+  "Light Rider Gloves": {
+   "slot": "gloves",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "agility",
+     "amount": 2
+    }
+   ]
+  },
+  "Reconnaissance Cloak": {
+   "slot": "cloak",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "spd",
+     "amount": 2
+    }
+   ]
+  },
+  "Lance Grip Gauntlets": {
+   "slot": "gloves",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "accuracy",
+     "amount": 2
+    }
+   ]
+  },
+  "Naval Leather Vest": {
+   "slot": "chest",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "def",
+     "amount": 2
+    }
+   ]
+  },
+  "Deck Boots": {
+   "slot": "boots",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "agility",
+     "amount": 2
+    }
+   ]
+  },
+  "Sailor's Hook": {
+   "slot": "offhand",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "atk",
+     "amount": 2
+    }
+   ]
+  },
+  "Aqualis War Helm V1": {
+   "slot": "helmet",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "def",
+     "amount": 3
+    }
+   ]
+  },
+  "Boarding Command Whistle V1": {
+   "slot": "trinkets",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "accuracy",
+     "amount": 2
+    }
+   ]
+  },
+  "Boarding Gauntlets V2": {
+   "slot": "gloves",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "accuracy",
+     "amount": 2
+    }
+   ]
+  },
+  "Deck Combat Boots V2": {
+   "slot": "boots",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "def",
+     "amount": 2
+    }
+   ]
+  },
+  "Boarding Command Whistle V2": {
+   "slot": "trinkets",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "accuracy",
+     "amount": 2
+    }
+   ]
+  },
+  "Gradus Veteran Helm V1": {
+   "slot": "helmet",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "def",
+     "amount": 3
+    }
+   ]
+  },
+  "Veteran March Boots V1": {
+   "slot": "boots",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "def",
+     "amount": 2
+    }
+   ]
+  },
+  "Ductus Officer Helm V1": {
+   "slot": "helmet",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "def",
+     "amount": 3
+    }
+   ]
+  },
+  "Officer Riding Boots V1": {
+   "slot": "boots",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "def",
+     "amount": 2
+    }
+   ]
+  },
+  "Officer Signet V1": {
+   "slot": "rings",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "accuracy",
+     "amount": 2
+    }
+   ]
+  },
+  "Officer Gauntlets V2": {
+   "slot": "gloves",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "def",
+     "amount": 2
+    }
+   ]
+  },
+  "Officer Signet V2": {
+   "slot": "rings",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "accuracy",
+     "amount": 2
+    }
+   ]
+  },
+  "Handler's Military Helm": {
+   "slot": "helmet",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "def",
+     "amount": 3
+    }
+   ]
+  },
+  "Kennelmaster's Boots": {
+   "slot": "boots",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "def",
+     "amount": 2
+    }
+   ]
+  },
+  "Military Handler Sidearm": {
+   "slot": "offhand",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "atk",
+     "amount": 2
+    }
+   ]
+  },
+  "Handler's Whistle": {
+   "slot": "trinkets",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "accuracy",
+     "amount": 2
+    }
+   ]
+  },
+  "City Watch Leather Vest": {
+   "slot": "chest",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "def",
+     "amount": 2
+    }
+   ]
+  },
+  "Reinforced Watch Tunic": {
+   "slot": "chest",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "def",
+     "amount": 2
+    }
+   ]
+  },
+  "Restraint Gloves": {
+   "slot": "gloves",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "accuracy",
+     "amount": 2
+    }
+   ]
+  },
+  "Market Enforcement Baton": {
+   "slot": "mainhand",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "atk",
+     "amount": 3
+    }
+   ]
+  },
+  "Watchman's Guard Buckler": {
+   "slot": "offhand",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "def",
+     "amount": 2
+    }
+   ]
+  },
+  "Road Warden's Helm": {
+   "slot": "helmet",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "def",
+     "amount": 2
+    }
+   ]
+  },
+  "Warden's Reinforced Leather": {
+   "slot": "chest",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "def",
+     "amount": 3
+    }
+   ]
+  },
+  "Road Warden's Shield": {
+   "slot": "offhand",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "def",
+     "amount": 3
+    }
+   ]
+  },
+  "Reinforced Dockside Leather": {
+   "slot": "chest",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "def",
+     "amount": 3
+    }
+   ]
+  },
+  "Deck-Grip Boots": {
+   "slot": "boots",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "agility",
+     "amount": 2
+    }
+   ]
+  },
+  "Harbor Watch Buckler": {
+   "slot": "offhand",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "def",
+     "amount": 2
+    }
+   ]
+  },
+  "Veteran Watch Helm": {
+   "slot": "helmet",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "def",
+     "amount": 2
+    }
+   ]
+  },
+  "Reinforced City Guard Armor": {
+   "slot": "chest",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "def",
+     "amount": 4
+    }
+   ]
+  },
+  "Veteran Watch Sword": {
+   "slot": "mainhand",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "atk",
+     "amount": 4
+    }
+   ]
+  },
+  "Veteran Watch Shield": {
+   "slot": "offhand",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "def",
+     "amount": 3
+    }
+   ]
+  },
+  "Hardened Veteran Helm": {
+   "slot": "helmet",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "def",
+     "amount": 3
+    }
+   ]
+  },
+  "Veteran Patrol Cloak": {
+   "slot": "cloak",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "def",
+     "amount": 2
+    }
+   ]
+  },
+  "Master Guard Gauntlets": {
+   "slot": "gloves",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "def",
+     "amount": 3
+    }
+   ]
+  },
+  "Senior Guard Signet": {
+   "slot": "rings",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "accuracy",
+     "amount": 2
+    }
+   ]
+  },
+  "Senior Watch Cloak": {
+   "slot": "cloak",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "def",
+     "amount": 3
+    }
+   ]
+  },
+  "Frontier Inspection Seal": {
+   "slot": "trinkets",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "accuracy",
+     "amount": 2
+    }
+   ]
+  },
+  "Investigator's Hood": {
+   "slot": "helmet",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "def",
+     "amount": 2
+    }
+   ]
+  },
+  "Investigator's Fine Gloves": {
+   "slot": "gloves",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "accuracy",
+     "amount": 3
+    }
+   ]
+  },
+  "Quiet Inspection Boots": {
+   "slot": "boots",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "agility",
+     "amount": 2
+    }
+   ]
+  },
+  "Concealed Investigator Shiv": {
+   "slot": "offhand",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "atk",
+     "amount": 3
+    }
+   ]
+  },
+  "Investigator's Signet": {
+   "slot": "rings",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "accuracy",
+     "amount": 2
+    }
+   ]
+  },
+  "Investigator's Concealment Cloak": {
+   "slot": "cloak",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "def",
+     "amount": 2
+    }
+   ]
+  },
+  "Analytical Evidence Lens": {
+   "slot": "trinkets",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "accuracy",
+     "amount": 1
+    }
+   ]
+  },
+  "Veteran Officer Gauntlets": {
+   "slot": "gloves",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "def",
+     "amount": 3
+    }
+   ]
+  },
+  "Captain's Patrol Boots": {
+   "slot": "boots",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "def",
+     "amount": 3
+    }
+   ]
+  },
+  "Watch Captain's Signet": {
+   "slot": "rings",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "accuracy",
+     "amount": 3
+    }
+   ]
+  },
+  "Civic Command Insignia": {
+   "slot": "trinkets",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "accuracy",
+     "amount": 2
+    }
+   ]
+  },
+  "Veteran Arena Gauntlets": {
+   "slot": "gloves",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "atk",
+     "amount": 2
+    },
+    {
+     "stat": "agility",
+     "amount": 2
+    }
+   ]
+  },
+  "Reinforced Arena Greaves": {
+   "slot": "boots",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "def",
+     "amount": 3
+    },
+    {
+     "stat": "agility",
+     "amount": 2
+    }
+   ]
+  },
+  "Veteran Ovum Signet": {
+   "slot": "rings",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "accuracy",
+     "amount": 2
+    }
+   ]
+  },
+  "Arena Service Token": {
+   "slot": "trinkets",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "health",
+     "amount": 2
+    }
+   ]
+  },
+  "Reinforced Work Vest": {
+   "slot": "chest",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "def",
+     "amount": 2
+    }
+   ]
+  },
+  "Militia Woodcutter Axe": {
+   "slot": "mainhand",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "atk",
+     "amount": 3
+    }
+   ]
+  },
+  "Iron-Banded Militia Shield": {
+   "slot": "offhand",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "def",
+     "amount": 2
+    }
+   ]
+  },
+  "Reinforced Militia Helm": {
+   "slot": "helmet",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "def",
+     "amount": 2
+    }
+   ]
+  },
+  "Veteran Militia Gloves": {
+   "slot": "gloves",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "atk",
+     "amount": 2
+    }
+   ]
+  },
+  "Reinforced Hunting Leather": {
+   "slot": "chest",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "def",
+     "amount": 2
+    }
+   ]
+  },
+  "Archer's Gloves": {
+   "slot": "gloves",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "accuracy",
+     "amount": 2
+    }
+   ]
+  },
+  "Independent Hunting Bow": {
+   "slot": "mainhand",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "atk",
+     "amount": 4
+    }
+   ]
+  },
+  "Sellsword Iron Cap": {
+   "slot": "helmet",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "def",
+     "amount": 2
+    }
+   ]
+  },
+  "Contract Leather Armor": {
+   "slot": "chest",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "def",
+     "amount": 3
+    }
+   ]
+  },
+  "Contract Sellsword Blade": {
+   "slot": "mainhand",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "atk",
+     "amount": 4
+    }
+   ]
+  },
+  "Contract Guard Shield": {
+   "slot": "offhand",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "def",
+     "amount": 3
+    }
+   ]
+  },
+  "Reinforced Sellsword Helm": {
+   "slot": "helmet",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "def",
+     "amount": 3
+    }
+   ]
+  },
+  "Veteran Sword Gloves": {
+   "slot": "gloves",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "accuracy",
+     "amount": 2
+    }
+   ]
+  },
+  "Travel-Worn Mercenary Cloak": {
+   "slot": "cloak",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "def",
+     "amount": 2
+    }
+   ]
+  },
+  "Veteran Travel Cloak": {
+   "slot": "cloak",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "def",
+     "amount": 3
+    }
+   ]
+  },
+  "Contract Archer's Leather": {
+   "slot": "chest",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "def",
+     "amount": 2
+    }
+   ]
+  },
+  "Precision Crossbow Gloves": {
+   "slot": "gloves",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "accuracy",
+     "amount": 3
+    }
+   ]
+  },
+  "Sight Adjustment Kit": {
+   "slot": "trinkets",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "accuracy",
+     "amount": 2
+    }
+   ]
+  },
+  "Officer's Sword Gauntlets": {
+   "slot": "gloves",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "atk",
+     "amount": 2
+    }
+   ]
+  },
+  "Reinforced Officer Boots": {
+   "slot": "boots",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "def",
+     "amount": 3
+    }
+   ]
+  },
+  "Mercenary Officer Signet": {
+   "slot": "rings",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "accuracy",
+     "amount": 3
+    }
+   ]
+  },
+  "Captain's Travel Cloak": {
+   "slot": "cloak",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "def",
+     "amount": 3
+    }
+   ]
+  },
+  "Free Company Standard": {
+   "slot": "trinkets",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "accuracy",
+     "amount": 2
+    }
+   ]
+  },
+  "Arena Grip Wraps": {
+   "slot": "gloves",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "atk",
+     "amount": 2
+    },
+    {
+     "stat": "agility",
+     "amount": 2
+    }
+   ]
+  },
+  "Arena Fighting Sandals": {
+   "slot": "boots",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "agility",
+     "amount": 3
+    }
+   ]
+  },
+  "Weighted Arena Net": {
+   "slot": "offhand",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "accuracy",
+     "amount": 2
+    }
+   ]
+  },
+  "Prizefighter's Token": {
+   "slot": "trinkets",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "health",
+     "amount": 2
+    }
+   ]
+  },
+  "Champion's Victory Signet": {
+   "slot": "rings",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "accuracy",
+     "amount": 3
+    }
+   ]
+  },
+  "Ovum Championship Medal": {
+   "slot": "trinkets",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "health",
+     "amount": 5
+    }
+   ]
+  },
+  "Concealed Assassin Leather": {
+   "slot": "chest",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "def",
+     "amount": 2
+    }
+   ]
+  },
+  "Quiet Travel Boots": {
+   "slot": "boots",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "agility",
+     "amount": 2
+    }
+   ]
+  },
+  "Contract Killer's Short Sword": {
+   "slot": "mainhand",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "atk",
+     "amount": 5
+    }
+   ]
+  },
+  "Concealed Contract Dagger": {
+   "slot": "offhand",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "atk",
+     "amount": 3
+    }
+   ]
+  },
+  "Executor's Concealed Hood": {
+   "slot": "helmet",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "def",
+     "amount": 2
+    }
+   ]
+  },
+  "Precision Assassin Gloves": {
+   "slot": "gloves",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "accuracy",
+     "amount": 3
+    }
+   ]
+  },
+  "Silent Executor Boots": {
+   "slot": "boots",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "agility",
+     "amount": 3
+    }
+   ]
+  },
+  "Veiled Contract Signet": {
+   "slot": "rings",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "accuracy",
+     "amount": 2
+    }
+   ]
+  },
+  "Executor's Concealment Cloak": {
+   "slot": "cloak",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "def",
+     "amount": 2
+    }
+   ]
+  },
+  "Arena Handler's Cap": {
+   "slot": "helmet",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "def",
+     "amount": 2
+    }
+   ]
+  },
+  "Beastkeeper's Boots": {
+   "slot": "boots",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "def",
+     "amount": 2
+    }
+   ]
+  },
+  "Weathered Arena Handler Cloak": {
+   "slot": "cloak",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "def",
+     "amount": 2
+    }
+   ]
+  },
+  "Beastmaster's Whistle": {
+   "slot": "trinkets",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "accuracy",
+     "amount": 2
+    }
+   ]
+  },
+  "Warleader's Heavy Gauntlets": {
+   "slot": "gloves",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "atk",
+     "amount": 3
+    }
+   ]
+  },
+  "Warleader's Reinforced Boots": {
+   "slot": "boots",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "def",
+     "amount": 3
+    }
+   ]
+  },
+  "Militia Warleader Cloak": {
+   "slot": "cloak",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "def",
+     "amount": 3
+    }
+   ]
+  },
+  "Militia Rallying Standard": {
+   "slot": "trinkets",
+   "tier": 2,
+   "bonuses": [
+    {
+     "stat": "accuracy",
+     "amount": 3
+    }
+   ]
+  },
   "a short sword": {
    "slot": "mainhand",
    "tier": 1,
@@ -1674,6 +4280,223 @@
    "Light Traveler Boots",
    "Dark Marksman's Cloak",
    "Dark Contract Cloak"
+  ],
+  "2": [
+   "a well-balanced arming sword",
+   "a dwarven mining pick, honed for war",
+   "a reinforced legion scutum",
+   "a dwarven ironclad buckler",
+   "a legion centurion's helm",
+   "a lizardfolk bone-crest helm",
+   "a legion breastplate, dented but sound",
+   "a scaled lizardfolk hide vest",
+   "reinforced legion vambraces",
+   "dwarven forge-gauntlets",
+   "legion march boots",
+   "dwarven ironclad boots",
+   "a merchant's brass seal-ring",
+   "a merchant's coin necklace",
+   "a dwarven clan-chain",
+   "a dwarven ash-cloak",
+   "a merchant's lucky coin",
+   "a dwarven luck-rune",
+   "an elven thornwood bow",
+   "a Norrvael watchman's poleaxe",
+   "a lizardfolk marsh-hunting spear",
+   "a Vaeloris woven-root buckler",
+   "a Norrvael steel-rimmed shield",
+   "a legion auxiliary helm",
+   "a dwarven quarry helm with cheek guards",
+   "a lizardfolk scale jerkin",
+   "a dwarven forge apron lined with rings",
+   "Vaeloris climbing wraps",
+   "Vaeloris root-grip boots",
+   "a Vaeloris moss-lined cape",
+   "a Vaeloris pressed healing leaf",
+   "a legion officer's broken command whistle",
+   "an engineer's riveted helm",
+   "a mason's iron ring",
+   "legion duelist's gauntlets",
+   "a legion veteran's band",
+   "a raven whistle",
+   "a marsh reed spear",
+   "a chain coif",
+   "a riveted mail shirt",
+   "reinforced march boots",
+   "an archer's silver band",
+   "a river stone charm",
+   "a scout's weather cloak",
+   "a hunter's trophy fang",
+   "a boar hunter's spear",
+   "a reinforced hide shield",
+   "a woodsman's hood",
+   "a frontier coat",
+   "butcher's gloves",
+   "hunter's trail boots",
+   "a silver archer's band",
+   "a hunter's antler token",
+   "a vaeloris ashwood hunting bow",
+   "a vaeloris bark buckler",
+   "a vaeloris canopy hood",
+   "a vaeloris leafwoven vest",
+   "thorn archer gloves",
+   "a living vine ring",
+   "elderwood prayer beads",
+   "a mossweave cloak",
+   "a canopy seed charm",
+   "a blood oak charm",
+   "a thornwood spear",
+   "a living acorn",
+   "a basalt war pick",
+   "a basalt totem",
+   "an icebreaker axe",
+   "a lighthouse beacon",
+   "an oasis guard spear",
+   "an oasis water charm",
+   "a healing tonic",
+   "Bahrun Boarding Hook",
+   "Farahl Scout Lance",
+   "Ramahsi Patrol Bow",
+   "Cutpurse's Dagger",
+   "Reinforced Travel Leather",
+   "Crossbowman's Gloves",
+   "Spotter's Lens",
+   "Cutthroat's Leather Coat",
+   "Highway Cutthroat's Blade V1",
+   "Veteran Knife-Fighter's Gloves",
+   "Reinforced Dark Cloak",
+   "Iron-Banded Hood",
+   "Reinforced Ambusher's Leather",
+   "Concealed Leather Hood",
+   "Fine Sword Gloves",
+   "Border Travel Boots",
+   "Concealment Cloak",
+   "Arena Fighting Wraps",
+   "Arena Sandals",
+   "Ovum Outcast Secondary Blade",
+   "Arena Veteran's Token",
+   "Handler's Leather Cap",
+   "Reinforced Handler Gloves",
+   "Outlaw Hunting Boots",
+   "Weathered Hunting Cloak",
+   "Packmaster's Whistle",
+   "Ferratum Iron Helm",
+   "March Greaves",
+   "Veteran Ferratum Helm V1",
+   "Reinforced Greaves V1",
+   "Veteran Gauntlets V3",
+   "Engineer's Leather Coat",
+   "Engineer's Toolkit",
+   "Ballistarius Headguard",
+   "Stabilizer Boots",
+   "Ingenum Sidearm",
+   "Ballistarius Tool Case",
+   "Agilum Scout Vest",
+   "Light Rider Gloves",
+   "Reconnaissance Cloak",
+   "Lance Grip Gauntlets",
+   "Naval Leather Vest",
+   "Deck Boots",
+   "Sailor's Hook",
+   "Aqualis War Helm V1",
+   "Boarding Command Whistle V1",
+   "Boarding Gauntlets V2",
+   "Deck Combat Boots V2",
+   "Boarding Command Whistle V2",
+   "Gradus Veteran Helm V1",
+   "Veteran March Boots V1",
+   "Ductus Officer Helm V1",
+   "Officer Riding Boots V1",
+   "Officer Signet V1",
+   "Officer Gauntlets V2",
+   "Officer Signet V2",
+   "Handler's Military Helm",
+   "Kennelmaster's Boots",
+   "Military Handler Sidearm",
+   "Handler's Whistle",
+   "City Watch Leather Vest",
+   "Reinforced Watch Tunic",
+   "Restraint Gloves",
+   "Market Enforcement Baton",
+   "Watchman's Guard Buckler",
+   "Road Warden's Helm",
+   "Warden's Reinforced Leather",
+   "Road Warden's Shield",
+   "Reinforced Dockside Leather",
+   "Deck-Grip Boots",
+   "Harbor Watch Buckler",
+   "Veteran Watch Helm",
+   "Reinforced City Guard Armor",
+   "Veteran Watch Sword",
+   "Veteran Watch Shield",
+   "Hardened Veteran Helm",
+   "Veteran Patrol Cloak",
+   "Master Guard Gauntlets",
+   "Senior Guard Signet",
+   "Senior Watch Cloak",
+   "Frontier Inspection Seal",
+   "Investigator's Hood",
+   "Investigator's Fine Gloves",
+   "Quiet Inspection Boots",
+   "Concealed Investigator Shiv",
+   "Investigator's Signet",
+   "Investigator's Concealment Cloak",
+   "Analytical Evidence Lens",
+   "Veteran Officer Gauntlets",
+   "Captain's Patrol Boots",
+   "Watch Captain's Signet",
+   "Civic Command Insignia",
+   "Veteran Arena Gauntlets",
+   "Reinforced Arena Greaves",
+   "Veteran Ovum Signet",
+   "Arena Service Token",
+   "Reinforced Work Vest",
+   "Militia Woodcutter Axe",
+   "Iron-Banded Militia Shield",
+   "Reinforced Militia Helm",
+   "Veteran Militia Gloves",
+   "Reinforced Hunting Leather",
+   "Archer's Gloves",
+   "Independent Hunting Bow",
+   "Sellsword Iron Cap",
+   "Contract Leather Armor",
+   "Contract Sellsword Blade",
+   "Contract Guard Shield",
+   "Reinforced Sellsword Helm",
+   "Veteran Sword Gloves",
+   "Travel-Worn Mercenary Cloak",
+   "Veteran Travel Cloak",
+   "Contract Archer's Leather",
+   "Precision Crossbow Gloves",
+   "Sight Adjustment Kit",
+   "Officer's Sword Gauntlets",
+   "Reinforced Officer Boots",
+   "Mercenary Officer Signet",
+   "Captain's Travel Cloak",
+   "Free Company Standard",
+   "Arena Grip Wraps",
+   "Arena Fighting Sandals",
+   "Weighted Arena Net",
+   "Prizefighter's Token",
+   "Champion's Victory Signet",
+   "Ovum Championship Medal",
+   "Concealed Assassin Leather",
+   "Quiet Travel Boots",
+   "Contract Killer's Short Sword",
+   "Concealed Contract Dagger",
+   "Executor's Concealed Hood",
+   "Precision Assassin Gloves",
+   "Silent Executor Boots",
+   "Veiled Contract Signet",
+   "Executor's Concealment Cloak",
+   "Arena Handler's Cap",
+   "Beastkeeper's Boots",
+   "Weathered Arena Handler Cloak",
+   "Beastmaster's Whistle",
+   "Warleader's Heavy Gauntlets",
+   "Warleader's Reinforced Boots",
+   "Militia Warleader Cloak",
+   "Militia Rallying Standard"
   ]
  },
  "itemTierNames": {
@@ -1725,6 +4548,137 @@
   "rare": 11,
   "epic": 16,
   "unique": 21
+ },
+ "encounters": {
+  "groupSizeCaps": [
+   {
+    "maxLevel": 2,
+    "cap": 1
+   },
+   {
+    "maxLevel": 5,
+    "cap": 2
+   },
+   {
+    "maxLevel": 9,
+    "cap": 3
+   },
+   {
+    "maxLevel": 11,
+    "cap": 4
+   },
+   {
+    "maxLevel": null,
+    "cap": 5
+   }
+  ],
+  "normalFill": [
+   1,
+   1
+  ],
+  "lightFill": [
+   0.25,
+   0.5
+  ],
+  "lightChance": 0.125
+ },
+ "formation": {
+  "coverAccuracyBonus": 3,
+  "backRowMeleePenalty": 0.3
+ },
+ "handWrittenStats": {
+  "archetypes": {
+   "skirmisher": {
+    "health": 1,
+    "attack": 1,
+    "defense": 0.9,
+    "speed": 1.15,
+    "accuracy": 1.1,
+    "agility": 1.2
+   },
+   "bruiser": {
+    "health": 1.25,
+    "attack": 1.2,
+    "defense": 1,
+    "speed": 0.85,
+    "accuracy": 0.95,
+    "agility": 0.8
+   },
+   "tank": {
+    "health": 1.5,
+    "attack": 0.85,
+    "defense": 1.3,
+    "speed": 0.65,
+    "accuracy": 0.9,
+    "agility": 0.6
+   },
+   "assassin": {
+    "health": 0.8,
+    "attack": 1.35,
+    "defense": 0.75,
+    "speed": 1.3,
+    "accuracy": 1.25,
+    "agility": 1.4
+   },
+   "leader": {
+    "health": 1.2,
+    "attack": 1.1,
+    "defense": 1.1,
+    "speed": 1,
+    "accuracy": 1.05,
+    "agility": 1
+   },
+   "support": {
+    "health": 0.9,
+    "attack": 0.7,
+    "defense": 0.9,
+    "speed": 1,
+    "accuracy": 1.15,
+    "agility": 1.05
+   },
+   "controller": {
+    "health": 1,
+    "attack": 0.85,
+    "defense": 1.1,
+    "speed": 0.95,
+    "accuracy": 1.2,
+    "agility": 0.95
+   },
+   "artillery": {
+    "health": 0.85,
+    "attack": 1.4,
+    "defense": 0.7,
+    "speed": 0.9,
+    "accuracy": 1.3,
+    "agility": 0.75
+   },
+   "summoner": {
+    "health": 0.95,
+    "attack": 0.75,
+    "defense": 0.9,
+    "speed": 0.9,
+    "accuracy": 1.15,
+    "agility": 0.9
+   },
+   "juggernaut": {
+    "health": 1.75,
+    "attack": 1.3,
+    "defense": 1.4,
+    "speed": 0.5,
+    "accuracy": 0.85,
+    "agility": 0.5
+   },
+   "berserker": {
+    "health": 1.1,
+    "attack": 1.45,
+    "defense": 0.8,
+    "speed": 1.05,
+    "accuracy": 1,
+    "agility": 0.9
+   }
+  },
+  "growthPerLevel": 0.2,
+  "secondaryGrowthPerLevel": 0.4
  },
  "noHigherEnemiesThroughLevel": 3,
  "dayparts": [

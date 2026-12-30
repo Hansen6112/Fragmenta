@@ -15,8 +15,12 @@ namespace Fragmenta.Engine
         public Dictionary<string, Origin> Origins = new Dictionary<string, Origin>();
         public Dictionary<string, CharacterClass> Classes = new Dictionary<string, CharacterClass>();
         public Dictionary<string, CreatureTemplate> Creatures = new Dictionary<string, CreatureTemplate>();
+        /// <summary>Who can join each creature's group, itself included. The order matters: groups are picked by position.</summary>
+        public Dictionary<string, List<string>> Packmates = new Dictionary<string, List<string>>();
         public Dictionary<string, EnemyAbility> Abilities = new Dictionary<string, EnemyAbility>();
         public Dictionary<string, StatusEffect> Statuses = new Dictionary<string, StatusEffect>();
+        /// <summary>Damage type to family, such as "poison" to "corrosive".</summary>
+        public Dictionary<string, string> DamageFamilies = new Dictionary<string, string>();
         public Dictionary<string, Item> Items = new Dictionary<string, Item>();
         public Dictionary<int, List<string>> LootPools = new Dictionary<int, List<string>>();
         public Dictionary<int, string> ItemTierNames = new Dictionary<int, string>();
@@ -25,6 +29,9 @@ namespace Fragmenta.Engine
         public Dictionary<string, double> DangerClassMultipliers = new Dictionary<string, double>();
         public Dictionary<string, int> SpawnRarityRanks = new Dictionary<string, int>();
         public Dictionary<string, int> SpawnRarityUnlockLevels = new Dictionary<string, int>();
+        public EncounterRules Encounters = new EncounterRules();
+        public FormationRules Formation = new FormationRules();
+        public HandWrittenStatRules HandWrittenStats = new HandWrittenStatRules();
         public int NoHigherEnemiesThroughLevel;
         public List<Daypart> Dayparts = new List<Daypart>();
         public CalculatorRules Calculator = new CalculatorRules();
@@ -99,9 +106,14 @@ namespace Fragmenta.Engine
         public string Faction = "";
         public string Group = "";
         public int[] LevelRange = Array.Empty<int>();
-        public CreatureChart Chart = new CreatureChart();
+        /// <summary>The largest group it leads, and how many of it can join another's.</summary>
+        public int? MaxGroupSize;
+        /// <summary>Null for an enemy the calculator doesn't cover yet: its hand-written stats are used.</summary>
+        public CreatureChart? Chart;
         public List<string> Actives = new List<string>();
-        /// <summary>Hand-written stats. The calculator's stats replace them, as in the JavaScript game.</summary>
+        /// <summary>Damage types it resists or is weak to.</summary>
+        public Dictionary<string, string> DmgTags = new Dictionary<string, string>();
+        /// <summary>Hand-written stats. With a Chart, the calculator's stats replace them.</summary>
         public int Hp, Atk, Def, Spd, Acc, Agi;
     }
 
@@ -115,15 +127,27 @@ namespace Fragmenta.Engine
         public string Name = "";
         public string Type = "";
         public string DamageType = "";
+        /// <summary>Null when it is delivered the same way as the creature's basic attack.</summary>
+        public string? Delivery;
         public int Cooldown;
         public double DmgMult;
+        public int AccBonus;
         public Inflict? Inflict;
     }
 
     public sealed class Inflict
     {
-        public string Status = "";
-        public double Chance;
+        /// <summary>Null when Custom is used instead.</summary>
+        public string? Status;
+        public CustomInflict? Custom;
+        public double Chance = 1;
+    }
+
+    /// <summary>A stat penalty that isn't one of the named statuses.</summary>
+    public sealed class CustomInflict
+    {
+        public int Def;
+        public int Turns;
     }
 
     public sealed class StatusEffect
@@ -136,6 +160,8 @@ namespace Fragmenta.Engine
         public bool Stackable;
         public int MaxStacks = 1;
         public int Turns;
+        /// <summary>What it becomes when it is inflicted again before it ends.</summary>
+        public string? EscalatesTo;
     }
 
     public sealed class DamageOverTime
@@ -145,7 +171,7 @@ namespace Fragmenta.Engine
 
     public sealed class Debuff
     {
-        public int Acc, Spd;
+        public int Acc, Spd, Def;
     }
 
     public sealed class Item
@@ -166,6 +192,35 @@ namespace Fragmenta.Engine
         public string Id = "";
         public int Start, End;
         public string Line = "";
+    }
+
+    public sealed class EncounterRules
+    {
+        /// <summary>The largest group for each player level.</summary>
+        public List<GroupSizeCap> GroupSizeCaps = new List<GroupSizeCap>();
+        /// <summary>The lowest and highest share of the fight's points a group is worth.</summary>
+        public double[] NormalFill = Array.Empty<double>(), LightFill = Array.Empty<double>();
+        public double LightChance;
+    }
+
+    public sealed class GroupSizeCap
+    {
+        /// <summary>Null on the last row, which covers every higher level.</summary>
+        public int? MaxLevel;
+        public int Cap;
+    }
+
+    /// <summary>What changes for an enemy in the back row with a living enemy in front of it.</summary>
+    public sealed class FormationRules
+    {
+        public int CoverAccuracyBonus;
+        public double BackRowMeleePenalty;
+    }
+
+    public sealed class HandWrittenStatRules
+    {
+        public Dictionary<string, ArchetypeStats> Archetypes = new Dictionary<string, ArchetypeStats>();
+        public double GrowthPerLevel, SecondaryGrowthPerLevel;
     }
 
     public sealed class CalculatorRules

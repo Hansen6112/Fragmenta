@@ -5,7 +5,7 @@ using System.Linq;
 namespace Fragmenta.Engine
 {
     /// <summary>
-    /// Runs a basic fight, round by round (js/engine/combat.js). Each method
+    /// Runs a fight, round by round (js/engine/combat.js). Each method
     /// is one player command and returns the lines to print.
     /// </summary>
     public sealed class Game
@@ -24,25 +24,34 @@ namespace Fragmenta.Engine
 
         public GameState State { get; }
 
-        /// <summary>Starts a fight with this creature at a level near the player's.</summary>
+        /// <summary>
+        /// Starts a fight with this creature, and any others that join it, at a
+        /// level near the player's.
+        /// </summary>
         public List<string> StartFight(string creatureId)
         {
             CreatureTemplate template = _data.Creatures[creatureId];
-            if (template.SpawnGroup != "solitary") throw new NotSupportedException($"{template.Name}: fights with several enemies are not ported yet.");
-
             int highest = State.Level <= _data.NoHigherEnemiesThroughLevel ? 0 : 3;
             int rolled = Math.Max(1, State.Level + _rng.Int(-3, highest));
-            int lowest = Math.Max(template.LevelRange[0], _data.SpawnRarityUnlockLevels[template.SpawnRarity]);
-            int level = Math.Max(lowest, Math.Min(template.LevelRange[1], rolled));
-            var enemy = new Enemy(creatureId, template, level, _calculator.Calculate(template, level, State.Level));
-            State.Combat = new CombatState(enemy);
+            List<Enemy> enemies = new GroupBuilder(_data, _calculator, _rng).Build(creatureId, rolled, State.Level);
+            State.Combat = new CombatState(enemies);
 
             var lines = new List<string> { $"{Text.Articled(template.Name)} blocks your path.", template.Description };
+            if (enemies.Count > 1)
+            {
+                string others = string.Join(", ", enemies.Skip(1).Select(e => e.Template.Name));
+                lines.Add($"It isn't alone — {others} {(enemies.Count == 2 ? "stands" : "stand")} with it.");
+            }
             bool ambushed = _rng.Next() < 0.05;
             if (ambushed)
             {
                 lines.Add("Out of nowhere, your enemies strike first!");
-                NewPipeline().EnemyAttack(lines);
+                Pipeline pipeline = NewPipeline();
+                foreach (Enemy enemy in FastestFirst())
+                {
+                    if (State.Health <= 0) break;
+                    pipeline.EnemyAttack(enemy, lines);
+                }
             }
             else
             {
@@ -63,35 +72,58 @@ namespace Fragmenta.Engine
             StartRound(lines);
             if (State.Health <= 0) return lines;
 
-            Enemy enemy = combat.Enemy;
-            string name = Text.WithThe(enemy.Template.Name, capitalize: true);
-            enemy.ActedEarly = enemy.Stats.Spd > pipeline.PlayerSpeed;
-            if (enemy.ActedEarly)
+            // Decided once, before anyone acts: being slowed by the first
+            // enemy doesn't let the next one go early as well.
+            double playerSpeed = pipeline.PlayerSpeed;
+            foreach (Enemy enemy in combat.Enemies) enemy.ActedEarly = false;
+            foreach (Enemy enemy in FastestFirst().Where(e => e.Stats.Spd > playerSpeed))
             {
-                lines.Add($"{name} is faster than you and acts first this round!");
-                pipeline.EnemyAttack(lines);
+                enemy.ActedEarly = true;
+                lines.Add($"{Text.WithThe(enemy.Template.Name, capitalize: true)} is faster than you and acts first this round!");
+                pipeline.EnemyAttack(enemy, lines);
                 if (State.Health <= 0) return lines;
             }
 
             if (pipeline.PlayerAttack(lines))
             {
-                Win(enemy, lines);
-                return lines;
+                Kill(combat.Target, lines);
+                if (State.Combat == null) return lines;
             }
 
-            if (enemy.ActedEarly) lines.Add($"{name} already acted first this round and doesn't get a follow-up strike.");
-            else pipeline.EnemyAttack(lines);
+            foreach (Enemy enemy in FastestFirst())
+            {
+                if (State.Health <= 0) break;
+                if (enemy.ActedEarly) lines.Add($"{Text.WithThe(enemy.Template.Name, capitalize: true)} already acted first this round and doesn't get a follow-up strike.");
+                else pipeline.EnemyAttack(enemy, lines);
+            }
 
             lines.Add(Prompt());
             // The JavaScript game checks for defeat again after the prompt, so
-            // falling to an enemy that acts second prints this line twice.
+            // falling to an enemy that acts after the player prints this line twice.
             if (State.Health <= 0) lines.Add(Text.PlayerFalls);
             return lines;
         }
 
+        /// <summary>
+        /// Turns to the first living enemy whose name contains this text, or
+        /// lists the enemies when it is null. It doesn't use up the round.
+        /// </summary>
+        public List<string> Target(string? name)
+        {
+            CombatState combat = RequireFight();
+            List<Enemy> living = combat.Living.ToList();
+            if (living.Count <= 1) return new List<string> { "There's only one thing to fight here." };
+            if (name == null) return living.Select(e => $"{(e == combat.Target ? "-> " : "   ")}{e.Template.Name} ({e.Hp}/{e.Stats.Hp} HP)").ToList();
+
+            Enemy? match = living.Find(e => e.Template.Name.IndexOf(name, StringComparison.OrdinalIgnoreCase) >= 0);
+            if (match == null) return new List<string> { $"Nothing here matches \"{name}\"." };
+            combat.TargetIndex = combat.Enemies.IndexOf(match);
+            return new List<string> { $"You turn your attention to {Text.WithThe(match.Template.Name)}." };
+        }
+
         public List<string> Flee()
         {
-            Enemy enemy = RequireFight().Enemy;
+            Enemy enemy = RequireFight().Target;
             var lines = new List<string>();
             double dangerPenalty = (_data.DangerClassMultipliers[enemy.Template.DangerClass] - 1) * 0.1;
             double chance = JsMath.Clamp(0.6 - (enemy.Level - State.Level) * 0.03 - dangerPenalty + State.StealthMod, 0.05, 0.9);
@@ -105,10 +137,10 @@ namespace Fragmenta.Engine
 
             StartRound(lines);
             if (State.Health <= 0) return lines;
-            NewPipeline().EnemyFreeHit(lines);
+            NewPipeline().EnemyFreeHit(enemy, lines);
             // Unlike an attack, a failed escape prints the prompt only when
             // there is more to choose than "fight / flee".
-            if (HasConsumable) lines.Add(Prompt());
+            if (PromptExtras().Count > 0) lines.Add(Prompt());
             return lines;
         }
 
@@ -116,8 +148,10 @@ namespace Fragmenta.Engine
         private void StartRound(List<string> lines)
         {
             CombatState combat = State.Combat!;
-            Dictionary<string, int> cooldowns = combat.Enemy.Cooldowns;
-            foreach (string id in cooldowns.Keys.ToArray()) cooldowns[id] = Math.Max(0, cooldowns[id] - 1);
+            foreach (Enemy enemy in combat.Living)
+            {
+                foreach (string id in enemy.Cooldowns.Keys.ToArray()) enemy.Cooldowns[id] = Math.Max(0, enemy.Cooldowns[id] - 1);
+            }
 
             foreach (PlayerStatus status in combat.PlayerStatuses.ToArray())
             {
@@ -133,7 +167,11 @@ namespace Fragmenta.Engine
             }
         }
 
-        private void Win(Enemy enemy, List<string> lines)
+        // Equally fast enemies act in the order they arrived.
+        private List<Enemy> FastestFirst() => State.Combat!.Living.OrderByDescending(e => e.Stats.Spd).ToList();
+
+        // Ends the fight if this was the last enemy.
+        private void Kill(Enemy enemy, List<string> lines)
         {
             CreatureTemplate template = enemy.Template;
             double danger = _data.DangerClassMultipliers[template.DangerClass];
@@ -150,8 +188,19 @@ namespace Fragmenta.Engine
                 lines.Add($"It was also carrying {Text.ItemLine(_data, loot)}.");
             }
 
-            State.Combat = null;
-            lines.AddRange(State.AdvanceTime(_rng.Int(10, 30)));
+            CombatState combat = State.Combat!;
+            enemy.Alive = false;
+            int remaining = combat.Living.Count();
+            if (remaining > 0)
+            {
+                combat.TargetIndex = combat.Enemies.FindIndex(e => e.Alive);
+                lines.Add($"{remaining} more {(remaining == 1 ? "enemy stands" : "enemies stand")} against you.");
+            }
+            else
+            {
+                State.Combat = null;
+                lines.AddRange(State.AdvanceTime(_rng.Int(10, 30)));
+            }
             State.RecomputeStats();
             lines.AddRange(State.GainXp(JsMath.Round(enemy.Level * 3 * danger * enemy.Stats.RewardMult)));
         }
@@ -166,7 +215,15 @@ namespace Fragmenta.Engine
 
         private bool HasConsumable => State.Inventory.Any(i => _data.Items.TryGetValue(i, out Item? item) && item.Slot == "consumable");
 
-        private string Prompt() => HasConsumable ? "(fight / flee / use)" : "(fight / flee)";
+        private List<string> PromptExtras()
+        {
+            var extras = new List<string>();
+            if (State.Combat!.Living.Count() > 1) extras.Add("target");
+            if (HasConsumable) extras.Add("use");
+            return extras;
+        }
+
+        private string Prompt() => $"({string.Join(" / ", new[] { "fight", "flee" }.Concat(PromptExtras()))})";
 
         private CombatState RequireFight() => State.Combat ?? throw new InvalidOperationException("There is no fight in progress.");
 

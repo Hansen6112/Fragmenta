@@ -43,20 +43,25 @@
     "hour": 17,
     "minute": 0,
     "combat": {
-     "enemy": {
-      "id": "gloomhawk",
-      "level": 2,
-      "hp": 25,
-      "maxHp": 25,
-      "atk": 24,
-      "def": 10,
-      "magic": 6,
-      "spd": 5,
-      "acc": 7,
-      "agi": 5,
-      "rewardMult": 1,
-      "cooldowns": {}
-     },
+     "target": 0,
+     "enemies": [
+      {
+       "id": "gloomhawk",
+       "level": 2,
+       "alive": true,
+       "position": "F2",
+       "hp": 25,
+       "maxHp": 25,
+       "atk": 24,
+       "def": 10,
+       "magic": 6,
+       "spd": 5,
+       "acc": 7,
+       "agi": 5,
+       "rewardMult": 1,
+       "cooldowns": {}
+      }
+     ],
      "playerStatuses": []
     }
    }
@@ -94,22 +99,27 @@
     "hour": 17,
     "minute": 0,
     "combat": {
-     "enemy": {
-      "id": "gloomhawk",
-      "level": 2,
-      "hp": 11,
-      "maxHp": 25,
-      "atk": 24,
-      "def": 10,
-      "magic": 6,
-      "spd": 5,
-      "acc": 7,
-      "agi": 5,
-      "rewardMult": 1,
-      "cooldowns": {
-       "gloom_dive": 4
+     "target": 0,
+     "enemies": [
+      {
+       "id": "gloomhawk",
+       "level": 2,
+       "alive": true,
+       "position": "F2",
+       "hp": 11,
+       "maxHp": 25,
+       "atk": 24,
+       "def": 10,
+       "magic": 6,
+       "spd": 5,
+       "acc": 7,
+       "agi": 5,
+       "rewardMult": 1,
+       "cooldowns": {
+        "gloom_dive": 4
+       }
       }
-     },
+     ],
      "playerStatuses": [
       {
        "id": "disoriented",
@@ -154,23 +164,28 @@
     "hour": 17,
     "minute": 0,
     "combat": {
-     "enemy": {
-      "id": "gloomhawk",
-      "level": 2,
-      "hp": 11,
-      "maxHp": 25,
-      "atk": 24,
-      "def": 10,
-      "magic": 6,
-      "spd": 5,
-      "acc": 7,
-      "agi": 5,
-      "rewardMult": 1,
-      "cooldowns": {
-       "gloom_dive": 3,
-       "rending_peck": 3
+     "target": 0,
+     "enemies": [
+      {
+       "id": "gloomhawk",
+       "level": 2,
+       "alive": true,
+       "position": "F2",
+       "hp": 11,
+       "maxHp": 25,
+       "atk": 24,
+       "def": 10,
+       "magic": 6,
+       "spd": 5,
+       "acc": 7,
+       "agi": 5,
+       "rewardMult": 1,
+       "cooldowns": {
+        "gloom_dive": 3,
+        "rending_peck": 3
+       }
       }
-     },
+     ],
      "playerStatuses": [
       {
        "id": "disoriented",

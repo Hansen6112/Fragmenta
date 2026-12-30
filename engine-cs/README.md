@@ -7,20 +7,34 @@ correct, until this one matches it.
 
 ## What works
 
-One player without gear against one Gloomhawk, a normal enemy that always
-fights alone:
+One player without gear against normal enemies, alone or in groups of up to
+five. The ten enemies so far are Gloomhawk (always alone), Stoneback Beetle,
+Mirrorfish, Cave Scorpion, Ridgeback Boar, Veilwing, The Turned, A Lesser,
+Street Bandit and Hired Blade.
 
 - Warrior, Scout and Apothecary, any race and any of its origins, levels 1-25
 - enemy level and stats, ambushes, who acts first, hits and misses, damage
-- Rending Peck and Gloom Dive, Bleeding and Disoriented
+- who joins a group, where each enemy stands, and what cover changes
+- choosing a target, killing enemies one at a time
+- each enemy's abilities, with Bleeding, Venomed, Disoriented, Drowsy, Asleep
+  and Defense penalties
 - fleeing, defeat, gold, loot, XP, level-ups, the clock and tiredness
 
 ## What doesn't yet
 
 Mage and Bruise (they attack with elements), gear, companions, ability trees,
-using items, injuries, groups of enemies, enemy passives, elites and bosses.
-The engine stops with an error on a class, enemy group or data field it doesn't
-support.
+using items, injuries, enemies that attack from range or have passives, elites and bosses.
+The engine stops with an error on a class, enemy or data field it doesn't support.
+
+## JavaScript bugs it copies
+
+It has to match the JavaScript game, so these are the same in both. Fix them in
+`js/` first, then here (search `Pipeline.cs` for "JAVASCRIPT BUG"):
+
+- Any Defense penalty on the player, such as the Stoneback Beetle's -2, takes
+  their Defense to 0 (`applyStatDefFloor` in `js/data/modifiers.js`).
+- The player's basic attack ignores cover. An enemy behind another should take
+  30% less from a melee hit (`playerAttack` in `js/engine/pipeline.js`).
 
 ## Checking it
 
@@ -31,7 +45,7 @@ dotnet test
 
 This needs the .NET 8 SDK. The tests replay fights recorded from the JavaScript
 game. After every command they compare the printed lines, the number of random
-numbers used, and the state of the character and the enemy.
+numbers used, and the state of the character and every enemy.
 
 To check many more fights than the committed ones, from the repository root:
 

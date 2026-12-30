@@ -13,8 +13,9 @@ namespace Fragmenta.Engine
     }
 
     /// <summary>
-    /// js/data/combatcalc.js: turns a normal enemy's level, archetype and
-    /// abilities into stats. Elites and bosses are not ported yet.
+    /// Turns a normal enemy's level, archetype and abilities into stats
+    /// (js/data/combatcalc.js), and prices it for building groups. Elites and
+    /// bosses are not ported yet.
     /// </summary>
     public sealed class EnemyCalculator
     {
@@ -27,9 +28,17 @@ namespace Fragmenta.Engine
             _rules = data.Calculator;
         }
 
+        /// <summary>The level it really gets: its own range limits the one rolled for the fight.</summary>
+        public int LevelFor(CreatureTemplate template, int rolledLevel)
+        {
+            int lowest = Math.Max(template.LevelRange[0], _data.SpawnRarityUnlockLevels[template.SpawnRarity]);
+            return Math.Max(lowest, Math.Min(template.LevelRange[1], rolledLevel));
+        }
+
         public EnemyStats Calculate(CreatureTemplate template, int enemyLevel, int forPlayerLevel)
         {
             if (template.DangerClass != "normal") throw new NotSupportedException($"{template.Name}: only normal enemies are ported.");
+            if (template.Chart == null) return HandWritten(template, enemyLevel);
 
             int level = ClampLevel(enemyLevel, _rules.EnemyLevelCap);
             int playerLevel = ClampLevel(forPlayerLevel, _rules.PlayerLevelCap);
@@ -52,22 +61,50 @@ namespace Fragmenta.Engine
             return stats;
         }
 
+        // js/data/creaturetags.js: enemies the calculator doesn't cover yet.
+        private EnemyStats HandWritten(CreatureTemplate template, int level)
+        {
+            if (template.SpawnGroup == "solitary") throw new NotSupportedException($"{template.Name}: a solitary enemy without a chart is not ported.");
+            HandWrittenStatRules rules = _data.HandWrittenStats;
+            ArchetypeStats archetype = rules.Archetypes[template.Archetype];
+            double growth = (level - 1) * rules.GrowthPerLevel, secondaryGrowth = (level - 1) * rules.SecondaryGrowthPerLevel;
+            return new EnemyStats
+            {
+                Hp = Math.Max(1, JsMath.Round((template.Hp + growth) * archetype.Health)),
+                Atk = Math.Max(0, JsMath.Round((template.Atk + growth) * archetype.Attack)),
+                Def = Math.Max(0, JsMath.Round((template.Def + growth) * archetype.Defense)),
+                Spd = Math.Max(0, JsMath.Round((template.Spd + secondaryGrowth) * archetype.Speed)),
+                Acc = Math.Max(0, JsMath.Round((template.Acc + secondaryGrowth) * archetype.Accuracy)),
+                Agi = Math.Max(0, JsMath.Round((template.Agi + secondaryGrowth) * archetype.Agility)),
+            };
+        }
+
+        /// <summary>How many points a normal fight is worth to a player of this level.</summary>
+        public double FightPoints(int playerLevel)
+        {
+            int level = ClampLevel(playerLevel, _rules.PlayerLevelCap);
+            return _rules.NormalPointsByLevel.First(r => r.MaxLevel == null || level <= r.MaxLevel).Points;
+        }
+
+        /// <summary>How many of those points one enemy uses up.</summary>
+        public double Price(CreatureTemplate template, EnemyStats stats, int playerLevel) =>
+            Threat(stats, ClampLevel(playerLevel, _rules.PlayerLevelCap)) * (1 + AbilityPrice(template.Actives.Select(id => _data.Abilities[id])));
+
         // An enemy that never has company gets more Attack, then more Health,
         // until it is worth a fixed share of a whole fight.
         private void StrengthenSolitary(EnemyStats stats, CreatureTemplate template, int sizeLevel)
         {
-            double abilityPrice = AbilityPrice(template.Actives.Select(id => _data.Abilities[id]));
-            double Price() => Threat(stats, sizeLevel) * (1 + abilityPrice);
+            double CurrentPrice() => Price(template, stats, sizeLevel);
 
-            double unsized = Price();
-            double target = _rules.NormalPointsByLevel.First(r => r.MaxLevel == null || sizeLevel <= r.MaxLevel).Points * _rules.SolitaryShare;
+            double unsized = CurrentPrice();
+            double target = FightPoints(sizeLevel) * _rules.SolitaryShare;
             if (unsized >= target) return;
 
             int before = stats.Atk;
             stats.Atk = JsMath.Round(before * _rules.SolitaryAttackLimit);
-            while (stats.Atk > before && Price() > target) stats.Atk -= 1;
-            stats.Hp = JsMath.Round(stats.Hp * Math.Max(1, Math.Pow(target / Price(), 2)));
-            stats.RewardMult = Price() / unsized;
+            while (stats.Atk > before && CurrentPrice() > target) stats.Atk -= 1;
+            stats.Hp = JsMath.Round(stats.Hp * Math.Max(1, Math.Pow(target / CurrentPrice(), 2)));
+            stats.RewardMult = CurrentPrice() / unsized;
         }
 
         private double AbilityPrice(IEnumerable<EnemyAbility> abilities)
@@ -75,7 +112,7 @@ namespace Fragmenta.Engine
             double best = 0, total = 0;
             foreach (EnemyAbility ability in abilities)
             {
-                double price = _rules.AbilityPrices[AbilityGroup(ability)];
+                double price = _rules.AbilityPrices[AbilityGroup(ability)] + Math.Min(_rules.AccuracyBonusPriceMax, Math.Max(0, ability.AccBonus) * _rules.AccuracyBonusPrice);
                 best = Math.Max(best, price);
                 total += price;
             }

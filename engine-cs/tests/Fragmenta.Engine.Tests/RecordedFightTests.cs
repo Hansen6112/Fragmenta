@@ -3,17 +3,20 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 using NUnit.Framework;
 
 namespace Fragmenta.Engine.Tests;
 
-public sealed class BasicFightTests
+public sealed class RecordedFightTests
 {
     private static readonly GameData Data = Transcript.LoadData();
 
     [TestCase("warrior-wins")]
     [TestCase("scout-flees")]
     [TestCase("apothecary-falls")]
+    [TestCase("warrior-beats-outlaws")]
+    [TestCase("scout-fights-five")]
     public void Recorded_fight_plays_out_the_same(string name) =>
         Assert.That(Transcript.Parse(File.ReadAllText(Transcript.PathTo("transcripts", name + ".json"))).FirstDifference(Data), Is.Null);
 
@@ -38,20 +41,25 @@ public sealed class BasicFightTests
         Assert.That(differences, Is.Empty, string.Join("\n", differences.Take(3)));
     }
 
-    /// <summary>Every enemy level from 1 to 30 against every player level from 1 to 25.</summary>
+    /// <summary>
+    /// Every creature at every level from 1 to 30. The solitary one is checked
+    /// against every player level too, because only its stats depend on that.
+    /// </summary>
     [Test]
     public void Enemy_stats_match_at_every_level()
     {
         var calculator = new EnemyCalculator(Data);
         int count = 0;
-        foreach (string line in File.ReadLines(Transcript.PathTo("transcripts", "gloomhawk-stats.jsonl")))
+        foreach (string line in File.ReadLines(Transcript.PathTo("transcripts", "enemy-stats.jsonl")))
         {
-            double[] row = JsonConvert.DeserializeObject<double[]>(line)!;
-            EnemyStats s = calculator.Calculate(Data.Creatures["gloomhawk"], (int)row[0], (int)row[1]);
-            Assert.That(new[] { s.Hp, s.Atk, s.Def, s.Magic, s.Acc, s.Agi, s.Spd, s.RewardMult }, Is.EqualTo(row.Skip(2)), $"enemy level {row[0]}, player level {row[1]}");
+            JArray row = JArray.Parse(line);
+            CreatureTemplate creature = Data.Creatures[(string)row[0]!];
+            int level = calculator.LevelFor(creature, (int)row[1]);
+            EnemyStats s = calculator.Calculate(creature, level, (int)row[2]);
+            Assert.That(new[] { level, s.Hp, s.Atk, s.Def, s.Magic, s.Acc, s.Agi, s.Spd, s.RewardMult }, Is.EqualTo(row.Skip(3).Select(v => (double)v)), $"{row[0]} level {row[1]}, player level {row[2]}");
             count++;
         }
-        Assert.That(count, Is.EqualTo(30 * 25));
+        Assert.That(count, Is.EqualTo(30 * 25 + 30 * (Data.Creatures.Count - 1)));
     }
 
     [Test]

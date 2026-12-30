@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
- * FRAGMENTA -- records basic fights from the real JavaScript game, for the C#
+ * FRAGMENTA -- records fights from the real JavaScript game, for the C#
  * engine to replay and match exactly (engine-cs/README.md).
  *
  *   node tools/unity/record_fights.js           write engine-cs/transcripts/
@@ -21,9 +21,10 @@ const path = require("path");
 const { buildSandbox } = require("../sim/sim_common.js");
 
 const DIR = path.join(__dirname, "..", "..", "engine-cs", "transcripts");
-const ENEMY = "gloomhawk";
+const SOLITARY = "gloomhawk";
+const GROUPED = ["stoneback_beetle", "mirrorfish", "cave_scorpion", "ridgeback_boar", "veilwing", "vampire_turned", "vampire_lesser", "street_bandit", "hired_blade"];
 const CLASS_IDS = ["warrior", "scout", "apothecary"];
-const BULK_COUNT = 150;
+const BULK_COUNT = 250;
 const BULK_SEED = 20261230;
 
 const sb = buildSandbox(true);
@@ -48,12 +49,16 @@ function snapshot(s) {
     combat: null,
   };
   if (s.combat) {
-    const e = s.combat.enemies[0], c = e.creatureObj;
     out.combat = {
-      enemy: {
-        id: e.creatureId, level: c.level, hp: e.hp, maxHp: e.maxHp, atk: c.atk, def: c.def, magic: c.magic, spd: c.spd, acc: c.acc, agi: c.agi,
-        rewardMult: c.rewardMult == null ? 1 : c.rewardMult, cooldowns: { ...e.abilityCooldowns },
-      },
+      target: s.combat.activeIndex,
+      enemies: s.combat.enemies.map((e) => {
+        const c = e.creatureObj;
+        return {
+          id: e.creatureId, level: c.level, alive: e.alive, position: e.position, hp: e.hp, maxHp: e.maxHp,
+          atk: c.atk, def: c.def, magic: c.magic || 0, spd: c.spd, acc: c.acc, agi: c.agi,
+          rewardMult: c.rewardMult == null ? 1 : c.rewardMult, cooldowns: { ...e.abilityCooldowns },
+        };
+      }),
       playerStatuses: Object.entries(s.combat.player.playerStatuses).map(([id, st]) => ({ id, turnsLeft: st.turnsLeft, stacks: st.stacks })),
     };
   }
@@ -84,9 +89,11 @@ async function record(name, seed, character, choose) {
 }
 
 // One fight with a fixed plan: attack, or flee from the given turn on.
-const oneFight = (fleeFrom) => (s, turn) => {
-  if (turn === 0) return `encounter ${ENEMY}`;
+// `script` holds the first few commands when they are something else.
+const oneFight = ({ enemy = SOLITARY, script = [], fleeFrom }) => (s, turn) => {
+  if (turn === 0) return `encounter ${enemy}`;
   if (!s.combat || s.health <= 0) return null;
+  if (script[turn - 1]) return script[turn - 1];
   return fleeFrom != null && turn >= fleeFrom ? "flee" : "attack";
 };
 
@@ -94,10 +101,20 @@ const NAMED = [
   { name: "warrior-wins", seed: 6, fleeFrom: null, character: { race: "human", origin: "human_legionary", class: "warrior", pointBuy: { atk: 4, health: 6, accuracy: 4, def: 1 }, level: 1, xp: 97, hour: 8 } },
   { name: "scout-flees", seed: 4, fleeFrom: 3, character: { race: "elf", origin: "elf_thornwatch", class: "scout", pointBuy: {}, level: 2, xp: 0, hour: 17 } },
   { name: "apothecary-falls", seed: 4, fleeFrom: null, character: { race: "dwarf", origin: "dwarf_emigrant", class: "apothecary", pointBuy: {}, level: 3, xp: 0, hour: 8 } },
+  { name: "warrior-beats-outlaws", seed: 14, enemy: "hired_blade", script: ["target", "target bandit"], fleeFrom: null, character: { race: "human", origin: "human_legionary", class: "warrior", pointBuy: { atk: 6, health: 40, accuracy: 6, def: 3 }, level: 7, xp: 0, hour: 20 } },
+  { name: "scout-fights-five", seed: 14, enemy: "vampire_turned", script: ["target lesser"], fleeFrom: null, character: { race: "elf", origin: "elf_thornwatch", class: "scout", pointBuy: { atk: 20, health: 200, accuracy: 10 }, level: 14, xp: 0, hour: 1 } },
 ];
 
-// Varied characters, each fighting (and sometimes fleeing) up to three
-// Gloomhawks in a row without healing. Its own generator, so the plan for
+const pickTarget = (s, below) => {
+  if (!below(6)) return "target";
+  if (!below(8)) return "target dragon";
+  const { enemies } = s.combat, words = enemies[below(enemies.length)].name.toLowerCase().split(" ");
+  return `target ${words[words.length - 1]}`;
+};
+
+// Varied characters, each in up to three fights in a row without healing,
+// sometimes fleeing or changing target. A quarter are far stronger than a real
+// character, so that long fights against big groups are covered as well. Its own generator, so the plan for
 // fight N never depends on how the game used its random numbers.
 async function recordBulk(count, masterSeed) {
   const RACES = Object.keys(G("RACES")), ORIGINS = G("ORIGINS");
@@ -110,28 +127,33 @@ async function recordBulk(count, masterSeed) {
     const level = below(3) ? 1 + below(5) : 1 + below(25);
     const pointBuy = {};
     for (const stat of ["atk", "def", "accuracy", "agility", "speed"]) if (below(2)) pointBuy[stat] = 1 + below(3);
+    if (!below(4)) { pointBuy.health = 50 + below(300); pointBuy.atk = 5 + below(20); pointBuy.accuracy = 5 + below(10); }
     const character = {
       race, origin: origins[below(origins.length)], class: CLASS_IDS[below(3)], pointBuy, level,
       xp: below(3) ? 0 : level * 100 - 1 - below(5), hour: below(24),
     };
-    const maxFights = 1 + below(3), fleePercent = [0, 0, 15, 60][below(4)];
+    const maxFights = 1 + below(3), fleePercent = [0, 0, 10, 50][below(4)], targetPercent = [0, 15, 30][below(3)];
     let fights = 0;
     out.push(await record(`bulk-${i}`, below(4294967296), character, (s) => {
       if (s.health <= 0) return null;
-      if (!s.combat) return fights++ < maxFights ? `encounter ${ENEMY}` : null;
+      if (!s.combat) return fights++ < maxFights ? `encounter ${below(5) ? GROUPED[below(GROUPED.length)] : SOLITARY}` : null;
+      if (below(100) < targetPercent) return pickTarget(s, below);
       return below(100) < fleePercent ? "flee" : "attack";
     }));
   }
   return out;
 }
 
-// The calculator's result for every enemy level against every player level.
+// Every creature's stats at every level. The player's level only changes a
+// solitary creature, so only that one is checked against all of them.
 function enemyStatTable() {
   const rows = [];
-  for (let level = 1; level <= 30; level++) {
-    for (let playerLevel = 1; playerLevel <= 25; playerLevel++) {
-      const c = G("buildFightCreature")(G("BESTIARY")[ENEMY], level, "normal", ENEMY, [], playerLevel);
-      rows.push([level, playerLevel, c.hp, c.atk, c.def, c.magic, c.acc, c.agi, c.spd, c.rewardMult == null ? 1 : c.rewardMult]);
+  for (const id of [SOLITARY, ...GROUPED]) {
+    for (let level = 1; level <= 30; level++) {
+      for (let playerLevel = id === SOLITARY ? 1 : 25; playerLevel <= 25; playerLevel++) {
+        const c = G("buildFightCreature")(G("BESTIARY")[id], level, "normal", id, [], playerLevel);
+        rows.push([id, level, playerLevel, c.level, c.hp, c.atk, c.def, c.magic || 0, c.acc, c.agi, c.spd, c.rewardMult == null ? 1 : c.rewardMult]);
+      }
     }
   }
   return rows;
@@ -148,9 +170,9 @@ const jsonl = (list) => list.map((x) => JSON.stringify(x)).join("\n") + "\n";
     return;
   }
   const files = {};
-  for (const n of NAMED) files[`${n.name}.json`] = JSON.stringify(await record(n.name, n.seed, n.character, oneFight(n.fleeFrom)), null, 1) + "\n";
+  for (const n of NAMED) files[`${n.name}.json`] = JSON.stringify(await record(n.name, n.seed, n.character, oneFight(n)), null, 1) + "\n";
   files["bulk.jsonl"] = jsonl(await recordBulk(BULK_COUNT, BULK_SEED));
-  files["gloomhawk-stats.jsonl"] = jsonl(enemyStatTable());
+  files["enemy-stats.jsonl"] = jsonl(enemyStatTable());
   let stale = 0;
   for (const [name, text] of Object.entries(files)) {
     const file = path.join(DIR, name);

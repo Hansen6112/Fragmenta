@@ -43,20 +43,25 @@
     "hour": 8,
     "minute": 0,
     "combat": {
-     "enemy": {
-      "id": "gloomhawk",
-      "level": 3,
-      "hp": 28,
-      "maxHp": 28,
-      "atk": 27,
-      "def": 10,
-      "magic": 6,
-      "spd": 6,
-      "acc": 8,
-      "agi": 6,
-      "rewardMult": 1,
-      "cooldowns": {}
-     },
+     "target": 0,
+     "enemies": [
+      {
+       "id": "gloomhawk",
+       "level": 3,
+       "alive": true,
+       "position": "F2",
+       "hp": 28,
+       "maxHp": 28,
+       "atk": 27,
+       "def": 10,
+       "magic": 6,
+       "spd": 6,
+       "acc": 8,
+       "agi": 6,
+       "rewardMult": 1,
+       "cooldowns": {}
+      }
+     ],
      "playerStatuses": []
     }
    }
@@ -96,22 +101,27 @@
     "hour": 8,
     "minute": 0,
     "combat": {
-     "enemy": {
-      "id": "gloomhawk",
-      "level": 3,
-      "hp": 28,
-      "maxHp": 28,
-      "atk": 27,
-      "def": 10,
-      "magic": 6,
-      "spd": 6,
-      "acc": 8,
-      "agi": 6,
-      "rewardMult": 1,
-      "cooldowns": {
-       "rending_peck": 3
+     "target": 0,
+     "enemies": [
+      {
+       "id": "gloomhawk",
+       "level": 3,
+       "alive": true,
+       "position": "F2",
+       "hp": 28,
+       "maxHp": 28,
+       "atk": 27,
+       "def": 10,
+       "magic": 6,
+       "spd": 6,
+       "acc": 8,
+       "agi": 6,
+       "rewardMult": 1,
+       "cooldowns": {
+        "rending_peck": 3
+       }
       }
-     },
+     ],
      "playerStatuses": [
       {
        "id": "bleed",
@@ -157,23 +167,28 @@
     "hour": 8,
     "minute": 0,
     "combat": {
-     "enemy": {
-      "id": "gloomhawk",
-      "level": 3,
-      "hp": 28,
-      "maxHp": 28,
-      "atk": 27,
-      "def": 10,
-      "magic": 6,
-      "spd": 6,
-      "acc": 8,
-      "agi": 6,
-      "rewardMult": 1,
-      "cooldowns": {
-       "rending_peck": 2,
-       "gloom_dive": 4
+     "target": 0,
+     "enemies": [
+      {
+       "id": "gloomhawk",
+       "level": 3,
+       "alive": true,
+       "position": "F2",
+       "hp": 28,
+       "maxHp": 28,
+       "atk": 27,
+       "def": 10,
+       "magic": 6,
+       "spd": 6,
+       "acc": 8,
+       "agi": 6,
+       "rewardMult": 1,
+       "cooldowns": {
+        "rending_peck": 2,
+        "gloom_dive": 4
+       }
       }
-     },
+     ],
      "playerStatuses": [
       {
        "id": "bleed",
@@ -219,23 +234,28 @@
     "hour": 8,
     "minute": 0,
     "combat": {
-     "enemy": {
-      "id": "gloomhawk",
-      "level": 3,
-      "hp": 28,
-      "maxHp": 28,
-      "atk": 27,
-      "def": 10,
-      "magic": 6,
-      "spd": 6,
-      "acc": 8,
-      "agi": 6,
-      "rewardMult": 1,
-      "cooldowns": {
-       "rending_peck": 1,
-       "gloom_dive": 3
+     "target": 0,
+     "enemies": [
+      {
+       "id": "gloomhawk",
+       "level": 3,
+       "alive": true,
+       "position": "F2",
+       "hp": 28,
+       "maxHp": 28,
+       "atk": 27,
+       "def": 10,
+       "magic": 6,
+       "spd": 6,
+       "acc": 8,
+       "agi": 6,
+       "rewardMult": 1,
+       "cooldowns": {
+        "rending_peck": 1,
+        "gloom_dive": 3
+       }
       }
-     },
+     ],
      "playerStatuses": []
     }
    }
@@ -274,23 +294,28 @@
     "hour": 8,
     "minute": 0,
     "combat": {
-     "enemy": {
-      "id": "gloomhawk",
-      "level": 3,
-      "hp": 5,
-      "maxHp": 28,
-      "atk": 27,
-      "def": 10,
-      "magic": 6,
-      "spd": 6,
-      "acc": 8,
-      "agi": 6,
-      "rewardMult": 1,
-      "cooldowns": {
-       "rending_peck": 3,
-       "gloom_dive": 2
+     "target": 0,
+     "enemies": [
+      {
+       "id": "gloomhawk",
+       "level": 3,
+       "alive": true,
+       "position": "F2",
+       "hp": 5,
+       "maxHp": 28,
+       "atk": 27,
+       "def": 10,
+       "magic": 6,
+       "spd": 6,
+       "acc": 8,
+       "agi": 6,
+       "rewardMult": 1,
+       "cooldowns": {
+        "rending_peck": 3,
+        "gloom_dive": 2
+       }
       }
-     },
+     ],
      "playerStatuses": []
     }
    }
@@ -329,23 +354,28 @@
     "hour": 8,
     "minute": 0,
     "combat": {
-     "enemy": {
-      "id": "gloomhawk",
-      "level": 3,
-      "hp": 5,
-      "maxHp": 28,
-      "atk": 27,
-      "def": 10,
-      "magic": 6,
-      "spd": 6,
-      "acc": 8,
-      "agi": 6,
-      "rewardMult": 1,
-      "cooldowns": {
-       "rending_peck": 2,
-       "gloom_dive": 1
+     "target": 0,
+     "enemies": [
+      {
+       "id": "gloomhawk",
+       "level": 3,
+       "alive": true,
+       "position": "F2",
+       "hp": 5,
+       "maxHp": 28,
+       "atk": 27,
+       "def": 10,
+       "magic": 6,
+       "spd": 6,
+       "acc": 8,
+       "agi": 6,
+       "rewardMult": 1,
+       "cooldowns": {
+        "rending_peck": 2,
+        "gloom_dive": 1
+       }
       }
-     },
+     ],
      "playerStatuses": []
     }
    }
@@ -383,23 +413,28 @@
     "hour": 8,
     "minute": 0,
     "combat": {
-     "enemy": {
-      "id": "gloomhawk",
-      "level": 3,
-      "hp": 5,
-      "maxHp": 28,
-      "atk": 27,
-      "def": 10,
-      "magic": 6,
-      "spd": 6,
-      "acc": 8,
-      "agi": 6,
-      "rewardMult": 1,
-      "cooldowns": {
-       "rending_peck": 1,
-       "gloom_dive": 4
+     "target": 0,
+     "enemies": [
+      {
+       "id": "gloomhawk",
+       "level": 3,
+       "alive": true,
+       "position": "F2",
+       "hp": 5,
+       "maxHp": 28,
+       "atk": 27,
+       "def": 10,
+       "magic": 6,
+       "spd": 6,
+       "acc": 8,
+       "agi": 6,
+       "rewardMult": 1,
+       "cooldowns": {
+        "rending_peck": 1,
+        "gloom_dive": 4
+       }
       }
-     },
+     ],
      "playerStatuses": [
       {
        "id": "disoriented",

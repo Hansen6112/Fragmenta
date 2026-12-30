@@ -1,0 +1,896 @@
+{
+ "name": "warrior-beats-outlaws",
+ "seed": 14,
+ "character": {
+  "race": "human",
+  "origin": "human_legionary",
+  "class": "warrior",
+  "pointBuy": {
+   "atk": 6,
+   "health": 40,
+   "accuracy": 6,
+   "def": 3
+  },
+  "level": 7,
+  "xp": 0,
+  "hour": 20
+ },
+ "steps": [
+  {
+   "command": "encounter hired_blade",
+   "lines": [
+    "A Hired Blade blocks your path.",
+    "A professional, not a desperate one — mercenaries who've traded a Legion or guild contract for whatever a client in a city's underworld is willing to pay instead.",
+    "It isn't alone — Street Bandit, Street Bandit stand with it.",
+    "(fight / flee / target)"
+   ],
+   "draws": 7,
+   "state": {
+    "level": 7,
+    "xp": 0,
+    "skillPoints": 1,
+    "abilityPoints": 0,
+    "gold": 15,
+    "inventory": [
+     "a short sword",
+     "a legion-issue shield",
+     "a few days' rations"
+    ],
+    "health": 142,
+    "maxHealth": 142,
+    "atk": 44,
+    "def": 18,
+    "magic": 18,
+    "knowledge": 7,
+    "speed": 7,
+    "accuracy": 15,
+    "agility": 7,
+    "day": 1,
+    "hour": 20,
+    "minute": 0,
+    "combat": {
+     "target": 0,
+     "enemies": [
+      {
+       "id": "hired_blade",
+       "level": 7,
+       "alive": true,
+       "position": "F2",
+       "hp": 90,
+       "maxHp": 90,
+       "atk": 24,
+       "def": 5,
+       "magic": 0,
+       "spd": 7,
+       "acc": 8,
+       "agi": 6,
+       "rewardMult": 1,
+       "cooldowns": {}
+      },
+      {
+       "id": "street_bandit",
+       "level": 7,
+       "alive": true,
+       "position": "F1",
+       "hp": 31,
+       "maxHp": 31,
+       "atk": 32,
+       "def": 11,
+       "magic": 7,
+       "spd": 10,
+       "acc": 10,
+       "agi": 10,
+       "rewardMult": 1,
+       "cooldowns": {}
+      },
+      {
+       "id": "street_bandit",
+       "level": 7,
+       "alive": true,
+       "position": "F3",
+       "hp": 31,
+       "maxHp": 31,
+       "atk": 32,
+       "def": 11,
+       "magic": 7,
+       "spd": 10,
+       "acc": 10,
+       "agi": 10,
+       "rewardMult": 1,
+       "cooldowns": {}
+      }
+     ],
+     "playerStatuses": []
+    }
+   }
+  },
+  {
+   "command": "target",
+   "lines": [
+    "-> Hired Blade (90/90 HP)",
+    "   Street Bandit (31/31 HP)",
+    "   Street Bandit (31/31 HP)"
+   ],
+   "draws": 7,
+   "state": {
+    "level": 7,
+    "xp": 0,
+    "skillPoints": 1,
+    "abilityPoints": 0,
+    "gold": 15,
+    "inventory": [
+     "a short sword",
+     "a legion-issue shield",
+     "a few days' rations"
+    ],
+    "health": 142,
+    "maxHealth": 142,
+    "atk": 44,
+    "def": 18,
+    "magic": 18,
+    "knowledge": 7,
+    "speed": 7,
+    "accuracy": 15,
+    "agility": 7,
+    "day": 1,
+    "hour": 20,
+    "minute": 0,
+    "combat": {
+     "target": 0,
+     "enemies": [
+      {
+       "id": "hired_blade",
+       "level": 7,
+       "alive": true,
+       "position": "F2",
+       "hp": 90,
+       "maxHp": 90,
+       "atk": 24,
+       "def": 5,
+       "magic": 0,
+       "spd": 7,
+       "acc": 8,
+       "agi": 6,
+       "rewardMult": 1,
+       "cooldowns": {}
+      },
+      {
+       "id": "street_bandit",
+       "level": 7,
+       "alive": true,
+       "position": "F1",
+       "hp": 31,
+       "maxHp": 31,
+       "atk": 32,
+       "def": 11,
+       "magic": 7,
+       "spd": 10,
+       "acc": 10,
+       "agi": 10,
+       "rewardMult": 1,
+       "cooldowns": {}
+      },
+      {
+       "id": "street_bandit",
+       "level": 7,
+       "alive": true,
+       "position": "F3",
+       "hp": 31,
+       "maxHp": 31,
+       "atk": 32,
+       "def": 11,
+       "magic": 7,
+       "spd": 10,
+       "acc": 10,
+       "agi": 10,
+       "rewardMult": 1,
+       "cooldowns": {}
+      }
+     ],
+     "playerStatuses": []
+    }
+   }
+  },
+  {
+   "command": "target bandit",
+   "lines": [
+    "You turn your attention to the Street Bandit."
+   ],
+   "draws": 7,
+   "state": {
+    "level": 7,
+    "xp": 0,
+    "skillPoints": 1,
+    "abilityPoints": 0,
+    "gold": 15,
+    "inventory": [
+     "a short sword",
+     "a legion-issue shield",
+     "a few days' rations"
+    ],
+    "health": 142,
+    "maxHealth": 142,
+    "atk": 44,
+    "def": 18,
+    "magic": 18,
+    "knowledge": 7,
+    "speed": 7,
+    "accuracy": 15,
+    "agility": 7,
+    "day": 1,
+    "hour": 20,
+    "minute": 0,
+    "combat": {
+     "target": 1,
+     "enemies": [
+      {
+       "id": "hired_blade",
+       "level": 7,
+       "alive": true,
+       "position": "F2",
+       "hp": 90,
+       "maxHp": 90,
+       "atk": 24,
+       "def": 5,
+       "magic": 0,
+       "spd": 7,
+       "acc": 8,
+       "agi": 6,
+       "rewardMult": 1,
+       "cooldowns": {}
+      },
+      {
+       "id": "street_bandit",
+       "level": 7,
+       "alive": true,
+       "position": "F1",
+       "hp": 31,
+       "maxHp": 31,
+       "atk": 32,
+       "def": 11,
+       "magic": 7,
+       "spd": 10,
+       "acc": 10,
+       "agi": 10,
+       "rewardMult": 1,
+       "cooldowns": {}
+      },
+      {
+       "id": "street_bandit",
+       "level": 7,
+       "alive": true,
+       "position": "F3",
+       "hp": 31,
+       "maxHp": 31,
+       "atk": 32,
+       "def": 11,
+       "magic": 7,
+       "spd": 10,
+       "acc": 10,
+       "agi": 10,
+       "rewardMult": 1,
+       "cooldowns": {}
+      }
+     ],
+     "playerStatuses": []
+    }
+   }
+  },
+  {
+   "command": "attack",
+   "lines": [
+    "The Street Bandit is faster than you and acts first this round!",
+    "The Street Bandit attacks, but you're not where it expected you to be.",
+    "The Street Bandit is faster than you and acts first this round!",
+    "The Street Bandit uses Quick Stab on you for 24 damage.",
+    "Your attack goes wide — the Street Bandit isn't where you expected.",
+    "The Street Bandit already acted first this round and doesn't get a follow-up strike.",
+    "The Street Bandit already acted first this round and doesn't get a follow-up strike.",
+    "The Hired Blade hits back for 13 damage.",
+    "(fight / flee / target)"
+   ],
+   "draws": 15,
+   "state": {
+    "level": 7,
+    "xp": 0,
+    "skillPoints": 1,
+    "abilityPoints": 0,
+    "gold": 15,
+    "inventory": [
+     "a short sword",
+     "a legion-issue shield",
+     "a few days' rations"
+    ],
+    "health": 105,
+    "maxHealth": 142,
+    "atk": 44,
+    "def": 18,
+    "magic": 18,
+    "knowledge": 7,
+    "speed": 7,
+    "accuracy": 15,
+    "agility": 7,
+    "day": 1,
+    "hour": 20,
+    "minute": 0,
+    "combat": {
+     "target": 1,
+     "enemies": [
+      {
+       "id": "hired_blade",
+       "level": 7,
+       "alive": true,
+       "position": "F2",
+       "hp": 90,
+       "maxHp": 90,
+       "atk": 24,
+       "def": 5,
+       "magic": 0,
+       "spd": 7,
+       "acc": 8,
+       "agi": 6,
+       "rewardMult": 1,
+       "cooldowns": {}
+      },
+      {
+       "id": "street_bandit",
+       "level": 7,
+       "alive": true,
+       "position": "F1",
+       "hp": 31,
+       "maxHp": 31,
+       "atk": 32,
+       "def": 11,
+       "magic": 7,
+       "spd": 10,
+       "acc": 10,
+       "agi": 10,
+       "rewardMult": 1,
+       "cooldowns": {
+        "quick_stab": 3
+       }
+      },
+      {
+       "id": "street_bandit",
+       "level": 7,
+       "alive": true,
+       "position": "F3",
+       "hp": 31,
+       "maxHp": 31,
+       "atk": 32,
+       "def": 11,
+       "magic": 7,
+       "spd": 10,
+       "acc": 10,
+       "agi": 10,
+       "rewardMult": 1,
+       "cooldowns": {
+        "quick_stab": 3
+       }
+      }
+     ],
+     "playerStatuses": []
+    }
+   }
+  },
+  {
+   "command": "attack",
+   "lines": [
+    "The Street Bandit is faster than you and acts first this round!",
+    "The Street Bandit hits back for 20 damage.",
+    "The Street Bandit is faster than you and acts first this round!",
+    "The Street Bandit attacks, but you're not where it expected you to be.",
+    "You strike the Street Bandit for 36 damage.",
+    "The Street Bandit falls, its wounds finally too much to survive. Rarely alone. Watch for a second one covering the exit.",
+    "You find 4 gold on/near the creature.",
+    "2 more enemies stand against you.",
+    "(+21 XP)",
+    "The Street Bandit already acted first this round and doesn't get a follow-up strike.",
+    "The Hired Blade hits back for 15 damage.",
+    "(fight / flee / target)"
+   ],
+   "draws": 24,
+   "state": {
+    "level": 7,
+    "xp": 21,
+    "skillPoints": 1,
+    "abilityPoints": 0,
+    "gold": 19,
+    "inventory": [
+     "a short sword",
+     "a legion-issue shield",
+     "a few days' rations"
+    ],
+    "health": 70,
+    "maxHealth": 142,
+    "atk": 44,
+    "def": 18,
+    "magic": 18,
+    "knowledge": 7,
+    "speed": 7,
+    "accuracy": 15,
+    "agility": 7,
+    "day": 1,
+    "hour": 20,
+    "minute": 0,
+    "combat": {
+     "target": 0,
+     "enemies": [
+      {
+       "id": "hired_blade",
+       "level": 7,
+       "alive": true,
+       "position": "F2",
+       "hp": 90,
+       "maxHp": 90,
+       "atk": 24,
+       "def": 5,
+       "magic": 0,
+       "spd": 7,
+       "acc": 8,
+       "agi": 6,
+       "rewardMult": 1,
+       "cooldowns": {}
+      },
+      {
+       "id": "street_bandit",
+       "level": 7,
+       "alive": false,
+       "position": "F1",
+       "hp": -5,
+       "maxHp": 31,
+       "atk": 32,
+       "def": 11,
+       "magic": 7,
+       "spd": 10,
+       "acc": 10,
+       "agi": 10,
+       "rewardMult": 1,
+       "cooldowns": {
+        "quick_stab": 2
+       }
+      },
+      {
+       "id": "street_bandit",
+       "level": 7,
+       "alive": true,
+       "position": "F3",
+       "hp": 31,
+       "maxHp": 31,
+       "atk": 32,
+       "def": 11,
+       "magic": 7,
+       "spd": 10,
+       "acc": 10,
+       "agi": 10,
+       "rewardMult": 1,
+       "cooldowns": {
+        "quick_stab": 2
+       }
+      }
+     ],
+     "playerStatuses": []
+    }
+   }
+  },
+  {
+   "command": "attack",
+   "lines": [
+    "The Street Bandit is faster than you and acts first this round!",
+    "The Street Bandit attacks, but you're not where it expected you to be.",
+    "Your attack goes wide — the Hired Blade isn't where you expected.",
+    "The Street Bandit already acted first this round and doesn't get a follow-up strike.",
+    "The Hired Blade hits back for 13 damage.",
+    "(fight / flee / target)"
+   ],
+   "draws": 28,
+   "state": {
+    "level": 7,
+    "xp": 21,
+    "skillPoints": 1,
+    "abilityPoints": 0,
+    "gold": 19,
+    "inventory": [
+     "a short sword",
+     "a legion-issue shield",
+     "a few days' rations"
+    ],
+    "health": 57,
+    "maxHealth": 142,
+    "atk": 44,
+    "def": 18,
+    "magic": 18,
+    "knowledge": 7,
+    "speed": 7,
+    "accuracy": 15,
+    "agility": 7,
+    "day": 1,
+    "hour": 20,
+    "minute": 0,
+    "combat": {
+     "target": 0,
+     "enemies": [
+      {
+       "id": "hired_blade",
+       "level": 7,
+       "alive": true,
+       "position": "F2",
+       "hp": 90,
+       "maxHp": 90,
+       "atk": 24,
+       "def": 5,
+       "magic": 0,
+       "spd": 7,
+       "acc": 8,
+       "agi": 6,
+       "rewardMult": 1,
+       "cooldowns": {}
+      },
+      {
+       "id": "street_bandit",
+       "level": 7,
+       "alive": false,
+       "position": "F1",
+       "hp": -5,
+       "maxHp": 31,
+       "atk": 32,
+       "def": 11,
+       "magic": 7,
+       "spd": 10,
+       "acc": 10,
+       "agi": 10,
+       "rewardMult": 1,
+       "cooldowns": {
+        "quick_stab": 2
+       }
+      },
+      {
+       "id": "street_bandit",
+       "level": 7,
+       "alive": true,
+       "position": "F3",
+       "hp": 31,
+       "maxHp": 31,
+       "atk": 32,
+       "def": 11,
+       "magic": 7,
+       "spd": 10,
+       "acc": 10,
+       "agi": 10,
+       "rewardMult": 1,
+       "cooldowns": {
+        "quick_stab": 1
+       }
+      }
+     ],
+     "playerStatuses": []
+    }
+   }
+  },
+  {
+   "command": "attack",
+   "lines": [
+    "The Street Bandit is faster than you and acts first this round!",
+    "The Street Bandit uses Quick Stab on you for 26 damage.",
+    "You strike the Hired Blade for 40 damage.",
+    "The Street Bandit already acted first this round and doesn't get a follow-up strike.",
+    "The Hired Blade hits back for 13 damage.",
+    "(fight / flee / target)"
+   ],
+   "draws": 35,
+   "state": {
+    "level": 7,
+    "xp": 21,
+    "skillPoints": 1,
+    "abilityPoints": 0,
+    "gold": 19,
+    "inventory": [
+     "a short sword",
+     "a legion-issue shield",
+     "a few days' rations"
+    ],
+    "health": 18,
+    "maxHealth": 142,
+    "atk": 44,
+    "def": 18,
+    "magic": 18,
+    "knowledge": 7,
+    "speed": 7,
+    "accuracy": 15,
+    "agility": 7,
+    "day": 1,
+    "hour": 20,
+    "minute": 0,
+    "combat": {
+     "target": 0,
+     "enemies": [
+      {
+       "id": "hired_blade",
+       "level": 7,
+       "alive": true,
+       "position": "F2",
+       "hp": 50,
+       "maxHp": 90,
+       "atk": 24,
+       "def": 5,
+       "magic": 0,
+       "spd": 7,
+       "acc": 8,
+       "agi": 6,
+       "rewardMult": 1,
+       "cooldowns": {}
+      },
+      {
+       "id": "street_bandit",
+       "level": 7,
+       "alive": false,
+       "position": "F1",
+       "hp": -5,
+       "maxHp": 31,
+       "atk": 32,
+       "def": 11,
+       "magic": 7,
+       "spd": 10,
+       "acc": 10,
+       "agi": 10,
+       "rewardMult": 1,
+       "cooldowns": {
+        "quick_stab": 2
+       }
+      },
+      {
+       "id": "street_bandit",
+       "level": 7,
+       "alive": true,
+       "position": "F3",
+       "hp": 31,
+       "maxHp": 31,
+       "atk": 32,
+       "def": 11,
+       "magic": 7,
+       "spd": 10,
+       "acc": 10,
+       "agi": 10,
+       "rewardMult": 1,
+       "cooldowns": {
+        "quick_stab": 3
+       }
+      }
+     ],
+     "playerStatuses": []
+    }
+   }
+  },
+  {
+   "command": "attack",
+   "lines": [
+    "The Street Bandit is faster than you and acts first this round!",
+    "The Street Bandit attacks, but you're not where it expected you to be.",
+    "You strike the Hired Blade for 41 damage.",
+    "The Street Bandit already acted first this round and doesn't get a follow-up strike.",
+    "The Hired Blade attacks, but you're not where it expected you to be.",
+    "(fight / flee / target)"
+   ],
+   "draws": 39,
+   "state": {
+    "level": 7,
+    "xp": 21,
+    "skillPoints": 1,
+    "abilityPoints": 0,
+    "gold": 19,
+    "inventory": [
+     "a short sword",
+     "a legion-issue shield",
+     "a few days' rations"
+    ],
+    "health": 18,
+    "maxHealth": 142,
+    "atk": 44,
+    "def": 18,
+    "magic": 18,
+    "knowledge": 7,
+    "speed": 7,
+    "accuracy": 15,
+    "agility": 7,
+    "day": 1,
+    "hour": 20,
+    "minute": 0,
+    "combat": {
+     "target": 0,
+     "enemies": [
+      {
+       "id": "hired_blade",
+       "level": 7,
+       "alive": true,
+       "position": "F2",
+       "hp": 9,
+       "maxHp": 90,
+       "atk": 24,
+       "def": 5,
+       "magic": 0,
+       "spd": 7,
+       "acc": 8,
+       "agi": 6,
+       "rewardMult": 1,
+       "cooldowns": {}
+      },
+      {
+       "id": "street_bandit",
+       "level": 7,
+       "alive": false,
+       "position": "F1",
+       "hp": -5,
+       "maxHp": 31,
+       "atk": 32,
+       "def": 11,
+       "magic": 7,
+       "spd": 10,
+       "acc": 10,
+       "agi": 10,
+       "rewardMult": 1,
+       "cooldowns": {
+        "quick_stab": 2
+       }
+      },
+      {
+       "id": "street_bandit",
+       "level": 7,
+       "alive": true,
+       "position": "F3",
+       "hp": 31,
+       "maxHp": 31,
+       "atk": 32,
+       "def": 11,
+       "magic": 7,
+       "spd": 10,
+       "acc": 10,
+       "agi": 10,
+       "rewardMult": 1,
+       "cooldowns": {
+        "quick_stab": 2
+       }
+      }
+     ],
+     "playerStatuses": []
+    }
+   }
+  },
+  {
+   "command": "attack",
+   "lines": [
+    "The Street Bandit is faster than you and acts first this round!",
+    "The Street Bandit attacks, but you're not where it expected you to be.",
+    "You strike the Hired Blade for 40 damage.",
+    "The Hired Blade falls, its wounds finally too much to survive. Better trained and better armed than a street bandit. Don't mistake the calm for hesitation.",
+    "You find 6 gold on/near the creature.",
+    "It was also carrying Fine Sword Gloves (Fine, +2 Accuracy).",
+    "1 more enemy stands against you.",
+    "(+21 XP)",
+    "The Street Bandit already acted first this round and doesn't get a follow-up strike.",
+    "(fight / flee)"
+   ],
+   "draws": 45,
+   "state": {
+    "level": 7,
+    "xp": 42,
+    "skillPoints": 1,
+    "abilityPoints": 0,
+    "gold": 25,
+    "inventory": [
+     "a short sword",
+     "a legion-issue shield",
+     "a few days' rations",
+     "Fine Sword Gloves"
+    ],
+    "health": 18,
+    "maxHealth": 142,
+    "atk": 44,
+    "def": 18,
+    "magic": 18,
+    "knowledge": 7,
+    "speed": 7,
+    "accuracy": 15,
+    "agility": 7,
+    "day": 1,
+    "hour": 20,
+    "minute": 0,
+    "combat": {
+     "target": 2,
+     "enemies": [
+      {
+       "id": "hired_blade",
+       "level": 7,
+       "alive": false,
+       "position": "F2",
+       "hp": -31,
+       "maxHp": 90,
+       "atk": 24,
+       "def": 5,
+       "magic": 0,
+       "spd": 7,
+       "acc": 8,
+       "agi": 6,
+       "rewardMult": 1,
+       "cooldowns": {}
+      },
+      {
+       "id": "street_bandit",
+       "level": 7,
+       "alive": false,
+       "position": "F1",
+       "hp": -5,
+       "maxHp": 31,
+       "atk": 32,
+       "def": 11,
+       "magic": 7,
+       "spd": 10,
+       "acc": 10,
+       "agi": 10,
+       "rewardMult": 1,
+       "cooldowns": {
+        "quick_stab": 2
+       }
+      },
+      {
+       "id": "street_bandit",
+       "level": 7,
+       "alive": true,
+       "position": "F3",
+       "hp": 31,
+       "maxHp": 31,
+       "atk": 32,
+       "def": 11,
+       "magic": 7,
+       "spd": 10,
+       "acc": 10,
+       "agi": 10,
+       "rewardMult": 1,
+       "cooldowns": {
+        "quick_stab": 1
+       }
+      }
+     ],
+     "playerStatuses": []
+    }
+   }
+  },
+  {
+   "command": "attack",
+   "lines": [
+    "The Street Bandit is faster than you and acts first this round!",
+    "The Street Bandit attacks, but you're not where it expected you to be.",
+    "You strike the Street Bandit for 35 damage.",
+    "The Street Bandit falls, its wounds finally too much to survive. Rarely alone. Watch for a second one covering the exit.",
+    "You find 2 gold on/near the creature.",
+    "(+21 XP)"
+   ],
+   "draws": 52,
+   "state": {
+    "level": 7,
+    "xp": 63,
+    "skillPoints": 1,
+    "abilityPoints": 0,
+    "gold": 27,
+    "inventory": [
+     "a short sword",
+     "a legion-issue shield",
+     "a few days' rations",
+     "Fine Sword Gloves"
+    ],
+    "health": 18,
+    "maxHealth": 142,
+    "atk": 44,
+    "def": 18,
+    "magic": 18,
+    "knowledge": 7,
+    "speed": 7,
+    "accuracy": 15,
+    "agility": 7,
+    "day": 1,
+    "hour": 20,
+    "minute": 10,
+    "combat": null
+   }
+  }
+ ]
+}

@@ -1,0 +1,715 @@
+{
+ "name": "scout-fights-five",
+ "seed": 14,
+ "character": {
+  "race": "elf",
+  "origin": "elf_thornwatch",
+  "class": "scout",
+  "pointBuy": {
+   "atk": 20,
+   "health": 200,
+   "accuracy": 10
+  },
+  "level": 14,
+  "xp": 0,
+  "hour": 1
+ },
+ "steps": [
+  {
+   "command": "encounter vampire_turned",
+   "lines": [
+    "The Turned blocks your path.",
+    "The first stage of the vampiric condition — still human in mind, growing irritable and blood-aware. Treatable within 48 hours of infection.",
+    "It isn't alone — The Turned, The Turned, The Turned, A Lesser stand with it.",
+    "Out of nowhere, your enemies strike first!",
+    "The Turned attacks, but you're not where it expected you to be.",
+    "The Turned uses Bite on you for 41 damage.",
+    "The Turned inflicts Bleeding.",
+    "The Turned uses Bite on you for 38 damage.",
+    "The Turned uses Bite on you for 26 damage.",
+    "A Lesser hits back for 13 damage.",
+    "(fight / flee / target)"
+   ],
+   "draws": 24,
+   "state": {
+    "level": 14,
+    "xp": 0,
+    "skillPoints": 1,
+    "abilityPoints": 0,
+    "gold": 12,
+    "inventory": [
+     "a hunting bow",
+     "a quiver of arrows",
+     "forest-worn boots"
+    ],
+    "health": 342,
+    "maxHealth": 460,
+    "atk": 72,
+    "def": 10,
+    "magic": 26,
+    "knowledge": 12,
+    "speed": 13,
+    "accuracy": 23,
+    "agility": 11,
+    "day": 1,
+    "hour": 1,
+    "minute": 0,
+    "combat": {
+     "target": 0,
+     "enemies": [
+      {
+       "id": "vampire_turned",
+       "level": 14,
+       "alive": true,
+       "position": "F2",
+       "hp": 45,
+       "maxHp": 45,
+       "atk": 47,
+       "def": 14,
+       "magic": 9,
+       "spd": 13,
+       "acc": 13,
+       "agi": 13,
+       "rewardMult": 1,
+       "cooldowns": {
+        "pounce": 3
+       }
+      },
+      {
+       "id": "vampire_turned",
+       "level": 14,
+       "alive": true,
+       "position": "F1",
+       "hp": 45,
+       "maxHp": 45,
+       "atk": 47,
+       "def": 14,
+       "magic": 9,
+       "spd": 13,
+       "acc": 13,
+       "agi": 13,
+       "rewardMult": 1,
+       "cooldowns": {
+        "bite": 0
+       }
+      },
+      {
+       "id": "vampire_turned",
+       "level": 14,
+       "alive": true,
+       "position": "F3",
+       "hp": 45,
+       "maxHp": 45,
+       "atk": 47,
+       "def": 14,
+       "magic": 9,
+       "spd": 13,
+       "acc": 13,
+       "agi": 13,
+       "rewardMult": 1,
+       "cooldowns": {
+        "bite": 0
+       }
+      },
+      {
+       "id": "vampire_turned",
+       "level": 14,
+       "alive": true,
+       "position": "B2",
+       "hp": 45,
+       "maxHp": 45,
+       "atk": 47,
+       "def": 14,
+       "magic": 9,
+       "spd": 13,
+       "acc": 13,
+       "agi": 13,
+       "rewardMult": 1,
+       "cooldowns": {
+        "bite": 0
+       }
+      },
+      {
+       "id": "vampire_lesser",
+       "level": 14,
+       "alive": true,
+       "position": "B1",
+       "hp": 80,
+       "maxHp": 80,
+       "atk": 24,
+       "def": 6,
+       "magic": 0,
+       "spd": 11,
+       "acc": 11,
+       "agi": 9,
+       "rewardMult": 1,
+       "cooldowns": {}
+      }
+     ],
+     "playerStatuses": [
+      {
+       "id": "bleed",
+       "turnsLeft": 2,
+       "stacks": 1
+      }
+     ]
+    }
+   }
+  },
+  {
+   "command": "target lesser",
+   "lines": [
+    "You turn your attention to A Lesser."
+   ],
+   "draws": 24,
+   "state": {
+    "level": 14,
+    "xp": 0,
+    "skillPoints": 1,
+    "abilityPoints": 0,
+    "gold": 12,
+    "inventory": [
+     "a hunting bow",
+     "a quiver of arrows",
+     "forest-worn boots"
+    ],
+    "health": 342,
+    "maxHealth": 460,
+    "atk": 72,
+    "def": 10,
+    "magic": 26,
+    "knowledge": 12,
+    "speed": 13,
+    "accuracy": 23,
+    "agility": 11,
+    "day": 1,
+    "hour": 1,
+    "minute": 0,
+    "combat": {
+     "target": 4,
+     "enemies": [
+      {
+       "id": "vampire_turned",
+       "level": 14,
+       "alive": true,
+       "position": "F2",
+       "hp": 45,
+       "maxHp": 45,
+       "atk": 47,
+       "def": 14,
+       "magic": 9,
+       "spd": 13,
+       "acc": 13,
+       "agi": 13,
+       "rewardMult": 1,
+       "cooldowns": {
+        "pounce": 3
+       }
+      },
+      {
+       "id": "vampire_turned",
+       "level": 14,
+       "alive": true,
+       "position": "F1",
+       "hp": 45,
+       "maxHp": 45,
+       "atk": 47,
+       "def": 14,
+       "magic": 9,
+       "spd": 13,
+       "acc": 13,
+       "agi": 13,
+       "rewardMult": 1,
+       "cooldowns": {
+        "bite": 0
+       }
+      },
+      {
+       "id": "vampire_turned",
+       "level": 14,
+       "alive": true,
+       "position": "F3",
+       "hp": 45,
+       "maxHp": 45,
+       "atk": 47,
+       "def": 14,
+       "magic": 9,
+       "spd": 13,
+       "acc": 13,
+       "agi": 13,
+       "rewardMult": 1,
+       "cooldowns": {
+        "bite": 0
+       }
+      },
+      {
+       "id": "vampire_turned",
+       "level": 14,
+       "alive": true,
+       "position": "B2",
+       "hp": 45,
+       "maxHp": 45,
+       "atk": 47,
+       "def": 14,
+       "magic": 9,
+       "spd": 13,
+       "acc": 13,
+       "agi": 13,
+       "rewardMult": 1,
+       "cooldowns": {
+        "bite": 0
+       }
+      },
+      {
+       "id": "vampire_lesser",
+       "level": 14,
+       "alive": true,
+       "position": "B1",
+       "hp": 80,
+       "maxHp": 80,
+       "atk": 24,
+       "def": 6,
+       "magic": 0,
+       "spd": 11,
+       "acc": 11,
+       "agi": 9,
+       "rewardMult": 1,
+       "cooldowns": {}
+      }
+     ],
+     "playerStatuses": [
+      {
+       "id": "bleed",
+       "turnsLeft": 2,
+       "stacks": 1
+      }
+     ]
+    }
+   }
+  },
+  {
+   "command": "attack",
+   "lines": [
+    "Bleeding saps 23 health.",
+    "You strike A Lesser for 68 damage.",
+    "The Turned uses Bite on you for 35 damage.",
+    "The Turned uses Bite on you for 40 damage.",
+    "The Turned attacks, but you're not where it expected you to be.",
+    "The Turned attacks, but you're not where it expected you to be.",
+    "A Lesser attacks, but you're not where it expected you to be.",
+    "(fight / flee / target)"
+   ],
+   "draws": 39,
+   "state": {
+    "level": 14,
+    "xp": 0,
+    "skillPoints": 1,
+    "abilityPoints": 0,
+    "gold": 12,
+    "inventory": [
+     "a hunting bow",
+     "a quiver of arrows",
+     "forest-worn boots"
+    ],
+    "health": 244,
+    "maxHealth": 460,
+    "atk": 72,
+    "def": 10,
+    "magic": 26,
+    "knowledge": 12,
+    "speed": 13,
+    "accuracy": 23,
+    "agility": 11,
+    "day": 1,
+    "hour": 1,
+    "minute": 0,
+    "combat": {
+     "target": 4,
+     "enemies": [
+      {
+       "id": "vampire_turned",
+       "level": 14,
+       "alive": true,
+       "position": "F2",
+       "hp": 45,
+       "maxHp": 45,
+       "atk": 47,
+       "def": 14,
+       "magic": 9,
+       "spd": 13,
+       "acc": 13,
+       "agi": 13,
+       "rewardMult": 1,
+       "cooldowns": {
+        "pounce": 2,
+        "bite": 0
+       }
+      },
+      {
+       "id": "vampire_turned",
+       "level": 14,
+       "alive": true,
+       "position": "F1",
+       "hp": 45,
+       "maxHp": 45,
+       "atk": 47,
+       "def": 14,
+       "magic": 9,
+       "spd": 13,
+       "acc": 13,
+       "agi": 13,
+       "rewardMult": 1,
+       "cooldowns": {
+        "bite": 0
+       }
+      },
+      {
+       "id": "vampire_turned",
+       "level": 14,
+       "alive": true,
+       "position": "F3",
+       "hp": 45,
+       "maxHp": 45,
+       "atk": 47,
+       "def": 14,
+       "magic": 9,
+       "spd": 13,
+       "acc": 13,
+       "agi": 13,
+       "rewardMult": 1,
+       "cooldowns": {
+        "bite": 0
+       }
+      },
+      {
+       "id": "vampire_turned",
+       "level": 14,
+       "alive": true,
+       "position": "B2",
+       "hp": 45,
+       "maxHp": 45,
+       "atk": 47,
+       "def": 14,
+       "magic": 9,
+       "spd": 13,
+       "acc": 13,
+       "agi": 13,
+       "rewardMult": 1,
+       "cooldowns": {
+        "bite": 0,
+        "pounce": 3
+       }
+      },
+      {
+       "id": "vampire_lesser",
+       "level": 14,
+       "alive": true,
+       "position": "B1",
+       "hp": 12,
+       "maxHp": 80,
+       "atk": 24,
+       "def": 6,
+       "magic": 0,
+       "spd": 11,
+       "acc": 11,
+       "agi": 9,
+       "rewardMult": 1,
+       "cooldowns": {}
+      }
+     ],
+     "playerStatuses": [
+      {
+       "id": "bleed",
+       "turnsLeft": 1,
+       "stacks": 1
+      }
+     ]
+    }
+   }
+  },
+  {
+   "command": "attack",
+   "lines": [
+    "Bleeding saps 23 health.",
+    "You strike A Lesser for 65 damage.",
+    "A Lesser falls, its wounds finally too much to survive. Never engage alone. Eliminate flight capability first.",
+    "You find 6 gold on/near the creature.",
+    "4 more enemies stand against you.",
+    "(+42 XP)",
+    "The Turned uses Bite on you for 41 damage.",
+    "The Turned uses Bite on you for 35 damage.",
+    "The Turned uses Bite on you for 39 damage.",
+    "The Turned inflicts Bleeding.",
+    "The Turned uses Bite on you for 26 damage.",
+    "(fight / flee / target)"
+   ],
+   "draws": 59,
+   "state": {
+    "level": 14,
+    "xp": 42,
+    "skillPoints": 1,
+    "abilityPoints": 0,
+    "gold": 18,
+    "inventory": [
+     "a hunting bow",
+     "a quiver of arrows",
+     "forest-worn boots"
+    ],
+    "health": 80,
+    "maxHealth": 460,
+    "atk": 72,
+    "def": 10,
+    "magic": 26,
+    "knowledge": 12,
+    "speed": 13,
+    "accuracy": 23,
+    "agility": 11,
+    "day": 1,
+    "hour": 1,
+    "minute": 0,
+    "combat": {
+     "target": 0,
+     "enemies": [
+      {
+       "id": "vampire_turned",
+       "level": 14,
+       "alive": true,
+       "position": "F2",
+       "hp": 45,
+       "maxHp": 45,
+       "atk": 47,
+       "def": 14,
+       "magic": 9,
+       "spd": 13,
+       "acc": 13,
+       "agi": 13,
+       "rewardMult": 1,
+       "cooldowns": {
+        "pounce": 1,
+        "bite": 0
+       }
+      },
+      {
+       "id": "vampire_turned",
+       "level": 14,
+       "alive": true,
+       "position": "F1",
+       "hp": 45,
+       "maxHp": 45,
+       "atk": 47,
+       "def": 14,
+       "magic": 9,
+       "spd": 13,
+       "acc": 13,
+       "agi": 13,
+       "rewardMult": 1,
+       "cooldowns": {
+        "bite": 0
+       }
+      },
+      {
+       "id": "vampire_turned",
+       "level": 14,
+       "alive": true,
+       "position": "F3",
+       "hp": 45,
+       "maxHp": 45,
+       "atk": 47,
+       "def": 14,
+       "magic": 9,
+       "spd": 13,
+       "acc": 13,
+       "agi": 13,
+       "rewardMult": 1,
+       "cooldowns": {
+        "bite": 0
+       }
+      },
+      {
+       "id": "vampire_turned",
+       "level": 14,
+       "alive": true,
+       "position": "B2",
+       "hp": 45,
+       "maxHp": 45,
+       "atk": 47,
+       "def": 14,
+       "magic": 9,
+       "spd": 13,
+       "acc": 13,
+       "agi": 13,
+       "rewardMult": 1,
+       "cooldowns": {
+        "bite": 0,
+        "pounce": 2
+       }
+      },
+      {
+       "id": "vampire_lesser",
+       "level": 14,
+       "alive": false,
+       "position": "B1",
+       "hp": -53,
+       "maxHp": 80,
+       "atk": 24,
+       "def": 6,
+       "magic": 0,
+       "spd": 11,
+       "acc": 11,
+       "agi": 9,
+       "rewardMult": 1,
+       "cooldowns": {}
+      }
+     ],
+     "playerStatuses": [
+      {
+       "id": "bleed",
+       "turnsLeft": 2,
+       "stacks": 1
+      }
+     ]
+    }
+   }
+  },
+  {
+   "command": "attack",
+   "lines": [
+    "Bleeding saps 23 health.",
+    "Your attack goes wide — The Turned isn't where you expected.",
+    "The Turned uses Bite on you for 40 damage.",
+    "The Turned uses Pounce on you for 56 damage.",
+    "Everything goes dark.",
+    "(fight / flee / target)",
+    "Everything goes dark."
+   ],
+   "draws": 67,
+   "state": {
+    "level": 14,
+    "xp": 42,
+    "skillPoints": 1,
+    "abilityPoints": 0,
+    "gold": 18,
+    "inventory": [
+     "a hunting bow",
+     "a quiver of arrows",
+     "forest-worn boots"
+    ],
+    "health": -39,
+    "maxHealth": 460,
+    "atk": 72,
+    "def": 10,
+    "magic": 26,
+    "knowledge": 12,
+    "speed": 13,
+    "accuracy": 23,
+    "agility": 11,
+    "day": 1,
+    "hour": 1,
+    "minute": 0,
+    "combat": {
+     "target": 0,
+     "enemies": [
+      {
+       "id": "vampire_turned",
+       "level": 14,
+       "alive": true,
+       "position": "F2",
+       "hp": 45,
+       "maxHp": 45,
+       "atk": 47,
+       "def": 14,
+       "magic": 9,
+       "spd": 13,
+       "acc": 13,
+       "agi": 13,
+       "rewardMult": 1,
+       "cooldowns": {
+        "pounce": 0,
+        "bite": 0
+       }
+      },
+      {
+       "id": "vampire_turned",
+       "level": 14,
+       "alive": true,
+       "position": "F1",
+       "hp": 45,
+       "maxHp": 45,
+       "atk": 47,
+       "def": 14,
+       "magic": 9,
+       "spd": 13,
+       "acc": 13,
+       "agi": 13,
+       "rewardMult": 1,
+       "cooldowns": {
+        "bite": 0,
+        "pounce": 3
+       }
+      },
+      {
+       "id": "vampire_turned",
+       "level": 14,
+       "alive": true,
+       "position": "F3",
+       "hp": 45,
+       "maxHp": 45,
+       "atk": 47,
+       "def": 14,
+       "magic": 9,
+       "spd": 13,
+       "acc": 13,
+       "agi": 13,
+       "rewardMult": 1,
+       "cooldowns": {
+        "bite": 0
+       }
+      },
+      {
+       "id": "vampire_turned",
+       "level": 14,
+       "alive": true,
+       "position": "B2",
+       "hp": 45,
+       "maxHp": 45,
+       "atk": 47,
+       "def": 14,
+       "magic": 9,
+       "spd": 13,
+       "acc": 13,
+       "agi": 13,
+       "rewardMult": 1,
+       "cooldowns": {
+        "bite": 0,
+        "pounce": 1
+       }
+      },
+      {
+       "id": "vampire_lesser",
+       "level": 14,
+       "alive": false,
+       "position": "B1",
+       "hp": -53,
+       "maxHp": 80,
+       "atk": 24,
+       "def": 6,
+       "magic": 0,
+       "spd": 11,
+       "acc": 11,
+       "agi": 9,
+       "rewardMult": 1,
+       "cooldowns": {}
+      }
+     ],
+     "playerStatuses": [
+      {
+       "id": "bleed",
+       "turnsLeft": 1,
+       "stacks": 1
+      }
+     ]
+    }
+   }
+  }
+ ]
+}
