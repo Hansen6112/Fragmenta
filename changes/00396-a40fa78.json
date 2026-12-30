@@ -1,0 +1,2026 @@
+[
+ {
+  "reg": "BESTIARY",
+  "id": "stoneback_beetle",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "chart",
+    "new": {
+     "archetype": "skirmisher"
+    }
+   },
+   {
+    "f": "actives",
+    "new": [
+     "chitin_charge",
+     "gnaw"
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "mirrorfish",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "archetype",
+    "old": "support",
+    "new": "controller"
+   },
+   {
+    "f": "chart",
+    "new": {
+     "archetype": "controller"
+    }
+   },
+   {
+    "f": "actives",
+    "new": [
+     "reflection_strike"
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "gloomhawk",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "chart",
+    "new": {
+     "archetype": "controller"
+    }
+   },
+   {
+    "f": "actives",
+    "new": [
+     "rending_peck",
+     "gloom_dive"
+    ]
+   },
+   {
+    "f": "faction",
+    "new": "wild"
+   },
+   {
+    "f": "group",
+    "new": "bird"
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "cave_scorpion",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "chart",
+    "new": {
+     "archetype": "assassin"
+    }
+   },
+   {
+    "f": "maxGroupSize",
+    "new": 2
+   },
+   {
+    "f": "actives",
+    "new": [
+     "venomous_sting_dhulorvae"
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "ridgeback_boar",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "chart",
+    "new": {
+     "archetype": "bruiser"
+    }
+   },
+   {
+    "f": "actives",
+    "new": [
+     "crystal_gore",
+     "bite"
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "veilwing",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "chart",
+    "new": {
+     "archetype": "controller"
+    }
+   },
+   {
+    "f": "actives",
+    "new": [
+     "dust_cloud"
+    ]
+   },
+   {
+    "f": "dmgTags",
+    "new": {
+     "frost": "resist",
+     "fire": "weak"
+    }
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "plainswolf",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "chart",
+    "new": {
+     "archetype": "skirmisher"
+    }
+   },
+   {
+    "f": "actives",
+    "new": [
+     "pounce",
+     "hamstring_bite"
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "vampire_turned",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "chart",
+    "new": {
+     "archetype": "skirmisher"
+    }
+   },
+   {
+    "f": "actives",
+    "new": [
+     "bite",
+     "pounce"
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "skeleton",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "chart",
+    "new": {
+     "archetype": "bruiser"
+    }
+   },
+   {
+    "f": "actives",
+    "new": [
+     "bone_slash"
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "zombie",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "chart",
+    "new": {
+     "archetype": "bruiser"
+    }
+   },
+   {
+    "f": "actives",
+    "new": [
+     "putrid_bite",
+     "grasping_dead"
+    ]
+   },
+   {
+    "f": "dmgTags",
+    "new": {
+     "divine": "weak",
+     "necrotic": "resist"
+    }
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "street_bandit",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "chart",
+    "new": {
+     "archetype": "skirmisher"
+    }
+   },
+   {
+    "f": "actives",
+    "new": [
+     "quick_stab"
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "wildBoar",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "chart",
+    "new": {
+     "archetype": "bruiser"
+    }
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "razorback",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "chart",
+    "new": {
+     "archetype": "bruiser"
+    }
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "blackBear",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "chart",
+    "new": {
+     "archetype": "bruiser"
+    }
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "brownBear",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "levelRange",
+    "old": [
+     6,
+     25
+    ],
+    "new": [
+     4,
+     25
+    ]
+   },
+   {
+    "f": "unlockLevel",
+    "new": 4
+   },
+   {
+    "f": "chart",
+    "new": {
+     "archetype": "tank"
+    }
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "timberWolf",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "actives",
+    "old": [
+     "bite",
+     "pounce",
+     "hamstring_bite"
+    ],
+    "new": [
+     "bite",
+     "hamstring_bite"
+    ]
+   },
+   {
+    "f": "chart",
+    "new": {
+     "archetype": "skirmisher"
+    }
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "frostWolf",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "chart",
+    "new": {
+     "archetype": "controller"
+    }
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "ashWolf",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "chart",
+    "new": {
+     "archetype": "bruiser"
+    }
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "emeraldWolf",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "chart",
+    "new": {
+     "archetype": "skirmisher"
+    }
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "duneWolf",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "chart",
+    "new": {
+     "archetype": "skirmisher"
+    }
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "giantRat",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "chart",
+    "new": {
+     "archetype": "skirmisher"
+    }
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "caveRat",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "chart",
+    "new": {
+     "archetype": "skirmisher"
+    }
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "wildcat",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "chart",
+    "new": {
+     "archetype": "assassin"
+    }
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "lynx",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "chart",
+    "new": {
+     "archetype": "skirmisher",
+     "tweaks": {
+      "attack": 0.9
+     }
+    }
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "baboon",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "chart",
+    "new": {
+     "archetype": "skirmisher"
+    }
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "chimpanzee",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "chart",
+    "new": {
+     "archetype": "skirmisher"
+    }
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "marshCrocodile",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "chart",
+    "new": {
+     "archetype": "tank"
+    }
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "riverCrocodile",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "passives",
+    "old": [
+     "death_roll"
+    ],
+    "new": []
+   },
+   {
+    "f": "chart",
+    "new": {
+     "archetype": "bruiser"
+    }
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "giantSerpent",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "chart",
+    "new": {
+     "archetype": "assassin"
+    }
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "youngAkharu",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "chart",
+    "new": {
+     "archetype": "bruiser"
+    }
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "valdrekKethLarva",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "chart",
+    "new": {
+     "archetype": "assassin"
+    }
+   },
+   {
+    "f": "maxGroupSize",
+    "new": 2
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "rauThaulnMaur",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "chart",
+    "new": {
+     "archetype": "skirmisher"
+    }
+   },
+   {
+    "f": "maxGroupSize",
+    "new": 2
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "rauThaulnRavek",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "chart",
+    "new": {
+     "archetype": "skirmisher"
+    }
+   },
+   {
+    "f": "maxGroupSize",
+    "new": 2
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "rauThaulnVaelin",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "chart",
+    "new": {
+     "archetype": "assassin",
+     "tweaks": {
+      "attack": 0.9
+     }
+    }
+   },
+   {
+    "f": "maxGroupSize",
+    "new": 2
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "rauThaulnVoreth",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "chart",
+    "new": {
+     "archetype": "assassin",
+     "tweaks": {
+      "attack": 0.9
+     }
+    }
+   },
+   {
+    "f": "maxGroupSize",
+    "new": 2
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "lesserElemental",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "chart",
+    "new": {
+     "archetype": "skirmisher",
+     "tweaks": {
+      "attack": 0.9,
+      "magic": 0.9
+     }
+    }
+   },
+   {
+    "f": "maxGroupSize",
+    "new": 4
+   },
+   {
+    "f": "spellcaster",
+    "new": true
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "rootSulDaun",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "chart",
+    "new": {
+     "archetype": "controller",
+     "tweaks": {
+      "attack": 0.9
+     }
+    }
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "armoredSulKeth",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "chart",
+    "new": {
+     "archetype": "tank"
+    }
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "mourningSpirit",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "chart",
+    "new": {
+     "archetype": "controller"
+    }
+   },
+   {
+    "f": "spellcaster",
+    "new": true
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "restlessDead",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "chart",
+    "new": {
+     "archetype": "controller"
+    }
+   },
+   {
+    "f": "spellcaster",
+    "new": true
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "homunculus",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "statusImmune",
+    "old": [
+     "bleed",
+     "fear"
+    ],
+    "new": [
+     "bleed",
+     "fear",
+     "venom"
+    ]
+   },
+   {
+    "f": "passives",
+    "old": [
+     "artificial_construct"
+    ]
+   },
+   {
+    "f": "chart",
+    "new": {
+     "archetype": "skirmisher"
+    }
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "runicServitor",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "chart",
+    "new": {
+     "archetype": "tank"
+    }
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "lesserThuelnMaur",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "chart",
+    "new": {
+     "archetype": "bruiser"
+    }
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "timberThuelnMaur",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "chart",
+    "new": {
+     "archetype": "controller",
+     "tweaks": {
+      "attack": 0.9
+     }
+    }
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "tribal_initiate",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "chart",
+    "new": {
+     "archetype": "skirmisher"
+    }
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "desert_tribal_fighter",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "chart",
+    "new": {
+     "archetype": "skirmisher"
+    }
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "caravan_sellsword",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "chart",
+    "new": {
+     "archetype": "skirmisher"
+    }
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "tribal_hunter",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "chart",
+    "new": {
+     "archetype": "artillery"
+    }
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "junior_merchant_guard",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "chart",
+    "new": {
+     "archetype": "tank"
+    }
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "caravan_guard",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "chart",
+    "new": {
+     "archetype": "tank"
+    }
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "city_watchman",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "chart",
+    "new": {
+     "archetype": "controller"
+    }
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "veteran_merchant_guard",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "chart",
+    "new": {
+     "archetype": "tank"
+    }
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "fedahl_recruit",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "chart",
+    "new": {
+     "archetype": "skirmisher"
+    }
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "bahrun_sailor",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "chart",
+    "new": {
+     "archetype": "bruiser"
+    }
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "farahl_scout",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "chart",
+    "new": {
+     "archetype": "skirmisher",
+     "tweaks": {
+      "attack": 0.9
+     }
+    }
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "ramahsi_bowman",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "chart",
+    "new": {
+     "archetype": "artillery"
+    }
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "khandari_infantryman",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "chart",
+    "new": {
+     "archetype": "tank"
+    }
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "veteran_fedahl",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "chart",
+    "new": {
+     "archetype": "skirmisher",
+     "tweaks": {
+      "attack": 0.9
+     }
+    }
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "street_ruffian",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "chart",
+    "new": {
+     "archetype": "bruiser"
+    }
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "petty_cutpurse",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "chart",
+    "new": {
+     "archetype": "assassin"
+    }
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "roadside_bandit",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "chart",
+    "new": {
+     "archetype": "skirmisher"
+    }
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "bandit_lookout",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "archetype",
+    "old": "support",
+    "new": "artillery"
+   },
+   {
+    "f": "chart",
+    "new": {
+     "archetype": "artillery"
+    }
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "bandit_cutthroat",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "chart",
+    "new": {
+     "archetype": "assassin",
+     "tweaks": {
+      "attack": 0.8
+     }
+    }
+   },
+   {
+    "f": "maxGroupSize",
+    "new": 2
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "street_thug",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "chart",
+    "new": {
+     "archetype": "bruiser"
+    }
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "market_cutpurse",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "chart",
+    "new": {
+     "archetype": "assassin"
+    }
+   },
+   {
+    "f": "maxGroupSize",
+    "new": 2
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "imperial_road_bandit",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "description",
+    "old": "A committed highway skirmisher, backed by a Speed-suppressing shield bash.",
+    "new": "A shield-bearing robber who holds the front of a highway gang, slowing travelers with a bash so the others can close in."
+   },
+   {
+    "f": "archetype",
+    "old": "skirmisher",
+    "new": "tank"
+   },
+   {
+    "f": "chart",
+    "new": {
+     "archetype": "tank"
+    }
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "roadside_lookout",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "archetype",
+    "old": "support",
+    "new": "artillery"
+   },
+   {
+    "f": "chart",
+    "new": {
+     "archetype": "artillery"
+    }
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "highway_cutthroat",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "chart",
+    "new": {
+     "archetype": "assassin"
+    }
+   },
+   {
+    "f": "maxGroupSize",
+    "new": 2
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "caravan_ambusher",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "archetype",
+    "old": "berserker",
+    "new": "bruiser"
+   },
+   {
+    "f": "chart",
+    "new": {
+     "archetype": "bruiser",
+     "tweaks": {
+      "attack": 0.8
+     }
+    }
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "legion_recruit",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "chart",
+    "new": {
+     "archetype": "skirmisher"
+    }
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "ferratum_infantryman",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "chart",
+    "new": {
+     "archetype": "tank"
+    }
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "ferratum_veteran",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "chart",
+    "new": {
+     "archetype": "tank"
+    }
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "ingenum_field_engineer",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "chart",
+    "new": {
+     "archetype": "controller"
+    }
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "agilum_scout",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "chart",
+    "new": {
+     "archetype": "skirmisher",
+     "tweaks": {
+      "attack": 0.9
+     }
+    }
+   },
+   {
+    "f": "maxGroupSize",
+    "new": 3
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "aqualis_sailor",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "chart",
+    "new": {
+     "archetype": "bruiser"
+    }
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "gradus_veteran",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "chart",
+    "new": {
+     "archetype": "tank"
+    }
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "legion_hound",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "chart",
+    "new": {
+     "archetype": "skirmisher"
+    }
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "junior_city_watchman",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "chart",
+    "new": {
+     "archetype": "tank"
+    }
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "market_watchman",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "chart",
+    "new": {
+     "archetype": "controller"
+    }
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "road_warden",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "chart",
+    "new": {
+     "archetype": "tank"
+    }
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "harbor_watchman",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "chart",
+    "new": {
+     "archetype": "skirmisher",
+     "tweaks": {
+      "attack": 0.9
+     }
+    }
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "veteran_city_guard",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "chart",
+    "new": {
+     "archetype": "tank"
+    }
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "militia_volunteer",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "actives",
+    "old": [
+     "sang_iag_militia_thrust",
+     "sang_iag_desperate_guard",
+     "sang_iag_call_for_help"
+    ],
+    "new": [
+     "sang_iag_militia_thrust",
+     "sang_iag_call_for_help"
+    ]
+   },
+   {
+    "f": "chart",
+    "new": {
+     "archetype": "skirmisher"
+    }
+   },
+   {
+    "f": "roles",
+    "new": [
+     "summoner"
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "rural_militia_fighter",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "actives",
+    "old": [
+     "sang_iag_heavy_axe_swing",
+     "sang_iag_reckless_blow",
+     "sang_iag_rally_the_locals"
+    ],
+    "new": [
+     "sang_iag_heavy_axe_swing",
+     "sang_iag_rally_the_locals"
+    ]
+   },
+   {
+    "f": "chart",
+    "new": {
+     "archetype": "bruiser"
+    }
+   },
+   {
+    "f": "roles",
+    "new": [
+     "summoner"
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "independent_scout",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "chart",
+    "new": {
+     "archetype": "skirmisher",
+     "tweaks": {
+      "attack": 0.9
+     }
+    }
+   },
+   {
+    "f": "maxGroupSize",
+    "new": 2
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "road_convoy_guard",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "chart",
+    "new": {
+     "archetype": "tank"
+    }
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "contract_marksman",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "chart",
+    "new": {
+     "archetype": "artillery"
+    }
+   }
+  ]
+ },
+ {
+  "reg": "GROUP_SIZE_CAP_BY_LEVEL",
+  "id": "2",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "maxLevel",
+    "old": 10,
+    "new": 9
+   }
+  ]
+ },
+ {
+  "reg": "GROUP_SIZE_CAP_BY_LEVEL",
+  "id": "3",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "maxLevel",
+    "old": 15,
+    "new": 11
+   }
+  ]
+ },
+ {
+  "reg": "ENCOUNTER_FILL",
+  "id": "normal",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "0",
+    "old": 0.7,
+    "new": 1
+   }
+  ]
+ },
+ {
+  "reg": "LEVEL_BAND_THREAT_BUDGET",
+  "type": "registry removed"
+ },
+ {
+  "reg": "ENEMY_ABILITIES",
+  "id": "disarm_swipe",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "inflict",
+    "old": {
+     "custom": {
+      "atk": -10,
+      "turns": 2,
+      "pctOfSelf": true
+     },
+     "chance": 1
+    },
+    "new": {
+     "custom": {
+      "atkPct": -0.1,
+      "turns": 2
+     },
+     "chance": 1
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ENEMY_ABILITIES",
+  "id": "pack_hunter",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "perAlly",
+    "old": {
+     "atkPct": 0.02,
+     "acc": 2
+    },
+    "new": {
+     "atkPct": 0.03
+    }
+   },
+   {
+    "f": "maxStacks",
+    "old": 5,
+    "new": 4
+   }
+  ]
+ },
+ {
+  "reg": "ENEMY_ABILITIES",
+  "id": "ambush_bonus",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "critChanceBonus",
+    "old": 0.25
+   },
+   {
+    "f": "dmgMultBonus",
+    "new": 1.2
+   }
+  ]
+ },
+ {
+  "reg": "ENEMY_ABILITIES",
+  "id": "winter_coat",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "trigger",
+    "old": "elementalResist",
+    "new": "meleeHitTaken"
+   },
+   {
+    "f": "immuneTo",
+    "old": "chilled"
+   },
+   {
+    "f": "elementDmgPct",
+    "old": {
+     "water": 0.5
+    }
+   },
+   {
+    "f": "inflictOnAttacker",
+    "new": {
+     "status": "chilled",
+     "chance": 0.2
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ENEMY_ABILITIES",
+  "id": "ash_hide",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "trigger",
+    "old": "elementalResist",
+    "new": "meleeHitTaken"
+   },
+   {
+    "f": "immuneTo",
+    "old": "burning"
+   },
+   {
+    "f": "elementDmgPct",
+    "old": {
+     "fire": 0.5
+    }
+   },
+   {
+    "f": "inflictOnAttacker",
+    "new": {
+     "status": "burning",
+     "chance": 0.2
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ENEMY_ABILITIES",
+  "id": "forest_camouflage",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "trigger",
+    "old": "firstAttack",
+    "new": "firstAttackAgainst"
+   },
+   {
+    "f": "opponentAccPenalty",
+    "old": -15
+   },
+   {
+    "f": "accPenalty",
+    "new": 10
+   }
+  ]
+ },
+ {
+  "reg": "ENEMY_ABILITIES",
+  "id": "swarm",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "perAlly",
+    "old": {
+     "acc": 2
+    },
+    "new": {
+     "acc": 1
+    }
+   },
+   {
+    "f": "maxStacks",
+    "old": 5,
+    "new": 3
+   }
+  ]
+ },
+ {
+  "reg": "ENEMY_ABILITIES",
+  "id": "tunnel_fighter",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "trigger",
+    "old": "combatStartBuff",
+    "new": "combatStartSelfBuff"
+   },
+   {
+    "f": "turns",
+    "old": 2
+   },
+   {
+    "f": "buff",
+    "old": {
+     "agi": 10
+    }
+   },
+   {
+    "f": "selfBuff",
+    "new": {
+     "agi": 5,
+     "turns": 2
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ENEMY_ABILITIES",
+  "id": "mob_confidence",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "perAlly",
+    "old": {
+     "acc": 5
+    },
+    "new": {
+     "atkPct": 0.04
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ENEMY_ABILITIES",
+  "id": "reinforced_bones",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "selfBuff",
+    "old": {
+     "def": 15
+    },
+    "new": {
+     "defPct": 0.25
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ENEMY_ABILITIES",
+  "id": "dust_cloud",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "delivery",
+    "new": "spell"
+   }
+  ]
+ },
+ {
+  "reg": "ENEMY_ABILITIES",
+  "id": "blink_predator",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "selfBuff",
+    "old": {
+     "acc": 15,
+     "atkPct": 0.15,
+     "turns": 1
+    },
+    "new": {
+     "atkPct": 0.15,
+     "acc": 5
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ENEMY_ABILITIES",
+  "id": "tunnel_hunter",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "selfBuff",
+    "old": {
+     "spd": 10,
+     "atkPct": 0.15,
+     "turns": 1
+    },
+    "new": {
+     "atkPct": 0.15,
+     "spd": 10
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ENEMY_ABILITIES",
+  "id": "illusory_form",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "chance",
+    "old": 0.25,
+    "new": 0.15
+   }
+  ]
+ },
+ {
+  "reg": "ENEMY_ABILITIES",
+  "id": "elemental_form",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "secondForm",
+    "new": {
+     "physicalTakenMult": 0.75,
+     "dealtMult": 0.85
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ENEMY_ABILITIES",
+  "id": "lingering_regret",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "turns",
+    "old": 1,
+    "new": 2
+   }
+  ]
+ },
+ {
+  "reg": "ENEMY_ABILITIES",
+  "id": "quick_stab",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "accBonus",
+    "old": 10,
+    "new": 3
+   }
+  ]
+ },
+ {
+  "reg": "ENEMY_ABILITIES",
+  "id": "sang_iag_call_for_help",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "summon",
+    "old": {
+     "creatureId": "militia_volunteer",
+     "count": 1,
+     "capKey": "sang_iag_militia_reinforcements",
+     "maxActive": 6,
+     "maxLifetime": 10,
+     "noArrivalAttack": true
+    },
+    "new": {
+     "creatureId": "militia_volunteer",
+     "count": 1,
+     "capKey": "sang_iag_militia_reinforcements",
+     "maxLifetime": 1,
+     "obeysGroupLimit": true,
+     "noArrivalAttack": true
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ENEMY_ABILITIES",
+  "id": "sang_iag_rally_the_locals",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "summon",
+    "old": {
+     "creatureId": "militia_volunteer",
+     "countMin": 1,
+     "countMax": 2,
+     "capKey": "sang_iag_militia_reinforcements",
+     "maxActive": 6,
+     "maxLifetime": 10,
+     "noArrivalAttack": true
+    },
+    "new": {
+     "creatureId": "militia_volunteer",
+     "countMin": 1,
+     "countMax": 2,
+     "capKey": "sang_iag_militia_reinforcements",
+     "maxLifetime": 1,
+     "obeysGroupLimit": true,
+     "noArrivalAttack": true
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ENEMY_ABILITIES",
+  "id": "gloom_dive",
+  "type": "added"
+ },
+ {
+  "reg": "ENEMY_MAGE_BASE",
+  "type": "registry removed"
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "passive:ambush_bonus",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "params",
+    "old": {},
+    "new": {
+     "dmgMultBonus": 1.2
+    }
+   },
+   {
+    "f": "notes",
+    "old": "Ambush: its only real field is critChanceBonus, a dead field (confirmed, zero reads anywhere outside enemyabilities.js) -- no dmgMultBonus/accBonus, so this contributes nothing today. Registered anyway for catalogue completeness/parity with its siblings.",
+    "new": "Ambush: first attack this fight, +20% damage (Tyler, 30 Dec 2026; it used to declare a crit chance nothing read)."
+   }
+  ]
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "passive:forest_camouflage",
+  "type": "removed"
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "passive:tunnel_fighter",
+  "type": "added"
+ },
+ {
+  "reg": "NO_HIGHER_ENEMIES_THROUGH_LEVEL",
+  "type": "registry added"
+ },
+ {
+  "reg": "CALC_PLAYER_LEVEL_CAP",
+  "type": "registry added"
+ },
+ {
+  "reg": "CALC_ENEMY_LEVEL_CAP",
+  "type": "registry added"
+ },
+ {
+  "reg": "CALC_STAT_KEYS",
+  "type": "registry added"
+ },
+ {
+  "reg": "CALC_CHART",
+  "type": "registry added"
+ },
+ {
+  "reg": "CALC_SHARED_GROWTH",
+  "type": "registry added"
+ },
+ {
+  "reg": "CALC_ARCHETYPES",
+  "type": "registry added"
+ },
+ {
+  "reg": "CALC_ABILITY_ALLOWANCE",
+  "type": "registry added"
+ },
+ {
+  "reg": "CALC_MAGIC_FROM_DEFENSE",
+  "type": "registry added"
+ },
+ {
+  "reg": "CALC_CASTER_MAGIC_GROWTH",
+  "type": "registry added"
+ },
+ {
+  "reg": "CALC_CASTER_ATTACK_SHARE",
+  "type": "registry added"
+ },
+ {
+  "reg": "CALC_BIG_ENEMY_SPREAD",
+  "type": "registry added"
+ },
+ {
+  "reg": "CALC_DANGER",
+  "type": "registry added"
+ },
+ {
+  "reg": "CALC_TWEAK_LIMIT",
+  "type": "registry added"
+ },
+ {
+  "reg": "CALC_SOLITARY_SHARE",
+  "type": "registry added"
+ },
+ {
+  "reg": "CALC_SOLITARY_ATTACK_LIMIT",
+  "type": "registry added"
+ },
+ {
+  "reg": "CALC_NORMAL_POINTS_BY_LEVEL",
+  "type": "registry added"
+ },
+ {
+  "reg": "CALC_BIG_POINTS_BY_LEVEL",
+  "type": "registry added"
+ },
+ {
+  "reg": "CALC_THREAT_SCALE",
+  "type": "registry added"
+ },
+ {
+  "reg": "CALC_SPEED_VALUE",
+  "type": "registry added"
+ },
+ {
+  "reg": "CALC_TYPICAL_PLAYER",
+  "type": "registry added"
+ },
+ {
+  "reg": "CALC_STANDARD_COMPANION",
+  "type": "registry added"
+ },
+ {
+  "reg": "CALC_COMPANION_SPREADS",
+  "type": "registry added"
+ },
+ {
+  "reg": "CALC_ABILITY_PRICES",
+  "type": "registry added"
+ },
+ {
+  "reg": "CALC_ACCURACY_BONUS_PRICE",
+  "type": "registry added"
+ },
+ {
+  "reg": "CALC_ACCURACY_BONUS_PRICE_MAX",
+  "type": "registry added"
+ },
+ {
+  "reg": "CALC_EXTRA_ABILITY_SHARE",
+  "type": "registry added"
+ },
+ {
+  "reg": "CALC_HEAVY_HIT_TESTED_MAX",
+  "type": "registry added"
+ },
+ {
+  "reg": "CALC_UNTESTED_ABILITY_FIELDS",
+  "type": "registry added"
+ },
+ {
+  "reg": "CALC_PASSIVE_PRICE_MAX",
+  "type": "registry added"
+ },
+ {
+  "reg": "CALC_PASSIVE_PRICES",
+  "type": "registry added"
+ },
+ {
+  "reg": "ENEMY_MAGE_CHART",
+  "type": "registry added"
+ }
+]
