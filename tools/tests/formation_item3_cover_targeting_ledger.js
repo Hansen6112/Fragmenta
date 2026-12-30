@@ -461,6 +461,32 @@ record("FORM3-LIVE-BACKROW-ATTACKER-PENALTY-LOWERS-DAMAGE-01", "an enemy attacki
   return { pass: fromCoveredBack < fromFront && ratio > 0.55 && ratio < 0.85, fromFront, fromCoveredBack, ratio };
 });
 
+record("FORM3-LIVE-PLAYER-BASIC-ATTACK-RESPECTS-COVER-01", "the player's own basic attack (playerAttack, pipeline.js) deals measurably less to a covered back-row enemy than the same enemy would take uncovered, through the real dispatch -- regression test: playerAttack's enemySlot shim never forwarded `position`, so rollPlayerDamageCoreForPipeline's coverMit always read 'not covered' and a basic attack hit a covered target at full damage (bug fix, 30 Dec 2026)", () => {
+  function trial(sb, coveredTargetPosition) {
+    const s = makeState(sb);
+    sb.G("startCombat")(s, "stoneback_beetle", 20); // pack: F2,F1,F3,B2,B1
+    s.health = 99999; // survive whatever the enemy's own pre-emptive strike does
+    const window = sb.G("window");
+    const origHit = window.attackConnects;
+    window.attackConnects = () => true; // every roll (player's and the enemy's) lands
+    const targetIndex = s.combat.enemies.findIndex((e) => e.position === coveredTargetPosition);
+    s.combat.activeIndex = targetIndex;
+    const hpBefore = s.combat.enemies[targetIndex].hp;
+    sb.G("playerAttack")(s);
+    window.attackConnects = origHit;
+    if (!s.combat) return null; // fight ended (shouldn't happen at 99999 health, but guard anyway)
+    return hpBefore - s.combat.enemies[targetIndex].hp;
+  }
+  const sb1 = buildSandbox(true);
+  sb1.seedRandom(5);
+  const fromFront = trial(sb1, "F2"); // uncovered (front row)
+  const sb2 = buildSandbox(true);
+  sb2.seedRandom(5);
+  const fromCoveredBack = trial(sb2, "B2"); // covered by the packmate at F2
+  const ratio = fromCoveredBack / fromFront;
+  return { pass: fromCoveredBack != null && fromFront != null && fromCoveredBack < fromFront && ratio > 0.55 && ratio < 0.85, fromFront, fromCoveredBack, ratio };
+});
+
 const passed = ledger.filter((l) => l.pass).length;
 console.log(ledger.map((l) => `${l.pass ? "PASS" : "FAIL"} ${l.code}: ${l.description}${l.pass ? "" : ` -- ${JSON.stringify(l.detail)}`}`).join("\n"));
 console.log(`RESULT: ${passed}/${ledger.length}`);

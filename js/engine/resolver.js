@@ -133,6 +133,11 @@ function usePlayerAction(holder, actionId) {
     state.combat.player.playerBuffs[key] = { amount: Math.max(existing ? existing.amount : 0, resolvedAmount), turns };
   }
 
+  // position added here (bug fix, 30 Dec 2026) -- same missing-forward
+  // gap as playerAttack's own enemySlot shim (pipeline.js): without it,
+  // rollPlayerDamageCoreForPipeline's coverMit computation always read
+  // "not covered," so every melee tree active cast through this
+  // resolver ignored back-row cover entirely.
   const enemySlot = {
     creatureObj: creature,
     get hp() { return activeEnemySlot(state.combat).hp; },
@@ -140,6 +145,7 @@ function usePlayerAction(holder, actionId) {
     get maxHp() { return activeEnemySlot(state.combat).maxHp; },
     get lastDamageType() { return activeEnemySlot(state.combat).lastDamageType; },
     set lastDamageType(v) { activeEnemySlot(state.combat).lastDamageType = v; },
+    get position() { return activeEnemySlot(state.combat).position; },
   };
   const actor = makePlayerCombatant(state);
   // Skirmisher's Decoy (23 Dec): captured here, before anything below

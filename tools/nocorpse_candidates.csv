@@ -4,11 +4,11 @@ mirrorfish,Mirrorfish,wild,controller,normal,false,
 gloomhawk,Gloomhawk,wild,controller,normal,false,
 cave_scorpion,Cave Scorpion,wild,assassin,normal,false,
 ridgeback_boar,Ridgeback Boar,wild,bruiser,normal,false,
-thornhide,Thornhide,,tank,normal,false,
+thornhide,Thornhide,wild,tank,normal,false,
 veilwing,Veilwing,wild,controller,normal,false,
 ashwyrm,Ashwyrm,,assassin,elite,false,
 plainswolf,Plainswolf,wild,skirmisher,normal,false,
-river_serpent,River Serpent,,assassin,normal,false,
+river_serpent,River Serpent,wild,assassin,normal,false,
 thunderbird,Thunderbird,,artillery,elite,false,
 drake,Drake,,bruiser,elite,false,
 dragon,Dragon,,juggernaut,world_boss,false,
@@ -16,8 +16,8 @@ vampire_turned,The Turned,undead,skirmisher,normal,false,
 vampire_lesser,A Lesser,undead,bruiser,normal,false,
 skeleton,Skeleton,undead,bruiser,normal,false,
 zombie,Zombie,undead,bruiser,normal,false,
-animated_armor,Animated Armour,,tank,normal,false,
-golem_stone,Stone Golem,,tank,normal,true,name:golem
+animated_armor,Animated Armour,construct,tank,normal,true,faction:construct
+golem_stone,Stone Golem,construct,tank,normal,true,faction:construct+name:golem
 elemental_fire,Fire Elemental,,bruiser,elite,true,name:elemental
 elemental_ice,Ice Elemental,,controller,elite,true,name:elemental
 banshee,Banshee,,assassin,elite,false,

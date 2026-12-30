@@ -6985,9 +6985,9 @@ registerModifier("tree:warrior:unbowed_auto_attack", {
 registerModifier("tree:warrior:throw_caution_def", {
   source: { kind: "always" },
   hook: "stat.def", order: 60, bucket: null,
-  value: (ctx) => ((ctx.holder.learnedNodes && ctx.holder.learnedNodes.throw_caution) >= 1 ? -0.20 : 0),
-  behavior: null, params: null, when: null, holders: ["player"], state: null,
-  notes: "Throw Caution: -20% Defense, always, at either rank.",
+  value: (ctx) => ((ctx.holder.learnedNodes && ctx.holder.learnedNodes.throw_caution) >= 1 ? 0.80 : 1),
+  behavior: null, params: null, when: null, holders: ["player"], state: null, statMultiplier: true,
+  notes: "Throw Caution: -20% Defense, always, at either rank. statMultiplier (ratio, not a percent delta) -- a bare number here would otherwise be picked up by applyStatDefFloor's own override dispatch (same hook name, different purpose) and REPLACE the real reduced Defense outright instead of scaling it; that's exactly what happened before this entry carried the flag (any live Defense-reducing status landed at 0 Defense, not base-minus-penalty, because this entry's own 0-when-not-learned value won the override race).",
 });
 registerModifier("tree:warrior:throw_caution_crit", {
   source: { kind: "always" },

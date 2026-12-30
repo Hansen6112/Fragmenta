@@ -571,7 +571,12 @@ function effectivePlayerDef(state) {
   // (Amendment 1, Phase 2 step 2c rework), not combat.player.evasiveGuardBonus.
   const evasiveGuardStacks = modifierStateFor(state, "player", "effect:evasive_guard", MODIFIERS["effect:evasive_guard"]).stacks || 0;
   const flatStacks = evasiveGuardStacks + (combat.player.forestGuardianBonus || 0) + (combat.player.queenCarapaceBonus || 0) + (combat.player.whiteWatchRiposteDefBonus || 0) + calculateStatBonus(state, "player", "def", { holder: state, role: "player" }) + (combat.player.livingSteelBonus || 0) + (combat.player.battleTemperedDefStacks || 0) + (combat.player.compassionsGraceDefStacks || 0) * 2 + (combat.player.windsOfChangeDef || 0) + (combat.player.avatarOfChaosDefBonus || 0) + (combat.player.wallsEndureDefStacks || 0) + (combat.player.avatarOfEnduranceDefBonus || 0) + (combat.player.reinforcedDefStacks || 0) + (combat.player.orderedMindDefStacks || 0) + calmWatersDef;
-  const base = state.def + buff + flatStat(flatStacks) + playerBuffStatTotal(state, "def");
+  const additiveBase = state.def + buff + flatStat(flatStacks) + playerBuffStatTotal(state, "def");
+  // "stat.def" statMultiplier entries (The Empty Hand, Tonics' defPctBuff,
+  // Throw Caution's -20%) scale the additive total -- same two-stage
+  // additive-then-multiplicative shape calculateStatBonus/
+  // calculateStatMultiplier already split for every other derived stat.
+  const base = calculateStatMultiplier(state, "player", "def", { holder: state, role: "player" }, additiveBase);
   // Enemy Ability Engine (data/enemyabilities.js): a Defense-reducing
   // status an enemy's active ability just inflicted (Shield Crush, ...),
   // summed across whatever's currently active in combat.player.playerStatuses.
