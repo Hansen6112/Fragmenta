@@ -76,8 +76,8 @@ It has to match the JavaScript game, so these are the same in both. Fix them in
 
 In the Warrior's ability trees:
 
-- Nothing checks that there is enough Rage for an ability (`useTreeAbility` in
-  `js/engine/combat.js`).
+- An ability that is still recovering spends its Rage even though it is refused
+  (`useTreeAbility` in `js/engine/combat.js`).
 - War-Chant, Frenzy and Kar'Mhal's Chosen raise Attack only once stats are worked
   out again, such as after a kill. For companions War-Chant never does
   (`applyTreeUtilityAbilityEffect`).

@@ -138,10 +138,12 @@ namespace Fragmenta.Engine
         private List<string> UseAttack(TreeNode node, TreeAbility ability, TreeAttack attack)
         {
             CombatState combat = State.Combat!;
+            string? tooCalm = NeedsRage(ability, node.Name);
+            if (tooCalm != null) return new List<string> { tooCalm };
             int rank = State.Rank(node.Id);
             Pipeline pipeline = NewPipeline();
             // JAVASCRIPT BUG, copied: this happens before the ability can be
-            // refused, and nothing checks that there is enough Rage.
+            // refused, so one that is still recovering spends the Rage anyway.
             pipeline.SpendRage(attack, rank);
 
             string? refusal = StillRecovering(node.Id, attack.Name) ?? NeedsShield(ability, attack.Name);
@@ -174,7 +176,7 @@ namespace Fragmenta.Engine
         {
             CombatState combat = State.Combat!;
             if (ability.OncePerFight && combat.Spent.Contains(node.Id)) return new List<string> { $"{node.Name} has already been spent this fight." };
-            string? refusal = StillRecovering(node.Id, node.Name) ?? NeedsShield(ability, node.Name);
+            string? refusal = StillRecovering(node.Id, node.Name) ?? NeedsShield(ability, node.Name) ?? NeedsRage(ability, node.Name);
             if (refusal != null) return new List<string> { refusal };
 
             Pipeline pipeline = NewPipeline();
@@ -205,6 +207,8 @@ namespace Fragmenta.Engine
             CooldownOf(id) > 0 && !State.Equipment.HasEffect("perfect_recall") ? $"{name} is still recovering — {CooldownOf(id)} more turn(s)." : null;
 
         private string? NeedsShield(TreeAbility ability, string name) => ability.NeedsShield && !State.Equipment.HasShield ? $"{name} needs a shield in your off-hand." : null;
+
+        private string? NeedsRage(TreeAbility ability, string name) => State.Combat!.Rage < ability.NeedsRage ? $"{name} needs at least {ability.NeedsRage} Rage." : null;
 
         private int CooldownAfterAttack(string id, string name, int cooldown, List<string> lines)
         {
@@ -247,7 +251,7 @@ namespace Fragmenta.Engine
             {
                 TreeNode node = Trees.SelectMany(t => t.Nodes).First(n => n.Id == id);
                 TreeAbility? ability = node.Ability;
-                if (ability == null || StillRecovering(id, "") != null || NeedsShield(ability, "") != null || State.Combat!.Rage < ability.NeedsRage) continue;
+                if (ability == null || StillRecovering(id, "") != null || NeedsShield(ability, "") != null || NeedsRage(ability, "") != null) continue;
                 yield return node.Name.ToLowerInvariant();
             }
         }
