@@ -1,0 +1,47 @@
+range: be75f2fa6c15c3e1f795b29cd9ee03f10760ca69..139709da8a4f749d9833518fbbea18551948e257
+=== 139709da8a4f749d9833518fbbea18551948e257 2026-12-31 03:30:52 +0000
+Fix bugs 1, 17, 24, 29: Cleave splash-kill, Hadrian double-pay, Rime, Pre-Kabal 6pc
+- Bug 1: applyAndReactPlayerActor resolved splash kills against whatever
+  enemy combat.activeIndex pointed at (the primary target), not the
+  splash target that actually died, mismarking a full-HP primary as
+  dead and leaving the real corpse alive. Point activeIndex at the
+  dying slot before resolveKill, then restore it only if the previous
+  target is still alive.
+- Bug 17: killEnemyAsAlly unconditionally restored activeIndex to the
+  player's pre-kill target even when Hadrian had just killed that same
+  target, re-pointing it at the now-dead slot and letting the player's
+  next attack re-resolve the same kill (double gold/loot/XP). Same
+  "restore only if still alive" fix as Bug 1, matching the condition
+  beginTurn's own DOT-tick loop already uses.
+- Bug 24: Frost's own element word ("rime") had no VERB_SYNONYMS entry,
+  so the parser never recognized it as a verb at all, despite
+  ELEMENT_VERB_TO_KEY already mapping it correctly.
+- Bug 29: set:Pre-Kabal:6's modifier entry was presence-only (read via
+  hasSetTier by genericSynergyMultiplier) but registered on the live
+  "calculateDamage.outgoing" hook, so calculateOutgoingMultiplier swept
+  it into every attack as an extra 2.4x factor. Moved to the inert
+  "fight.end" hook, same pattern set:Vaeloris:6 already uses.
+
+Also updates the frozen legacy-oracle fixture for
+phase1_step1d_ally_attack_pipeline_parity.js: the Bug 17 fix legitimately
+changes activeIndex (and the per-enemy fields snapshot() derives from it)
+after Hadrian kills the player's active target, diverging from the
+pre-fix oracle on 11 scenarios while leaving all visible output
+byte-identical (resultMatch stayed true throughout). Patched just the
+`snap` field of those 11 entries to the corrected values; nothing else
+in the fixture changed.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/modifiers.js                               | 18 +++++-
+ js/engine/companion.js                             | 17 ++++-
+ js/engine/parser.js                                |  8 +++
+ js/engine/pipeline.js                              | 22 +++++++
+ .../phase1_step1d_ally_attack_pipeline_parity.json | 74 +++++++++++-----------
+ .../formation_hadrian_kit_mitigation_ledger.js     | 53 ++++++++++++++++
+ tools/tests/items_gearfix_dead_effects_ledger.js   | 46 ++++++++++++++
+ .../playerabilities_item4_element_riders_ledger.js | 26 ++++++++
+ tools/tests/warrior_breaker_ledger.js              | 25 ++++++++
+ 9 files changed, 250 insertions(+), 39 deletions(-)

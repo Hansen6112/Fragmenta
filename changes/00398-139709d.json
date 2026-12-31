@@ -1,0 +1,14 @@
+[
+ {
+  "reg": "MODIFIERS",
+  "id": "set:Pre-Kabal:6",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "hook",
+    "old": "calculateDamage.outgoing",
+    "new": "fight.end"
+   }
+  ]
+ }
+]

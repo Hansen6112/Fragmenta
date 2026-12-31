@@ -1,11 +1,10 @@
 
-WARNINGS (16)
+WARNINGS (15)
   [race] human stat mods sum to 11, RACE_BUDGET says 9
   [race] dragonkin stat mods sum to 11, RACE_BUDGET says 9
   [race] lizardfolk stat mods sum to 12, RACE_BUDGET says 9
   [race] dwarf stat mods sum to 12, RACE_BUDGET says 9
   [bestiary] sabertooth.passives has non-passive "crushing_bite"
-  [modifiers] MODIFIERS["set:Pre-Kabal:6"] is a damage/defense multiplier with no bucket (M3)
   [modifiers] MODIFIERS["effect:adaptive_tide"] is presence-only (no behavior, no value) -- widening its holders would do nothing (M3, Amendment 1)
   [modifiers] MODIFIERS["effect:trailblazer"] is presence-only (no behavior, no value) -- widening its holders would do nothing (M3, Amendment 1)
   [modifiers] MODIFIERS["effect:world_walker"] is presence-only (no behavior, no value) -- widening its holders would do nothing (M3, Amendment 1)
@@ -25,4 +24,4 @@ WARNINGS (16)
 [boss] B4 boss-identity checks found in js/: 0 (must be 0)
 [boss] B4 Dregnar-named function/DRA_* constant found in js/engine/: 0 (must be 0)
 
-0 error(s), 16 warning(s) across 64 scripts.
+0 error(s), 15 warning(s) across 64 scripts.

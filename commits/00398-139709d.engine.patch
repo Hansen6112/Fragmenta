@@ -1,0 +1,81 @@
+diff --git a/js/engine/companion.js b/js/engine/companion.js
+index 1bfdeb3..91548d0 100644
+--- a/js/engine/companion.js
++++ b/js/engine/companion.js
+@@ -522,7 +522,22 @@ function killEnemyAsAlly(state, target) {
+   const prevActive = state.combat.activeIndex;
+   state.combat.activeIndex = idx;
+   const lines = resolveKill(state, target.creatureObj);
+-  if (state.combat) state.combat.activeIndex = Math.min(prevActive, state.combat.enemies.length - 1);
++  // Bug fix (31 Dec 2026): when Hadrian's kill target WAS the enemy the
++  // player is already facing (idx === prevActive), blindly restoring
++  // activeIndex to prevActive re-pointed it at that now-dead slot --
++  // overriding resolveKill's own correct "move to the next survivor"
++  // pick. With activeIndex left on a dead creature whose hp was already
++  // <=0, the player's own next action (whose kill check has no
++  // independent .alive guard -- see applyAndReactPlayerActor's own
++  // comment) read that same creature as still "active," saw hp <= 0
++  // again, and resolved the kill a second time -- paying gold/loot/XP
++  // twice for the one death. Only restore when the player's real target
++  // is a DIFFERENT enemy that's still alive; otherwise let resolveKill's
++  // own survivor pick stand, same condition beginTurn's DOT tick already
++  // uses for the identical class of problem.
++  if (state.combat && idx !== prevActive && state.combat.enemies[prevActive] && state.combat.enemies[prevActive].alive) {
++    state.combat.activeIndex = prevActive;
++  }
+   return lines;
+ }
+ 
+diff --git a/js/engine/parser.js b/js/engine/parser.js
+index 44987ad..4868468 100644
+--- a/js/engine/parser.js
++++ b/js/engine/parser.js
+@@ -59,6 +59,14 @@ const VERB_SYNONYMS = {
+   concuss: ["concuss"],
+   blink: ["blink"],
+   windcut: ["windcut"],
++  // Bug fix (31 Dec 2026): Frost's own element ability (ELEMENT_ABILITIES.frost,
++  // data/elementabilities.js) was the only one of the 9 elements with no
++  // entry here -- the menu offers "rime" (availableActionNames lowercases
++  // the ability's real name same as every other element), but with no
++  // VERB_SYNONYMS entry the word was never recognized as a verb at all,
++  // so it fell straight to handleInput's generic "not a command" default
++  // before ever reaching ELEMENT_VERB_TO_KEY's own dispatch below.
++  rime: ["rime"],
+   skills: ["skills", "tactics"],
+   choose: ["choose", "attune", "focus"],
+   target: ["target", "switch"],
+diff --git a/js/engine/pipeline.js b/js/engine/pipeline.js
+index 6f2d0f3..5a8d9ec 100644
+--- a/js/engine/pipeline.js
++++ b/js/engine/pipeline.js
+@@ -3112,7 +3112,29 @@ function applyAndReactPlayerActor(actor, target, dmgInfo, ctx, action) {
+   // shim built in the orchestrator (see playerAttack's own comment),
+   // which has no independent .alive tracking of its own to check.
+   if (enemySlot.hp <= 0) {
++    // Bug fix (31 Dec 2026): resolveKill (combat.js) assumes the enemy
++    // that died is whichever one combat.activeIndex currently points at
++    // -- true for the primary target (already the active enemy, so
++    // this is a no-op there), but false for a packSplash/multi-target
++    // kill (Cleave, Sweep, Elemental Barrage, Scattershot, ...), where
++    // THIS hit can land on a different enemy entirely. Without pointing
++    // activeIndex at this specific target first, a splash kill marked
++    // the ACTIVE enemy dead instead of the one that actually died,
++    // leaving the real corpse's slot alive at <=0 Health to pay out
++    // gold/loot/XP again whenever something next resolved it. Same
++    // save/restore shape killEnemyAsAlly (companion.js) already uses
++    // for the identical ally-side case, except the restore is
++    // conditional here: resolveKill's own survivor pick must stand
++    // when this WAS the active enemy (the ordinary single-target kill
++    // path, unchanged), and only gets overridden back to the player's
++    // real target when a splash kill elsewhere left it still alive.
++    const diedAtIndex = target.index;
++    const prevActiveIndex = state.combat.activeIndex;
++    state.combat.activeIndex = diedAtIndex;
+     lines.push(...resolveKill(state, creature));
++    if (state.combat && diedAtIndex !== prevActiveIndex && state.combat.enemies[prevActiveIndex] && state.combat.enemies[prevActiveIndex].alive) {
++      state.combat.activeIndex = prevActiveIndex;
++    }
+     return { lines, damage: edmg, killed: true, isPhysicalHit: isPhysical };
+   }
+   if (action.onHitEffectsForm === "gated") {
