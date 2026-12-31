@@ -1422,6 +1422,19 @@ function applyAndReactAllyActor(actor, target, dmgInfo, ctx, action) {
   const enemySlot = target.store;
   const creature = enemySlot.creatureObj;
   let edmg = dmgInfo.edmg;
+  // Bug fix (31 Dec 2026), Bug 22: every real ally hit (kit or plain) is
+  // physical, so this is the ally-side twin of applyAndReactPlayerActor's
+  // own `if (isPhysical) consumeSiegeCorpsAtkCharge(state);` -- once per
+  // landed hit, after the formula above already PEEKED the same charge
+  // (effectiveAllyAtk/kitAllyBasic/kitAllyAbility, companion.js/actions.js)
+  // to compute this hit's own atk. Siege Corps 6pc's charge is granted via
+  // the ally's own Defensive/Support stance (combat.js's allyDefensiveAction/
+  // allySupportAction, already dispatching the shared appliesBraceDefense
+  // tag with role "ally") -- this was the missing other half: the charge
+  // could be banked for an ally, but nothing on the ally side ever read or
+  // cleared it (consumeSiegeCorpsAtkCharge/peekSiegeCorpsAtkCharge,
+  // combat.js, were hardcoded to the player's own modifier state).
+  consumeSiegeCorpsAtkCharge(ally, "ally");
 
   if (action.formula !== "allyPlain") {
     // U3e (off by default, handoff §0): consume the peeked banked
@@ -1442,6 +1455,14 @@ function applyAndReactAllyActor(actor, target, dmgInfo, ctx, action) {
     // for the rest of the round, read generically by that node's own
     // registered modifier.
     if (edmg > 0) enemySlot.alliesHitCountThisRound = (enemySlot.alliesHitCountThisRound || 0) + 1;
+    // Bug fix (31 Dec 2026), Bug 22: Guarded Strike (effect:guarded_strike,
+    // modifiers.js) registers on this same hook with holders including
+    // "ally" -- unconditional, matching the plain-ally branch's own copy of
+    // this exact call below -- but a kit-bearing ally (Hadrian) returns out
+    // of this branch before ever reaching that copy, so Guarded Strike (and
+    // anything else registered on this hook for "ally") never fired for
+    // him. Dispatched here too, same as the plain branch.
+    runReactionHook("applyAndReact.onHitDealt", ally, "ally", { state, holder: ally, role: "ally" });
     // R2b (30 Nov, item 1): the enemy-as-defender onZeroDamage dispatch
     // -- mirrors applyAndReact's own ally-target branch (R1b, 28 Nov,
     // "the landed-but-zeroed half"), just for the enemy taking the hit

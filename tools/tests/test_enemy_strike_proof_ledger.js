@@ -217,6 +217,39 @@ const { seedPageRandom } = require('./seed_rng');
       return { pass: allyBleeds > baseline && playerBleedsOnly === baseline, baseline, allyBleeds, playerBleedsOnly };
     });
 
+    record('ALLYLEGION6-BANKED-DEFENSE-REDUCES-NEXT-INCOMING-HIT-01', "Legion 6pc's own legion6BonusDef (Disciplined Formation, +3 Defense vs the attacker's immediate retaliation) is read and cleared by enemyCore's ally-target branch, exactly the way braceBonusDef/guardedStrikeBonusDef already were -- used to be silently discarded for every ally (kit or plain), never only Hadrian's", () => {
+      function freshTestEnemyWithAlly(level) {
+        const s = makeWarrior(level);
+        startCombat(s, 'stoneback_beetle', level || 25);
+        const slot = s.combat.enemies[0];
+        const c = slot.creatureObj;
+        c.actives = ['test_enemy_strike'];
+        c.passives = [];
+        const kessa = s.recruitAlly('kessa');
+        return { s, c, kessa };
+      }
+      function damageOnAlly(legion6Bonus) {
+        const { s, c, kessa } = freshTestEnemyWithAlly();
+        if (legion6Bonus) kessa.legion6BonusDef = 3;
+        const abilityCtx = resolveEnemyActiveAbility(s, c);
+        const hpBefore = kessa.health;
+        const origRandom = Math.random;
+        Math.random = () => 0.5;
+        try {
+          withForcedHit(() => resolveEnemyAttackOnAlly(s, c, kessa, abilityCtx, { accBonus: 0, dmgMultBonus: 1 }));
+        } finally {
+          Math.random = origRandom;
+        }
+        return { dmg: hpBefore - kessa.health, legion6After: kessa.legion6BonusDef };
+      }
+      const baseline = damageOnAlly(false);
+      const withBonus = damageOnAlly(true);
+      return {
+        pass: withBonus.dmg < baseline.dmg && !withBonus.legion6After,
+        baselineDmg: baseline.dmg, withBonusDmg: withBonus.dmg, legion6After: withBonus.legion6After,
+      };
+    });
+
     const summary = { total: ledger.length, passed: ledger.filter((l) => l.pass).length, failed: ledger.filter((l) => !l.pass) };
     return { ledger, summary };
   });

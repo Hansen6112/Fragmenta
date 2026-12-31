@@ -141,7 +141,11 @@ const frozenIn = FREEZE ? {} : JSON.parse(fs.readFileSync(FIXTURE_PATH, 'utf8'))
           combat.enemies = combat.enemies.map((e) => { const c = Object.assign({}, e); delete c.position; delete c.statuses; return c; });
         }
       }
-      const party = (s.party || []).map((a) => { const c = Object.assign({}, a); delete c.position; return c; });
+      // Bug fix (31 Dec 2026), Bug 22: legion6BonusDef is new (enemyCore's
+      // own ally-target branch, js/data/actions.js, now reads/clears it
+      // alongside braceBonusDef/guardedStrikeBonusDef) -- same reasoning
+      // as the position strip above (frozen before this field existed).
+      const party = (s.party || []).map((a) => { const c = Object.assign({}, a); delete c.position; delete c.legion6BonusDef; return c; });
       return JSON.stringify({
         health: s.health, maxHealth: s.maxHealth, playerDowned: s.playerDowned,
         injuries: s.injuries, combat: combat, party: party,

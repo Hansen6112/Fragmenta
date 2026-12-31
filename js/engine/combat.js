@@ -1818,9 +1818,38 @@ function bleedExploitationMultiplier(state) {
 // 2e §3 follow-up (20 Nov): the charge itself now lives in the
 // registry's own entry state ("set:Siege Corps:6"), not a flat
 // combat.player field.
-function consumeSiegeCorpsAtkCharge(state) {
-  if (!state.combat) return 0;
-  const st = modifierStateFor(state, "player", "set:Siege Corps:6", MODIFIERS["set:Siege Corps:6"]);
+// Bug fix (31 Dec 2026), Bug 22: `holder`/`holderRole` added (both
+// default to the player, so every existing call below is unchanged) --
+// the grant (siegeCorpsChargeGrant, modifiers.js) already fires for an
+// ally today (R1, 27 Nov widened set:Siege Corps:6's own `holders` to
+// include "ally", dispatched for real by an ally's Defensive/Support
+// stance, combat.js's allyDefensiveAction/allySupportAction), but
+// nothing on the ally side ever read or cleared the charge it banks --
+// these two functions were hardcoded to "player". kitAllyBasic/
+// kitAllyAbility (actions.js) now peek it the same way effectivePlayerAtk/
+// peekPlayerAtk below do; applyAndReactAllyActor (pipeline.js) consumes
+// it once per landed ally hit, the ally-side twin of
+// applyAndReactPlayerActor's own `if (isPhysical) consumeSiegeCorpsAtkCharge(state)`.
+function consumeSiegeCorpsAtkCharge(holder, holderRole) {
+  holderRole = holderRole || "player";
+  if (holderRole === "player" && !holder.combat) return 0;
+  // Bug fix (31 Dec 2026), Bug 22 follow-up: for an ally, don't call
+  // modifierStateFor at all unless modifierState already has this entry's
+  // key -- modifierStateFor lazily STAMPS {charge:0} onto a brand-new
+  // host.modifierState the first time it's asked for a key, and this
+  // function is now called unconditionally on every ally hit
+  // (applyAndReactAllyActor, pipeline.js). The player's own
+  // combat.player.modifierState is already unconditionally touched
+  // elsewhere every fight (effectivePlayerDef's evasiveGuardStacks read),
+  // so this guard changes nothing there -- but an ally that never
+  // triggered the grant (no Siege Corps 6pc + Brace) had NO modifierState
+  // at all before this fix, and phase1_step1c/1d's own frozen pipeline-
+  // parity fixtures snapshot that ally record byte-for-byte; stamping a
+  // new always-present key onto every ally broke them exactly the way
+  // Bug 18's own `= 0` vs `delete` lesson (combat.js's startCombat reset
+  // loop) already flagged for this same class of regression.
+  if (holderRole === "ally" && !(holder.modifierState && holder.modifierState["set:Siege Corps:6"])) return 0;
+  const st = modifierStateFor(holder, holderRole, "set:Siege Corps:6", MODIFIERS["set:Siege Corps:6"]);
   if (!st.charge) return 0;
   st.charge = 0;
   return 2;
@@ -1829,9 +1858,14 @@ function consumeSiegeCorpsAtkCharge(state) {
 // — never zeroes it. The pipeline's applyAndReactPlayerActor calls
 // consumeSiegeCorpsAtkCharge above directly when it actually needs to
 // spend the charge; this one is for a stat() read that must not.
-function peekSiegeCorpsAtkCharge(state) {
-  if (!state.combat) return 0;
-  return modifierStateFor(state, "player", "set:Siege Corps:6", MODIFIERS["set:Siege Corps:6"]).charge ? 2 : 0;
+function peekSiegeCorpsAtkCharge(holder, holderRole) {
+  holderRole = holderRole || "player";
+  if (holderRole === "player" && !holder.combat) return 0;
+  // Same lazy-stamp guard as consumeSiegeCorpsAtkCharge above -- this is
+  // called on EVERY ally atk read (effectiveAllyAtk/kitAllyBasic/
+  // kitAllyAbility), so it's the more frequent offender of the two.
+  if (holderRole === "ally" && !(holder.modifierState && holder.modifierState["set:Siege Corps:6"])) return 0;
+  return modifierStateFor(holder, holderRole, "set:Siege Corps:6", MODIFIERS["set:Siege Corps:6"]).charge ? 2 : 0;
 }
 
 // Foreseen Strike (Divine Regalia — Loom of Destinies): every 3rd action

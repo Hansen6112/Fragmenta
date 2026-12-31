@@ -348,8 +348,13 @@ function effectiveAllyAgility(ally) {
 // here at read time, the same place effectivePlayerDef wraps its OWN
 // raw flatStacks sum (queenCarapaceBonus/wallsEndureDefStacks/etc.,
 // below) -- not wrapped a second time.
+// Bug fix (31 Dec 2026), Bug 22: peekSiegeCorpsAtkCharge(ally, "ally")
+// (combat.js) -- a PEEK, not the consume, same stat()-purity rule this
+// function's own callers already rely on (combatant.js's stat()
+// dispatch). The actual consume is applyAndReactAllyActor's own call
+// (pipeline.js), once per landed hit.
 function effectiveAllyAtk(ally) {
-  const base = ally.atk + allyBuffStatTotal(ally, "atk") + allyStatusStatTotal(ally, "atk") + flatStat((ally.workRefinesAtkStacks || 0) + (ally.everyChoiceAtkStacks || 0) * 2);
+  const base = ally.atk + allyBuffStatTotal(ally, "atk") + allyStatusStatTotal(ally, "atk") + flatStat((ally.workRefinesAtkStacks || 0) + (ally.everyChoiceAtkStacks || 0) * 2) + peekSiegeCorpsAtkCharge(ally, "ally");
   return Math.max(0, Math.round(base * (1 + allyStatusStatPctTotal(ally, "atkPct"))));
 }
 function effectiveAllyAcc(ally) {
