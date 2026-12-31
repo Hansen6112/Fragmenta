@@ -1,0 +1,33 @@
+range: e7ca3e04cf888bf59af09f5d60ab57be85efd72c..54f21e01d34b0ff407c29d8866f77458af5157ef
+=== 54f21e01d34b0ff407c29d8866f77458af5157ef 2026-12-31 19:24:44 +0000
+Fix bug 19: enemies always targeted a lone fading companion, never the player
+playerTargetShare's own Math.min(1, ...) clamp (PLAYER_TARGET_SHARE_WEIGHT
+/ (totalWeight + 1)) reaches exactly 1 whenever totalWeight <= 0.4. A lone
+fading ally hits that on its own: FADING_TARGET_WEIGHT.companion is 0.35
+(state.js), so with the player's only ally a lone fading companion and no
+standing allies, totalWeight collapses to 0.35 and playerShare clamps to
+exactly 1.
+
+pickEnemyAttackTargetCore's algebraic solve for playerWeight (totalWeight
+* playerShare / (1 - playerShare)) divides by zero at that boundary,
+handing both playerWeight and totalCandidateWeight Infinity. The roll
+check `roll < playerWeight` then reads `Infinity < Infinity`, which is
+always false -- the exact opposite of what a 100% player share should
+mean. The enemy's only live candidate (the fading companion) won every
+roll instead of the player drawing every attack.
+
+(FADING_TARGET_WEIGHT.mercenary is 0.6, clear of the 0.4 line, so a lone
+fading mercenary never hit this boundary -- matching the bug report's own
+wording, "the lone fading companion," not mercenary.)
+
+Fixed by short-circuiting the boundary: when playerShare has already
+clamped to 1, the player is targeted directly with no roll needed, rather
+than feeding the division its already-known Infinity/Infinity result.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/engine/combat.js                                | 15 +++++++++++++
+ .../formation_item3_cover_targeting_ledger.js      | 26 ++++++++++++++++++++++
+ 2 files changed, 41 insertions(+)

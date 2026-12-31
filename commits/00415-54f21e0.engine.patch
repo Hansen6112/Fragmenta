@@ -1,0 +1,26 @@
+diff --git a/js/engine/combat.js b/js/engine/combat.js
+index 096290c..c88c582 100644
+--- a/js/engine/combat.js
++++ b/js/engine/combat.js
+@@ -4244,6 +4244,21 @@ function pickEnemyAttackTargetCore(state, delivery, attackerCreature) {
+   // playerWeight is forced to 0 -- the roll below can never land on the
+   // player, with no extra Math.random() call to do it.
+   const playerShare = playerTargetShare(totalWeight);
++  // Bug fix (31 Dec 2026), Bug 19: playerTargetShare's own
++  // Math.min(1, ...) clamp (PLAYER_TARGET_SHARE_WEIGHT / (totalWeight + 1))
++  // reaches exactly 1 whenever totalWeight <= 0.4 -- which a lone fading
++  // ally can hit on its own, since FADING_TARGET_WEIGHT.companion is
++  // 0.35 (state.js), well under that line (mercenary's 0.6 stays clear).
++  // At playerShare === 1 the algebraic solve below (totalWeight *
++  // playerShare / (1 - playerShare)) divides by zero, handing
++  // playerWeight AND totalCandidateWeight both Infinity -- so
++  // `roll < playerWeight` becomes `Infinity < Infinity`, which is
++  // ALWAYS false, the exact opposite of what a 100% player share
++  // should mean. The enemy's only live candidate (the fading companion)
++  // won every roll forever instead of the player drawing every attack.
++  // Short-circuit the boundary directly: a share of 1 already means
++  // "every attack goes to the player," no roll needed.
++  if (adjusted.playerIsCandidate && playerShare >= 1) return { kind: "player", concealedAccuracyPenalty };
+   const playerWeight = adjusted.playerIsCandidate
+     ? ((totalWeight * playerShare) / (1 - playerShare)) * targetPositionFactor(dlv, "player", state.combat.player.position, state)
+     : 0;
