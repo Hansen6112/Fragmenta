@@ -1,0 +1,19 @@
+range: 0492beb9e939afcf7622d0446f544e6edddf04e3..a84265dade12aa750b1b191572327e5940c4bff8
+=== a84265dade12aa750b1b191572327e5940c4bff8 2026-12-31 20:54:44 +0000
+Fix bug 28: three element ability descriptions describe mechanics they no longer have
+Flurry's "Two strikes faster than the eye can follow" dated from before
+the Mage Ability Trees doc replaced its guaranteed double hit with the
+Shocked rider; Concuss's "they lose their next action" dated from before
+its real action-skip was replaced by the Stagger status; Corrode's
+"permanently -- once per target, per fight" dated from before it moved
+onto the shared, timed "corrosion" status (enemy status system spec v0.2
+step 3). All three are single-hit casts today with a timed status rider
+(actions.js's own lightningOnHit/forceOnHit/acidOnHit), not what their
+descriptions still claimed.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/elementabilities.js | 20 +++++++++++++++++---
+ 1 file changed, 17 insertions(+), 3 deletions(-)

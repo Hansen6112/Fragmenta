@@ -1,0 +1,38 @@
+[
+ {
+  "reg": "ELEMENT_ABILITIES",
+  "id": "lightning",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "description",
+    "old": "Two strikes faster than the eye can follow.",
+    "new": "A single strike faster than the eye can follow, leaving the target Shocked -- slower and less accurate for a couple of turns."
+   }
+  ]
+ },
+ {
+  "reg": "ELEMENT_ABILITIES",
+  "id": "acid",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "description",
+    "old": "Dissolve your target's defenses permanently — once per target, per fight.",
+    "new": "Dissolve your target's defenses for a few turns -- reapplying refreshes the duration."
+   }
+  ]
+ },
+ {
+  "reg": "ELEMENT_ABILITIES",
+  "id": "force",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "description",
+    "old": "A blow that knocks the fight out of them — they lose their next action.",
+    "new": "A blow that staggers them, lowering their Defense and Speed for a couple of turns."
+   }
+  ]
+ }
+]
