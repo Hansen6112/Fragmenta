@@ -1,0 +1,221 @@
+range: cc8465765d698918947b222291b7b9244e5ba408..122d3257db22c336d64b7d1673305e1465656490
+=== 122d3257db22c336d64b7d1673305e1465656490 2026-12-31 10:25:43 -0500
+Merge pull request #1 from Hansen6112/claude/project-thread-fie0jz
+Rebuild normal fights in C#, with groups, gear and companions
+=== 2c27d991823b2d24c9d125b5f39d00d3bed673d8 2026-12-31 01:42:56 +0000
+Match the latest JavaScript combat fixes in the C# engine
+The attack after a target bleeds to death, Regrowth, and Reconnaissance
+Cloak now work as fixed in js/. The seven items that made a fight fail to
+start are supported. The saved fights are chosen again to match.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Qa3eCs4LULDfwjNBJQrYK1
+
+
+ engine-cs/README.md                                |   29 +-
+ engine-cs/data/items.json                          |    2 +-
+ engine-cs/src/Fragmenta.Engine/Equipment.cs        |    1 +
+ engine-cs/src/Fragmenta.Engine/Game.cs             |   17 +-
+ engine-cs/src/Fragmenta.Engine/Pipeline.cs         |   36 +-
+ .../Fragmenta.Engine.Tests/RecordedFightTests.cs   |    1 +
+ engine-cs/transcripts/bleeding-and-hamstrung.json  | 3898 ++++++++++++++++++++
+ engine-cs/transcripts/bulk.jsonl                   |  476 +--
+ engine-cs/transcripts/companions.jsonl             |   52 +-
+ engine-cs/transcripts/gear-effects.jsonl           |  124 +-
+ tools/unity/ported_gear.js                         |    1 +
+ tools/unity/record_fights.js                       |   34 +-
+ 12 files changed, 4294 insertions(+), 377 deletions(-)
+=== 994d4a291e9fc45101986aeb5cc451df00c7d840 2026-12-31 01:12:08 +0000
+Merge remote-tracking branch 'origin/claude/playable-game-world-2z7goo' into claude/project-thread-fie0jz
+
+=== 4a62af45607c8381e879532233b6532cfe1648fd 2026-12-31 01:12:01 +0000
+Add companions to the C# engine
+Kessa and Hadrian fight beside the player: stances, formation, who enemies
+attack, Hadrian's abilities, falling, injuries, death, smelling salts and
+the gear they wear. Nothing in js/ changes; its bugs are copied and listed
+in engine-cs/README.md.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Qa3eCs4LULDfwjNBJQrYK1
+
+
+ engine-cs/README.md                                |  36 +-
+ engine-cs/data/basic_fight.json                    | 790 +++++++++++++++++++--
+ engine-cs/data/items.json                          |   2 +-
+ engine-cs/src/Fragmenta.Engine/CombatState.cs      |  59 +-
+ engine-cs/src/Fragmenta.Engine/Companion.cs        | 199 ++++++
+ engine-cs/src/Fragmenta.Engine/Equipment.cs        |  27 +-
+ engine-cs/src/Fragmenta.Engine/Game.Companions.cs  | 125 ++++
+ engine-cs/src/Fragmenta.Engine/Game.cs             | 220 ++++--
+ engine-cs/src/Fragmenta.Engine/GameData.cs         |  85 ++-
+ engine-cs/src/Fragmenta.Engine/GameState.cs        |  37 +-
+ .../src/Fragmenta.Engine/Pipeline.CompanionGear.cs |  87 +++
+ .../src/Fragmenta.Engine/Pipeline.Companions.cs    | 276 +++++++
+ engine-cs/src/Fragmenta.Engine/Pipeline.Kit.cs     | 248 +++++++
+ engine-cs/src/Fragmenta.Engine/Pipeline.cs         | 182 +++--
+ engine-cs/src/Fragmenta.Engine/Text.cs             |   4 +
+ .../Fragmenta.Engine.Tests/RecordedFightTests.cs   |  13 +
+ .../tests/Fragmenta.Engine.Tests/Transcript.cs     |  32 +-
+ engine-cs/transcripts/companions.jsonl             |  48 ++
+ engine-cs/transcripts/venom-too-weak.json          | 399 +++++++++++
+ tools/unity/export_data.js                         |  34 +-
+ tools/unity/ported_gear.js                         |  22 +-
+ tools/unity/record_fights.js                       | 131 +++-
+ 22 files changed, 2870 insertions(+), 186 deletions(-)
+=== 8d3195d5d182077728a517c3fa465679c80a6b3d 2026-12-31 00:09:45 +0000
+Add ordinary set bonuses and nine more item effects to the C# engine
+Every bonus of the 34 ordinary sets, plus Hamstring, Last Stand, Blood
+Debt, Unbreakable, Execution Protocol, Living Steel, Temporal Echo,
+Guardian Spirit and Soul Leech. 1,773 of 1,842 wearable items now work.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Qa3eCs4LULDfwjNBJQrYK1
+
+
+ engine-cs/README.md                                |  27 +-
+ engine-cs/data/basic_fight.json                    | 388 ++++++++++++++---
+ engine-cs/src/Fragmenta.Engine/CombatState.cs      |  32 ++
+ engine-cs/src/Fragmenta.Engine/Equipment.cs        |   4 +
+ engine-cs/src/Fragmenta.Engine/Game.cs             |  54 ++-
+ engine-cs/src/Fragmenta.Engine/GameData.cs         |   4 +-
+ engine-cs/src/Fragmenta.Engine/GameState.cs        |  22 +-
+ engine-cs/src/Fragmenta.Engine/Pipeline.cs         | 130 +++++-
+ .../Fragmenta.Engine.Tests/RecordedFightTests.cs   |   2 +-
+ .../tests/Fragmenta.Engine.Tests/Transcript.cs     |  10 +-
+ engine-cs/transcripts/bulk.jsonl                   | 484 ++++++++++-----------
+ engine-cs/transcripts/gear-effects.jsonl           |  79 ++--
+ tools/unity/export_data.js                         |   7 +-
+ tools/unity/ported_gear.js                         |  50 ++-
+ tools/unity/record_fights.js                       |  74 +++-
+ 15 files changed, 967 insertions(+), 400 deletions(-)
+=== f1b32153c7fc79e733f798b7291bda5f4e91fb42 2026-12-30 23:03:49 +0000
+Match today's combat fixes in the C# engine
+Defense penalties subtract, and cover protects against the player's melee
+attacks. Adds the abilities A Lesser and Hired Blade gained, and refreshes
+the data and recorded fights.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Qa3eCs4LULDfwjNBJQrYK1
+
+
+ engine-cs/README.md                                |  22 +-
+ engine-cs/data/basic_fight.json                    |  43 +-
+ engine-cs/src/Fragmenta.Engine/CombatState.cs      |   6 +
+ engine-cs/src/Fragmenta.Engine/Game.cs             |   1 +
+ engine-cs/src/Fragmenta.Engine/GameData.cs         |  16 +
+ engine-cs/src/Fragmenta.Engine/Pipeline.cs         |  20 +-
+ .../Fragmenta.Engine.Tests/RecordedFightTests.cs   |   1 +
+ .../tests/Fragmenta.Engine.Tests/Transcript.cs     |   2 +-
+ engine-cs/transcripts/archer-ignores-cover.json    | 865 +++++++++++++++++++++
+ engine-cs/transcripts/bulk.jsonl                   | 498 ++++++------
+ engine-cs/transcripts/enemy-stats.jsonl            | 120 +--
+ engine-cs/transcripts/gear-effects.jsonl           |  60 +-
+ engine-cs/transcripts/scout-fights-five.json       | 130 ++--
+ engine-cs/transcripts/warrior-beats-outlaws.json   | 681 ++++++----------
+ tools/unity/record_fights.js                       |   7 +-
+ 15 files changed, 1611 insertions(+), 861 deletions(-)
+=== fa8f7362adfe4579f0d69b31e73982dd180a79f2 2026-12-30 22:40:16 +0000
+Merge remote-tracking branch 'origin/claude/playable-game-world-2z7goo' into claude/project-thread-fie0jz
+
+=== b4c417e769880690c9dc97f47d0d7b482bcae913 2026-12-30 22:40:16 +0000
+Add equipped gear to the C# engine
+Equipping and taking off gear, item and set stats, two-handed weapons and
+12 item effects. 1,636 of 1,842 wearable items work; the rest are refused.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Qa3eCs4LULDfwjNBJQrYK1
+
+
+ engine-cs/README.md                                |   23 +-
+ engine-cs/data/basic_fight.json                    | 3763 +++-----------------
+ engine-cs/data/items.json                          | 1868 ++++++++++
+ engine-cs/src/Fragmenta.Engine/CombatState.cs      |   23 +
+ engine-cs/src/Fragmenta.Engine/Equipment.cs        |   71 +
+ engine-cs/src/Fragmenta.Engine/Game.cs             |  144 +-
+ engine-cs/src/Fragmenta.Engine/GameData.cs         |   53 +-
+ engine-cs/src/Fragmenta.Engine/GameState.cs        |   26 +-
+ engine-cs/src/Fragmenta.Engine/Pipeline.cs         |  101 +-
+ .../Fragmenta.Engine.Tests/RecordedFightTests.cs   |   19 +-
+ .../tests/Fragmenta.Engine.Tests/Transcript.cs     |   15 +-
+ engine-cs/transcripts/apothecary-falls.json        |  105 +-
+ engine-cs/transcripts/bulk.jsonl                   |  500 +--
+ engine-cs/transcripts/gear-effects.jsonl           |   28 +
+ engine-cs/transcripts/scout-fights-five.json       |  135 +-
+ engine-cs/transcripts/scout-flees.json             |   57 +-
+ engine-cs/transcripts/warrior-beats-outlaws.json   |  201 +-
+ engine-cs/transcripts/warrior-in-gear.json         |  372 ++
+ engine-cs/transcripts/warrior-wins.json            |   42 +-
+ tools/unity/export_data.js                         |   52 +-
+ tools/unity/ported_gear.js                         |   27 +
+ tools/unity/record_fights.js                       |  104 +-
+ 22 files changed, 3979 insertions(+), 3750 deletions(-)
+=== 653a06b91678c67c502d646dee5d00824d376c50 2026-12-30 22:06:21 +0000
+Add groups of enemies to the C# engine
+Nine more normal enemies, groups of up to five, choosing a target, where
+enemies stand and cover, and Venomed, Drowsy, Asleep and Defense penalties.
+The recorder now keeps every enemy's state and records group fights.
+
+Two JavaScript bugs are copied and marked, so that both games still match:
+any Defense penalty takes the player to 0, and the player's basic attack
+ignores cover.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Qa3eCs4LULDfwjNBJQrYK1
+
+
+ engine-cs/README.md                                |   28 +-
+ engine-cs/data/basic_fight.json                    | 3038 +++++++++++++++++++-
+ engine-cs/src/Fragmenta.Engine/CombatState.cs      |   20 +-
+ engine-cs/src/Fragmenta.Engine/EnemyCalculator.cs  |   57 +-
+ engine-cs/src/Fragmenta.Engine/Game.cs             |  115 +-
+ engine-cs/src/Fragmenta.Engine/GameData.cs         |   65 +-
+ engine-cs/src/Fragmenta.Engine/GroupBuilder.cs     |   80 +
+ engine-cs/src/Fragmenta.Engine/Pipeline.cs         |   84 +-
+ .../{BasicFightTests.cs => RecordedFightTests.cs}  |   22 +-
+ .../tests/Fragmenta.Engine.Tests/Transcript.cs     |   16 +-
+ engine-cs/transcripts/apothecary-falls.json        |  253 +-
+ engine-cs/transcripts/bulk.jsonl                   |  400 ++-
+ engine-cs/transcripts/enemy-stats.jsonl            | 1020 +++++++
+ engine-cs/transcripts/gloomhawk-stats.jsonl        |  750 -----
+ engine-cs/transcripts/scout-fights-five.json       |  715 +++++
+ engine-cs/transcripts/scout-flees.json             |  105 +-
+ engine-cs/transcripts/warrior-beats-outlaws.json   |  896 ++++++
+ engine-cs/transcripts/warrior-wins.json            |   72 +-
+ tools/unity/export_data.js                         |   53 +-
+ tools/unity/record_fights.js                       |   64 +-
+ 20 files changed, 6614 insertions(+), 1239 deletions(-)
+=== ef24e60cd80c1d00569b9188b2ef4e367df4fed1 2026-12-30 21:46:11 +0000
+Rebuild one basic fight in C#, checked against recorded JavaScript fights
+engine-cs is a plain .NET library with no Unity code. tools/unity exports the
+data it needs and records fights from the real game, which the C# tests replay
+and compare line by line. Nothing in js/ changes.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Qa3eCs4LULDfwjNBJQrYK1
+
+
+ engine-cs/.gitignore                               |    2 +
+ engine-cs/Fragmenta.Engine.sln                     |   36 +
+ engine-cs/README.md                                |   62 +
+ engine-cs/data/basic_fight.json                    | 2151 ++++++++++++++++++++
+ engine-cs/src/Fragmenta.Engine/CombatState.cs      |   53 +
+ engine-cs/src/Fragmenta.Engine/EnemyCalculator.cs  |  110 +
+ .../src/Fragmenta.Engine/Fragmenta.Engine.csproj   |   16 +
+ engine-cs/src/Fragmenta.Engine/Game.cs             |  175 ++
+ engine-cs/src/Fragmenta.Engine/GameData.cs         |  203 ++
+ engine-cs/src/Fragmenta.Engine/GameState.cs        |  163 ++
+ engine-cs/src/Fragmenta.Engine/JsMath.cs           |   20 +
+ engine-cs/src/Fragmenta.Engine/Pipeline.cs         |  134 ++
+ engine-cs/src/Fragmenta.Engine/Rng.cs              |   37 +
+ engine-cs/src/Fragmenta.Engine/Text.cs             |   42 +
+ .../Fragmenta.Engine.Tests/BasicFightTests.cs      |   66 +
+ .../Fragmenta.Engine.Tests.csproj                  |   25 +
+ .../tests/Fragmenta.Engine.Tests/Transcript.cs     |  112 +
+ engine-cs/transcripts/apothecary-falls.json        |  414 ++++
+ engine-cs/transcripts/bulk.jsonl                   |  150 ++
+ engine-cs/transcripts/gloomhawk-stats.jsonl        |  750 +++++++
+ engine-cs/transcripts/scout-flees.json             |  217 ++
+ engine-cs/transcripts/warrior-wins.json            |  180 ++
+ tools/unity/export_data.js                         |  101 +
+ tools/unity/record_fights.js                       |  162 ++
+ 24 files changed, 5381 insertions(+)
