@@ -358,6 +358,44 @@ record("SKULLSPLITTER-REFUSED-AT-INSUFFICIENT-RAGE-01", "calling useTreeAbility 
     lines, hpBefore, hpAfter, staggered, rage: s.combat.player.rage, turnTaken: s.combat.turnTaken,
   };
 });
+// Bug 36 (31 Dec 2026): useTreeAbility's own costsRage/spendsAllRage/
+// spendsAllRageForHits spend (below) ran BEFORE usePlayerAction
+// (resolver.js) ever got a chance to refuse the cast for still being
+// on cooldown -- so a refused cast paid its Rage cost anyway and got
+// nothing for it. Checked here, now, the same early-exit shape as the
+// requiresRage gate right above it in the real code.
+record("SKULLSPLITTER-REFUSED-ON-COOLDOWN-SPENDS-NO-RAGE-01", "calling useTreeAbility while skullsplitter's own cooldown is still counting down is refused outright -- no damage, no Stagger, no Rage spent, cooldown unchanged", () => {
+  const sb = plainSandbox();
+  const s = freshWarriorInCombat(sb, 20);
+  learn(s, "rising_rage", 1); learn(s, "frenzy", 1); learn(s, "skullsplitter", 1);
+  s.combat.player.rage = 100;
+  s.combat.cooldowns.skullsplitter = 2;
+  const hpBefore = sb.G("activeEnemySlot")(s.combat).hp;
+  const lines = withForcedHit(sb, () => sb.G("useTreeAbility")(s, "skullsplitter"));
+  const hpAfter = sb.G("activeEnemySlot")(s.combat).hp;
+  const staggered = sb.G("enemyHasStatus")(sb.G("activeEnemySlot")(s.combat), "stagger");
+  return {
+    pass: /still recovering/.test(lines.join(" ")) && hpAfter === hpBefore && !staggered && s.combat.player.rage === 100 && s.combat.cooldowns.skullsplitter === 2,
+    lines, hpBefore, hpAfter, staggered, rage: s.combat.player.rage, cooldown: s.combat.cooldowns.skullsplitter,
+  };
+});
+record("WILD-SWINGS-AND-TWIN-FURY-REFUSED-ON-COOLDOWN-SPEND-NO-RAGE-01", "same cooldown-refuses-before-spending check for Wild Swings (flat costsRage) and Twin Fury (spendsAllRage)", () => {
+  const sb = plainSandbox();
+  const s = freshWarriorInCombat(sb, 20);
+  learn(s, "rising_rage", 1); learn(s, "frenzy", 1); learn(s, "wild_swings", 1); learn(s, "throw_caution", 1); learn(s, "bloodlust", 1); learn(s, "twin_fury", 1);
+  s.combat.player.rage = 100;
+  s.combat.cooldowns.wild_swings = 1;
+  const wildLines = withForcedHit(sb, () => sb.G("useTreeAbility")(s, "wild_swings"));
+  const wildRage = s.combat.player.rage;
+  s.combat.player.rage = 100;
+  s.combat.cooldowns.twin_fury = 1;
+  const twinLines = withForcedHit(sb, () => sb.G("useTreeAbility")(s, "twin_fury"));
+  const twinRage = s.combat.player.rage;
+  return {
+    pass: /still recovering/.test(wildLines.join(" ")) && wildRage === 100 && /still recovering/.test(twinLines.join(" ")) && twinRage === 100,
+    wildLines, wildRage, twinLines, twinRage,
+  };
+});
 // Bug fix (31 Dec 2026), Bug 33: this test originally compared
 // Skullsplitter's damage to a BASIC ATTACK's, asserting only
 // "skullDmg > basicDmg" -- true regardless of Bonebreaker, since
