@@ -1,0 +1,23 @@
+range: 6b6cfdd6ed557d2ce83ecdac66ee67820576b534..8d3e115dcbd8ed8c72bb8262a0fbbd23997a4e4d
+=== 8d3e115dcbd8ed8c72bb8262a0fbbd23997a4e4d 2026-12-31 20:39:52 +0000
+Fix bug 25: Chilled and Frozen never actually reached a player attack's own hit-chance roll
+playerAttack, useTreeAbility (resolver.js), and useElementAbility each
+build their own local enemySlot shim for the hit roll -- a deliberate
+live-getter proxy for hp/maxHp/lastDamageType/position so a kill mid-cast
+doesn't leave a later hit reading a dead enemy's stats -- but none of the
+three ever forwarded .statuses. effectiveEnemyAgility/Speed/Accuracy's own
+status-bag read (enemystatus.js) always saw an undefined bag through that
+shim and returned 0, so Chilled/Frozen's Agility/Speed/Accuracy debuff
+silently vanished from the roll even though it was genuinely active on
+the real per-fight record the whole time (every other reader of it, like
+the status display line, still saw it). Added the same live `statuses`
+getter alongside each shim's existing hp/maxHp/position getters.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/engine/pipeline.js                       | 17 ++++++
+ js/engine/resolver.js                       |  7 +++
+ tools/tests/enemystatus_item1_bag_ledger.js | 95 +++++++++++++++++++++++++++++
+ 3 files changed, 119 insertions(+)
