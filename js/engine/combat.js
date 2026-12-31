@@ -9818,6 +9818,23 @@ function resolveKill(state, creature) {
   // reads combat.player.actionCounter, which is why this must run
   // BEFORE state.combat is nulled below, same as today.
   out.push(...runReactionHook("applyAndReact.onKill", state, "player", { state, holder: state, role: "player", creature }));
+  // Bug fix (31 Dec 2026), Bug 30: Vanguard Momentum (Contract Hunter 6pc)
+  // and Passing Whisper, both on applyAndReact.onKillLate, used to be
+  // dispatched much further down (after the survivor check below, which
+  // nulls state.combat outright on the fight's LAST kill). Vanguard
+  // Momentum's own behavior (modifiers.js's vanguardMomentumGrant) writes
+  // its stack through modifierStateHost(holder, "player"), which reads
+  // combat.player when holder.combat exists but silently falls back to
+  // the bare state object itself when it doesn't -- so a kill that ended
+  // the fight wrote its stack onto state.vanguardMomentumStacks instead
+  // of state.combat.player.vanguardMomentumStacks: never read by
+  // computeEffectivePlayerAtk (so it never added Attack), and never
+  // cleared by a fresh startCombat the way combat.player always is (so
+  // the stray field just sat on state, inert, into the next fight).
+  // Moved up here, same as applyAndReact.onKill just above and for the
+  // same reason -- state.combat.player is always still the right object
+  // this early, whether or not this kill is about to end the fight.
+  out.push(...runReactionHook("applyAndReact.onKillLate", state, "player", { state, holder: state, role: "player", creature }));
   // Only end the whole encounter once no roster member is left standing —
   // a pack fight continues with whoever's left. Archive Eternal above
   // still needed activeIndex pointing at the creature that just died (it
@@ -9897,7 +9914,6 @@ function resolveKill(state, creature) {
   // "enemy.killed" listener instead.
   Events.emit("enemy.killed", { creature, state });
   state.recomputeStats(true);
-  out.push(...runReactionHook("applyAndReact.onKillLate", state, "player", { state, holder: state, role: "player", creature }));
   out.push(...runHookEntry("effect:soul_ledger", state, "player", { state, holder: state, role: "player", creature }));
   // Reward-ineligible summons (isSummoned, above) skip XP too — "no
   // rewards from the summon" means gold, loot, AND XP.

@@ -99,6 +99,30 @@ const { seedPageRandom } = require('./seed_rng');
       } finally { COMBAT_UNIFY.R1 = origR1; }
     });
 
+    // Bug fix (31 Dec 2026), Bug 30: the tests above all dispatch
+    // applyAndReact.onKillLate directly, bypassing resolveKill's own real
+    // call site entirely -- none of them exercise a kill that actually
+    // ENDS the fight (the one scenario where this bug showed up: resolveKill
+    // used to dispatch onKillLate only after nulling state.combat on the
+    // fight's last kill, so modifierStateHost's "player" branch fell back
+    // to writing state.vanguardMomentumStacks directly on the bare state
+    // object instead of state.combat.player.vanguardMomentumStacks --
+    // never read by computeEffectivePlayerAtk (so it never added Attack),
+    // and never cleared by the next startCombat the way combat.player
+    // always is (so it sat there, inert, carried into the next fight).
+    record('R1-VANGUARDMOMENTUM-GRANTS-CORRECTLY-ON-THE-FIGHT-ENDING-KILL', 'resolveKill, called for real on a single enemy (the kill that ends the fight), still grants the stack onto combat.player -- not onto a stray state.vanguardMomentumStacks field', () => {
+      const s = withSetTier('Contract Hunter', 6, () => freshPlayer());
+      startCombat(s, { name: 'Test Dummy', hp: 1, atk: 8, def: 4, spd: 8, acc: 85, agi: 5, statScaled: true }, 25);
+      const playerRef = s.combat.player;
+      const lines = withSetTier('Contract Hunter', 6, () => resolveKill(s, s.combat.enemies[0].creatureObj));
+      return {
+        pass: playerRef.vanguardMomentumStacks === 1 && s.vanguardMomentumStacks === undefined && lines.some((l) => l.includes('Vanguard Momentum')),
+        combatPlayerStacks: playerRef.vanguardMomentumStacks,
+        strayStateStacks: s.vanguardMomentumStacks,
+        grantLineSeen: lines.some((l) => l.includes('Vanguard Momentum')),
+      };
+    });
+
     const summary = { total: ledger.length, passed: ledger.filter((l) => l.pass).length, failed: ledger.filter((l) => !l.pass) };
     return { ledger, summary };
   });
