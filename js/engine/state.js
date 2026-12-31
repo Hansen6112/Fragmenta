@@ -627,7 +627,26 @@ class GameState {
     const oldMaxHealth = this.maxHealth;
     this.atk = scaledStat("atk", BASE_ATK + (race.atkMod || 0) + (pb.atk || 0) + Math.round(PLAYER_GROWTH_BASE.atk * cls.growthMult.atk * om("atk") * n) + equipmentBonus(this, "atk") + setStatBonus(this, "atk") + (this.flags.victorsMomentumStacks || 0));
     this.def = scaledStat("def", BASE_DEF + (race.defMod || 0) + (pb.def || 0) + Math.round(PLAYER_GROWTH_BASE.def * cls.growthMult.def * om("def") * n) + equipmentBonus(this, "def") + setStatBonus(this, "def") + (this.soulLedgerDefBonus || 0));
-    this.maxHealth = scaledStat("health", BASE_HEALTH + (race.healthMod || 0) + (pb.health || 0) + Math.round(PLAYER_GROWTH_BASE.health * cls.growthMult.health * om("health") * n) + equipmentBonus(this, "health") + setStatBonus(this, "health") + (this.livingLegacyBonus || 0) + (this.soulLedgerHealthBonus || 0));
+    // Bug fix (31 Dec 2026), Bugs 4 & 8: treeMaxHealthBonusApplied
+    // (Thick-Skinned's own stashed +15% delta -- see learnNode's
+    // comment, abilitytrees.js) and titansStrideHealthBonusApplied
+    // (Titan's Stride's own stashed +20/30% delta for its 4-round
+    // window -- see combat.js) used to be added ONLY once, directly,
+    // at the instant each was granted -- every recompute after that
+    // threw them away, since this formula never once read either,
+    // recalculating maxHealth from scratch with no knowledge they
+    // existed. For Thick-Skinned, a later respecAbilityTrees call then
+    // subtracted the SAME stashed delta from an already-deflated
+    // maxHealth a second time ("respec removes it twice"); for Titan's
+    // Stride, ANY recomputeStats call mid-window (resolveKill alone
+    // calls this on every kill, combat.js) silently erased the buff
+    // early, well before its own 4-round expiry. Added OUTSIDE
+    // scaledStat's own call, same as calculateStatMultiplier is for
+    // atk/def just below -- both deltas are already real, post-scale
+    // Health amounts (computed off the live this.maxHealth at grant
+    // time), not raw pre-scale point values like the other terms
+    // scaledStat wraps.
+    this.maxHealth = scaledStat("health", BASE_HEALTH + (race.healthMod || 0) + (pb.health || 0) + Math.round(PLAYER_GROWTH_BASE.health * cls.growthMult.health * om("health") * n) + equipmentBonus(this, "health") + setStatBonus(this, "health") + (this.livingLegacyBonus || 0) + (this.soulLedgerHealthBonus || 0)) + (this.flags.treeMaxHealthBonusApplied || 0) + ((this.combat && this.combat.player.titansStrideHealthBonusApplied) || 0);
     this.magic = scaledStat("magic", BASE_MAGIC + (race.magicMod || 0) + (pb.magic || 0) + Math.round(PLAYER_GROWTH_BASE.magic * cls.growthMult.magic * om("magic") * n) + (this.magicBoost || 0) + equipmentBonus(this, "magic") + setStatBonus(this, "magic") + (this.flags.passingWhisperStacks || 0) + (this.soulLedgerMagicBonus || 0) + treeFlatStatBonus(this, "magic"));
     this.knowledge = BASE_KNOWLEDGE + (race.knowledgeMod || 0) + (pb.knowledge || 0) + Math.round(PLAYER_GROWTH_BASE.knowledge * cls.growthMult.knowledge * om("knowledge") * n) + equipmentBonus(this, "knowledge") + setStatBonus(this, "knowledge") + (this.battleScholarBonus || 0) + (this.archiveEternalKnowledgeBonus || 0);
     this.speed = BASE_SPEED + (race.speedMod || 0) + (pb.speed || 0) + Math.round(PLAYER_SECONDARY_GROWTH_RATE * cls.secondaryMult.speed * om("speed") * n) + (this.scoutDeepenBonus || 0) + equipmentBonus(this, "speed") + setStatBonus(this, "speed") + treeFlatStatBonus(this, "speed");

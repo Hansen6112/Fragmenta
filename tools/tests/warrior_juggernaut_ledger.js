@@ -403,6 +403,43 @@ record("THICK-SKINNED-BONUS-IS-REVERSED-EXACTLY-BY-RESPEC-01", "respecAbilityTre
   sb.G("respecAbilityTrees")(s);
   return { pass: s.maxHealth === 1000 && s.health === 1000 && s.flags.treeMaxHealthBonusApplied === 0, maxHealth: s.maxHealth, health: s.health, stashed: s.flags.treeMaxHealthBonusApplied };
 });
+// Bug 4: recomputeStats (state.js) runs on plenty of mid-game events
+// that have nothing to do with Thick-Skinned -- resolveKill alone
+// calls it on every single kill in combat. It used to recalculate
+// maxHealth from scratch with no idea the +15% bonus existed, silently
+// erasing it; a LATER respec would then subtract the same stashed
+// delta a second time, off an already-deflated maxHealth. Verified
+// here with a recompute standing in for an intervening kill, then a
+// respec straight after -- the bonus survives the recompute and is
+// removed exactly once.
+record("THICK-SKINNED-SURVIVES-A-STAT-REFRESH-AND-RESPEC-STILL-REMOVES-IT-EXACTLY-ONCE-01", "a recomputeStats call (standing in for a kill mid-fight) after learning Thick-Skinned does not erase the bonus; a respec straight after still removes exactly the stashed delta, not twice", () => {
+  const sb = buildSandbox(true);
+  const s = freshWarriorInCombat(sb, 20);
+  s.abilityPoints = 5;
+  // freshWarriorInCombat pins maxHealth/health to a convenient fixed
+  // 1000 for other tests' HP-pool math, but that's an override, not a
+  // recompute-stable value -- recomputeStats always recalculates
+  // maxHealth from the character's own real growth formula, so this
+  // test re-derives the REAL natural baseline first instead of
+  // asserting against the fixture's artificial number.
+  s.recomputeStats(false);
+  const baseMaxHealth = s.maxHealth;
+  sb.G("setAdvancedStoryFlag")(s, "juggernaut_awakening");
+  spendPointsInTree(sb, s, "breaker", 8);
+  learn(s, "iron_hide", 2); learn(s, "immovable", 1);
+  learn(s, "mountains_weight", 2); learn(s, "bull_rush", 2);
+  sb.G("learnNode")(s, "warrior", "juggernaut", "thick_skinned");
+  const expectedBonus = Math.round(baseMaxHealth * 0.15);
+  const afterLearn = { maxHealth: s.maxHealth, stashed: s.flags.treeMaxHealthBonusApplied };
+  s.recomputeStats(false); s.recomputeStats(false); s.recomputeStats(false);
+  const afterRecomputes = { maxHealth: s.maxHealth, stashed: s.flags.treeMaxHealthBonusApplied };
+  s.health = s.maxHealth;
+  sb.G("respecAbilityTrees")(s);
+  return {
+    pass: expectedBonus > 0 && afterLearn.maxHealth === baseMaxHealth + expectedBonus && afterRecomputes.maxHealth === afterLearn.maxHealth && afterRecomputes.stashed === expectedBonus && s.maxHealth === baseMaxHealth && s.flags.treeMaxHealthBonusApplied === 0,
+    baseMaxHealth, expectedBonus, afterLearn, afterRecomputes, finalMaxHealth: s.maxHealth, finalStashed: s.flags.treeMaxHealthBonusApplied,
+  };
+});
 
 // ---- Titan's Stride ----
 record("TITANS-STRIDE-GRANTS-20-OR-30-PCT-MAX-HEALTH-FOR-4-ROUNDS-01", "casting mutates maxHealth/health, stashes the exact delta, and opens a 4-round titansStrideTurns window", () => {
@@ -443,6 +480,32 @@ record("TITANS-STRIDE-HEALTH-BONUS-REVERSES-EXACTLY-WHEN-THE-WINDOW-EXPIRES-01",
   return {
     pass: afterCast.maxHealth === 1200 && beforeLastTick.turns === 1 && beforeLastTick.maxHealth === 1200 && afterExpiry.turns === 0 && afterExpiry.maxHealth === 1000 && afterExpiry.stashed === 0,
     afterCast, beforeLastTick, afterExpiry,
+  };
+});
+// Bug 8: "loses Health the same way as Thick-Skinned" -- resolveKill
+// (combat.js) calls recomputeStats on every kill, and mid-fight is
+// exactly when Titan's Stride's own 4-round window is open. Before
+// this fix any kill landed while it was active would silently erase
+// the temporary bonus early, well before beginTurn's own expiry.
+record("TITANS-STRIDE-SURVIVES-A-STAT-REFRESH-MID-WINDOW-01", "a recomputeStats call (standing in for a kill) partway through the 4-round window leaves the temporary bonus in place; it still expires correctly on schedule afterward", () => {
+  const sb = buildSandbox(true);
+  const s = freshWarriorInCombat(sb);
+  learn(s, "titans_stride", 1);
+  // freshWarriorInCombat's own maxHealth=1000 override doesn't survive
+  // a recomputeStats call (it always rebuilds maxHealth from the
+  // character's real growth formula), so this test re-derives the
+  // real natural baseline first rather than asserting against it.
+  s.recomputeStats(false);
+  const baseMaxHealth = s.maxHealth;
+  withForcedHit(sb, () => sb.G("useTreeAbility")(s, "titans_stride"));
+  const expectedBonus = Math.round(baseMaxHealth * 0.2);
+  sb.G("beginTurn")(s); // 1 tick in -- 3 rounds still left on the window
+  s.recomputeStats(false); s.recomputeStats(false); // standing in for a couple of mid-fight kills
+  const afterRecomputes = { maxHealth: s.maxHealth, turns: s.combat.player.titansStrideTurns, stashed: s.combat.player.titansStrideHealthBonusApplied };
+  for (let i = 0; i < 3; i++) sb.G("beginTurn")(s); // the window's remaining 3 rounds tick out
+  return {
+    pass: expectedBonus > 0 && afterRecomputes.maxHealth === baseMaxHealth + expectedBonus && afterRecomputes.turns === 3 && afterRecomputes.stashed === expectedBonus && s.maxHealth === baseMaxHealth && s.combat.player.titansStrideTurns === 0 && s.combat.player.titansStrideHealthBonusApplied === 0,
+    baseMaxHealth, expectedBonus, afterRecomputes, finalMaxHealth: s.maxHealth, finalTurns: s.combat.player.titansStrideTurns, finalStashed: s.combat.player.titansStrideHealthBonusApplied,
   };
 });
 record("TITANS-STRIDE-DOUBLES-PLATING-GAIN-WHILE-ACTIVE-01", "applyPlatingGain reads titansStrideTurns the same way it reads bracedForImpactTurns", () => {
