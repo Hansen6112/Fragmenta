@@ -1,0 +1,54 @@
+diff --git a/js/engine/pipeline.js b/js/engine/pipeline.js
+index 5a8d9ec..b3d33ff 100644
+--- a/js/engine/pipeline.js
++++ b/js/engine/pipeline.js
+@@ -3128,10 +3128,47 @@ function applyAndReactPlayerActor(actor, target, dmgInfo, ctx, action) {
+     // when this WAS the active enemy (the ordinary single-target kill
+     // path, unchanged), and only gets overridden back to the player's
+     // real target when a splash kill elsewhere left it still alive.
+-    const diedAtIndex = target.index;
++    //
++    // Bug fix (31 Dec 2026, follow-up): target.index can't be trusted
++    // as "this target's real slot" the way the paragraph above assumed.
++    // usePlayerAction's own primary target (resolver.js) is a
++    // stale-creature SHIM whose .hp getter/setter always routes through
++    // activeEnemySlot(state.combat) -- "whichever enemy is active right
++    // now" -- while its .index and .creatureObj are frozen at
++    // construction. Wild Swings/Twin Fury's repeatSameTarget bolts
++    // (chooseTargets' randomBolts branch) reuse this SAME shim as
++    // `pick`, so state.combat.enemies.indexOf(pick) there is ALWAYS -1
++    // (the shim is never actually an element of state.combat.enemies) --
++    // a later bolt that kills would hand resolveKill activeIndex = -1
++    // and crash. And once an EARLIER hit in the same multi-hit/
++    // follow-up sequence (Twin Strike, Unending Onslaught, an earlier
++    // bolt) kills the shim's original enemy and moves activeIndex to a
++    // survivor, the shim's .hp now silently tracks that NEW survivor --
++    // so a later hit's damage actually lands on the survivor, but
++    // target.index/creature (frozen at the original enemy) would tell
++    // resolveKill to re-process the ALREADY-dead original, paying it out
++    // a second time while the real kill goes unresolved. The fix:
++    // enemySlot (target.store) is a real element of state.combat.enemies
++    // for every genuinely-independent target (Cleave/Sweep splash,
++    // Scattershot/Elemental Barrage's random bolts) -- looking it up by
++    // identity gives the correct real slot there. For the shim case,
++    // it's never in the array (indexOf is always -1), so falling back
++    // to activeIndex is exactly right: the shim's own .hp getter/setter
++    // already made activeIndex the one true pointer to whichever enemy
++    // is actually being hurt, no matter how many earlier hits in this
++    // same action already moved it.
++    const realIndex = state.combat.enemies.indexOf(enemySlot);
++    const diedAtIndex = realIndex !== -1 ? realIndex : state.combat.activeIndex;
+     const prevActiveIndex = state.combat.activeIndex;
+     state.combat.activeIndex = diedAtIndex;
+-    lines.push(...resolveKill(state, creature));
++    // `creature` (captured above as enemySlot.creatureObj) is frozen at
++    // the shim's construction, same staleness as .index -- when the
++    // shim-fallback case above just re-pointed diedAtIndex at a
++    // survivor the shim's own .hp tracked into, resolveKill still needs
++    // THAT survivor's real creature (level/dangerClass/loot table/
++    // flavor all read off it), not the already-dead original.
++    const dyingCreature = (state.combat.enemies[diedAtIndex] && state.combat.enemies[diedAtIndex].creatureObj) || creature;
++    lines.push(...resolveKill(state, dyingCreature));
+     if (state.combat && diedAtIndex !== prevActiveIndex && state.combat.enemies[prevActiveIndex] && state.combat.enemies[prevActiveIndex].alive) {
+       state.combat.activeIndex = prevActiveIndex;
+     }

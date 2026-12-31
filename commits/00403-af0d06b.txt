@@ -1,0 +1,37 @@
+range: aae22b12b654f3a9ca021ec7732514a2998b5211..af0d06b5534f714d3566d53fa41e4a17fa09b80f
+=== af0d06b5534f714d3566d53fa41e4a17fa09b80f 2026-12-31 15:35:23 +0000
+Merge branch 'claude/playable-game-world-2z7goo' of https://github.com/Hansen6112/Fragmenta into claude/playable-game-world-2z7goo
+
+=== bfbee4cd2367618612e5c872a9bf806d04f397b3 2026-12-31 15:35:13 +0000
+Fix follow-up to bug 1: multi-hit kill resolution can crash or double-pay
+applyAndReactPlayerActor's kill-check trusted target.index/creatureObj
+unconditionally. For Wild Swings/Twin Fury's repeatSameTarget bolts,
+target.store is the stale-creature shim usePlayerAction builds (never
+itself an element of state.combat.enemies), so indexOf(pick) at
+chooseTargets time is always -1 -- a later bolt that kills (not
+necessarily the first one, since the shim's hp getter/setter always
+tracks whichever enemy is currently active) handed resolveKill
+activeIndex = -1 and crashed. And once an earlier hit in the same
+multi-hit/follow-up sequence (Twin Strike, Unending Onslaught, an
+earlier bolt) kills the shim's original target and moves activeIndex
+to a survivor, the shim's hp silently starts tracking that survivor --
+so a later hit's real damage lands on the survivor, but the frozen
+target.index/creatureObj pointed resolveKill at the already-dead
+original, re-paying its corpse a second time while the survivor's own
+death went unresolved.
+
+Fixed by deriving the real dying slot from enemySlot's own identity
+(state.combat.enemies.indexOf(enemySlot), falling back to
+activeIndex when enemySlot isn't a real array element -- the shim
+case, where activeIndex is already the correct pointer) and
+re-deriving the creature passed to resolveKill from that same slot,
+instead of trusting the frozen values.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/engine/pipeline.js                   | 41 ++++++++++++++++++++--
+ tools/tests/warrior_berserker_ledger.js | 57 ++++++++++++++++++++++++++++++
+ tools/tests/warrior_onslaught_ledger.js | 62 +++++++++++++++++++++++++++++++++
+ 3 files changed, 158 insertions(+), 2 deletions(-)
