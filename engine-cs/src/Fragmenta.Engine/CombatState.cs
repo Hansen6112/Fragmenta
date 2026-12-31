@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -61,8 +62,42 @@ namespace Fragmenta.Engine
         public int LivingSteel { get; set; }
         public int VanguardMomentum { get; set; }
 
-        /// <summary>Rounds left of Hold the Line's Defense.</summary>
-        public int HoldTheLineTurns { get; set; }
+        // Stoneskin and Hold the Line share one Defense bonus. The amount is
+        // kept when the turns run out, as in the JavaScript game.
+        public int DefenseBuff { get; set; }
+        public int DefenseBuffTurns { get; set; }
+
+        // ---- Elemental abilities ----
+
+        /// <summary>Rounds until each element's ability is ready again.</summary>
+        public Dictionary<string, int> Cooldowns { get; } = new Dictionary<string, int>();
+
+        /// <summary>Elemental abilities used so far in this fight.</summary>
+        public int Casts { get; set; }
+
+        /// <summary>Agility from Windcut, until the next round.</summary>
+        public int AgilityBuff { get; set; }
+
+        /// <summary>Abilities that Surging Conduit will still strengthen.</summary>
+        public int SurgesLeft { get; set; }
+
+        /// <summary>Elements whose first cooldown Feinting Edge has shortened.</summary>
+        public HashSet<string> Feinted { get; } = new HashSet<string>();
+
+        /// <summary>Patient Aim: the next damage roll is higher.</summary>
+        public bool Aimed { get; set; }
+
+        /// <summary>Siege Corps: the next weapon hit has more Attack.</summary>
+        public bool SiegeCharge { get; set; }
+
+        public bool FreeCastUsed { get; set; }
+        public bool TrailblazerUsed { get; set; }
+        public bool SwiftPassageReady { get; set; }
+        public bool HourglassReady { get; set; }
+
+        // The player's shield softening a blow to a companion: twice a fight.
+        public int StepInCooldown { get; set; }
+        public int StepIns { get; set; }
 
         // What can happen only once a fight.
         public bool HoldTheLineUsed { get; set; }
@@ -105,7 +140,7 @@ namespace Fragmenta.Engine
         /// <summary>Front or back row and column, such as "F2".</summary>
         public string Position { get; set; } = "";
 
-        /// <summary>Its Accuracy at the moment.</summary>
+        /// <summary>Its Accuracy at the moment, before its statuses.</summary>
         public int Acc { get; set; }
 
         /// <summary>Attack it has lost to companions on a defensive stance, for the rest of the fight.</summary>
@@ -117,23 +152,33 @@ namespace Fragmenta.Engine
         /// <summary>Defense it has lost for now by using its own abilities.</summary>
         public List<SelfDebuff> SelfDebuffs { get; } = new List<SelfDebuff>();
 
-        /// <summary>Its Defense at the moment, which can be below 0.</summary>
+        /// <summary>Its Defense at the moment, before its statuses. Can be below 0.</summary>
+        // JAVASCRIPT BUG, copied: companions attack this and not Defense, so
+        // they get nothing out of Corrode and Concuss (`stat` in combatant.js).
         public int Def => Stats.Def + SelfDebuffs.Sum(d => d.Def);
 
-        /// <summary>The bleeding the player has given it, or null.</summary>
-        public Bleed? Bleed { get; set; }
+        /// <summary>What the player has given it, in the order it is listed.</summary>
+        public List<EnemyStatus> Statuses { get; } = new List<EnemyStatus>();
 
-        /// <summary>Rounds left of the weaker attacks Hamstring causes, or 0.</summary>
-        public int HamstrungTurns { get; set; }
+        public int Defense => Math.Max(0, Def) + StatusTotal(d => d.Def);
+        public int Accuracy => Math.Max(0, Acc + StatusTotal(d => d.Acc));
+        public int Agility => Math.Max(0, Stats.Agi + StatusTotal(d => d.Agi));
+        public int Speed => Math.Max(0, Stats.Spd + StatusTotal(d => d.Spd));
 
-        /// <summary>Hamstrung since the last round began, so the next one doesn't count down.</summary>
-        public bool HamstrungThisRound { get; set; }
+        public int StatusTotal(Func<EnemyDebuff, int> stat) => Statuses.Sum(s => stat(s.Effect.Debuff));
 
-        /// <summary>It was hamstrung before it started bleeding, and is listed that way.</summary>
-        public bool HamstrungFirst { get; set; }
+        public EnemyStatus? Status(string id) => Statuses.Find(s => s.Effect.Id == id);
 
-        /// <summary>The last damage it took was from bleeding.</summary>
-        public bool LastHurtByBleed { get; set; }
+        /// <summary>One it already has starts again but keeps its place in the list.</summary>
+        public void Give(EnemyStatus status)
+        {
+            int at = Statuses.FindIndex(s => s.Effect == status.Effect);
+            if (at < 0) Statuses.Add(status);
+            else Statuses[at] = status;
+        }
+
+        /// <summary>What last hurt it: "physical", "bleed" or an element. Decides how its death is described.</summary>
+        public string LastHurtBy { get; set; } = "physical";
 
         /// <summary>It acted before the player this round, so it doesn't act again after them.</summary>
         public bool ActedEarly { get; set; }
@@ -154,12 +199,23 @@ namespace Fragmenta.Engine
         public int TurnsLeft { get; set; }
     }
 
-    public sealed class Bleed
+    /// <summary>A status the player has given an enemy.</summary>
+    public sealed class EnemyStatus
     {
-        public Bleed(int damage) => Damage = damage;
+        public EnemyStatus(EnemyStatusEffect effect, int turns)
+        {
+            Effect = effect;
+            TurnsLeft = turns;
+        }
 
-        public int Damage { get; }
-        public int TurnsLeft { get; set; } = 3;
+        public EnemyStatusEffect Effect { get; }
+        public int TurnsLeft { get; set; }
+
+        /// <summary>Damage each round, or 0.</summary>
+        public int Damage { get; set; }
+
+        /// <summary>Given since the last round began, so the next one doesn't count down. Null for those that count down at once.</summary>
+        public bool? Fresh { get; set; }
     }
 
     /// <summary>A status the player or a companion has.</summary>

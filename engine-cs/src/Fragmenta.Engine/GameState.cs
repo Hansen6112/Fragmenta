@@ -16,7 +16,8 @@ namespace Fragmenta.Engine
         private readonly CharacterClass _class;
         private readonly StatTable _pointBuy;
 
-        public GameState(GameData data, string race, string origin, string characterClass, StatTable? pointBuy = null, int level = 1)
+        /// <summary>`element` is for a Mage or Bruise, who always has one.</summary>
+        public GameState(GameData data, string race, string origin, string characterClass, StatTable? pointBuy = null, int level = 1, string? element = null)
         {
             if (!data.Classes.ContainsKey(characterClass)) throw new NotSupportedException($"The {characterClass} class is not ported yet.");
             _data = data;
@@ -24,6 +25,9 @@ namespace Fragmenta.Engine
             _origin = data.Origins[origin];
             _class = data.Classes[characterClass];
             _pointBuy = pointBuy ?? new StatTable();
+            if (_class.IsMage != (element != null)) throw new ArgumentException(_class.IsMage ? $"A {_class.Name} needs an element." : $"A {_class.Name} has no element.", nameof(element));
+            if (element != null && !data.Elements.ContainsKey(element)) throw new ArgumentException($"There is no element called {element}.", nameof(element));
+            Element = element;
             Class = characterClass;
             Level = level;
             Gold = _origin.Gold;
@@ -34,6 +38,9 @@ namespace Fragmenta.Engine
         }
 
         public string Class { get; }
+
+        /// <summary>What a Mage or Bruise attacks with, or null.</summary>
+        public string? Element { get; }
         public int Level { get; private set; }
         public int Xp { get; set; }
         public int SkillPoints { get; private set; } = 1;
@@ -76,6 +83,9 @@ namespace Fragmenta.Engine
 
         /// <summary>Forest Guardian: Regrowth has healed, so the next fight starts with extra Defense.</summary>
         public bool ForestGuardianReady { get; set; }
+
+        /// <summary>Swift Passage: an enemy has died, so the first ability of the next fight has no cooldown.</summary>
+        public bool SwiftPassageReady { get; set; }
 
         /// <summary>
         /// Vanguard Momentum from kills that ended a fight. It is printed but
@@ -147,9 +157,12 @@ namespace Fragmenta.Engine
         }
 
         /// <summary>Heals up to the maximum. Returns how much Health that was, which is 0 while down.</summary>
-        internal int Heal(int amount)
+        internal int Heal(int amount) => Downed ? 0 : HealEvenIfDown(amount);
+
+        // JAVASCRIPT BUG, copied: some items use this for someone who is down
+        // (`healFighter`, not `applyHeal`). They stay down.
+        internal int HealEvenIfDown(int amount)
         {
-            if (Downed) return 0;
             int healed = Math.Min(amount, MaxHealth - Health);
             Health += healed;
             return healed;

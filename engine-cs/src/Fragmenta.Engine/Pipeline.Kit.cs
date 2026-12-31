@@ -178,7 +178,7 @@ namespace Fragmenta.Engine
         // and pays out again when the next round starts.
         private void KitStrike(Enemy target, int damage, string line, List<string> lines)
         {
-            Strike(target, damage);
+            Hurt(target, damage, "physical");
             lines.Add(line);
             if (target.Hp > 0 || !target.Alive) return;
             int facing = _combat.TargetIndex;

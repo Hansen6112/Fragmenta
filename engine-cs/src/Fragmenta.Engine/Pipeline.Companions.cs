@@ -83,26 +83,20 @@ namespace Fragmenta.Engine
             }
             int damage = WithGear(companion, target, CompanionDamage(companion, target));
             if (_combat.IsCovered(companion.Position)) damage = AtLeastOne(damage * (1 - _data.Formation.BackRowMeleePenalty));
-            Strike(target, damage);
+            Hurt(target, damage, "physical");
             lines.Add($"{companion.Name} strikes {Text.WithThe(target.Template.Name)} for {damage} damage.");
             if (companion.Equipment.HasEffect("guarded_strike")) companion.GuardedStrike = 2;
             if (target.Hp <= 0) _kill(target, lines);
         }
 
         private bool CompanionHits(Companion companion, Enemy target, double extraChance = 0) =>
-            RollToHit(companion.Accuracy + StatusTotal(companion.Statuses, d => d.Acc) + CoverAccuracy(companion.Position), target.Stats.Agi, extraChance);
+            RollToHit(companion.Accuracy + StatusTotal(companion.Statuses, d => d.Acc) + CoverAccuracy(companion.Position), target.Agility, extraChance);
 
         private int CompanionDamage(Companion companion, Enemy target)
         {
             CheckDamageType(companion.Equipment, target);
             double power = _rng.Int(JsMath.Round(companion.Atk * 0.85), JsMath.Round(companion.Atk * 1.15));
             return AtLeastOne(Mitigate(power, target.Def) * (1 - CoverReduction(target)));
-        }
-
-        private static void Strike(Enemy enemy, int damage)
-        {
-            enemy.Hp -= damage;
-            enemy.LastHurtByBleed = false;
         }
 
         // ---- Being attacked ----
@@ -156,7 +150,7 @@ namespace Fragmenta.Engine
         {
             string name = Text.WithThe(enemy.Template.Name, capitalize: true);
             bool covered = _combat.IsCovered(enemy);
-            if (!RollToHit(enemy.Acc + (ability?.AccBonus ?? 0) + (covered ? _data.Formation.CoverAccuracyBonus : 0), companion.Agility))
+            if (!RollToHit(enemy.Accuracy + (ability?.AccBonus ?? 0) + (covered ? _data.Formation.CoverAccuracyBonus : 0), companion.Agility))
             {
                 lines.Add($"{name} lunges at {companion.Name} and misses.");
                 CompanionRiposte(companion, enemy, lines);
@@ -181,6 +175,7 @@ namespace Fragmenta.Engine
             if (melee && _combat.IsCovered(companion.Position)) damage = JsMath.Round(damage * (1 - _data.Formation.CoverDamageReduction));
 
             var saved = new List<string>();
+            damage = StepIn(companion, damage, saved);
             if (companion.Kit != null) damage = SoftenForKit(companion, damage, saved);
             companion.Health = Math.Max(0, companion.Health - damage);
             if (damage > 0 && companion.Equipment.HasSetBonus("carapace_adaptation")) companion.CarapaceStacks = Math.Min(9, companion.CarapaceStacks + 3);
@@ -191,6 +186,17 @@ namespace Fragmenta.Engine
             if (companion.Kit != null) Retaliate(companion, enemy, lines);
             CompanionHurt(companion, damageType, lines);
             if (companion.Alive) CompanionHoldsTheLine(companion, lines);
+        }
+
+        // Three shields, all with this one effect.
+        private int StepIn(Companion companion, int damage, List<string> lines)
+        {
+            if (_state.Downed || _combat.StepInCooldown > 0 || _combat.StepIns >= 2) return damage;
+            if (!Has("sang_sec_ie005_gatekeepers_stand") && !Has("sang_sec_ie010_protective_intercession") && !Has("sang_cu_ie010_officers_intercession")) return damage;
+            _combat.StepInCooldown = 5;
+            _combat.StepIns += 1;
+            lines.Add($"You step in to take the edge off the blow aimed at {companion.Name}.");
+            return JsMath.Round(damage * 0.9);
         }
 
         /// <summary>

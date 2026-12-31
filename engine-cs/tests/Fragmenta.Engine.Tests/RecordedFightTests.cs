@@ -21,16 +21,19 @@ public sealed class RecordedFightTests
     [TestCase("archer-ignores-cover")]
     [TestCase("venom-too-weak")]
     [TestCase("bleeding-and-hamstrung")]
+    [TestCase("mage-burns-outlaws")]
+    [TestCase("bruise-freezes-boar")]
     public void Recorded_fight_plays_out_the_same(string name) =>
         Assert.That(Transcript.Parse(File.ReadAllText(Transcript.PathTo("transcripts", name + ".json"))).FirstDifference(Data), Is.Null);
 
     /// <summary>
     /// Many varied fights. Set FRAGMENTA_FIGHTS to a file made with
-    /// record_fights.js --bulk or --effects to check more than the committed ones.
+    /// record_fights.js --bulk or a similar option to check more than the committed ones.
     /// </summary>
     [TestCase("bulk.jsonl")]
     [TestCase("gear-effects.jsonl")]
     [TestCase("companions.jsonl")]
+    [TestCase("spells.jsonl")]
     public void Bulk_recorded_fights_play_out_the_same(string file)
     {
         string path = Environment.GetEnvironmentVariable("FRAGMENTA_FIGHTS") ?? Transcript.PathTo("transcripts", file);
@@ -62,7 +65,7 @@ public sealed class RecordedFightTests
             CreatureTemplate creature = Data.Creatures[(string)row[0]!];
             int level = calculator.LevelFor(creature, (int)row[1]);
             EnemyStats s = calculator.Calculate(creature, level, (int)row[2]);
-            Assert.That(new[] { level, s.Hp, s.Atk, s.Def, s.Magic, s.Acc, s.Agi, s.Spd, s.RewardMult }, Is.EqualTo(row.Skip(3).Select(v => (double)v)), $"{row[0]} level {row[1]}, player level {row[2]}");
+            Assert.That(new[] { level, s.Hp, s.Atk, s.Def, s.Magic ?? 0, s.Acc, s.Agi, s.Spd, s.RewardMult }, Is.EqualTo(row.Skip(3).Select(v => (double)v)), $"{row[0]} level {row[1]}, player level {row[2]}");
             count++;
         }
         Assert.That(count, Is.EqualTo(30 * 25 + 30 * (Data.Creatures.Count - 1)));
@@ -91,6 +94,12 @@ public sealed class RecordedFightTests
         Assert.That(() => new Game(Data, state, new Rng(1)).Give(item, "kessa"), Throws.InstanceOf<NotSupportedException>());
         Assert.That(state.Inventory, Does.Contain(item));
     }
+
+    [TestCase("mage", null)]
+    [TestCase("bruise", "plasma")]
+    [TestCase("warrior", "fire")]
+    public void A_character_whose_element_does_not_fit_the_class_is_refused(string characterClass, string? element) =>
+        Assert.That(() => new GameState(Data, "human", "human_legionary", characterClass, element: element), Throws.ArgumentException);
 
     // C#'s own rounding gives 2 for 2.5, which would change damage.
     [TestCase(2.5, 3)]

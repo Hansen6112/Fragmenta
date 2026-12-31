@@ -7,7 +7,9 @@ namespace Fragmenta.Engine
     /// <summary>An enemy's finished stats for one fight.</summary>
     public sealed class EnemyStats
     {
-        public int Hp, Atk, Def, Magic, Acc, Agi, Spd;
+        public int Hp, Atk, Def, Acc, Agi, Spd;
+        /// <summary>Null when it has none of its own: its Defense counts instead.</summary>
+        public int? Magic;
         /// <summary>How much more XP and gold it gives for being strengthened to fight alone.</summary>
         public double RewardMult = 1;
     }
