@@ -293,7 +293,15 @@ const ITEM_DEFS = {
   "a legion auxiliary helm": { slot: "helmet", tier: 2, bonuses: { def: 2 }, effects: ["stalwart"], source: "monster" },
   "a Vaeloris pathfinder's hood": { slot: "helmet", tier: 2, bonuses: { accuracy: 1 }, effects: ["trailwise"], source: "job", set: "Vaeloris" },
   "a dwarven quarry helm with cheek guards": { slot: "helmet", tier: 2, bonuses: { def: 2 }, effects: ["concussion_guard"], source: "monster" },
-  "a Norrvael mist-watch visor": { slot: "helmet", tier: 3, bonuses: { def: 2, accuracy: 1 }, effects: ["ambush_sense"], source: "contract", set: "Norrvael" },
+  // Bug fix (31 Dec 2026), Bug 32: was source: "contract" -- a reserved
+  // tag for a guild-contract system that isn't built yet (this file's
+  // own header: "not obtainable today"). Norrvael's other 4 set pieces
+  // (sword/shield/cuirass/ring) are all source: "monster", so with 3 of
+  // its 7 pieces (this one, the greaves, and the storm-cloak below) on
+  // an unbuilt source, only 4 were ever actually reachable -- one short
+  // of the 6pc threshold (set:Norrvael:6, modifiers.js) no matter how
+  // the other 3 non-set slots were filled. Matched to its siblings.
+  "a Norrvael mist-watch visor": { slot: "helmet", tier: 3, bonuses: { def: 2, accuracy: 1 }, effects: ["ambush_sense"], source: "monster", set: "Norrvael" },
   "a Sahrimori caravan master's veil": { slot: "helmet", tier: 3, bonuses: { magic: 3 }, effects: ["merchants_eye"], source: "job", set: "Sahrimor" },
   "an ashglass-faced war helm": { slot: "helmet", tier: 3, bonuses: { def: 3 }, effects: ["heatproof"], source: "monster", set: "Thraekor" },
   "a Kabal examiner's silver circlet": { slot: "helmet", tier: 4, bonuses: { magic: 4 }, effects: ["conduit_ease"], source: "faction", set: "Kabal" },
@@ -346,7 +354,9 @@ const ITEM_DEFS = {
   "marsh-stalker's silent boots": { slot: "boots", tier: 3, bonuses: { speed: 1, atk: 1 }, effects: ["ambush_mastery"], source: "monster" },
   "legion relay boots bearing official seals": { slot: "boots", tier: 4, bonuses: { speed: 1 }, effects: ["trailwise", "ambush_sense"], source: "contract" },
   "Vaeloris shadowleaf boots": { slot: "boots", tier: 4, bonuses: { speed: 1, def: 1 }, effects: ["ambush_mastery"], source: "monster", set: "Vaeloris" },
-  "Norrvael mist-crossing greaves": { slot: "boots", tier: 4, bonuses: { def: 2, magic: 2 }, effects: ["evasive_guard"], source: "contract", set: "Norrvael" },
+  // Bug fix (31 Dec 2026), Bug 32: see "a Norrvael mist-watch visor"'s
+  // own comment above -- same reclassification, same reason.
+  "Norrvael mist-crossing greaves": { slot: "boots", tier: 4, bonuses: { def: 2, magic: 2 }, effects: ["evasive_guard"], source: "monster", set: "Norrvael" },
   "boots made from pale drake hide": { slot: "boots", tier: 4, bonuses: { def: 3, atk: 1 }, effects: ["coldproof", "surefooted"], source: "monster" },
 
   // Rings
@@ -391,7 +401,10 @@ const ITEM_DEFS = {
   "a swamp guide's insect-oiled cloak": { slot: "cloak", tier: 3, bonuses: { agility: 1, def: 1 }, effects: ["corrosionproof"], source: "job" },
   "a legion infiltrator's dark field cloak": { slot: "cloak", tier: 4, bonuses: { atk: 2, agility: 1 }, effects: ["ambush_mastery"], source: "contract" },
   "a Vaeloris shifting-canopy mantle": { slot: "cloak", tier: 4, bonuses: { agility: 1, magic: 1 }, effects: ["evasive_guard", "trailwise"], source: "monster" },
-  "a Norrvael storm-cloak sewn with drake sinew": { slot: "cloak", tier: 4, bonuses: { def: 3, atk: 1 }, effects: ["coldproof", "stalwart"], source: "contract", set: "Norrvael" },
+  // Bug fix (31 Dec 2026), Bug 32: see "a Norrvael mist-watch visor"'s
+  // own comment (near the helmet entries) -- same reclassification, same
+  // reason.
+  "a Norrvael storm-cloak sewn with drake sinew": { slot: "cloak", tier: 4, bonuses: { def: 3, atk: 1 }, effects: ["coldproof", "stalwart"], source: "monster", set: "Norrvael" },
   "a Kabal veil-agent's warded cloak": { slot: "cloak", tier: 4, bonuses: { magic: 4 }, effects: ["spell_ward", "ambush_sense"], source: "faction", set: "Kabal" },
 
   // Trinkets
