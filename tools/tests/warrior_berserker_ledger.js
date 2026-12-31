@@ -199,6 +199,23 @@ record("FRENZY-REQUIRES-100-RAGE-TO-BE-AVAILABLE-01", "treeAbilityAvailable refu
   const after = sb.G("treeAbilityAvailable")(s, "frenzy");
   return { pass: before === false && after === true, before, after };
 });
+// Bug 2 (31 Dec 2026): treeAbilityAvailable's own refusal only ever
+// gated the availableActionNames list (parser.js recognition/menu
+// display) -- matchTreeAbilityVerb matches Frenzy's name regardless,
+// and useTreeUtilityAbility's own generic gate block never re-checked
+// requiresRage before this fix, so the cast went through anyway at 0
+// Rage, applying every one of its buffs for free.
+record("FRENZY-REFUSED-AT-INSUFFICIENT-RAGE-NOT-JUST-UNAVAILABLE-01", "calling useTreeAbility directly at 0 Rage is refused outright -- no buff, no frenzyTurnsLeft, cooldown left untouched", () => {
+  const sb = plainSandbox();
+  const s = freshWarriorInCombat(sb, 20);
+  learn(s, "rising_rage", 1); learn(s, "frenzy", 1);
+  s.combat.player.rage = 0;
+  const lines = sb.G("useTreeAbility")(s, "frenzy");
+  return {
+    pass: /100 Rage/.test(lines.join(" ")) && !s.combat.player.frenzyTurnsLeft && s.combat.player.rage === 0,
+    lines, turns: s.combat.player.frenzyTurnsLeft, rage: s.combat.player.rage,
+  };
+});
 record("FRENZY-GRANTS-ATK-AND-DMG-TAKEN-BUFFS-FOR-3-ROUNDS-01", "+25% atkPctBuff and +10% incomingDmgIncreasePct, 3 rounds, Rage left untouched by the cast itself", () => {
   const sb = plainSandbox();
   const s = freshWarriorInCombat(sb, 20);
@@ -277,6 +294,24 @@ record("SKULLSPLITTER-COSTS-50-RAGE-AND-APPLIES-STAGGER-01", "costs 50 Rage (spe
   // fires for Skullsplitter's own landed hit same as any other) = 55.
   return { pass: s.combat.player.rage === 55 && staggered, rage: s.combat.player.rage, staggered };
 });
+// Bug 2 (31 Dec 2026): same gap as Frenzy's own, but through the
+// OTHER dispatch path -- Skullsplitter is action-shaped (ability.action),
+// so it reaches usePlayerAction (resolver.js), which never checked
+// def.requiresRage before this fix either.
+record("SKULLSPLITTER-REFUSED-AT-INSUFFICIENT-RAGE-01", "calling useTreeAbility directly at 0 Rage is refused outright -- no damage, no Stagger, no Rage spent, no turn taken", () => {
+  const sb = plainSandbox();
+  const s = freshWarriorInCombat(sb, 20);
+  learn(s, "rising_rage", 1); learn(s, "frenzy", 1); learn(s, "skullsplitter", 1);
+  s.combat.player.rage = 0;
+  const hpBefore = sb.G("activeEnemySlot")(s.combat).hp;
+  const lines = withForcedHit(sb, () => sb.G("useTreeAbility")(s, "skullsplitter"));
+  const hpAfter = sb.G("activeEnemySlot")(s.combat).hp;
+  const staggered = sb.G("enemyHasStatus")(sb.G("activeEnemySlot")(s.combat), "stagger");
+  return {
+    pass: /50 Rage/.test(lines.join(" ")) && hpAfter === hpBefore && !staggered && s.combat.player.rage === 0 && !s.combat.turnTaken,
+    lines, hpBefore, hpAfter, staggered, rage: s.combat.player.rage, turnTaken: s.combat.turnTaken,
+  };
+});
 record("BONEBREAKER-IGNORES-DEFENSE-ONLY-ON-RAGE-SPENDING-ATTACKS-01", "Skullsplitter (spendsRage) ignores 15% Defense at rank 1; a basic attack ignores none", () => {
   const sb = plainSandbox();
   const s = freshWarriorInCombat(sb, 20);
@@ -334,6 +369,17 @@ record("WILD-SWINGS-HITS-4-TIMES-AT-RANK-1-ALL-ON-SAME-TARGET-01", "hitCountByRa
   // all 4 of them) = 20.
   return { pass: s.combat.player.rage === 20 && activeAfter < activeBefore && otherAfter === otherBefore, rage: s.combat.player.rage, activeDmg: activeBefore - activeAfter, otherDmg: otherBefore - otherAfter };
 });
+// Bug 2 (31 Dec 2026): same usePlayerAction gap as Skullsplitter's own.
+record("WILD-SWINGS-REFUSED-AT-INSUFFICIENT-RAGE-01", "calling useTreeAbility directly at 0 Rage is refused outright -- no hits land, no Rage spent", () => {
+  const sb = plainSandbox();
+  const s = freshWarriorInCombat(sb, 20);
+  learn(s, "rising_rage", 1); learn(s, "frenzy", 1); learn(s, "wild_swings", 1);
+  s.combat.player.rage = 0;
+  const hpBefore = sb.G("activeEnemySlot")(s.combat).hp;
+  const lines = withForcedHit(sb, () => sb.G("useTreeAbility")(s, "wild_swings"));
+  const hpAfter = sb.G("activeEnemySlot")(s.combat).hp;
+  return { pass: /30 Rage/.test(lines.join(" ")) && hpAfter === hpBefore && s.combat.player.rage === 0, lines, hpBefore, hpAfter, rage: s.combat.player.rage };
+});
 
 // ---- Throw Caution / Bloodlust ----
 record("THROW-CAUTION-FLAT-DEF-PENALTY-AND-CRIT-BY-RANK-01", "-20% Defense at either rank, checked end-to-end against effectivePlayerDef (a ratio statMultiplier, not a bare override -- that bare-override shape used to make applyStatDefFloor's own dispatch replace, not scale, the real Defense); +15% at rank 1, +25% at rank 2 crit chance", () => {
@@ -380,6 +426,19 @@ record("TWIN-FURY-ALLOWS-A-ONE-HANDED-WEAPON-IN-THE-OFFHAND-01", "equip '<sword>
   const after = await sb.G("handleInput")("equip steel sword offhand", s);
   const afterWentOffhand = s.equipment.offhand === "steel sword";
   return { pass: beforeWentOffhand === false && afterWentOffhand === true, before, after, beforeWentOffhand, afterWentOffhand };
+});
+// Bug 2 (31 Dec 2026): same usePlayerAction gap as Skullsplitter/Wild
+// Swings' own -- Twin Fury's active half (Butcher's Gamble) is also
+// action-shaped.
+record("BUTCHERS-GAMBLE-REFUSED-AT-INSUFFICIENT-RAGE-01", "calling useTreeAbility directly at 0 Rage is refused outright -- no hits land, no Rage spent", () => {
+  const sb = plainSandbox();
+  const s = freshWarriorInCombat(sb, 20);
+  learn(s, "rising_rage", 1); learn(s, "throw_caution", 1); learn(s, "bloodlust", 1); learn(s, "twin_fury", 1);
+  s.combat.player.rage = 0;
+  const hpBefore = sb.G("activeEnemySlot")(s.combat).hp;
+  const lines = withForcedHit(sb, () => sb.G("useTreeAbility")(s, "twin_fury"));
+  const hpAfter = sb.G("activeEnemySlot")(s.combat).hp;
+  return { pass: /10 Rage/.test(lines.join(" ")) && hpAfter === hpBefore && s.combat.player.rage === 0, lines, hpBefore, hpAfter, rage: s.combat.player.rage };
 });
 record("BUTCHERS-GAMBLE-HIT-COUNT-IS-FLOOR-RAGE-OVER-10-01", "73 Rage spent produces floor(73/10) = 7 stashed hits, spends all Rage, +25% crit in flight during the cast", () => {
   const sb = plainSandbox();
