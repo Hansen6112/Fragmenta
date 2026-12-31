@@ -1,0 +1,61 @@
+range: af0d06b5534f714d3566d53fa41e4a17fa09b80f..e5183ac9df37f134beb1735d1770d10ce276290d
+=== e5183ac9df37f134beb1735d1770d10ce276290d 2026-12-31 15:51:04 +0000
+Add direct regression tests for bugs 3 and 10's live multiplier fix
+Frenzy's atkPctBuff applying immediately (no recomputeStats call in
+between) and Shield Training's Defense bonus not compounding across
+several more recomputeStats calls (standing in for several kills in
+one fight) -- both exercise the fix directly rather than only relying
+on the two pre-existing tests that happened to break when the old
+bake-into-state.def/state.atk behavior was removed.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ tools/tests/warrior_berserker_ledger.js | 18 ++++++++++++++++++
+ tools/tests/warrior_bulwark_ledger.js   | 18 ++++++++++++++++++
+ 2 files changed, 36 insertions(+)
+=== 6df39e5db3452520afc9c33c84b48e406d369477 2026-12-31 15:47:19 +0000
+Fix bugs 3 and 10: Attack/Defense percentage buffs never apply live
+recomputeStats (state.js) baked any active "stat.atk"/"stat.def"
+statMultiplier entry (The Empty Hand, Throw Caution, Shield Training,
+Fortify's defPctBuff, War-Chant/Frenzy/Kar'Mhal's Chosen's atkPctBuff)
+directly into the cached state.atk/state.def. Two different bugs came
+from this:
+
+- Bug 3: nothing re-applies a NEWLY granted multiplicative buff until
+  some unrelated later event happens to call recomputeStats again --
+  computeEffectivePlayerAtk reads the stale cached state.atk with no
+  live multiplier stage of its own (unlike effectivePlayerDef, which
+  already had one), so an Attack buff granted mid-fight had no effect
+  on real damage until a stat refresh.
+
+- Bug 10: recomputeStats runs on every kill (resolveKill, combat.js)
+  and many other mid-game triggers. Each call re-baked and compounded
+  whatever multiplier was STILL active on top of an already-multiplied
+  cached value, so a permanent passive like Throw Caution's -20%
+  Defense shrank Defense a little more every time -- without bound
+  over a multi-kill fight -- instead of staying a flat -20%.
+
+Fixed by removing the bake from recomputeStats (state.atk/state.def
+are now left as the pure, unmultiplied stat, matching what
+perfectBalanceBonus already explicitly wanted from them) and adding
+the same live calculateStatMultiplier stage to computeEffectivePlayerAtk
+that effectivePlayerDef already had for Defense -- both stats are now
+scaled live, once, every time they're actually read for combat math.
+Updated two existing tests that encoded the old bake-into-state.def
+behavior as their expected result (Shield Training's rank scaling,
+Fortify's defPctBuff) to read effectivePlayerDef instead, and verified
+the fix with a direct repro (repeated recomputeStats no longer
+compounds Defense; an Attack buff applies immediately with no recompute
+needed).
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/engine/combat.js                     | 12 +++++++++++-
+ js/engine/state.js                      | 30 +++++++++++++++++++++---------
+ tools/tests/apothecary_tonics_ledger.js | 16 +++++++++++++---
+ tools/tests/warrior_bulwark_ledger.js   | 19 +++++++++++++------
+ 4 files changed, 58 insertions(+), 19 deletions(-)

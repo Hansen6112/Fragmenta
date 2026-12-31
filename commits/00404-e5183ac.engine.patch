@@ -1,0 +1,64 @@
+diff --git a/js/engine/combat.js b/js/engine/combat.js
+index aa6d349..f5f1f16 100644
+--- a/js/engine/combat.js
++++ b/js/engine/combat.js
+@@ -774,7 +774,17 @@ function computeEffectivePlayerAtk(state, siegeCorpsTerm) {
+     (combat.player.workRefinesAtkStacks || 0) +
+     (combat.player.avatarOfCreationAtkStacks || 0) +
+     (combat.player.vanguardMomentumStacks || 0);
+-  const atk = state.atk + flatStat(flatStacks) + atkBuff + playerBuffStatTotal(state, "atk");
++  const additiveAtk = state.atk + flatStat(flatStacks) + atkBuff + playerBuffStatTotal(state, "atk");
++  // Bug fix (31 Dec 2026): "stat.atk" statMultiplier entries (The Empty
++  // Hand, War-Chant/Frenzy/Kar'Mhal's Chosen's atkPctBuff) now scale the
++  // additive total here, live, every time Attack is actually computed
++  // for combat math -- same two-stage additive-then-multiplicative
++  // shape effectivePlayerDef already uses for "stat.def" just above.
++  // Previously this multiplier was only ever baked into state.atk by
++  // recomputeStats (state.js), so a buff granted mid-fight (no
++  // recomputeStats call of its own) had no effect on real damage until
++  // some unrelated later event happened to call recomputeStats again.
++  const atk = calculateStatMultiplier(state, "player", "atk", { holder: state, role: "player" }, additiveAtk);
+   // Attack penalties from enemy statuses, same order as effectiveAllyAtk:
+   // flat ones (Weapon Hook, Boarding Hook, ...), then percentage ones
+   // (Disarm, Feared, Lingering Regret, ...).
+diff --git a/js/engine/state.js b/js/engine/state.js
+index 59eab82..6a94afe 100644
+--- a/js/engine/state.js
++++ b/js/engine/state.js
+@@ -633,15 +633,27 @@ class GameState {
+     this.speed = BASE_SPEED + (race.speedMod || 0) + (pb.speed || 0) + Math.round(PLAYER_SECONDARY_GROWTH_RATE * cls.secondaryMult.speed * om("speed") * n) + (this.scoutDeepenBonus || 0) + equipmentBonus(this, "speed") + setStatBonus(this, "speed") + treeFlatStatBonus(this, "speed");
+     this.accuracy = BASE_ACCURACY + (race.accuracyMod || 0) + (pb.accuracy || 0) + Math.round(PLAYER_SECONDARY_GROWTH_RATE * cls.secondaryMult.accuracy * om("accuracy") * n) + (this.scoutDeepenBonus || 0) + equipmentBonus(this, "accuracy") + setStatBonus(this, "accuracy");
+     this.agility = BASE_AGILITY + (race.agilityMod || 0) + (pb.agility || 0) + Math.round(PLAYER_SECONDARY_GROWTH_RATE * cls.secondaryMult.agility * om("agility") * n) + (this.scoutDeepenBonus || 0) + equipmentBonus(this, "agility") + setStatBonus(this, "agility");
+-    // The Empty Hand (Artifact): fighting with no Off-Hand equipped is a
+-    // flat +50%/+25% multiplier, applied last on top of every other atk/
+-    // def source above (growth, gear, sets). Dispatched via the
+-    // registry (2e §3 follow-up, 20 Nov) -- "effect:empty_hand"'s own
+-    // `when` carries the !equipment.offhand gate, so this is a no-op
+-    // (statMultiplier entries filtered out, value unchanged) exactly
+-    // when the old inline condition was false.
+-    this.atk = calculateStatMultiplier(this, "player", "atk", { holder: this, role: "player" }, this.atk);
+-    this.def = calculateStatMultiplier(this, "player", "def", { holder: this, role: "player" }, this.def);
++    // Bug fix (31 Dec 2026): The Empty Hand/Throw Caution (any
++    // statMultiplier registry entry for "atk"/"def") used to be baked
++    // in right here, permanently, into this.atk/this.def. Since
++    // recomputeStats recalculates every OTHER term from scratch each
++    // call but these two lines compounded the SAME still-active
++    // multiplier on top of an already-multiplied cached value, calling
++    // recomputeStats again while the multiplier was still active (it
++    // runs on EVERY kill, see resolveKill (combat.js)) multiplied it
++    // again on top of itself -- a permanent -20% Defense passive like
++    // Throw Caution would shrink a little more with every single kill
++    // in a fight, without bound, instead of staying a flat -20%.
++    // effectivePlayerDef (combat.js) already applies this SAME
++    // multiplier live, once, every time it's actually read for combat
++    // math -- computeEffectivePlayerAtk now does the same (its own
++    // fix for the sibling bug: an atkPctBuff granted mid-fight, e.g.
++    // War-Chant/Frenzy/Kar'Mhal's Chosen, had no effect until some
++    // unrelated later event happened to call recomputeStats again).
++    // This cached this.atk/this.def are correctly left as the pure,
++    // unmultiplied stat from here on -- perfectBalanceBonus (combat.js)
++    // already explicitly wanted exactly that ("checked against the
++    // character's raw stats, not already-boosted combat values").
+     // Fatigue: going too long without a full sleep saps every combat/
+     // utility stat (not max Health — this shouldn't put you at death's
+     // door on its own, just make you worse at everything). Cleared by
