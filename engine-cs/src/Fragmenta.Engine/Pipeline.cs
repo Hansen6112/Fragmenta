@@ -219,10 +219,7 @@ namespace Fragmenta.Engine
             if (Has("execution_protocol")) Add(burst, faced.Hp <= faced.Stats.Hp * 0.2 ? 1 : 0);
             if (Has("temporal_echo")) Add(burst, _combat.Round > 0 && _combat.Round % 5 == 0 ? 1 : 0);
             if (Has("arcane_overflow") && isSpell) Add(burst, 1.5 - 1);
-            // JAVASCRIPT BUG, copied: this bonus is meant for combinations of
-            // elements, but the entry in js/data/modifiers.js applies to every
-            // attack, and as 1 + 1.4.
-            double multiplier = HasSet("prekabal_generic_synergy_140") ? 1 + 1.4 : 1;
+            double multiplier = 1;
             double chance = CritChance();
             critical = chance > 0 && _rng.Next() < chance;
             if (critical) multiplier *= 1.5;

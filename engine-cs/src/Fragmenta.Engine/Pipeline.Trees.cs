@@ -146,8 +146,9 @@ namespace Fragmenta.Engine
 
         // JAVASCRIPT BUG, copied: whoever the player faces is hurt when
         // `struck` is null. After a kill that is the next enemy, but the blow
-        // still has the name and Defense of `target`, who is dead. And when
-        // someone else dies, Kill takes the one the player faces for dead.
+        // still has the name and Defense of `target`, who is dead. If it
+        // kills, `target` dies and pays out again, and the next enemy stays in
+        // the fight until the next round starts.
         private void Strike(Enemy target, Enemy? struck, Swing swing, Func<int, string> line, List<string> lines)
         {
             int damage = RollWeapon(target, swing);
@@ -158,11 +159,20 @@ namespace Fragmenta.Engine
             if (struck.Hp <= 0)
             {
                 _deaths += 1;
-                _kill(target, lines);
+                KillOne(target, lines);
                 return;
             }
             WeaponEffects(target, lines);
             swing.OnHit?.Invoke(target, lines);
+        }
+
+        // Whoever the player is facing stays the target if they are still alive.
+        private void KillOne(Enemy enemy, List<string> lines)
+        {
+            int facing = _combat.TargetIndex;
+            _combat.TargetIndex = _combat.Enemies.IndexOf(enemy);
+            _kill(enemy, lines);
+            if (_combat.Enemies[facing].Alive) _combat.TargetIndex = facing;
         }
 
         private Action<Enemy, List<string>>? OnHit(TreeAttack attack, int rank)
@@ -390,10 +400,7 @@ namespace Fragmenta.Engine
                 lines.Add($"Your Plating bristles with spikes -- {Text.WithThe(attacker.Template.Name)} takes {damage} damage for the strike.");
                 if (attacker.Hp <= 0)
                 {
-                    int facing = _combat.TargetIndex;
-                    _combat.TargetIndex = _combat.Enemies.IndexOf(attacker);
-                    _kill(attacker, lines);
-                    if (_combat.Enemies[facing].Alive) _combat.TargetIndex = facing;
+                    KillOne(attacker, lines);
                 }
             }
             if (before <= 0 || _combat.TempHealth > 0 || _combat.IronMountainUses >= Rank("iron_mountain")) return;

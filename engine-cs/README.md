@@ -53,13 +53,8 @@ pieces of one Divine Regalia and Hadrian's quest rewards are refused.
 It has to match the JavaScript game, so these are the same in both. Fix them in
 `js/` first, then here:
 
-- Six pieces of the Pre-Kabal set multiply every attack by 2.4. The bonus is
-  meant for combinations of elements (`set:Pre-Kabal:6` in `js/data/modifiers.js`).
 - Vanguard Momentum from the kill that ends a fight is counted apart from the
   rest, carries on between fights and never adds Attack (`modifierStateHost`).
-- When Hadrian kills the enemy the player is facing, it dies again as the next
-  round starts and gives its gold, loot and XP twice (`killEnemyAsAlly` in
-  `js/engine/companion.js`).
 - What gear should do once a fight, a companion does once ever: Opening Reach,
   Hunter's Instinct, Hold the Line. Carapace Adaptation's Defense is never lost
   (`startCombat` resets these for the player only).
@@ -81,10 +76,6 @@ It has to match the JavaScript game, so these are the same in both. Fix them in
 
 In the Warrior's ability trees:
 
-- When Cleave or Pyre of Valor kills someone beside the target, the enemy the
-  player is facing is marked dead instead. The one that really died is still
-  there and pays out again next round (`resolvePlayerSplashTargets` in
-  `js/engine/resolver.js`).
 - Nothing checks that there is enough Rage for an ability (`useTreeAbility` in
   `js/engine/combat.js`).
 - War-Chant, Frenzy and Kar'Mhal's Chosen raise Attack only once stats are worked
@@ -96,7 +87,9 @@ In the Warrior's ability trees:
 - Shield Training and Throw Caution change Defense twice.
 - The extra hits of Butcher's Gamble do full damage (`resolvePlayerExtraHits`).
 - A follow-up blow after a kill lands on the next enemy, with the name and
-  Defense of the dead one.
+  Defense of the dead one. If it kills, the dead one pays out again, and the one
+  that really died stays in the fight until the next round starts
+  (`applyAndReactPlayerActor` in `js/engine/pipeline.js`).
 - Press the Gap and Breaking Point still change basic attacks after them,
   because `actionIdInFlight` isn't cleared.
 - The limits on damage bonuses are shared by all hits of one action
@@ -113,10 +106,10 @@ In the Warrior's ability trees:
   player falling at that moment (`interposeRedirectedDamage`).
 - Frenzy prints the message of Unending Onslaught.
 
-One isn't copied: Frost's ability, Rime, can't be used in the JavaScript game. It
-is offered, but the list of words in `js/engine/parser.js` doesn't have it, so the
-game answers "You're in the middle of an encounter". The C# engine has no parser.
-The recorder uses the ability directly.
+One isn't copied: the JavaScript game crashes when Wild Swings or Twin Fury kills
+with a swing after the first (`chooseTargets` gives that swing the index -1, and
+`applyAndReactPlayerActor` uses it). Here the enemy just dies. Recordings end
+before the crash.
 
 Three descriptions in the game promise something the rules don't do. Flurry says
 two strikes, but it is one. Concuss says the enemy loses its next action, but it
