@@ -774,7 +774,17 @@ function computeEffectivePlayerAtk(state, siegeCorpsTerm) {
     (combat.player.workRefinesAtkStacks || 0) +
     (combat.player.avatarOfCreationAtkStacks || 0) +
     (combat.player.vanguardMomentumStacks || 0);
-  const atk = state.atk + flatStat(flatStacks) + atkBuff + playerBuffStatTotal(state, "atk");
+  const additiveAtk = state.atk + flatStat(flatStacks) + atkBuff + playerBuffStatTotal(state, "atk");
+  // Bug fix (31 Dec 2026): "stat.atk" statMultiplier entries (The Empty
+  // Hand, War-Chant/Frenzy/Kar'Mhal's Chosen's atkPctBuff) now scale the
+  // additive total here, live, every time Attack is actually computed
+  // for combat math -- same two-stage additive-then-multiplicative
+  // shape effectivePlayerDef already uses for "stat.def" just above.
+  // Previously this multiplier was only ever baked into state.atk by
+  // recomputeStats (state.js), so a buff granted mid-fight (no
+  // recomputeStats call of its own) had no effect on real damage until
+  // some unrelated later event happened to call recomputeStats again.
+  const atk = calculateStatMultiplier(state, "player", "atk", { holder: state, role: "player" }, additiveAtk);
   // Attack penalties from enemy statuses, same order as effectiveAllyAtk:
   // flat ones (Weapon Hook, Boarding Hook, ...), then percentage ones
   // (Disarm, Feared, Lingering Regret, ...).

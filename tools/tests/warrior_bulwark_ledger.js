@@ -80,17 +80,24 @@ record("SHIELD-TRAINING-BOOSTS-DEFENSE-ONLY-WITH-SHIELD-01", "Shield Training's 
   const withShieldDef = s.def;
   return { pass: noShieldDef === baseline && withShieldDef > noShieldDef, baseline, noShieldDef, withShieldDef };
 });
+// Bug fix (31 Dec 2026): this used to read raw s.def right after
+// recomputeStats, relying on recomputeStats baking Shield Training's
+// own statMultiplier into the cached stat (Bug 10 -- that same bake
+// compounded on every later recomputeStats call, e.g. every kill,
+// instead of staying a flat 5/10/15%). s.def is now intentionally left
+// as the pure, unmultiplied stat; effectivePlayerDef is the one place
+// that applies this multiplier, live, every read -- matching
+// Throw Caution's own existing test shape (berserker ledger).
 record("SHIELD-TRAINING-RANK-SCALES-5-10-15-PERCENT-01", "each rank of Shield Training adds exactly 5% more Defense while shielded", () => {
   const sb = buildSandbox(true);
-  const s = sb.makePlayer("warrior", 20);
+  const s = freshWarriorInCombat(sb, 20);
   equipShield(sb, s);
-  const base = s.def;
+  const effectivePlayerDef = sb.G("effectivePlayerDef");
+  const base = effectivePlayerDef(s);
   learnBulwarkNode(sb, s, "shield_training", 1);
-  s.recomputeStats(false);
-  const r1 = s.def;
+  const r1 = effectivePlayerDef(s);
   s.learnedNodes.shield_training = 3;
-  s.recomputeStats(false);
-  const r3 = s.def;
+  const r3 = effectivePlayerDef(s);
   return { pass: r1 === Math.round(base * 1.05) && r3 === Math.round(base * 1.15), base, r1, r3 };
 });
 
