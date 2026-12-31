@@ -836,10 +836,18 @@ const CLASS_TREES = {
               // cast time via bonusTurnsFromNode (combat.js's own
               // selfTimedField dispatch), not a second copy of this tree.
               bonusTurnsFromNode: { node: "unbowed", amount: 1 },
+              // Bug fix (31 Dec 2026), Bug 7: the generic selfTimedField
+              // dispatch (combat.js) reads message off selfTimedField
+              // itself (a.selfTimedField.message), not off the sibling
+              // ability object -- nested one level too shallow here, so
+              // every real cast fell through to the dispatch's own
+              // generic default ("...every attack strikes twice"),
+              // which isn't even true of Frenzy, instead of this node's
+              // own flavor line.
+              message: (turns) => `The red mist takes you -- for ${turns} round(s) your blows land harder, but so do theirs, and your mind may slip the leash.`,
             },
             atkBuffPctByRank: [0.25],
             incomingDmgIncreasePctByRank: [0.10],
-            message: (turns) => `The red mist takes you -- for ${turns} round(s) your blows land harder, but so do theirs, and your mind may slip the leash.`,
           },
         }),
         makeNode({

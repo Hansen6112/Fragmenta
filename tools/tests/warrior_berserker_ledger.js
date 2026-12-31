@@ -240,6 +240,22 @@ record("FRENZY-GRANTS-ATK-AND-DMG-TAKEN-BUFFS-FOR-3-ROUNDS-01", "+25% atkPctBuff
     turns: s.combat.player.frenzyTurnsLeft, rage: s.combat.player.rage, buffs: s.combat.player.playerBuffs.atkPctBuff, debuff: s.combat.player.playerBuffs.incomingDmgIncreasePct,
   };
 });
+// Bug fix (31 Dec 2026), Bug 7: the generic selfTimedField dispatch
+// (combat.js) reads its own flavor message off selfTimedField.message,
+// not off a sibling field on the enclosing ability object -- Frenzy's
+// own message lived one level too shallow, so every real cast fell
+// through to the dispatch's own generic default ("...every attack
+// strikes twice"), which isn't even true of Frenzy, instead of its
+// own "red mist" line.
+record("FRENZY-SHOWS-ITS-OWN-RED-MIST-MESSAGE-NOT-THE-GENERIC-STRIKES-TWICE-FALLBACK-01", "casting Frenzy prints its own flavor line, not selfTimedField's generic default message", () => {
+  const sb = plainSandbox();
+  const s = freshWarriorInCombat(sb, 20);
+  learn(s, "rising_rage", 1); learn(s, "frenzy", 1);
+  s.combat.player.rage = 100;
+  const lines = sb.G("useTreeAbility")(s, "frenzy");
+  const text = lines.join(" ");
+  return { pass: /red mist/i.test(text) && !/strikes twice/i.test(text), lines };
+});
 // Bug fix (31 Dec 2026), Bug 3: Frenzy's atkPctBuff (also War-Chant/
 // Kar'Mhal's Chosen's own, same key) used to have NO effect on real
 // damage until some unrelated LATER event happened to call
