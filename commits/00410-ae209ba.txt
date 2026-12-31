@@ -1,0 +1,24 @@
+range: f0892cb008430910736c07340e9a50558c1a0a8e..ae209babcb468bdc4ba554768fc08c29ef20450f
+=== ae209babcb468bdc4ba554768fc08c29ef20450f 2026-12-31 16:23:14 +0000
+Fix bug 11: a multi-hit cast's follow-up used the dead enemy's Defense
+usePlayerAction's own stale-creature shim (resolver.js) froze
+.creatureObj at construction, unlike .hp/.maxHp/.lastDamageType/
+.position, which were already live getters tracking
+activeEnemySlot(state.combat). Once an earlier hit in the same cast
+(Twin Strike/Unending Onslaught's follow-ups, Wild Swings/Twin Fury's
+repeatSameTarget bolts -- all of which reuse this one shim across
+every hit) kills the original target and resolveKill moves activeIndex
+to a survivor, a later hit's damage correctly landed on that survivor
+via the live .hp setter, but effectiveEnemyDefense (combat.js) looks a
+creature's slot up by creatureObj identity -- so mitigation kept
+reading the dead enemy's own Defense/status/dangerClass instead.
+Made creatureObj a live getter too, so every reader sees whoever is
+actually being hit right now.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/engine/resolver.js                   | 17 ++++++++++++-
+ tools/tests/warrior_onslaught_ledger.js | 42 +++++++++++++++++++++++++++++++++
+ 2 files changed, 58 insertions(+), 1 deletion(-)

@@ -1,0 +1,28 @@
+diff --git a/js/engine/resolver.js b/js/engine/resolver.js
+index 5b1a656..538b294 100644
+--- a/js/engine/resolver.js
++++ b/js/engine/resolver.js
+@@ -153,7 +153,22 @@ function usePlayerAction(holder, actionId) {
+   // "not covered," so every melee tree active cast through this
+   // resolver ignored back-row cover entirely.
+   const enemySlot = {
+-    creatureObj: creature,
++    // Bug fix (31 Dec 2026), Bug 11: creatureObj used to be a frozen
++    // plain property, snapshotted once at construction, unlike every
++    // other field here -- once an EARLIER hit in the same multi-hit
++    // cast (Wild Swings/Twin Fury's repeatSameTarget bolts; Twin
++    // Strike/Unending Onslaught's own follow-ups, both of which reuse
++    // this exact shim across every hit) kills this target and
++    // resolveKill moves activeIndex to a survivor, .hp above already
++    // started tracking that survivor live -- but effectiveEnemyDefense
++    // (combat.js) looks a creature's slot up BY creatureObj identity,
++    // so a LATER hit in the same cast kept computing mitigation off
++    // the dead enemy's own Defense/status/dangerClass while the damage
++    // itself landed on the (correct) live survivor. Made a live getter,
++    // same convention as hp/maxHp/lastDamageType/position just below,
++    // so every reader of enemySlot.creatureObj -- not just this one
++    // call site -- sees whoever is actually being hit right now.
++    get creatureObj() { return activeEnemySlot(state.combat).creatureObj; },
+     get hp() { return activeEnemySlot(state.combat).hp; },
+     set hp(v) { activeEnemySlot(state.combat).hp = v; },
+     get maxHp() { return activeEnemySlot(state.combat).maxHp; },
