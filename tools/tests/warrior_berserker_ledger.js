@@ -534,6 +534,42 @@ record("BUTCHERS-GAMBLE-HIT-COUNT-IS-FLOOR-RAGE-OVER-10-01", "73 Rage spent prod
   // Rage-spending active above) = 35.
   return { pass: s.combat.player.rage === 35 && s.combat.player.pendingBerserkerGambleHits === 7 && s.combat.player.perHitCritChanceBonusInFlight === 0, rage: s.combat.player.rage, hits: s.combat.player.pendingBerserkerGambleHits, criAfter: s.combat.player.perHitCritChanceBonusInFlight };
 });
+// Bug fix (31 Dec 2026), Bug 5: every bolt past the primary hit runs
+// through resolvePlayerSplashTargets (resolver.js), which reads
+// action.splashAtkPctByRank for its own damage pct, NOT atkPctByRank --
+// Butcher's Gamble never declared the former, so it defaulted to
+// undefined (calculateDamage, pipeline.js, reads that as 100% Attack),
+// dealing full damage on every hit but the first instead of the doc's
+// 40%/50%. Verified here with Math.random pinned at 0.5 (which centers
+// the ±2 roll-variance exactly on atk itself, so both hits should come
+// out byte-identical) and 0 enemy Defense, so any leftover mismatch
+// can only be the atkPct itself, not RNG or mitigation noise.
+record("BUTCHERS-GAMBLE-EVERY-HIT-PAST-THE-FIRST-DEALS-THE-SAME-40-PCT-ATTACK-NOT-FULL-01", "2 hits (20 Rage, rank 1) deal identical damage to each other -- the second hit is NOT dealt at 100% Attack", () => {
+  const sb = plainSandbox();
+  const s = freshWarriorInCombat(sb, 20);
+  learn(s, "rising_rage", 1); learn(s, "throw_caution", 1); learn(s, "bloodlust", 1); learn(s, "twin_fury", 1);
+  s.combat.player.rage = 20; // floor(20/10) = 2 hits
+  sb.G("activeEnemySlot")(s.combat).def = 0;
+  // Math.random pinned at 0.5 centers calculateDamage's own ±2
+  // roll-variance exactly on atk, so with 0 Defense both hits should
+  // come out byte-identical -- any mismatch can only be the atkPct
+  // itself, not RNG or mitigation noise.
+  sb.G(`__savedCalcDmgBG = calculateDamage; __bgDamages = []; calculateDamage = function(actor, target, action, ctx, hitInfo) {
+    const info = __savedCalcDmgBG(actor, target, action, ctx, hitInfo);
+    if (actor && actor.kind === "player") __bgDamages.push(info.edmg);
+    return info;
+  };`);
+  let bgDamages;
+  try {
+    withForcedChance(sb, 0.5, () => withForcedHit(sb, () => {
+      sb.G("useTreeAbility")(s, "twin_fury");
+    }));
+    bgDamages = sb.G("__bgDamages");
+  } finally {
+    sb.G("calculateDamage = __savedCalcDmgBG;");
+  }
+  return { pass: bgDamages.length === 2 && bgDamages[0] === bgDamages[1] && bgDamages[0] > 0, bgDamages };
+});
 
 const passed = ledger.filter((l) => l.pass).length;
 console.log(ledger.map((l) => `${l.pass ? "PASS" : "FAIL"} ${l.code}: ${l.description}${l.pass ? "" : ` -- ${JSON.stringify(l.detail)}`}`).join("\n"));

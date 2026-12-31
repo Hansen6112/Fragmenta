@@ -1013,6 +1013,19 @@ const CLASS_TREES = {
               // 40%/50% is fixed by rank, so every one of this cast's
               // hits reads the SAME value, no new resolution needed.
               atkPctByRank: [0.4, 0.5],
+              // Bug fix (31 Dec 2026), Bug 5: every extra bolt beyond
+              // the primary hit runs through resolvePlayerSplashTargets
+              // (resolver.js), which reads splashAtkPctByRank, NOT
+              // atkPctByRank, for its own damage pct -- undeclared here,
+              // it defaulted to undefined, which calculateDamage
+              // (pipeline.js) reads as "100% Attack," so every hit past
+              // the first dealt full damage instead of the doc's own
+              // 40%/50%. Set equal to atkPctByRank, same convention
+              // every other multi-target action in this file already
+              // follows (Cleave, Sweep, Scattershot, etc.) -- "every
+              // bolt hits for the same percentage," per
+              // resolvePlayerSplashTargets' own header comment.
+              splashAtkPctByRank: [0.4, 0.5],
               spendsAllRageForHits: { hitsPerPoints: 10 },
               perHitCritChanceBonus: 0.25,
               spendsRage: true,
