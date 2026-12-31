@@ -1,0 +1,24 @@
+range: 3b04131e5b3e8392fc159c46aeb57463a64cb361..ed7fbe708ddf940481c7ee8e6ca7ce432f948ecf
+=== ed7fbe708ddf940481c7ee8e6ca7ce432f948ecf 2026-12-31 21:16:17 +0000
+Fix bug 32: Norrvael's six-piece set bonus could never be reached
+Of Norrvael's 7 set-tagged items (data/items.js), 4 (sword, shield,
+cuirass, ring) were source: "monster" -- reachable from an ordinary
+kill via COMBAT_LOOT_POOL, built at load time from every source:
+"monster" item -- but 3 (visor, greaves, storm-cloak) were source:
+"contract", this file's own header's reserved tag for a guild-contract
+system that isn't built yet ("not obtainable today, and NOT errors on
+their own" for any one item alone). With only 4 of 7 pieces ever
+actually obtainable, set:Norrvael:6 (modifiers.js, requires
+setPieceCount >= 6) could never be met no matter how the other non-set
+slots were filled. Matched the 3 outliers to their own set's dominant
+source, "monster", so the set is completable through play that exists
+today.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/items.js                                   | 19 ++++-
+ .../tests/norrvael_six_piece_obtainable_ledger.js  | 85 ++++++++++++++++++++++
+ tools/tests/run_all.js                             |  1 +
+ 3 files changed, 102 insertions(+), 3 deletions(-)

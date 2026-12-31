@@ -1,0 +1,2114 @@
+[
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a Norrvael mist-watch visor",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "source",
+    "old": "contract",
+    "new": "monster"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Norrvael mist-crossing greaves",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "source",
+    "old": "contract",
+    "new": "monster"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a Norrvael storm-cloak sewn with drake sinew",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "source",
+    "old": "contract",
+    "new": "monster"
+   }
+  ]
+ },
+ {
+  "reg": "COMBAT_LOOT_POOL",
+  "id": "3",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "24",
+    "old": "an ashglass-faced war helm",
+    "new": "a Norrvael mist-watch visor"
+   },
+   {
+    "f": "25",
+    "old": "a Norrvael cliff-guard cuirass",
+    "new": "an ashglass-faced war helm"
+   },
+   {
+    "f": "26",
+    "old": "Norrvael chain-backed gloves",
+    "new": "a Norrvael cliff-guard cuirass"
+   },
+   {
+    "f": "27",
+    "old": "acid-cured lizardfolk handguards",
+    "new": "Norrvael chain-backed gloves"
+   },
+   {
+    "f": "28",
+    "old": "Norrvael cliff boots with iron toes",
+    "new": "acid-cured lizardfolk handguards"
+   },
+   {
+    "f": "29",
+    "old": "marsh-stalker's silent boots",
+    "new": "Norrvael cliff boots with iron toes"
+   },
+   {
+    "f": "30",
+    "old": "a Vaeloris seed-ring",
+    "new": "marsh-stalker's silent boots"
+   },
+   {
+    "f": "31",
+    "old": "a Norrvael stormglass ring",
+    "new": "a Vaeloris seed-ring"
+   },
+   {
+    "f": "32",
+    "old": "a dwarven forge-chain bearing a cooling rune",
+    "new": "a Norrvael stormglass ring"
+   },
+   {
+    "f": "33",
+    "old": "a Norrvael mist-pearl necklace",
+    "new": "a dwarven forge-chain bearing a cooling rune"
+   },
+   {
+    "f": "34",
+    "old": "a Thraekor ashfall mantle",
+    "new": "a Norrvael mist-pearl necklace"
+   },
+   {
+    "f": "35",
+    "old": "a lizardfolk venom-testing needle",
+    "new": "a Thraekor ashfall mantle"
+   },
+   {
+    "f": "36",
+    "old": "a sealed vial of elemental residue",
+    "new": "a lizardfolk venom-testing needle"
+   },
+   {
+    "f": "37",
+    "old": "a ramhead insignia",
+    "new": "a sealed vial of elemental residue"
+   },
+   {
+    "f": "38",
+    "old": "a vanguard banner fragment",
+    "new": "a ramhead insignia"
+   },
+   {
+    "f": "39",
+    "old": "a scout signal mirror",
+    "new": "a vanguard banner fragment"
+   },
+   {
+    "f": "40",
+    "old": "a black iron longsword",
+    "new": "a scout signal mirror"
+   },
+   {
+    "f": "41",
+    "old": "molten greaves",
+    "new": "a black iron longsword"
+   },
+   {
+    "f": "42",
+    "old": "an everwarm forge stone",
+    "new": "molten greaves"
+   },
+   {
+    "f": "43",
+    "old": "a clan forge emblem",
+    "new": "an everwarm forge stone"
+   },
+   {
+    "f": "44",
+    "old": "a canopy circlet",
+    "new": "a clan forge emblem"
+   },
+   {
+    "f": "45",
+    "old": "a seed ring",
+    "new": "a canopy circlet"
+   },
+   {
+    "f": "46",
+    "old": "an ancient acorn charm",
+    "new": "a seed ring"
+   },
+   {
+    "f": "47",
+    "old": "a safor route ledger",
+    "new": "an ancient acorn charm"
+   },
+   {
+    "f": "48",
+    "old": "a waystone pendant",
+    "new": "a safor route ledger"
+   },
+   {
+    "f": "49",
+    "old": "a route marker kit",
+    "new": "a waystone pendant"
+   },
+   {
+    "f": "50",
+    "old": "a monster hide harness",
+    "new": "a route marker kit"
+   },
+   {
+    "f": "51",
+    "old": "trophy skinner's gloves",
+    "new": "a monster hide harness"
+   },
+   {
+    "f": "52",
+    "old": "a trophy tooth necklace",
+    "new": "trophy skinner's gloves"
+   },
+   {
+    "f": "53",
+    "old": "a monster trophy kit",
+    "new": "a trophy tooth necklace"
+   },
+   {
+    "f": "54",
+    "old": "a gemmaster's pendant",
+    "new": "a monster trophy kit"
+   },
+   {
+    "f": "55",
+    "old": "a runed keystone",
+    "new": "a gemmaster's pendant"
+   },
+   {
+    "f": "56",
+    "old": "a fortress builder's chisel",
+    "new": "a runed keystone"
+   },
+   {
+    "f": "57",
+    "old": "a vineknife",
+    "new": "a fortress builder's chisel"
+   },
+   {
+    "f": "58",
+    "old": "a ranger circlet",
+    "new": "a vineknife"
+   },
+   {
+    "f": "59",
+    "old": "an emerald canopy band",
+    "new": "a ranger circlet"
+   },
+   {
+    "f": "60",
+    "old": "a songbird whistle",
+    "new": "an emerald canopy band"
+   },
+   {
+    "f": "61",
+    "old": "a curved dust knife",
+    "new": "a songbird whistle"
+   },
+   {
+    "f": "62",
+    "old": "a sun compass pendant",
+    "new": "a curved dust knife"
+   },
+   {
+    "f": "63",
+    "old": "a harbor cutlass",
+    "new": "a sun compass pendant"
+   },
+   {
+    "f": "64",
+    "old": "a captain's compass",
+    "new": "a harbor cutlass"
+   },
+   {
+    "f": "65",
+    "old": "a storm cutlass",
+    "new": "a captain's compass"
+   },
+   {
+    "f": "66",
+    "old": "a lighthouse beacon charm",
+    "new": "a storm cutlass"
+   },
+   {
+    "f": "67",
+    "old": "a white watch dagger",
+    "new": "a lighthouse beacon charm"
+   },
+   {
+    "f": "68",
+    "old": "a chain of vigilance",
+    "new": "a white watch dagger"
+   },
+   {
+    "f": "69",
+    "old": "a watch captain's badge",
+    "new": "a chain of vigilance"
+   },
+   {
+    "f": "70",
+    "old": "a silver whistle",
+    "new": "a watch captain's badge"
+   },
+   {
+    "f": "71",
+    "old": "a bone fang spear",
+    "new": "a silver whistle"
+   },
+   {
+    "f": "72",
+    "old": "a marsh cleaver",
+    "new": "a bone fang spear"
+   },
+   {
+    "f": "73",
+    "old": "a scale buckler",
+    "new": "a marsh cleaver"
+   },
+   {
+    "f": "74",
+    "old": "a crest helm",
+    "new": "a scale buckler"
+   },
+   {
+    "f": "75",
+    "old": "clawguard gauntlets",
+    "new": "a crest helm"
+   },
+   {
+    "f": "76",
+    "old": "marsh stalker boots",
+    "new": "clawguard gauntlets"
+   },
+   {
+    "f": "77",
+    "old": "a bone totem ring",
+    "new": "marsh stalker boots"
+   },
+   {
+    "f": "78",
+    "old": "a swamp hunter band",
+    "new": "a bone totem ring"
+   },
+   {
+    "f": "79",
+    "old": "a fang trophy necklace",
+    "new": "a swamp hunter band"
+   },
+   {
+    "f": "80",
+    "old": "a marshhide cloak",
+    "new": "a fang trophy necklace"
+   },
+   {
+    "f": "81",
+    "old": "a carved totem charm",
+    "new": "a marshhide cloak"
+   },
+   {
+    "f": "82",
+    "old": "a drakefang spear",
+    "new": "a carved totem charm"
+   },
+   {
+    "f": "83",
+    "old": "a drakehide buckler",
+    "new": "a drakefang spear"
+   },
+   {
+    "f": "84",
+    "old": "talon gauntlets",
+    "new": "a drakehide buckler"
+   },
+   {
+    "f": "85",
+    "old": "drakehide boots",
+    "new": "talon gauntlets"
+   },
+   {
+    "f": "86",
+    "old": "a scale band",
+    "new": "drakehide boots"
+   },
+   {
+    "f": "87",
+    "old": "a hunter's trophy ring",
+    "new": "a scale band"
+   },
+   {
+    "f": "88",
+    "old": "a drake tooth necklace",
+    "new": "a hunter's trophy ring"
+   },
+   {
+    "f": "89",
+    "old": "a serrated carapace blade",
+    "new": "a drake tooth necklace"
+   },
+   {
+    "f": "90",
+    "old": "a hive guard buckler",
+    "new": "a serrated carapace blade"
+   },
+   {
+    "f": "91",
+    "old": "chitin claw gloves",
+    "new": "a hive guard buckler"
+   },
+   {
+    "f": "92",
+    "old": "hive walker boots",
+    "new": "chitin claw gloves"
+   },
+   {
+    "f": "93",
+    "old": "a resin band",
+    "new": "hive walker boots"
+   },
+   {
+    "f": "94",
+    "old": "a hive queen ring",
+    "new": "a resin band"
+   },
+   {
+    "f": "95",
+    "old": "a queen mandible pendant",
+    "new": "a hive queen ring"
+   },
+   {
+    "f": "96",
+    "old": "a carapace mantle",
+    "new": "a queen mandible pendant"
+   },
+   {
+    "f": "97",
+    "old": "a rootwoven guard",
+    "new": "a carapace mantle"
+   },
+   {
+    "f": "98",
+    "old": "rootwoven gloves",
+    "new": "a rootwoven guard"
+   },
+   {
+    "f": "99",
+    "old": "a living seed ring",
+    "new": "rootwoven gloves"
+   },
+   {
+    "f": "100",
+    "old": "a warden vine pendant",
+    "new": "a living seed ring"
+   },
+   {
+    "f": "101",
+    "old": "marrow grips",
+    "new": "a warden vine pendant"
+   },
+   {
+    "f": "102",
+    "old": "gravewalk boots",
+    "new": "marrow grips"
+   },
+   {
+    "f": "103",
+    "old": "tidegrip gauntlets",
+    "new": "gravewalk boots"
+   },
+   {
+    "f": "104",
+    "old": "abysswalker boots",
+    "new": "tidegrip gauntlets"
+   },
+   {
+    "f": "105",
+    "old": "royal duelist gloves",
+    "new": "abysswalker boots"
+   },
+   {
+    "f": "106",
+    "old": "king's march greaves",
+    "new": "royal duelist gloves"
+   },
+   {
+    "f": "107",
+    "old": "pilgrim sandals",
+    "new": "king's march greaves"
+   },
+   {
+    "f": "108",
+    "old": "a border militia sword",
+    "new": "pilgrim sandals"
+   },
+   {
+    "f": "109",
+    "old": "a cliff watch axe",
+    "new": "a border militia sword"
+   },
+   {
+    "f": "110",
+    "old": "a hardened kite shield",
+    "new": "a cliff watch axe"
+   },
+   {
+    "f": "111",
+    "old": "a border watch helm",
+    "new": "a hardened kite shield"
+   },
+   {
+    "f": "112",
+    "old": "reinforced brigandine",
+    "new": "a border watch helm"
+   },
+   {
+    "f": "113",
+    "old": "veteran's gauntlets",
+    "new": "reinforced brigandine"
+   },
+   {
+    "f": "114",
+    "old": "cliff climber's boots",
+    "new": "veteran's gauntlets"
+   },
+   {
+    "f": "115",
+    "old": "a fur-lined expedition cloak",
+    "new": "cliff climber's boots"
+   },
+   {
+    "f": "116",
+    "old": "a highland claymore",
+    "new": "a fur-lined expedition cloak"
+   },
+   {
+    "f": "117",
+    "old": "a watchtower shield",
+    "new": "a highland claymore"
+   },
+   {
+    "f": "118",
+    "old": "a frontier helm",
+    "new": "a watchtower shield"
+   },
+   {
+    "f": "119",
+    "old": "veteran brigandine",
+    "new": "a frontier helm"
+   },
+   {
+    "f": "120",
+    "old": "iron rivet gauntlets",
+    "new": "veteran brigandine"
+   },
+   {
+    "f": "121",
+    "old": "iron trail greaves",
+    "new": "iron rivet gauntlets"
+   },
+   {
+    "f": "122",
+    "old": "a veteran soldier's ring",
+    "new": "iron trail greaves"
+   },
+   {
+    "f": "123",
+    "old": "a frontier command cloak",
+    "new": "a veteran soldier's ring"
+   },
+   {
+    "f": "124",
+    "old": "a great bear cloak",
+    "new": "a frontier command cloak"
+   },
+   {
+    "f": "125",
+    "old": "a battle horn",
+    "new": "a great bear cloak"
+   },
+   {
+    "f": "126",
+    "old": "a norrvael icewind saber",
+    "new": "a battle horn"
+   },
+   {
+    "f": "127",
+    "old": "a norrvael coastguard shield",
+    "new": "a norrvael icewind saber"
+   },
+   {
+    "f": "128",
+    "old": "a norrvael watch helm",
+    "new": "a norrvael coastguard shield"
+   },
+   {
+    "f": "129",
+    "old": "a norrvael stormcoat",
+    "new": "a norrvael watch helm"
+   },
+   {
+    "f": "130",
+    "old": "storm sail gloves",
+    "new": "a norrvael stormcoat"
+   },
+   {
+    "f": "131",
+    "old": "cliff patrol boots",
+    "new": "storm sail gloves"
+   },
+   {
+    "f": "132",
+    "old": "a stormglass ring",
+    "new": "cliff patrol boots"
+   },
+   {
+    "f": "133",
+    "old": "a navigator's compass chain",
+    "new": "a stormglass ring"
+   },
+   {
+    "f": "134",
+    "old": "a stormwatch cape",
+    "new": "a navigator's compass chain"
+   },
+   {
+    "f": "135",
+    "old": "a stormglass hand compass",
+    "new": "a stormwatch cape"
+   },
+   {
+    "f": "136",
+    "old": "a desert sun coin",
+    "new": "a stormglass hand compass"
+   },
+   {
+    "f": "137",
+    "old": "a highland war axe",
+    "new": "a desert sun coin"
+   },
+   {
+    "f": "138",
+    "old": "an iron-rim kite shield",
+    "new": "a highland war axe"
+   },
+   {
+    "f": "139",
+    "old": "a highland breastplate",
+    "new": "an iron-rim kite shield"
+   },
+   {
+    "f": "140",
+    "old": "border rider gauntlets",
+    "new": "a highland breastplate"
+   },
+   {
+    "f": "141",
+    "old": "border patrol greaves",
+    "new": "border rider gauntlets"
+   },
+   {
+    "f": "142",
+    "old": "a blood oak pendant",
+    "new": "border patrol greaves"
+   },
+   {
+    "f": "143",
+    "old": "a highland hunter's mantle",
+    "new": "a blood oak pendant"
+   },
+   {
+    "f": "144",
+    "old": "a living vine whip",
+    "new": "a highland hunter's mantle"
+   },
+   {
+    "f": "145",
+    "old": "a rootbound glaive",
+    "new": "a living vine whip"
+   },
+   {
+    "f": "146",
+    "old": "a living root buckler",
+    "new": "a rootbound glaive"
+   },
+   {
+    "f": "147",
+    "old": "a mosswoven cowl",
+    "new": "a living root buckler"
+   },
+   {
+    "f": "148",
+    "old": "a vinebound jerkin",
+    "new": "a mosswoven cowl"
+   },
+   {
+    "f": "149",
+    "old": "a seedkeeper's band",
+    "new": "a vinebound jerkin"
+   },
+   {
+    "f": "150",
+    "old": "a woven vine pendant",
+    "new": "a seedkeeper's band"
+   },
+   {
+    "f": "151",
+    "old": "a leaffall mantle",
+    "new": "a woven vine pendant"
+   },
+   {
+    "f": "152",
+    "old": "preserved heartwood sap",
+    "new": "a leaffall mantle"
+   },
+   {
+    "f": "153",
+    "old": "a furnace hammer",
+    "new": "preserved heartwood sap"
+   },
+   {
+    "f": "154",
+    "old": "a basalt shield",
+    "new": "a furnace hammer"
+   },
+   {
+    "f": "155",
+    "old": "a clan iron helm",
+    "new": "a basalt shield"
+   },
+   {
+    "f": "156",
+    "old": "an iron clan hauberk",
+    "new": "a clan iron helm"
+   },
+   {
+    "f": "157",
+    "old": "riveted gauntlets",
+    "new": "an iron clan hauberk"
+   },
+   {
+    "f": "158",
+    "old": "deep mine boots",
+    "new": "riveted gauntlets"
+   },
+   {
+    "f": "159",
+    "old": "a runesmith's ring",
+    "new": "deep mine boots"
+   },
+   {
+    "f": "160",
+    "old": "a clan ancestor torque",
+    "new": "a runesmith's ring"
+   },
+   {
+    "f": "161",
+    "old": "a sootcloak",
+    "new": "a clan ancestor torque"
+   },
+   {
+    "f": "162",
+    "old": "a runesmith's chisel",
+    "new": "a sootcloak"
+   },
+   {
+    "f": "163",
+    "old": "a froststeel longsword",
+    "new": "a runesmith's chisel"
+   },
+   {
+    "f": "164",
+    "old": "a stormglass shield",
+    "new": "a froststeel longsword"
+   },
+   {
+    "f": "165",
+    "old": "a fur-lined officer's helm",
+    "new": "a stormglass shield"
+   },
+   {
+    "f": "166",
+    "old": "harbor guard mail",
+    "new": "a fur-lined officer's helm"
+   },
+   {
+    "f": "167",
+    "old": "harbor grip gauntlets",
+    "new": "harbor guard mail"
+   },
+   {
+    "f": "168",
+    "old": "harbor walker boots",
+    "new": "harbor grip gauntlets"
+   },
+   {
+    "f": "169",
+    "old": "a whalebone charm",
+    "new": "harbor walker boots"
+   },
+   {
+    "f": "170",
+    "old": "a harbor cloak",
+    "new": "a whalebone charm"
+   },
+   {
+    "f": "171",
+    "old": "a stormglass shard",
+    "new": "a harbor cloak"
+   },
+   {
+    "f": "172",
+    "old": "a sunsteel falchion",
+    "new": "a stormglass shard"
+   },
+   {
+    "f": "173",
+    "old": "an oasis defender shield",
+    "new": "a sunsteel falchion"
+   },
+   {
+    "f": "174",
+    "old": "a brass desert helm",
+    "new": "an oasis defender shield"
+   },
+   {
+    "f": "175",
+    "old": "a merchant guard coat",
+    "new": "a brass desert helm"
+   },
+   {
+    "f": "176",
+    "old": "caravan guard gauntlets",
+    "new": "a merchant guard coat"
+   },
+   {
+    "f": "177",
+    "old": "oasis traveler boots",
+    "new": "caravan guard gauntlets"
+   },
+   {
+    "f": "178",
+    "old": "a desert ruby ring",
+    "new": "oasis traveler boots"
+   },
+   {
+    "f": "179",
+    "old": "a caravan compass",
+    "new": "a desert ruby ring"
+   },
+   {
+    "f": "180",
+    "old": "a caravan mantle",
+    "new": "a caravan compass"
+   },
+   {
+    "f": "181",
+    "old": "a desert sunstone",
+    "new": "a caravan mantle"
+   },
+   {
+    "f": "182",
+    "old": "a vial of blessed water",
+    "new": "a desert sunstone"
+   },
+   {
+    "f": "183",
+    "old": "Sahrimori Veilknife",
+    "new": "a vial of blessed water"
+   },
+   {
+    "f": "184",
+    "old": "Desert Fang Parrying Knife",
+    "new": "Sahrimori Veilknife"
+   },
+   {
+    "f": "185",
+    "old": "Underworld Threadcoat",
+    "new": "Desert Fang Parrying Knife"
+   },
+   {
+    "f": "186",
+    "old": "Smuggler's Dustcloak",
+    "new": "Underworld Threadcoat"
+   },
+   {
+    "f": "187",
+    "old": "Sahrimori Saltwind Bow",
+    "new": "Smuggler's Dustcloak"
+   },
+   {
+    "f": "188",
+    "old": "Falcon-Fletched Quiver",
+    "new": "Sahrimori Saltwind Bow"
+   },
+   {
+    "f": "189",
+    "old": "Roadside Spotter's Crossbow",
+    "new": "Falcon-Fletched Quiver"
+   },
+   {
+    "f": "190",
+    "old": "Reinforced Cutthroat Coat",
+    "new": "Roadside Spotter's Crossbow"
+   },
+   {
+    "f": "191",
+    "old": "Highway Cutthroat's Shiv V2",
+    "new": "Reinforced Cutthroat Coat"
+   },
+   {
+    "f": "192",
+    "old": "Master Knife-Fighter's Gloves",
+    "new": "Highway Cutthroat's Shiv V2"
+   },
+   {
+    "f": "193",
+    "old": "Caravan Breaker Maul",
+    "new": "Master Knife-Fighter's Gloves"
+   },
+   {
+    "f": "194",
+    "old": "Smuggler's Reinforced Coat",
+    "new": "Caravan Breaker Maul"
+   },
+   {
+    "f": "195",
+    "old": "Border Smuggler's Sword",
+    "new": "Smuggler's Reinforced Coat"
+   },
+   {
+    "f": "196",
+    "old": "Smuggler's Guard Buckler",
+    "new": "Border Smuggler's Sword"
+   },
+   {
+    "f": "197",
+    "old": "Worn Arena Harness",
+    "new": "Smuggler's Guard Buckler"
+   },
+   {
+    "f": "198",
+    "old": "Ovum Outcast Primary Blade",
+    "new": "Worn Arena Harness"
+   },
+   {
+    "f": "199",
+    "old": "Packmaster's Leather Vest",
+    "new": "Ovum Outcast Primary Blade"
+   },
+   {
+    "f": "200",
+    "old": "Outlaw Handler's Spear",
+    "new": "Packmaster's Leather Vest"
+   },
+   {
+    "f": "201",
+    "old": "Veteran Officer's Gauntlets",
+    "new": "Outlaw Handler's Spear"
+   },
+   {
+    "f": "202",
+    "old": "Captain's Riding Boots",
+    "new": "Veteran Officer's Gauntlets"
+   },
+   {
+    "f": "203",
+    "old": "Officer's Signet",
+    "new": "Captain's Riding Boots"
+   },
+   {
+    "f": "204",
+    "old": "Captain's Command Cloak",
+    "new": "Officer's Signet"
+   },
+   {
+    "f": "205",
+    "old": "Commander's Insignia",
+    "new": "Captain's Command Cloak"
+   },
+   {
+    "f": "206",
+    "old": "Ferratum Cuirass",
+    "new": "Commander's Insignia"
+   },
+   {
+    "f": "207",
+    "old": "Formation Spear",
+    "new": "Ferratum Cuirass"
+   },
+   {
+    "f": "208",
+    "old": "Veteran Cuirass V1",
+    "new": "Formation Spear"
+   },
+   {
+    "f": "209",
+    "old": "Veteran Legion Blade V1",
+    "new": "Veteran Cuirass V1"
+   },
+   {
+    "f": "210",
+    "old": "Veteran Tower Shield V1",
+    "new": "Veteran Legion Blade V1"
+   },
+   {
+    "f": "211",
+    "old": "Veteran Ferratum Helm V2",
+    "new": "Veteran Tower Shield V1"
+   },
+   {
+    "f": "212",
+    "old": "Reinforced Greaves V2",
+    "new": "Veteran Ferratum Helm V2"
+   },
+   {
+    "f": "213",
+    "old": "Calculated Crossbow",
+    "new": "Reinforced Greaves V2"
+   },
+   {
+    "f": "214",
+    "old": "Reinforced Engineer Harness",
+    "new": "Calculated Crossbow"
+   },
+   {
+    "f": "215",
+    "old": "Ballistarius Gloves",
+    "new": "Reinforced Engineer Harness"
+   },
+   {
+    "f": "216",
+    "old": "Calculation Lens",
+    "new": "Ballistarius Gloves"
+   },
+   {
+    "f": "217",
+    "old": "Scout's Javelin",
+    "new": "Calculation Lens"
+   },
+   {
+    "f": "218",
+    "old": "Impetum War Helm",
+    "new": "Scout's Javelin"
+   },
+   {
+    "f": "219",
+    "old": "War Rider Greaves",
+    "new": "Impetum War Helm"
+   },
+   {
+    "f": "220",
+    "old": "Reinforced Cavalry Shield",
+    "new": "War Rider Greaves"
+   },
+   {
+    "f": "221",
+    "old": "Boarding Cutlass",
+    "new": "Reinforced Cavalry Shield"
+   },
+   {
+    "f": "222",
+    "old": "Marine Cuirass V1",
+    "new": "Boarding Cutlass"
+   },
+   {
+    "f": "223",
+    "old": "Marine Boarding Sword V1",
+    "new": "Marine Cuirass V1"
+   },
+   {
+    "f": "224",
+    "old": "Marine Shield V1",
+    "new": "Marine Boarding Sword V1"
+   },
+   {
+    "f": "225",
+    "old": "Aqualis War Helm V2",
+    "new": "Marine Shield V1"
+   },
+   {
+    "f": "226",
+    "old": "Veteran Legion Armor V1",
+    "new": "Aqualis War Helm V2"
+   },
+   {
+    "f": "227",
+    "old": "Veteran Gladius V1",
+    "new": "Veteran Legion Armor V1"
+   },
+   {
+    "f": "228",
+    "old": "Veteran Shield V1",
+    "new": "Veteran Gladius V1"
+   },
+   {
+    "f": "229",
+    "old": "Gradus Veteran Helm V2",
+    "new": "Veteran Shield V1"
+   },
+   {
+    "f": "230",
+    "old": "Veteran March Boots V2",
+    "new": "Gradus Veteran Helm V2"
+   },
+   {
+    "f": "231",
+    "old": "Officer Cuirass V1",
+    "new": "Veteran March Boots V2"
+   },
+   {
+    "f": "232",
+    "old": "Section Command Shield V1",
+    "new": "Officer Cuirass V1"
+   },
+   {
+    "f": "233",
+    "old": "Ductus Officer Helm V2",
+    "new": "Section Command Shield V1"
+   },
+   {
+    "f": "234",
+    "old": "Officer Riding Boots V2",
+    "new": "Ductus Officer Helm V2"
+   },
+   {
+    "f": "235",
+    "old": "Command Gauntlets",
+    "new": "Officer Riding Boots V2"
+   },
+   {
+    "f": "236",
+    "old": "Commander Boots",
+    "new": "Command Gauntlets"
+   },
+   {
+    "f": "237",
+    "old": "Vigilis Command Cloak",
+    "new": "Commander Boots"
+   },
+   {
+    "f": "238",
+    "old": "Unit Command Insignia",
+    "new": "Vigilis Command Cloak"
+   },
+   {
+    "f": "239",
+    "old": "Senior Officer Gauntlets",
+    "new": "Unit Command Insignia"
+   },
+   {
+    "f": "240",
+    "old": "Commander Signet",
+    "new": "Senior Officer Gauntlets"
+   },
+   {
+    "f": "241",
+    "old": "Legion Handler Vest",
+    "new": "Commander Signet"
+   },
+   {
+    "f": "242",
+    "old": "Legion Handler Spear",
+    "new": "Legion Handler Vest"
+   },
+   {
+    "f": "243",
+    "old": "Warden's Patrol Spear",
+    "new": "Legion Handler Spear"
+   },
+   {
+    "f": "244",
+    "old": "Harbor Boarding Blade",
+    "new": "Warden's Patrol Spear"
+   },
+   {
+    "f": "245",
+    "old": "Veteran Guard Cuirass",
+    "new": "Harbor Boarding Blade"
+   },
+   {
+    "f": "246",
+    "old": "Veteran City Sword",
+    "new": "Veteran Guard Cuirass"
+   },
+   {
+    "f": "247",
+    "old": "Reinforced Watch Shield",
+    "new": "Veteran City Sword"
+   },
+   {
+    "f": "248",
+    "old": "Master Watch Helm",
+    "new": "Reinforced Watch Shield"
+   },
+   {
+    "f": "249",
+    "old": "Frontier Gate Helm",
+    "new": "Master Watch Helm"
+   },
+   {
+    "f": "250",
+    "old": "Frontier Gate Spear",
+    "new": "Frontier Gate Helm"
+   },
+   {
+    "f": "251",
+    "old": "Concealed Investigator Coat",
+    "new": "Frontier Gate Spear"
+   },
+   {
+    "f": "252",
+    "old": "Investigator's Precision Sword",
+    "new": "Concealed Investigator Coat"
+   },
+   {
+    "f": "253",
+    "old": "Watch Captain's War Helm",
+    "new": "Investigator's Precision Sword"
+   },
+   {
+    "f": "254",
+    "old": "Ovum Veteran Guard Helm",
+    "new": "Watch Captain's War Helm"
+   },
+   {
+    "f": "255",
+    "old": "Ovum Veteran Cuirass",
+    "new": "Ovum Veteran Guard Helm"
+   },
+   {
+    "f": "256",
+    "old": "Ovum Veteran Guard Sword",
+    "new": "Ovum Veteran Cuirass"
+   },
+   {
+    "f": "257",
+    "old": "Ovum Veteran Tower Shield",
+    "new": "Ovum Veteran Guard Sword"
+   },
+   {
+    "f": "258",
+    "old": "Hardened Militia Coat",
+    "new": "Ovum Veteran Tower Shield"
+   },
+   {
+    "f": "259",
+    "old": "Veteran Militia War Axe",
+    "new": "Hardened Militia Coat"
+   },
+   {
+    "f": "260",
+    "old": "Reinforced Militia Shield",
+    "new": "Veteran Militia War Axe"
+   },
+   {
+    "f": "261",
+    "old": "Professional Mail Coat",
+    "new": "Reinforced Militia Shield"
+   },
+   {
+    "f": "262",
+    "old": "Veteran Contract Sword",
+    "new": "Professional Mail Coat"
+   },
+   {
+    "f": "263",
+    "old": "Reinforced Contract Shield",
+    "new": "Veteran Contract Sword"
+   },
+   {
+    "f": "264",
+    "old": "Veteran Mercenary War Helm",
+    "new": "Reinforced Contract Shield"
+   },
+   {
+    "f": "265",
+    "old": "Master Sword Gloves",
+    "new": "Veteran Mercenary War Helm"
+   },
+   {
+    "f": "266",
+    "old": "Contract Heavy Crossbow",
+    "new": "Master Sword Gloves"
+   },
+   {
+    "f": "267",
+    "old": "Free Company Captain's Helm",
+    "new": "Contract Heavy Crossbow"
+   },
+   {
+    "f": "268",
+    "old": "Prizefighter's Arena Harness",
+    "new": "Free Company Captain's Helm"
+   },
+   {
+    "f": "269",
+    "old": "Ovum Prizefighter Trident",
+    "new": "Prizefighter's Arena Harness"
+   },
+   {
+    "f": "270",
+    "old": "Champion's Arena Helm",
+    "new": "Ovum Prizefighter Trident"
+   },
+   {
+    "f": "271",
+    "old": "Champion's Fighting Gauntlets",
+    "new": "Champion's Arena Helm"
+   },
+   {
+    "f": "272",
+    "old": "Champion's Arena Greaves",
+    "new": "Champion's Fighting Gauntlets"
+   },
+   {
+    "f": "273",
+    "old": "Champion's Victory Mantle",
+    "new": "Champion's Arena Greaves"
+   },
+   {
+    "f": "274",
+    "old": "Reinforced Veiled Armor",
+    "new": "Champion's Victory Mantle"
+   },
+   {
+    "f": "275",
+    "old": "Veiled Precision Blade",
+    "new": "Reinforced Veiled Armor"
+   },
+   {
+    "f": "276",
+    "old": "Executor's Poisoned Dagger",
+    "new": "Veiled Precision Blade"
+   },
+   {
+    "f": "277",
+    "old": "Beastmaster's Protective Leather",
+    "new": "Executor's Poisoned Dagger"
+   },
+   {
+    "f": "278",
+    "old": "Arena Handler's Spear",
+    "new": "Beastmaster's Protective Leather"
+   },
+   {
+    "f": "279",
+    "old": "Warleader's Iron Helm",
+    "new": "Arena Handler's Spear"
+   },
+   {
+    "f": "280",
+    "new": "Warleader's Iron Helm"
+   }
+  ]
+ },
+ {
+  "reg": "COMBAT_LOOT_POOL",
+  "id": "4",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "18",
+    "old": "boots made from pale drake hide",
+    "new": "Norrvael mist-crossing greaves"
+   },
+   {
+    "f": "19",
+    "old": "an acid-clouded ring cut from monster shell",
+    "new": "boots made from pale drake hide"
+   },
+   {
+    "f": "20",
+    "old": "a blood-dark legion champion's ring",
+    "new": "an acid-clouded ring cut from monster shell"
+   },
+   {
+    "f": "21",
+    "old": "a living-heartwood torque",
+    "new": "a blood-dark legion champion's ring"
+   },
+   {
+    "f": "22",
+    "old": "a black-glass execution chain",
+    "new": "a living-heartwood torque"
+   },
+   {
+    "f": "23",
+    "old": "a Vaeloris shifting-canopy mantle",
+    "new": "a black-glass execution chain"
+   },
+   {
+    "f": "24",
+    "old": "a fragment of living bark that closes around cuts",
+    "new": "a Vaeloris shifting-canopy mantle"
+   },
+   {
+    "f": "25",
+    "old": "an intact construct-control seal with no registered owner",
+    "new": "a Norrvael storm-cloak sewn with drake sinew"
+   },
+   {
+    "f": "26",
+    "old": "a drake's shed eye-scale, polished into a lens",
+    "new": "a fragment of living bark that closes around cuts"
+   },
+   {
+    "f": "27",
+    "old": "a legion battle standard tassel",
+    "new": "an intact construct-control seal with no registered owner"
+   },
+   {
+    "f": "28",
+    "old": "a vanguard execution blade",
+    "new": "a drake's shed eye-scale, polished into a lens"
+   },
+   {
+    "f": "29",
+    "old": "an elder bark seed",
+    "new": "a legion battle standard tassel"
+   },
+   {
+    "f": "30",
+    "old": "a monster cleaver",
+    "new": "a vanguard execution blade"
+   },
+   {
+    "f": "31",
+    "old": "a quarry ring",
+    "new": "an elder bark seed"
+   },
+   {
+    "f": "32",
+    "old": "an ancient seed pod",
+    "new": "a monster cleaver"
+   },
+   {
+    "f": "33",
+    "old": "a stormglass compass",
+    "new": "a quarry ring"
+   },
+   {
+    "f": "34",
+    "old": "a spine club",
+    "new": "an ancient seed pod"
+   },
+   {
+    "f": "35",
+    "old": "a bone guard shield",
+    "new": "a stormglass compass"
+   },
+   {
+    "f": "36",
+    "old": "a marsh scale harness",
+    "new": "a spine club"
+   },
+   {
+    "f": "37",
+    "old": "a preserved venom sac",
+    "new": "a bone guard shield"
+   },
+   {
+    "f": "38",
+    "old": "an ancient marsh idol",
+    "new": "a marsh scale harness"
+   },
+   {
+    "f": "39",
+    "old": "a drakebone greatsword",
+    "new": "a preserved venom sac"
+   },
+   {
+    "f": "40",
+    "old": "a scale cleaver",
+    "new": "an ancient marsh idol"
+   },
+   {
+    "f": "41",
+    "old": "a drake scale shield",
+    "new": "a drakebone greatsword"
+   },
+   {
+    "f": "42",
+    "old": "a drake skull helm",
+    "new": "a scale cleaver"
+   },
+   {
+    "f": "43",
+    "old": "a drake scale cuirass",
+    "new": "a drake scale shield"
+   },
+   {
+    "f": "44",
+    "old": "a drakehide mantle",
+    "new": "a drake skull helm"
+   },
+   {
+    "f": "45",
+    "old": "a polished drake fang",
+    "new": "a drake scale cuirass"
+   },
+   {
+    "f": "46",
+    "old": "a drake eye lens",
+    "new": "a drakehide mantle"
+   },
+   {
+    "f": "47",
+    "old": "a hardened heart scale",
+    "new": "a polished drake fang"
+   },
+   {
+    "f": "48",
+    "old": "a queen spine lance",
+    "new": "a drake eye lens"
+   },
+   {
+    "f": "49",
+    "old": "a chitin crusher",
+    "new": "a hardened heart scale"
+   },
+   {
+    "f": "50",
+    "old": "a layered carapace shield",
+    "new": "a queen spine lance"
+   },
+   {
+    "f": "51",
+    "old": "a queen carapace helm",
+    "new": "a chitin crusher"
+   },
+   {
+    "f": "52",
+    "old": "layered carapace armor",
+    "new": "a layered carapace shield"
+   },
+   {
+    "f": "53",
+    "old": "a royal resin core",
+    "new": "a queen carapace helm"
+   },
+   {
+    "f": "54",
+    "old": "a hardened egg fragment",
+    "new": "layered carapace armor"
+   },
+   {
+    "f": "55",
+    "old": "a luminous carapace shard",
+    "new": "a royal resin core"
+   },
+   {
+    "f": "56",
+    "old": "a living bark shield",
+    "new": "a hardened egg fragment"
+   },
+   {
+    "f": "57",
+    "old": "an elder crown",
+    "new": "a luminous carapace shard"
+   },
+   {
+    "f": "58",
+    "old": "living bark plate",
+    "new": "a living bark shield"
+   },
+   {
+    "f": "59",
+    "old": "an ancient seed",
+    "new": "an elder crown"
+   },
+   {
+    "f": "60",
+    "old": "a heartwood core",
+    "new": "living bark plate"
+   },
+   {
+    "f": "61",
+    "old": "a living sap crystal",
+    "new": "an ancient seed"
+   },
+   {
+    "f": "62",
+    "old": "a bonecaller's scythe",
+    "new": "a heartwood core"
+   },
+   {
+    "f": "63",
+    "old": "an ossuary spear",
+    "new": "a living sap crystal"
+   },
+   {
+    "f": "64",
+    "old": "a ribcage bulwark",
+    "new": "a bonecaller's scythe"
+   },
+   {
+    "f": "65",
+    "old": "a skull crown",
+    "new": "an ossuary spear"
+   },
+   {
+    "f": "66",
+    "old": "ossified plate",
+    "new": "a ribcage bulwark"
+   },
+   {
+    "f": "67",
+    "old": "a fingerbone ring",
+    "new": "a skull crown"
+   },
+   {
+    "f": "68",
+    "old": "a spine totem",
+    "new": "ossified plate"
+   },
+   {
+    "f": "69",
+    "old": "a bonewoven shroud",
+    "new": "a fingerbone ring"
+   },
+   {
+    "f": "70",
+    "old": "a polished skull fragment",
+    "new": "a spine totem"
+   },
+   {
+    "f": "71",
+    "old": "a preserved marrow core",
+    "new": "a bonewoven shroud"
+   },
+   {
+    "f": "72",
+    "old": "a leviathan harpoon",
+    "new": "a polished skull fragment"
+   },
+   {
+    "f": "73",
+    "old": "a tidebreaker blade",
+    "new": "a preserved marrow core"
+   },
+   {
+    "f": "74",
+    "old": "a leviathan scale shield",
+    "new": "a leviathan harpoon"
+   },
+   {
+    "f": "75",
+    "old": "a deepwater helm",
+    "new": "a tidebreaker blade"
+   },
+   {
+    "f": "76",
+    "old": "abyssal scale mail",
+    "new": "a leviathan scale shield"
+   },
+   {
+    "f": "77",
+    "old": "an ocean king's ring",
+    "new": "a deepwater helm"
+   },
+   {
+    "f": "78",
+    "old": "a leviathan tooth torque",
+    "new": "abyssal scale mail"
+   },
+   {
+    "f": "79",
+    "old": "a deep tide mantle",
+    "new": "an ocean king's ring"
+   },
+   {
+    "f": "80",
+    "old": "an abyssal pearl",
+    "new": "a leviathan tooth torque"
+   },
+   {
+    "f": "81",
+    "old": "a leviathan heartstone",
+    "new": "a deep tide mantle"
+   },
+   {
+    "f": "82",
+    "old": "a king's longsword",
+    "new": "an abyssal pearl"
+   },
+   {
+    "f": "83",
+    "old": "a royal war spear",
+    "new": "a leviathan heartstone"
+   },
+   {
+    "f": "84",
+    "old": "a king's guard shield",
+    "new": "a king's longsword"
+   },
+   {
+    "f": "85",
+    "old": "a crown guard helm",
+    "new": "a royal war spear"
+   },
+   {
+    "f": "86",
+    "old": "royal legion plate",
+    "new": "a king's guard shield"
+   },
+   {
+    "f": "87",
+    "old": "a signet of the first crown",
+    "new": "a crown guard helm"
+   },
+   {
+    "f": "88",
+    "old": "a chain of sovereignty",
+    "new": "royal legion plate"
+   },
+   {
+    "f": "89",
+    "old": "an imperial mantle",
+    "new": "a signet of the first crown"
+   },
+   {
+    "f": "90",
+    "old": "a royal standard fragment",
+    "new": "a chain of sovereignty"
+   },
+   {
+    "f": "91",
+    "old": "an ancient imperial seal",
+    "new": "an imperial mantle"
+   },
+   {
+    "f": "92",
+    "old": "a riverbranch staff",
+    "new": "a royal standard fragment"
+   },
+   {
+    "f": "93",
+    "old": "a primordial focus blade",
+    "new": "an ancient imperial seal"
+   },
+   {
+    "f": "94",
+    "old": "an eightfold warding disc",
+    "new": "a riverbranch staff"
+   },
+   {
+    "f": "95",
+    "old": "a river sage circlet",
+    "new": "a primordial focus blade"
+   },
+   {
+    "f": "96",
+    "old": "ancient conduit robes",
+    "new": "an eightfold warding disc"
+   },
+   {
+    "f": "97",
+    "old": "river thread gloves",
+    "new": "a river sage circlet"
+   },
+   {
+    "f": "98",
+    "old": "an ancient river band",
+    "new": "ancient conduit robes"
+   },
+   {
+    "f": "99",
+    "old": "a conduit stone necklace",
+    "new": "river thread gloves"
+   },
+   {
+    "f": "100",
+    "old": "a river sage mantle",
+    "new": "an ancient river band"
+   },
+   {
+    "f": "101",
+    "old": "a cracked river focus",
+    "new": "a conduit stone necklace"
+   },
+   {
+    "f": "102",
+    "old": "an ancient conduit crystal",
+    "new": "a river sage mantle"
+   },
+   {
+    "f": "103",
+    "old": "a fragmenta blade",
+    "new": "a cracked river focus"
+   },
+   {
+    "f": "104",
+    "old": "a fragmenta lance",
+    "new": "an ancient conduit crystal"
+   },
+   {
+    "f": "105",
+    "old": "a fragmenta ward",
+    "new": "a fragmenta blade"
+   },
+   {
+    "f": "106",
+    "old": "a fragmenta crown",
+    "new": "a fragmenta lance"
+   },
+   {
+    "f": "107",
+    "old": "a fragmenta carapace",
+    "new": "a fragmenta ward"
+   },
+   {
+    "f": "108",
+    "old": "fragmenta grips",
+    "new": "a fragmenta crown"
+   },
+   {
+    "f": "109",
+    "old": "fragmenta greaves",
+    "new": "a fragmenta carapace"
+   },
+   {
+    "f": "110",
+    "old": "a fragmenta band",
+    "new": "fragmenta grips"
+   },
+   {
+    "f": "111",
+    "old": "a fragmenta heart",
+    "new": "fragmenta greaves"
+   },
+   {
+    "f": "112",
+    "old": "a fragmenta shroud",
+    "new": "a fragmenta band"
+   },
+   {
+    "f": "113",
+    "old": "a fragmenta majoris shard",
+    "new": "a fragmenta heart"
+   },
+   {
+    "f": "114",
+    "old": "a fragmenta minoris fragment",
+    "new": "a fragmenta shroud"
+   },
+   {
+    "f": "115",
+    "old": "an ironwood war club",
+    "new": "a fragmenta majoris shard"
+   },
+   {
+    "f": "116",
+    "old": "a phoenix-down elixir",
+    "new": "a fragmenta minoris fragment"
+   },
+   {
+    "f": "117",
+    "old": "a shard of returning breath",
+    "new": "an ironwood war club"
+   },
+   {
+    "f": "118",
+    "old": "Sahrimori Reaver's Shiv",
+    "new": "a phoenix-down elixir"
+   },
+   {
+    "f": "119",
+    "old": "Enforcer's Knuckle Chain",
+    "new": "a shard of returning breath"
+   },
+   {
+    "f": "120",
+    "old": "Smuggler's Night Mantle",
+    "new": "Sahrimori Reaver's Shiv"
+   },
+   {
+    "f": "121",
+    "old": "Ramahsi Sharpshooter Bow",
+    "new": "Enforcer's Knuckle Chain"
+   },
+   {
+    "f": "122",
+    "old": "Ramahsi War Quiver",
+    "new": "Smuggler's Night Mantle"
+   },
+   {
+    "f": "123",
+    "old": "Highway Cutthroat's Blade V2",
+    "new": "Ramahsi Sharpshooter Bow"
+   },
+   {
+    "f": "124",
+    "old": "Master Cutthroat Coat",
+    "new": "Ramahsi War Quiver"
+   },
+   {
+    "f": "125",
+    "old": "Highway Cutthroat's Shiv V3",
+    "new": "Highway Cutthroat's Blade V2"
+   },
+   {
+    "f": "126",
+    "old": "Highway Officer's Helm",
+    "new": "Master Cutthroat Coat"
+   },
+   {
+    "f": "127",
+    "old": "Highway Captain's Command Shield",
+    "new": "Highway Cutthroat's Shiv V3"
+   },
+   {
+    "f": "128",
+    "old": "Veteran War Gauntlets",
+    "new": "Highway Officer's Helm"
+   },
+   {
+    "f": "129",
+    "old": "Reinforced Warlord Boots",
+    "new": "Highway Captain's Command Shield"
+   },
+   {
+    "f": "130",
+    "old": "Ruthless Lord's Signet",
+    "new": "Veteran War Gauntlets"
+   },
+   {
+    "f": "131",
+    "old": "Roadlord's Battle Cloak",
+    "new": "Reinforced Warlord Boots"
+   },
+   {
+    "f": "132",
+    "old": "Conqueror's Trophy",
+    "new": "Ruthless Lord's Signet"
+   },
+   {
+    "f": "133",
+    "old": "Veteran Cuirass V2",
+    "new": "Roadlord's Battle Cloak"
+   },
+   {
+    "f": "134",
+    "old": "Veteran Legion Blade V2",
+    "new": "Conqueror's Trophy"
+   },
+   {
+    "f": "135",
+    "old": "Veteran Tower Shield V2",
+    "new": "Veteran Cuirass V2"
+   },
+   {
+    "f": "136",
+    "old": "Veteran Ferratum Helm V3",
+    "new": "Veteran Legion Blade V2"
+   },
+   {
+    "f": "137",
+    "old": "Reinforced Greaves V3",
+    "new": "Veteran Tower Shield V2"
+   },
+   {
+    "f": "138",
+    "old": "Ballistarius Crankbow",
+    "new": "Veteran Ferratum Helm V3"
+   },
+   {
+    "f": "139",
+    "old": "Heavy Rider Armor",
+    "new": "Reinforced Greaves V3"
+   },
+   {
+    "f": "140",
+    "old": "Heavy War Lance",
+    "new": "Ballistarius Crankbow"
+   },
+   {
+    "f": "141",
+    "old": "Marine Cuirass V2",
+    "new": "Heavy Rider Armor"
+   },
+   {
+    "f": "142",
+    "old": "Marine Boarding Sword V2",
+    "new": "Heavy War Lance"
+   },
+   {
+    "f": "143",
+    "old": "Marine Shield V2",
+    "new": "Marine Cuirass V2"
+   },
+   {
+    "f": "144",
+    "old": "Veteran Legion Armor V2",
+    "new": "Marine Boarding Sword V2"
+   },
+   {
+    "f": "145",
+    "old": "Veteran Gladius V2",
+    "new": "Marine Shield V2"
+   },
+   {
+    "f": "146",
+    "old": "Veteran Shield V2",
+    "new": "Veteran Legion Armor V2"
+   },
+   {
+    "f": "147",
+    "old": "Gradus Veteran Helm V3",
+    "new": "Veteran Gladius V2"
+   },
+   {
+    "f": "148",
+    "old": "Veteran March Boots V3",
+    "new": "Veteran Shield V2"
+   },
+   {
+    "f": "149",
+    "old": "Ductus Command Sword V1",
+    "new": "Gradus Veteran Helm V3"
+   },
+   {
+    "f": "150",
+    "old": "Officer Cuirass V2",
+    "new": "Veteran March Boots V3"
+   },
+   {
+    "f": "151",
+    "old": "Section Command Shield V2",
+    "new": "Ductus Command Sword V1"
+   },
+   {
+    "f": "152",
+    "old": "Vigilis War Helm",
+    "new": "Officer Cuirass V2"
+   },
+   {
+    "f": "153",
+    "old": "Reinforced Command Shield",
+    "new": "Section Command Shield V2"
+   },
+   {
+    "f": "154",
+    "old": "Arbitarius March Boots",
+    "new": "Vigilis War Helm"
+   },
+   {
+    "f": "155",
+    "old": "Arbitarius Command Cloak",
+    "new": "Reinforced Command Shield"
+   },
+   {
+    "f": "156",
+    "old": "Arbitarius Insignia",
+    "new": "Arbitarius March Boots"
+   },
+   {
+    "f": "157",
+    "old": "Master City Guard Armor",
+    "new": "Arbitarius Command Cloak"
+   },
+   {
+    "f": "158",
+    "old": "Master Watch Shield",
+    "new": "Arbitarius Insignia"
+   },
+   {
+    "f": "159",
+    "old": "Fortified Gatekeeper Armor",
+    "new": "Master City Guard Armor"
+   },
+   {
+    "f": "160",
+    "old": "Frontier Tower Shield",
+    "new": "Master Watch Shield"
+   },
+   {
+    "f": "161",
+    "old": "Captain's Enforcement Armor",
+    "new": "Fortified Gatekeeper Armor"
+   },
+   {
+    "f": "162",
+    "old": "Watch Captain's Sword",
+    "new": "Frontier Tower Shield"
+   },
+   {
+    "f": "163",
+    "old": "Captain's Command Shield",
+    "new": "Captain's Enforcement Armor"
+   },
+   {
+    "f": "164",
+    "old": "Master Sellsword Mail",
+    "new": "Watch Captain's Sword"
+   },
+   {
+    "f": "165",
+    "old": "Master Contract Shield",
+    "new": "Captain's Command Shield"
+   },
+   {
+    "f": "166",
+    "old": "Captain's Mercenary Armor",
+    "new": "Master Sellsword Mail"
+   },
+   {
+    "f": "167",
+    "old": "Mercenary Captain's Shield",
+    "new": "Master Contract Shield"
+   },
+   {
+    "f": "168",
+    "old": "Ovum Champion Cuirass",
+    "new": "Captain's Mercenary Armor"
+   },
+   {
+    "f": "169",
+    "old": "Champion's Arena Shield",
+    "new": "Mercenary Captain's Shield"
+   },
+   {
+    "f": "170",
+    "old": "Reinforced Militia War Armor",
+    "new": "Ovum Champion Cuirass"
+   },
+   {
+    "f": "171",
+    "old": "Warleader's Heavy Shield",
+    "new": "Champion's Arena Shield"
+   },
+   {
+    "f": "172",
+    "new": "Reinforced Militia War Armor"
+   },
+   {
+    "f": "173",
+    "new": "Warleader's Heavy Shield"
+   }
+  ]
+ }
+]
