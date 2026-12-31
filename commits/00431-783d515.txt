@@ -1,0 +1,29 @@
+range: eb622ef3e15fc18df543c4dc49dec6fbd8c5ec62..783d515f3898b20050f7cd641ed36a77baf46b24
+=== 783d515f3898b20050f7cd641ed36a77baf46b24 2026-12-31 21:46:40 +0000
+Fix bug 36: Skullsplitter/Wild Swings/Twin Fury spent Rage when refused
+usePlayerAction (resolver.js) refuses a cast whose cooldown hasn't
+finished counting down, but useTreeAbility only ever calls it at the
+very end of its own block -- AFTER costsRage/spendsAllRage/
+spendsAllRageForHits had already spent that Rage. A cast refused for
+still being on cooldown paid its Rage cost anyway and got nothing for
+it. Added the same "still recovering" cooldown check directly in
+useTreeAbility, before any pre-cast side effect, mirroring the
+requiresRage gate already added there for the identical reason
+(costsRage/spendsAllRage run before usePlayerAction ever sees the
+cast). nodeId is the same key as def.cooldownKey for every
+action-shaped tree ability (getActionDef sets cooldownKey: id), so
+this reads the exact state.combat.cooldowns entry resolver.js's own
+check reads, with the same effect:perfect_recall bypass.
+
+This is a general fix in useTreeAbility's own shared pre-cast block,
+not special-cased per ability name, so it also covers Worldbreaker
+and any other action-shaped tree ability with both a cooldown and a
+pre-cast resource spend, not just the three named.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/engine/combat.js                     | 17 +++++++++++++++
+ tools/tests/warrior_berserker_ledger.js | 38 +++++++++++++++++++++++++++++++++
+ 2 files changed, 55 insertions(+)

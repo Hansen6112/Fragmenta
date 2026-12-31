@@ -1,0 +1,28 @@
+diff --git a/js/engine/combat.js b/js/engine/combat.js
+index bc2b4da..6010594 100644
+--- a/js/engine/combat.js
++++ b/js/engine/combat.js
+@@ -7817,6 +7817,23 @@ function treeAbilityAvailable(state, nodeId) {
+ function useTreeAbility(state, nodeId, targetArg) {
+   const node = findAnyClassTreeNode(nodeId);
+   if (node && node.ability && node.ability.action) {
++    // Bug fix (31 Dec 2026), Bug 36: the SAME "still recovering" cooldown
++    // check usePlayerAction (resolver.js) runs on def.cooldownKey -- but
++    // usePlayerAction is only reached at the very end of this block,
++    // AFTER costsRage/spendsAllRage/spendsAllRageForHits (below) have
++    // already spent their Rage. A cast refused here for still being on
++    // cooldown (Skullsplitter/Wild Swings/Worldbreaker/Butcher's Gamble,
++    // all real cooldowns) paid its Rage cost anyway and got nothing for
++    // it. Checked here instead, before ANY pre-cast side effect, same
++    // reasoning and same early-exit shape as the requiresRage gate right
++    // below it (added for the identical reason, same date) -- nodeId
++    // IS def.cooldownKey for every action-shaped tree ability
++    // (getActionDef, actions.js: `cooldownKey: id`), so this reads the
++    // exact same state.combat.cooldowns entry resolver.js's own check
++    // reads, with the same effect:perfect_recall bypass.
++    if ((state.combat.cooldowns[nodeId] || 0) > 0 && !hasModifier(state, "player", "effect:perfect_recall")) {
++      return [`${node.name} is still recovering — ${state.combat.cooldowns[nodeId]} more turn(s).`];
++    }
+     // Bug fix (31 Dec 2026): requiresRage (Berserker's Skullsplitter/
+     // Wild Swings/Worldbreaker/Twin Fury's Butcher's Gamble) was only
+     // ever read by treeAbilityAvailable (combat.js), which gates the
