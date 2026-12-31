@@ -2,7 +2,7 @@
  * FRAGMENTA -- which gear the C# engine can handle, for the exporter and the
  * recorder. engine-cs refuses to equip anything else.
  */
-// Rebuilt in C#: with the two lists below, must match PortedEffects in engine-cs Equipment.cs.
+// Rebuilt in C#: with the three lists below, must match PortedEffects in engine-cs Equipment.cs.
 const PORTED_EFFECTS = [
   "guarded_strike", "opening_reach", "crushing_impact", "executioner", "armor_crack", "deep_cut", "regrowth", "hunters_instinct",
   "momentum", "perfect_balance", "corrosionproof", "riposte",
@@ -17,16 +17,18 @@ const SPELL_EFFECTS = [
   "feinting_edge", "arcane_overflow", "precision_formula", "twin_rivers", "arcane_convergence", "world_walker", "trailblazer",
   "seedbearer", "living_forge", "hourglass_reserve", "swift_passage", "eureka",
 ];
+// The same, for those that only matter to abilities from trees.
+const TREE_EFFECTS = ["perfect_recall", "tactical_memory", "perfect_timing", "master_strategist"];
 // These change nothing in the fights ported so far: they are about travel,
 // shops, or abilities, enemies and statuses that aren't ported.
 // Move one to the list above when what it affects is ported.
 const INERT_EFFECTS = [
-  "trailwise", "merchants_eye", "stalwart", "heatproof", "spell_ward", "tactical_memory", "ambush_sense", "surefooted",
+  "trailwise", "merchants_eye", "stalwart", "heatproof", "spell_ward", "ambush_sense", "surefooted",
   "coldproof", "ambush_mastery", "iron_will", "concussion_guard", "overwhelming_force", "second_wind",
   // Only against elites and bosses, or only for actions other than attacking.
   "kingslayer", "evasive_guard", "evasive_release",
-  // Abilities from ability trees, a second element, or enemies that use magic.
-  "conduit_ascendant", "river_harmony", "adaptive_ward", "mirror_soul", "perfect_recall", "master_strategist", "perfect_timing",
+  // A second element, or enemies that use magic.
+  "conduit_ascendant", "river_harmony", "adaptive_ward", "mirror_soul",
   // Nothing in js/ reads these.
   "titans_endurance", "fatewoven", "gentle_crossing", "rest_eternal", "calm_beyond_fear", "redirected_fate", "threads_intertwined",
   "double_or_nothing", "grounded", "unbound_spirit", "crafted_perfection", "moment_preserved",
@@ -59,25 +61,26 @@ const SPELL_SET_BONUSES = [
   "novitiate_free_first_cast", "conduitmaster_ease_40", "conduitmaster_surging_twice", "leviathan_water_heal_75", "prekabal_focus_120",
   "fragmenta_surging_twice", "fragmenta_tag_override",
 ];
+// The same, for those that only matter to abilities from trees.
+const TREE_SET_BONUSES = ["examiner_tacticalmemory_50", "firstkingdom_tacticalmemory_50", "firstkingdom_cooldowns"];
 const INERT_SET_BONUSES = [
   "thraekor_heatproof_immunity", "sahrimor_merchants_eye_10", "sahrimor_trailwise_20", "master_merchant", "norrvael_ambush_sense_50",
-  "scoutcorps_trailwise_20", "scoutcorps_ambush_170", "examiner_spellward_20", "examiner_tacticalmemory_50",
+  "scoutcorps_trailwise_20", "scoutcorps_ambush_170", "examiner_spellward_20",
   "riverwarden_spellward_20", "riverwarden_resist_magic", "mugamiirsafor_merchantseye_10",
   "mugamiirsafor_contract_10", "courier_trailwise_20", "courier_travel_75", "masterappraiser_merchantseye_15", "ashforged_heatproof_immunity",
   "canopyranger_ambushsense_50", "canopyranger_ranged_130", "sandstrider_heatproof_trailwise", "sandstrider_contract_10",
   "tidemerchant_merchantseye_10", "tidemerchant_jobgold_5", "stormwatch_spellward_20", "storm_barrier", "lizardfolk_corrosionproof_full",
   "marsh_survivor", "dragonslayer", "queencarapace_corrosionproof_stalwart", "leviathan_coldproof_spellward",
-  "firstkingdom_tacticalmemory_50", "firstkingdom_cooldowns",
 ];
 const setBonuses = (tier) => [...(tier.special ? [tier.special] : []), ...(tier.effects || [])];
 // The number of pieces at which a set does something that isn't ported, or null.
 function firstUnportedTier(set) {
   const tiers = Object.keys(set.bonuses).map(Number).sort((a, b) => a - b);
   if (set.exclusive) return tiers[0];
-  const tier = tiers.find((t) => setBonuses(set.bonuses[t]).some((b) => !PORTED_SET_BONUSES.includes(b) && !SPELL_SET_BONUSES.includes(b) && !INERT_SET_BONUSES.includes(b)));
+  const tier = tiers.find((t) => setBonuses(set.bonuses[t]).some((b) => !PORTED_SET_BONUSES.includes(b) && !SPELL_SET_BONUSES.includes(b) && !TREE_SET_BONUSES.includes(b) && !INERT_SET_BONUSES.includes(b)));
   return tier == null ? null : tier;
 }
-const effectsPorted = (item) => (item.effects || []).every((e) => [...PORTED_EFFECTS, ...PARTY_EFFECTS, ...SPELL_EFFECTS, ...INERT_EFFECTS].includes(e));
+const effectsPorted = (item) => (item.effects || []).every((e) => [...PORTED_EFFECTS, ...PARTY_EFFECTS, ...SPELL_EFFECTS, ...TREE_EFFECTS, ...INERT_EFFECTS].includes(e));
 
 // Rebuilt for companions: must match CompanionPortedEffects in Equipment.cs.
 const COMPANION_PORTED_EFFECTS = [
@@ -95,4 +98,4 @@ const companionInertEffects = (all) => all.filter((e) => !COMPANION_PORTED_EFFEC
 // Sets add no stats for a companion, only their other bonuses.
 const companionFirstUnportedTier = (set) => (set.exclusive ? Math.min(...Object.keys(set.bonuses).map(Number)) : null);
 
-module.exports = { COMPANION_PORTED_EFFECTS, companionInertEffects, companionFirstUnportedTier, PORTED_EFFECTS, PARTY_EFFECTS, SPELL_EFFECTS, INERT_EFFECTS, PORTED_SET_BONUSES, SPELL_SET_BONUSES, INERT_SET_BONUSES, setBonuses, firstUnportedTier, effectsPorted };
+module.exports = { COMPANION_PORTED_EFFECTS, companionInertEffects, companionFirstUnportedTier, PORTED_EFFECTS, PARTY_EFFECTS, SPELL_EFFECTS, TREE_EFFECTS, INERT_EFFECTS, PORTED_SET_BONUSES, SPELL_SET_BONUSES, TREE_SET_BONUSES, INERT_SET_BONUSES, setBonuses, firstUnportedTier, effectsPorted };

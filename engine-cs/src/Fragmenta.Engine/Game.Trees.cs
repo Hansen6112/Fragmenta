@@ -1,0 +1,255 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace Fragmenta.Engine
+{
+    // Ability trees (js/engine/abilitytrees.js, js/data/abilitytrees.js):
+    // spending points on them, and using what they teach. What an ability does
+    // when it is used is in Pipeline.Trees.cs. Only the Warrior's are ported.
+    public sealed partial class Game
+    {
+        private const string RespecToken = "a respec token";
+
+        private List<AbilityTree> Trees => _data.Trees.TryGetValue(State.Class, out List<AbilityTree>? trees) ? trees : new List<AbilityTree>();
+
+        private AbilityTree Tree(string id) => Trees.Find(t => t.Id == id)!;
+
+        /// <summary>Opens a secret tree. What does this in the world isn't ported.</summary>
+        public void DiscoverTree(string id) => State.DiscoveredTrees.Add(id);
+
+        /// <summary>Marks a story moment that an advanced tree waits for. What does this in the world isn't ported.</summary>
+        public void ReachStoryMoment(string id) => State.StoryMoments.Add(id);
+
+        /// <summary>Lists the trees and how far along each is.</summary>
+        public List<string> ShowTrees()
+        {
+            if (State.Combat != null) return State.Downed ? DownedRound() : Busy();
+            var lines = new List<string> { "== Ability Trees ==", $"Ability points: {State.AbilityPoints}" };
+            if (Trees.Count == 0) throw new NotSupportedException($"The ability trees of the {State.Class} are not ported yet.");
+            foreach (AbilityTree tree in Trees)
+            {
+                if (IsOpen(tree))
+                {
+                    IEnumerable<int> tiers = tree.TierPoints.Where(t => PointsIn(tree) >= t.Value).Select(t => t.Key).OrderBy(t => t);
+                    lines.Add($"{tree.Name}: {PointsIn(tree)} point(s) spent -- tiers open: {string.Join(", ", tiers)}");
+                }
+                else if (tree.Kind == "secret") lines.Add("??? (an undiscovered tree)");
+            }
+            lines.Add("(train <ability> to spend a point)");
+            return lines;
+        }
+
+        /// <summary>Spends a point on the first ability whose name contains this text.</summary>
+        public List<string> Train(string name)
+        {
+            if (State.Combat != null) return State.Downed ? DownedRound() : Busy();
+            foreach (AbilityTree tree in Trees.Where(IsOpen))
+            {
+                TreeNode? node = tree.Nodes.Find(n => string.Equals(n.Id, name, StringComparison.OrdinalIgnoreCase) || Matches(n.Name, name));
+                if (node == null) continue;
+                string? refusal = WhyNotLearn(tree, node);
+                if (refusal != null) return new List<string> { refusal };
+                State.Learn(node);
+                return new List<string> { $"{node.Name} advances to rank {State.Rank(node.Id)}/{node.MaxRank}. (Ability points remaining: {State.AbilityPoints})" };
+            }
+            return new List<string> { $"No ability matches \"{name}\"." };
+        }
+
+        /// <summary>Takes every point back, for a token and gold.</summary>
+        public List<string> Respec()
+        {
+            if (State.Combat != null) return State.Downed ? DownedRound() : Busy();
+            if (State.Learned.Count == 0) return new List<string> { "You haven't spent any ability points yet." };
+            if (!State.Inventory.Contains(RespecToken)) return new List<string> { "You need a respec token to do this." };
+            int cost = 100 * State.Level;
+            if (State.Gold < cost) return new List<string> { $"Respeccing also costs {cost} gold (you have {State.Gold})." };
+            State.Inventory.Remove(RespecToken);
+            State.Gold -= cost;
+            int refund = State.ForgetEverything();
+            return new List<string> { $"You respec your ability trees. {refund} point(s) refunded ({State.AbilityPoints} ability points available). Your discoveries remain." };
+        }
+
+        private bool IsOpen(AbilityTree tree) => tree.Kind switch
+        {
+            "visible" => true,
+            "secret" => State.DiscoveredTrees.Contains(tree.Id),
+            _ => State.StoryMoments.Contains(tree.StoryFlag!) && tree.BaseTrees.Exists(id => PointsIn(Tree(id)) >= tree.BasePoints),
+        };
+
+        private int PointsIn(AbilityTree tree) => tree.Nodes.Sum(n => State.Rank(n.Id));
+
+        private string? WhyNotLearn(AbilityTree tree, TreeNode node)
+        {
+            int rank = State.Rank(node.Id), spent = PointsIn(tree);
+            if (rank >= node.MaxRank) return $"{node.Name} is already at its maximum rank.";
+            if (spent < tree.TierPoints[node.Tier]) return $"{node.Name} needs {tree.TierPoints[node.Tier]} point(s) spent in {tree.Name} first (you have {spent}).";
+            if (node.Prereq != null && State.Rank(node.Prereq) == 0) return $"{node.Name} requires {tree.Nodes.Find(n => n.Id == node.Prereq)!.Name} first.";
+            if (node.CrossTreePrereq != null)
+            {
+                AbilityTree other = Tree(node.CrossTreePrereq.TreeId);
+                if (PointsIn(other) < node.CrossTreePrereq.Points)
+                    return $"{node.Name} needs {node.CrossTreePrereq.Points} point(s) spent in {other.Name} first (you have {PointsIn(other)}).";
+            }
+            if (rank == 0 && node.Fork != null && tree.Nodes.Exists(n => n.Fork != null && n.Fork != node.Fork && State.Rank(n.Id) > 0))
+                return $"{node.Name} is on the fork you didn't commit to -- respec to free it.";
+            return State.AbilityPoints < 1 ? "No ability point to spend." : null;
+        }
+
+        // ---- Using abilities in a fight ----
+
+        /// <summary>
+        /// Uses a learned ability, such as "shield_slam". Being refused doesn't
+        /// use up the round.
+        /// </summary>
+        public List<string> UseAbility(string id)
+        {
+            CombatState combat = RequireFight();
+            if (State.Downed) return DownedRound();
+            AbilityTree? tree = Trees.Find(t => t.Nodes.Exists(n => n.Id == id && n.Ability != null));
+            if (tree == null || State.Rank(id) == 0) throw new ArgumentException($"{id} isn't an ability this character has learned.", nameof(id));
+            if (combat.FrenzyTurns > 0)
+            {
+                if (tree.Id != "berserker") return new List<string> { "Frenzy leaves no room for anything but Berserker's own fury -- no other tree's abilities, not while it holds you." };
+                List<string>? seized = SeizedByFrenzy();
+                if (seized != null) return seized;
+            }
+            TreeNode node = tree.Nodes.Find(n => n.Id == id)!;
+            return node.Ability!.Attack != null ? UseAttack(node, node.Ability, node.Ability.Attack) : UseTactic(node, node.Ability);
+        }
+
+        // Frenzy: any attack can turn into a basic attack on a random enemy.
+        private List<string>? SeizedByFrenzy()
+        {
+            CombatState combat = State.Combat!;
+            if (_rng.Next() >= 0.3) return null;
+            int facing = combat.TargetIndex;
+            List<Enemy> living = combat.Living.ToList();
+            Enemy target = living[_rng.Index(living.Count)];
+            combat.TargetIndex = combat.Enemies.IndexOf(target);
+            var lines = new List<string> { $"The red mist seizes your arm -- you strike out at {Text.WithThe(target.Template.Name)} instead." };
+            combat.FrenzyStrikes = true;
+            lines.AddRange(BasicAttack());
+            combat.FrenzyStrikes = false;
+            if (State.Combat != null && combat.Enemies[facing].Alive) combat.TargetIndex = facing;
+            return lines;
+        }
+
+        private List<string> UseAttack(TreeNode node, TreeAbility ability, TreeAttack attack)
+        {
+            CombatState combat = State.Combat!;
+            int rank = State.Rank(node.Id);
+            Pipeline pipeline = NewPipeline();
+            // JAVASCRIPT BUG, copied: this happens before the ability can be
+            // refused, and nothing checks that there is enough Rage.
+            pipeline.SpendRage(attack, rank);
+
+            string? refusal = StillRecovering(node.Id, attack.Name) ?? NeedsShield(ability, attack.Name);
+            if (refusal != null)
+            {
+                combat.CritBonus = 0;
+                return new List<string> { refusal };
+            }
+            combat.LastAbility = node.Id;
+            var lines = new List<string>();
+            if (ReachPlayersTurn(pipeline, lines))
+            {
+                combat.PressAdvance(State, attacking: true);
+                combat.Cooldowns[node.Id] = CooldownAfterAttack(node.Id, attack.Name, ability.Cooldown!.Value, lines);
+                if (attack.TakesMore > 0) combat.Buffs.Give(BuffKind.TakesMore, attack.TakesMore, 1);
+                Enemy target = combat.Target;
+                bool hit = pipeline.AbilityAttack(attack, rank, lines, out bool killed);
+                if (State.Combat != null)
+                {
+                    if (killed) target = combat.Target;
+                    FinishRound(pipeline, target, GuardAfter(hit), lines, afterAttack: false, attack.HoldsTheLine);
+                }
+            }
+            combat.CritBonus = 0;
+            return lines;
+        }
+
+        // Anything that isn't an attack.
+        private List<string> UseTactic(TreeNode node, TreeAbility ability)
+        {
+            CombatState combat = State.Combat!;
+            if (ability.OncePerFight && combat.Spent.Contains(node.Id)) return new List<string> { $"{node.Name} has already been spent this fight." };
+            string? refusal = StillRecovering(node.Id, node.Name) ?? NeedsShield(ability, node.Name);
+            if (refusal != null) return new List<string> { refusal };
+
+            Pipeline pipeline = NewPipeline();
+            var lines = new List<string>();
+            int rank = State.Rank(node.Id);
+            if (ability.FreeAction)
+            {
+                combat.Spent.Add(node.Id);
+                pipeline.TakeAim();
+                pipeline.UseTactic(node, ability, rank, lines);
+                return lines;
+            }
+            if (!ReachPlayersTurn(pipeline, lines)) return lines;
+            combat.PressAdvance(State, attacking: false);
+            int guard = pipeline.BraceForCounter(lines);
+            pipeline.TakeAim();
+            combat.TrailblazerUsed = true;
+            if (ability.Cooldown != null) combat.Cooldowns[node.Id] = Feint(node.Id, ability.Cooldown.Value);
+            if (ability.OncePerFight) combat.Spent.Add(node.Id);
+            Enemy target = combat.Target;
+            pipeline.UseTactic(node, ability, rank, lines);
+            if (State.Combat == null || State.Health <= 0) return lines;
+            FinishRound(pipeline, target, guard, lines, afterAttack: false);
+            return lines;
+        }
+
+        private string? StillRecovering(string id, string name) =>
+            CooldownOf(id) > 0 && !State.Equipment.HasEffect("perfect_recall") ? $"{name} is still recovering — {CooldownOf(id)} more turn(s)." : null;
+
+        private string? NeedsShield(TreeAbility ability, string name) => ability.NeedsShield && !State.Equipment.HasShield ? $"{name} needs a shield in your off-hand." : null;
+
+        private int CooldownAfterAttack(string id, string name, int cooldown, List<string> lines)
+        {
+            CombatState combat = State.Combat!;
+            Equipment worn = State.Equipment;
+            if (worn.HasEffect("perfect_timing") && !combat.PerfectTimingUsed)
+            {
+                combat.PerfectTimingUsed = true;
+                cooldown = 0;
+            }
+            else if (combat.SwiftPassageReady)
+            {
+                combat.SwiftPassageReady = false;
+                cooldown = 0;
+            }
+            else if (combat.HourglassReady)
+            {
+                combat.HourglassReady = false;
+                cooldown = 0;
+            }
+            else
+            {
+                if (worn.HasSetBonus("firstkingdom_cooldowns") || worn.HasEffect("master_strategist")) cooldown = Math.Max(1, cooldown - 1);
+                double chance = worn.HasSetBonus("examiner_tacticalmemory_50") || worn.HasSetBonus("firstkingdom_tacticalmemory_50") ? 0.5 : 0.2;
+                if (worn.HasEffect("tactical_memory") && !combat.TacticalMemoryUsed && _rng.Next() < chance)
+                {
+                    combat.TacticalMemoryUsed = true;
+                    cooldown = Math.Max(1, cooldown - 1);
+                    lines.Add($"Old instincts kick in — {name} recovers faster this time.");
+                }
+            }
+            if (cooldown == 0) lines.Add("Perfect Timing — this move cost nothing.");
+            return Feint(id, cooldown);
+        }
+
+        // What the prompt offers besides fighting and fleeing, in the order it was learned.
+        private IEnumerable<string> ReadyAbilities()
+        {
+            foreach (string id in State.Learned.Keys)
+            {
+                TreeNode node = Trees.SelectMany(t => t.Nodes).First(n => n.Id == id);
+                TreeAbility? ability = node.Ability;
+                if (ability == null || StillRecovering(id, "") != null || NeedsShield(ability, "") != null || State.Combat!.Rage < ability.NeedsRage) continue;
+                yield return node.Name.ToLowerInvariant();
+            }
+        }
+    }
+}

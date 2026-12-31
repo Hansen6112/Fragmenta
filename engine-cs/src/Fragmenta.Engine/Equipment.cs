@@ -10,7 +10,7 @@ namespace Fragmenta.Engine
     /// </summary>
     public sealed class Equipment
     {
-        // Must match PORTED_EFFECTS, PARTY_EFFECTS and SPELL_EFFECTS in tools/unity/ported_gear.js.
+        // Must match PORTED_EFFECTS, PARTY_EFFECTS, SPELL_EFFECTS and TREE_EFFECTS in tools/unity/ported_gear.js.
         private static readonly HashSet<string> PortedEffects = new HashSet<string>
         {
             "guarded_strike", "opening_reach", "crushing_impact", "executioner", "armor_crack", "deep_cut", "regrowth", "hunters_instinct",
@@ -23,6 +23,8 @@ namespace Fragmenta.Engine
             "elemental_focus", "conduit_ease", "surging_conduit", "spell_echo", "rivers_favor", "conduit_mastery", "brace", "patient_aim",
             "feinting_edge", "arcane_overflow", "precision_formula", "twin_rivers", "arcane_convergence", "world_walker", "trailblazer",
             "seedbearer", "living_forge", "hourglass_reserve", "swift_passage", "eureka",
+            // Only for abilities from trees.
+            "perfect_recall", "tactical_memory", "perfect_timing", "master_strategist",
         };
 
         // Must match COMPANION_PORTED_EFFECTS there.
@@ -51,6 +53,15 @@ namespace Fragmenta.Engine
         public IEnumerable<string> All => _data.EquipSlots.SelectMany(s => _worn[s.Id]);
 
         public Item? Mainhand => Defined(_worn["mainhand"]).FirstOrDefault();
+
+        public Item? Offhand => Defined(_worn["offhand"]).FirstOrDefault();
+
+        public bool HasShield => Offhand?.WeaponCategory == "shield";
+
+        /// <summary>A second weapon, not a shield or a focus.</summary>
+        public bool HasOffhandWeapon => Offhand?.WeaponCategory != null && _data.OffhandWeaponCategories.Contains(Offhand.WeaponCategory);
+
+        public bool IsTwoHanded => Mainhand?.WeaponCategory != null && _data.TwoHandedCategories.Contains(Mainhand.WeaponCategory);
 
         public bool HasEffect(string id) => Defined(All).Any(i => i.Effects.Contains(id));
 

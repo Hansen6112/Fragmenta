@@ -1395,17 +1395,23 @@
    "id": "burning",
    "name": "Burning",
    "damageType": "fire",
+   "turns": 2,
+   "maxStacks": 1,
    "debuff": {}
   },
   "bleed": {
    "id": "bleed",
    "name": "Bleeding",
    "damageType": "slashing",
+   "turns": 2,
+   "maxStacks": 3,
    "debuff": {}
   },
   "hamstrung": {
    "id": "hamstrung",
    "name": "Hamstrung",
+   "turns": 3,
+   "maxStacks": 1,
    "debuff": {
     "atk": -1
    }
@@ -1414,6 +1420,8 @@
    "id": "shocked",
    "name": "Shocked",
    "damageType": "lightning",
+   "turns": 2,
+   "maxStacks": 1,
    "debuff": {
     "spd": -10,
     "acc": -10
@@ -1423,6 +1431,8 @@
    "id": "corrosion",
    "name": "Corrosion",
    "damageType": "acid",
+   "turns": 3,
+   "maxStacks": 1,
    "debuff": {
     "def": -8
    }
@@ -1430,6 +1440,8 @@
   "stagger": {
    "id": "stagger",
    "name": "Stagger",
+   "turns": 2,
+   "maxStacks": 1,
    "debuff": {
     "def": -8,
     "spd": -15
@@ -1439,6 +1451,8 @@
    "id": "chilled",
    "name": "Chilled",
    "damageType": "frost",
+   "turns": 2,
+   "maxStacks": 1,
    "debuff": {
     "agi": -10
    }
@@ -1446,12 +1460,866 @@
   "frozen": {
    "id": "frozen",
    "name": "Frozen",
+   "turns": 2,
+   "maxStacks": 1,
    "debuff": {
     "agi": -10,
     "spd": -10,
     "acc": -5
    }
+  },
+  "stunned": {
+   "id": "stunned",
+   "name": "Stunned",
+   "turns": 1,
+   "maxStacks": 99,
+   "debuff": {},
+   "skipsTurn": true
+  },
+  "sunder_armor_r1": {
+   "id": "sunder_armor_r1",
+   "name": "Sundered Armor",
+   "turns": 3,
+   "maxStacks": 1,
+   "debuff": {
+    "defPct": -0.15
+   }
+  },
+  "sunder_armor_r2": {
+   "id": "sunder_armor_r2",
+   "name": "Sundered Armor",
+   "turns": 3,
+   "maxStacks": 1,
+   "debuff": {
+    "defPct": -0.25
+   }
+  },
+  "heavy_mastery_sunder": {
+   "id": "heavy_mastery_sunder",
+   "name": "Defense Shredded",
+   "turns": 2,
+   "maxStacks": 1,
+   "debuff": {
+    "defPct": -0.25
+   }
   }
+ },
+ "trees": {
+  "warrior": [
+   {
+    "id": "bulwark",
+    "name": "Bulwark",
+    "kind": "visible",
+    "tierPoints": {
+     "1": 0,
+     "2": 3,
+     "3": 8,
+     "4": 14
+    },
+    "nodes": [
+     {
+      "id": "shield_training",
+      "name": "Shield Training",
+      "tier": 1,
+      "maxRank": 3
+     },
+     {
+      "id": "shield_slam",
+      "name": "Shield Slam",
+      "tier": 1,
+      "maxRank": 2,
+      "ability": {
+       "cooldown": 3,
+       "needsShield": true,
+       "attack": {
+        "name": "Shield Slam",
+        "missLine": "Your shield bash goes wide -- the {target} isn't where you expected.",
+        "hitLine": "You slam your shield into the {target}, the blow landing with a dull, heavy crack.",
+        "damageType": "blunt",
+        "damage": [
+         0.8,
+         1
+        ],
+        "statuses": [
+         "stagger",
+         "stagger"
+        ],
+        "statusTurns": [
+         2,
+         3
+        ],
+        "holdsTheLine": true
+       }
+      }
+     },
+     {
+      "id": "challenge",
+      "name": "Challenge",
+      "tier": 2,
+      "maxRank": 2,
+      "prereq": "shield_slam",
+      "ability": {
+       "cooldown": 4,
+       "turns": 2,
+       "tauntsAll": [
+        false,
+        true
+       ]
+      }
+     },
+     {
+      "id": "interpose",
+      "name": "Interpose",
+      "tier": 2,
+      "maxRank": 3,
+      "prereq": "shield_training"
+     },
+     {
+      "id": "hold_fast",
+      "name": "Hold Fast",
+      "tier": 3,
+      "maxRank": 2,
+      "prereq": "challenge",
+      "ability": {
+       "cooldown": 5,
+       "needsShield": true,
+       "turns": 2,
+       "self": [
+        0.2,
+        0.3
+       ],
+       "allies": [
+        0.1,
+        0.15
+       ]
+      }
+     },
+     {
+      "id": "punishing_block",
+      "name": "Punishing Block",
+      "tier": 3,
+      "maxRank": 3,
+      "prereq": "challenge"
+     },
+     {
+      "id": "steadfast",
+      "name": "Steadfast",
+      "tier": 3,
+      "maxRank": 1,
+      "prereq": "interpose",
+      "immuneTo": [
+       "stagger",
+       "fear"
+      ]
+     },
+     {
+      "id": "the_last_wall",
+      "name": "The Last Wall",
+      "tier": 4,
+      "maxRank": 2,
+      "prereq": "hold_fast"
+     }
+    ]
+   },
+   {
+    "id": "breaker",
+    "name": "Breaker",
+    "kind": "visible",
+    "tierPoints": {
+     "1": 0,
+     "2": 3,
+     "3": 8,
+     "4": 14
+    },
+    "nodes": [
+     {
+      "id": "two_handed_training",
+      "name": "Two-Handed Training",
+      "tier": 1,
+      "maxRank": 3
+     },
+     {
+      "id": "heavy_swing",
+      "name": "Heavy Swing",
+      "tier": 1,
+      "maxRank": 2,
+      "ability": {
+       "cooldown": 2,
+       "attack": {
+        "name": "Heavy Swing",
+        "missLine": "Your heavy swing goes wide, overbalancing you -- the {target} isn't where you expected.",
+        "hitLine": "You wind up and bring your weapon down on the {target} with crushing force.",
+        "damage": [
+         1.4,
+         1.6
+        ],
+        "special": "heavyMasteryOnHit",
+        "takesMore": 0.1,
+        "holdsTheLine": true
+       }
+      }
+     },
+     {
+      "id": "sunder_armor",
+      "name": "Sunder Armor",
+      "tier": 2,
+      "maxRank": 2,
+      "prereq": "heavy_swing",
+      "ability": {
+       "cooldown": 4,
+       "attack": {
+        "name": "Sunder Armor",
+        "missLine": "Your strike glances off the {target}'s guard without finding purchase.",
+        "hitLine": "You carve into the {target}'s armor, tearing a gap open.",
+        "damage": [
+         1,
+         1
+        ],
+        "statuses": [
+         "sunder_armor_r1",
+         "sunder_armor_r2"
+        ],
+        "statusTurns": [
+         3,
+         3
+        ],
+        "holdsTheLine": true
+       }
+      }
+     },
+     {
+      "id": "weight_of_iron",
+      "name": "Weight of Iron",
+      "tier": 2,
+      "maxRank": 3,
+      "prereq": "two_handed_training"
+     },
+     {
+      "id": "cleave",
+      "name": "Cleave",
+      "tier": 3,
+      "maxRank": 2,
+      "prereq": "sunder_armor",
+      "ability": {
+       "cooldown": 4,
+       "attack": {
+        "name": "Cleave",
+        "missLine": "Your cleaving blow goes wide -- the {target} isn't where you expected.",
+        "hitLine": "You swing in a wide arc, the blow catching the {target} and tearing onward.",
+        "damage": [
+         1.2,
+         1.2
+        ],
+        "others": [
+         0.4,
+         0.6
+        ],
+        "hitsOthers": true,
+        "special": "heavyMasteryOnHit",
+        "holdsTheLine": true
+       }
+      }
+     },
+     {
+      "id": "heavy_mastery",
+      "name": "Heavy Mastery",
+      "tier": 3,
+      "maxRank": 3,
+      "prereq": "weight_of_iron"
+     },
+     {
+      "id": "unstoppable",
+      "name": "Unstoppable",
+      "tier": 3,
+      "maxRank": 1,
+      "prereq": "weight_of_iron",
+      "immuneTo": [
+       "slowed",
+       "rooted",
+       "pinned",
+       "restrained"
+      ]
+     },
+     {
+      "id": "breaking_point",
+      "name": "Breaking Point",
+      "tier": 4,
+      "maxRank": 2,
+      "prereq": "cleave",
+      "ability": {
+       "cooldown": 6,
+       "attack": {
+        "name": "Breaking Point",
+        "missLine": "Your desperate, all-or-nothing blow goes wide -- the {target} isn't where you expected.",
+        "hitLine": "You unleash everything into one shattering blow against the {target}.",
+        "damage": [
+         2.5,
+         3
+        ],
+        "ignoresDefense": [
+         0.5,
+         0.5
+        ],
+        "special": "heavyMasteryOnHit",
+        "holdsTheLine": true
+       }
+      }
+     }
+    ]
+   },
+   {
+    "id": "onslaught",
+    "name": "Onslaught",
+    "kind": "visible",
+    "tierPoints": {
+     "1": 0,
+     "2": 3,
+     "3": 8,
+     "4": 14
+    },
+    "nodes": [
+     {
+      "id": "pressing_advance",
+      "name": "Pressing Advance",
+      "tier": 1,
+      "maxRank": 3
+     },
+     {
+      "id": "twin_strike",
+      "name": "Twin Strike",
+      "tier": 1,
+      "maxRank": 2,
+      "ability": {
+       "cooldown": 2,
+       "attack": {
+        "name": "Twin Strike",
+        "missLine": "Your flurry of blows goes wide -- the {target} isn't where you expected.",
+        "hitLine": "You lash out in a rapid one-two against the {target}.",
+        "damage": [
+         0.65,
+         0.75
+        ],
+        "followUp": [
+         0.65,
+         0.75
+        ],
+        "holdsTheLine": true
+       }
+      }
+     },
+     {
+      "id": "dual_wield_training",
+      "name": "Dual-Wield Training",
+      "tier": 2,
+      "maxRank": 3,
+      "prereq": "pressing_advance"
+     },
+     {
+      "id": "press_the_gap",
+      "name": "Press the Gap",
+      "tier": 2,
+      "maxRank": 2,
+      "prereq": "twin_strike",
+      "ability": {
+       "cooldown": 3,
+       "attack": {
+        "name": "Press the Gap",
+        "missLine": "You press for an opening that isn't there -- the {target} isn't where you expected.",
+        "hitLine": "You drive in on the {target}, pressing every gap in its guard.",
+        "holdsTheLine": true
+       }
+      }
+     },
+     {
+      "id": "storm_of_steel",
+      "name": "Storm of Steel",
+      "tier": 3,
+      "maxRank": 2,
+      "prereq": "press_the_gap",
+      "ability": {
+       "cooldown": 4,
+       "attack": {
+        "name": "Storm of Steel",
+        "missLine": "One strike in the storm goes wide.",
+        "hitLine": "You wade in, blades whirling through everything in reach.",
+        "spread": [
+         4,
+         5
+        ],
+        "spreadDamage": 0.5,
+        "holdsTheLine": true
+       }
+      }
+     },
+     {
+      "id": "battle_rhythm",
+      "name": "Battle Rhythm",
+      "tier": 3,
+      "maxRank": 3,
+      "prereq": "pressing_advance"
+     },
+     {
+      "id": "iron_nerve",
+      "name": "Iron Nerve",
+      "tier": 3,
+      "maxRank": 1,
+      "prereq": "dual_wield_training",
+      "immuneTo": [
+       "intimidated",
+       "disoriented"
+      ]
+     },
+     {
+      "id": "unending_onslaught",
+      "name": "Unending Onslaught",
+      "tier": 4,
+      "maxRank": 2,
+      "prereq": "storm_of_steel",
+      "ability": {
+       "cooldown": 6,
+       "turns": 3
+      }
+     }
+    ]
+   },
+   {
+    "id": "karmhals_rite",
+    "name": "Kar'Mhal's Rite",
+    "kind": "secret",
+    "tierPoints": {
+     "1": 0,
+     "2": 3,
+     "3": 8,
+     "4": 14
+    },
+    "nodes": [
+     {
+      "id": "the_blooding",
+      "name": "The Blooding",
+      "tier": 1,
+      "maxRank": 3
+     },
+     {
+      "id": "red_tithe",
+      "name": "Red Tithe",
+      "tier": 1,
+      "maxRank": 2,
+      "ability": {
+       "cooldown": 3,
+       "self": [
+        0.5,
+        0.7
+       ],
+       "healthCost": 0.1
+      }
+     },
+     {
+      "id": "war_chant",
+      "name": "War-Chant",
+      "tier": 2,
+      "maxRank": 2,
+      "prereq": "red_tithe",
+      "ability": {
+       "cooldown": 5,
+       "turns": 3,
+       "self": [
+        0.1,
+        0.15
+       ],
+       "healthCost": 0.05,
+       "allies": [
+        0.1,
+        0.15
+       ]
+      }
+     },
+     {
+      "id": "oath_of_conviction",
+      "name": "Oath of Conviction",
+      "tier": 2,
+      "maxRank": 1,
+      "prereq": "the_blooding",
+      "ability": {
+       "freeAction": true,
+       "oncePerFight": true
+      }
+     },
+     {
+      "id": "pyre_of_valor",
+      "name": "Pyre of Valor",
+      "tier": 3,
+      "maxRank": 2,
+      "prereq": "war_chant",
+      "ability": {
+       "cooldown": 5,
+       "attack": {
+        "name": "Pyre of Valor",
+        "missLine": "Your pyre gutters out before it catches -- the {target} isn't where you expected.",
+        "hitLine": "Fire wreathes your weapon as you strike the {target} down in a pillar of flame.",
+        "damageType": "fire",
+        "damage": [
+         1.3,
+         1.6
+        ],
+        "others": [
+         1.3,
+         1.6
+        ],
+        "hitsOthers": true,
+        "othersBelowHealth": 0.5,
+        "holdsTheLine": true
+       }
+      }
+     },
+     {
+      "id": "ash_and_ember",
+      "name": "Ash and Ember",
+      "tier": 3,
+      "maxRank": 3,
+      "prereq": "red_tithe"
+     },
+     {
+      "id": "bloodied_resolve",
+      "name": "Bloodied Resolve",
+      "tier": 3,
+      "maxRank": 3,
+      "prereq": "the_blooding"
+     },
+     {
+      "id": "kar_mhals_chosen",
+      "name": "Kar'Mhal's Chosen",
+      "tier": 4,
+      "maxRank": 2,
+      "prereq": "pyre_of_valor",
+      "ability": {
+       "oncePerFight": true,
+       "turns": 4,
+       "self": [
+        0.4,
+        0.6
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "id": "berserker",
+    "name": "Berserker",
+    "kind": "advanced",
+    "storyFlag": "berserker_awakening",
+    "baseTrees": [
+     "breaker",
+     "onslaught"
+    ],
+    "basePoints": 8,
+    "tierPoints": {
+     "1": 0,
+     "2": 3,
+     "3": 7,
+     "4": 8
+    },
+    "nodes": [
+     {
+      "id": "rising_rage",
+      "name": "Rising Rage",
+      "tier": 1,
+      "maxRank": 2
+     },
+     {
+      "id": "frenzy",
+      "name": "Frenzy",
+      "tier": 1,
+      "maxRank": 1,
+      "prereq": "rising_rage",
+      "ability": {
+       "needsRage": 100,
+       "turns": 3,
+       "bonusTurnsFrom": "unbowed",
+       "self": [
+        0.25
+       ],
+       "takesMore": 0.1
+      }
+     },
+     {
+      "id": "skullsplitter",
+      "name": "Skullsplitter",
+      "tier": 2,
+      "maxRank": 2,
+      "prereq": "frenzy",
+      "fork": "ruinous",
+      "ability": {
+       "cooldown": 3,
+       "needsRage": 50,
+       "attack": {
+        "name": "Skullsplitter",
+        "missLine": "Your blow goes wide, overcommitted -- the {target} isn't where you expected.",
+        "hitLine": "You bury your weapon into the {target} with both hands behind it.",
+        "damageType": "physical",
+        "damage": [
+         1.8,
+         2.2
+        ],
+        "statuses": [
+         "stagger",
+         "stagger"
+        ],
+        "statusTurns": [
+         2,
+         2
+        ],
+        "rageCost": 50
+       }
+      }
+     },
+     {
+      "id": "bonebreaker",
+      "name": "Bonebreaker",
+      "tier": 2,
+      "maxRank": 2,
+      "prereq": "frenzy",
+      "fork": "ruinous"
+     },
+     {
+      "id": "unbowed",
+      "name": "Unbowed",
+      "tier": 3,
+      "maxRank": 1,
+      "prereq": "bonebreaker",
+      "fork": "ruinous"
+     },
+     {
+      "id": "worldbreaker",
+      "name": "Worldbreaker",
+      "tier": 4,
+      "maxRank": 2,
+      "prereq": "unbowed",
+      "fork": "ruinous",
+      "ability": {
+       "cooldown": 6,
+       "needsRage": 50,
+       "attack": {
+        "name": "Worldbreaker",
+        "missLine": "The shockwave goes wide -- the {target} isn't where you expected.",
+        "hitLine": "You spend everything the rage gave you in a single, world-ending blow against the {target}.",
+        "damageType": "physical",
+        "damage": [
+         1,
+         1
+        ],
+        "damagePerRage": [
+         0.02,
+         0.025
+        ],
+        "leastRage": 50,
+        "staggersAll": 2
+       }
+      }
+     },
+     {
+      "id": "wild_swings",
+      "name": "Wild Swings",
+      "tier": 2,
+      "maxRank": 2,
+      "prereq": "frenzy",
+      "fork": "reckless",
+      "ability": {
+       "cooldown": 3,
+       "needsRage": 30,
+       "attack": {
+        "name": "Wild Swings",
+        "missLine": "One swing after another goes wide -- the {target} isn't where you expected.",
+        "hitLine": "You cut loose, a storm of wild, uncontrolled swings raining down on the {target}.",
+        "damageType": "physical",
+        "damageRange": [
+         0.3,
+         0.9
+        ],
+        "hits": [
+         4,
+         5
+        ],
+        "rageCost": 30
+       }
+      }
+     },
+     {
+      "id": "throw_caution",
+      "name": "Throw Caution",
+      "tier": 2,
+      "maxRank": 2,
+      "prereq": "frenzy",
+      "fork": "reckless"
+     },
+     {
+      "id": "bloodlust",
+      "name": "Bloodlust",
+      "tier": 3,
+      "maxRank": 1,
+      "prereq": "throw_caution",
+      "fork": "reckless"
+     },
+     {
+      "id": "twin_fury",
+      "name": "Twin Fury",
+      "tier": 4,
+      "maxRank": 2,
+      "prereq": "bloodlust",
+      "fork": "reckless",
+      "ability": {
+       "cooldown": 6,
+       "needsRage": 10,
+       "attack": {
+        "name": "Butcher's Gamble",
+        "missLine": "Your gamble doesn't pay off -- the {target} isn't where you expected.",
+        "hitLine": "You throw everything you have left at the {target}, one wild hit after another.",
+        "damageType": "physical",
+        "damage": [
+         0.4,
+         0.5
+        ],
+        "ragePerHit": 10,
+        "critChance": 0.25
+       }
+      }
+     }
+    ]
+   },
+   {
+    "id": "juggernaut",
+    "name": "Juggernaut",
+    "kind": "advanced",
+    "storyFlag": "juggernaut_awakening",
+    "baseTrees": [
+     "bulwark",
+     "breaker"
+    ],
+    "basePoints": 8,
+    "tierPoints": {
+     "1": 0,
+     "2": 3,
+     "3": 7,
+     "4": 8
+    },
+    "nodes": [
+     {
+      "id": "iron_hide",
+      "name": "Iron Hide",
+      "tier": 1,
+      "maxRank": 2
+     },
+     {
+      "id": "immovable",
+      "name": "Immovable",
+      "tier": 1,
+      "maxRank": 1
+     },
+     {
+      "id": "spiked_plating",
+      "name": "Spiked Plating",
+      "tier": 2,
+      "maxRank": 2,
+      "prereq": "iron_hide",
+      "crossTreePrereq": {
+       "treeId": "bulwark",
+       "points": 8
+      }
+     },
+     {
+      "id": "brace_for_impact",
+      "name": "Brace for Impact",
+      "tier": 2,
+      "maxRank": 2,
+      "prereq": "iron_hide",
+      "crossTreePrereq": {
+       "treeId": "bulwark",
+       "points": 8
+      },
+      "ability": {
+       "cooldown": 4,
+       "turns": 1,
+       "self": [
+        0.15,
+        0.25
+       ]
+      }
+     },
+     {
+      "id": "endure_the_storm",
+      "name": "Endure the Storm",
+      "tier": 3,
+      "maxRank": 1,
+      "prereq": "spiked_plating"
+     },
+     {
+      "id": "iron_mountain",
+      "name": "Iron Mountain",
+      "tier": 4,
+      "maxRank": 2,
+      "prereq": "endure_the_storm"
+     },
+     {
+      "id": "mountains_weight",
+      "name": "Mountain's Weight",
+      "tier": 2,
+      "maxRank": 2,
+      "prereq": "immovable",
+      "crossTreePrereq": {
+       "treeId": "breaker",
+       "points": 8
+      }
+     },
+     {
+      "id": "bull_rush",
+      "name": "Bull Rush",
+      "tier": 2,
+      "maxRank": 2,
+      "prereq": "immovable",
+      "crossTreePrereq": {
+       "treeId": "breaker",
+       "points": 8
+      },
+      "ability": {
+       "cooldown": 4,
+       "attack": {
+        "name": "Bull Rush",
+        "missLine": "Your charge overshoots -- the {target} isn't where you expected.",
+        "hitLine": "You drive your full weight into the {target}.",
+        "damage": [
+         1.5,
+         1.75
+        ],
+        "special": "juggernautBullRush",
+        "holdsTheLine": true
+       }
+      }
+     },
+     {
+      "id": "thick_skinned",
+      "name": "Thick-Skinned",
+      "tier": 3,
+      "maxRank": 1,
+      "prereq": "bull_rush",
+      "maxHealthPctBonus": 0.15
+     },
+     {
+      "id": "titans_stride",
+      "name": "Titan's Stride",
+      "tier": 4,
+      "maxRank": 2,
+      "prereq": "thick_skinned",
+      "ability": {
+       "cooldown": 6,
+       "turns": 4,
+       "self": [
+        0.2,
+        0.3
+       ]
+      }
+     }
+    ]
+   }
+  ]
  },
  "damageTagMultipliers": {
   "immune": 0,
@@ -1473,7 +2341,8 @@
   "acid": "corrosive",
   "spatial": "metaphysical",
   "force": "metaphysical",
-  "frost": "elemental"
+  "frost": "elemental",
+  "physical": "physical"
  },
  "lootPools": {
   "1": [
@@ -1960,7 +2829,9 @@
     "4": {},
     "6": {}
    },
-   "specials": {},
+   "specials": {
+    "examiner_tacticalmemory_50": 6
+   },
    "firstUnportedTier": null,
    "companionFirstUnportedTier": null
   },
@@ -2243,7 +3114,10 @@
     "4": {},
     "6": {}
    },
-   "specials": {},
+   "specials": {
+    "firstkingdom_tacticalmemory_50": 4,
+    "firstkingdom_cooldowns": 6
+   },
    "firstUnportedTier": null,
    "companionFirstUnportedTier": null
   },
@@ -2362,7 +3236,6 @@
   "stalwart",
   "heatproof",
   "spell_ward",
-  "tactical_memory",
   "ambush_sense",
   "surefooted",
   "coldproof",
@@ -2378,9 +3251,6 @@
   "river_harmony",
   "adaptive_ward",
   "mirror_soul",
-  "perfect_recall",
-  "master_strategist",
-  "perfect_timing",
   "titans_endurance",
   "fatewoven",
   "gentle_crossing",
@@ -2728,6 +3598,10 @@
   "bow",
   "crossbow"
  ],
+ "offhandWeaponCategories": [
+  "one_handed",
+  "dagger"
+ ],
  "itemTierNames": {
   "1": "Common",
   "2": "Fine",
@@ -2838,7 +3712,8 @@
  "damageBonusCaps": {
   "conditional": 1,
   "stacking": 0.75,
-  "burst": 1.5
+  "burst": 1.5,
+  "incomingMitigation": 0.6
  },
  "handWrittenStats": {
   "archetypes": {

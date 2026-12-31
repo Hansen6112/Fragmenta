@@ -5,8 +5,7 @@ using System.Linq;
 namespace Fragmenta.Engine
 {
     /// <summary>
-    /// The player's character (js/engine/state.js). Ability trees are
-    /// not ported, so nothing here reads them yet.
+    /// The player's character (js/engine/state.js).
     /// </summary>
     public sealed class GameState
     {
@@ -44,7 +43,7 @@ namespace Fragmenta.Engine
         public int Level { get; private set; }
         public int Xp { get; set; }
         public int SkillPoints { get; private set; } = 1;
-        public int AbilityPoints { get; private set; }
+        public int AbilityPoints { get; set; }
         public int Gold { get; set; }
         public List<string> Inventory { get; }
         public Equipment Equipment { get; }
@@ -58,6 +57,60 @@ namespace Fragmenta.Engine
         public int Speed { get; private set; }
         public int Accuracy { get; private set; }
         public int Agility { get; private set; }
+
+        // ---- Ability trees ----
+
+        /// <summary>What has been learned, to its rank, in the order it was learned.</summary>
+        public Dictionary<string, int> Learned { get; } = new Dictionary<string, int>();
+
+        public HashSet<string> DiscoveredTrees { get; } = new HashSet<string>();
+        public HashSet<string> StoryMoments { get; } = new HashSet<string>();
+        internal HashSet<string> ImmuneTo { get; } = new HashSet<string>();
+        private int _healthFromTrees;
+
+        internal int Rank(string node) => Learned.TryGetValue(node, out int rank) ? rank : 0;
+
+        internal void Learn(TreeNode node)
+        {
+            AbilityPoints -= 1;
+            Learned[node.Id] = Rank(node.Id) + 1;
+            ImmuneTo.UnionWith(node.ImmuneTo);
+            if (node.MaxHealthPctBonus == 0) return;
+            // JAVASCRIPT BUG, copied: RecomputeStats doesn't add this, so the
+            // next kill, level or change of gear loses it, and forgetting
+            // everything takes it away again.
+            int bonus = JsMath.Round(MaxHealth * node.MaxHealthPctBonus);
+            AddMaxHealth(bonus);
+            _healthFromTrees += bonus;
+        }
+
+        /// <summary>Gives every point back. Returns how many that was.</summary>
+        internal int ForgetEverything()
+        {
+            int refund = Learned.Values.Sum();
+            AddMaxHealth(-_healthFromTrees);
+            _healthFromTrees = 0;
+            AbilityPoints += refund;
+            Learned.Clear();
+            ImmuneTo.Clear();
+            return refund;
+        }
+
+        /// <summary>More maximum Health comes with as much Health. Less only takes what no longer fits.</summary>
+        internal void AddMaxHealth(int amount)
+        {
+            MaxHealth += amount;
+            Health = amount > 0 ? Health + amount : Math.Min(Health, MaxHealth);
+        }
+
+        // JAVASCRIPT BUG, copied: both the stat and the Defense against each
+        // attack go through this, so all of it counts twice.
+        internal int WithDefenseTraining(int defense)
+        {
+            if (Combat != null) defense = JsMath.Round(defense * (1 + Combat.Buffs.Of(BuffKind.Defense)));
+            if (Equipment.HasShield) defense = JsMath.Round(defense * (1 + 0.05 * Rank("shield_training")));
+            return Rank("throw_caution") > 0 ? JsMath.Round(defense * 0.8) : defense;
+        }
 
         /// <summary>Everyone who travels with the player, in the order they joined. The dead stay in it.</summary>
         public List<Companion> Party { get; } = new List<Companion>();
@@ -132,6 +185,9 @@ namespace Fragmenta.Engine
             Speed = (int)Total("speed", b.Speed, _race.SpeedMod, _pointBuy.Speed, rate, second.Speed, org.Speed);
             Accuracy = (int)Total("accuracy", b.Accuracy, _race.AccuracyMod, _pointBuy.Accuracy, rate, second.Accuracy, org.Accuracy);
             Agility = (int)Total("agility", b.Agility, _race.AgilityMod, _pointBuy.Agility, rate, second.Agility, org.Agility);
+
+            if (Combat != null) Atk = JsMath.Round(Atk * (1 + Combat.Buffs.Of(BuffKind.Attack)));
+            Def = WithDefenseTraining(Def);
 
             FatigueTier? tired = FatigueTierFor(Day - LastSleptDay);
             if (tired != null)

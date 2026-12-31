@@ -179,6 +179,7 @@ namespace Fragmenta.Engine
         private void KitStrike(Enemy target, int damage, string line, List<string> lines)
         {
             Hurt(target, damage, "physical");
+            if (damage > 0) target.HitsByCompanions += 1;
             lines.Add(line);
             if (target.Hp > 0 || !target.Alive) return;
             int facing = _combat.TargetIndex;

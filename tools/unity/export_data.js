@@ -14,7 +14,7 @@
 const fs = require("fs");
 const path = require("path");
 const { buildSandbox } = require("../sim/sim_common.js");
-const { INERT_EFFECTS, companionInertEffects, companionFirstUnportedTier, PORTED_SET_BONUSES, SPELL_SET_BONUSES, setBonuses, firstUnportedTier } = require("./ported_gear.js");
+const { INERT_EFFECTS, companionInertEffects, companionFirstUnportedTier, PORTED_SET_BONUSES, SPELL_SET_BONUSES, TREE_SET_BONUSES, setBonuses, firstUnportedTier } = require("./ported_gear.js");
 
 const DIR = path.join(__dirname, "..", "..", "engine-cs", "data");
 // Every normal creature that can join one of these in a group must be here too.
@@ -23,8 +23,61 @@ const CREATURES = [
   "vampire_turned", "vampire_lesser", "street_bandit", "hired_blade",
 ];
 const CLASS_IDS = ["warrior", "scout", "apothecary", "mage", "bruise"];
-// What the player can give an enemy with gear or an element.
-const ENEMY_STATUS_IDS = ["burning", "bleed", "hamstrung", "shocked", "corrosion", "stagger", "chilled", "frozen"];
+// What the player can give an enemy with gear, an element or an ability tree.
+const ENEMY_STATUS_IDS = [
+  "burning", "bleed", "hamstrung", "shocked", "corrosion", "stagger", "chilled", "frozen", "stunned",
+  "sunder_armor_r1", "sunder_armor_r2", "heavy_mastery_sunder",
+];
+// Classes whose ability trees are ported.
+const TREE_CLASS_IDS = ["warrior"];
+// Every field of an ability in a ported tree that the C# has, or that says
+// what every ported attack does. Anything else stops the export.
+const KNOWN_ATTACK_FIELDS = [
+  "name", "actorKinds", "actionType", "targeting", "toHit", "damageType", "formula", "missLine", "flavorLine", "missProvokesRiposte", "onHitEffectsForm", "arenaRiposte",
+  "followupForm", "repeatSameTarget", "requiresShield", "atkPctByRank", "splashAtkPctByRank", "splashConditionBelowHealthPct", "defIgnorePctByRank", "onHitChanceEffect",
+  "runsLowHealthChecks", "selfDebuffOnCast", "extraHits", "randomSpreadHits", "hitCountByRank", "perHitAtkPctRange", "costsRage", "spendsRage", "addsStashedAtkPctBonus",
+  "spendsAllRage", "spendsAllRageForHits", "perHitCritChanceBonus", "staggerAllEnemiesOnCast",
+];
+const KNOWN_ABILITY_FIELDS = [
+  "cooldown", "action", "requiresShield", "requiresRage", "freeAction", "oncePerFight", "taunt", "partyBuff", "selfTimedField", "atkBuffPctByRank", "defBuffPctByRank",
+  "incomingDmgIncreasePctByRank", "message", "selfHealthCostThenNextAttackBuff", "oathOfConviction", "titansStride",
+];
+
+// The text comes from functions that take a creature. This name keeps its
+// place in the text, and starts with "the" so that no other is added.
+const target = "the {target}";
+
+// The ability of one node, with the numbers of each rank. What it does with
+// them is written in C#.
+function abilityData(node) {
+  const a = node.ability, act = a.action || {};
+  const unknown = [...Object.keys(a).filter((k) => !KNOWN_ABILITY_FIELDS.includes(k)), ...Object.keys(act).filter((k) => !KNOWN_ATTACK_FIELDS.includes(k))];
+  if (unknown.length) throw new Error(`${node.id}: ${unknown.join(", ")} isn't ported`);
+  const rounds = a.taunt || a.partyBuff || a.selfTimedField || a.titansStride || {};
+  const present = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v != null));
+  const hit = act.onHitChanceEffect || {};
+  return present({
+    cooldown: a.cooldown, needsShield: a.requiresShield || act.requiresShield, needsRage: a.requiresRage, freeAction: a.freeAction, oncePerFight: a.oncePerFight,
+    turns: rounds.turns, bonusTurnsFrom: rounds.bonusTurnsFromNode && rounds.bonusTurnsFromNode.node,
+    tauntsAll: a.taunt && a.taunt.scopeByRank.map((scope) => scope === "all"),
+    self: rounds.selfPctByRank || rounds.maxHealthPctByRank || a.atkBuffPctByRank || a.defBuffPctByRank || (a.selfHealthCostThenNextAttackBuff || {}).pctByRank,
+    healthCost: (a.selfHealthCostThenNextAttackBuff || {}).costPct || rounds.selfDrainMaxHpPctPerTurn,
+    allies: rounds.allyPctByRank, takesMore: (a.incomingDmgIncreasePctByRank || [])[0],
+    attack: a.action && present({
+      name: act.name, missLine: act.missLine(null, { name: target })[0], hitLine: act.flavorLine(null, { name: target })[0],
+      damageType: act.damageType, damage: act.atkPctByRank, damageRange: act.perHitAtkPctRange, ignoresDefense: act.defIgnorePctByRank,
+      others: act.splashAtkPctByRank, hitsOthers: act.targeting === "packSplash" || null, othersBelowHealth: act.splashConditionBelowHealthPct,
+      followUp: act.extraHits && act.extraHits[0].atkPctByRank, spread: act.randomSpreadHits && act.randomSpreadHits.countByRank, spreadDamage: act.randomSpreadHits && act.randomSpreadHits.atkPct,
+      hits: act.hitCountByRank,
+      statuses: hit.statusIdByRank || (hit.statusId && node.ability.action.onHitChanceEffect.turnsByRank.map(() => hit.statusId)), statusTurns: hit.turnsByRank || (hit.turns && [hit.turns, hit.turns]),
+      special: hit.hookName && hit.hookName !== "inflictStatusOnHit" ? hit.hookName : null,
+      takesMore: act.selfDebuffOnCast && act.selfDebuffOnCast.amount, holdsTheLine: act.runsLowHealthChecks,
+      rageCost: act.costsRage, damagePerRage: act.spendsAllRage && act.spendsAllRage.pctPerPointByRank, leastRage: act.spendsAllRage && act.spendsAllRage.minimum,
+      ragePerHit: act.spendsAllRageForHits && act.spendsAllRageForHits.hitsPerPoints, critChance: act.perHitCritChanceBonus,
+      staggersAll: act.staggerAllEnemiesOnCast && act.staggerAllEnemiesOnCast.turns,
+    }),
+  });
+}
 
 function buildData(G) {
   const pick = (obj, keys) => Object.fromEntries(keys.map((k) => [k, obj[k]]));
@@ -50,9 +103,6 @@ function buildData(G) {
     const missing = packmates[id].filter((other) => !CREATURES.includes(other));
     if (missing.length) throw new Error(`${id} can now appear with ${missing.join(", ")}: add to CREATURES`);
   }
-  // The text comes from functions that take a creature. This name keeps its
-  // place in the text, and starts with "the" so that no other is added.
-  const target = "the {target}";
   const elements = Object.fromEntries(Object.entries(G("ELEMENTS")).map(([id, e]) => {
     const a = G("ELEMENT_ABILITIES")[id], { missLine, extraElementMultiplier } = a.action;
     return [id, {
@@ -63,8 +113,20 @@ function buildData(G) {
   }));
   const enemyStatuses = Object.fromEntries(ENEMY_STATUS_IDS.map((id) => {
     const s = G("getStatusEffect")(id);
-    return [id, { id, name: s.name, ...(s.damageType ? { damageType: s.damageType } : {}), debuff: s.debuff || {} }];
+    return [id, {
+      id, name: s.name, ...(s.damageType ? { damageType: s.damageType } : {}), turns: s.turns, maxStacks: s.stackable ? s.maxStacks : 1, debuff: s.debuff || {},
+      ...(s.consumedByAction ? { skipsTurn: true } : {}),
+    }];
   }));
+  const trees = Object.fromEntries(TREE_CLASS_IDS.map((classId) => [classId, G("getClassTrees")(classId).map((tree) => ({
+    id: tree.id, name: tree.name, kind: tree.kind, ...(tree.kind === "advanced" ? pick(tree.unlock, ["storyFlag", "baseTrees", "basePoints"]) : {}),
+    tierPoints: { ...G("TREE_TIER_GATES"), ...tree.tierGates },
+    nodes: tree.nodes.map((n) => ({
+      ...pick(n, ["id", "name", "tier", "maxRank"]),
+      ...Object.fromEntries(["prereq", "fork", "crossTreePrereq", "maxHealthPctBonus"].filter((k) => n[k]).map((k) => [k, n[k]])),
+      ...(n.immuneTo ? { immuneTo: n.immuneTo } : {}), ...(n.ability ? { ability: abilityData(n) } : {}),
+    })),
+  }))]));
   const damageTypes = new Set([...abilityIds.map((id) => ENEMY_ABILITIES[id].damageType), ...CREATURES.map((id) => BESTIARY[id].attackType), ...Object.values(elements).map((e) => e.damageType)]);
   damageTypes.delete("inherit"); // "the creature's own attack type"
 
@@ -94,7 +156,7 @@ function buildData(G) {
   const sets = Object.fromEntries(Object.entries(G("SETS")).map(([name, set]) => {
     const stop = firstUnportedTier(set);
     const tiers = Object.entries(set.bonuses).filter(([tier]) => stop == null || Number(tier) < stop);
-    const specials = Object.fromEntries(tiers.flatMap(([tier, b]) => setBonuses(b).filter((id) => [...PORTED_SET_BONUSES, ...SPELL_SET_BONUSES].includes(id)).map((id) => [id, Number(tier)])));
+    const specials = Object.fromEntries(tiers.flatMap(([tier, b]) => setBonuses(b).filter((id) => [...PORTED_SET_BONUSES, ...SPELL_SET_BONUSES, ...TREE_SET_BONUSES].includes(id)).map((id) => [id, Number(tier)])));
     return [name, { bonuses: Object.fromEntries(tiers.map(([tier, b]) => [tier, b.bonuses || {}])), specials, firstUnportedTier: stop, companionFirstUnportedTier: companionFirstUnportedTier(set) }];
   }));
 
@@ -140,17 +202,18 @@ function buildData(G) {
     abilities: Object.fromEntries(abilityIds.map((id) => [id, without(ENEMY_ABILITIES[id], ["chargeOrPounce", "selfBuffOnKill"])])),
     // The player's statuses escalate on the first reapply: escalatesAt is for enemies only.
     statuses: Object.fromEntries([...allStatusIds].map((id) => [id, without(G("getStatusEffect")(id), ["v2", "escalatesAt"])])),
-    elements, enemyStatuses,
+    elements, enemyStatuses, trees,
     damageTagMultipliers: G("DAMAGE_TAG_MULTIPLIER"),
     spellPowerDivisor: G("SPELL_POWER_DIVISOR"),
-    damageFamilies: pick(G("DAMAGE_TYPE_FAMILY"), [...damageTypes]),
+    // Berserker's attacks are just "physical", which isn't a type of its own.
+    damageFamilies: { ...pick(G("DAMAGE_TYPE_FAMILY"), [...damageTypes]), physical: G("damageFamily")("physical") },
     items, lootPools, undefinedItemSlots, sets,
     inertEffects: INERT_EFFECTS,
     companionInertEffects: companionInertEffects(Object.keys(G("EFFECT_DEFS"))),
     // Rewards from Hadrian's quest. Whatever they do is written into his fighting code by name.
     companionUnportedItems: [...Object.values(G("HADRIAN_ASCENSION_MAP")), "The Roll of the Ferratum", "Astra Sa'Lahru's Broken Crest"],
     equipSlots: G("EQUIP_SLOTS").map((id) => ({ id, label: G("EQUIP_SLOT_LABELS")[id], capacity: G("EQUIP_SLOT_CAPACITY")[id] })),
-    twoHandedCategories: G("TWO_HANDED_WEAPON_CATEGORIES"),
+    twoHandedCategories: G("TWO_HANDED_WEAPON_CATEGORIES"), offhandWeaponCategories: G("OFFHAND_WEAPON_CATEGORIES"),
     itemTierNames: G("ITEM_RARITY_NAMES"),
     itemTierBySpawnRarity: tierByRarity,
     statLabels: G("STAT_LABELS"),
@@ -168,7 +231,7 @@ function buildData(G) {
       playerTargetShareWeight: G("PLAYER_TARGET_SHARE_WEIGHT"), playerTargetShareFloor: G("PLAYER_TARGET_SHARE_FLOOR"),
       targetPositionFactors: G("ENEMY_TARGET_POSITION_FACTORS"),
     },
-    damageBonusCaps: pick(G("MOD_BUCKET_CAPS"), ["conditional", "stacking", "burst"]),
+    damageBonusCaps: pick(G("MOD_BUCKET_CAPS"), ["conditional", "stacking", "burst", "incomingMitigation"]),
     // For the enemies the calculator doesn't cover yet.
     handWrittenStats: {
       archetypes: G("ARCHETYPES"), growthPerLevel: G("CREATURE_GROWTH_SCALE"), secondaryGrowthPerLevel: G("SECONDARY_STAT_GROWTH_PER_LEVEL"),

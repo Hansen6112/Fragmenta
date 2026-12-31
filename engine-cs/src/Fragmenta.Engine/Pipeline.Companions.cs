@@ -84,6 +84,7 @@ namespace Fragmenta.Engine
             int damage = WithGear(companion, target, CompanionDamage(companion, target));
             if (_combat.IsCovered(companion.Position)) damage = AtLeastOne(damage * (1 - _data.Formation.BackRowMeleePenalty));
             Hurt(target, damage, "physical");
+            target.HitsByCompanions += 1;
             lines.Add($"{companion.Name} strikes {Text.WithThe(target.Template.Name)} for {damage} damage.");
             if (companion.Equipment.HasEffect("guarded_strike")) companion.GuardedStrike = 2;
             if (target.Hp <= 0) _kill(target, lines);
@@ -105,8 +106,9 @@ namespace Fragmenta.Engine
         /// Who an enemy goes for, or null for the player. Not even, because the
         /// player draws more attention than one companion does.
         /// </summary>
-        private Companion? PickTarget(string delivery)
+        private Companion? PickTarget(Enemy enemy, string delivery)
         {
+            if (_combat.TauntTurns > 0 || _combat.SingleTaunt == enemy) return null;
             Companion? taunting = _state.Party.Find(c => c.Alive && c.Kit != null && c.Kit.TauntTurns > 0);
             if (taunting != null) return taunting;
             List<Companion> companions = _state.Party.FindAll(c => c.Alive);
@@ -172,10 +174,12 @@ namespace Fragmenta.Engine
             bool melee = (ability?.Delivery ?? enemy.Template.Delivery) == "melee";
             if (covered && melee) damage = JsMath.Round(damage * (1 - _data.Formation.BackRowMeleePenalty));
             if (companion.Equipment.HasSetBonus("legion_shield_wall")) damage = JsMath.Round(damage * 0.9);
-            if (melee && _combat.IsCovered(companion.Position)) damage = JsMath.Round(damage * (1 - _data.Formation.CoverDamageReduction));
+            double less = (melee && _combat.IsCovered(companion.Position) ? _data.Formation.CoverDamageReduction : 0) + companion.Buffs.Of(BuffKind.TakesLess);
+            damage = JsMath.Round(damage * (1 - less));
 
             var saved = new List<string>();
             damage = StepIn(companion, damage, saved);
+            damage = TakeTheBlow(companion, damage, saved);
             if (companion.Kit != null) damage = SoftenForKit(companion, damage, saved);
             companion.Health = Math.Max(0, companion.Health - damage);
             if (damage > 0 && companion.Equipment.HasSetBonus("carapace_adaptation")) companion.CarapaceStacks = Math.Min(9, companion.CarapaceStacks + 3);

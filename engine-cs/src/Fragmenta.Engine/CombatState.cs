@@ -5,7 +5,7 @@ using System.Linq;
 namespace Fragmenta.Engine
 {
     /// <summary>Everything about one fight that is forgotten when it ends.</summary>
-    public sealed class CombatState
+    public sealed partial class CombatState
     {
         private readonly GameState _party;
 
@@ -160,7 +160,10 @@ namespace Fragmenta.Engine
         /// <summary>What the player has given it, in the order it is listed.</summary>
         public List<EnemyStatus> Statuses { get; } = new List<EnemyStatus>();
 
-        public int Defense => Math.Max(0, Def) + StatusTotal(d => d.Def);
+        public double Defense => Math.Max(0, Def * (1 + Statuses.Sum(s => s.Effect.Debuff.DefPct))) + StatusTotal(d => d.Def);
+
+        /// <summary>Hits by companions since the round began, for Press the Gap.</summary>
+        public int HitsByCompanions { get; set; }
         public int Accuracy => Math.Max(0, Acc + StatusTotal(d => d.Acc));
         public int Agility => Math.Max(0, Stats.Agi + StatusTotal(d => d.Agi));
         public int Speed => Math.Max(0, Stats.Spd + StatusTotal(d => d.Spd));
@@ -177,8 +180,8 @@ namespace Fragmenta.Engine
             else Statuses[at] = status;
         }
 
-        /// <summary>What last hurt it: "physical", "bleed" or an element. Decides how its death is described.</summary>
-        public string LastHurtBy { get; set; } = "physical";
+        /// <summary>What last hurt it: "physical", "bleed" or an element, or null. Decides how its death is described.</summary>
+        public string? LastHurtBy { get; set; }
 
         /// <summary>It acted before the player this round, so it doesn't act again after them.</summary>
         public bool ActedEarly { get; set; }
@@ -210,6 +213,7 @@ namespace Fragmenta.Engine
 
         public EnemyStatusEffect Effect { get; }
         public int TurnsLeft { get; set; }
+        public int Stacks { get; set; } = 1;
 
         /// <summary>Damage each round, or 0.</summary>
         public int Damage { get; set; }
