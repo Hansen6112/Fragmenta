@@ -211,6 +211,48 @@ record("TWIN-STRIKE-FOLLOWUP-RESOLVES-THE-SURVIVORS-OWN-KILL-INSTEAD-OF-REPAYING
     corpseCount: corpses.length, positions, firstAlive: first.alive, secondAlive: second.alive, thirdAlive: third.alive,
   };
 });
+// Bug fix (31 Dec 2026), Bug 11: effectiveEnemyDefense (combat.js) looks
+// a creature's own slot up BY creatureObj identity -- usePlayerAction's
+// own stale-creature shim (resolver.js) used to freeze .creatureObj at
+// construction, unlike .hp/.maxHp/.position (already live getters), so
+// once the primary hit here kills `first` and activeIndex moves to the
+// survivor `second`, the follow-up's OWN damage still landed on
+// `second` (via the shim's live .hp) but was MITIGATED against
+// `first`'s own (dead) Defense -- the stale, frozen creatureObj. Given
+// first's Defense a wildly higher value than second's, a follow-up
+// that's still reading the dead enemy's Defense comes out crushed to
+// almost nothing; one reading the live survivor's comes out close to a
+// plain, unmitigated hit.
+record("TWIN-STRIKE-FOLLOWUP-USES-THE-SURVIVORS-OWN-DEFENSE-NOT-THE-DEAD-ENEMYS-01", "the follow-up's real (unforced) damage reflects second's near-zero Defense, not first's sky-high Defense, even though first is who the primary hit actually killed", () => {
+  const sb = buildSandbox(true);
+  const s = freshWarriorInCombat(sb, 20);
+  s.combat.enemies.length = 1;
+  s.combat.activeIndex = 0;
+  learnOnslaughtNode(sb, s, "twin_strike", 1);
+  const first = sb.G("activeEnemySlot")(s.combat);
+  first.position = "F1";
+  first.creatureObj.def = 500; // if the follow-up mistakenly reads this (the bug), its damage is crushed near 0
+  const second = addSecondEnemy(sb, s);
+  second.position = "F2";
+  second.creatureObj.def = 0; // the follow-up SHOULD mitigate against this instead
+  first.hp = 10; // dies to the primary hit (forced to exactly 10 below)
+  let primaryHitSeen = false;
+  sb.G(`__savedCalcDmgT11 = calculateDamage; __t11FollowupDmg = null; calculateDamage = function(actor, target, action, ctx, hitInfo) {
+    const info = __savedCalcDmgT11(actor, target, action, ctx, hitInfo);
+    if (actor && actor.kind === "player") {
+      if (__t11FollowupDmg === null) { info.edmg = 10; __t11FollowupDmg = -1; }
+      else __t11FollowupDmg = info.edmg;
+    }
+    return info;
+  };`);
+  try {
+    withForcedHit(sb, () => sb.G("useTreeAbility")(s, "twin_strike"));
+  } finally {
+    sb.G("calculateDamage = __savedCalcDmgT11;");
+  }
+  const followupDmg = sb.G("__t11FollowupDmg");
+  return { pass: first.alive === false && second.alive === true && followupDmg > 15, followupDmg, firstAlive: first.alive, secondAlive: second.alive };
+});
 
 // ---- Dual-Wield Training (passive, modifies basic_attack directly) ----
 record("DUAL-WIELD-TRAINING-ADDS-A-FOLLOWUP-HIT-TO-BASIC-ATTACK-01", "with an offhand weapon equipped and the node learned, a basic attack lands a second follow-up hit", () => {
