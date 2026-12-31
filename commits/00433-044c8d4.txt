@@ -1,0 +1,30 @@
+range: 8ed2cabee8d0a94258ee2ad5e0d65bae52d3f0b4..044c8d462a25fa33fd24d839a4d91dd77cbf2b3a
+=== 044c8d462a25fa33fd24d839a4d91dd77cbf2b3a 2026-12-31 23:48:47 +0000
+Fix bug 16: Endure the Storm halves Plating's cost against DoT ticks
+Endure the Storm's original stated effect ("Plating also absorbs
+damage over time") was already unconditionally true before this node
+existed -- Plating is just the player's existing tempHealth, and
+tempHealth already absorbed every damage source including DoT ticks.
+The node spent a point for nothing. Per Tyler, redesigned: while you
+have Plating, a DoT tick now costs only half as much of it for the
+same damage absorbed (30 bleed damage still absorbs in full but only
+costs 15 Plating, not 30); a direct hit is unaffected, still 1-for-1.
+
+consumeTempHealthBuffer (combat.js) takes a new `efficiency` param
+(default 1, byte-identical to the old math); applyPlayerDamage passes
+efficiency 2 only when its new `opts.isTick` flag is set AND
+endure_the_storm is learned. isTick is set at the one real call site
+that applies player DoT damage (applyAndReactTickOnPlayer,
+pipeline.js) -- every other applyPlayerDamage caller (a direct enemy
+hit, a self-inflicted Kar'Mhal's Rite cost) is a direct hit and keeps
+the old 1-for-1 cost.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/abilitytrees.js                  | 29 +++++++++---------
+ js/engine/combat.js                      | 29 ++++++++++++++----
+ js/engine/pipeline.js                    |  6 +++-
+ tools/tests/warrior_juggernaut_ledger.js | 50 ++++++++++++++++++++++++++------
+ 4 files changed, 85 insertions(+), 29 deletions(-)
