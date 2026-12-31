@@ -260,6 +260,29 @@ record("BRACE-FOR-IMPACT-GRANTS-DEF-PCT-BUFF-AND-DOUBLES-NEXT-PLATING-GAIN-01", 
   const doubledGain = s.combat.player.tempHealth;
   return { pass: buff.amount === 0.25 && turns === 1 && doubledGain === 80, buff, turns, doubledGain };
 });
+// Bug fix (31 Dec 2026), Bug 34: the test above calls applyPlatingGain
+// DIRECTLY, bypassing beginTurn entirely -- so it never exercised the
+// real bug, which was in beginTurn's own ordering: it decremented
+// bracedForImpactTurns to 0 BEFORE calling applyPlatingGain, so by the
+// time applyPlatingGain read the field it was already expired and the
+// double never fired on a real turn. This test goes through the real
+// beginTurn dispatch (like a live fight would) instead of calling
+// applyPlatingGain standalone, so it actually would have caught Bug 34.
+record("BRACE-FOR-IMPACT-DOUBLES-PLATING-ON-THE-REAL-NEXT-BEGINTURN-01", "casting Brace for Impact, then calling the real beginTurn once, doubles that round's Iron Hide Plating gain -- a second beginTurn (window expired) gains the normal, undoubled amount", () => {
+  const sb = buildSandbox(true);
+  const s = freshWarriorInCombat(sb);
+  s.maxHealth = 1000; s.health = 1000;
+  learn(s, "iron_hide", 1);
+  learn(s, "brace_for_impact", 1);
+  withForcedHit(sb, () => sb.G("useTreeAbility")(s, "brace_for_impact"));
+  s.combat.player.tempHealth = 0;
+  sb.G("beginTurn")(s);
+  const doubledGain = s.combat.player.tempHealth;
+  s.combat.player.tempHealth = 0;
+  sb.G("beginTurn")(s);
+  const normalGain = s.combat.player.tempHealth;
+  return { pass: doubledGain === 80 && normalGain === 40 && doubledGain === normalGain * 2, doubledGain, normalGain };
+});
 
 // ---- Endure the Storm ----
 record("ENDURE-THE-STORM-PLATING-ALREADY-ABSORBS-DOT-TICKS-TODAY-01", "a documented finding, not a no-op built blind: applyPlayerDamage already runs every DoT tick (applyAndReactTickOnPlayer) through consumeTempHealthBuffer FIRST, with or without this node -- Plating IS tempHealth", () => {
