@@ -1,0 +1,34 @@
+range: f1e280ffa8939b4212461f8628512bb9056094b1..5c7c548983fe8b5c73214dc98752ccf7d4a79443
+=== 5c7c548983fe8b5c73214dc98752ccf7d4a79443 2026-12-31 16:52:37 +0000
+Fix bug 13: damage bonus caps leaked across every hit of one multi-hit action
+Four generic resolver helpers -- resolvePlayerSplashTargets (Cleave,
+Sweep, Volley, Wild Swings/Butcher's Gamble's extra bolts, ...),
+resolvePlayerExtraHits (Twin Strike, Dual-Wield Training, Unending
+Onslaught), resolveRandomSpreadAttack (Storm of Steel), and
+resolveTwinElementAttack (Twinned Cast) -- each clone or reuse one
+action object across every hit of a single cast. calculateOutgoingMultiplier's
+own lazy-create (`action._bucketTotals || (action._bucketTotals = {})`,
+modifiers.js) means the FIRST hit's own populated _bucketTotals gets
+copied BY REFERENCE into every later hit's clone (Object.assign copies
+object properties by reference) or reused directly (the three helpers
+that build one shared action object outside their own loop) -- so a
+capped damage bonus bucket (a "stacking"/"conditional" entry with a
+real cap) that's meant to apply fresh to every hit instead had its
+cap's remaining room eaten away by every earlier hit of the SAME cast,
+making a multi-hit action's later hits weaker than they should be
+whenever more than one bucket-capped source was active at once.
+
+Each helper now resets its action's own _bucketTotals to a fresh
+object before every individual hit, matching the scope the bucket
+system's own design already intended ("every dispatch point shares one
+bucketTotals object for THIS SAME HIT" -- COMBAT_UNIFY.R3's own
+pipeline.js comment), not across every hit of the whole cast.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/engine/resolver.js                   | 35 +++++++++++++++++++++
+ tools/tests/warrior_breaker_ledger.js   | 56 +++++++++++++++++++++++++++++++++
+ tools/tests/warrior_onslaught_ledger.js | 39 +++++++++++++++++++++++
+ 3 files changed, 130 insertions(+)
