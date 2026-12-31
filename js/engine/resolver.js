@@ -175,6 +175,13 @@ function usePlayerAction(holder, actionId) {
     get lastDamageType() { return activeEnemySlot(state.combat).lastDamageType; },
     set lastDamageType(v) { activeEnemySlot(state.combat).lastDamageType = v; },
     get position() { return activeEnemySlot(state.combat).position; },
+    // Bug fix (31 Dec 2026), Bug 25: same missing-forward gap as
+    // playerAttack's own enemySlot shim (pipeline.js) -- without this,
+    // effectiveEnemyAgility/Speed/Accuracy's own status-bag read
+    // (enemystatus.js) always saw an undefined bag here, so a tree
+    // ability cast's own hit roll never benefited from Chilled/Frozen
+    // already sitting on the real per-fight record.
+    get statuses() { return activeEnemySlot(state.combat).statuses; },
   };
   const actor = makePlayerCombatant(state);
   // Skirmisher's Decoy (23 Dec): captured here, before anything below

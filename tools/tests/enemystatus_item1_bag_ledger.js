@@ -252,6 +252,101 @@ record("ES1-EFFECTIVE-AGILITY-READS-BAG-01", "effectiveEnemyAgility sums the sta
   return { pass: after === Math.max(0, before - 10), before, after };
 });
 
+// ---- Bug 25: Chilled/Frozen never actually reached a PLAYER ATTACK's own
+// hit roll ----
+// ES1-EFFECTIVE-AGILITY-READS-BAG-01 above already proves
+// effectiveEnemyAgility itself correctly reads the status bag off the REAL
+// per-fight slot -- but playerAttack/useTreeAbility (resolver.js)/
+// useElementAbility each build their own LOCAL enemySlot shim for the hit
+// roll (a deliberate live-getter proxy for hp/maxHp/lastDamageType/position,
+// so a kill mid-multi-hit-cast doesn't leave later hits reading a dead
+// enemy's stats) that never forwarded `.statuses` at all. effectiveEnemyAgility
+// summed that shim's `.statuses` (always undefined) via
+// enemyStatusFlatStatTotal, which returns 0 for a missing bag -- so Chilled/
+// Frozen's own Agility/Speed/Accuracy debuff silently vanished for every
+// player attack's own hit-chance roll, even though the real slot (and
+// every OTHER reader of it, like the display line or a later DoT tick)
+// still had it. Spies on the sandbox's own `attackConnects` to capture the
+// exact defenderAgility argument each call site's hit roll actually used,
+// rather than a statistical hit-rate sample.
+function spyAttackConnects(sb) {
+  sb.G("__attackConnectsSpyArgs = []; __origAttackConnects = attackConnects; attackConnects = function(a, b, c, d) { __attackConnectsSpyArgs.push([a, b, c, d]); return __origAttackConnects(a, b, c, d); };");
+}
+function restoreAttackConnects(sb) {
+  sb.G("attackConnects = __origAttackConnects;");
+}
+function spyArgs(sb) {
+  return sb.G("__attackConnectsSpyArgs");
+}
+
+record("ES1-PLAYERATTACK-HITROLL-SEES-CHILLED-DEBUFF-01", "playerAttack's own enemySlot shim now forwards .statuses -- its hit roll's defenderAgility argument reflects Chilled's -10, not the raw creature.agi", () => {
+  const sb = buildSandbox(true);
+  const s = sb.makePlayer("warrior", 10);
+  sb.seedRandom(1);
+  sb.G("startCombat")(s, "gloomhawk", 10);
+  // High HP so a faster enemy's own opening retaliation (resolveSpeedInitiative,
+  // its OWN attackConnects call, with the PLAYER as defender -- not what this
+  // test is about) can't down the player and return early before the
+  // player's own hit roll below is ever reached.
+  s.health = 9999; s.maxHealth = 9999;
+  const slot = s.combat.enemies[0];
+  const before = sb.G("effectiveEnemyAgility")(slot);
+  sb.G("applyEnemyStatus")(slot, "chilled", { turns: 5, appliedBy: "player" });
+  const after = sb.G("effectiveEnemyAgility")(slot);
+  spyAttackConnects(sb);
+  sb.G("playerAttack")(s);
+  const args = spyArgs(sb);
+  restoreAttackConnects(sb);
+  // The player's own hit roll is always the LAST attackConnects call within
+  // one playerAttack -- an earlier call (if any) is a faster enemy/ally's
+  // own opening action from resolveSpeedInitiative, which rolls against the
+  // PLAYER's agility, not the enemy's.
+  const defenderAgility = args.length ? args[args.length - 1][1] : null;
+  return { pass: args.length > 0 && defenderAgility === after && after < before, before, after, defenderAgility, callCount: args.length };
+});
+
+record("ES1-TREEABILITY-HITROLL-SEES-CHILLED-DEBUFF-01", "useTreeAbility's own identical enemySlot shim (resolver.js) also now forwards .statuses -- Shield Slam's hit roll sees the same Chilled debuff", () => {
+  const sb = buildSandbox(true);
+  const s = sb.makePlayer("warrior", 10);
+  s.learnedNodes.shield_slam = 1;
+  s.equipment.offhand = "a legion-issue shield";
+  s.recomputeStats(false);
+  sb.seedRandom(1);
+  sb.G("startCombat")(s, "gloomhawk", 10);
+  s.health = 9999; s.maxHealth = 9999;
+  s.combat.player.rage = 999;
+  const slot = s.combat.enemies[0];
+  const before = sb.G("effectiveEnemyAgility")(slot);
+  sb.G("applyEnemyStatus")(slot, "chilled", { turns: 5, appliedBy: "player" });
+  const after = sb.G("effectiveEnemyAgility")(slot);
+  spyAttackConnects(sb);
+  sb.G("useTreeAbility")(s, "shield_slam");
+  const args = spyArgs(sb);
+  restoreAttackConnects(sb);
+  const defenderAgility = args.length ? args[args.length - 1][1] : null;
+  return { pass: args.length > 0 && defenderAgility === after && after < before, before, after, defenderAgility, callCount: args.length };
+});
+
+record("ES1-ELEMENTABILITY-HITROLL-SEES-CHILLED-DEBUFF-01", "useElementAbility's own identical enemySlot shim (pipeline.js) also now forwards .statuses -- casting a DIFFERENT element at an already-Chilled enemy still sees the debuff on its own hit roll", () => {
+  const sb = buildSandbox(true);
+  const s = sb.makePlayer("warrior", 10);
+  s.primaryElement = "fire";
+  s.knowledge = 50;
+  sb.seedRandom(1);
+  sb.G("startCombat")(s, "gloomhawk", 10);
+  s.health = 9999; s.maxHealth = 9999;
+  const slot = s.combat.enemies[0];
+  const before = sb.G("effectiveEnemyAgility")(slot);
+  sb.G("applyEnemyStatus")(slot, "chilled", { turns: 5, appliedBy: "player" });
+  const after = sb.G("effectiveEnemyAgility")(slot);
+  spyAttackConnects(sb);
+  sb.G("useElementAbility")(s, "fire");
+  const args = spyArgs(sb);
+  restoreAttackConnects(sb);
+  const defenderAgility = args.length ? args[args.length - 1][1] : null;
+  return { pass: args.length > 0 && defenderAgility === after && after < before, before, after, defenderAgility, callCount: args.length };
+});
+
 // ---- summary ----
 
 const failures = ledger.filter((r) => !r.pass);

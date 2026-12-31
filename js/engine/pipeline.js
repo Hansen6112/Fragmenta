@@ -3507,6 +3507,18 @@ function playerAttack(state) {
     get lastDamageType() { return activeEnemySlot(state.combat).lastDamageType; },
     set lastDamageType(v) { activeEnemySlot(state.combat).lastDamageType = v; },
     get position() { return activeEnemySlot(state.combat).position; },
+    // Bug fix (31 Dec 2026), Bug 25: this shim never forwarded .statuses,
+    // so effectiveEnemyAgility/Speed/Accuracy's own enemyStatusFlatStatTotal
+    // read (enemystatus.js) always saw `bag` as undefined here and
+    // returned 0 -- Chilled/Frozen's Agility/Speed/Accuracy debuff never
+    // factored into a basic attack's own hit-chance roll (rollToHit ->
+    // rollToHitPlayerActor -> effectiveEnemyAgility(enemySlot)), even
+    // though the status really was sitting on the real per-fight record
+    // the whole time. Same convention as hp/maxHp/position above: a live
+    // getter, no setter (nothing writes statuses through this shim --
+    // applyEnemyStatus and frostOnHit's own direct bag writes both go
+    // through activeEnemySlot(state.combat) directly, never this local).
+    get statuses() { return activeEnemySlot(state.combat).statuses; },
   };
   const actor = makePlayerCombatant(state);
   const target = makeEnemyCombatant(state, enemySlot, state.combat.activeIndex);
@@ -3851,6 +3863,11 @@ function useElementAbility(holder, elementKey) {
       get lastDamageType() { return activeEnemySlot(state.combat).lastDamageType; },
       set lastDamageType(v) { activeEnemySlot(state.combat).lastDamageType = v; },
       get position() { return activeEnemySlot(state.combat).position; },
+      // Bug fix (31 Dec 2026), Bug 25: same missing-forward gap as
+      // playerAttack's own enemySlot shim above in this file -- an
+      // element cast's own hit roll (against an enemy already Chilled/
+      // Frozen from an earlier hit) never saw that debuff either.
+      get statuses() { return activeEnemySlot(state.combat).statuses; },
     };
     const actor = makePlayerCombatant(state);
     const target = makeEnemyCombatant(state, enemySlot, state.combat.activeIndex);
