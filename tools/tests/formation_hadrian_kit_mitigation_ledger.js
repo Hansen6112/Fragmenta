@@ -462,6 +462,23 @@ record("FORM-HK-FEINTINGEDGE-NO-DISCOUNT-WITHOUT-THE-ITEM-01", "without Feinting
   return { pass: a.hadrian.abilityCooldowns.crushing_blow === 3, cooldown: a.hadrian.abilityCooldowns.crushing_blow };
 });
 
+// Bug fix (31 Dec 2026), Bug 26: end-to-end check that a companion's own
+// REAL damage output (not just the stat() accessor in isolation,
+// enemystatus_item1_bag_ledger.js's own ES1-STAT-ENEMY-DEF-READS-BAG-*
+// tests) rises once Corrode/Concuss's status is on the target -- Hadrian's
+// kitAllyBasic formula reads the target's Defense through exactly that
+// accessor (via stat(state, target, "def"), combatant.js).
+record("FORM-HK-CORROSION-RAISES-KITALLYBASIC-EDMG-01", "a corroded enemy (Corrode's own \"corrosion\" status, -8 Defense) takes more damage from Hadrian's basic swing than an undebuffed one", () => {
+  const a = setup();
+  const target = a.s.combat.enemies[0];
+  const baseline = kitAllyBasicEdmg(a.sb, a.s, a.hadrian, target, "melee");
+  const b = setup();
+  const targetB = b.s.combat.enemies[0];
+  b.sb.G("applyEnemyStatus")(targetB, "corrosion", { turns: 3, appliedBy: "player" });
+  const corroded = kitAllyBasicEdmg(b.sb, b.s, b.hadrian, targetB, "melee");
+  return { pass: corroded > baseline, baseline, corroded };
+});
+
 const passed = ledger.filter((l) => l.pass).length;
 console.log(ledger.map((l) => `${l.pass ? "PASS" : "FAIL"} ${l.code}: ${l.description}${l.pass ? "" : ` -- ${JSON.stringify(l.detail)}`}`).join("\n"));
 console.log(`RESULT: ${passed}/${ledger.length}`);

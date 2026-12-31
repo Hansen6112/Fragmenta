@@ -252,6 +252,49 @@ record("ES1-EFFECTIVE-AGILITY-READS-BAG-01", "effectiveEnemyAgility sums the sta
   return { pass: after === Math.max(0, before - 10), before, after };
 });
 
+// ---- Bug 26: Corrode/Concuss's own Defense debuff never reached a
+// COMPANION'S own damage against the debuffed enemy ----
+// ES1-EFFECTIVE-DEFENSE-READS-BAG-01 just above proves effectiveEnemyDefense
+// itself (the function rollPlayerDamage's own branches read for the
+// PLAYER's attacks) already sums the status bag correctly. But every ally/
+// companion attack formula (actions.js's allyPlain/kitAllyBasic/
+// kitAllyAbility) reads an enemy's Defense through stat(state, target, "def")
+// instead (combatant.js) -- and that accessor used to pass the SAME
+// undebuffed creature.def as both the "base" and "reduced" argument to
+// applyStatDefFloor, never consulting the status bag (or enemyDefPenalty)
+// at all. Corrode (now the "corrosion" status, -8 Defense, enemy status
+// system spec v0.2 step 3) and Concuss (now "stagger", -8 Defense/-15
+// Speed, same step -- see acidOnHit/forceOnHit's own comments, actions.js)
+// both write into that same bag, so neither ever lowered a companion's
+// own effective target Defense, even though they already correctly
+// lowered it for the player.
+record("ES1-STAT-ENEMY-DEF-READS-BAG-CORROSION-01", "stat(state, enemyCombatant, \"def\") -- the accessor every ally attack formula calls -- now sums the status bag's own def debuff (corrosion: -8), matching effectiveEnemyDefense", () => {
+  const sb = buildSandbox(true);
+  const s = sb.makePlayer("warrior", 10);
+  sb.seedRandom(1);
+  sb.G("startCombat")(s, "gloomhawk", 10);
+  const slot = s.combat.enemies[0];
+  const target = sb.G("makeEnemyCombatant")(s, slot, 0);
+  const before = sb.G("stat")(s, target, "def");
+  sb.G("applyEnemyStatus")(slot, "corrosion", { turns: 3, appliedBy: "player" });
+  const after = sb.G("stat")(s, target, "def");
+  const viaEffectiveEnemyDefense = sb.G("effectiveEnemyDefense")(s, slot.creatureObj);
+  return { pass: after === before - 8 && after === viaEffectiveEnemyDefense, before, after, viaEffectiveEnemyDefense };
+});
+
+record("ES1-STAT-ENEMY-DEF-READS-BAG-STAGGER-01", "the same accessor also sums Concuss's own \"stagger\" status (-8 Defense)", () => {
+  const sb = buildSandbox(true);
+  const s = sb.makePlayer("warrior", 10);
+  sb.seedRandom(1);
+  sb.G("startCombat")(s, "gloomhawk", 10);
+  const slot = s.combat.enemies[0];
+  const target = sb.G("makeEnemyCombatant")(s, slot, 0);
+  const before = sb.G("stat")(s, target, "def");
+  sb.G("applyEnemyStatus")(slot, "stagger", { turns: 2, appliedBy: "player" });
+  const after = sb.G("stat")(s, target, "def");
+  return { pass: after === before - 8, before, after };
+});
+
 // ---- Bug 25: Chilled/Frozen never actually reached a PLAYER ATTACK's own
 // hit roll ----
 // ES1-EFFECTIVE-AGILITY-READS-BAG-01 above already proves
