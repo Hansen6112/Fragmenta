@@ -1091,20 +1091,21 @@ const CLASS_TREES = {
             defBuffPctByRank: [0.15, 0.25],
           },
         }),
-        // Endure the Storm (24 Dec): "Plating also absorbs damage over
-        // time." Investigated against the live engine, not guessed --
-        // applyPlayerDamage (combat.js) already runs EVERY player
-        // damage source, DoT ticks included (applyAndReactTickOnPlayer,
-        // pipeline.js, calls it directly), through consumeTempHealthBuffer
-        // FIRST, unconditionally. Plating IS tempHealth (this tree's
-        // own doc text), so it already absorbs Bleed/Burning/Venom
-        // today, with or without this node -- the doc's own premise
-        // ("today it doesn't") doesn't match the current engine.
-        // Flagged for Tyler rather than silently built as a no-op with
-        // no explanation: kept as a real, learnable node (the Framework
-        // requires every documented ability to exist and spend a point)
-        // but it carries no modifiers of its own, since its stated
-        // effect is already unconditionally true.
+        // Endure the Storm (24 Dec, redesigned 31 Dec 2026 as Bug
+        // 16's fix): originally "Plating also absorbs damage over
+        // time," which was already unconditionally true (Plating IS
+        // tempHealth, and tempHealth already absorbed every player
+        // damage source including DoT ticks, with or without this
+        // node) -- flagged to Tyler rather than built as a disguised
+        // no-op. Tyler's replacement effect: while you have Plating,
+        // a DoT tick costs only half as much of it for the same
+        // damage absorbed (30 bleed damage absorbs in full but costs
+        // 15 Plating, not 30); a direct hit still costs Plating 1-for-1.
+        // No modifiers of its own -- this is a pure engine-mechanics
+        // change, gated directly on learnedNodes.endure_the_storm at
+        // its one real read site (consumeTempHealthBuffer's
+        // `efficiency` param, applyPlayerDamage's isTick branch,
+        // combat.js).
         makeNode({ id: "endure_the_storm", name: "Endure the Storm", tier: 3, maxRank: 1, prereq: "spiked_plating" }),
         makeNode({ id: "iron_mountain", name: "Iron Mountain", tier: 4, maxRank: 2, prereq: "endure_the_storm" }),
         // Colossus (8 points in Breaker).

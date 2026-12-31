@@ -6366,10 +6366,21 @@ function grantTempHealthBuffer(holder, amount) {
 // lethal-hit resolution order step 4 (ability-tree engine rules item 1).
 // Returns the damage left after absorption and an optional flavor line;
 // never mutates `dmg` itself, matching every other pure-ish helper here.
-function consumeTempHealthBuffer(holder, dmg, label) {
+// `efficiency` (31 Dec 2026, Bug 16 fix, Endure the Storm): how much
+// damage one point of the buffer absorbs -- 1 for every caller except
+// applyPlayerDamage's own isTick path, which passes 2 when Endure the
+// Storm is learned ("damage over time uses up only half as much
+// Plating"). absorbed is capped by dmg same as before; the buffer's
+// own cost is absorbed/efficiency, so a 30-damage tick against a
+// Plating pool of 100 still fully absorbs (absorbed=30) but only
+// costs 15 Plating -- a direct hit (efficiency 1) is byte-identical
+// to the original math.
+function consumeTempHealthBuffer(holder, dmg, label, efficiency) {
+  efficiency = efficiency || 1;
   if (!(holder.tempHealth > 0) || !(dmg > 0)) return { remaining: dmg, lines: [] };
-  const absorbed = Math.min(holder.tempHealth, dmg);
-  holder.tempHealth -= absorbed;
+  const absorbed = Math.min(holder.tempHealth * efficiency, dmg);
+  const cost = Math.min(holder.tempHealth, Math.round(absorbed / efficiency));
+  holder.tempHealth -= cost;
   return { remaining: dmg - absorbed, lines: [`${label} Temporary Health absorbs ${absorbed} of it.`] };
 }
 
@@ -6685,7 +6696,7 @@ function respecNode(unlockedNodes, nodeId) {
 // buffer absorbs incoming damage before real Health does — a shield-style
 // layer, consumed here once rather than reimplemented at each of the 3
 // places an enemy hit actually reduces the player's Health.
-function applyPlayerDamage(state, dmg) {
+function applyPlayerDamage(state, dmg, opts) {
   // NaN <= 0 is false, so a NaN used to fall straight through to
   // `state.health -= NaN`. Refuse it loudly instead of corrupting the save.
   if (!Number.isFinite(dmg)) {
@@ -6699,7 +6710,15 @@ function applyPlayerDamage(state, dmg) {
   // Item 5 (23 Dec): factored out into consumeTempHealthBuffer, same exact
   // math and flavor-line text as before -- byte-identical.
   if (combat) {
-    const result = consumeTempHealthBuffer(combat.player, remaining, "Your");
+    // Bug fix (31 Dec 2026), Bug 16, Endure the Storm: `opts.isTick`
+    // (set only by applyAndReactTickOnPlayer, pipeline.js, the one
+    // real DoT-tick-on-player call site) plus the node learned ->
+    // Plating absorbs a DoT tick at double efficiency (half the cost
+    // for the same damage absorbed). A direct hit (no opts, or opts
+    // without isTick) always gets the default efficiency of 1 --
+    // "Direct hits stay the same," per Tyler.
+    const efficiency = (opts && opts.isTick && (state.learnedNodes.endure_the_storm || 0) >= 1) ? 2 : 1;
+    const result = consumeTempHealthBuffer(combat.player, remaining, "Your", efficiency);
     remaining = result.remaining;
     lines.push(...result.lines);
   }

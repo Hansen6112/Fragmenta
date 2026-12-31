@@ -310,24 +310,56 @@ record("BRACE-FOR-IMPACT-DOUBLES-PLATING-ON-THE-REAL-NEXT-BEGINTURN-01", "castin
 });
 
 // ---- Endure the Storm ----
-record("ENDURE-THE-STORM-PLATING-ALREADY-ABSORBS-DOT-TICKS-TODAY-01", "a documented finding, not a no-op built blind: applyPlayerDamage already runs every DoT tick (applyAndReactTickOnPlayer) through consumeTempHealthBuffer FIRST, with or without this node -- Plating IS tempHealth", () => {
+// Bug fix (31 Dec 2026), Bug 16: redesigned per Tyler -- the old
+// stated effect ("Plating also absorbs damage over time") was
+// already unconditionally true (Plating IS tempHealth, and
+// tempHealth already absorbed every DoT tick with or without this
+// node), so the node did nothing new. Replaced with: while you have
+// Plating, a DoT tick costs only HALF as much Plating for the same
+// damage absorbed. A direct hit (applyPlayerDamage with no isTick
+// opt, e.g. a real enemy attack landing via mitigateAndApplyHitOnPlayer)
+// is untouched -- still 1-for-1.
+record("ENDURE-THE-STORM-HALVES-PLATING-COST-ON-A-DOT-TICK-01", "a DoT tick (isTick: true) costs half as much Plating as the damage it absorbs, once the node is learned", () => {
   const sb = buildSandbox(true);
   const s = freshWarriorInCombat(sb);
   s.maxHealth = 1000; s.health = 1000;
   s.combat.player.tempHealth = 50;
-  const withoutNode = sb.G("applyPlayerDamage")(s, 30);
-  const healthAfterWithoutNode = s.health;
-  const tempAfterWithoutNode = s.combat.player.tempHealth;
+  sb.G("applyPlayerDamage")(s, 30, { isTick: true });
+  const healthWithoutNode = s.health;
+  const tempWithoutNode = s.combat.player.tempHealth;
   learn(s, "endure_the_storm", 1);
   s.combat.player.tempHealth = 50;
   s.health = 1000;
-  sb.G("applyPlayerDamage")(s, 30);
-  const healthAfterWithNode = s.health;
-  const tempAfterWithNode = s.combat.player.tempHealth;
+  sb.G("applyPlayerDamage")(s, 30, { isTick: true });
+  const healthWithNode = s.health;
+  const tempWithNode = s.combat.player.tempHealth;
   return {
-    pass: healthAfterWithoutNode === 1000 && tempAfterWithoutNode === 20 && healthAfterWithNode === 1000 && tempAfterWithNode === 20,
-    healthAfterWithoutNode, tempAfterWithoutNode, healthAfterWithNode, tempAfterWithNode,
+    pass: healthWithoutNode === 1000 && tempWithoutNode === 20 && healthWithNode === 1000 && tempWithNode === 35,
+    healthWithoutNode, tempWithoutNode, healthWithNode, tempWithNode,
   };
+});
+record("ENDURE-THE-STORM-DOES-NOT-CHANGE-A-DIRECT-HITS-PLATING-COST-01", "a direct hit (no isTick opt) still costs Plating 1-for-1 even with the node learned -- 'direct hits stay the same'", () => {
+  const sb = buildSandbox(true);
+  const s = freshWarriorInCombat(sb);
+  s.maxHealth = 1000; s.health = 1000;
+  learn(s, "endure_the_storm", 1);
+  s.combat.player.tempHealth = 50;
+  sb.G("applyPlayerDamage")(s, 30);
+  return { pass: s.health === 1000 && s.combat.player.tempHealth === 20, health: s.health, tempHealth: s.combat.player.tempHealth };
+});
+record("ENDURE-THE-STORM-DOT-TICK-STILL-FULLY-ABSORBS-UP-TO-DOUBLE-PLATING-01", "the halved cost means a DoT tick can absorb in full even when its raw damage exceeds the Plating pool, as long as it's within double that pool", () => {
+  const sb = buildSandbox(true);
+  const s = freshWarriorInCombat(sb);
+  s.maxHealth = 1000; s.health = 1000;
+  learn(s, "endure_the_storm", 1);
+  s.combat.player.tempHealth = 10;
+  sb.G("applyPlayerDamage")(s, 18, { isTick: true });
+  const fullyAbsorbed = s.health === 1000 && s.combat.player.tempHealth === 1;
+  s.combat.player.tempHealth = 10;
+  s.health = 1000;
+  sb.G("applyPlayerDamage")(s, 25, { isTick: true });
+  const overflowsPastDouble = s.health === 995 && s.combat.player.tempHealth === 0;
+  return { pass: fullyAbsorbed && overflowsPastDouble, fullyAbsorbed, overflowsPastDouble, health: s.health, tempHealth: s.combat.player.tempHealth };
 });
 
 // ---- Iron Mountain ----
