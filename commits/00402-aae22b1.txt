@@ -1,0 +1,28 @@
+range: 28c5680828dc4ee21446bf90e1a8b43e826e7849..aae22b12b654f3a9ca021ec7732514a2998b5211
+=== aae22b12b654f3a9ca021ec7732514a2998b5211 2026-12-31 10:26:09 -0500
+Merge pull request #4 from Hansen6112/claude/csharp-match-js-fixes
+Match four JavaScript fixes in the C# engine
+=== 5f68f23109a788b8ccf9706cd7511eea3e5d5e06 2026-12-31 05:34:36 +0000
+Match the four JavaScript fixes from 139709d in the C# engine
+Cleave's splash kills, Hadrian's double payout, Rime and Pre-Kabal's six
+pieces now follow the fixed JavaScript game.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Qa3eCs4LULDfwjNBJQrYK1
+
+
+ engine-cs/README.md                              | 21 ++++------
+ engine-cs/data/basic_fight.json                  |  3 +-
+ engine-cs/src/Fragmenta.Engine/Pipeline.Kit.cs   |  8 +---
+ engine-cs/src/Fragmenta.Engine/Pipeline.Trees.cs | 21 ++++++----
+ engine-cs/src/Fragmenta.Engine/Pipeline.cs       |  5 +--
+ engine-cs/transcripts/companions.jsonl           | 34 ++++++++--------
+ engine-cs/transcripts/gear-effects.jsonl         |  4 +-
+ engine-cs/transcripts/spells.jsonl               | 12 +++---
+ engine-cs/transcripts/trees.jsonl                | 52 ++++++++++++++----------
+ tools/unity/ported_gear.js                       |  4 +-
+ tools/unity/record_fights.js                     | 20 ++++++---
+ 11 files changed, 96 insertions(+), 88 deletions(-)
+=== e1ebbe46f97b95f17cf9d2b5c4c45ab390dd50d2 2026-12-31 04:59:45 +0000
+Merge remote-tracking branch 'origin/claude/playable-game-world-2z7goo' into claude/csharp-match-js-fixes
+
