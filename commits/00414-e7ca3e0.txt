@@ -1,0 +1,29 @@
+range: b3e1025249103bd8b0032504d6245664b5d87b97..e7ca3e04cf888bf59af09f5d60ab57be85efd72c
+=== e7ca3e04cf888bf59af09f5d60ab57be85efd72c 2026-12-31 19:15:29 +0000
+Fix bug 18: Carapace Adaptation/Walls Endure Defense stacks never expired on allies
+queenCarapaceGrant/wallsEndureGrant (modifiers.js) write
+queenCarapaceBonus/wallsEndureDefStacks directly onto
+modifierStateHost(holder, role) -- for an ally holder that's the ally's
+own persistent record, not a per-fight sub-object, deliberately
+bypassing modifierStateFor's nested .modifierState bag so
+effectiveAllyDef can read it the same flat way combat.player's own copy
+already is. The player's copy gets a fresh 0 for free every fight
+(combat.player is rebuilt from scratch at combat start), but nothing
+ever reset the ally's -- so a companion wearing Queen Carapace 6pc or
+Regalia of the Eternal Bastion 4pc kept every Defense stack earned in
+a PRIOR fight forever, instead of resetting the way both sets' own
+"resets each fight" doc text promises.
+
+Fixed by deleting both fields in startCombat's existing per-fight ally
+reset loop, alongside the already-reset tempHealth/modifierState/etc.
+-- `delete`, not `= 0`, matching that loop's own established
+convention so an ally that's never worn either set keeps a byte-
+identical snapshot to today's frozen fixtures.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/engine/combat.js                                | 22 ++++++++++++++++++
+ ...r1b_queen_carapace_walls_endure_proof_ledger.js | 26 ++++++++++++++++++++++
+ 2 files changed, 48 insertions(+)

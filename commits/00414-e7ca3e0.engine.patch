@@ -1,0 +1,33 @@
+diff --git a/js/engine/combat.js b/js/engine/combat.js
+index f5f1f16..096290c 100644
+--- a/js/engine/combat.js
++++ b/js/engine/combat.js
+@@ -8467,6 +8467,28 @@ function startCombat(holder, creatureIdOrObject, preRolledLevel) {
+     // yet, so leaving the key genuinely absent keeps every existing
+     // frozen-fixture ally snapshot byte-identical).
+     delete a.cheatDeathFloorUsed;
++    // Bug fix (31 Dec 2026), Bug 18: queenCarapaceGrant/wallsEndureGrant
++    // (modifiers.js) write queenCarapaceBonus/wallsEndureDefStacks
++    // directly onto modifierStateHost(holder, role) for an ally holder
++    // -- a FLAT field on this persistent ally record, deliberately NOT
++    // routed through modifierStateFor's own nested .modifierState bag
++    // (so effectiveAllyDef, combat.js, can read it the same flat way
++    // combat.player.queenCarapaceBonus already is) -- so `delete
++    // a.modifierState` just above never touches either one. The
++    // player's own copy of both fields gets a fresh 0 for free every
++    // fight (combat.player is rebuilt from scratch), but nothing ever
++    // reset the ally's, so a companion wearing Queen Carapace/Regalia
++    // of the Eternal Bastion kept every stack earned in a PRIOR fight
++    // forever, instead of resetting to 0 the way both sets' own
++    // "resets each fight"/fresh-each-fight doc text promises. `delete`,
++    // not `= 0`: same tempHealth/cheatDeathFloorUsed reasoning just
++    // above -- both already treat a missing field as 0 (`|| 0`), and
++    // leaving the key genuinely absent for an ally that never triggered
++    // either grant keeps every existing frozen-fixture ally snapshot
++    // byte-identical instead of adding a brand-new always-present key
++    // nothing asked those fixtures to compare.
++    delete a.queenCarapaceBonus;
++    delete a.wallsEndureDefStacks;
+     if (a.allyType !== "companion" && a.allyType !== "mercenary") a.allyType = (ALLY_DEFS[a.defId] && ALLY_DEFS[a.defId].allyType) || "mercenary";
+     if (!Array.isArray(a.injuries)) a.injuries = [];
+     a.fading = false;
