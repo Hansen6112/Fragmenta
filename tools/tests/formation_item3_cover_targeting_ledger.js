@@ -487,6 +487,33 @@ record("FORM3-LIVE-PLAYER-BASIC-ATTACK-RESPECTS-COVER-01", "the player's own bas
   return { pass: fromCoveredBack != null && fromFront != null && fromCoveredBack < fromFront && ratio > 0.55 && ratio < 0.85, fromFront, fromCoveredBack, ratio };
 });
 
+record("FORM3-LIVE-BLEED-DEATH-AT-ROUND-START-RESYNCS-TARGET-01", "if the active enemy bleeds to death as beginTurn's own per-round tick resolves, playerAttack's basic attack lands on -- and is computed against -- the survivor that combat.activeIndex advances to, not the dead enemy's stale stats or name, through the real dispatch -- regression test: `creature` used to stay pinned to whoever was active when playerAttack started, even though beginTurn's own bleed tick can kill and replace the active enemy entirely before resolveSpeedInitiative or the damage math ever runs (bug fix, 31 Dec 2026)", () => {
+  const sb = buildSandbox(true);
+  const s = makeState(sb);
+  s.atk = 500; // a big, contrast-amplifying hit so the two enemies' very different Defense values produce clearly different damage
+  sb.G("startCombat")(s, "thornhide", 20); // def 28 -- the enemy about to bleed out
+  s.health = 99999;
+  const dying = s.combat.enemies[0];
+  dying.hp = 5;
+  dying.statuses.bleed = { dotPerTurn: 999, turnsLeft: 2 }; // guaranteed to kill it the instant beginTurn ticks it
+  const survivor = JSON.parse(JSON.stringify(dying));
+  survivor.creatureObj = Object.assign({}, dying.creatureObj, { def: 0, name: "Test Survivor" });
+  survivor.name = "Test Survivor";
+  survivor.hp = 99999;
+  survivor.maxHp = 99999;
+  survivor.position = "F1";
+  survivor.statuses = {};
+  s.combat.enemies.push(survivor);
+  const window = sb.G("window");
+  window.attackConnects = () => true;
+  const hpBefore = survivor.hp;
+  const out = sb.G("playerAttack")(s);
+  const dmg = hpBefore - survivor.hp;
+  const namedSurvivor = out.some((l) => /strike the Test Survivor/.test(l));
+  const namedDying = out.some((l) => /strike the Thornhide/.test(l));
+  return { pass: !dying.alive && dmg > 0 && namedSurvivor && !namedDying, dyingAlive: dying.alive, dmg, namedSurvivor, namedDying, lines: out };
+});
+
 const passed = ledger.filter((l) => l.pass).length;
 console.log(ledger.map((l) => `${l.pass ? "PASS" : "FAIL"} ${l.code}: ${l.description}${l.pass ? "" : ` -- ${JSON.stringify(l.detail)}`}`).join("\n"));
 console.log(`RESULT: ${passed}/${ledger.length}`);

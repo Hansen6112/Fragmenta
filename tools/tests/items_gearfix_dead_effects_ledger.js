@@ -313,6 +313,23 @@ record("GEARFIX-ITEM-DEFS-STILL-REFERENCE-ALL-FIVE-EFFECT-IDS-01", "the real shi
   return { pass: Object.values(found).every(Boolean), found };
 });
 
+// Bug fix (31 Dec 2026): Reconnaissance Cloak's flat Speed bonus was a
+// pure no-op -- its item def carried `bonuses: { spd: 2 }`, but
+// equipmentBonus (data/items.js) and every real caller (recomputeStats,
+// state.js) read the key "speed", not "spd". 101 other items in the
+// catalogue already use "speed"; this was the one typo'd outlier.
+record("GEARFIX-RECONNAISSANCE-CLOAK-SPEED-BONUS-USES-REAL-STAT-KEY-01", "Reconnaissance Cloak's bonuses object uses the real \"speed\" key (equipmentBonus/recomputeStats both read bonuses.speed, never bonuses.spd), so wearing it actually raises effective Speed", () => {
+  const sb = buildSandbox(true);
+  const def = sb.G("ITEM_DEFS")["Reconnaissance Cloak"];
+  const s = sb.makePlayer("warrior", 10);
+  s.equipment.cloak = "Reconnaissance Cloak";
+  // equipmentBonus isolates this one item's own contribution, apart from
+  // every other speed-affecting confound (race/class growth, etc.) that
+  // a plain before/after s.speed comparison would otherwise bundle in.
+  const isolatedBonus = sb.G("equipmentBonus")(s, "speed");
+  return { pass: def.bonuses.speed === 2 && !("spd" in def.bonuses) && isolatedBonus === 2, bonuses: def.bonuses, isolatedBonus };
+});
+
 const passed = ledger.filter((l) => l.pass).length;
 console.log(ledger.map((l) => `${l.pass ? "PASS" : "FAIL"} ${l.code}: ${l.description}${l.pass ? "" : ` -- ${JSON.stringify(l.detail)}`}`).join("\n"));
 console.log(`RESULT: ${passed}/${ledger.length}`);

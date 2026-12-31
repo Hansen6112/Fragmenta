@@ -58,10 +58,24 @@ function usePlayerAction(holder, actionId) {
   if (activeEnemySlot(state.combat).hp <= 0) {
     out.push(...resolveKill(state, creature));
     if (!state.combat || state.health <= 0) return out;
-    creature = getCombatCreature(state);
   }
+  // Bug fix (31 Dec 2026), same as playerAttack's own identical fix
+  // (pipeline.js): beginTurn's own per-round burn/bleed tick can kill
+  // the active enemy and advance state.combat.activeIndex to its
+  // replacement entirely on its own, without ever tripping the hp<=0
+  // check just above (that only catches a kill nobody has resolved
+  // yet, not one beginTurn already finished and moved past). Re-sync
+  // unconditionally so a target that bled to death at round start
+  // doesn't leave every stat read below (and the enemySlot shim built
+  // further down) keyed off the dead enemy instead of the live one.
+  creature = getCombatCreature(state);
   out.push(...resolveSpeedInitiative(state, creature));
   if (!state.combat || state.health <= 0) return out;
+  // Same resync, same reason: resolveSpeedInitiative just above can
+  // itself kill the active enemy (a pre-emptive strike provoking a
+  // companion's own retaliation, say) and move state.combat.activeIndex
+  // on again.
+  creature = getCombatCreature(state);
 
   const trackingKey = def.trackingKey || actionId;
   out.push(...applyEndlessStudy(state, trackingKey), ...applyWanderersReward(state, trackingKey), ...applyActionTypeTracking(state, def.actionType));

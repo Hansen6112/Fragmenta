@@ -105,6 +105,38 @@ record("T2I8-ONKILL-FIRES-ONCE-PER-KILL-NOT-ONCE-PER-FIGHT-01", "two kills the s
   return { pass: fired === 2, fired };
 });
 
+// Regrowth (data/effects.js: "After combat ends, restore 5% of max
+// Health") dispatches on the "fight.end" hook (modifiers.js's
+// effect:regrowth, applyRegrowth in combat.js), called from resolveKill.
+// Regression test (bug fix, 31 Dec 2026): applyRegrowth used to sit in
+// resolveKill's SHARED tail, which runs after every single kill
+// regardless of branch -- including the "more enemies stand against
+// you" branch taken whenever a pack still has survivors -- so Regrowth
+// healed after every kill in a multi-enemy fight, not just once when
+// the fight actually ended. Moved into the genuine-fight-end branch
+// only.
+record("T2I8-REGROWTH-FIRES-ONLY-ON-THE-FIGHT-ENDING-KILL-NOT-EVERY-KILL-01", "Regrowth heals once combat truly ends (the pack's last enemy falls), not after every individual kill within a still-ongoing pack fight", () => {
+  const sb = buildSandbox(true);
+  const s = fightWithTwoEnemies(sb, 20); // stoneback_beetle's own pack (5) plus one more pushed on -- 6 total
+  s.equipment.offhand = "a Vaeloris living-root greatshield"; // grants effect:regrowth
+  s.recomputeStats(false);
+  s.health = 10;
+  let firedBeforeLastKill = false;
+  let healthBeforeLastKill = null;
+  while (s.combat.enemies.filter((e) => e.alive).length > 1) {
+    healthBeforeLastKill = s.health;
+    const out = sb.G("resolveKill")(s, activeCreature(s));
+    if (out.some((l) => /Regrowth mends/.test(l))) firedBeforeLastKill = true;
+  }
+  const healthJustBeforeFinalKill = s.health;
+  const finalOut = sb.G("resolveKill")(s, activeCreature(s)); // the pack's last survivor -- fight actually ends here
+  const firedOnFinalKill = finalOut.some((l) => /Regrowth mends/.test(l));
+  return {
+    pass: !firedBeforeLastKill && healthJustBeforeFinalKill === 10 && firedOnFinalKill && s.health > 10 && !s.combat,
+    firedBeforeLastKill, healthJustBeforeFinalKill, firedOnFinalKill, finalHealth: s.health, combatEnded: !s.combat,
+  };
+});
+
 const passed = ledger.filter((l) => l.pass).length;
 console.log(ledger.map((l) => `${l.pass ? "PASS" : "FAIL"} ${l.code}: ${l.description}${l.pass ? "" : ` -- ${JSON.stringify(l.detail)}`}`).join("\n"));
 console.log(`RESULT: ${passed}/${ledger.length}`);
