@@ -253,15 +253,21 @@ const ENEMY_STATUS_EXPIRY_LINE = {
 // chill AND the caller's own tickEnemyPassives/hp<=0 dispatch for that
 // enemy entirely; a Bleed kill had no such continue -- it only left the
 // chill block's own `e.alive &&` guard to skip chill, while
-// tickEnemyPassives (unconditional in the original) and the harmless-by-
-// then `if (e.hp<=0 && e.alive)` dispatch still ran normally. The
-// returned `killed` flag here preserves exactly that asymmetry: true
-// ONLY when "burning" was the entry that finished the enemy off, which
-// is the caller's cue to `continue` its own per-enemy loop the same way
-// the old inline `continue` did. Any other kill (bleed, or a future
-// non-legacy DoT with no such precedent to match) still stops this
-// function from ticking the enemy's remaining bag entries, but reports
-// killed:false so the caller's tickEnemyPassives/dispatch run as before.
+// tickEnemyPassives and the harmless-by-then `if (e.hp<=0 && e.alive)`
+// dispatch still ran normally. This function originally preserved that
+// exact asymmetry via the `killed` flag below (true only when "burning"
+// finished the enemy off, the caller's old cue to `continue` past
+// tickEnemyPassives). Bug fix (31 Dec 2026), Bug 27: the caller
+// (combat.js) no longer treats `killed` specially -- tickEnemyPassives
+// now runs for a burn kill the same way it always did for a bleed kill
+// (resolveKill, pipeline.js's applyAndReactTickOnEnemy, already finishes
+// the kill identically for either DOT the instant it happens, so the
+// enemy is equally dead either way by the time this returns; the only
+// thing that asymmetry ever changed was whether an ability-cooldown/
+// self-buff tick ran on an enemy that will never act again). `killed`
+// still distinguishes "burning specifically" from any other kill, kept
+// here as plain information in case a future caller needs it, but
+// nothing reads it today.
 function tickEnemyStatusBag(state, enemySlot, index, playerTargetIndex) {
   const lines = [];
   const bag = enemySlot.statuses;

@@ -5625,17 +5625,22 @@ function beginTurn(holder) {
     // replaced used to run at -- same formula names (tickBurnEnemy/
     // tickBleedEnemy), same fixed burn-then-bleed-then-chill order, same
     // silent burn/bleed expiry and exact Chilled/Frozen thaw wording (see
-    // ENEMY_STATUS_EXPIRY_LINE, enemystatus.js). `killed` is true ONLY
-    // when Burning itself finished the enemy off -- the old burn block's
-    // own `if (burnResult.killed) continue;` skipped bleed/chill AND
-    // tickEnemyPassives/the hp<=0 dispatch below, but the old bleed block
-    // had no such continue (a bleed kill still let tickEnemyPassives run
-    // on the now-dead creature). tickEnemyStatusBag reproduces that exact
-    // asymmetry -- see its own comment.
+    // ENEMY_STATUS_EXPIRY_LINE, enemystatus.js).
+    // Bug fix (31 Dec 2026), Bug 27: `statusResult.killed` used to `continue`
+    // past tickEnemyPassives below whenever Burning (not Bleed) was what
+    // finished the enemy off -- a faithfully-reproduced legacy asymmetry
+    // (the old burn block's own `if (burnResult.killed) continue;` skipped
+    // tickEnemyPassives/the hp<=0 dispatch below; the old bleed block had
+    // no such continue). resolveKill (applyAndReactTickOnEnemy, pipeline.js)
+    // already runs identically for EITHER DOT the instant it finishes the
+    // enemy off, so by this point the enemy is just as dead either way --
+    // this `continue` only ever decided whether tickEnemyPassives itself
+    // (an ability-cooldown/self-buff-decay tick with no effect on an enemy
+    // that will never act again) ran on an already-dead enemy. Removed so
+    // a burn kill ticks it the same way a bleed kill already did.
     const statusResult = tickEnemyStatusBag(state, e, i, playerTargetIndex);
     lines.push(...statusResult.lines);
     if (statusResult.comboEnded) return lines;
-    if (statusResult.killed) continue;
     // Enemy Ability Engine: this creature's own self-buff countdown and
     // recurring Health-based/regen passives — same per-enemy, every-round
     // cadence as burn/bleed above.

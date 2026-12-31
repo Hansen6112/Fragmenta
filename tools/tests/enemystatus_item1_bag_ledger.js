@@ -252,6 +252,36 @@ record("ES1-EFFECTIVE-AGILITY-READS-BAG-01", "effectiveEnemyAgility sums the sta
   return { pass: after === Math.max(0, before - 10), before, after };
 });
 
+// ---- Bug 27: an enemy that burns to death at round start never got its
+// own cooldowns/self-buff decay ticked, unlike one that bleeds to death ----
+// This has no player-visible effect by itself (the enemy is dead either
+// way, and a dead enemy never acts again) -- it was reported and is fixed
+// purely for the asymmetry: tickEnemyPassives (combat.js, ability-cooldown
+// decrement + self-buff decay) used to be skipped for a burn kill but not
+// a bleed kill, a faithfully-reproduced legacy quirk from before the two
+// DoTs shared one status bag. beginTurn (combat.js) is what actually
+// contains the caller loop this fix touches.
+record("ES1-BEGINTURN-TICKS-COOLDOWNS-ON-A-BURN-KILL-01", "an enemy that burns to death this round still has tickEnemyPassives run on it -- its own abilityCooldowns decrements just like a bleed kill's already did", () => {
+  const sb = buildSandbox(true);
+  const s = sb.makePlayer("warrior", 20);
+  sb.seedRandom(1);
+  // A pack (stoneback_beetle spawns 5), not a lone gloomhawk -- killing a
+  // NON-active pack member off a burn tick must NOT end combat outright
+  // (other survivors remain), or the caller's own, unrelated `if
+  // (statusResult.comboEnded) return lines;` early-out (beginTurn,
+  // combat.js) would stop this test from ever reaching tickEnemyPassives
+  // for an entirely different, legitimate reason than the one this bug
+  // is about.
+  sb.G("startCombat")(s, "stoneback_beetle", 20);
+  const slot = s.combat.enemies[1];
+  slot.hp = 1;
+  slot.abilityCooldowns = { test_ability: 2 };
+  sb.G("applyEnemyStatus")(slot, "burning", { turns: 3, appliedBy: "player", dotPerTurn: 50 });
+  slot.statuses.burning.appliedThisTurn = false;
+  sb.G("beginTurn")(s);
+  return { pass: slot.alive === false && slot.abilityCooldowns.test_ability === 1, alive: slot.alive, cooldown: slot.abilityCooldowns.test_ability };
+});
+
 // ---- Bug 26: Corrode/Concuss's own Defense debuff never reached a
 // COMPANION'S own damage against the debuffed enemy ----
 // ES1-EFFECTIVE-DEFENSE-READS-BAG-01 just above proves effectiveEnemyDefense
