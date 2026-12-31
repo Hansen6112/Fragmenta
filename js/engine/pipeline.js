@@ -3112,7 +3112,29 @@ function applyAndReactPlayerActor(actor, target, dmgInfo, ctx, action) {
   // shim built in the orchestrator (see playerAttack's own comment),
   // which has no independent .alive tracking of its own to check.
   if (enemySlot.hp <= 0) {
+    // Bug fix (31 Dec 2026): resolveKill (combat.js) assumes the enemy
+    // that died is whichever one combat.activeIndex currently points at
+    // -- true for the primary target (already the active enemy, so
+    // this is a no-op there), but false for a packSplash/multi-target
+    // kill (Cleave, Sweep, Elemental Barrage, Scattershot, ...), where
+    // THIS hit can land on a different enemy entirely. Without pointing
+    // activeIndex at this specific target first, a splash kill marked
+    // the ACTIVE enemy dead instead of the one that actually died,
+    // leaving the real corpse's slot alive at <=0 Health to pay out
+    // gold/loot/XP again whenever something next resolved it. Same
+    // save/restore shape killEnemyAsAlly (companion.js) already uses
+    // for the identical ally-side case, except the restore is
+    // conditional here: resolveKill's own survivor pick must stand
+    // when this WAS the active enemy (the ordinary single-target kill
+    // path, unchanged), and only gets overridden back to the player's
+    // real target when a splash kill elsewhere left it still alive.
+    const diedAtIndex = target.index;
+    const prevActiveIndex = state.combat.activeIndex;
+    state.combat.activeIndex = diedAtIndex;
     lines.push(...resolveKill(state, creature));
+    if (state.combat && diedAtIndex !== prevActiveIndex && state.combat.enemies[prevActiveIndex] && state.combat.enemies[prevActiveIndex].alive) {
+      state.combat.activeIndex = prevActiveIndex;
+    }
     return { lines, damage: edmg, killed: true, isPhysicalHit: isPhysical };
   }
   if (action.onHitEffectsForm === "gated") {

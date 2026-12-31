@@ -522,7 +522,22 @@ function killEnemyAsAlly(state, target) {
   const prevActive = state.combat.activeIndex;
   state.combat.activeIndex = idx;
   const lines = resolveKill(state, target.creatureObj);
-  if (state.combat) state.combat.activeIndex = Math.min(prevActive, state.combat.enemies.length - 1);
+  // Bug fix (31 Dec 2026): when Hadrian's kill target WAS the enemy the
+  // player is already facing (idx === prevActive), blindly restoring
+  // activeIndex to prevActive re-pointed it at that now-dead slot --
+  // overriding resolveKill's own correct "move to the next survivor"
+  // pick. With activeIndex left on a dead creature whose hp was already
+  // <=0, the player's own next action (whose kill check has no
+  // independent .alive guard -- see applyAndReactPlayerActor's own
+  // comment) read that same creature as still "active," saw hp <= 0
+  // again, and resolved the kill a second time -- paying gold/loot/XP
+  // twice for the one death. Only restore when the player's real target
+  // is a DIFFERENT enemy that's still alive; otherwise let resolveKill's
+  // own survivor pick stand, same condition beginTurn's DOT tick already
+  // uses for the identical class of problem.
+  if (state.combat && idx !== prevActive && state.combat.enemies[prevActive] && state.combat.enemies[prevActive].alive) {
+    state.combat.activeIndex = prevActive;
+  }
   return lines;
 }
 

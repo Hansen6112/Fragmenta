@@ -59,6 +59,14 @@ const VERB_SYNONYMS = {
   concuss: ["concuss"],
   blink: ["blink"],
   windcut: ["windcut"],
+  // Bug fix (31 Dec 2026): Frost's own element ability (ELEMENT_ABILITIES.frost,
+  // data/elementabilities.js) was the only one of the 9 elements with no
+  // entry here -- the menu offers "rime" (availableActionNames lowercases
+  // the ability's real name same as every other element), but with no
+  // VERB_SYNONYMS entry the word was never recognized as a verb at all,
+  // so it fell straight to handleInput's generic "not a command" default
+  // before ever reaching ELEMENT_VERB_TO_KEY's own dispatch below.
+  rime: ["rime"],
   skills: ["skills", "tactics"],
   choose: ["choose", "attune", "focus"],
   target: ["target", "switch"],

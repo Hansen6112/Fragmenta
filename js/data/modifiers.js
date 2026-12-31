@@ -2298,7 +2298,23 @@ registerModifier("set:Pre-Kabal:4", {
 // presence-only, same shape as set:Vaeloris:6's own entry above.
 registerModifier("set:Pre-Kabal:6", {
   source: { kind: "set", id: "Pre-Kabal:6", setName: "Pre-Kabal", tier: 6 },
-  hook: "calculateDamage.outgoing", order: 999, bucket: null, value: 1.4, behavior: null,
+  // Bug fix (31 Dec 2026): this entry is presence-only -- genericSynergyMultiplier
+  // (data/synergy.js) reads its PRESENCE via sourceActiveOn/hasSetTier,
+  // never its own value/behavior, exactly like set:Vaeloris:6's entry
+  // above. But unlike Vaeloris:6 (hook: "fight.end", a hook nothing ever
+  // dispatches for damage), this one was registered on the REAL, live
+  // "calculateDamage.outgoing" hook -- calculateOutgoingMultiplier
+  // (modifiers.js) dispatches every entry on that hook for EVERY player
+  // attack except ones flagged upgrades/lateOutgoingPhase/elementCastPhase/
+  // amplifies, none of which this entry set, so it was swept in
+  // unconditionally: bucket: null means its value (1.4) became a factor
+  // of (1 + 1.4) = 2.4x applied to every single hit, not just the 40%
+  // generic-synergy bonus genericSynergyMultiplier already grants
+  // correctly on its own. Moved to "fight.end", same inert hook
+  // Vaeloris:6 uses, so sourceActiveOn/hasSetTier (which never look at
+  // `hook` at all) keep finding it while calculateOutgoingMultiplier
+  // never does again.
+  hook: "fight.end", order: 999, bucket: null, value: 1.4, behavior: null,
   when: null, holders: ["player"], state: null,
   notes: "Generic (uncurated-pair) elemental synergy bonus: 25% -> 40% (prekabal_generic_synergy_140). Curated named combos (SYNERGY_COMBOS) are untouched, each already has its own hand-picked value. Read by genericSynergyMultiplier (data/synergy.js) directly -- see this block's own header.",
 });

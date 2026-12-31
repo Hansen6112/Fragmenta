@@ -189,6 +189,31 @@ record("CLEAVE-SPLASH-DOES-NOT-ROLL-A-SEPARATE-ACCURACY-CHECK-01", "every living
   withForcedHit(sb, () => sb.G("useTreeAbility")(s, "cleave"));
   return { pass: second.hp < second.maxHp && third.hp < third.maxHp, second: { hp: second.hp, maxHp: second.maxHp }, third: { hp: third.hp, maxHp: third.maxHp } };
 });
+// Bug fix (31 Dec 2026): resolveKill (combat.js) used to assume the
+// enemy that died was always whichever one combat.activeIndex pointed
+// at -- true for the primary target, false for a splash kill. When
+// Cleave's splash finished off a NON-primary enemy, resolveKill marked
+// the PRIMARY (the enemy the player is facing, often at near-full
+// Health) dead instead, leaving the real corpse's slot alive at <=0
+// Health to pay out gold/loot/XP again whenever something later
+// resolved it. applyAndReactPlayerActor now points activeIndex at the
+// specific target that actually died before calling resolveKill.
+record("CLEAVE-SPLASH-KILL-MARKS-THE-SPLASH-TARGET-DEAD-NOT-THE-PRIMARY-01", "when Cleave's splash alone kills a non-primary enemy, that enemy -- not the primary target, still at huge Health -- is the one left dead", () => {
+  const sb = buildSandbox(true);
+  const s = freshWarriorInCombat(sb, 20);
+  learnBreakerNode(sb, s, "cleave", 1);
+  s.atk = 9999;
+  const primary = sb.G("activeEnemySlot")(s.combat);
+  primary.hp = 999999999;
+  primary.maxHp = 999999999;
+  const splashVictim = addSecondEnemy(sb, s);
+  splashVictim.hp = 1;
+  withForcedHit(sb, () => sb.G("useTreeAbility")(s, "cleave"));
+  return {
+    pass: primary.alive && primary.hp > 900000000 && !splashVictim.alive,
+    primaryAlive: primary.alive, primaryHp: primary.hp, splashVictimAlive: splashVictim.alive, splashVictimHp: splashVictim.hp,
+  };
+});
 
 // ---- Heavy Mastery (passive, by weapon damage type) ----
 record("HEAVY-MASTERY-DOES-NOTHING-WHEN-NOT-LEARNED-01", "heavyMasteryOnHit is a safe no-op while the node isn't learned", () => {
