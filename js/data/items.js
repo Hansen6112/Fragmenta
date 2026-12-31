@@ -2302,7 +2302,7 @@ const ITEM_DEFS = {
   "Light Rider Gloves": { slot: "gloves", tier: 2, bonuses: { agility: 2 }, source: "monster", region: "sanguivorum" },
   "Scout's Javelin": { weaponCategory: "thrown", damageType: "piercing", slot: "mainhand", tier: 3, bonuses: { atk: 4 }, source: "monster", region: "sanguivorum" },
   "Light Scout Buckler": { weaponCategory: "shield", slot: "offhand", tier: 1, bonuses: { def: 1 }, source: "monster", region: "sanguivorum" },
-  "Reconnaissance Cloak": { slot: "cloak", tier: 2, bonuses: { spd: 2 }, effects: ["sang_mil_ie004_reconnaissance_insight"], source: "monster", region: "sanguivorum" },
+  "Reconnaissance Cloak": { slot: "cloak", tier: 2, bonuses: { speed: 2 }, effects: ["sang_mil_ie004_reconnaissance_insight"], source: "monster", region: "sanguivorum" },
   // Impetum War Rider
   "Impetum War Helm": { slot: "helmet", tier: 3, bonuses: { def: 4 }, source: "monster", region: "sanguivorum" },
   "Heavy Rider Armor": { slot: "chest", tier: 4, bonuses: { def: 7 }, source: "monster", region: "sanguivorum" },

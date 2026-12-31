@@ -3315,32 +3315,36 @@ function playerAttack(state) {
   if (activeEnemySlot(state.combat).hp <= 0) {
     out.push(...resolveKill(state, creature));
     if (!state.combat || state.health <= 0) return out;
-    creature = getCombatCreature(state);
   }
+  // Bug fix (31 Dec 2026): `creature` used to stay pinned to whoever was
+  // active when this function STARTED, even though beginTurn's own
+  // per-round burn/bleed tick can kill the active enemy and advance
+  // state.combat.activeIndex to its replacement all on its own
+  // (resolveKill, inside that per-enemy loop) without ever tripping the
+  // hp<=0 check just above (that check only catches a kill nobody
+  // resolved yet, not one beginTurn already finished and moved past).
+  // A target that bled to death as the round started would leave every
+  // stat read below keyed off the dead enemy while the hit itself
+  // landed on its replacement via state.combat's own live proxy -- the
+  // right enemy took the damage, with the wrong enemy's Defense, resist
+  // tags, and kill rewards. Re-sync unconditionally so `creature` always
+  // matches whichever enemy combat.activeIndex now actually points to.
+  creature = getCombatCreature(state);
   out.push(...resolveSpeedInitiative(state, creature));
   if (!state.combat || state.health <= 0) return out;
+  // Same resync, same reason: resolveSpeedInitiative just above is the
+  // per-round ally/faster-enemy turn loop and can itself kill the active
+  // enemy (a pre-emptive strike provoking a companion's own retaliation,
+  // say) and move state.combat.activeIndex on. This used to be a
+  // documented, deliberately-unfixed sibling of the bleed-at-round-start
+  // gap just above (a prior restructuring pass flagged it rather than
+  // widen its own scope) -- fixed together here, same root cause.
+  creature = getCombatCreature(state);
   out.push(...applyEndlessStudy(state, "attack"), ...applyWanderersReward(state, "attack"), ...applyActionTypeTracking(state, "attack"));
 
   const isPhysical = !(state.flags.isMage && state.primaryElement);
   const activeElement = isPhysical ? null : pickElement(state);
 
-  // `creature` is deliberately NOT re-fetched here, even though
-  // resolveSpeedInitiative just above can itself kill the active enemy
-  // (a faster enemy's pre-emptive strike provoking a companion's own
-  // retaliation, say) and move state.combat.activeIndex on —
-  // playerAttackLegacy's own behavior, exactly: every stat read below
-  // (Agility, Defense, dmgReduction, banked Defense bonuses, passives,
-  // element) reads off THIS creature reference, while the HP write and
-  // resolveKill (inside applyAndReactPlayerActor) go through
-  // state.combat's own live proxy, which always means "whichever enemy
-  // is active right now" — so a kill during the pre-emptive phase can
-  // make this attack's own damage math read one creature's defenses
-  // while the hit actually lands on a different one. A real, narrow,
-  // pre-existing engine quirk, confirmed by diffing a Layer 2 sweep cell
-  // against step 1d's own baseline during this step's own verification
-  // — not something this step's pure restructure is allowed to fix
-  // (that would be a real behavior change, not a restructure); flagged
-  // here and in the step's own report instead of silently corrected.
   // enemySlot below is a thin shim, NOT a real per-fight record: its
   // creatureObj is fixed to this same stale `creature`, while its
   // mutable fields (hp/maxHp/lastDamageType/position) forward to
@@ -3525,10 +3529,20 @@ function useElementAbility(holder, elementKey) {
   if (activeEnemySlot(state.combat).hp <= 0) {
     out.push(...resolveKill(state, creature));
     if (!state.combat || state.health <= 0) return out;
-    creature = getCombatCreature(state);
   }
+  // Bug fix (31 Dec 2026), same as playerAttack's/usePlayerAction's own
+  // identical fix: beginTurn's own per-round burn/bleed tick can kill
+  // the active enemy and advance state.combat.activeIndex to its
+  // replacement on its own, without tripping the hp<=0 check above.
+  // Re-sync unconditionally so a bleed death at round start doesn't
+  // leave `creature` (and the enemySlot shim built off it further down)
+  // keyed off the dead enemy instead of the live one.
+  creature = getCombatCreature(state);
   out.push(...resolveSpeedInitiative(state, creature));
   if (!state.combat || state.health <= 0) return out;
+  // Same resync, same reason: resolveSpeedInitiative just above can
+  // itself kill the active enemy and move state.combat.activeIndex on.
+  creature = getCombatCreature(state);
   state.combat.player.spellCastCounter = (state.combat.player.spellCastCounter || 0) + 1;
   // Seedbearer (2e §3 follow-up, 20 Nov): dispatched via the registry
   // (applyAndReact.onActionUsed, "elementAbility" tag -- every element

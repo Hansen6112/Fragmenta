@@ -1513,8 +1513,14 @@ function useItem(state, arg) {
   if (activeEnemySlot(state.combat).hp <= 0) {
     out.push(...resolveKill(state, creature));
     if (!state.combat || state.health <= 0) return out;
-    creature = getCombatCreature(state);
   }
+  // Bug fix (31 Dec 2026): beginTurn's own per-round burn/bleed tick can
+  // kill the active enemy and advance state.combat.activeIndex to its
+  // replacement on its own, without tripping the hp<=0 check above. See
+  // playerAttack's own identical fix (pipeline.js) for the full
+  // reasoning -- a stale `creature` here would carry the dead enemy's
+  // stats into maybeRiposte/resolveRemainingInitiativeActions below.
+  creature = getCombatCreature(state);
   out.push(...resolveSpeedInitiative(state, creature));
   // !state.combat: a faster enemy's pre-emptive strike inside
   // resolveSpeedInitiative can trigger the dungeon rescue, which heals
@@ -1523,6 +1529,9 @@ function useItem(state, arg) {
   // combat-only logic (e.g. resolveRemainingInitiativeActions) with state.combat
   // already null.
   if (!state.combat || state.health <= 0) return out;
+  // Same resync, same reason: resolveSpeedInitiative just above can
+  // itself kill the active enemy and move state.combat.activeIndex on.
+  creature = getCombatCreature(state);
 
   const result = applyConsumableEffect(state, item, def.useEffect);
   if (result.consumed) state.inventory.splice(idx, 1);
@@ -1565,10 +1574,17 @@ function rallyAlly(state, arg) {
   if (activeEnemySlot(state.combat).hp <= 0) {
     out.push(...resolveKill(state, creature));
     if (!state.combat || state.health <= 0) return out;
-    creature = getCombatCreature(state);
   }
+  // Bug fix (31 Dec 2026), same as useItem's own identical fix just
+  // above: beginTurn's own burn/bleed tick can kill the active enemy
+  // and move state.combat.activeIndex on without tripping the hp<=0
+  // check above.
+  creature = getCombatCreature(state);
   out.push(...resolveSpeedInitiative(state, creature));
   if (!state.combat || state.health <= 0) return out;
+  // Same resync, same reason: resolveSpeedInitiative just above can
+  // itself kill the active enemy and move state.combat.activeIndex on.
+  creature = getCombatCreature(state);
 
   out.push(...applyRallyItemOnAlly(state, "You", target, rallyItem));
   if (!state.combat || state.health <= 0) return out;
@@ -8857,15 +8873,18 @@ function startCombat(holder, creatureIdOrObject, preRolledLevel) {
   // exists in this engine.
   // Blessing of the Tide: applyAndReact's fight.start hook -- see that
   // entry (js/data/modifiers.js) for the exact formula.
-  lines.push(...runReactionHook("fight.start", state, "player", { state, holder: state, role: "player" }));
-  // Weaver's Insight (Divine Regalia — Silver Thread of Veylana): reveal
-  // the enemy's remaining Health, Defense, Attack, and any active status
-  // at the start of combat. Its "future bosses reveal hidden phases one
-  // turn earlier" clause is explicitly forward-looking (the user's own
-  // wording) — nothing to build for that yet.
-  lines.push(...runHookEntry("effect:weavers_insight", state, "player", { state, holder: state, role: "player", creature }));
-  lines.push(...runHookEntry("set:Regalia of the Endless Archive:2:insight_reveal", state, "player", { state, holder: state, role: "player", creature }));
-  lines.push(...runHookEntry("effect:unsettling", state, "player", { state, holder: state, role: "player", creature }));
+  // Bug fix (31 Dec 2026): this ctx never carried `creature` (the enemy
+  // just engaged), even though several "fight.start" entries need it --
+  // Weaver's Insight/Regalia of the Endless Archive's insight_reveal
+  // (both read ctx.creature directly) and Unsettling (whose own `when`
+  // reads ctx.creature.friendly) all crashed combat start outright the
+  // instant any of them was worn, since `when`/the behavior threw on
+  // undefined before ever reaching the line below. Those three used to
+  // get a SEPARATE, correct, creature-carrying runHookEntry call just
+  // below as a workaround for this same gap -- removed now that the
+  // fan-out itself carries creature, since keeping both would fire all
+  // three twice per fight instead of once.
+  lines.push(...runReactionHook("fight.start", state, "player", { state, holder: state, role: "player", creature }));
   // Formation/Ambush spec v0.2, step 6: the three encounter states,
   // rolled once per encounter (engine/ambush.js). Skipped for a
   // friendly creature -- there's no fight to ambush into. A dungeon
@@ -9746,6 +9765,14 @@ function resolveKill(state, creature) {
     // The fight is genuinely over (last enemy down) — charge its time
     // cost once here, not per-kill within a pack.
     out.push(...advanceTime(state, randInt(10, 30), "combat"));
+    // Bug fix (31 Dec 2026): Regrowth's own description is "after combat
+    // ends," but this used to sit in the shared tail below, which runs
+    // on EVERY kill inside resolveKill -- including the `else` branch
+    // just above, taken whenever a pack still has survivors. That healed
+    // the player after each individual kill in a multi-enemy fight, not
+    // once when the whole fight actually ended. Moved into this branch,
+    // the one genuinely reached only when the last enemy falls.
+    out.push(...applyRegrowth(state));
   } else {
     state.combat.activeIndex = survivorIndex;
     const remaining = state.combat.enemies.filter((e) => e.alive).length;
@@ -9758,7 +9785,6 @@ function resolveKill(state, creature) {
   // "enemy.killed" listener instead.
   Events.emit("enemy.killed", { creature, state });
   state.recomputeStats(true);
-  out.push(...applyRegrowth(state));
   out.push(...runReactionHook("applyAndReact.onKillLate", state, "player", { state, holder: state, role: "player", creature }));
   out.push(...runHookEntry("effect:soul_ledger", state, "player", { state, holder: state, role: "player", creature }));
   // Reward-ineligible summons (isSummoned, above) skip XP too — "no
@@ -9842,10 +9868,17 @@ function resolveDownedRound(state) {
   if (activeEnemySlot(state.combat).hp <= 0) {
     out.push(...resolveKill(state, creature));
     if (!state.combat) return out;
-    creature = getCombatCreature(state);
   }
+  // Bug fix (31 Dec 2026), same as playerAttack's own identical fix
+  // (pipeline.js): beginTurn's own burn/bleed tick can kill the active
+  // enemy and move state.combat.activeIndex on without tripping the
+  // hp<=0 check above.
+  creature = getCombatCreature(state);
   out.push(...resolveSpeedInitiative(state, creature));
   if (!state.combat) return out;
+  // Same resync, same reason: resolveSpeedInitiative just above can
+  // itself kill the active enemy and move state.combat.activeIndex on.
+  creature = getCombatCreature(state);
   const retaliation = resolveRemainingInitiativeActions(state, creature, 2, 0);
   out.push(...retaliation.lines);
   return out;
@@ -9869,10 +9902,17 @@ function resolveSkippedPlayerAction(state, flavorLine) {
   if (activeEnemySlot(state.combat).hp <= 0) {
     out.push(...resolveKill(state, creature));
     if (!state.combat) return out;
-    creature = getCombatCreature(state);
   }
+  // Bug fix (31 Dec 2026), same as resolveDownedRound's own identical
+  // fix just above: beginTurn's own burn/bleed tick can kill the active
+  // enemy and move state.combat.activeIndex on without tripping the
+  // hp<=0 check above.
+  creature = getCombatCreature(state);
   out.push(...resolveSpeedInitiative(state, creature));
   if (!state.combat) return out;
+  // Same resync, same reason: resolveSpeedInitiative just above can
+  // itself kill the active enemy and move state.combat.activeIndex on.
+  creature = getCombatCreature(state);
   const retaliation = resolveRemainingInitiativeActions(state, creature, 2, 0);
   out.push(...retaliation.lines);
   return out;
@@ -10237,10 +10277,18 @@ function useTreeUtilityAbility(holder, nodeId, targetArg) {
   if (activeEnemySlot(state.combat).hp <= 0) {
     out.push(...resolveKill(state, creature));
     if (!state.combat || state.health <= 0) return out;
-    creature = getCombatCreature(state);
   }
+  // Bug fix (31 Dec 2026), same as playerAttack's own identical fix
+  // (pipeline.js): beginTurn's own burn/bleed tick can kill the active
+  // enemy and move state.combat.activeIndex on without tripping the
+  // hp<=0 check above -- a stale `creature` here would carry the dead
+  // enemy's stats into applyTreeUtilityAbilityEffect/maybeRiposte below.
+  creature = getCombatCreature(state);
   out.push(...resolveSpeedInitiative(state, creature));
   if (!state.combat || state.health <= 0) return out;
+  // Same resync, same reason: resolveSpeedInitiative just above can
+  // itself kill the active enemy and move state.combat.activeIndex on.
+  creature = getCombatCreature(state);
   out.push(...applyEndlessStudy(state, nodeId), ...applyWanderersReward(state, nodeId), ...applyActionTypeTracking(state, "tactic"), ...applyPerfectMemory(state, nodeId));
   // Items gear-fix (24 Dec): a real (turn-consuming) tree utility cast
   // is non-damaging by construction (this function's own top-of-body
