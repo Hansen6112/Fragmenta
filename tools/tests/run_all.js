@@ -191,6 +191,7 @@ const LEDGERS = [
   "enemy_passives_ledger.js",
   "downed_heal_sources_ledger.js",
   "norrvael_six_piece_obtainable_ledger.js",
+  "kabal_six_piece_obtainable_ledger.js",
 ];
 
 function waitForServer(url, timeoutMs) {

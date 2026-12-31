@@ -258,7 +258,16 @@ const ITEM_DEFS = {
   "a legion commander's spatha": { weaponCategory: "one_handed", damageType: "slashing", slot: "mainhand", tier: 4, bonuses: { atk: 4 }, effects: ["tactical_memory"], source: "contract" },
   "a black-ash executioner's axe": { weaponCategory: "one_handed", damageType: "slashing", slot: "mainhand", tier: 4, bonuses: { atk: 4 }, effects: ["executioner"], source: "monster" },
   "a mistwood recurve bow strung with silver sinew": { weaponCategory: "bow", damageType: "piercing", slot: "mainhand", tier: 4, bonuses: { atk: 3, magic: 1 }, effects: ["patient_aim", "evasive_release"], source: "contract" },
-  "a Kabal dueling focus shaped as a narrow blade": { weaponCategory: "wand_focus", damageType: "slashing", slot: "mainhand", tier: 4, bonuses: { magic: 3, atk: 1 }, effects: ["conduit_ease"], source: "faction", set: "Kabal" },
+  // Bug fix (31 Dec 2026): was source: "faction" -- a reserved tag for
+  // a reputation/faction-reward system that isn't built yet (this
+  // file's own header: "not obtainable today"). All 8 of Kabal's own
+  // set-tagged items shared this source, so none of its 3 set bonuses
+  // (2pc/4pc/6pc, data/sets.js) could ever be reached -- same shape as
+  // Norrvael's Bug 32, but worse (0 of 7 obtainable there vs. 0 of 8
+  // here). Re-sourced to "monster" to match the set's own non-set
+  // Kabal-flavored siblings ("a Kabal-forged conduit blade" etc.),
+  // which are all source: "monster".
+  "a Kabal dueling focus shaped as a narrow blade": { weaponCategory: "wand_focus", damageType: "slashing", slot: "mainhand", tier: 4, bonuses: { magic: 3, atk: 1 }, effects: ["conduit_ease"], source: "monster", set: "Kabal" },
   "a Thraekor forge-hammer bearing an intact clan mark": { weaponCategory: "one_handed", damageType: "blunt", slot: "mainhand", tier: 4, bonuses: { atk: 2, def: 2 }, effects: ["crushing_impact", "stalwart"], source: "contract", set: "Thraekor" },
   "a glass-edged saber from the Black Sands": { weaponCategory: "one_handed", damageType: "slashing", slot: "mainhand", tier: 4, bonuses: { atk: 3, magic: 1 }, effects: ["deep_cut", "unsettling"], source: "monster" },
   // Completes the Drake Hunter set (data/sets.js) — its other pieces
@@ -285,7 +294,7 @@ const ITEM_DEFS = {
   "a Vaeloris living-root greatshield": { weaponCategory: "shield", slot: "offhand", tier: 4, bonuses: { def: 3, health: 1 }, effects: ["regrowth"], source: "contract", set: "Vaeloris" },
   "a legion command scutum with a preserved standard-hook": { weaponCategory: "shield", slot: "offhand", tier: 4, bonuses: { def: 4 }, effects: ["brace", "tactical_memory"], source: "contract" },
   "a quiver of drakebone armor-piercing arrows": { slot: "offhand", tier: 4, bonuses: { atk: 4 }, effects: ["armor_crack"], source: "monster" },
-  "a Kabal ward-disc inscribed on both faces": { weaponCategory: "shield", slot: "offhand", tier: 4, bonuses: { def: 2, magic: 2 }, effects: ["spell_ward"], source: "faction", set: "Kabal" },
+  "a Kabal ward-disc inscribed on both faces": { weaponCategory: "shield", slot: "offhand", tier: 4, bonuses: { def: 2, magic: 2 }, effects: ["spell_ward"], source: "monster", set: "Kabal" },
 
   // Helmet
   "a quilted travel coif": { slot: "helmet", tier: 1, bonuses: { def: 1 }, source: "shop" },
@@ -304,7 +313,7 @@ const ITEM_DEFS = {
   "a Norrvael mist-watch visor": { slot: "helmet", tier: 3, bonuses: { def: 2, accuracy: 1 }, effects: ["ambush_sense"], source: "monster", set: "Norrvael" },
   "a Sahrimori caravan master's veil": { slot: "helmet", tier: 3, bonuses: { magic: 3 }, effects: ["merchants_eye"], source: "job", set: "Sahrimor" },
   "an ashglass-faced war helm": { slot: "helmet", tier: 3, bonuses: { def: 3 }, effects: ["heatproof"], source: "monster", set: "Thraekor" },
-  "a Kabal examiner's silver circlet": { slot: "helmet", tier: 4, bonuses: { magic: 4 }, effects: ["conduit_ease"], source: "faction", set: "Kabal" },
+  "a Kabal examiner's silver circlet": { slot: "helmet", tier: 4, bonuses: { magic: 4 }, effects: ["conduit_ease"], source: "monster", set: "Kabal" },
   "a legion strategist's crested helm": { slot: "helmet", tier: 4, bonuses: { def: 4 }, effects: ["tactical_memory"], source: "contract" },
   "a Norrvael stormglass helm": { slot: "helmet", tier: 4, bonuses: { def: 2, magic: 2 }, effects: ["spell_ward"], source: "monster" },
   "a queen-carapace helm, faintly luminous": { slot: "helmet", tier: 4, bonuses: { def: 3, health: 1 }, effects: ["corrosionproof"], source: "contract" },
@@ -323,7 +332,7 @@ const ITEM_DEFS = {
   "a black-iron Thraekor lamellar coat": { slot: "chest", tier: 4, bonuses: { def: 4 }, effects: ["heatproof", "stalwart"], source: "contract", set: "Thraekor" },
   "a Vaeloris elderbark breastplate": { slot: "chest", tier: 4, bonuses: { def: 3, health: 1 }, effects: ["regrowth"], source: "monster" },
   "a Norrvael storm-rider harness": { slot: "chest", tier: 4, bonuses: { atk: 2, def: 2 }, effects: ["evasive_guard"], source: "contract" },
-  "a Kabal river-thread vestment": { slot: "chest", tier: 4, bonuses: { magic: 4 }, effects: ["conduit_ease"], source: "faction", set: "Kabal" },
+  "a Kabal river-thread vestment": { slot: "chest", tier: 4, bonuses: { magic: 4 }, effects: ["conduit_ease"], source: "monster", set: "Kabal" },
   "a luminous queen-carapace cuirass": { slot: "chest", tier: 4, bonuses: { def: 3, magic: 1 }, effects: ["corrosionproof", "spell_ward"], source: "contract" },
   // Test entry for the new tier-4 shop pricing — see "a masterwork
   // blade" above.
@@ -338,7 +347,7 @@ const ITEM_DEFS = {
   "Norrvael chain-backed gloves": { slot: "gloves", tier: 3, bonuses: { def: 2, atk: 1 }, effects: ["riposte"], source: "monster" },
   "Thraekor hammer-gauntlets": { slot: "gloves", tier: 3, bonuses: { atk: 3 }, effects: ["crushing_impact"], source: "job", set: "Thraekor" },
   "acid-cured lizardfolk handguards": { slot: "gloves", tier: 3, bonuses: { def: 3 }, effects: ["corrosionproof"], source: "monster" },
-  "Kabal gesture-thread gloves": { slot: "gloves", tier: 4, bonuses: { magic: 4 }, effects: ["conduit_ease"], source: "faction", set: "Kabal" },
+  "Kabal gesture-thread gloves": { slot: "gloves", tier: 4, bonuses: { magic: 4 }, effects: ["conduit_ease"], source: "monster", set: "Kabal" },
   "legion duelist's articulated gauntlet": { slot: "gloves", tier: 4, bonuses: { atk: 3, def: 1 }, effects: ["riposte", "feinting_edge"], source: "contract" },
   "living-vine gloves that tighten over wounds": { slot: "gloves", tier: 4, bonuses: { def: 2, health: 2 }, effects: ["regrowth"], source: "monster", set: "Vaeloris" },
   "black-glass forge mitts": { slot: "gloves", tier: 4, bonuses: { atk: 2, def: 2 }, effects: ["heatproof", "crushing_impact"], source: "contract" },
@@ -370,7 +379,7 @@ const ITEM_DEFS = {
   "a Kabal tactical signet": { slot: "rings", tier: 3, bonuses: { magic: 3 }, effects: ["tactical_memory"], source: "faction" },
   "an acid-clouded ring cut from monster shell": { slot: "rings", tier: 4, bonuses: { def: 3, health: 1 }, effects: ["corrosionproof"], source: "monster" },
   "a rotating Sahrimori contract-ring": { slot: "rings", tier: 4, bonuses: { health: 4 }, effects: ["merchants_eye", "trailwise"], source: "contract" },
-  "a Kabal river-calibration ring": { slot: "rings", tier: 4, bonuses: { magic: 4 }, effects: ["elemental_focus"], source: "faction", set: "Kabal" },
+  "a Kabal river-calibration ring": { slot: "rings", tier: 4, bonuses: { magic: 4 }, effects: ["elemental_focus"], source: "monster", set: "Kabal" },
   "a blood-dark legion champion's ring": { slot: "rings", tier: 4, bonuses: { atk: 4 }, effects: ["executioner"], source: "monster" },
   // Test entry for the new tier-4 shop pricing — see "a masterwork
   // blade" above.
@@ -387,7 +396,7 @@ const ITEM_DEFS = {
   "a Kabal elemental calibration pendant": { slot: "necklace", tier: 3, bonuses: { magic: 3 }, effects: ["elemental_focus"], source: "faction" },
   "a living-heartwood torque": { slot: "necklace", tier: 4, bonuses: { health: 2, def: 2 }, effects: ["regrowth"], source: "monster", set: "Vaeloris" },
   "a storm-rider's drakebone gorget": { slot: "necklace", tier: 4, bonuses: { atk: 2, def: 2 }, effects: ["stalwart", "coldproof"], source: "contract" },
-  "an eight-stone Kabal river necklace": { slot: "necklace", tier: 4, bonuses: { magic: 4 }, effects: ["elemental_focus"], source: "faction", set: "Kabal" },
+  "an eight-stone Kabal river necklace": { slot: "necklace", tier: 4, bonuses: { magic: 4 }, effects: ["elemental_focus"], source: "monster", set: "Kabal" },
   "a black-glass execution chain": { slot: "necklace", tier: 4, bonuses: { atk: 3, magic: 1 }, effects: ["executioner", "unsettling"], source: "monster" },
 
   // Cloak
@@ -405,7 +414,7 @@ const ITEM_DEFS = {
   // own comment (near the helmet entries) -- same reclassification, same
   // reason.
   "a Norrvael storm-cloak sewn with drake sinew": { slot: "cloak", tier: 4, bonuses: { def: 3, atk: 1 }, effects: ["coldproof", "stalwart"], source: "monster", set: "Norrvael" },
-  "a Kabal veil-agent's warded cloak": { slot: "cloak", tier: 4, bonuses: { magic: 4 }, effects: ["spell_ward", "ambush_sense"], source: "faction", set: "Kabal" },
+  "a Kabal veil-agent's warded cloak": { slot: "cloak", tier: 4, bonuses: { magic: 4 }, effects: ["spell_ward", "ambush_sense"], source: "monster", set: "Kabal" },
 
   // Trinkets
   "a bent legion ration token": { slot: "trinkets", tier: 1, bonuses: { health: 1 }, source: "monster" },
