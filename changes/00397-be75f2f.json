@@ -1,0 +1,352 @@
+[
+ {
+  "reg": "BESTIARY",
+  "id": "thornhide",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "chart",
+    "new": {
+     "archetype": "tank"
+    }
+   },
+   {
+    "f": "faction",
+    "new": "wild"
+   },
+   {
+    "f": "group",
+    "new": "lizard"
+   },
+   {
+    "f": "actives",
+    "new": [
+     "tail_whip",
+     "venom_strike"
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "river_serpent",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "chart",
+    "new": {
+     "archetype": "assassin"
+    }
+   },
+   {
+    "f": "faction",
+    "new": "wild"
+   },
+   {
+    "f": "group",
+    "new": "serpent"
+   },
+   {
+    "f": "actives",
+    "new": [
+     "quick_coil",
+     "crushing_coil"
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "vampire_lesser",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "chart",
+    "new": {
+     "archetype": "bruiser"
+    }
+   },
+   {
+    "f": "actives",
+    "new": [
+     "rend",
+     "bite"
+    ]
+   },
+   {
+    "f": "dmgTags",
+    "new": {
+     "divine": "weak"
+    }
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "animated_armor",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "chart",
+    "new": {
+     "archetype": "tank"
+    }
+   },
+   {
+    "f": "faction",
+    "new": "construct"
+   },
+   {
+    "f": "group",
+    "new": "animated_armor"
+   },
+   {
+    "f": "actives",
+    "new": [
+     "shield_bash",
+     "shield_crush"
+    ]
+   },
+   {
+    "f": "dmgTags",
+    "new": {
+     "poison": "immune",
+     "blunt": "weak"
+    }
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "golem_stone",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "dmgTags",
+    "old": {
+     "poison": "immune"
+    },
+    "new": {
+     "poison": "immune",
+     "blunt": "weak"
+    }
+   },
+   {
+    "f": "chart",
+    "new": {
+     "archetype": "tank"
+    }
+   },
+   {
+    "f": "faction",
+    "new": "construct"
+   },
+   {
+    "f": "group",
+    "new": "thueln_maur"
+   },
+   {
+    "f": "actives",
+    "new": [
+     "stone_fist",
+     "crushing_blow"
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "hired_blade",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "chart",
+    "new": {
+     "archetype": "bruiser"
+    }
+   },
+   {
+    "f": "actives",
+    "new": [
+     "committed_assault",
+     "quick_stab"
+    ]
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "direWolf",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "actives",
+    "old": [
+     "bite",
+     "maul",
+     "howl"
+    ],
+    "new": [
+     "bite",
+     "maul"
+    ]
+   },
+   {
+    "f": "chart",
+    "new": {
+     "archetype": "bruiser"
+    }
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "duskWolf",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "actives",
+    "old": [
+     "shadow_pounce",
+     "hamstring_bite",
+     "bite"
+    ],
+    "new": [
+     "shadow_pounce",
+     "hamstring_bite"
+    ]
+   },
+   {
+    "f": "chart",
+    "new": {
+     "archetype": "assassin"
+    }
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "panther",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "actives",
+    "old": [
+     "bite",
+     "pounce",
+     "rend"
+    ],
+    "new": [
+     "pounce",
+     "rend"
+    ]
+   },
+   {
+    "f": "chart",
+    "new": {
+     "archetype": "assassin"
+    }
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "youngSkrelDrak",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "actives",
+    "old": [
+     "inherited_breath",
+     "wing_buffet",
+     "rending_bite"
+    ],
+    "new": [
+     "inherited_breath",
+     "rending_bite"
+    ]
+   },
+   {
+    "f": "chart",
+    "new": {
+     "archetype": "bruiser"
+    }
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "restlessDead",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "dmgTags",
+    "new": {
+     "divine": "weak"
+    }
+   }
+  ]
+ },
+ {
+  "reg": "BESTIARY",
+  "id": "contract_blade",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "actives",
+    "old": [
+     "sang_iag_assassins_cut",
+     "sang_iag_opportunistic_strike",
+     "sang_iag_bleeding_cut"
+    ],
+    "new": [
+     "sang_iag_assassins_cut",
+     "sang_iag_opportunistic_strike"
+    ]
+   },
+   {
+    "f": "chart",
+    "new": {
+     "archetype": "assassin"
+    }
+   }
+  ]
+ },
+ {
+  "reg": "ENEMY_ABILITIES",
+  "id": "crushing_blow",
+  "type": "added"
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Reconnaissance Cloak",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "bonuses",
+    "old": {
+     "spd": 2
+    },
+    "new": {
+     "speed": 2
+    }
+   }
+  ]
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "tree:warrior:throw_caution_def",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "notes",
+    "old": "Throw Caution: -20% Defense, always, at either rank.",
+    "new": "Throw Caution: -20% Defense, always, at either rank. statMultiplier (ratio, not a percent delta) -- a bare number here would otherwise be picked up by applyStatDefFloor's own override dispatch (same hook name, different purpose) and REPLACE the real reduced Defense outright instead of scaling it; that's exactly what happened before this entry carried the flag (any live Defense-reducing status landed at 0 Defense, not base-minus-penalty, because this entry's own 0-when-not-learned value won the override race)."
+   },
+   {
+    "f": "statMultiplier",
+    "new": true
+   }
+  ]
+ }
+]

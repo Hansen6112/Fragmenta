@@ -1,0 +1,150 @@
+range: a40fa78e2003f5308d5d6060c4bf42d41df1216f..be75f2fa6c15c3e1f795b29cd9ee03f10760ca69
+=== be75f2fa6c15c3e1f795b29cd9ee03f10760ca69 2026-12-31 00:56:58 +0000
+Fix 4 reported bugs: fight.start crash, bleed-death target mixup, Regrowth over-firing, Reconnaissance Cloak Speed
+1. Some gear crashed combat start outright (the glass-edged saber,
+   black-glass execution chain, construct-control seal, every Bonecaller
+   piece, Silver Thread of Veylana, 2pc Regalia of the Endless Archive).
+   startCombat's generic "fight.start" dispatch never passed `creature`
+   (the enemy just engaged) in its ctx, so any entry that reads it --
+   Unsettling's own `when`, Weaver's Insight, Blessing of Insight --
+   threw on undefined before the fight could even start. Those three had
+   their own separate, correctly-creature-carrying calls right after the
+   crashing one as a workaround; removed now that the generic dispatch
+   itself carries creature, since keeping both would double-fire them.
+
+2. If the active enemy bled to death as a round started, the player's
+   next attack landed on the survivor combat.activeIndex advanced to,
+   but every stat read (and the kill text/rewards) still came from the
+   dead enemy -- `creature` was captured once when the action function
+   started and never re-synced after beginTurn's own per-round bleed/
+   burn tick (or resolveSpeedInitiative) could kill and replace it.
+   Fixed at all 8 call sites that shared this exact pattern across
+   pipeline.js, resolver.js and combat.js (playerAttack, useElementAbility,
+   usePlayerAction, useItem, rallyAlly, resolveDownedRound,
+   resolveSkippedPlayerAction, the tree-utility-ability dispatch).
+
+3. Regrowth ("after combat ends, restore 5% of max Health") healed
+   after every individual kill in a multi-enemy fight, not just once
+   when the fight actually ended -- its dispatch sat in resolveKill's
+   shared tail, which runs regardless of whether survivors remain.
+   Moved into the genuine fight-end branch only.
+
+4. Reconnaissance Cloak's Speed bonus was a pure no-op: its bonuses
+   object used the key "spd", but equipmentBonus/recomputeStats both
+   read "speed" -- the one typo'd outlier among 101 other items that
+   already use the right key.
+
+Regression tests added for all four; full suite otherwise unchanged
+(2249/2250, the one failure a pre-existing, unrelated flake).
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/items.js                                   |  2 +-
+ js/engine/combat.js                                | 78 +++++++++++++++++-----
+ js/engine/pipeline.js                              | 52 +++++++++------
+ js/engine/resolver.js                              | 16 ++++-
+ .../formation_item3_cover_targeting_ledger.js      | 27 ++++++++
+ tools/tests/items_gearfix_dead_effects_ledger.js   | 17 +++++
+ tools/tests/tier2_item8_on_kill_hooks_ledger.js    | 32 +++++++++
+ 7 files changed, 188 insertions(+), 36 deletions(-)
+=== 647357c6acd628d027582434ae4a38d6cd9217b4 2026-12-30 22:30:36 +0000
+Fix: the player's basic attack and tree actives ignored back-row cover
+rollPlayerDamageCoreForPipeline reads enemySlot.position to compute
+cover mitigation (-30% incoming melee against a covered back-row
+enemy), but three call sites build their own thin enemySlot shim that
+forwards hp/maxHp/lastDamageType live from the real roster slot and
+never forwarded position at all: playerAttack's plain basic attack
+(pipeline.js), the player-element-cast path (pipeline.js), and the
+general tree-ability resolver (resolver.js). isBackRowCovered's own
+`if (!position) return false` guard then always took the no-cover
+branch, so cover had no effect on anything the player did -- a basic
+attack or a melee tree active landed on a covered back-row enemy at
+full damage.
+
+Adds a `position` getter to all three shims, forwarding to the real
+roster slot the same way the other fields already do. Adds a
+regression test (formation_item3_cover_targeting_ledger.js) exercising
+playerAttack itself end-to-end against a covered vs. uncovered target,
+which fails without the fix and passes with it.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/engine/pipeline.js                              | 21 ++++++++++++++---
+ js/engine/resolver.js                              |  6 +++++
+ .../formation_item3_cover_targeting_ledger.js      | 26 ++++++++++++++++++++++
+ 3 files changed, 50 insertions(+), 3 deletions(-)
+=== b3f84cfe7e31c66d401eaa127df92383de9482ed 2026-12-30 22:30:29 +0000
+Fix: a Defense-reducing status zeroed effective Defense instead of subtracting
+tree:warrior:throw_caution_def (Throw Caution's "-20% Defense") carried
+a bare value (-0.20 learned, 0 not) on the "stat.def" hook without the
+statMultiplier flag. applyStatDefFloor's own dispatch treats any
+unflagged plain-number result on that hook as an absolute OVERRIDE for
+the real reduced Defense, not a value to combine with it -- so the
+instant any enemy ability applied a live Defense-reducing status
+(Gnaw, Shield Crush, ...), this entry's own "0, nothing to add" sentinel
+won the override race and replaced the correctly-computed reduced
+Defense with a flat 0, regardless of the real debuff's size. 33
+creatures carry an ability like this, so they all hit harder than
+intended whenever it landed.
+
+Fixes it properly rather than just patching the dispatch filter: Throw
+Caution's entry now carries a real ratio (0.80/1) and statMultiplier:
+true, and effectivePlayerDef (combat.js) now runs the additive total
+through calculateStatMultiplier before applying any live reduction --
+the same two-stage additive-then-multiplicative shape every other
+derived stat already uses. This also activates two other "stat.def"
+statMultiplier entries that were dormant for the same reason (The Empty
+Hand's +25% Defense, Tonics' defPctBuff), which is the same fix, not
+scope creep.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/modifiers.js                    |  6 +++---
+ js/engine/combat.js                     |  7 ++++++-
+ tools/tests/warrior_berserker_ledger.js | 10 ++++++----
+ 3 files changed, 15 insertions(+), 8 deletions(-)
+=== ca451aa55b8be0c540922e0db0c71807e1d55ee1 2026-12-30 22:30:20 +0000
+Enemies batch 2: ability/tag fills for the last 11 normal enemies
+Per Enemies Design & Audit's 30 Dec handoff (approved by Tyler): gives
+vampire_lesser, animated_armor, hired_blade, river_serpent, golem_stone,
+thornhide, contract_blade, direWolf, duskWolf, panther and youngSkrelDrak
+their chart.archetype field and final actives/tags, and adds
+Restless Dead's divine weakness. All 100 normal enemies now have a
+valid, calculator-priced kit.
+
+Adds the new crushing_blow ability (Stone Golem's second active) and
+registers all 11 creatures in combat_calc_ledger.js's AFTER_LEVEL_FIVE
+approved-chart list. Verified every creature's calcEnemy price against
+the handoff's own lowest/highest-level numbers -- all 12 match exactly,
+with no rule violations and no unpriced abilities.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/bestiary.js               | 40 +++++++++++++++++++++++++++++++++------
+ js/data/enemyabilities.js         |  1 +
+ tools/nocorpse_candidates.csv     |  8 ++++----
+ tools/tests/combat_calc_ledger.js |  6 +++---
+ 4 files changed, 42 insertions(+), 13 deletions(-)
+=== a935a722431c95cf171fcdebf76af039bcd8fdf0 2026-12-30 20:51:31 +0000
+Refresh nocorpse_candidates.csv (regenerated by a test run)
+tools/tests/summons_item3_corpses_ledger.js runs
+generate_nocorpse_candidates.js as part of the suite; its output had
+drifted from current bestiary.js archetypes (several wild/sahrimor/
+sanguivorum normals were reassigned archetypes by the combat
+calculator merge, a40fa78). No bestiary.js change here -- just the
+derived CSV catching up to data that already changed.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ tools/nocorpse_candidates.csv | 12 ++++++------
+ 1 file changed, 6 insertions(+), 6 deletions(-)
