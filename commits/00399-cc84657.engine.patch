@@ -1,0 +1,65 @@
+diff --git a/js/engine/combat.js b/js/engine/combat.js
+index de8b23d..aa6d349 100644
+--- a/js/engine/combat.js
++++ b/js/engine/combat.js
+@@ -7734,6 +7734,25 @@ function treeAbilityAvailable(state, nodeId) {
+ function useTreeAbility(state, nodeId, targetArg) {
+   const node = findAnyClassTreeNode(nodeId);
+   if (node && node.ability && node.ability.action) {
++    // Bug fix (31 Dec 2026): requiresRage (Berserker's Skullsplitter/
++    // Wild Swings/Worldbreaker/Twin Fury's Butcher's Gamble) was only
++    // ever read by treeAbilityAvailable (combat.js), which gates the
++    // player-facing availableActionNames list, not this real dispatch
++    // path -- matchTreeAbilityVerb (parser.js) matches on name alone,
++    // so any of these could be cast at any Rage total, including 0.
++    // Checked here, before ANY of this block's own pre-cast side
++    // effects, because several of these actions spend their Rage cost
++    // right in this same block (costsRage/spendsAllRage/
++    // spendsAllRageForHits, below) -- a gate placed inside
++    // usePlayerAction instead (the natural place for requiresShield's
++    // own identical gate) would always see Rage already spent to
++    // whatever was left (sometimes 0, by spendsAllRage's own design) by
++    // the time it ran, wrongly refusing a cast that had already paid
++    // for itself. Same generic field useTreeUtilityAbility's own
++    // requiresRage gate reads, directly off node.ability.
++    if (node.ability.requiresRage && (state.combat.player.rage || 0) < node.ability.requiresRage) {
++      return [`${node.name} needs at least ${node.ability.requiresRage} Rage.`];
++    }
+     // Toxins' Reagent Flask (23 Dec): the first roll-based tree action
+     // whose own effect varies by a player CHOICE at cast time (which of
+     // 3 elements) rather than just its rank. action.elementChoice is a
+@@ -7885,12 +7904,12 @@ function useTreeAbility(state, nodeId, targetArg) {
+       }
+     }
+     // Berserker's Skullsplitter/Wild Swings (24 Dec): a FLAT Rage cost,
+-    // spent once here before the cast resolves -- treeAbilityAvailable
+-    // already refused the cast if Rage was short (requiresRage), so
+-    // spendCounter here can never report insufficient; the spend still
+-    // happens through that primitive (not a bare subtraction) for the
+-    // same "one real choke point" discipline every other counter spend
+-    // in this series keeps.
++    // spent once here before the cast resolves -- this function's own
++    // requiresRage gate just above (bug fix 31 Dec 2026) already
++    // refused the cast if Rage was short, so spendCounter here can never
++    // report insufficient; the spend still happens through that
++    // primitive (not a bare subtraction) for the same "one real choke
++    // point" discipline every other counter spend in this series keeps.
+     if (node.ability.action.costsRage) {
+       spendCounter(state.combat.player, "rage", node.ability.action.costsRage);
+     }
+@@ -10198,6 +10217,15 @@ function useTreeUtilityAbility(holder, nodeId, targetArg) {
+   if (node.ability.requiresShield && !isWieldingShield(state)) {
+     return [`${node.name} needs a shield in your off-hand.`];
+   }
++  // Bug fix (31 Dec 2026): same requiresRage gap as usePlayerAction's own
++  // fix (resolver.js) -- Frenzy declares requiresRage: 100 directly on
++  // ability (it has no ability.action, so it never reaches that fix),
++  // but nothing here ever checked it either; treeAbilityAvailable
++  // (combat.js) only gates the availableActionNames list, not this real
++  // dispatch path. Same generic gate requiresShield just above uses.
++  if (node.ability.requiresRage && (state.combat.player.rage || 0) < node.ability.requiresRage) {
++    return [`${node.name} needs at least ${node.ability.requiresRage} Rage.`];
++  }
+   // Remedies (23 Dec): a friendly-targeted ability resolves its target
+   // this way -- an empty/no "on ..." arg means self, a match means that
+   // ally, no match is a real error (never silently falls back to self).

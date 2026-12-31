@@ -1,0 +1,27 @@
+range: 139709da8a4f749d9833518fbbea18551948e257..cc8465765d698918947b222291b7b9244e5ba408
+=== cc8465765d698918947b222291b7b9244e5ba408 2026-12-31 15:16:01 +0000
+Fix bug 2: Berserker's Rage-gated actives castable at 0 Rage
+requiresRage (Frenzy/Skullsplitter/Wild Swings/Worldbreaker/Butcher's
+Gamble) was only ever read by treeAbilityAvailable, which gates the
+player-facing availableActionNames list (menu display, parser verb
+recognition), not the real dispatch path -- matchTreeAbilityVerb
+matches on name alone regardless of Rage, and useTreeAbility/
+useTreeUtilityAbility never re-checked it before spending whatever
+Rage was banked, even 0.
+
+Added the real gate to both dispatch points: useTreeUtilityAbility
+(for Frenzy, which has no ability.action) checks node.ability.requiresRage
+directly, mirroring its own existing requiresShield gate. useTreeAbility
+(for the action-shaped actives) checks it before any of that function's
+own pre-cast side effects, since several of these spend their Rage cost
+in that same block before ever reaching usePlayerAction -- a gate placed
+there instead would see Rage already spent (sometimes to 0, by
+spendsAllRage's own design) and wrongly refuse an already-paid-for cast.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/engine/combat.js                     | 40 ++++++++++++++++++----
+ tools/tests/warrior_berserker_ledger.js | 59 +++++++++++++++++++++++++++++++++
+ 2 files changed, 93 insertions(+), 6 deletions(-)
