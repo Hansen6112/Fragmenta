@@ -53,7 +53,7 @@ const PORTED_SET_BONUSES = [
   "vanguard_crushing_135", "vanguard_executioner_40", "siegecorps_armorcrack_4", "contracthunter_executioner_40", "vanguard_momentum",
   "masterappraiser_loot_120", "ashforged_crushing_140", "stonewarden_first_hit_75", "heartwood_regrowth_10", "heartwood_vitality",
   "whitewatch_riposte_75", "whitewatch_riposte_def", "drakehunter_executioner_40", "carapace_adaptation", "elderbark_regrowth_10",
-  "elderbark_survive_1hp", "bonecaller_deepcut_35", "bleed_exploitation", "prekabal_generic_synergy_140", "stonewarden_brace_5",
+  "elderbark_survive_1hp", "bonecaller_deepcut_35", "bleed_exploitation", "stonewarden_brace_5",
 ];
 // The same, for those that only matter to elemental abilities.
 const SPELL_SET_BONUSES = [
@@ -70,7 +70,7 @@ const INERT_SET_BONUSES = [
   "mugamiirsafor_contract_10", "courier_trailwise_20", "courier_travel_75", "masterappraiser_merchantseye_15", "ashforged_heatproof_immunity",
   "canopyranger_ambushsense_50", "canopyranger_ranged_130", "sandstrider_heatproof_trailwise", "sandstrider_contract_10",
   "tidemerchant_merchantseye_10", "tidemerchant_jobgold_5", "stormwatch_spellward_20", "storm_barrier", "lizardfolk_corrosionproof_full",
-  "marsh_survivor", "dragonslayer", "queencarapace_corrosionproof_stalwart", "leviathan_coldproof_spellward",
+  "prekabal_generic_synergy_140", "marsh_survivor", "dragonslayer", "queencarapace_corrosionproof_stalwart", "leviathan_coldproof_spellward",
 ];
 const setBonuses = (tier) => [...(tier.special ? [tier.special] : []), ...(tier.effects || [])];
 // The number of pieces at which a set does something that isn't ported, or null.

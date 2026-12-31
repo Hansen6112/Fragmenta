@@ -127,11 +127,19 @@ async function record(name, seed, character, choose) {
   for (let turn = 0; ; turn++) {
     const command = choose(s, turn);
     if (!command) break;
-    const lines = command.startsWith("encounter ") ? G("startCombat")(s, command.slice(10))
-      // The game's parser doesn't know this word, so it always refuses it.
-      : command.startsWith("discover ") ? (G("discoverTree")(s, command.slice(9)), [])
-      : command.startsWith("moment ") ? (G("setAdvancedStoryFlag")(s, command.slice(7)), [])
-      : command === "rime" && s.combat && !s.playerDowned ? G("useElementAbility")(s, "frost") : await G("handleInput")(command, s);
+    let lines;
+    try {
+      lines = command.startsWith("encounter ") ? G("startCombat")(s, command.slice(10))
+        : command.startsWith("discover ") ? (G("discoverTree")(s, command.slice(9)), [])
+        : command.startsWith("moment ") ? (G("setAdvancedStoryFlag")(s, command.slice(7)), [])
+        : await G("handleInput")(command, s);
+    } catch (error) {
+      // JAVASCRIPT BUG: the game crashes when Wild Swings or Twin Fury kills
+      // with a swing after the first (chooseTargets gives that one the index
+      // -1). The recording ends before that.
+      if (!["wild swings", "twin fury"].includes(command) || !/reading 'position'/.test(error.message)) throw error;
+      break;
+    }
     steps.push({ command, lines: [...lines], draws, state: snapshot(s) });
   }
   return { name, seed, character, steps };
@@ -501,7 +509,7 @@ async function recordTrees(count, masterSeed) {
   const items = Object.entries(G("ITEM_DEFS")).filter(([, d]) => G("EQUIP_SLOTS").includes(d.slot) && effectsPorted(d));
   const having = (test) => items.filter(([, d]) => test(d));
   const effects = [...TREE_EFFECTS, ...SPELL_EFFECTS.filter((e) => /hourglass|swift|feinting|brace|patient|living_forge|trailblazer/.test(e)), "guarded_strike", "opening_reach", "deep_cut", "hamstring", "riposte", "momentum", "hunters_instinct", "executioner", "soul_leech", "crushing_impact", "armor_crack"];
-  const sets = Object.entries(G("SETS")).filter(([, set]) => Object.values(set.bonuses).some((b) => setBonuses(b).some((x) => [...TREE_SET_BONUSES, "stonewarden_first_hit_75", "legion_shield_wall", "bleed_exploitation", "prekabal_generic_synergy_140"].includes(x)))).map(([name]) => name);
+  const sets = Object.entries(G("SETS")).filter(([, set]) => Object.values(set.bonuses).some((b) => setBonuses(b).some((x) => [...TREE_SET_BONUSES, "stonewarden_first_hit_75", "legion_shield_wall", "bleed_exploitation"].includes(x)))).map(([name]) => name);
   const trees = G("getClassTrees")("warrior"), all = trees.flatMap((tree) => tree.nodes.map((node) => ({ tree, node })));
   for (const focus of all) for (let i = 0; i < count; i++) {
     const { tree } = focus;

@@ -173,19 +173,13 @@ namespace Fragmenta.Engine
             return AtLeastOne(Mitigate(power, defense) * (1 - CoverReduction(target)));
         }
 
-        // JAVASCRIPT BUG, copied: a kill leaves the player facing the enemy they
-        // already faced (killEnemyAsAlly). If that is the one who died, it "dies"
-        // and pays out again when the next round starts.
         private void KitStrike(Enemy target, int damage, string line, List<string> lines)
         {
             Hurt(target, damage, "physical");
             if (damage > 0) target.HitsByCompanions += 1;
             lines.Add(line);
             if (target.Hp > 0 || !target.Alive) return;
-            int facing = _combat.TargetIndex;
-            _combat.TargetIndex = _combat.Enemies.IndexOf(target);
-            _kill(target, lines);
-            _combat.TargetIndex = facing;
+            KillOne(target, lines);
         }
 
         private void Stagger(Enemy enemy, KitAbility ability)
