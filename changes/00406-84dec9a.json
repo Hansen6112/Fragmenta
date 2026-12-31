@@ -1,0 +1,680 @@
+[
+ {
+  "reg": "CLASS_TREES",
+  "id": "warrior",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "4",
+    "old": {
+     "id": "berserker",
+     "name": "Berserker",
+     "classId": "warrior",
+     "kind": "advanced",
+     "unlock": {
+      "type": "advanced",
+      "storyFlag": "berserker_awakening",
+      "baseTrees": [
+       "breaker",
+       "onslaught"
+      ],
+      "basePoints": 8
+     },
+     "nodes": [
+      {
+       "id": "rising_rage",
+       "name": "Rising Rage",
+       "tier": 1,
+       "maxRank": 2,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "frenzy",
+       "name": "Frenzy",
+       "tier": 1,
+       "maxRank": 1,
+       "prereq": "rising_rage",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "requiresRage": 100,
+        "selfTimedField": {
+         "field": "frenzyTurnsLeft",
+         "turns": 3,
+         "bonusTurnsFromNode": {
+          "node": "unbowed",
+          "amount": 1
+         }
+        },
+        "atkBuffPctByRank": [
+         0.25
+        ],
+        "incomingDmgIncreasePctByRank": [
+         0.1
+        ],
+        "message": "[fn]"
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "skullsplitter",
+       "name": "Skullsplitter",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "frenzy",
+       "exclusiveWith": null,
+       "fork": "ruinous",
+       "modifiers": null,
+       "ability": {
+        "cooldown": 3,
+        "requiresRage": 50,
+        "action": {
+         "name": "Skullsplitter",
+         "actorKinds": [
+          "player"
+         ],
+         "actionType": "attack",
+         "targeting": "singleEnemy",
+         "toHit": "roll",
+         "damageType": "physical",
+         "formula": "playerCore",
+         "atkPctByRank": [
+          1.8,
+          2.2
+         ],
+         "costsRage": 50,
+         "spendsRage": true,
+         "missLine": "[fn]",
+         "missProvokesRiposte": true,
+         "flavorLine": "[fn]",
+         "onHitEffectsForm": "gated",
+         "arenaRiposte": true,
+         "onHitChanceEffect": {
+          "chance": 1,
+          "hookName": "inflictStatusOnHit",
+          "statusId": "stagger",
+          "turnsByRank": [
+           2,
+           2
+          ]
+         },
+         "followupForm": "gated"
+        }
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "bonebreaker",
+       "name": "Bonebreaker",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "frenzy",
+       "exclusiveWith": null,
+       "fork": "ruinous",
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "unbowed",
+       "name": "Unbowed",
+       "tier": 3,
+       "maxRank": 1,
+       "prereq": "bonebreaker",
+       "exclusiveWith": null,
+       "fork": "ruinous",
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "worldbreaker",
+       "name": "Worldbreaker",
+       "tier": 4,
+       "maxRank": 2,
+       "prereq": "unbowed",
+       "exclusiveWith": null,
+       "fork": "ruinous",
+       "modifiers": null,
+       "ability": {
+        "cooldown": 6,
+        "requiresRage": 50,
+        "action": {
+         "name": "Worldbreaker",
+         "actorKinds": [
+          "player"
+         ],
+         "actionType": "attack",
+         "targeting": "singleEnemy",
+         "toHit": "roll",
+         "damageType": "physical",
+         "formula": "playerCore",
+         "atkPctByRank": [
+          1,
+          1
+         ],
+         "addsStashedAtkPctBonus": "pendingBerserkerRageBonusPct",
+         "spendsAllRage": {
+          "minimum": 50,
+          "pctPerPointByRank": [
+           0.02,
+           0.025
+          ]
+         },
+         "spendsRage": true,
+         "staggerAllEnemiesOnCast": {
+          "statusId": "stagger",
+          "turns": 2
+         },
+         "missLine": "[fn]",
+         "missProvokesRiposte": true,
+         "flavorLine": "[fn]",
+         "onHitEffectsForm": "gated",
+         "arenaRiposte": true,
+         "followupForm": "gated"
+        }
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "wild_swings",
+       "name": "Wild Swings",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "frenzy",
+       "exclusiveWith": null,
+       "fork": "reckless",
+       "modifiers": null,
+       "ability": {
+        "cooldown": 3,
+        "requiresRage": 30,
+        "action": {
+         "name": "Wild Swings",
+         "actorKinds": [
+          "player"
+         ],
+         "actionType": "attack",
+         "targeting": "randomBolts",
+         "repeatSameTarget": true,
+         "toHit": "roll",
+         "damageType": "physical",
+         "formula": "playerCore",
+         "hitCountByRank": [
+          4,
+          5
+         ],
+         "perHitAtkPctRange": [
+          0.3,
+          0.9
+         ],
+         "costsRage": 30,
+         "spendsRage": true,
+         "missLine": "[fn]",
+         "missProvokesRiposte": true,
+         "flavorLine": "[fn]",
+         "onHitEffectsForm": "gated",
+         "arenaRiposte": true,
+         "followupForm": "gated"
+        }
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "throw_caution",
+       "name": "Throw Caution",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "frenzy",
+       "exclusiveWith": null,
+       "fork": "reckless",
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "bloodlust",
+       "name": "Bloodlust",
+       "tier": 3,
+       "maxRank": 1,
+       "prereq": "throw_caution",
+       "exclusiveWith": null,
+       "fork": "reckless",
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "twin_fury",
+       "name": "Twin Fury",
+       "tier": 4,
+       "maxRank": 2,
+       "prereq": "bloodlust",
+       "exclusiveWith": null,
+       "fork": "reckless",
+       "modifiers": null,
+       "ability": {
+        "cooldown": 6,
+        "requiresRage": 10,
+        "action": {
+         "name": "Butcher's Gamble",
+         "actorKinds": [
+          "player"
+         ],
+         "actionType": "attack",
+         "targeting": "randomBolts",
+         "repeatSameTarget": true,
+         "toHit": "roll",
+         "damageType": "physical",
+         "formula": "playerCore",
+         "atkPctByRank": [
+          0.4,
+          0.5
+         ],
+         "spendsAllRageForHits": {
+          "hitsPerPoints": 10
+         },
+         "perHitCritChanceBonus": 0.25,
+         "spendsRage": true,
+         "missLine": "[fn]",
+         "missProvokesRiposte": true,
+         "flavorLine": "[fn]",
+         "onHitEffectsForm": "gated",
+         "arenaRiposte": true,
+         "followupForm": "gated"
+        }
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      }
+     ],
+     "tierGates": {
+      "3": 7,
+      "4": 8
+     },
+     "attunementAtTier": null
+    },
+    "new": {
+     "id": "berserker",
+     "name": "Berserker",
+     "classId": "warrior",
+     "kind": "advanced",
+     "unlock": {
+      "type": "advanced",
+      "storyFlag": "berserker_awakening",
+      "baseTrees": [
+       "breaker",
+       "onslaught"
+      ],
+      "basePoints": 8
+     },
+     "nodes": [
+      {
+       "id": "rising_rage",
+       "name": "Rising Rage",
+       "tier": 1,
+       "maxRank": 2,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "frenzy",
+       "name": "Frenzy",
+       "tier": 1,
+       "maxRank": 1,
+       "prereq": "rising_rage",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "requiresRage": 100,
+        "selfTimedField": {
+         "field": "frenzyTurnsLeft",
+         "turns": 3,
+         "bonusTurnsFromNode": {
+          "node": "unbowed",
+          "amount": 1
+         }
+        },
+        "atkBuffPctByRank": [
+         0.25
+        ],
+        "incomingDmgIncreasePctByRank": [
+         0.1
+        ],
+        "message": "[fn]"
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "skullsplitter",
+       "name": "Skullsplitter",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "frenzy",
+       "exclusiveWith": null,
+       "fork": "ruinous",
+       "modifiers": null,
+       "ability": {
+        "cooldown": 3,
+        "requiresRage": 50,
+        "action": {
+         "name": "Skullsplitter",
+         "actorKinds": [
+          "player"
+         ],
+         "actionType": "attack",
+         "targeting": "singleEnemy",
+         "toHit": "roll",
+         "damageType": "physical",
+         "formula": "playerCore",
+         "atkPctByRank": [
+          1.8,
+          2.2
+         ],
+         "costsRage": 50,
+         "spendsRage": true,
+         "missLine": "[fn]",
+         "missProvokesRiposte": true,
+         "flavorLine": "[fn]",
+         "onHitEffectsForm": "gated",
+         "arenaRiposte": true,
+         "onHitChanceEffect": {
+          "chance": 1,
+          "hookName": "inflictStatusOnHit",
+          "statusId": "stagger",
+          "turnsByRank": [
+           2,
+           2
+          ]
+         },
+         "followupForm": "gated"
+        }
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "bonebreaker",
+       "name": "Bonebreaker",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "frenzy",
+       "exclusiveWith": null,
+       "fork": "ruinous",
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "unbowed",
+       "name": "Unbowed",
+       "tier": 3,
+       "maxRank": 1,
+       "prereq": "bonebreaker",
+       "exclusiveWith": null,
+       "fork": "ruinous",
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "worldbreaker",
+       "name": "Worldbreaker",
+       "tier": 4,
+       "maxRank": 2,
+       "prereq": "unbowed",
+       "exclusiveWith": null,
+       "fork": "ruinous",
+       "modifiers": null,
+       "ability": {
+        "cooldown": 6,
+        "requiresRage": 50,
+        "action": {
+         "name": "Worldbreaker",
+         "actorKinds": [
+          "player"
+         ],
+         "actionType": "attack",
+         "targeting": "singleEnemy",
+         "toHit": "roll",
+         "damageType": "physical",
+         "formula": "playerCore",
+         "atkPctByRank": [
+          1,
+          1
+         ],
+         "addsStashedAtkPctBonus": "pendingBerserkerRageBonusPct",
+         "spendsAllRage": {
+          "minimum": 50,
+          "pctPerPointByRank": [
+           0.02,
+           0.025
+          ]
+         },
+         "spendsRage": true,
+         "staggerAllEnemiesOnCast": {
+          "statusId": "stagger",
+          "turns": 2
+         },
+         "missLine": "[fn]",
+         "missProvokesRiposte": true,
+         "flavorLine": "[fn]",
+         "onHitEffectsForm": "gated",
+         "arenaRiposte": true,
+         "followupForm": "gated"
+        }
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "wild_swings",
+       "name": "Wild Swings",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "frenzy",
+       "exclusiveWith": null,
+       "fork": "reckless",
+       "modifiers": null,
+       "ability": {
+        "cooldown": 3,
+        "requiresRage": 30,
+        "action": {
+         "name": "Wild Swings",
+         "actorKinds": [
+          "player"
+         ],
+         "actionType": "attack",
+         "targeting": "randomBolts",
+         "repeatSameTarget": true,
+         "toHit": "roll",
+         "damageType": "physical",
+         "formula": "playerCore",
+         "hitCountByRank": [
+          4,
+          5
+         ],
+         "perHitAtkPctRange": [
+          0.3,
+          0.9
+         ],
+         "costsRage": 30,
+         "spendsRage": true,
+         "missLine": "[fn]",
+         "missProvokesRiposte": true,
+         "flavorLine": "[fn]",
+         "onHitEffectsForm": "gated",
+         "arenaRiposte": true,
+         "followupForm": "gated"
+        }
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "throw_caution",
+       "name": "Throw Caution",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "frenzy",
+       "exclusiveWith": null,
+       "fork": "reckless",
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "bloodlust",
+       "name": "Bloodlust",
+       "tier": 3,
+       "maxRank": 1,
+       "prereq": "throw_caution",
+       "exclusiveWith": null,
+       "fork": "reckless",
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "twin_fury",
+       "name": "Twin Fury",
+       "tier": 4,
+       "maxRank": 2,
+       "prereq": "bloodlust",
+       "exclusiveWith": null,
+       "fork": "reckless",
+       "modifiers": null,
+       "ability": {
+        "cooldown": 6,
+        "requiresRage": 10,
+        "action": {
+         "name": "Butcher's Gamble",
+         "actorKinds": [
+          "player"
+         ],
+         "actionType": "attack",
+         "targeting": "randomBolts",
+         "repeatSameTarget": true,
+         "toHit": "roll",
+         "damageType": "physical",
+         "formula": "playerCore",
+         "atkPctByRank": [
+          0.4,
+          0.5
+         ],
+         "splashAtkPctByRank": [
+          0.4,
+          0.5
+         ],
+         "spendsAllRageForHits": {
+          "hitsPerPoints": 10
+         },
+         "perHitCritChanceBonus": 0.25,
+         "spendsRage": true,
+         "missLine": "[fn]",
+         "missProvokesRiposte": true,
+         "flavorLine": "[fn]",
+         "onHitEffectsForm": "gated",
+         "arenaRiposte": true,
+         "followupForm": "gated"
+        }
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      }
+     ],
+     "tierGates": {
+      "3": 7,
+      "4": 8
+     },
+     "attunementAtTier": null
+    }
+   }
+  ]
+ }
+]

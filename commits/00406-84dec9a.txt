@@ -1,0 +1,18 @@
+range: 6011a54601818e09c1d40e27309b013eda592338..84dec9a6ca82cdf30700edb1b4bc87b6a9491c54
+=== 84dec9a6ca82cdf30700edb1b4bc87b6a9491c54 2026-12-31 16:04:27 +0000
+Fix bug 5: Butcher's Gamble's extra hits dealt full Attack, not 40-50%
+Every bolt past the primary hit runs through resolvePlayerSplashTargets
+(resolver.js), which reads action.splashAtkPctByRank for its own
+damage pct, never atkPctByRank. Butcher's Gamble never declared the
+former, so it defaulted to undefined -- calculateDamage (pipeline.js)
+reads that as 100% Attack -- instead of the doc's 40%/50%. Set equal
+to atkPctByRank, the same convention every other multi-target action
+in this file already follows.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/abilitytrees.js                 | 13 ++++++++++++
+ tools/tests/warrior_berserker_ledger.js | 36 +++++++++++++++++++++++++++++++++
+ 2 files changed, 49 insertions(+)
