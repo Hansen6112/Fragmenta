@@ -757,6 +757,36 @@ function calculateDamage(actor, target, action, ctx, hitInfo) {
     const reflected = Math.max(0, Math.round(base * matchup));
     return { shortCircuit: false, edmg: reflected, kind: "mirrorSoul" };
   }
+  // Bug fix (31 Dec 2026), Bug 21: an active ability's own bonusVsStatus
+  // (e.g. Rend's "1.3x vs a bleeding target," enemyabilities.js) is
+  // baked into abilityCtx.dmgMult inside resolveEnemyActiveAbility
+  // (combat.js) BEFORE the real target is known there -- the earliest
+  // it can check is the PLAYER's own playerStatuses, which is right
+  // when the target really is the player but wrong whenever
+  // pickEnemyAttackTarget (run after that baking) rolled an ally
+  // instead: Rend was scaling off the PLAYER's own Bleed rather than
+  // the companion actually being hit. Corrected here, on abilityCtx.dmgMult
+  // itself, BEFORE the formula below ever reads it -- not by re-scaling
+  // the formula's own already-rounded result afterward, which would
+  // compound a second rounding step onto the formula's internal
+  // mitigate()/Math.max(1, ...) clamps and drift away from what a
+  // clean, un-rebased calculation gives (confirmed by a failing early
+  // draft of this fix's own test). lastEnemyAbilityUsed (Hedgecraft's
+  // Turn the Tables) and the Counterspell-cancelled Reflective Counter
+  // calc (both combat.js) already captured/read abilityCtx.dmgMult
+  // before this point, so correcting it in place here doesn't touch
+  // either of them -- both already read dmgMult before any real target
+  // exists at all, an existing, flagged approximation this fix doesn't
+  // touch.
+  if (action.abilityCtx && action.abilityCtx.dmgMult > 0) {
+    const bvs = getEnemyAbility(action.abilityCtx.id) && getEnemyAbility(action.abilityCtx.id).bonusVsStatus;
+    if (bvs && target.kind === "ally") {
+      const statusKey = DAMAGE_TYPES_V2 && action.abilityCtx.damageType === "fromCreature" && creature.variantStatus ? creature.variantStatus : bvs.status;
+      const playerHadIt = !!(combat.player.playerStatuses && combat.player.playerStatuses[statusKey]);
+      const allyHasIt = !!(target.ref.statuses && target.ref.statuses[statusKey]);
+      if (playerHadIt !== allyHasIt) action.abilityCtx.dmgMult = playerHadIt ? action.abilityCtx.dmgMult / bvs.mult : action.abilityCtx.dmgMult * bvs.mult;
+    }
+  }
   // Step 1f-ii: everything else (both target kinds, the physical and
   // magic branches) now lives in the named formula table (js/data/
   // actions.js's PIPELINE_FORMULAS), resolved by NAME (action.formula) —
