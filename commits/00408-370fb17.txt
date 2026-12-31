@@ -1,0 +1,18 @@
+range: 833b51220ee590e0f7c61264773696501cf4fc47..370fb17562fb1454027407035aed24d4cc03a846
+=== 370fb17562fb1454027407035aed24d4cc03a846 2026-12-31 16:12:37 +0000
+Fix bug 7: Frenzy showed the wrong (generic fallback) message
+The generic selfTimedField dispatch (combat.js) reads its own flavor
+line off selfTimedField.message, not off a sibling field on the
+enclosing ability object. Frenzy's own message lived one level too
+shallow, so every real cast fell through to the dispatch's generic
+default ("...every attack strikes twice") -- not even true of Frenzy
+-- instead of its own "red mist" line. Nested inside selfTimedField,
+matching every other node that already customizes this message.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/abilitytrees.js                 | 10 +++++++++-
+ tools/tests/warrior_berserker_ledger.js | 16 ++++++++++++++++
+ 2 files changed, 25 insertions(+), 1 deletion(-)
