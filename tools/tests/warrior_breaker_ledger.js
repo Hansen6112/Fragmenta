@@ -189,6 +189,62 @@ record("CLEAVE-SPLASH-DOES-NOT-ROLL-A-SEPARATE-ACCURACY-CHECK-01", "every living
   withForcedHit(sb, () => sb.G("useTreeAbility")(s, "cleave"));
   return { pass: second.hp < second.maxHp && third.hp < third.maxHp, second: { hp: second.hp, maxHp: second.maxHp }, third: { hp: third.hp, maxHp: third.maxHp } };
 });
+// Bug fix (31 Dec 2026), Bug 13: resolvePlayerSplashTargets built
+// `splashAction` ONCE, outside its own per-target loop, cloned from
+// `action` via Object.assign -- the primary hit (resolved beforehand,
+// directly against `action`) had already populated action._bucketTotals
+// by the time the clone ran, which Object.assign copies BY REFERENCE,
+// so every splash target after the first inherited (and kept adding
+// to) the SAME bucket tracker the primary hit and every earlier splash
+// target already spent room in, instead of each hit getting its own
+// fresh room under a capped bucket's ceiling. Fixed by resetting
+// splashAction._bucketTotals to a fresh object before every target's
+// own hit. This test registers a synthetic, unconditionally-active
+// "conditional"-bucket modifier (cap 1.00) contributing +90% outgoing
+// damage, so the only way a splash target's own effective bonus can
+// come out smaller than the primary's is if it inherited the primary's
+// already-90%-spent bucket room.
+record("CLEAVES-SPLASH-TARGETS-EACH-GET-A-FRESH-CAPPED-BUCKET-NOT-THE-PRIMARYS-LEFTOVER-ROOM-01", "with a synthetic +90% conditional-bucket bonus active on every hit, Cleave's splash targets get the full bonus too, not whatever room the primary (and earlier splash targets) left under the bucket's 100% cap", () => {
+  const sb = buildSandbox(true);
+  // registerModifier must run before ANYTHING that could trigger a
+  // hook lookup (freshWarriorInCombat's own startCombat/recomputeStats
+  // included) -- MODIFIERS_BY_HOOK (modifiers.js) is a lazily-built,
+  // one-time cache, so a modifier registered after it's already been
+  // built would be silently invisible to every hook dispatch.
+  const registerModifier = sb.G("registerModifier");
+  registerModifier("test:bug13_cleave_conditional_bonus", {
+    source: { kind: "always" }, holders: ["player"],
+    hook: "calculateDamage.outgoing", order: 55, bucket: "conditional",
+    value: 0.9,
+  });
+  const s = freshWarriorInCombat(sb, 20);
+  learnBreakerNode(sb, s, "cleave", 1);
+  const second = addSecondEnemy(sb, s);
+  const third = addSecondEnemy(sb, s);
+  second.def = 0; third.def = 0;
+  const primary = sb.G("activeEnemySlot")(s.combat);
+  primary.def = 0;
+  sb.G(`__savedCalcDmgT13 = calculateDamage; __t13Multipliers = []; calculateDamage = function(actor, target, action, ctx, hitInfo) {
+    const before = action._bucketTotals && typeof action._bucketTotals.conditional === "number" ? action._bucketTotals.conditional : 0;
+    const info = __savedCalcDmgT13(actor, target, action, ctx, hitInfo);
+    if (actor && actor.kind === "player") __t13Multipliers.push({ enteredWith: before, edmg: info.edmg });
+    return info;
+  };`);
+  try {
+    withForcedHit(sb, () => sb.G("useTreeAbility")(s, "cleave"));
+  } finally {
+    sb.G("calculateDamage = __savedCalcDmgT13;");
+  }
+  const hits = sb.G("__t13Multipliers");
+  // startCombat's own pack spawn means more than the 3 enemies this
+  // test explicitly adds end up on the field -- the real point is that
+  // EVERY one of them (primary + every splash target) entered its own
+  // calculateDamage call with a clean (0), not inherited, conditional
+  // bucket total, so hits.length just needs to be more than 1 (splash
+  // actually happened) rather than any specific count.
+  const everyHitEnteredCleanly = hits.every((h) => h.enteredWith === 0);
+  return { pass: hits.length > 1 && everyHitEnteredCleanly, hits };
+});
 // Bug fix (31 Dec 2026): resolveKill (combat.js) used to assume the
 // enemy that died was always whichever one combat.activeIndex pointed
 // at -- true for the primary target, false for a splash kill. When

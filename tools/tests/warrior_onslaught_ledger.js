@@ -153,6 +153,45 @@ record("TWIN-STRIKE-SETS-2-ROUND-COOLDOWN-AND-ALWAYS-LANDS-A-SECOND-HIT-01", "a 
   const { count } = withPlayerHitCounter(sb, () => withForcedHit(sb, () => sb.G("useTreeAbility")(s, "twin_strike")));
   return { pass: s.combat.cooldowns.twin_strike === 2 && count === 2, cooldown: s.combat.cooldowns.twin_strike, count };
 });
+// Bug fix (31 Dec 2026), Bug 13: resolvePlayerExtraHits (resolver.js)
+// builds a fresh extraAction clone per extra hit via Object.assign, but
+// Object.assign copies action's own _bucketTotals BY REFERENCE -- since
+// the primary hit (resolved beforehand, directly against the shared
+// `action`) had already populated it, the follow-up's clone inherited
+// (and kept adding to) that SAME bucket tracker instead of getting its
+// own fresh room under a capped bucket's ceiling. Same root cause and
+// fix as resolvePlayerSplashTargets' own identical regression test
+// (warrior_breaker_ledger.js's Cleave one) -- see that comment for the
+// full mechanism.
+record("TWIN-STRIKES-FOLLOWUP-HIT-GETS-A-FRESH-CAPPED-BUCKET-NOT-THE-PRIMARYS-LEFTOVER-ROOM-01", "with a synthetic +90% conditional-bucket bonus active on every hit, Twin Strike's follow-up hit gets the full bonus too, not whatever room the primary hit left under the bucket's 100% cap", () => {
+  const sb = buildSandbox(true);
+  // Must run before freshWarriorInCombat's own startCombat/recomputeStats --
+  // MODIFIERS_BY_HOOK (modifiers.js) is a lazily-built, one-time cache,
+  // so a modifier registered after it's already built is silently
+  // invisible to every hook dispatch.
+  const registerModifier = sb.G("registerModifier");
+  registerModifier("test:bug13_twinstrike_conditional_bonus", {
+    source: { kind: "always" }, holders: ["player"],
+    hook: "calculateDamage.outgoing", order: 55, bucket: "conditional",
+    value: 0.9,
+  });
+  const s = freshWarriorInCombat(sb, 20);
+  learnOnslaughtNode(sb, s, "twin_strike", 1);
+  sb.G(`__savedCalcDmgT13b = calculateDamage; __t13bMultipliers = []; calculateDamage = function(actor, target, action, ctx, hitInfo) {
+    const before = action._bucketTotals && typeof action._bucketTotals.conditional === "number" ? action._bucketTotals.conditional : 0;
+    const info = __savedCalcDmgT13b(actor, target, action, ctx, hitInfo);
+    if (actor && actor.kind === "player") __t13bMultipliers.push({ enteredWith: before, edmg: info.edmg });
+    return info;
+  };`);
+  try {
+    withForcedHit(sb, () => sb.G("useTreeAbility")(s, "twin_strike"));
+  } finally {
+    sb.G("calculateDamage = __savedCalcDmgT13b;");
+  }
+  const hits = sb.G("__t13bMultipliers");
+  const everyHitEnteredCleanly = hits.every((h) => h.enteredWith === 0);
+  return { pass: hits.length === 2 && everyHitEnteredCleanly, hits };
+});
 record("TWIN-STRIKE-SECOND-HIT-USES-OFFHAND-DAMAGE-TYPE-WHEN-DUAL-WIELDING-01", "resolveDamageType picks the offhand weapon's own damage type for the follow-up hit's extraHits entry", () => {
   const sb = buildSandbox(true);
   const s = freshWarriorInCombat(sb, 20);
