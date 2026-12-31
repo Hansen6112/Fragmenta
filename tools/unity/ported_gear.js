@@ -7,6 +7,7 @@ const PORTED_EFFECTS = [
   "guarded_strike", "opening_reach", "crushing_impact", "executioner", "armor_crack", "deep_cut", "regrowth", "hunters_instinct",
   "momentum", "perfect_balance", "corrosionproof", "riposte",
   "hamstring", "last_stand", "blood_debt", "unbreakable", "execution_protocol", "living_steel", "temporal_echo", "guardian_spirit", "soul_leech",
+  "unsettling", "weavers_insight",
 ];
 // These change nothing in the fights ported so far: they are about travel,
 // shops, abilities, elements, or enemies and statuses that aren't ported.

@@ -1616,7 +1616,7 @@
 "Light Rider Gloves":{"slot":"gloves","tier":2,"bonuses":[{"stat":"agility","amount":2}]},
 "Scout's Javelin":{"weaponCategory":"thrown","damageType":"piercing","slot":"mainhand","tier":3,"bonuses":[{"stat":"atk","amount":4}]},
 "Light Scout Buckler":{"weaponCategory":"shield","slot":"offhand","tier":1,"bonuses":[{"stat":"def","amount":1}]},
-"Reconnaissance Cloak":{"slot":"cloak","tier":2,"bonuses":[{"stat":"spd","amount":2}],"effects":["sang_mil_ie004_reconnaissance_insight"]},
+"Reconnaissance Cloak":{"slot":"cloak","tier":2,"bonuses":[{"stat":"speed","amount":2}],"effects":["sang_mil_ie004_reconnaissance_insight"]},
 "Impetum War Helm":{"slot":"helmet","tier":3,"bonuses":[{"stat":"def","amount":4}]},
 "Heavy Rider Armor":{"slot":"chest","tier":4,"bonuses":[{"stat":"def","amount":7}]},
 "Lance Grip Gauntlets":{"slot":"gloves","tier":2,"bonuses":[{"stat":"accuracy","amount":2}]},

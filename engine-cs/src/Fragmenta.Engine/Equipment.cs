@@ -16,6 +16,7 @@ namespace Fragmenta.Engine
             "guarded_strike", "opening_reach", "crushing_impact", "executioner", "armor_crack", "deep_cut", "regrowth", "hunters_instinct",
             "momentum", "perfect_balance", "corrosionproof", "riposte",
             "hamstring", "last_stand", "blood_debt", "unbreakable", "execution_protocol", "living_steel", "temporal_echo", "guardian_spirit", "soul_leech",
+            "unsettling", "weavers_insight",
         };
 
         // Must match COMPANION_PORTED_EFFECTS there.

@@ -36,24 +36,23 @@ const EFFECT_COUNT = 300;
 const SET_SEED = 41;
 const SET_COUNT = 60;
 const EFFECT_PICKS = {
-  guarded_strike: [22], opening_reach: [129], crushing_impact: [172], executioner: [73], armor_crack: [121], deep_cut: [128], regrowth: [284],
-  hunters_instinct: [66], momentum: [233], perfect_balance: [38], corrosionproof: [296], riposte: [34, 51], vaeloris_natures_grace: [20],
-  vaeloris_forest_guardian: [8], thraekor_forgeborn: [19], legion_shield_wall: [2], hold_the_line: [14, 38], vanguard_crushing_135: [9],
-  vanguard_executioner_40: [33], siegecorps_armorcrack_4: [2], contracthunter_executioner_40: [40], vanguard_momentum: [12, 13, 43],
-  masterappraiser_loot_120: [45], ashforged_crushing_140: [11], stonewarden_first_hit_75: [7], heartwood_regrowth_10: [0], heartwood_vitality: [10],
-  whitewatch_riposte_75: [53], whitewatch_riposte_def: [24], drakehunter_executioner_40: [29], carapace_adaptation: [41], elderbark_regrowth_10: [32],
-  elderbark_survive_1hp: [53], bonecaller_deepcut_35: [50], bleed_exploitation: [5], prekabal_generic_synergy_140: [27], hamstring: [16, 31, 36],
-  last_stand: [35], blood_debt: [3], unbreakable: [7], execution_protocol: [39], living_steel: [9], temporal_echo: [1], guardian_spirit: [39],
-  soul_leech: [34],
+  prekabal_generic_synergy_140: [39, 51], legion_shield_wall: [2, 45], regrowth: [96], stonewarden_first_hit_75: [3, 55], riposte: [42, 116],
+  hunters_instinct: [82, 291], whitewatch_riposte_75: [4, 47], momentum: [15, 252], armor_crack: [122], execution_protocol: [15, 41],
+  weavers_insight: [23, 58], whitewatch_riposte_def: [56], soul_leech: [22, 50], bleed_exploitation: [13, 23, 39, 41], carapace_adaptation: [6, 30],
+  hold_the_line: [9, 11, 35], guardian_spirit: [8, 18], hamstring: [2, 19, 20, 54], deep_cut: [88, 167], temporal_echo: [23, 45],
+  heartwood_regrowth_10: [45], blood_debt: [9, 29], heartwood_vitality: [30], elderbark_survive_1hp: [19], elderbark_regrowth_10: [5],
+  vanguard_momentum: [49, 57], executioner: [212], last_stand: [17, 34], contracthunter_executioner_40: [3, 12, 38], siegecorps_armorcrack_4: [16, 24],
+  living_steel: [2, 13], perfect_balance: [51, 93], unsettling: [44], corrosionproof: [133], vaeloris_natures_grace: [55],
+  masterappraiser_loot_120: [22, 34], vaeloris_forest_guardian: [25], vanguard_crushing_135: [38], thraekor_forgeborn: [25],
+  ashforged_crushing_140: [24, 33], unbreakable: [38],
 };
 // The same from recordCompanions(1500, 3) and recordCompanionGear(100, 7).
 const COMPANION_PICKS = {
-  companions: [146, 268, 292, 340, 589, 654, 703, 799, 938, 1121, 1217, 1334, 1396], companion_riposte: [26, 44, 65, 89],
-  companion_heartwood_vitality: [37, 75], companion_hold_the_line: [43, 48, 56, 62, 74, 91], companion_hunters_instinct: [20, 55],
-  companion_brace: [45, 52], companion_feinting_edge: [39], companion_guardian_spirit: [11, 87], companion_carapace_adaptation: [37, 83],
-  companion_guarded_strike: [89], companion_temporal_echo: [29, 65], companion_tactical_memory: [24, 88], companion_stonewarden_brace_5: [36, 86],
-  companion_bleed_exploitation: [20, 52], companion_vanguard_executioner_40: [56, 74], companion_contracthunter_executioner_40: [21, 44],
-  companion_drakehunter_executioner_40: [1],
+  companion_riposte: [44, 65, 89], companions: [146, 268, 292, 589, 654, 703, 1216, 1333, 1334], companion_hunters_instinct: [20, 55],
+  companion_heartwood_vitality: [34, 72], companion_guardian_spirit: [11, 87], companion_hold_the_line: [1, 9, 43, 44, 53, 59, 62, 74, 88, 91],
+  companion_carapace_adaptation: [35, 81], companion_guarded_strike: [89], companion_vanguard_executioner_40: [56, 74],
+  companion_drakehunter_executioner_40: [1], companion_temporal_echo: [29, 65], companion_brace: [45, 52], companion_tactical_memory: [24, 86],
+  companion_contracthunter_executioner_40: [21, 44], companion_stonewarden_brace_5: [32, 82], companion_bleed_exploitation: [18, 81],
 };
 const COMPANION_SEED = 3;
 const COMPANION_COUNT = 1500;
@@ -142,12 +141,13 @@ async function record(name, seed, character, choose) {
 
 // One fight with a fixed plan: attack, or flee from the given turn on.
 // `script` holds the first few commands when they are something else.
-const oneFight = ({ enemy = SOLITARY, script = [], equip = [], fleeFrom }) => (s, turn) => {
+const oneFight = ({ enemy = SOLITARY, script = [], equip = [], listEnemies, fleeFrom }) => (s, turn) => {
   if (turn < equip.length) return `equip ${equip[turn].toLowerCase()}`;
   turn -= equip.length;
   if (turn === 0) return `encounter ${enemy}`;
   if (!s.combat || s.health <= 0) return null;
   if (script[turn - 1]) return script[turn - 1];
+  if (listEnemies && turn % 2 === 0) return turn > 24 ? null : "target";
   return fleeFrom != null && turn >= fleeFrom ? "flee" : "attack";
 };
 
@@ -176,6 +176,8 @@ const NAMED = [
   { name: "scout-fights-five", seed: 14, enemy: "vampire_turned", script: ["target lesser"], fleeFrom: null, character: { race: "elf", origin: "elf_thornwatch", class: "scout", pointBuy: { atk: 20, health: 200, accuracy: 10 }, level: 14, xp: 0, hour: 1 } },
   { name: "warrior-in-gear", seed: 1, enemy: "street_bandit", equip: GEAR, fleeFrom: null, character: { race: "human", origin: "human_legionary", class: "warrior", pointBuy: { accuracy: 4 }, level: 9, xp: 0, hour: 8, items: GEAR } },
   { name: "archer-ignores-cover", seed: 14, enemy: "vampire_turned", script: ["target lesser"], equip: ["a hunting bow"], fleeFrom: null, character: { race: "elf", origin: "elf_thornwatch", class: "scout", pointBuy: { atk: 20, health: 200, accuracy: 10 }, level: 14, xp: 0, hour: 1, items: ["a hunting bow"] } },
+  // Lists the enemies after each attack, to show one that is bleeding and hamstrung.
+  { name: "bleeding-and-hamstrung", seed: 2, enemy: "vampire_lesser", equip: ["thorngrip gloves", "a swamp-forged bone billhook"], listEnemies: true, fleeFrom: null, character: { race: "human", origin: "human_legionary", class: "apothecary", pointBuy: { health: 350, atk: -60, agility: 22 }, level: 19, xp: 0, hour: 8, items: ["thorngrip gloves", "a swamp-forged bone billhook"] } },
   // With so little Health the venom rounds down to nothing, and prints nothing.
   { name: "venom-too-weak", seed: 4, enemy: "cave_scorpion", fleeFrom: null, character: { race: "human", origin: "human_legionary", class: "warrior", pointBuy: { health: -12, def: 40, atk: -10 }, level: 1, xp: 0, hour: 8 } },
 ];

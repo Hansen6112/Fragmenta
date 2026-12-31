@@ -33,41 +33,37 @@ namespace Fragmenta.Engine
 
         // ---- The player attacks ----
 
-        /// <summary>
-        /// `aimedAt` is the target from when the round began. If it has bled to
-        /// death or a companion has killed it since, the hit lands on the new target but uses the old one's
-        /// name and stats, as in the JavaScript game. Returns whether it hit.
-        /// </summary>
-        public bool PlayerAttack(Enemy aimedAt, List<string> lines)
+        /// <summary>Returns whether it hit.</summary>
+        public bool PlayerAttack(List<string> lines)
         {
-            string name = Text.WithThe(aimedAt.Template.Name);
-            if (!RollToHit(PlayerAccuracy + CoverAccuracy(_combat.PlayerPosition), aimedAt.Stats.Agi))
+            Enemy target = _combat.Target;
+            string name = Text.WithThe(target.Template.Name);
+            if (!RollToHit(PlayerAccuracy + CoverAccuracy(_combat.PlayerPosition), target.Stats.Agi))
             {
                 lines.Add($"Your attack goes wide — {name} isn't where you expected.");
                 return false;
             }
             bool ranged = _state.AttacksFromAfar;
-            int damage = AtLeastOne(RollPlayerDamage(aimedAt) * (ranged ? 1 : 1 - CoverReduction(_combat.Target)));
+            int damage = AtLeastOne(RollPlayerDamage(target) * (ranged ? 1 : 1 - CoverReduction(target)));
             if (!ranged && _combat.IsCovered(_combat.PlayerPosition)) damage = AtLeastOne(damage * (1 - _data.Formation.BackRowMeleePenalty));
             AfterDamageRoll(damage);
             if (!_combat.FirstHitLanded && Has("opening_reach")) damage = JsMath.Round(damage * (1 + ((HasSet("norrvael_silent_hunter") ? 1.3 : 1.15) - 1)));
             _combat.FirstHitLanded = true;
 
-            Enemy hit = _combat.Target;
-            hit.Hp -= damage;
-            hit.LastHurtByBleed = false;
+            target.Hp -= damage;
+            target.LastHurtByBleed = false;
             lines.Add($"You strike {name} for {damage} damage.");
-            if (hit.Hp > 0 && Has("deep_cut") && _rng.Next() < (HasSet("bonecaller_deepcut_35") ? 0.35 : 0.2))
+            if (target.Hp > 0 && Has("deep_cut") && _rng.Next() < (HasSet("bonecaller_deepcut_35") ? 0.35 : 0.2))
             {
-                if (hit.Bleed == null) hit.HamstrungFirst = hit.HamstrungTurns > 0;
-                hit.Bleed = new Bleed(Math.Max(1, JsMath.Round(_state.Atk / 6.0)));
-                lines.Add($"{Text.WithThe(aimedAt.Template.Name, capitalize: true)} is left bleeding.");
+                if (target.Bleed == null) target.HamstrungFirst = target.HamstrungTurns > 0;
+                target.Bleed = new Bleed(Math.Max(1, JsMath.Round(_state.Atk / 6.0)));
+                lines.Add($"{Text.WithThe(target.Template.Name, capitalize: true)} is left bleeding.");
             }
-            if (hit.Hp > 0 && Has("hamstring") && hit.HamstrungTurns == 0)
+            if (target.Hp > 0 && Has("hamstring") && target.HamstrungTurns == 0)
             {
-                hit.HamstrungTurns = 3;
-                hit.HamstrungThisRound = true;
-                hit.HamstrungFirst = hit.Bleed == null;
+                target.HamstrungTurns = 3;
+                target.HamstrungThisRound = true;
+                target.HamstrungFirst = target.Bleed == null;
                 lines.Add($"Your strike catches the tendon — {name}'s attacks are weaker for a while.");
             }
             return true;

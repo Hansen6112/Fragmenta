@@ -20,6 +20,7 @@ public sealed class RecordedFightTests
     [TestCase("warrior-in-gear")]
     [TestCase("archer-ignores-cover")]
     [TestCase("venom-too-weak")]
+    [TestCase("bleeding-and-hamstrung")]
     public void Recorded_fight_plays_out_the_same(string name) =>
         Assert.That(Transcript.Parse(File.ReadAllText(Transcript.PathTo("transcripts", name + ".json"))).FirstDifference(Data), Is.Null);
 

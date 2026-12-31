@@ -46,6 +46,15 @@ namespace Fragmenta.Engine
                 string others = string.Join(", ", enemies.Skip(1).Select(e => e.Template.Name));
                 lines.Add($"It isn't alone — {others} {(enemies.Count == 2 ? "stands" : "stand")} with it.");
             }
+            Enemy first = State.Combat.Target;
+            if (State.Equipment.HasEffect("weavers_insight"))
+                lines.Add($"Weaver's Insight unravels the moment: {Text.WithThe(template.Name)} has {first.Stats.Hp} Health, {first.Stats.Def} Defense, {first.Stats.Atk} Attack.");
+            if (State.Equipment.HasEffect("unsettling") && _rng.Next() < 0.2)
+            {
+                first.Disrupted += 2;
+                lines.Add("Something about you unsettles it before the fight even starts — its guard is already down.");
+            }
+
             bool ambushed = _rng.Next() < 0.05;
             if (ambushed)
             {
@@ -161,12 +170,12 @@ namespace Fragmenta.Engine
             {
                 Kill(target, lines);
                 if (State.Combat == null || State.Health <= 0) return lines;
-                target = combat.Target;
             }
             ActBeforePlayer(pipeline, lines);
             if (State.Combat == null || State.Health <= 0) return lines;
+            target = combat.Target;
 
-            bool hit = pipeline.PlayerAttack(target, lines);
+            bool hit = pipeline.PlayerAttack(lines);
             if (hit && combat.Target.Hp <= 0)
             {
                 Kill(target, lines);
@@ -452,9 +461,9 @@ namespace Fragmenta.Engine
                 }
                 CountTheCost(combat, lines);
                 lines.AddRange(State.AdvanceTime(_rng.Int(10, 30)));
+                Regrow(lines);
             }
             State.RecomputeStats();
-            Regrow(lines);
             GainVanguardMomentum(combat, lines);
             lines.AddRange(State.GainXp(JsMath.Round(enemy.Level * 3 * danger * enemy.Stats.RewardMult)));
         }
@@ -473,7 +482,7 @@ namespace Fragmenta.Engine
             }
         }
 
-        // Regrowth heals after every kill, not only at the end of the fight.
+        // Regrowth, once a fight is won.
         private void Regrow(List<string> lines)
         {
             if (!State.Equipment.HasEffect("regrowth")) return;
