@@ -345,6 +345,30 @@ record("MOUNTAINS-WEIGHT-FLAT-BONUS-IS-ADDED-TO-A-REAL-PLAYER-HIT-01", "rollPlay
   const withNode = withForcedChance(sb, 0.5, () => sb.G("rollPlayerDamage")(s, creature, null));
   return { pass: withNode - without === 50, without, withNode, diff: withNode - without };
 });
+// Bug fix (31 Dec 2026), Bug 9: the test above only ever exercises
+// rollPlayerDamage (combat.js) directly -- in the LIVE dispatch, that
+// function is only ever reached from riposteCounterPlayer/
+// countercutCounterPlayer (actions.js); a real basic attack or tree
+// active runs through rollPlayerDamageCoreForPipeline (pipeline.js)
+// instead, its own "byte-identical copy" forked out for the pipeline
+// rewrite, which never picked up the outgoingFlatBonus dispatch --
+// Mountain's Weight only ever added damage to a riposte/countercut,
+// never a real attack. Verified here through a real basic_attack cast
+// via usePlayerAction, the actual player-facing path.
+record("MOUNTAINS-WEIGHT-FLAT-BONUS-IS-ADDED-TO-A-REAL-BASIC-ATTACK-NOT-JUST-A-RIPOSTE-01", "a real basic_attack cast through usePlayerAction includes Mountain's Weight's own flat bonus, not just rollPlayerDamage's own riposte-only path", () => {
+  const sb = buildSandbox(true);
+  const s = freshWarriorInCombat(sb);
+  s.maxHealth = 1000; s.atk = 10;
+  sb.G("activeEnemySlot")(s.combat).def = 0;
+  const hpBeforeWithout = sb.G("activeEnemySlot")(s.combat).hp;
+  withForcedChance(sb, 0.5, () => withForcedHit(sb, () => sb.G("usePlayerAction")(s, "basic_attack")));
+  const withoutDmg = hpBeforeWithout - sb.G("activeEnemySlot")(s.combat).hp;
+  learn(s, "mountains_weight", 2);
+  const hpBeforeWith = sb.G("activeEnemySlot")(s.combat).hp;
+  withForcedChance(sb, 0.5, () => withForcedHit(sb, () => sb.G("usePlayerAction")(s, "basic_attack")));
+  const withDmg = hpBeforeWith - sb.G("activeEnemySlot")(s.combat).hp;
+  return { pass: withDmg - withoutDmg === 50, withoutDmg, withDmg, diff: withDmg - withoutDmg };
+});
 
 // ---- Bull Rush ----
 record("BULL-RUSH-IS-A-150-OR-175-PCT-ATTACK-ACTION-01", "the registered action's atkPctByRank matches the doc", () => {
