@@ -1,0 +1,39 @@
+range: af9b7956612e5ff28c59b4e261d3b4315874b473..d8601ecc6439ce654f1e2f7f81d9eafad6ce447b
+=== d8601ecc6439ce654f1e2f7f81d9eafad6ce447b 2026-12-31 20:22:58 +0000
+Fix bug 22: gear Attack bonuses/Guarded Strike didn't apply to Hadrian; Legion/Siege Corps 6pc didn't apply to any companion
+Four distinct gaps, all in the ally-attack/ally-defends code paths:
+
+- applyAndReactAllyActor's kit-bearing-ally branch (Hadrian's) returned
+  before ever dispatching applyAndReact.onHitDealt, so Guarded Strike's
+  own grant (and anything else registered on that hook for "ally") never
+  fired for him -- only for a plain ally (Kessa).
+- kitAllyBasic/kitAllyAbility never called calculateOutgoingMultiplier at
+  all (unlike allyPlain), so no gear effect on that generic ally bucket
+  (executioner today) ever applied to Hadrian's own attacks.
+- consumeSiegeCorpsAtkCharge/peekSiegeCorpsAtkCharge were hardcoded to the
+  player's own modifier state, even though the grant (siegeCorpsChargeGrant)
+  already fires for an ally today -- nothing on the ally side ever read or
+  cleared the charge it banked, for any companion.
+- enemyCore's ally-target branch read braceBonusDef/guardedStrikeBonusDef
+  but not legion6BonusDef when consuming a defending ally's own banked
+  retaliation-Defense, so Legion 6pc's Disciplined Formation bonus was
+  banked and then silently discarded for any companion wearing it.
+
+Also guards the two Siege Corps functions against lazily stamping a
+brand-new always-present modifierState key onto every ally (the same
+"= 0 vs delete" class of regression bug 18 hit), and strips the new
+legion6BonusDef field from phase1_step1c's own frozen pipeline-parity
+fixture comparison.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/actions.js                                 | 33 ++++++++++++--
+ js/engine/combat.js                                | 46 ++++++++++++++++---
+ js/engine/companion.js                             |  7 ++-
+ js/engine/pipeline.js                              | 21 +++++++++
+ .../formation_hadrian_kit_mitigation_ledger.js     | 52 ++++++++++++++++++++++
+ tools/tests/phase1_step1c_ally_pipeline_parity.js  |  6 ++-
+ tools/tests/test_enemy_strike_proof_ledger.js      | 33 ++++++++++++++
+ 7 files changed, 187 insertions(+), 11 deletions(-)
