@@ -19,6 +19,10 @@ namespace Fragmenta.Engine
             return capitalize ? char.ToUpperInvariant(text[0]) + text.Substring(1) : text;
         }
 
+        /// <summary>Puts an enemy's name into a line from the game's data.</summary>
+        public static string About(string line, Enemy enemy) =>
+            line.Replace("The {target}", WithThe(enemy.Template.Name, capitalize: true)).Replace("the {target}", WithThe(enemy.Template.Name));
+
         /// <summary>"A Gloomhawk", "An Ogre".</summary>
         public static string Articled(string name)
         {

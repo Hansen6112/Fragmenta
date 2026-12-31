@@ -19,6 +19,13 @@ namespace Fragmenta.Engine
         public Dictionary<string, List<string>> Packmates = new Dictionary<string, List<string>>();
         public Dictionary<string, EnemyAbility> Abilities = new Dictionary<string, EnemyAbility>();
         public Dictionary<string, StatusEffect> Statuses = new Dictionary<string, StatusEffect>();
+        public Dictionary<string, Element> Elements = new Dictionary<string, Element>();
+        /// <summary>Statuses the player can give an enemy.</summary>
+        public Dictionary<string, EnemyStatusEffect> EnemyStatuses = new Dictionary<string, EnemyStatusEffect>();
+        /// <summary>What "resist" or "weak" to a damage type multiplies it by.</summary>
+        public Dictionary<string, double> DamageTagMultipliers = new Dictionary<string, double>();
+        /// <summary>Magic that adds 100% to a spell's damage.</summary>
+        public double SpellPowerDivisor;
         /// <summary>Damage type to family, such as "poison" to "corrosive".</summary>
         public Dictionary<string, string> DamageFamilies = new Dictionary<string, string>();
         public Dictionary<string, CompanionTemplate> Companions = new Dictionary<string, CompanionTemplate>();
@@ -49,6 +56,10 @@ namespace Fragmenta.Engine
         public int NoHigherEnemiesThroughLevel;
         public List<Daypart> Dayparts = new List<Daypart>();
         public CalculatorRules Calculator = new CalculatorRules();
+
+        /// <summary>1, unless the creature resists or is weak to this type of damage.</summary>
+        internal double DamageTagMultiplier(CreatureTemplate creature, string damageType) =>
+            creature.DmgTags.TryGetValue(damageType, out string? tag) ? DamageTagMultipliers[tag] : 1;
 
         /// <summary>
         /// Reads the exported JSON files. A field this engine doesn't know is an
@@ -105,6 +116,8 @@ namespace Fragmenta.Engine
         public string Name = "";
         public StatTable GrowthMult = new StatTable();
         public StatTable SecondaryMult = new StatTable();
+        /// <summary>Attacks with an element instead of a weapon.</summary>
+        public bool IsMage;
         /// <summary>Added to the chance to flee.</summary>
         public double StealthMod;
     }
@@ -213,6 +226,32 @@ namespace Fragmenta.Engine
     public sealed class Debuff
     {
         public int Acc, Spd, Def;
+    }
+
+    /// <summary>An element and the ability that comes with it. "{target}" in the text is the enemy's name without its article.</summary>
+    public sealed class Element
+    {
+        public string Name = "", DamageType = "";
+        /// <summary>The start of the line for a hit, up to the damage.</summary>
+        public string Verb = "";
+        public string DeathLine = "";
+        public string Ability = "";
+        /// <summary>Null for an ability that isn't aimed at an enemy.</summary>
+        public string? MissLine;
+        public int KnowledgeRequired, Cooldown;
+        public double DamageMult = 1;
+    }
+
+    public sealed class EnemyStatusEffect
+    {
+        public string Id = "", Name = "";
+        public string? DamageType;
+        public EnemyDebuff Debuff = new EnemyDebuff();
+    }
+
+    public sealed class EnemyDebuff
+    {
+        public int Atk, Def, Acc, Agi, Spd;
     }
 
     public sealed class Item

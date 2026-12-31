@@ -295,6 +295,7 @@
     "accuracy": 1,
     "agility": 1
    },
+   "isMage": false,
    "stealthMod": 0
   },
   "scout": {
@@ -311,6 +312,7 @@
     "accuracy": 1,
     "agility": 1
    },
+   "isMage": false,
    "stealthMod": 0.35
   },
   "apothecary": {
@@ -327,6 +329,41 @@
     "accuracy": 1,
     "agility": 1
    },
+   "isMage": false,
+   "stealthMod": 0
+  },
+  "mage": {
+   "name": "Mage",
+   "growthMult": {
+    "atk": 0.4,
+    "def": 0.5,
+    "health": 0.8,
+    "magic": 1.6,
+    "knowledge": 1.2
+   },
+   "secondaryMult": {
+    "speed": 0.9,
+    "accuracy": 1,
+    "agility": 1
+   },
+   "isMage": true,
+   "stealthMod": 0
+  },
+  "bruise": {
+   "name": "Bruise",
+   "growthMult": {
+    "atk": 0.5,
+    "def": 0.4,
+    "health": 0.75,
+    "magic": 1.35,
+    "knowledge": 0.9
+   },
+   "secondaryMult": {
+    "speed": 1.15,
+    "accuracy": 1,
+    "agility": 1
+   },
+   "isMage": true,
    "stealthMod": 0
   }
  },
@@ -1253,11 +1290,190 @@
    "turns": 1
   }
  },
+ "elements": {
+  "air": {
+   "name": "Air",
+   "damageType": "air",
+   "verb": "You summon a lashing gust that slams into the {target}",
+   "deathLine": "The {target} crumples as the gust passes through it.",
+   "ability": "Windcut",
+   "knowledgeRequired": 10,
+   "cooldown": 3,
+   "damageMult": 1,
+   "missLine": "The gust tears past the {target}, missing."
+  },
+  "water": {
+   "name": "Water",
+   "damageType": "water",
+   "verb": "You crush the {target} beneath a coiling wave",
+   "deathLine": "The {target} goes still, waterlogged and broken.",
+   "ability": "Torrent",
+   "knowledgeRequired": 10,
+   "cooldown": 3,
+   "damageMult": 1,
+   "missLine": "The wave crashes past the {target}, missing entirely."
+  },
+  "fire": {
+   "name": "Fire",
+   "damageType": "fire",
+   "verb": "You engulf the {target} in a lance of white-hot flame",
+   "deathLine": "The {target} collapses, still smoldering.",
+   "ability": "Ignite",
+   "knowledgeRequired": 10,
+   "cooldown": 3,
+   "damageMult": 1,
+   "missLine": "Fire's lance goes wide, the flame guttering out short of the {target}."
+  },
+  "earth": {
+   "name": "Earth",
+   "damageType": "earth",
+   "verb": "You drive a fist of stone up through the ground into the {target}",
+   "deathLine": "The {target} falls, crushed by stone.",
+   "ability": "Stoneskin",
+   "knowledgeRequired": 10,
+   "cooldown": 4,
+   "damageMult": 1
+  },
+  "lightning": {
+   "name": "Lightning",
+   "damageType": "lightning",
+   "verb": "You arc a bolt of lightning through the {target}",
+   "deathLine": "The {target} collapses, still twitching from the current.",
+   "ability": "Flurry",
+   "knowledgeRequired": 10,
+   "cooldown": 3,
+   "damageMult": 1,
+   "missLine": "The bolt arcs past the {target} without connecting."
+  },
+  "acid": {
+   "name": "Acid",
+   "damageType": "acid",
+   "verb": "You splash a corrosive arc of acid across the {target}",
+   "deathLine": "The {target} dissolves where it falls.",
+   "ability": "Corrode",
+   "knowledgeRequired": 10,
+   "cooldown": 2,
+   "damageMult": 1,
+   "missLine": "The acid splashes wide, missing the {target} entirely."
+  },
+  "transportation": {
+   "name": "Spatial",
+   "damageType": "spatial",
+   "verb": "You wrench the space around the {target} sideways, through air that wasn't there a moment ago",
+   "deathLine": "The {target} doesn't fully reappear before it stops moving.",
+   "ability": "Blink",
+   "knowledgeRequired": 10,
+   "cooldown": 2,
+   "damageMult": 1.3,
+   "missLine": "You reappear a beat too far from the {target} to land the strike."
+  },
+  "force": {
+   "name": "Force",
+   "damageType": "force",
+   "verb": "You drive an unseen wall of pure force into the {target}",
+   "deathLine": "The {target} is thrown backward and doesn't rise again.",
+   "ability": "Concuss",
+   "knowledgeRequired": 10,
+   "cooldown": 3,
+   "damageMult": 1,
+   "missLine": "The wall of force passes the {target} by."
+  },
+  "frost": {
+   "name": "Frost",
+   "damageType": "frost",
+   "verb": "You drive a shard of killing frost into the {target}",
+   "deathLine": "The {target} falls.",
+   "ability": "Rime",
+   "knowledgeRequired": 10,
+   "cooldown": 3,
+   "damageMult": 1,
+   "missLine": "The frost shatters short of the {target}, missing."
+  }
+ },
+ "enemyStatuses": {
+  "burning": {
+   "id": "burning",
+   "name": "Burning",
+   "damageType": "fire",
+   "debuff": {}
+  },
+  "bleed": {
+   "id": "bleed",
+   "name": "Bleeding",
+   "damageType": "slashing",
+   "debuff": {}
+  },
+  "hamstrung": {
+   "id": "hamstrung",
+   "name": "Hamstrung",
+   "debuff": {
+    "atk": -1
+   }
+  },
+  "shocked": {
+   "id": "shocked",
+   "name": "Shocked",
+   "damageType": "lightning",
+   "debuff": {
+    "spd": -10,
+    "acc": -10
+   }
+  },
+  "corrosion": {
+   "id": "corrosion",
+   "name": "Corrosion",
+   "damageType": "acid",
+   "debuff": {
+    "def": -8
+   }
+  },
+  "stagger": {
+   "id": "stagger",
+   "name": "Stagger",
+   "debuff": {
+    "def": -8,
+    "spd": -15
+   }
+  },
+  "chilled": {
+   "id": "chilled",
+   "name": "Chilled",
+   "damageType": "frost",
+   "debuff": {
+    "agi": -10
+   }
+  },
+  "frozen": {
+   "id": "frozen",
+   "name": "Frozen",
+   "debuff": {
+    "agi": -10,
+    "spd": -10,
+    "acc": -5
+   }
+  }
+ },
+ "damageTagMultipliers": {
+  "immune": 0,
+  "resist": 0.5,
+  "normal": 1,
+  "weak": 1.5
+ },
+ "spellPowerDivisor": 150,
  "damageFamilies": {
   "piercing": "physical",
   "slashing": "physical",
   "blunt": "physical",
-  "poison": "corrosive"
+  "poison": "corrosive",
+  "air": "elemental",
+  "water": "elemental",
+  "fire": "elemental",
+  "earth": "elemental",
+  "lightning": "elemental",
+  "acid": "corrosive",
+  "spatial": "metaphysical",
+  "force": "metaphysical",
+  "frost": "elemental"
  },
  "lootPools": {
   "1": [
@@ -1655,7 +1871,10 @@
     "4": {},
     "6": {}
    },
-   "specials": {},
+   "specials": {
+    "kabal_elemental_focus_115": 4,
+    "kabal_river_mastery": 6
+   },
    "firstUnportedTier": null,
    "companionFirstUnportedTier": null
   },
@@ -1670,6 +1889,7 @@
    },
    "specials": {
     "legion_shield_wall": 4,
+    "legion_disciplined_formation": 6,
     "hold_the_line": 8
    },
    "firstUnportedTier": null,
@@ -1711,7 +1931,8 @@
     "6": {}
    },
    "specials": {
-    "siegecorps_armorcrack_4": 4
+    "siegecorps_armorcrack_4": 4,
+    "siegecorps_brace_atk": 6
    },
    "firstUnportedTier": null,
    "companionFirstUnportedTier": null
@@ -1724,7 +1945,10 @@
     "4": {},
     "6": {}
    },
-   "specials": {},
+   "specials": {
+    "novitiate_focus_112": 4,
+    "novitiate_free_first_cast": 6
+   },
    "firstUnportedTier": null,
    "companionFirstUnportedTier": null
   },
@@ -1748,7 +1972,10 @@
     "4": {},
     "6": {}
    },
-   "specials": {},
+   "specials": {
+    "conduitmaster_ease_40": 4,
+    "conduitmaster_surging_twice": 6
+   },
    "firstUnportedTier": null,
    "companionFirstUnportedTier": null
   },
@@ -2002,7 +2229,9 @@
     "4": {},
     "6": {}
    },
-   "specials": {},
+   "specials": {
+    "leviathan_water_heal_75": 6
+   },
    "firstUnportedTier": null,
    "companionFirstUnportedTier": null
   },
@@ -2027,6 +2256,7 @@
     "6": {}
    },
    "specials": {
+    "prekabal_focus_120": 4,
     "prekabal_generic_synergy_140": 6
    },
    "firstUnportedTier": null,
@@ -2040,7 +2270,10 @@
     "4": {},
     "6": {}
    },
-   "specials": {},
+   "specials": {
+    "fragmenta_surging_twice": 4,
+    "fragmenta_tag_override": 6
+   },
    "firstUnportedTier": null,
    "companionFirstUnportedTier": null
   },
@@ -2130,44 +2363,24 @@
   "heatproof",
   "spell_ward",
   "tactical_memory",
-  "brace",
   "ambush_sense",
   "surefooted",
-  "patient_aim",
-  "feinting_edge",
-  "elemental_focus",
-  "conduit_ease",
   "coldproof",
-  "surging_conduit",
   "ambush_mastery",
   "iron_will",
   "concussion_guard",
   "overwhelming_force",
   "second_wind",
-  "spell_echo",
-  "rivers_favor",
-  "conduit_mastery",
   "kingslayer",
   "evasive_guard",
   "evasive_release",
-  "arcane_overflow",
-  "precision_formula",
-  "twin_rivers",
-  "arcane_convergence",
   "conduit_ascendant",
   "river_harmony",
-  "world_walker",
-  "trailblazer",
   "adaptive_ward",
   "mirror_soul",
-  "seedbearer",
-  "living_forge",
-  "hourglass_reserve",
-  "swift_passage",
   "perfect_recall",
   "master_strategist",
   "perfect_timing",
-  "eureka",
   "titans_endurance",
   "fatewoven",
   "gentle_crossing",
@@ -2199,7 +2412,6 @@
   "sang_cu_ie007_duelists_measure",
   "sang_cu_ie008_handlers_resilience",
   "sang_cu_ie009_hunters_call",
-  "sang_cu_ie010_officers_intercession",
   "sang_cu_ie011_commanders_poise",
   "sang_cu_ie012_tyrants_edge",
   "sang_cu_ie013_conquerors_resolve",
@@ -2215,11 +2427,9 @@
   "sang_sec_ie002_roadwise_records",
   "sang_sec_ie003_customs_appraisal",
   "sang_sec_ie004_watchmans_resilience",
-  "sang_sec_ie005_gatekeepers_stand",
   "sang_sec_ie006_evidence_assessment",
   "sang_sec_ie007_duelists_bulwark",
   "sang_sec_ie008_civic_credentials",
-  "sang_sec_ie010_protective_intercession",
   "sang_iag_ie001_pathfinders_eye",
   "sang_iag_ie002_contractors_endurance",
   "sang_iag_ie003_measured_aim",

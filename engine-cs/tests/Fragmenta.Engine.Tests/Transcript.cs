@@ -24,7 +24,7 @@ public sealed class Transcript
     /// <summary>Plays the same commands in C#. Returns null, or a description of the first difference.</summary>
     public string? FirstDifference(GameData data)
     {
-        var state = new GameState(data, Character.Race, Character.Origin, Character.Class, Character.PointBuy, Character.Level)
+        var state = new GameState(data, Character.Race, Character.Origin, Character.Class, Character.PointBuy, Character.Level, Character.Element)
         {
             Xp = Character.Xp,
             Hour = Character.Hour,
@@ -38,7 +38,7 @@ public sealed class Transcript
         {
             RecordedStep step = Steps[i];
             string where = $"{Name}, step {i + 1} ({step.Command})";
-            List<string> lines = Run(game, step.Command);
+            List<string> lines = Run(game, data, step.Command);
             for (int n = 0; n < Math.Max(lines.Count, step.Lines.Count); n++)
             {
                 string expected = n < step.Lines.Count ? step.Lines[n] : "(nothing)", actual = n < lines.Count ? lines[n] : "(nothing)";
@@ -51,7 +51,7 @@ public sealed class Transcript
         return null;
     }
 
-    private static List<string> Run(Game game, string command) => command.Split(' ', 2) switch
+    private static List<string> Run(Game game, GameData data, string command) => command.Split(' ', 2) switch
     {
         ["attack"] => game.Attack(),
         ["flee"] => game.Flee(),
@@ -65,6 +65,7 @@ public sealed class Transcript
         ["formation", "auto"] => game.ResetPositions(),
         ["formation", var rest] => game.SetPosition(rest.Split(' ')[0], rest.Split(' ')[1]),
         ["encounter", var id] => game.StartFight(id),
+        [var ability] when data.Elements.Any(e => e.Value.Ability.ToLowerInvariant() == ability) => game.UseElement(data.Elements.First(e => e.Value.Ability.ToLowerInvariant() == ability).Key),
         _ => throw new InvalidDataException($"Unknown command in transcript: {command}"),
     };
 
@@ -72,6 +73,14 @@ public sealed class Transcript
     private static JObject Snapshot(GameState s)
     {
         JObject snapshot = SnapshotWithoutParty(s);
+        CombatState? c = s.Combat;
+        if (c != null && (s.Element != null || c.Casts > 0))
+        {
+            snapshot["combat"]!["casting"] = JObject.FromObject(new
+            {
+                casts = c.Casts, cooldowns = c.Cooldowns, defense = c.DefenseBuff, defenseTurns = c.DefenseBuffTurns, agility = c.AgilityBuff, aimed = c.Aimed,
+            });
+        }
         if (s.Party.Count == 0) return snapshot;
         snapshot["party"] = JObject.FromObject(new
         {
@@ -103,7 +112,7 @@ public sealed class Transcript
             enemies = s.Combat.Enemies.Select(e => new
             {
                 id = e.Id, level = e.Level, alive = e.Alive, position = e.Position, hp = e.Hp, maxHp = e.Stats.Hp,
-                atk = e.Stats.Atk, def = e.Def, magic = e.Stats.Magic, spd = e.Stats.Spd, acc = e.Acc, agi = e.Stats.Agi,
+                atk = e.Stats.Atk, def = e.Def, magic = e.Stats.Magic ?? 0, spd = e.Stats.Spd, acc = e.Acc, agi = e.Stats.Agi,
                 rewardMult = e.Stats.RewardMult, cooldowns = e.Cooldowns,
                 statuses = Statuses(e),
             }),
@@ -114,8 +123,13 @@ public sealed class Transcript
     private static Dictionary<string, object> Statuses(Enemy e)
     {
         var statuses = new Dictionary<string, object>();
-        if (e.Bleed != null) statuses["bleed"] = new { turnsLeft = e.Bleed.TurnsLeft, stacks = 1, dotPerTurn = e.Bleed.Damage, appliedBy = "player" };
-        if (e.HamstrungTurns > 0) statuses["hamstrung"] = new { turnsLeft = e.HamstrungTurns, stacks = 1, appliedBy = "player", appliedThisTurn = e.HamstrungThisRound };
+        foreach (EnemyStatus s in e.Statuses)
+        {
+            var status = new Dictionary<string, object> { ["turnsLeft"] = s.TurnsLeft, ["stacks"] = 1, ["appliedBy"] = "player" };
+            if (s.Damage > 0) status["dotPerTurn"] = s.Damage;
+            if (s.Fresh != null) status["appliedThisTurn"] = s.Fresh;
+            statuses[s.Effect.Id] = status;
+        }
         return statuses;
     }
 
@@ -148,6 +162,7 @@ public sealed class Transcript
 public sealed class RecordedCharacter
 {
     public string Race = "", Origin = "", Class = "";
+    public string? Element;
     public StatTable PointBuy = new();
     public int Level, Xp, Hour;
     public List<string> Items = new();

@@ -14,7 +14,7 @@
 const fs = require("fs");
 const path = require("path");
 const { buildSandbox } = require("../sim/sim_common.js");
-const { INERT_EFFECTS, companionInertEffects, companionFirstUnportedTier, PORTED_SET_BONUSES, setBonuses, firstUnportedTier } = require("./ported_gear.js");
+const { INERT_EFFECTS, companionInertEffects, companionFirstUnportedTier, PORTED_SET_BONUSES, SPELL_SET_BONUSES, setBonuses, firstUnportedTier } = require("./ported_gear.js");
 
 const DIR = path.join(__dirname, "..", "..", "engine-cs", "data");
 // Every normal creature that can join one of these in a group must be here too.
@@ -22,7 +22,9 @@ const CREATURES = [
   "gloomhawk", "stoneback_beetle", "mirrorfish", "cave_scorpion", "ridgeback_boar", "veilwing",
   "vampire_turned", "vampire_lesser", "street_bandit", "hired_blade",
 ];
-const CLASS_IDS = ["warrior", "scout", "apothecary"]; // Mage and Bruise attack with elements, not ported yet
+const CLASS_IDS = ["warrior", "scout", "apothecary", "mage", "bruise"];
+// What the player can give an enemy with gear or an element.
+const ENEMY_STATUS_IDS = ["burning", "bleed", "hamstrung", "shocked", "corrosion", "stagger", "chilled", "frozen"];
 
 function buildData(G) {
   const pick = (obj, keys) => Object.fromEntries(keys.map((k) => [k, obj[k]]));
@@ -48,7 +50,22 @@ function buildData(G) {
     const missing = packmates[id].filter((other) => !CREATURES.includes(other));
     if (missing.length) throw new Error(`${id} can now appear with ${missing.join(", ")}: add to CREATURES`);
   }
-  const damageTypes = new Set([...abilityIds.map((id) => ENEMY_ABILITIES[id].damageType), ...CREATURES.map((id) => BESTIARY[id].attackType)]);
+  // The text comes from functions that take a creature. This name keeps its
+  // place in the text, and starts with "the" so that no other is added.
+  const target = "the {target}";
+  const elements = Object.fromEntries(Object.entries(G("ELEMENTS")).map(([id, e]) => {
+    const a = G("ELEMENT_ABILITIES")[id], { missLine, extraElementMultiplier } = a.action;
+    return [id, {
+      name: e.name, damageType: G("elementKeyToDamageType")(id), verb: e.verb(target), deathLine: G("deathFlavorLine")({ name: target }, id),
+      ability: a.name, knowledgeRequired: a.knowledgeReq, cooldown: a.cooldown, damageMult: extraElementMultiplier || 1,
+      ...(missLine ? { missLine: missLine(null, { name: target })[0] } : {}),
+    }];
+  }));
+  const enemyStatuses = Object.fromEntries(ENEMY_STATUS_IDS.map((id) => {
+    const s = G("getStatusEffect")(id);
+    return [id, { id, name: s.name, ...(s.damageType ? { damageType: s.damageType } : {}), debuff: s.debuff || {} }];
+  }));
+  const damageTypes = new Set([...abilityIds.map((id) => ENEMY_ABILITIES[id].damageType), ...CREATURES.map((id) => BESTIARY[id].attackType), ...Object.values(elements).map((e) => e.damageType)]);
   damageTypes.delete("inherit"); // "the creature's own attack type"
 
   const origins = Object.fromEntries(Object.entries(G("ORIGINS")).filter(([, o]) => o.raceKey)
@@ -56,7 +73,7 @@ function buildData(G) {
   const races = Object.fromEntries(Object.entries(G("RACES")).map(([id, r]) => [id, without(r, ["tagline"])]));
   const classes = Object.fromEntries(CLASS_IDS.map((id) => {
     const c = G("CLASSES")[id];
-    return [id, { name: c.name, growthMult: c.growthMult, secondaryMult: c.secondaryMult, stealthMod: c.stealthMod || 0 }];
+    return [id, { name: c.name, growthMult: c.growthMult, secondaryMult: c.secondaryMult, isMage: c.isMage, stealthMod: c.stealthMod || 0 }];
   }));
 
   const tierByRarity = G("ITEM_TIER_BY_SPAWN_RARITY");
@@ -77,7 +94,7 @@ function buildData(G) {
   const sets = Object.fromEntries(Object.entries(G("SETS")).map(([name, set]) => {
     const stop = firstUnportedTier(set);
     const tiers = Object.entries(set.bonuses).filter(([tier]) => stop == null || Number(tier) < stop);
-    const specials = Object.fromEntries(tiers.flatMap(([tier, b]) => setBonuses(b).filter((id) => PORTED_SET_BONUSES.includes(id)).map((id) => [id, Number(tier)])));
+    const specials = Object.fromEntries(tiers.flatMap(([tier, b]) => setBonuses(b).filter((id) => [...PORTED_SET_BONUSES, ...SPELL_SET_BONUSES].includes(id)).map((id) => [id, Number(tier)])));
     return [name, { bonuses: Object.fromEntries(tiers.map(([tier, b]) => [tier, b.bonuses || {}])), specials, firstUnportedTier: stop, companionFirstUnportedTier: companionFirstUnportedTier(set) }];
   }));
 
@@ -123,6 +140,9 @@ function buildData(G) {
     abilities: Object.fromEntries(abilityIds.map((id) => [id, without(ENEMY_ABILITIES[id], ["chargeOrPounce", "selfBuffOnKill"])])),
     // The player's statuses escalate on the first reapply: escalatesAt is for enemies only.
     statuses: Object.fromEntries([...allStatusIds].map((id) => [id, without(G("getStatusEffect")(id), ["v2", "escalatesAt"])])),
+    elements, enemyStatuses,
+    damageTagMultipliers: G("DAMAGE_TAG_MULTIPLIER"),
+    spellPowerDivisor: G("SPELL_POWER_DIVISOR"),
     damageFamilies: pick(G("DAMAGE_TYPE_FAMILY"), [...damageTypes]),
     items, lootPools, undefinedItemSlots, sets,
     inertEffects: INERT_EFFECTS,

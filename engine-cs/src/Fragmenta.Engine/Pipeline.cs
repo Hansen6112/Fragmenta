@@ -38,32 +38,37 @@ namespace Fragmenta.Engine
         {
             Enemy target = _combat.Target;
             string name = Text.WithThe(target.Template.Name);
-            if (!RollToHit(PlayerAccuracy + CoverAccuracy(_combat.PlayerPosition), target.Stats.Agi))
+            if (!PlayerHits(target, target.Stats.Agi))
             {
                 lines.Add($"Your attack goes wide — {name} isn't where you expected.");
                 return false;
             }
+            if (_state.Element != null)
+            {
+                Element element = _data.Elements[_state.Element];
+                int spell = RollSpellDamage(target, element.DamageType, new BonusesUsed());
+                AfterDamageRoll(spell);
+                Hurt(target, spell, _state.Element);
+                lines.Add($"{Text.About(element.Verb, target)} for {spell} damage.");
+                return true;
+            }
             bool ranged = _state.AttacksFromAfar;
-            int damage = AtLeastOne(RollPlayerDamage(target) * (ranged ? 1 : 1 - CoverReduction(target)));
+            int damage = AtLeastOne(RollPlayerDamage(target, WeaponDamageType, new BonusesUsed()) * (ranged ? 1 : 1 - CoverReduction(target)));
             if (!ranged && _combat.IsCovered(_combat.PlayerPosition)) damage = AtLeastOne(damage * (1 - _data.Formation.BackRowMeleePenalty));
             AfterDamageRoll(damage);
             if (!_combat.FirstHitLanded && Has("opening_reach")) damage = JsMath.Round(damage * (1 + ((HasSet("norrvael_silent_hunter") ? 1.3 : 1.15) - 1)));
             _combat.FirstHitLanded = true;
 
-            target.Hp -= damage;
-            target.LastHurtByBleed = false;
+            Hurt(target, damage, "physical");
             lines.Add($"You strike {name} for {damage} damage.");
             if (target.Hp > 0 && Has("deep_cut") && _rng.Next() < (HasSet("bonecaller_deepcut_35") ? 0.35 : 0.2))
             {
-                if (target.Bleed == null) target.HamstrungFirst = target.HamstrungTurns > 0;
-                target.Bleed = new Bleed(Math.Max(1, JsMath.Round(_state.Atk / 6.0)));
+                target.Give(new EnemyStatus(_data.EnemyStatuses["bleed"], 3) { Damage = Math.Max(1, JsMath.Round(_state.Atk / 6.0)) });
                 lines.Add($"{Text.WithThe(target.Template.Name, capitalize: true)} is left bleeding.");
             }
-            if (target.Hp > 0 && Has("hamstring") && target.HamstrungTurns == 0)
+            if (target.Hp > 0 && Has("hamstring") && target.Status("hamstrung") == null)
             {
-                target.HamstrungTurns = 3;
-                target.HamstrungThisRound = true;
-                target.HamstrungFirst = target.Bleed == null;
+                target.Give(new EnemyStatus(_data.EnemyStatuses["hamstrung"], 3) { Fresh = true });
                 lines.Add($"Your strike catches the tendon — {name}'s attacks are weaker for a while.");
             }
             return true;
@@ -72,48 +77,78 @@ namespace Fragmenta.Engine
         /// <summary>Riposte: a free strike at half damage after the target misses.</summary>
         public void Riposte(Enemy enemy, List<string> lines)
         {
-            if (!RollToHit(PlayerAccuracy + CoverAccuracy(_combat.PlayerPosition), enemy.Stats.Agi))
+            if (!PlayerHits(enemy, enemy.Agility))
             {
                 lines.Add("You seize the opening, but the riposte doesn't land.");
                 return;
             }
-            double full = RollPlayerDamage(enemy);
-            full = JsMath.Round(full * (1 - CoverReduction(enemy)));
-            AfterDamageRoll((int)Math.Max(1, full));
-            int damage = JsMath.Round(Math.Max(1, full) * (HasSet("whitewatch_riposte_75") ? 0.75 : 0.5));
+            int full = _state.Element != null
+                ? RollSpellDamage(enemy, _data.Elements[_state.Element].DamageType, new BonusesUsed())
+                : AtLeastOne(RollPlayerDamage(enemy, WeaponDamageType, new BonusesUsed()) * (1 - CoverReduction(enemy)));
+            AfterDamageRoll(full);
+            int damage = JsMath.Round(full * (HasSet("whitewatch_riposte_75") ? 0.75 : 0.5));
             if (HasSet("whitewatch_riposte_def")) _combat.RiposteStacks += 2;
-            enemy.Hp -= damage;
-            enemy.LastHurtByBleed = false;
+            Hurt(enemy, damage, "physical");
             lines.Add($"You seize the opening — a free riposte for {damage} damage.");
         }
 
-        private double RollPlayerDamage(Enemy enemy)
+        // JAVASCRIPT BUG, copied: the player's attacks and abilities don't see
+        // the Agility an enemy loses to Chilled and Frozen, because playerAttack
+        // and useElementAbility pass on a copy of the enemy without its statuses.
+        // Ripostes and companions do.
+        private bool PlayerHits(Enemy enemy, int agility) => RollToHit(PlayerAccuracy + CoverAccuracy(_combat.PlayerPosition), agility);
+
+        private static void Hurt(Enemy enemy, int damage, string by)
+        {
+            enemy.Hp -= damage;
+            enemy.LastHurtBy = by;
+        }
+
+        private string WeaponDamageType => _state.Equipment.Mainhand?.DamageType ?? "blunt";
+
+        // With a weapon. An item can let someone who isn't a mage use an
+        // elemental ability, which is this too, but with that damage type.
+        private double RollPlayerDamage(Enemy enemy, string damageType, BonusesUsed used)
         {
             CheckDamageType(_state.Equipment, enemy);
 
-            int attack = Math.Max(1, _state.Atk + _state.Scaled(BalanceStacks + _combat.AtkStacks));
-            double defense = Math.Max(0, enemy.Def - (Has("armor_crack") ? HasSet("siegecorps_armorcrack_4") ? 4 : 2 : 0));
-            double dealt = Mitigate(_rng.Int(Math.Max(1, attack - 2), attack + 2), defense);
+            int attack = Math.Max(1, _state.Atk + _state.Scaled(BalanceStacks + _combat.AtkStacks + (_combat.SiegeCharge ? 2 : 0)));
+            _combat.SiegeCharge = false;
+            double defense = Math.Max(0, enemy.Defense - (Has("armor_crack") ? HasSet("siegecorps_armorcrack_4") ? 4 : 2 : 0));
+            double dealt = Mitigate(_rng.Int(Math.Max(1, attack - 2), attack + 2), EnemyResistance(enemy, damageType, defense));
+            return dealt * DamageBonuses(used, defense > attack, isSpell: false);
+        }
 
+        /// <summary>How much of each kind of damage bonus has been given already: together they can't pass the cap.</summary>
+        private sealed class BonusesUsed
+        {
+            public double Conditional, Burst;
+        }
+
+        private double DamageBonuses(BonusesUsed used, bool defenseIsHigher, bool isSpell)
+        {
             // Bonuses of one kind add up, and the kinds multiply each other.
             // Written as 1.2 - 1 because 0.2 rounds differently.
             double conditional = 0;
-            if (Has("crushing_impact") && defense > attack) conditional += (HasSet("ashforged_crushing_140") ? 1.4 : HasSet("thraekor_forgeborn") || HasSet("vanguard_crushing_135") ? 1.35 : 1.2) - 1;
+            if (Has("crushing_impact") && !isSpell && defenseIsHigher) conditional += (HasSet("ashforged_crushing_140") ? 1.4 : HasSet("thraekor_forgeborn") || HasSet("vanguard_crushing_135") ? 1.35 : 1.2) - 1;
             if (Has("executioner") && _combat.Target.Hp <= _combat.Target.Stats.Hp * ExecutionerThreshold) conditional += 0.2;
-            if (HasSet("bleed_exploitation") && _combat.Target.Bleed != null) conditional += 1.2 - 1;
+            if (HasSet("bleed_exploitation") && _combat.Target.Status("bleed") != null) conditional += 1.2 - 1;
             if (Has("hunters_instinct") && _combat.Round == 1) conditional += 1.3 - 1;
-            double stacking = Has("momentum") ? 1 + _combat.MomentumStacks * 0.1 - 1 : 0;
+            double stacking = _combat.Aimed ? 0.1 : 0;
+            _combat.Aimed = false;
+            if (Has("momentum")) stacking += 1 + _combat.MomentumStacks * 0.1 - 1;
             double burst = 0;
             if (Has("execution_protocol") && _combat.Target.Hp <= _combat.Target.Stats.Hp * 0.2) burst += 1;
             if (Has("temporal_echo") && _combat.Round > 0 && _combat.Round % 5 == 0) burst += 1;
+            if (Has("arcane_overflow") && isSpell) burst += 1.5 - 1;
             // JAVASCRIPT BUG, copied: this bonus is meant for combinations of
             // elements, but the entry in js/data/modifiers.js applies to every
             // attack, and as 1 + 1.4.
             double multiplier = HasSet("prekabal_generic_synergy_140") ? 1 + 1.4 : 1;
-            multiplier *= 1 + Math.Min(conditional, _data.DamageBonusCaps.Conditional);
+            multiplier *= 1 + Math.Min(conditional, Math.Max(0, _data.DamageBonusCaps.Conditional - used.Conditional));
             multiplier *= 1 + Math.Min(stacking, _data.DamageBonusCaps.Stacking);
-            multiplier *= 1 + Math.Min(burst, _data.DamageBonusCaps.Burst);
-            return dealt * multiplier;
+            multiplier *= 1 + Math.Min(burst, Math.Max(0, _data.DamageBonusCaps.Burst - used.Burst));
+            return multiplier;
         }
 
         private double ExecutionerThreshold =>
@@ -144,7 +179,7 @@ namespace Fragmenta.Engine
 
             bool covered = _combat.IsCovered(enemy);
             int accuracyBonus = (ability?.AccBonus ?? 0) + (covered ? _data.Formation.CoverAccuracyBonus : 0);
-            if (!RollToHit(enemy.Acc + accuracyBonus, _state.Agility))
+            if (!RollToHit(enemy.Accuracy + accuracyBonus, _state.Agility + _combat.AgilityBuff))
             {
                 lines.Add($"{name} attacks, but you're not where it expected you to be.");
                 return 0;
@@ -245,11 +280,12 @@ namespace Fragmenta.Engine
         {
             if (_combat.HoldTheLineUsed || !HasSet("hold_the_line") || _state.Health <= 0 || _state.Health >= _state.MaxHealth * 0.3) return;
             _combat.HoldTheLineUsed = true;
-            _combat.HoldTheLineTurns = 2;
+            _combat.DefenseBuffTurns = Math.Max(_combat.DefenseBuffTurns, 2);
+            _combat.DefenseBuff = Math.Max(_combat.DefenseBuff, _state.Scaled(6));
             lines.Add($"Hold the Line — your training snaps into place as your Health falls; +{_state.Scaled(6)} Defense for 2 turns.");
         }
 
-        private static int EnemyAtk(Enemy enemy) => Math.Max(1, enemy.Stats.Atk - enemy.Disrupted - (enemy.HamstrungTurns > 0 ? 1 : 0));
+        private static int EnemyAtk(Enemy enemy) => Math.Max(1, enemy.Stats.Atk - enemy.Disrupted + enemy.StatusTotal(d => d.Atk));
 
         // An enemy always uses an ability when one is ready.
         private EnemyAbility? ChooseAbility(Enemy enemy)
@@ -332,7 +368,7 @@ namespace Fragmenta.Engine
         private int BalanceStacks => Has("perfect_balance") && Math.Abs(_state.Atk - _state.Def) <= 2 * _data.Player.StatScale ? 2 : 0;
 
         private double PlayerDefense =>
-            _state.Def + (_combat.HoldTheLineTurns > 0 ? _state.Scaled(6) : 0) + _state.Scaled(BalanceStacks + _combat.DefStacks) + StatusTotal(d => d.Def);
+            _state.Def + (_combat.DefenseBuffTurns > 0 ? _combat.DefenseBuff : 0) + _state.Scaled(BalanceStacks + _combat.DefStacks) + StatusTotal(d => d.Def);
 
         private double PlayerResistance(string damageType, int extraDefense) => Resistance(damageType, PlayerDefense + extraDefense, _state.Magic);
 
@@ -386,7 +422,7 @@ namespace Fragmenta.Engine
             return atk * multiplier * (0.9 + _rng.Next() * 0.2);
         }
 
-        private static double Mitigate(double power, double defense) => power * power / (power + Math.Max(0, defense));
+        private static double Mitigate(double power, double defense) => power > 0 ? power * power / (power + Math.Max(0, defense)) : 0;
 
         private static int AtLeastOne(double damage) => Math.Max(1, JsMath.Round(damage));
     }

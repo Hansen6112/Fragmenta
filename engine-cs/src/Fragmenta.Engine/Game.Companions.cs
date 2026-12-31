@@ -116,7 +116,7 @@ namespace Fragmenta.Engine
             }
             foreach (string id in everyone.Where(id => !positions.ContainsKey(id)).ToList())
             {
-                string[] order = id == "player" && State.AttacksFromAfar ? BackFirst : FrontFirst;
+                string[] order = id == "player" && (State.AttacksFromAfar || State.Element != null) ? BackFirst : FrontFirst;
                 positions[id] = order.First(p => !positions.ContainsValue(p));
             }
             return positions;

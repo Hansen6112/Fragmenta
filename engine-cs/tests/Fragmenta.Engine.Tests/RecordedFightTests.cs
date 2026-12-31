@@ -62,7 +62,7 @@ public sealed class RecordedFightTests
             CreatureTemplate creature = Data.Creatures[(string)row[0]!];
             int level = calculator.LevelFor(creature, (int)row[1]);
             EnemyStats s = calculator.Calculate(creature, level, (int)row[2]);
-            Assert.That(new[] { level, s.Hp, s.Atk, s.Def, s.Magic, s.Acc, s.Agi, s.Spd, s.RewardMult }, Is.EqualTo(row.Skip(3).Select(v => (double)v)), $"{row[0]} level {row[1]}, player level {row[2]}");
+            Assert.That(new[] { level, s.Hp, s.Atk, s.Def, s.Magic ?? 0, s.Acc, s.Agi, s.Spd, s.RewardMult }, Is.EqualTo(row.Skip(3).Select(v => (double)v)), $"{row[0]} level {row[1]}, player level {row[2]}");
             count++;
         }
         Assert.That(count, Is.EqualTo(30 * 25 + 30 * (Data.Creatures.Count - 1)));

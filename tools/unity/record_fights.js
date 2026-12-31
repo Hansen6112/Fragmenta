@@ -9,7 +9,7 @@
  *                                               extra random fights, not committed
  *   node tools/unity/record_fights.js --effects 500 --seed 5 --out /tmp/f.jsonl
  *                                               the same for item effects, 500 for each
- *   --sets, --companions and --companion-gear work the same way
+ *   --sets, --companions, --companion-gear and --spells work the same way
  *
  * A transcript is a character, a seed, and a list of steps. After each command
  * it keeps the printed lines, how many random numbers the fight has used so
@@ -22,7 +22,7 @@
 const fs = require("fs");
 const path = require("path");
 const { buildSandbox } = require("../sim/sim_common.js");
-const { COMPANION_PORTED_EFFECTS, companionInertEffects, PORTED_EFFECTS, PORTED_SET_BONUSES, setBonuses, firstUnportedTier, effectsPorted } = require("./ported_gear.js");
+const { COMPANION_PORTED_EFFECTS, companionInertEffects, PORTED_EFFECTS, PORTED_SET_BONUSES, PARTY_EFFECTS, SPELL_EFFECTS, SPELL_SET_BONUSES, setBonuses, firstUnportedTier, effectsPorted } = require("./ported_gear.js");
 
 const DIR = path.join(__dirname, "..", "..", "engine-cs", "transcripts");
 const SOLITARY = "gloomhawk";
@@ -108,6 +108,11 @@ function snapshot(s) {
           statuses: JSON.parse(JSON.stringify(e.statuses)),
         };
       }),
+      ...(s.primaryElement || s.combat.player.spellCastCounter ? { casting: {
+        casts: s.combat.player.spellCastCounter || 0, cooldowns: { ...s.combat.cooldowns },
+        defense: s.combat.player.defBuffAmount, defenseTurns: s.combat.player.defBuffTurns,
+        agility: s.combat.player.playerBuffs.agi ? s.combat.player.playerBuffs.agi.amount : 0, aimed: s.combat.player.patientAimPrimed,
+      } } : {}),
       playerStatuses: Object.entries(s.combat.player.playerStatuses).map(([id, st]) => ({ id, turnsLeft: st.turnsLeft, stacks: st.stacks })),
     };
   }
@@ -118,6 +123,7 @@ function createCharacter(c) {
   const s = new (G("GameState"))();
   s.applyCreation(c.race, c.origin, c.class, c.pointBuy);
   if (c.level > 1) { s.level = c.level; s.recomputeStats(false); }
+  if (c.element) s.primaryElement = s.activeElement = c.element; // as in beginCharacter in js/main.js
   s.xp = c.xp;
   s.hour = c.hour;
   s.inventory.push(...(c.items || []));
@@ -133,7 +139,9 @@ async function record(name, seed, character, choose) {
   for (let turn = 0; ; turn++) {
     const command = choose(s, turn);
     if (!command) break;
-    const lines = command.startsWith("encounter ") ? G("startCombat")(s, command.slice(10)) : await G("handleInput")(command, s);
+    const lines = command.startsWith("encounter ") ? G("startCombat")(s, command.slice(10))
+      // The game's parser doesn't know this word, so it always refuses it.
+      : command === "rime" && s.combat && !s.playerDowned ? G("useElementAbility")(s, "frost") : await G("handleInput")(command, s);
     steps.push({ command, lines: [...lines], draws, state: snapshot(s) });
   }
   return { name, seed, character, steps };
@@ -400,6 +408,60 @@ async function recordCompanionGear(count, masterSeed) {
   return out;
 }
 
+// Fights with elements: `count` for each element, and for each effect and set
+// bonus that matters to them. Also for what the player's gear does beside a
+// companion.
+async function recordSpells(count, masterSeed) {
+  const below = planner(masterSeed), out = [], pick = (list) => list[below(list.length)];
+  const ELEMENTS = Object.keys(G("ELEMENTS")), verb = (id) => G("ELEMENT_ABILITIES")[id].name.toLowerCase();
+  const items = Object.entries(G("ITEM_DEFS")).filter(([, d]) => G("EQUIP_SLOTS").includes(d.slot) && effectsPorted(d));
+  const having = (effects) => items.filter(([, d]) => (d.effects || []).some((e) => effects.includes(e)));
+  // Bonuses that make an effect stronger need an item with that effect as well.
+  const wornWith = { ease: "conduit_ease", mastery: "conduit_ease", surging: "surging_conduit", focus: "elemental_focus", brace: "brace" };
+  for (const focus of [...ELEMENTS, ...SPELL_EFFECTS, ...SPELL_SET_BONUSES, ...PARTY_EFFECTS, "healed_while_down"]) {
+    const found = Object.entries(G("SETS")).flatMap(([name, set]) => Object.entries(set.bonuses).filter(([, b]) => setBonuses(b).includes(focus)).map(([tier]) => ({ name, tier: Number(tier) })))[0];
+    const stoneskin = /brace|patient_aim|disciplined/.test(focus), mixed = /trailblazer|world_walker|siegecorps/.test(focus);
+    const together = PARTY_EFFECTS.includes(focus) || focus === "healed_while_down";
+    for (let i = 0; i < count; i++) {
+      const element = ELEMENTS.includes(focus) ? focus : stoneskin && below(6) ? "earth" : focus === "leviathan_water_heal_75" ? "water"
+        : focus === "fragmenta_tag_override" && below(3) ? pick(["fire", "frost"]) : pick(ELEMENTS);
+      const mage = !mixed || !below(3), gear = [];
+      const add = (pool) => { const [name] = pick(pool); if (!gear.includes(name)) gear.push(name); };
+      if (focus === "siegecorps_brace_atk") gear.push("Feather of the First Wind");
+      if (SPELL_EFFECTS.includes(focus) || PARTY_EFFECTS.includes(focus)) add(having([focus]));
+      if (focus === "healed_while_down") {
+        if (below(3)) add(having([pick(["blood_debt", "living_forge"])]));
+        else for (let tries = 0; gear.length < 7 && tries < 200; tries++) add(items.filter(([, d]) => d.set === "Heartwood"));
+      }
+      if (found) {
+        const word = Object.keys(wornWith).find((w) => focus.includes(w));
+        if (word) add(having([wornWith[word]]));
+        const wanted = gear.length + found.tier + 1 + below(2);
+        for (let tries = 0; gear.length < wanted && tries < 200; tries++) add(items.filter(([, d]) => d.set === found.name));
+      }
+      if (!below(2)) for (let extra = below(5); extra > 0; extra--) add(below(2) ? having([...PORTED_EFFECTS, ...SPELL_EFFECTS]) : items);
+      const level = below(3) ? 1 + below(24) : 1 + below(6);
+      const character = {
+        race: "human", origin: "human_legionary", class: mage ? pick(["mage", "bruise"]) : pick(CLASS_IDS), ...(mage ? { element } : {}),
+        level, xp: below(3) ? 0 : level * 100 - 5, hour: below(24), items: gear, ...(below(5) && !together ? {} : { companions: [pick(["kessa", "hadrian"])] }),
+        pointBuy: { health: focus === "healed_while_down" ? -12 : [0, 40, 150, 350][below(4)], magic: [-12, 0, 0, 25][below(4)], knowledge: below(5) ? 10 : -5 + below(8), accuracy: below(12), agility: below(12), speed: below(8) },
+      };
+      const toEquip = gear.map((n) => n.toLowerCase());
+      let fights = 1 + below(4), begun = false;
+      out.push(await record(`${focus}-${i}`, below(4294967296), character, (s, turn) => {
+        while (toEquip.length) { const name = toEquip.shift(); if (canEquip(s, name)) return `equip ${name}`; }
+        if (!begun) { begun = true; if (!below(12) && element !== "frost") return verb(element); }
+        if ((s.health <= 0 && !s.playerDowned) || turn > 60) return null;
+        if (!s.combat) return fights-- > 0 ? `encounter ${below(8) ? pick(GROUPED) : SOLITARY}` : null;
+        if (!below(15)) return verb(pick(ELEMENTS));
+        if (below(5) < 3) return (s.combat.cooldowns[element] || 0) > 0 && below(6) ? "attack" : verb(element);
+        return below(6) ? "attack" : below(3) ? pickTarget(s, below) : "flee";
+      }));
+    }
+  }
+  return out;
+}
+
 // Every creature's stats at every level. The player's level only changes a
 // solitary creature, so only that one is checked against all of them.
 function enemyStatTable() {
@@ -419,10 +481,10 @@ const jsonl = (list) => list.map((x) => JSON.stringify(x)).join("\n") + "\n";
 
 (async () => {
   const arg = (name) => { const i = process.argv.indexOf(name); return i < 0 ? null : process.argv[i + 1]; };
-  if (["--bulk", "--effects", "--sets", "--companions", "--companion-gear"].some(arg)) {
-    if (!arg("--out")) throw new Error("--bulk, --effects, --sets, --companions and --companion-gear need --out <file>");
+  if (["--bulk", "--effects", "--sets", "--companions", "--companion-gear", "--spells"].some(arg)) {
+    if (!arg("--out")) throw new Error("--bulk, --effects, --sets, --companions, --companion-gear and --spells need --out <file>");
     const seed = Number(arg("--seed") || BULK_SEED);
-    const list = arg("--companion-gear") ? await recordCompanionGear(Number(arg("--companion-gear")), seed) : arg("--companions") ? await recordCompanions(Number(arg("--companions")), seed) : arg("--sets") ? await recordSetBonuses(Number(arg("--sets")), seed) : arg("--bulk") ? await recordBulk(Number(arg("--bulk")), seed) : await recordEffects(Number(arg("--effects")), seed);
+    const list = arg("--spells") ? await recordSpells(Number(arg("--spells")), seed) : arg("--companion-gear") ? await recordCompanionGear(Number(arg("--companion-gear")), seed) : arg("--companions") ? await recordCompanions(Number(arg("--companions")), seed) : arg("--sets") ? await recordSetBonuses(Number(arg("--sets")), seed) : arg("--bulk") ? await recordBulk(Number(arg("--bulk")), seed) : await recordEffects(Number(arg("--effects")), seed);
     fs.writeFileSync(arg("--out"), jsonl(list));
     console.log(`wrote ${list.length} transcripts to ${arg("--out")}`);
     return;

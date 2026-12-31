@@ -10,13 +10,19 @@ namespace Fragmenta.Engine
     /// </summary>
     public sealed class Equipment
     {
-        // Must match PORTED_EFFECTS in tools/unity/ported_gear.js.
+        // Must match PORTED_EFFECTS, PARTY_EFFECTS and SPELL_EFFECTS in tools/unity/ported_gear.js.
         private static readonly HashSet<string> PortedEffects = new HashSet<string>
         {
             "guarded_strike", "opening_reach", "crushing_impact", "executioner", "armor_crack", "deep_cut", "regrowth", "hunters_instinct",
             "momentum", "perfect_balance", "corrosionproof", "riposte",
             "hamstring", "last_stand", "blood_debt", "unbreakable", "execution_protocol", "living_steel", "temporal_echo", "guardian_spirit", "soul_leech",
             "unsettling", "weavers_insight",
+            // Only with a companion.
+            "sang_cu_ie010_officers_intercession", "sang_sec_ie005_gatekeepers_stand", "sang_sec_ie010_protective_intercession",
+            // Only for elemental abilities.
+            "elemental_focus", "conduit_ease", "surging_conduit", "spell_echo", "rivers_favor", "conduit_mastery", "brace", "patient_aim",
+            "feinting_edge", "arcane_overflow", "precision_formula", "twin_rivers", "arcane_convergence", "world_walker", "trailblazer",
+            "seedbearer", "living_forge", "hourglass_reserve", "swift_passage", "eureka",
         };
 
         // Must match COMPANION_PORTED_EFFECTS there.
