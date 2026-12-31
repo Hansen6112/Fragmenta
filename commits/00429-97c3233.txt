@@ -1,0 +1,26 @@
+range: fafb4846669e1e54972c6576801a58c6bbb97e1b..97c3233ce35ec91d37dacad6a0937e3329e07931
+=== 97c3233ce35ec91d37dacad6a0937e3329e07931 2026-12-31 21:37:57 +0000
+Fix bug 34: Brace for Impact's Plating double never fired
+beginTurn decremented combat.player.bracedForImpactTurns to 0 BEFORE
+calling applyPlatingGain, which reads that same field to decide
+whether this round's Iron Hide Plating gain doubles. By the time
+applyPlatingGain checked it, the window had already expired on the
+same tick it was supposed to cover, so the double never fired -- Brace
+for Impact's whole stated effect ("your Plating surges") ran out
+before it ever applied. Moved the decrement to after applyPlatingGain's
+own call, matching the ordering Titan's Stride's own (correct)
+decrement already uses relative to the same read.
+
+Also added a regression test that goes through the real beginTurn
+dispatch (BRACE-FOR-IMPACT-DOUBLES-PLATING-ON-THE-REAL-NEXT-BEGINTURN-01).
+The existing test called applyPlatingGain directly, bypassing beginTurn
+entirely, so it never exercised the actual ordering bug and passed
+either way.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/engine/combat.js                      | 17 ++++++++++-------
+ tools/tests/warrior_juggernaut_ledger.js | 23 +++++++++++++++++++++++
+ 2 files changed, 33 insertions(+), 7 deletions(-)

@@ -1,0 +1,36 @@
+diff --git a/js/engine/combat.js b/js/engine/combat.js
+index a5abd72..bc2b4da 100644
+--- a/js/engine/combat.js
++++ b/js/engine/combat.js
+@@ -5801,13 +5801,6 @@ function beginTurn(holder) {
+     combat.player.frenzyTurnsLeft -= 1;
+     if (combat.player.frenzyTurnsLeft === 0) resetCounter(combat.player, "rage");
+   }
+-  // Juggernaut's Brace for Impact (24 Dec): plain decrement, no expiry
+-  // side effect of its own -- its +Defense% rides playerBuffs.defPctBuff
+-  // (a real timed buff, decremented by its own turns field, not this
+-  // one); this field exists purely so applyPlatingGain (below) can read
+-  // "is this the round Brace for Impact doubles" without a second buff
+-  // key.
+-  if (combat.player.bracedForImpactTurns > 0) combat.player.bracedForImpactTurns -= 1;
+   // Juggernaut's Iron Mountain (24 Dec): plain decrement, no expiry
+   // side effect -- the 20% reduction it gates (tree:warrior:
+   // iron_mountain_reduction, modifiers.js) just stops applying once
+@@ -5820,7 +5813,17 @@ function beginTurn(holder) {
+   if (combat.player.rendTheVeilTurns > 0) combat.player.rendTheVeilTurns -= 1;
+   // Juggernaut's Iron Hide (24 Dec): see applyPlatingGain's own header
+   // for why this reuses tempHealth directly rather than a new field.
++  // Bug fix (31 Dec 2026), Bug 34: applyPlatingGain (below) reads
++  // combat.player.bracedForImpactTurns to decide whether THIS round's
++  // Plating gain doubles. That decrement used to run right here, BEFORE
++  // applyPlatingGain was ever called -- so by the time applyPlatingGain
++  // checked it, the window it was supposed to be reading had already
++  // ticked down to 0, and the double never fired. Moved the decrement
++  // below applyPlatingGain's own call, the same ordering Titan's
++  // Stride's own (correct) decrement already uses relative to this
++  // same read.
+   lines.push(...applyPlatingGain(state));
++  if (combat.player.bracedForImpactTurns > 0) combat.player.bracedForImpactTurns -= 1;
+   // Juggernaut's Titan's Stride (24 Dec capstone): decrement-with-expiry,
+   // same shape as unboundTurnsLeft/goneInTheMistTurnsLeft/frenzyTurnsLeft
+   // above -- maxHealth has no modifier hook (see titansStrideHealthBonusApplied's
