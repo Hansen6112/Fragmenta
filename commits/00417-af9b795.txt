@@ -1,0 +1,35 @@
+range: 5c20b93b02cd0d561cfebc09ffef95ea771e651b..af9b7956612e5ff28c59b4e261d3b4315874b473
+=== af9b7956612e5ff28c59b4e261d3b4315874b473 2026-12-31 19:56:53 +0000
+Fix bug 21: Rend's bonusVsStatus checked the player's bleed, not the real target's
+An active enemy ability's own bonusVsStatus (e.g. Rend's "1.3x vs a
+bleeding target," enemyabilities.js) gets baked into abilityCtx.dmgMult
+inside resolveEnemyActiveAbility (combat.js) before the real target is
+ever known there -- the earliest it can check is the player's own
+playerStatuses. That's right when the target really is the player, but
+wrong whenever pickEnemyAttackTarget (which runs afterward) rolled an
+ally instead: Rend was scaling its damage off the player's own Bleed
+status even on a hit that never touched the player at all.
+
+Fixed in calculateDamage (pipeline.js), where the real target is
+finally known -- the same point enemyPassiveDamageMult already gets
+this right for passive bonusVsStatus triggers (crushing_jaws,
+butchers_instinct, titanic_momentum), by reading whichever combatant
+is actually being hit. Correcting abilityCtx.dmgMult itself there,
+before the formula table ever reads it, rather than re-scaling the
+formula's own already-rounded damage afterward -- the latter compounds
+a second rounding step onto the formula's internal mitigate()/
+Math.max(1, ...) clamps and drifts away from a clean calculation
+(caught by this fix's own test on an earlier draft).
+
+lastEnemyAbilityUsed (Hedgecraft's Turn the Tables) and the
+Counterspell-cancelled Reflective Counter calc (both combat.js) both
+already read abilityCtx.dmgMult before any real target exists at all --
+an existing, flagged approximation this fix doesn't touch.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/engine/pipeline.js                         | 30 ++++++++++++++++
+ tools/tests/test_enemy_strike_proof_ledger.js | 51 +++++++++++++++++++++++++++
+ 2 files changed, 81 insertions(+)
