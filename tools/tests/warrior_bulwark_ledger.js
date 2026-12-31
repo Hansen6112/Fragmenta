@@ -100,6 +100,24 @@ record("SHIELD-TRAINING-RANK-SCALES-5-10-15-PERCENT-01", "each rank of Shield Tr
   const r3 = effectivePlayerDef(s);
   return { pass: r1 === Math.round(base * 1.05) && r3 === Math.round(base * 1.15), base, r1, r3 };
 });
+// Bug 10: recomputeStats runs on every kill (resolveKill, combat.js)
+// and several other mid-game triggers. It used to re-bake Shield
+// Training's statMultiplier on top of an already-multiplied
+// state.def every single time, compounding it further with each call
+// instead of staying a flat +15% -- verified here by calling
+// recomputeStats several more times (standing in for several kills in
+// one fight) and confirming effectivePlayerDef's own result never moves.
+record("SHIELD-TRAINING-DOES-NOT-COMPOUND-ACROSS-REPEATED-STAT-REFRESHES-01", "several more recomputeStats calls (standing in for several kills in one fight) leave effectivePlayerDef's +15% exactly where it was, not shrinking/growing further", () => {
+  const sb = buildSandbox(true);
+  const s = freshWarriorInCombat(sb, 20);
+  equipShield(sb, s);
+  learnBulwarkNode(sb, s, "shield_training", 3);
+  const effectivePlayerDef = sb.G("effectivePlayerDef");
+  const afterFirstRecompute = effectivePlayerDef(s);
+  s.recomputeStats(false); s.recomputeStats(false); s.recomputeStats(false);
+  const afterThreeMoreRecomputes = effectivePlayerDef(s);
+  return { pass: afterFirstRecompute === afterThreeMoreRecomputes, afterFirstRecompute, afterThreeMoreRecomputes };
+});
 
 // ---- Shield Slam (active) ----
 record("SHIELD-SLAM-REQUIRES-SHIELD-01", "Shield Slam refuses to fire without a shield equipped, and costs no turn/cooldown", () => {

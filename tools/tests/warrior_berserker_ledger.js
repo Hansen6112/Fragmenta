@@ -240,6 +240,24 @@ record("FRENZY-GRANTS-ATK-AND-DMG-TAKEN-BUFFS-FOR-3-ROUNDS-01", "+25% atkPctBuff
     turns: s.combat.player.frenzyTurnsLeft, rage: s.combat.player.rage, buffs: s.combat.player.playerBuffs.atkPctBuff, debuff: s.combat.player.playerBuffs.incomingDmgIncreasePct,
   };
 });
+// Bug fix (31 Dec 2026), Bug 3: Frenzy's atkPctBuff (also War-Chant/
+// Kar'Mhal's Chosen's own, same key) used to have NO effect on real
+// damage until some unrelated LATER event happened to call
+// recomputeStats again -- computeEffectivePlayerAtk read the stale
+// cached state.atk with no live multiplier stage of its own, unlike
+// effectivePlayerDef. Verified here with no recomputeStats call
+// anywhere between the cast and the read -- the whole point of the fix.
+record("FRENZYS-ATK-BUFF-RAISES-EFFECTIVE-ATTACK-IMMEDIATELY-NO-STAT-REFRESH-NEEDED-01", "effectivePlayerAtk reflects Frenzy's +25% the instant it's cast, with no recomputeStats call in between", () => {
+  const sb = plainSandbox();
+  const s = freshWarriorInCombat(sb, 20);
+  learn(s, "rising_rage", 1); learn(s, "frenzy", 1);
+  s.combat.player.rage = 100;
+  const effectivePlayerAtk = sb.G("effectivePlayerAtk");
+  const before = effectivePlayerAtk(s);
+  sb.G("useTreeAbility")(s, "frenzy");
+  const after = effectivePlayerAtk(s);
+  return { pass: after === Math.round(before * 1.25), before, after };
+});
 record("UNBOWED-WIDENS-FRENZY-TO-4-ROUNDS-01", "with Unbowed learned, Frenzy's own cast sets frenzyTurnsLeft to 4, not 3", () => {
   const sb = plainSandbox();
   const s = freshWarriorInCombat(sb, 20);
