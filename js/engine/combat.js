@@ -1346,6 +1346,18 @@ function effectiveMagic(state) {
 // bare "state". Returns { healed, overflow, lines }.
 function healFighter(receiver, role, amount, source, ctx) {
   if (!(amount > 0)) return { healed: 0, overflow: 0, lines: [] };
+  // Bug fix (31 Dec 2026), Bug 31: Injury System v0.2 §3 ("Healing...
+  // does nothing to a downed fighter") was only ever enforced at
+  // applyHeal's own guard (just below) -- but Living Forge/Heartwood
+  // Vitality (turn.start, dispatched even while the player is downed,
+  // the exact scenario applyHeal's own comment describes) and Blood Debt
+  // (applyAndReact.onKill) all call THIS function directly, never
+  // through applyHeal, so none of them were ever actually stopped: the
+  // player's health silently rose while playerDowned stayed true (no
+  // heal source outside Rally/the fight-end 25% revive is allowed to
+  // clear that flag). Enforced here instead, the one real choke point
+  // every heal source -- direct or through applyHeal -- funnels through.
+  if (role === "player" && receiver.playerDowned) return { healed: 0, overflow: 0, lines: [] };
   ctx.holder = receiver;
   ctx.role = role;
   const { edmg: amt } = calculateHealIncoming(receiver, role, ctx, amount);
@@ -1368,12 +1380,16 @@ function healFighter(receiver, role, amount, source, ctx) {
 function applyHeal(state, amount) {
   // Injury System v0.2 §3: "Healing (potions, Apothecary abilities,
   // passive regeneration) does nothing to a downed fighter." A downed
-  // player can't act, so a self-cast heal can never reach here anyway,
-  // but several Divine Regalia/set-bonus effects heal the player
-  // unconditionally every round from inside beginTurn (Endless Bloom,
-  // Blessing of Renewal, Lasting Foundation, Flowing Waters, ...) — this
-  // single choke point is what actually stops THOSE from quietly
-  // reviving/topping-up a downed player before a real rally does. Only
+  // player can't act, so a self-cast heal can never reach here anyway.
+  // Bug fix (31 Dec 2026), Bug 31: this comment used to claim this guard
+  // was what actually stopped several Divine Regalia/set-bonus effects
+  // (Endless Bloom, Blessing of Renewal, Lasting Foundation, Living
+  // Forge, Heartwood Vitality, Blood Debt, ...) from quietly topping up
+  // a downed player every round from inside beginTurn/onKill -- false:
+  // every one of those calls healFighter directly, never through this
+  // function, so none of them were ever actually gated. The real guard
+  // now lives on healFighter itself (just above), the one choke point
+  // every heal source -- direct or through this wrapper -- shares. Only
   // applyRallyItemOnPlayer and the D6 fight-ends-still-down 25% revive
   // set state.health directly, bypassing this guard, exactly as they
   // should.
