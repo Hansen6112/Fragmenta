@@ -181,11 +181,36 @@ record("IRON-HIDE-PLATING-CAPS-AT-20-PCT-MAX-HEALTH-TOTAL-01", "topping up never
   sb.G("applyPlatingGain")(s);
   return { pass: s.combat.player.tempHealth === 200, tempHealth: s.combat.player.tempHealth };
 });
-record("IRON-HIDE-HEAVY-ARMOR-BONUS-IS-CORRECTLY-INERT-TODAY-01", "isWearingHeavyArmor is false with no chest item equipped -- no item anywhere declares armorWeight yet (flagged to Tyler/Items in this tree's own commit, same status as Scout's Light Step)", () => {
+record("IRON-HIDE-HEAVY-ARMOR-BONUS-IS-FALSE-WITH-NO-CHEST-ITEM-01", "isWearingHeavyArmor is false with no chest item equipped", () => {
   const sb = buildSandbox(true);
   const s = freshWarriorInCombat(sb);
   const heavy = sb.G("isWearingHeavyArmor")(s);
   return { pass: heavy === false, heavy };
+});
+// Bug fix (31 Dec 2026), Bug 15: armorWeight is now loaded onto real
+// chest items (armor-weight-candidates/chests.csv, reviewed 31 Dec,
+// tools/load_armor_weight_content.js) -- isWearingHeavyArmor/
+// isWearingLightArmor are no longer permanently dormant. This test
+// replaces the old "correctly inert today" one above it (kept, since
+// the no-chest-item case is still a real, separate check) with a real
+// heavy chest item, confirming Iron Hide's own +50% Plating-gain
+// multiplier actually applies now.
+record("IRON-HIDE-HEAVY-ARMOR-GIVES-50-PCT-MORE-PLATING-GAIN-01", "wearing a real heavy chest item multiplies the round's Plating gain by 1.5x", () => {
+  const sb = buildSandbox(true);
+  const s = freshWarriorInCombat(sb);
+  s.maxHealth = 1000; s.health = 1000;
+  learn(s, "iron_hide", 1);
+  s.combat.player.tempHealth = 0;
+  sb.G("applyPlatingGain")(s);
+  const withoutHeavy = s.combat.player.tempHealth;
+  s.equipment.chest = "a legion breastplate, dented but sound";
+  s.recomputeStats(false);
+  s.maxHealth = 1000; s.health = 1000;
+  const heavy = sb.G("isWearingHeavyArmor")(s);
+  s.combat.player.tempHealth = 0;
+  sb.G("applyPlatingGain")(s);
+  const withHeavy = s.combat.player.tempHealth;
+  return { pass: heavy === true && withoutHeavy === 40 && withHeavy === 60, heavy, withoutHeavy, withHeavy };
 });
 record("IRON-HIDE-NO-GAIN-UNLEARNED-OR-OUTSIDE-COMBAT-01", "rank 0 grants nothing; without combat, applyPlatingGain is a safe no-op", () => {
   const sb = buildSandbox(true);

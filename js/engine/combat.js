@@ -6380,9 +6380,8 @@ function consumeTempHealthBuffer(holder, dmg, label) {
 // own absorb-tracking, Retaliating Ward's break-detection shape) keeps
 // working on it for free. 4%/6% of max Health by rank; +50% (a
 // multiplier on the GAIN, not +50 flat percentage points) while
-// wearing heavy armor (isWearingHeavyArmor, equipment.js -- dormant
-// today, same "no real armorWeight data yet" status as Scout's Light
-// Step, flagged in this tree's own commit); doubled for any round
+// wearing heavy armor (isWearingHeavyArmor, equipment.js -- real
+// armorWeight data loaded as of Bug 15's fix, 31 Dec 2026); doubled for any round
 // Brace for Impact or Titan's Stride covers (both read directly, no
 // extra consumption -- beginTurn's own decrements above already own
 // clearing those fields; a round where BOTH are active compounds to

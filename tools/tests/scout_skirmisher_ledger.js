@@ -95,16 +95,30 @@ record("SKIRMISHER-TIER-GATES-REACHABLE-BY-REAL-SPENDING-01", "each tier gate (3
 });
 
 // ---- Light Step ----
-record("LIGHT-STEP-GRANTS-AGI-AND-SPD-ONLY-WITH-LIGHT-WEAPON-AND-ARMOR-01", "+2/4/6 Agility and +1/2/3 Speed, gated on a light one-handed weapon AND light armor -- correctly inert today since no chest item declares armorWeight yet", () => {
+record("LIGHT-STEP-NEEDS-BOTH-LIGHT-WEAPON-AND-LIGHT-ARMOR-WITH-NO-CHEST-ITEM-01", "+2/4/6 Agility and +1/2/3 Speed, gated on a light one-handed weapon AND light armor -- no chest item equipped, so the armor half of the gate is false", () => {
   const sb = plainSandbox();
   const s = freshScoutInCombat(sb);
   learnSkirmisherNode(sb, s, "light_step", 3);
-  const creature = { magic: 0, element: null };
-  const agiOut = sb.G("calculateStatBonus")(s, "player", "agi", { holder: s, role: "player" });
-  const spdOut = sb.G("calculateStatBonus")(s, "player", "spd", { holder: s, role: "player" });
   const lightWeapon = sb.G("isWieldingLightWeapon")(s);
   const lightArmor = sb.G("isWearingLightArmor")(s);
-  return { pass: lightWeapon === true && lightArmor === false, agiOut, spdOut, lightWeapon, lightArmor };
+  return { pass: lightWeapon === true && lightArmor === false, lightWeapon, lightArmor };
+});
+// Bug fix (31 Dec 2026), Bug 15: armorWeight is now loaded onto real
+// chest items (same fix as Iron Hide's, Juggernaut's sibling tree) --
+// isWearingLightArmor is no longer permanently dormant. Equips a real
+// light chest item on top of the already-light mainhand dagger and
+// confirms the Agility/Speed bonus actually turns on.
+record("LIGHT-STEP-GRANTS-AGI-AND-SPD-WITH-A-REAL-LIGHT-CHEST-ITEM-01", "equipping a real light chest item satisfies the armor half of the gate and the stat bonus applies", () => {
+  const sb = plainSandbox();
+  const s = freshScoutInCombat(sb);
+  learnSkirmisherNode(sb, s, "light_step", 3);
+  s.equipment.chest = "a patchwork leather vest";
+  s.recomputeStats(false);
+  const lightWeapon = sb.G("isWieldingLightWeapon")(s);
+  const lightArmor = sb.G("isWearingLightArmor")(s);
+  const agiOut = sb.G("calculateStatBonus")(s, "player", "agi", { holder: s, role: "player" });
+  const spdOut = sb.G("calculateStatBonus")(s, "player", "spd", { holder: s, role: "player" });
+  return { pass: lightWeapon === true && lightArmor === true && agiOut === 6 && spdOut === 3, lightWeapon, lightArmor, agiOut, spdOut };
 });
 
 // ---- Feint ----
@@ -160,12 +174,25 @@ record("DECOY-TARGET-WASTES-ITS-ATTACK-WHILE-PLAYER-STILL-ATTACKS-01", "the targ
 });
 
 // ---- Sidestep ----
-record("SIDESTEP-GRANTS-FLAT-DODGE-CHANCE-ONLY-WITH-LIGHT-ARMOR-01", "5/8/12% flat dodge chance by rank, gated on light armor -- correctly inert today (no armorWeight data loaded)", () => {
+record("SIDESTEP-GRANTS-NOTHING-WITH-NO-CHEST-ITEM-EQUIPPED-01", "5/8/12% flat dodge chance by rank, gated on light armor -- no chest item equipped, so the gate is false", () => {
   const sb = plainSandbox();
   const s = freshScoutInCombat(sb);
   learnSkirmisherNode(sb, s, "sidestep", 3);
   const dodge = sb.G("effectiveDodgeChance")(s, "player");
-  return { pass: dodge === 0, dodge, note: "0 because isWearingLightArmor is false with no armorWeight item equipped -- see the Skirmisher commit's own flag to Tyler/Items" };
+  return { pass: dodge === 0, dodge };
+});
+// Bug fix (31 Dec 2026), Bug 15: same armorWeight load as Light Step's
+// own test above -- equips a real light chest item and confirms
+// Sidestep's flat dodge chance actually turns on.
+record("SIDESTEP-GRANTS-FLAT-DODGE-CHANCE-WITH-A-REAL-LIGHT-CHEST-ITEM-01", "equipping a real light chest item satisfies the gate and the dodge chance applies", () => {
+  const sb = plainSandbox();
+  const s = freshScoutInCombat(sb);
+  learnSkirmisherNode(sb, s, "sidestep", 3);
+  s.equipment.chest = "a patchwork leather vest";
+  s.recomputeStats(false);
+  const lightArmor = sb.G("isWearingLightArmor")(s);
+  const dodge = sb.G("effectiveDodgeChance")(s, "player");
+  return { pass: lightArmor === true && dodge === 0.12, lightArmor, dodge };
 });
 record("DODGE-CHANCE-CAP-IS-NOW-75-PCT-01", "effectiveDodgeChance caps at 0.75 (raised from 0.50), per the Scout doc's own dodge-cap rule", () => {
   const sb = plainSandbox();

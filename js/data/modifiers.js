@@ -4162,7 +4162,7 @@ registerModifier("tree:skirmisher:light_step_agi", {
     return [0, 2, 4, 6][Math.min(rank, 3)];
   },
   when: (ctx) => isWieldingLightWeapon(ctx.holder) && isWearingLightArmor(ctx.holder), holders: ["player"], statBonus: true,
-  notes: "Light Step, Agility half: +2/4/6 Agility with a light one-handed weapon AND light armor equipped (both gates per the Scout doc's own rules). isWearingLightArmor is a real, meaningful gate with nothing to match yet -- no chest item in items.js declares armorWeight today (see that function's own header, equipment.js) -- so this entry is correctly inert until Items loads real armor-weight data, same 'dormant until loaded' shape weaponCategory itself started in.",
+  notes: "Light Step, Agility half: +2/4/6 Agility with a light one-handed weapon AND light armor equipped (both gates per the Scout doc's own rules). isWearingLightArmor reads the real armorWeight field now (Bug fix 31 Dec 2026, Bug 15: armor-weight-candidates/chests.csv, tools/load_armor_weight_content.js) -- no longer permanently dormant, though a chest item with no reviewed armorWeight tag still leaves the gate false, same as any other item not matching a condition.",
 });
 registerModifier("tree:skirmisher:light_step_spd", {
   source: { kind: "always" },
@@ -4182,7 +4182,7 @@ registerModifier("tree:skirmisher:sidestep_dodge", {
     return [0, 0.05, 0.08, 0.12][Math.min(rank, 3)];
   },
   when: (ctx) => isWearingLightArmor(ctx.holder), holders: ["player"], statBonus: true,
-  notes: "Sidestep: 5/8/12% flat chance to dodge any attack outright -- light armor only (the doc's own rule applies to Sidestep too, unlike Light Step's weapon half). Same 'dormant until Items loads armorWeight' note as Light Step above.",
+  notes: "Sidestep: 5/8/12% flat chance to dodge any attack outright -- light armor only (the doc's own rule applies to Sidestep too, unlike Light Step's weapon half). Same armorWeight-now-loaded note as Light Step above.",
 });
 registerModifier("tree:skirmisher:dodge_chance_buff", {
   source: { kind: "always" },
