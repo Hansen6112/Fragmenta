@@ -1,0 +1,24 @@
+range: 8d3e115dcbd8ed8c72bb8262a0fbbd23997a4e4d..8ecbe1dad3828bc0cc74eab456be356c0dd29068
+=== 8ecbe1dad3828bc0cc74eab456be356c0dd29068 2026-12-31 20:45:32 +0000
+Fix bug 26: Corrode and Concuss's Defense debuff never reached a companion's own damage
+Every ally/companion attack formula (allyPlain/kitAllyBasic/kitAllyAbility,
+js/data/actions.js) reads a target enemy's Defense through
+stat(state, target, "def") (combatant.js), not effectiveEnemyDefense (the
+function the player's own attacks go through). That accessor passed the
+same undebuffed creature.def as both the "base" and "reduced" argument to
+applyStatDefFloor, never consulting the enemy's own status bag at all --
+so Corrode ("corrosion", -8 Defense) and Concuss ("stagger", -8 Defense/
+-15 Speed, since both moved off their old permanent/stun mechanics into
+the shared enemy status bag) correctly lowered a target's Defense against
+the player, but silently never did for any companion's attack against the
+same target. Reused effectiveEnemyDefense itself for the "reduced" value
+instead of duplicating its status-bag reads inline.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/engine/combatant.js                             | 15 +++++++-
+ tools/tests/enemystatus_item1_bag_ledger.js        | 43 ++++++++++++++++++++++
+ .../formation_hadrian_kit_mitigation_ledger.js     | 17 +++++++++
+ 3 files changed, 74 insertions(+), 1 deletion(-)
