@@ -1,0 +1,18 @@
+range: 84dec9a6ca82cdf30700edb1b4bc87b6a9491c54..833b51220ee590e0f7c61264773696501cf4fc47
+=== 833b51220ee590e0f7c61264773696501cf4fc47 2026-12-31 16:08:49 +0000
+Fix bug 6: Unending Onslaught's Paired Steel passive did nothing
+calculateStatBonus (modifiers.js) only ever collects stat-hook entries
+that declare statBonus: true. Paired Steel's own entry (the passive
+half of Unending Onslaught) never declared it, so it was silently
+excluded from every real Attack read (computeEffectivePlayerAtk,
+combat.js) regardless of gear or rank -- the existing test only ever
+called the entry's value(ctx) directly, which is correct math either
+way, so it never caught that the entry wasn't actually wired in.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/abilitytrees.js                 |  7 ++++++-
+ tools/tests/warrior_onslaught_ledger.js | 21 +++++++++++++++++++++
+ 2 files changed, 27 insertions(+), 1 deletion(-)
