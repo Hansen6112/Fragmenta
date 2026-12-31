@@ -1,0 +1,18 @@
+diff --git a/js/engine/pipeline.js b/js/engine/pipeline.js
+index 4c73f44..2afa865 100644
+--- a/js/engine/pipeline.js
++++ b/js/engine/pipeline.js
+@@ -2595,7 +2595,12 @@ function rollPlayerDamageCoreForPipeline(actor, target, ctx, activeElement, acti
+   // foreseenDefMult * commandingDefMult * precisionFormulaMultiplier(state)
+   // product. Armor Crack stays a separate flat subtraction, unchanged
+   // (it was never part of this product).
+-  const defIgnore = calculateDefenseIgnoreMultiplier(state, "player", { state, holder: state, role: "player", creature, isSpell });
++  // Bug fix (31 Dec 2026), Bug 33: `action` was missing from this ctx,
++  // so Bonebreaker's own entry (modifiers.js, gated on
++  // `ctx.action.spendsRage`) always read `ctx.action` as undefined and
++  // returned 0 no matter what was cast -- `action` was already this
++  // function's own 5th parameter, just never threaded through here.
++  const defIgnore = calculateDefenseIgnoreMultiplier(state, "player", { state, holder: state, role: "player", creature, isSpell, action });
+   let dmg;
+   // 2d, increment 1: the 19/21-factor independent-multiplier chain below
+   // (crushMult..stonesPatienceMult) now comes from the registry's own

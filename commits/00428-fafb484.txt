@@ -1,0 +1,29 @@
+range: dc9fd5abd83be51e9463e3440a2483340ac7f947..fafb4846669e1e54972c6576801a58c6bbb97e1b
+=== fafb4846669e1e54972c6576801a58c6bbb97e1b 2026-12-31 21:34:12 +0000
+Fix bug 33: Bonebreaker's Defense-ignore never applied
+rollPlayerDamageCoreForPipeline (pipeline.js) had `action` as its own
+5th parameter the whole time, but never threaded it into the ctx
+object passed to calculateDefenseIgnoreMultiplier. Bonebreaker's own
+registry entry (modifiers.js) is gated on ctx.action.spendsRage, so it
+always read ctx.action as undefined and returned 0 no matter what was
+cast -- Skullsplitter, Wild Swings, Worldbreaker, and Butcher's Gamble
+all ignored 0% Defense regardless of rank. Added `action` to that ctx
+literal.
+
+Also rewrote the existing regression test for this
+(BONEBREAKER-IGNORES-DEFENSE-ONLY-ON-RAGE-SPENDING-ATTACKS-01), which
+passed even with the bug present: it compared Skullsplitter's damage
+to a basic attack's, which is confounded by Skullsplitter's own higher
+atkPct and would read positive with or without Bonebreaker's own
+effect. The rewrite compares the SAME Skullsplitter cast with
+Bonebreaker learned vs. not, isolating the one real variable, and adds
+a second test that captures the real cast's own ctx.action to verify
+the exact mechanism directly.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/engine/pipeline.js                   |  7 +++-
+ tools/tests/warrior_berserker_ledger.js | 63 +++++++++++++++++++++++++++++----
+ 2 files changed, 62 insertions(+), 8 deletions(-)
