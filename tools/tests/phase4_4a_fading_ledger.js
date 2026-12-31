@@ -238,6 +238,31 @@ const { seedPageRandom } = require('./seed_rng');
       };
     });
 
+    // Bug fix (31 Dec 2026), Bug 20: attemptFlee's own failed-flee ally
+    // loop used aliveAllies (alive, fading included) instead of
+    // standingAllies (alive AND not fading) -- the exact "doesn't act,
+    // skipped in initiative, like a dead ally" rule buildInitiativeOrder's
+    // own comment already states and already enforces for the normal
+    // round loop. A failed flee was the one path that still handed a
+    // fading companion/mercenary a real action.
+    record('P4A-FAILED-FLEE-SKIPS-A-FADING-ALLY-01', "A fading ally gets no action on a failed flee attempt -- resolveOneAllyAction is never called for them, same as the normal per-round initiative loop already skips them", () => {
+      const { s, ally } = freshFightWithAlly('companion');
+      ally.fading = true;
+      const calledFor = [];
+      const orig = resolveOneAllyAction;
+      resolveOneAllyAction = function (state, a) { calledFor.push(a.name); return orig.apply(null, arguments); };
+      const origRandom = Math.random;
+      Math.random = () => 0.99; // above attemptFlee's own clamp ceiling (0.9) -- the flee roll always fails
+      let lines;
+      try {
+        lines = attemptFlee(s);
+      } finally {
+        resolveOneAllyAction = orig;
+        Math.random = origRandom;
+      }
+      return { pass: !calledFor.includes(ally.name), calledFor, allyName: ally.name, lines };
+    });
+
     return ledger;
   });
 
