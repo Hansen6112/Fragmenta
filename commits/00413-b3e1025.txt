@@ -1,0 +1,32 @@
+range: 5c7c548983fe8b5c73214dc98752ccf7d4a79443..b3e1025249103bd8b0032504d6245664b5d87b97
+=== b3e1025249103bd8b0032504d6245664b5d87b97 2026-12-31 17:00:30 +0000
+Fix bug 14: Burning (Ash and Ember) and Bleed (Heavy Mastery) dealt no damage
+Both abilities apply a real, dot-bearing status (STATUS_EFFECTS.burning/
+bleed) straight through applyEnemyStatus, but neither passed a
+dotPerTurn -- enemystatus.js's own header comment explains why that's
+required: a status's table-level dot.pctMaxHp is party-only (a boss's
+max Health would make it absurd against an enemy), so the enemy-side
+bag needs a flat dotPerTurn the applier computes itself. Without one,
+the status entry wrote dotPerTurn: undefined, and
+tickEnemyStatusBag's own `if (entry.dotPerTurn > 0)` gate silently
+skipped the tick every round -- the status visibly landed (the "X
+catches fire" line prints) but never actually dealt damage.
+
+Both now compute dotPerTurn as 20% of the hit's own edmg that applied
+the status, the same "fraction of the hit" shape Arcane Bleed's own
+dotPerTurn already uses. Neither tree's own doc text specifies an
+exact DoT magnitude (only each ability's own proc chance), so the 20%
+rate is modeled on Arcane Bleed's existing 15%/25% convention rather
+than a new number invented from nothing -- flagging this for Tyler to
+confirm or adjust, since it's a balance number no spec actually pinned
+down.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/actions.js                          | 18 +++++++++++++++++-
+ js/data/modifiers.js                        | 17 +++++++++++++++--
+ tools/tests/warrior_breaker_ledger.js       | 17 +++++++++++++++++
+ tools/tests/warrior_karmhals_rite_ledger.js | 18 ++++++++++++++++++
+ 4 files changed, 67 insertions(+), 3 deletions(-)

@@ -1,0 +1,27 @@
+[
+ {
+  "reg": "MODIFIERS",
+  "id": "tree:karmhals_rite:ash_and_ember_burn",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "params",
+    "old": {
+     "damageType": "fire",
+     "chance": 0.2,
+     "statusId": "burning",
+     "turns": 2,
+     "gateNode": "ash_and_ember"
+    },
+    "new": {
+     "damageType": "fire",
+     "chance": 0.2,
+     "statusId": "burning",
+     "turns": 2,
+     "gateNode": "ash_and_ember",
+     "dotPerTurnPct": 0.2
+    }
+   }
+  ]
+ }
+]
