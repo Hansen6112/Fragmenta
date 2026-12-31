@@ -77,6 +77,19 @@ function withPlayerHitCounter(sb, fn) {
   sb.G("calculateDamage = __savedCalculateDamage;");
   return { result, count };
 }
+// Bug fix (31 Dec 2026): forces every PLAYER hit's edmg to a fixed,
+// known value -- needed to deterministically sequence "this hit does
+// NOT kill, the next one does" across a multi-hit cast (Twin Strike's
+// primary + follow-up) without fighting the real damage formula's own
+// variance.
+function withFixedPlayerDamage(sb, edmg, fn) {
+  sb.G(`__savedCalcDmg2 = calculateDamage; calculateDamage = function(actor, target, action, ctx, hitInfo) {
+    const info = __savedCalcDmg2(actor, target, action, ctx, hitInfo);
+    if (actor && actor.kind === "player") info.edmg = ${edmg};
+    return info;
+  };`);
+  try { return fn(); } finally { sb.G("calculateDamage = __savedCalcDmg2;"); }
+}
 
 // ---- Tier gates ----
 record("ONSLAUGHT-TOTAL-POINTS-MATCH-DOC-18-01", "Onslaught's 8 nodes sum to 18 points to master, exactly matching the doc", () => {
@@ -148,6 +161,55 @@ record("TWIN-STRIKE-SECOND-HIT-USES-OFFHAND-DAMAGE-TYPE-WHEN-DUAL-WIELDING-01", 
   const extra = def.extraHits[0];
   const resolved = extra.useOffhandType ? sb.G("equipmentOffhandWeaponDamageType")(s) : null;
   return { pass: extra.useOffhandType === true && resolved === "slashing", resolved };
+});
+// Bug fix (31 Dec 2026): applyAndReactPlayerActor's own kill-check used
+// to trust target.index/target.store.creatureObj unconditionally.
+// Twin Strike's primary hit and its follow-up (resolvePlayerExtraHits)
+// share ONE target object -- the stale-creature shim built in
+// usePlayerAction (resolver.js), whose .hp getter/setter always routes
+// through activeEnemySlot(state.combat) rather than tracking a fixed
+// slot. When the PRIMARY hit kills the active enemy and resolveKill
+// moves activeIndex to the survivor, the shim's .hp now silently
+// tracks THAT survivor -- so if the follow-up hit then kills the
+// survivor too, the old code handed resolveKill the frozen
+// target.index/creatureObj (the FIRST, already-dead enemy), re-paying
+// its corpse a second time while the survivor's own real death was
+// never resolved (left "alive: true" at <=0 Health). Exactly the
+// double-pay Tyler reported for this fix. Verified here by both
+// enemies ending up with their own, distinct corpse record and
+// alive === false -- not one corpse recorded twice for the first
+// enemy while the second sits bugged.
+record("TWIN-STRIKE-FOLLOWUP-RESOLVES-THE-SURVIVORS-OWN-KILL-INSTEAD-OF-REPAYING-THE-FIRST-CORPSE-01", "primary hit kills the active enemy (moving activeIndex to the survivor); Twin Strike's follow-up then kills that survivor too -- each gets its own corpse record and ends up alive:false, neither double-resolved", () => {
+  const sb = buildSandbox(true);
+  const s = freshWarriorInCombat(sb, 20);
+  // startCombat spawns a real multi-enemy pack (own positions F1/F2/F3/
+  // B1/B2/...) -- trimmed down to just the one originally-active enemy
+  // first, so the survivor pick below lands on OUR added enemies, not
+  // an untouched pack member.
+  s.combat.enemies.length = 1;
+  s.combat.activeIndex = 0;
+  learnOnslaughtNode(sb, s, "twin_strike", 1);
+  const first = sb.G("activeEnemySlot")(s.combat);
+  first.position = "F1";
+  const second = addSecondEnemy(sb, s);
+  second.position = "F2";
+  // a third, untouched, high-HP enemy keeps state.combat alive after
+  // both of the above die, so corpses/alive are still readable afterward.
+  const third = addSecondEnemy(sb, s);
+  third.position = "F3";
+  first.hp = 10;
+  second.hp = 10;
+  // 10 dmg/hit, each exactly lethal on its own: the primary hit kills
+  // `first` outright (activeIndex then moves to the survivor `second`),
+  // and the follow-up hit -- same shared shim target, now tracking
+  // `second` via the shim's own live .hp routing -- kills `second` too.
+  withFixedPlayerDamage(sb, 10, () => withForcedHit(sb, () => sb.G("useTreeAbility")(s, "twin_strike")));
+  const corpses = (s.combat && s.combat.corpses) || [];
+  const positions = corpses.map((c) => c.position).sort();
+  return {
+    pass: !!s.combat && corpses.length === 2 && positions[0] !== positions[1] && first.alive === false && second.alive === false && third.alive === true,
+    corpseCount: corpses.length, positions, firstAlive: first.alive, secondAlive: second.alive, thirdAlive: third.alive,
+  };
 });
 
 // ---- Dual-Wield Training (passive, modifies basic_attack directly) ----

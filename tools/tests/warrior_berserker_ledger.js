@@ -98,6 +98,18 @@ function learn(s, nodeId, rank) {
   if (!Array.isArray(s.passives)) s.passives = [];
   if (!s.passives.includes(nodeId)) s.passives.push(nodeId);
 }
+// Bug fix (31 Dec 2026): forces every PLAYER hit's edmg to a fixed,
+// known value -- needed to deterministically sequence "this bolt does
+// NOT kill, a LATER one does" across Wild Swings' own multi-bolt cast
+// without fighting the real damage formula's own variance.
+function withFixedPlayerDamage(sb, edmg, fn) {
+  sb.G(`__savedCalcDmg2 = calculateDamage; calculateDamage = function(actor, target, action, ctx, hitInfo) {
+    const info = __savedCalcDmg2(actor, target, action, ctx, hitInfo);
+    if (actor && actor.kind === "player") info.edmg = ${edmg};
+    return info;
+  };`);
+  try { return fn(); } finally { sb.G("calculateDamage = __savedCalcDmg2;"); }
+}
 
 // ---- Tier gates (structural) ----
 record("BERSERKER-RUINOUS-PATH-SUMS-TO-10-AT-EVERY-GATE-01", "rising_rage+frenzy+skullsplitter+bonebreaker+unbowed+worldbreaker reach tierGates 3/7/8 and total 10", () => {
@@ -379,6 +391,51 @@ record("WILD-SWINGS-REFUSED-AT-INSUFFICIENT-RAGE-01", "calling useTreeAbility di
   const lines = withForcedHit(sb, () => sb.G("useTreeAbility")(s, "wild_swings"));
   const hpAfter = sb.G("activeEnemySlot")(s.combat).hp;
   return { pass: /30 Rage/.test(lines.join(" ")) && hpAfter === hpBefore && s.combat.player.rage === 0, lines, hpBefore, hpAfter, rage: s.combat.player.rage };
+});
+// Bug fix (31 Dec 2026): chooseTargets' own randomBolts branch
+// (pipeline.js) builds Wild Swings' repeatSameTarget bolts as
+// makeEnemyCombatant(state, pick, state.combat.enemies.indexOf(pick))
+// where pick === ctx.target.store -- the stale-creature shim
+// usePlayerAction builds (resolver.js), which is never itself an
+// element of state.combat.enemies, so indexOf(pick) is ALWAYS -1 for
+// every one of these bolts. applyAndReactPlayerActor's OWN kill-check
+// used to trust that frozen target.index unconditionally: whichever
+// bolt actually killed (not necessarily the first one -- the shim's
+// .hp getter/setter always tracks activeEnemySlot(state.combat), so
+// bolt 1 not killing and bolt 2 killing is a completely ordinary
+// outcome, not an edge case) handed resolveKill combat.activeIndex =
+// -1 and crashed reading state.combat.enemies[-1]. Reproduced here by
+// forcing bolt 1's damage to land short of lethal and bolt 2's
+// cumulative damage past it, on a 2-enemy pack trimmed down so the
+// OTHER enemy survives untouched by anything but Wild Swings' own
+// bleed-over hits (the existing repeatSameTarget shape, unaffected by
+// this fix) -- no crash, exactly one corpse recorded, for the right enemy.
+record("WILD-SWINGS-A-LATER-BOLT-KILLING-INSTEAD-OF-THE-FIRST-DOES-NOT-CRASH-RESOLVEKILL-01", "bolt 1 doesn't kill, bolt 2 does -- no -1 index crash, exactly one corpse recorded for the enemy that actually died", () => {
+  const sb = plainSandbox();
+  const s = freshWarriorInCombat(sb, 20);
+  // startCombat's own default fight is a single enemy here (unlike
+  // onslaught's pack-spawning version) -- explicit anyway so this test
+  // doesn't depend on that staying true.
+  s.combat.enemies.length = 1;
+  s.combat.activeIndex = 0;
+  learn(s, "rising_rage", 1); learn(s, "frenzy", 1); learn(s, "wild_swings", 1);
+  s.combat.player.rage = 30;
+  const first = sb.G("activeEnemySlot")(s.combat);
+  first.position = "F1";
+  const survivor = addEnemy(sb, s, "F2");
+  first.hp = 15; // survives bolt 1 (10 dmg -> 5), dies on bolt 2 (cumulative 20)
+  let threw = null;
+  let lines = [];
+  try {
+    lines = withFixedPlayerDamage(sb, 10, () => withForcedHit(sb, () => sb.G("useTreeAbility")(s, "wild_swings")));
+  } catch (e) {
+    threw = e.message;
+  }
+  const corpses = (s.combat && s.combat.corpses) || [];
+  return {
+    pass: threw === null && !!s.combat && first.alive === false && corpses.length === 1 && corpses[0].position === "F1" && survivor.alive === true,
+    threw, corpseCount: corpses.length, corpsePositions: corpses.map((c) => c.position), firstAlive: first.alive, survivorAlive: survivor.alive, survivorHp: survivor.hp, lines,
+  };
 });
 
 // ---- Throw Caution / Bloodlust ----
