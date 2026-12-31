@@ -1,0 +1,19 @@
+range: d8601ecc6439ce654f1e2f7f81d9eafad6ce447b..6b6cfdd6ed557d2ce83ecdac66ee67820576b534
+=== 6b6cfdd6ed557d2ce83ecdac66ee67820576b534 2026-12-31 20:26:58 +0000
+Fix bug 23: Feinting Edge discounted every one of Hadrian's cooldowns, not just each ability's first use
+useHadrianActive's Feinting Edge check had no per-ability-key "already
+used this fight" guard at all, unlike applyFeintingEdgeDiscount's
+identical player-side gate (combat.js) or this same function's own
+tacticalMemoryUsed check two lines below it -- it shaved 1 off every
+cooldown Hadrian ever set. Added feintingEdgeUsed, a per-ability-id list
+on the ally mirroring combat.player.feintingEdgeUsed, reset (deleted) at
+the start of each fight alongside the ally's other once-per-combat flags.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/engine/combat.js                                |  7 +++
+ js/engine/companion.js                             | 17 +++++-
+ .../formation_hadrian_kit_mitigation_ledger.js     | 60 ++++++++++++++++++++++
+ 3 files changed, 83 insertions(+), 1 deletion(-)
