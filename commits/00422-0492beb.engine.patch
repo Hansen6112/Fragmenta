@@ -1,0 +1,70 @@
+diff --git a/js/engine/combat.js b/js/engine/combat.js
+index b224911..9e05a22 100644
+--- a/js/engine/combat.js
++++ b/js/engine/combat.js
+@@ -5625,17 +5625,22 @@ function beginTurn(holder) {
+     // replaced used to run at -- same formula names (tickBurnEnemy/
+     // tickBleedEnemy), same fixed burn-then-bleed-then-chill order, same
+     // silent burn/bleed expiry and exact Chilled/Frozen thaw wording (see
+-    // ENEMY_STATUS_EXPIRY_LINE, enemystatus.js). `killed` is true ONLY
+-    // when Burning itself finished the enemy off -- the old burn block's
+-    // own `if (burnResult.killed) continue;` skipped bleed/chill AND
+-    // tickEnemyPassives/the hp<=0 dispatch below, but the old bleed block
+-    // had no such continue (a bleed kill still let tickEnemyPassives run
+-    // on the now-dead creature). tickEnemyStatusBag reproduces that exact
+-    // asymmetry -- see its own comment.
++    // ENEMY_STATUS_EXPIRY_LINE, enemystatus.js).
++    // Bug fix (31 Dec 2026), Bug 27: `statusResult.killed` used to `continue`
++    // past tickEnemyPassives below whenever Burning (not Bleed) was what
++    // finished the enemy off -- a faithfully-reproduced legacy asymmetry
++    // (the old burn block's own `if (burnResult.killed) continue;` skipped
++    // tickEnemyPassives/the hp<=0 dispatch below; the old bleed block had
++    // no such continue). resolveKill (applyAndReactTickOnEnemy, pipeline.js)
++    // already runs identically for EITHER DOT the instant it finishes the
++    // enemy off, so by this point the enemy is just as dead either way --
++    // this `continue` only ever decided whether tickEnemyPassives itself
++    // (an ability-cooldown/self-buff-decay tick with no effect on an enemy
++    // that will never act again) ran on an already-dead enemy. Removed so
++    // a burn kill ticks it the same way a bleed kill already did.
+     const statusResult = tickEnemyStatusBag(state, e, i, playerTargetIndex);
+     lines.push(...statusResult.lines);
+     if (statusResult.comboEnded) return lines;
+-    if (statusResult.killed) continue;
+     // Enemy Ability Engine: this creature's own self-buff countdown and
+     // recurring Health-based/regen passives — same per-enemy, every-round
+     // cadence as burn/bleed above.
+diff --git a/js/engine/enemystatus.js b/js/engine/enemystatus.js
+index 3c513d9..071b111 100644
+--- a/js/engine/enemystatus.js
++++ b/js/engine/enemystatus.js
+@@ -253,15 +253,21 @@ const ENEMY_STATUS_EXPIRY_LINE = {
+ // chill AND the caller's own tickEnemyPassives/hp<=0 dispatch for that
+ // enemy entirely; a Bleed kill had no such continue -- it only left the
+ // chill block's own `e.alive &&` guard to skip chill, while
+-// tickEnemyPassives (unconditional in the original) and the harmless-by-
+-// then `if (e.hp<=0 && e.alive)` dispatch still ran normally. The
+-// returned `killed` flag here preserves exactly that asymmetry: true
+-// ONLY when "burning" was the entry that finished the enemy off, which
+-// is the caller's cue to `continue` its own per-enemy loop the same way
+-// the old inline `continue` did. Any other kill (bleed, or a future
+-// non-legacy DoT with no such precedent to match) still stops this
+-// function from ticking the enemy's remaining bag entries, but reports
+-// killed:false so the caller's tickEnemyPassives/dispatch run as before.
++// tickEnemyPassives and the harmless-by-then `if (e.hp<=0 && e.alive)`
++// dispatch still ran normally. This function originally preserved that
++// exact asymmetry via the `killed` flag below (true only when "burning"
++// finished the enemy off, the caller's old cue to `continue` past
++// tickEnemyPassives). Bug fix (31 Dec 2026), Bug 27: the caller
++// (combat.js) no longer treats `killed` specially -- tickEnemyPassives
++// now runs for a burn kill the same way it always did for a bleed kill
++// (resolveKill, pipeline.js's applyAndReactTickOnEnemy, already finishes
++// the kill identically for either DOT the instant it happens, so the
++// enemy is equally dead either way by the time this returns; the only
++// thing that asymmetry ever changed was whether an ability-cooldown/
++// self-buff tick ran on an enemy that will never act again). `killed`
++// still distinguishes "burning specifically" from any other kill, kept
++// here as plain information in case a future caller needs it, but
++// nothing reads it today.
+ function tickEnemyStatusBag(state, enemySlot, index, playerTargetIndex) {
+   const lines = [];
+   const bag = enemySlot.statuses;
