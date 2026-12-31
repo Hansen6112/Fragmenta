@@ -110,6 +110,21 @@ const { seedPageRandom } = require('./seed_rng');
       return { pass: first === 9 && second === 9, first, second };
     });
 
+    // Bug fix (31 Dec 2026), Bug 18: queenCarapaceGrant writes this flat
+    // field directly onto the ally record (modifierStateHost(holder,
+    // 'ally') returns the ally itself, not a per-fight sub-object) --
+    // startCombat's own per-fight ally reset loop (combat.js) deletes
+    // a.modifierState fresh each fight, but that bag never held this
+    // field in the first place, so a companion's earned stacks survived
+    // into every later fight forever instead of resetting to 0 the way
+    // the set's own "resets each fight" doc text promises.
+    record('R1B-QUEENCARAPACE-RESETS-ON-A-NEW-FIGHT', "An ally's earned Queen Carapace stacks reset to 0 when a NEW fight starts, not carried over from the last one", () => {
+      const { s, kessa } = freshPartyVsStoneback();
+      kessa.queenCarapaceBonus = 9;
+      startCombat(s, 'stoneback_beetle', 25);
+      return { pass: !kessa.queenCarapaceBonus, stacks: kessa.queenCarapaceBonus };
+    });
+
     // ---- Walls Endure (Regalia of the Eternal Bastion:4) ----
     record('R1B-WALLSENDURE-R1OFF-NOSTACK', 'With COMBAT_UNIFY.R1 off, an ally wearing Walls Endure gains no Defense stack from a hit taken', () => {
       const origR1 = COMBAT_UNIFY.R1;
@@ -131,6 +146,17 @@ const { seedPageRandom } = require('./seed_rng');
         const defAfter = effectiveAllyDef(kessa);
         return { pass: kessa.wallsEndureDefStacks === 1 && defAfter === defBefore + flatStat(1), stacks: kessa.wallsEndureDefStacks, defBefore, defAfter };
       } finally { COMBAT_UNIFY.R1 = origR1; }
+    });
+
+    // Bug fix (31 Dec 2026), Bug 18: same root cause as Queen Carapace's
+    // own reset test above -- wallsEndureGrant writes this flat field
+    // directly onto the ally record too, so it never went through
+    // startCombat's own `delete a.modifierState` reset either.
+    record('R1B-WALLSENDURE-RESETS-ON-A-NEW-FIGHT', "An ally's earned Walls Endure stacks reset to 0 when a NEW fight starts, not carried over from the last one", () => {
+      const { s, kessa } = freshPartyVsStoneback();
+      kessa.wallsEndureDefStacks = 20;
+      startCombat(s, 'stoneback_beetle', 25);
+      return { pass: !kessa.wallsEndureDefStacks, stacks: kessa.wallsEndureDefStacks };
     });
 
     // ---- Both together (single unified ally dispatch site) ----
