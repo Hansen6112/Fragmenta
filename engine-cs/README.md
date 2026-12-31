@@ -53,68 +53,29 @@ pieces of one Divine Regalia and Hadrian's quest rewards are refused.
 It has to match the JavaScript game, so these are the same in both. Fix them in
 `js/` first, then here:
 
-- Vanguard Momentum from the kill that ends a fight is counted apart from the
-  rest, carries on between fights and never adds Attack (`modifierStateHost`).
-- What gear should do once a fight, a companion does once ever: Opening Reach,
-  Hunter's Instinct, Hold the Line. Carapace Adaptation's Defense is never lost
-  (`startCombat` resets these for the player only).
-- When the only companion left is fading, enemies always attack them and never
-  the player (`pickEnemyAttackTargetCore`, a division by zero).
-- A fading companion still acts when an escape fails (`attemptFlee`).
-- Rend hits a companion harder when the player is bleeding, not the companion.
-- Attack bonuses and Guarded Strike from gear do nothing for Hadrian. Neither do
-  Disciplined Formation (Legion) and Siege Corps' six pieces for any companion.
-- Feinting Edge shortens every cooldown of Hadrian's, not the first of each.
-- The Agility an enemy loses to Chilled and Frozen doesn't help the player's
-  attacks and abilities hit it, only ripostes and companions (`playerAttack` and
-  `useElementAbility` pass on a copy of the enemy without its statuses).
-- The Defense an enemy loses to Corrode and Concuss doesn't help companions
-  (`stat` in `js/engine/combatant.js`).
-- Living Forge, Blood Debt and Heartwood Vitality heal a player who is down, and
-  they stay down (`healFighter`, where other healing uses `applyHeal`).
-- An enemy that burns to death doesn't move its cooldowns on. Nothing shows it.
+- Opening Reach, Hunter's Instinct and Hold the Line should work once a fight,
+  but for a companion they work once ever (`startCombat` in
+  `js/engine/combat.js` doesn't reset `firstPhysicalAttackDone`,
+  `actionCounter` and `holdTheLineUsed` for them).
+- The bonus against bleeding enemies counts for Hadrian when the enemy the player
+  faces is bleeding, not the one he hits (`bleedExploitationMultiplier`).
 
 In the Warrior's ability trees:
 
-- An ability that is still recovering spends its Rage even though it is refused
-  (`useTreeAbility` in `js/engine/combat.js`).
-- War-Chant, Frenzy and Kar'Mhal's Chosen raise Attack only once stats are worked
-  out again, such as after a kill. For companions War-Chant never does
-  (`applyTreeUtilityAbilityEffect`).
-- The Health from Thick-Skinned and Titan's Stride is lost when stats are worked
-  out again, and then taken away a second time by starting over or when Titan's
-  Stride ends (`recomputeStats` doesn't add it).
-- Shield Training and Throw Caution change Defense twice.
-- The extra hits of Butcher's Gamble do full damage (`resolvePlayerExtraHits`).
-- A follow-up blow after a kill lands on the next enemy, with the name and
-  Defense of the dead one. If it kills, the dead one pays out again, and the one
-  that really died stays in the fight until the next round starts
-  (`applyAndReactPlayerActor` in `js/engine/pipeline.js`).
-- Press the Gap and Breaking Point still change basic attacks after them,
-  because `actionIdInFlight` isn't cleared.
-- The limits on damage bonuses are shared by all hits of one action
-  (`ctx.bucketTotals`).
-- Bonebreaker, Endure the Storm and the passive half of Unending Onslaught do
-  nothing. Mountain's Weight only adds to ripostes. Iron Hide's bonus for heavy
-  armor never applies, because no item is heavy.
-- Brace for Impact never doubles Plating: it runs out just before Plating is
-  added (`beginTurn` in `js/engine/combat.js`).
-- Burning from Ash and Ember and Bleeding from Heavy Mastery do no damage.
-- While Kar'Mhal's Chosen lasts, Soul Leech heals 10% of what it healed instead
-  of 10% of the damage (`calculateHealIncoming` overwrites `ctx.edmg`).
+- When a basic attack kills, the follow-up blow of Dual Wield Training or
+  Unending Onslaught lands on the next enemy with the name and Defense of the
+  dead one (`creatureObj` in `playerAttack`, `js/engine/pipeline.js`).
+- Bleeding from Deep Cut and the weakness from Hamstring go to the enemy the
+  player faces when Cleave or Storm of Steel hits another one (`js/engine/pipeline.js`).
+  The line names the one that was hit.
+- War-Chant does nothing for companions (`applyTreeUtilityAbilityEffect`).
+- Endure the Storm does nothing. Iron Hide's bonus for heavy armor never applies,
+  because no item is heavy.
 - Interpose and The Last Wall can take the player's last Health without the
   player falling at that moment (`interposeRedirectedDamage`).
-- Frenzy prints the message of Unending Onslaught.
 
-One isn't copied: the JavaScript game crashes when Wild Swings or Twin Fury kills
-with a swing after the first (`chooseTargets` gives that swing the index -1, and
-`applyAndReactPlayerActor` uses it). Here the enemy just dies. Recordings end
-before the crash.
-
-Three descriptions in the game promise something the rules don't do. Flurry says
-two strikes, but it is one. Concuss says the enemy loses its next action, but it
-only gets slower and loses Defense. Corrode says its effect is permanent, but it
-lasts three turns.
+The description of Corrode says that using it again makes it last longer, but
+the game refuses to use it on an enemy that is already corroded.
 
 ## Checking it
 

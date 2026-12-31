@@ -91,10 +91,10 @@ namespace Fragmenta.Engine
         public double? NextAttack { get; set; }
 
         /// <summary>
-        /// The last attack from a tree. JAVASCRIPT BUG, copied: it isn't cleared,
-        /// so Press the Gap and Breaking Point still change basic attacks after it.
+        /// The last attack or elemental ability, for Press the Gap and Breaking Point.
+        /// Other abilities don't change it.
         /// </summary>
-        public string? LastAbility { get; set; }
+        public string? LastAttack { get; set; }
 
         /// <summary>A random attack because of Frenzy, for Unbowed.</summary>
         public bool FrenzyStrikes { get; set; }

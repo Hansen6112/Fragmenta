@@ -138,21 +138,19 @@ namespace Fragmenta.Engine
         private List<string> UseAttack(TreeNode node, TreeAbility ability, TreeAttack attack)
         {
             CombatState combat = State.Combat!;
-            string? tooCalm = NeedsRage(ability, node.Name);
-            if (tooCalm != null) return new List<string> { tooCalm };
+            string? refusal = StillRecovering(node.Id, node.Name) ?? NeedsRage(ability, node.Name);
+            if (refusal != null) return new List<string> { refusal };
             int rank = State.Rank(node.Id);
             Pipeline pipeline = NewPipeline();
-            // JAVASCRIPT BUG, copied: this happens before the ability can be
-            // refused, so one that is still recovering spends the Rage anyway.
             pipeline.SpendRage(attack, rank);
 
-            string? refusal = StillRecovering(node.Id, attack.Name) ?? NeedsShield(ability, attack.Name);
+            refusal = NeedsShield(ability, attack.Name);
             if (refusal != null)
             {
                 combat.CritBonus = 0;
                 return new List<string> { refusal };
             }
-            combat.LastAbility = node.Id;
+            combat.LastAttack = node.Id;
             var lines = new List<string>();
             if (ReachPlayersTurn(pipeline, lines))
             {

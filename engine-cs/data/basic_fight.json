@@ -2068,6 +2068,7 @@
          2,
          2
         ],
+        "spendsRage": true,
         "rageCost": 50
        }
       }
@@ -2107,6 +2108,7 @@
          1,
          1
         ],
+        "spendsRage": true,
         "damagePerRage": [
          0.02,
          0.025
@@ -2139,6 +2141,7 @@
          4,
          5
         ],
+        "spendsRage": true,
         "rageCost": 30
        }
       }
@@ -2178,6 +2181,11 @@
          0.4,
          0.5
         ],
+        "others": [
+         0.4,
+         0.5
+        ],
+        "spendsRage": true,
         "ragePerHit": 10,
         "critChance": 0.25
        }

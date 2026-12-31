@@ -38,7 +38,7 @@ namespace Fragmenta.Engine
         {
             Enemy target = _combat.Target;
             string name = Text.WithThe(target.Template.Name);
-            if (!PlayerHits(target, target.Stats.Agi))
+            if (!PlayerHits(target))
             {
                 lines.Add($"Your attack goes wide — {name} isn't where you expected.");
                 return false;
@@ -53,7 +53,7 @@ namespace Fragmenta.Engine
                 return true;
             }
             var swing = new Swing { Delivery = _state.AttacksFromAfar ? "ranged" : "melee" };
-            Strike(target, null, swing, damage => $"You strike {name} for {damage} damage.", lines);
+            Strike(target, swing, damage => $"You strike {name} for {damage} damage.", lines);
             AfterBasicHit(target, swing, lines);
             return true;
         }
@@ -65,8 +65,8 @@ namespace Fragmenta.Engine
             return first && Has("opening_reach") ? JsMath.Round(damage * (1 + ((HasSet("norrvael_silent_hunter") ? 1.3 : 1.15) - 1))) : damage;
         }
 
-        // What gear adds to a weapon's hit. `hurt` is only named here: whoever
-        // the player faces gets it.
+        // What gear adds to a weapon's hit. JAVASCRIPT BUG, copied: `hurt` is
+        // only named here, and whoever the player faces gets it.
         private void WeaponEffects(Enemy hurt, List<string> lines)
         {
             Enemy target = _combat.Target;
@@ -86,7 +86,7 @@ namespace Fragmenta.Engine
         /// <summary>Riposte: a free strike at half damage after the target misses.</summary>
         public void Riposte(Enemy enemy, List<string> lines)
         {
-            if (!PlayerHits(enemy, enemy.Agility))
+            if (!PlayerHits(enemy))
             {
                 lines.Add("You seize the opening, but the riposte doesn't land.");
                 return;
@@ -110,11 +110,7 @@ namespace Fragmenta.Engine
             lines.Add($"You seize the opening — a free riposte for {damage} damage.");
         }
 
-        // JAVASCRIPT BUG, copied: the player's attacks and abilities don't see
-        // the Agility an enemy loses to Chilled and Frozen, because playerAttack
-        // and useElementAbility pass on a copy of the enemy without its statuses.
-        // Ripostes and companions do.
-        private bool PlayerHits(Enemy enemy, int agility) => RollToHit(PlayerAccuracy + CoverAccuracy(_combat.PlayerPosition), agility);
+        private bool PlayerHits(Enemy enemy) => RollToHit(PlayerAccuracy + CoverAccuracy(_combat.PlayerPosition), enemy.Agility);
 
         private static void Hurt(Enemy enemy, int damage, string by)
         {
@@ -130,7 +126,6 @@ namespace Fragmenta.Engine
         {
             string damageType = _combat.NextAttack != null ? "fire" : swing.DamageType ?? WeaponDamageType;
             bool melee = swing.Delivery == "melee";
-            // As everywhere, a blow after a kill lands on whoever the player faces now.
             int damage = AtLeastOne(RollPlayerDamage(enemy, swing, damageType, out bool critical) * (melee ? 1 - CoverReduction(_combat.Target) : 1));
             damage = JsMath.Round(damage * _data.DamageTagMultiplier(enemy.Template, damageType));
             if (_combat.NextAttack != null) damage = AtLeastOne(damage * (1 + _combat.NextAttack.Value));
@@ -138,7 +133,7 @@ namespace Fragmenta.Engine
             if (melee && _combat.IsCovered(_combat.PlayerPosition)) damage = AtLeastOne(damage * (1 - _data.Formation.BackRowMeleePenalty));
             AfterDamageRoll(damage);
             AfterHitFromTrees(enemy, damage, damageType, critical);
-            return damage;
+            return damage + MountainsWeight;
         }
 
         private double RollPlayerDamage(Enemy enemy, Swing swing, string damageType, out bool critical)
@@ -146,12 +141,10 @@ namespace Fragmenta.Engine
             CheckDamageType(_state.Equipment, enemy);
 
             double part = (swing.AttackRange == null ? swing.Attack : swing.AttackRange[0] + _rng.Next() * (swing.AttackRange[1] - swing.AttackRange[0])) + swing.AttackBonus;
-            int attack = JsMath.Round(Math.Max(1, _state.Atk + _state.Scaled(BalanceStacks + _combat.AtkStacks + (_combat.SiegeCharge ? 2 : 0))) * part);
+            int additive = _state.Atk + _state.Scaled(BalanceStacks + _combat.AtkStacks + PairedSteel + (_combat.SiegeCharge ? 2 : 0));
+            int attack = JsMath.Round(Math.Max(1, JsMath.Round(additive * (1 + _combat.Buffs.Of(BuffKind.Attack)))) * part);
             _combat.SiegeCharge = false;
-            // JAVASCRIPT BUG, copied: Bonebreaker should make attacks that spend
-            // Rage ignore Defense, but it does nothing. It isn't told which
-            // attack this is (calculateDefenseIgnoreMultiplier).
-            double defense = Math.Max(0, enemy.Defense - (Has("armor_crack") ? HasSet("siegecorps_armorcrack_4") ? 4 : 2 : 0)) * (1 - swing.IgnoresDefense);
+            double defense = Math.Max(0, enemy.Defense - (Has("armor_crack") ? HasSet("siegecorps_armorcrack_4") ? 4 : 2 : 0)) * (1 - swing.IgnoresDefense) * (1 - (swing.SpendsRage ? ByRank("bonebreaker", 0.15, 0.25) : 0));
             double dealt = Mitigate(_rng.Int(Math.Max(1, attack - 2), attack + 2), EnemyResistance(enemy, damageType, defense));
             return dealt * DamageBonuses(enemy, swing.Used, defense > attack, isSpell: false, damageType, out critical);
         }
@@ -213,7 +206,7 @@ namespace Fragmenta.Engine
             if (_state.Equipment.IsTwoHanded) Add(conditional, 0.05 * Rank("two_handed_training"));
             if (enemy.Status("stagger") != null) Add(conditional, ByRank("weight_of_iron", 0.1, 0.15, 0.2));
             if (Rank("pressing_advance") > 0) Add(stacking, _combat.Advance * ByRank("pressing_advance", 0.03, 0.04, 0.05));
-            if (_combat.LastAbility == "press_the_gap" && enemy.HitsByCompanions > 0) Add(conditional, ByRank("press_the_gap", 0.3, 0.5));
+            if (_combat.LastAttack == "press_the_gap" && enemy.HitsByCompanions > 0) Add(conditional, ByRank("press_the_gap", 0.3, 0.5));
             if (_combat.FrenzyStrikes && Rank("unbowed") > 0) Add(conditional, 0.25);
             if (Has("momentum")) Add(stacking, 1 + _combat.MomentumStacks * 0.1 - 1);
             if (Has("execution_protocol")) Add(burst, faced.Hp <= faced.Stats.Hp * 0.2 ? 1 : 0);
@@ -235,12 +228,7 @@ namespace Fragmenta.Engine
             _combat.MomentumStacks = Math.Min(5, _combat.MomentumStacks + 1);
             if (_combat.ChosenTurns > 0)
             {
-                // JAVASCRIPT BUG, copied: after Kar'Mhal's Chosen heals, Soul
-                // Leech heals 10% of that healing instead of 10% of the damage
-                // (`calculateHealIncoming` overwrites `ctx.edmg`).
-                int healing = JsMath.Round(damage * 0.25);
-                _state.HealEvenIfDown(healing);
-                if (healing > 0) damage = healing;
+                _state.Heal(JsMath.Round(damage * 0.25));
             }
             if (Has("soul_leech")) _state.Heal(JsMath.Round(damage * 0.1));
         }
@@ -284,7 +272,7 @@ namespace Fragmenta.Engine
             }
 
             string damageType = DamageTypeOf(enemy, ability);
-            int damage = AtLeastOne(Mitigate(ability != null ? AbilityPower(EnemyAtk(enemy), ability) : BasicPower(EnemyAtk(enemy), 2), PlayerResistance(damageType, extraDefense)));
+            int damage = AtLeastOne(Mitigate(ability != null ? AbilityPower(EnemyAtk(enemy), ability, null) : BasicPower(EnemyAtk(enemy), 2), PlayerResistance(damageType, extraDefense)));
             damage = SoftenFirstHit(damage, out double softened);
             // Rounded twice, as in the JavaScript game.
             if (covered && delivery == "melee") damage = AtLeastOne(damage * (1 - _data.Formation.BackRowMeleePenalty));
@@ -520,12 +508,11 @@ namespace Fragmenta.Engine
 
         private double BasicPower(int atk, int spread) => _rng.Int(Math.Max(1, atk - 1), atk + spread);
 
-        private double AbilityPower(int atk, EnemyAbility ability)
+        private double AbilityPower(int atk, EnemyAbility ability, Companion? companion)
         {
-            // JAVASCRIPT BUG, copied: an attack on a companion checks the player's
-            // statuses for this bonus, not the companion's own.
             BonusVsStatus? bonus = ability.BonusVsStatus;
-            double multiplier = ability.DmgMult * (bonus != null && _combat.PlayerStatuses.Exists(s => s.Id == bonus.Status) ? bonus.Mult : 1);
+            List<ActiveStatus> statuses = companion?.Statuses ?? _combat.PlayerStatuses;
+            double multiplier = ability.DmgMult * (bonus != null && statuses.Exists(s => s.Id == bonus.Status) ? bonus.Mult : 1);
             return atk * multiplier * (0.9 + _rng.Next() * 0.2);
         }
 

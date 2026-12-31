@@ -84,6 +84,7 @@ namespace Fragmenta.Engine
             int damage = WithGear(companion, target, CompanionDamage(companion, target));
             if (_combat.IsCovered(companion.Position)) damage = AtLeastOne(damage * (1 - _data.Formation.BackRowMeleePenalty));
             Hurt(target, damage, "physical");
+            companion.SiegeCharge = false;
             target.HitsByCompanions += 1;
             lines.Add($"{companion.Name} strikes {Text.WithThe(target.Template.Name)} for {damage} damage.");
             if (companion.Equipment.HasEffect("guarded_strike")) companion.GuardedStrike = 2;
@@ -96,8 +97,9 @@ namespace Fragmenta.Engine
         private int CompanionDamage(Companion companion, Enemy target)
         {
             CheckDamageType(companion.Equipment, target);
-            double power = _rng.Int(JsMath.Round(companion.Atk * 0.85), JsMath.Round(companion.Atk * 1.15));
-            return AtLeastOne(Mitigate(power, target.Def) * (1 - CoverReduction(target)));
+            int attack = companion.Atk + (companion.SiegeCharge ? 2 : 0);
+            double power = _rng.Int(JsMath.Round(attack * 0.85), JsMath.Round(attack * 1.15));
+            return AtLeastOne(Mitigate(power, target.Defense) * (1 - CoverReduction(target)));
         }
 
         // ---- Being attacked ----
@@ -120,10 +122,8 @@ namespace Fragmenta.Engine
             foreach (Companion c in companions) companionsWeight += TargetWeight(c, delivery);
             if (_state.Downed) return CompanionAt(companions, _rng.Next() * companionsWeight, delivery);
 
-            // JAVASCRIPT BUG, copied: when the only companion left is fading, the
-            // player's share comes out as 1. Dividing by 1 - 1 makes every weight
-            // infinite, so enemies always attack the fading companion.
-            double share = Math.Min(1, Math.Max(_data.Formation.PlayerTargetShareFloor, _data.Formation.PlayerTargetShareWeight / (weight + 1)));
+            double share = Math.Max(_data.Formation.PlayerTargetShareFloor, _data.Formation.PlayerTargetShareWeight / (weight + 1));
+            if (share >= 1) return null;
             double playerWeight = weight * share / (1 - share) * PositionFactor(_combat.PlayerPosition, delivery);
             double roll = _rng.Next() * (playerWeight + companionsWeight);
             return roll < playerWeight ? null : CompanionAt(companions, roll - playerWeight, delivery);
@@ -166,10 +166,11 @@ namespace Fragmenta.Engine
             }
 
             string damageType = DamageTypeOf(enemy, ability);
-            double defense = Resistance(damageType, CompanionDefense(companion) + companion.GuardedStrike + companion.Brace, companion.Magic);
+            double defense = Resistance(damageType, CompanionDefense(companion) + companion.GuardedStrike + companion.Brace + companion.Formation, companion.Magic);
             companion.GuardedStrike = 0;
             companion.Brace = 0;
-            double power = ability != null ? AbilityPower(EnemyAtk(enemy), ability) : BasicPower(EnemyAtk(enemy), 1);
+            companion.Formation = 0;
+            double power = ability != null ? AbilityPower(EnemyAtk(enemy), ability, companion) : BasicPower(EnemyAtk(enemy), 1);
             int damage = AtLeastOne(Mitigate(power, defense));
             bool melee = (ability?.Delivery ?? enemy.Template.Delivery) == "melee";
             if (covered && melee) damage = JsMath.Round(damage * (1 - _data.Formation.BackRowMeleePenalty));

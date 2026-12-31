@@ -127,19 +127,10 @@ async function record(name, seed, character, choose) {
   for (let turn = 0; ; turn++) {
     const command = choose(s, turn);
     if (!command) break;
-    let lines;
-    try {
-      lines = command.startsWith("encounter ") ? G("startCombat")(s, command.slice(10))
-        : command.startsWith("discover ") ? (G("discoverTree")(s, command.slice(9)), [])
-        : command.startsWith("moment ") ? (G("setAdvancedStoryFlag")(s, command.slice(7)), [])
-        : await G("handleInput")(command, s);
-    } catch (error) {
-      // JAVASCRIPT BUG: the game crashes when Wild Swings or Twin Fury kills
-      // with a swing after the first (chooseTargets gives that one the index
-      // -1). The recording ends before that.
-      if (!["wild swings", "twin fury"].includes(command) || !/reading 'position'/.test(error.message)) throw error;
-      break;
-    }
+    const lines = command.startsWith("encounter ") ? G("startCombat")(s, command.slice(10))
+      : command.startsWith("discover ") ? (G("discoverTree")(s, command.slice(9)), [])
+      : command.startsWith("moment ") ? (G("setAdvancedStoryFlag")(s, command.slice(7)), [])
+      : await G("handleInput")(command, s);
     steps.push({ command, lines: [...lines], draws, state: snapshot(s) });
   }
   return { name, seed, character, steps };
@@ -379,7 +370,7 @@ async function recordCompanions(count, masterSeed) {
 // The same with gear on the companions: `count` recordings for each effect and
 // set bonus that does something for a companion.
 const COMPANION_SET_BONUSES = {
-  legion_shield_wall: null, hold_the_line: null, heartwood_vitality: null, carapace_adaptation: null, bleed_exploitation: null, stonewarden_brace_5: "brace",
+  legion_shield_wall: null, hold_the_line: null, heartwood_vitality: null, carapace_adaptation: null, bleed_exploitation: null, stonewarden_brace_5: "brace", siegecorps_brace_atk: "brace", legion_disciplined_formation: null,
   vanguard_executioner_40: "executioner", contracthunter_executioner_40: "executioner", drakehunter_executioner_40: "executioner",
 };
 async function recordCompanionGear(count, masterSeed) {
@@ -413,12 +404,13 @@ async function recordCompanionGear(count, masterSeed) {
       };
       const commands = gifts.map(([name, id]) => `give ${name.toLowerCase()} to ${id}`);
       if (focus === "bleed_exploitation") { const [name] = pick(deepCut); character.items.push(name); commands.push(`equip ${name.toLowerCase()}`); }
-      for (const id of companions) commands.push(`stance ${id} ${pick(focus.includes("brace") ? ["defensive", "support", "aggressive"] : ["aggressive", "aggressive", "defensive", "support"])}`);
+      for (const id of companions) commands.push(`stance ${id} ${pick(focus.includes("brace") || focus.includes("formation") ? ["defensive", "support", "aggressive"] : ["aggressive", "aggressive", "defensive", "support"])}`);
       let fights = 1 + below(4);
       out.push(await record(`companion_${focus}-${i}`, below(4294967296), character, (s, turn) => {
         if (commands.length) return commands.shift();
         if ((s.health <= 0 && !s.playerDowned) || turn > 70) return null;
         if (!s.combat) return fights-- > 0 ? `encounter ${below(8) ? pick(GROUPED) : SOLITARY}` : null;
+        if (["siegecorps_brace_atk", "legion_disciplined_formation"].includes(focus) && !below(4)) return `stance ${pick(companions)} ${pick(["defensive", "support", "aggressive", "aggressive"])}`;
         return below(10) ? "attack" : below(3) ? pickTarget(s, below) : "flee";
       }));
     }
@@ -546,10 +538,11 @@ async function recordTrees(count, masterSeed) {
     const setup = [...(below(6) ? ["discover karmhals_rite"] : []), ...(below(6) ? ["moment berserker_awakening"] : []), ...(below(6) ? ["moment juggernaut_awakening"] : [])];
     const toEquip = gear.map((n) => n.toLowerCase());
     let fights = 1 + below(4), tries = 70, asked = !below(4), rested = false;
+    const oneRank = !below(3); // Stop at the first rank of what this is about.
     const nextLesson = (s) => {
       if (!below(15)) return `train ${pick(all).node.name.toLowerCase().replace(/^the /, "")}`;
       if (!below(150)) return "train nothing like this";
-      const can = all.filter((x) => G("canLearnNode")(s, "warrior", x.tree.id, x.node.id).ok);
+      const can = all.filter((x) => G("canLearnNode")(s, "warrior", x.tree.id, x.node.id).ok && !(oneRank && x.node.id === focus.node.id && s.learnedNodes[x.node.id]));
       const wanted = can.filter((x) => x.node.id === focus.node.id);
       if (wanted.length) return `train ${wanted[0].node.name.toLowerCase().replace(/^the /, "")}`;
       const same = can.filter((x) => x.tree.id === tree.id && (!x.node.fork || !focus.node.fork || x.node.fork === focus.node.fork));

@@ -76,9 +76,6 @@ namespace Fragmenta.Engine
             Learned[node.Id] = Rank(node.Id) + 1;
             ImmuneTo.UnionWith(node.ImmuneTo);
             if (node.MaxHealthPctBonus == 0) return;
-            // JAVASCRIPT BUG, copied: RecomputeStats doesn't add this, so the
-            // next kill, level or change of gear loses it, and forgetting
-            // everything takes it away again.
             int bonus = JsMath.Round(MaxHealth * node.MaxHealthPctBonus);
             AddMaxHealth(bonus);
             _healthFromTrees += bonus;
@@ -103,11 +100,9 @@ namespace Fragmenta.Engine
             Health = amount > 0 ? Health + amount : Math.Min(Health, MaxHealth);
         }
 
-        // JAVASCRIPT BUG, copied: both the stat and the Defense against each
-        // attack go through this, so all of it counts twice.
         internal int WithDefenseTraining(int defense)
         {
-            if (Combat != null) defense = JsMath.Round(defense * (1 + Combat.Buffs.Of(BuffKind.Defense)));
+            defense = JsMath.Round(defense * (1 + Combat!.Buffs.Of(BuffKind.Defense)));
             if (Equipment.HasShield) defense = JsMath.Round(defense * (1 + 0.05 * Rank("shield_training")));
             return Rank("throw_caution") > 0 ? JsMath.Round(defense * 0.8) : defense;
         }
@@ -139,13 +134,6 @@ namespace Fragmenta.Engine
 
         /// <summary>Swift Passage: an enemy has died, so the first ability of the next fight has no cooldown.</summary>
         public bool SwiftPassageReady { get; set; }
-
-        /// <summary>
-        /// Vanguard Momentum from kills that ended a fight. It is printed but
-        /// adds no Attack, and carries on from fight to fight, as in the
-        /// JavaScript game.
-        /// </summary>
-        public int VanguardMomentumAfterFights { get; set; }
 
         /// <summary>A fixed amount of Attack, Defense, Magic or Health on the scale the player sees.</summary>
         internal int Scaled(double value) => JsMath.Round(value * _data.Player.StatScale);
@@ -179,15 +167,12 @@ namespace Fragmenta.Engine
 
             Atk = Scaled(Total("atk", b.Atk, _race.AtkMod, _pointBuy.Atk, growth.Atk, cls.Atk, org.Atk));
             Def = Scaled(Total("def", b.Def, _race.DefMod, _pointBuy.Def, growth.Def, cls.Def, org.Def));
-            MaxHealth = Scaled(Total("health", b.Health, _race.HealthMod, _pointBuy.Health, growth.Health, cls.Health, org.Health));
+            MaxHealth = Scaled(Total("health", b.Health, _race.HealthMod, _pointBuy.Health, growth.Health, cls.Health, org.Health)) + _healthFromTrees + (Combat?.TitanHealth ?? 0);
             Magic = Scaled(Total("magic", b.Magic, _race.MagicMod, _pointBuy.Magic, growth.Magic, cls.Magic, org.Magic));
             Knowledge = (int)Total("knowledge", b.Knowledge, _race.KnowledgeMod, _pointBuy.Knowledge, growth.Knowledge, cls.Knowledge, org.Knowledge);
             Speed = (int)Total("speed", b.Speed, _race.SpeedMod, _pointBuy.Speed, rate, second.Speed, org.Speed);
             Accuracy = (int)Total("accuracy", b.Accuracy, _race.AccuracyMod, _pointBuy.Accuracy, rate, second.Accuracy, org.Accuracy);
             Agility = (int)Total("agility", b.Agility, _race.AgilityMod, _pointBuy.Agility, rate, second.Agility, org.Agility);
-
-            if (Combat != null) Atk = JsMath.Round(Atk * (1 + Combat.Buffs.Of(BuffKind.Attack)));
-            Def = WithDefenseTraining(Def);
 
             FatigueTier? tired = FatigueTierFor(Day - LastSleptDay);
             if (tired != null)
@@ -213,12 +198,9 @@ namespace Fragmenta.Engine
         }
 
         /// <summary>Heals up to the maximum. Returns how much Health that was, which is 0 while down.</summary>
-        internal int Heal(int amount) => Downed ? 0 : HealEvenIfDown(amount);
-
-        // JAVASCRIPT BUG, copied: some items use this for someone who is down
-        // (`healFighter`, not `applyHeal`). They stay down.
-        internal int HealEvenIfDown(int amount)
+        internal int Heal(int amount)
         {
+            if (Downed) return 0;
             int healed = Math.Min(amount, MaxHealth - Health);
             Health += healed;
             return healed;

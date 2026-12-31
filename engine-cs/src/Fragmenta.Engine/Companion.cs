@@ -85,14 +85,19 @@ namespace Fragmenta.Engine
         internal bool FirstHitLanded { get; set; }
         internal bool HoldTheLineUsed { get; set; }
         internal int HoldTheLineTurns { get; set; }
-        internal int CarapaceStacks { get; set; }
 
         // Extra Defense against the next hit.
         internal int GuardedStrike { get; set; }
         internal int Brace { get; set; }
+        internal int Formation { get; set; }
 
         // These do start over with each fight, and the first one with each round.
         internal bool RiposteReady { get; set; }
+        internal int CarapaceStacks { get; set; }
+        internal HashSet<string> Feinted { get; } = new HashSet<string>();
+
+        /// <summary>Siege Corps: the next hit has more Attack.</summary>
+        internal bool SiegeCharge { get; set; }
         internal int Ripostes { get; set; }
         internal bool TacticalMemoryUsed { get; set; }
         internal bool GuardianSpiritUsed { get; set; }
@@ -103,6 +108,9 @@ namespace Fragmenta.Engine
             Ripostes = 0;
             TacticalMemoryUsed = false;
             GuardianSpiritUsed = false;
+            CarapaceStacks = 0;
+            Feinted.Clear();
+            SiegeCharge = false;
             Position = position;
             Fading = false;
             FellTo = null;

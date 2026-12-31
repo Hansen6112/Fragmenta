@@ -27,6 +27,7 @@ namespace Fragmenta.Engine
 
             Pipeline pipeline = NewPipeline();
             var lines = new List<string>();
+            combat.LastAttack = id;
             if (!ReachPlayersTurn(pipeline, lines)) return lines;
 
             combat.PressAdvance(State, attacking: false);
@@ -106,7 +107,7 @@ namespace Fragmenta.Engine
                 if (combat.Cooldowns[id] == 0) ready += 1;
             }
             if (ready == 0 || !State.Equipment.HasEffect("living_forge")) return;
-            int healed = State.HealEvenIfDown((int)Math.Ceiling(State.MaxHealth * 0.03) * ready);
+            int healed = State.Heal((int)Math.Ceiling(State.MaxHealth * 0.03) * ready);
             if (healed > 0) lines.Add($"Living Forge mends you for {healed} health.");
         }
     }

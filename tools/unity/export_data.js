@@ -72,7 +72,7 @@ function abilityData(node) {
       statuses: hit.statusIdByRank || (hit.statusId && node.ability.action.onHitChanceEffect.turnsByRank.map(() => hit.statusId)), statusTurns: hit.turnsByRank || (hit.turns && [hit.turns, hit.turns]),
       special: hit.hookName && hit.hookName !== "inflictStatusOnHit" ? hit.hookName : null,
       takesMore: act.selfDebuffOnCast && act.selfDebuffOnCast.amount, holdsTheLine: act.runsLowHealthChecks,
-      rageCost: act.costsRage, damagePerRage: act.spendsAllRage && act.spendsAllRage.pctPerPointByRank, leastRage: act.spendsAllRage && act.spendsAllRage.minimum,
+      spendsRage: act.spendsRage, rageCost: act.costsRage, damagePerRage: act.spendsAllRage && act.spendsAllRage.pctPerPointByRank, leastRage: act.spendsAllRage && act.spendsAllRage.minimum,
       ragePerHit: act.spendsAllRageForHits && act.spendsAllRageForHits.hitsPerPoints, critChance: act.perHitCritChanceBonus,
       staggersAll: act.staggerAllEnemiesOnCast && act.staggerAllEnemiesOnCast.turns,
     }),

@@ -389,6 +389,8 @@ namespace Fragmenta.Engine
         /// <summary>A Legion set can answer low Health after it, as after a basic attack.</summary>
         public bool HoldsTheLine;
         public int RageCost;
+        /// <summary>Bonebreaker makes it ignore some Defense.</summary>
+        public bool SpendsRage;
         /// <summary>Spends all Rage for this much damage each, if there is enough.</summary>
         public List<double>? DamagePerRage;
         public int LeastRage;
