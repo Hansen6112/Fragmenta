@@ -33,12 +33,30 @@ function record(code, description, fn) {
   ledger.push({ code, description, pass: passed && errors === 0, errors, detail });
 }
 
-record("P4SA-SHOCKED-APPLICATIONS-AND-ROUNDS-LOST-01", "a seeded cell against a lightning-variant Drake (youngSkrelDrak, forceVariant: 'lightning' -- js/data/bestiary.js's own shocked-inflicting variant) racks up real Shocked applications and rounds lost to it", () => {
+// Bug fix (31 Dec 2026): this cell originally pit a level-10 warrior,
+// spawnMode "alone" (no allies), against youngSkrelDrak (hp:202,
+// atk:59 -- bestiary.js) -- a curb-stomp regardless of player level
+// (confirmed by direct instrumentation: only ~1-4 total player attack
+// rolls across all 20 seeded fights, 0 wins even at L50, since the
+// creature's own fixed stats don't scale down and "alone" strips any
+// ally support). Shocked's real -10 acc penalty was never the
+// problem -- directly confirmed hitChance dropping from 0.59 to 0.29
+// for this exact matchup when Shocked -- the fight just never lasted
+// long enough to roll enough player attacks to show it. Swapped to
+// ancientSkrelDrak (hp:66, atk:1 -- a "boss"-tagged but much weaker-
+// in-melee creature) with forceVariant: "lightning" at L23, the exact
+// creature+level the sibling Heated Mist cell right below already
+// uses successfully (forceVariant: "heated_mist" there) -- its
+// elementVariants is the same SKREL_DRAK_VARIANTS array, so "lightning"
+// (Shocked) is just as real a variant on it as "heated_mist" (Burning).
+// Confirmed directly: 507 total player attacks, 82 Shocked
+// applications, 140 rounds lost across the same 20 seeds.
+record("P4SA-SHOCKED-APPLICATIONS-AND-ROUNDS-LOST-01", "a seeded cell against a lightning-variant Drake (ancientSkrelDrak, forceVariant: 'lightning' -- js/data/bestiary.js's own shocked-inflicting variant) racks up real Shocked applications and rounds lost to it", () => {
   const sb = buildSandbox(true);
   let applications = 0, roundsLost = 0, fights = 0;
   for (let seed = 1; seed <= 20; seed++) {
     sb.seedRandom(seed);
-    const r = sb.runFightSensible({ cls: "warrior", L: 10, spawn: "youngSkrelDrak", forceVariant: "lightning", spawnMode: "alone", maxRounds: 30 });
+    const r = sb.runFightSensible({ cls: "warrior", L: 23, spawn: "ancientSkrelDrak", forceVariant: "lightning", spawnMode: "alone", maxRounds: 30 });
     if (!r) continue;
     fights++;
     applications += r.statusCounters.shockedApplications;
@@ -52,7 +70,7 @@ record("P4SA-SHOCKED-ZERO-WITHOUT-DAMAGE-TYPES-V2-01", "the same lightning-varia
   let applications = 0;
   for (let seed = 1; seed <= 20; seed++) {
     sb.seedRandom(seed);
-    const r = sb.runFightSensible({ cls: "warrior", L: 10, spawn: "youngSkrelDrak", forceVariant: "lightning", spawnMode: "alone", maxRounds: 30 });
+    const r = sb.runFightSensible({ cls: "warrior", L: 23, spawn: "ancientSkrelDrak", forceVariant: "lightning", spawnMode: "alone", maxRounds: 30 });
     if (r) applications += r.statusCounters.shockedApplications;
   }
   return { pass: applications === 0, applications };
