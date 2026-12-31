@@ -359,6 +359,32 @@ record("FORM3-PLAYER-SHARE-PRESERVED-WHEN-NO-ONE-IS-COVERED-01", "with every pos
   return { pass: Math.abs(measured - expected) < 0.04, measured, expected };
 });
 
+// Bug fix (31 Dec 2026), Bug 19: a LONE fading companion (no standing
+// allies) pushes totalWeight down to FADING_TARGET_WEIGHT.companion
+// (0.35, state.js) -- low enough that playerTargetShare(totalWeight)'s
+// own Math.min(1, ...) clamp reaches exactly 1 (1.4/1.35 > 1). Before
+// the fix, playerWeight's algebraic solve (totalWeight * playerShare /
+// (1 - playerShare)) divided by zero there, handing both playerWeight
+// and totalCandidateWeight Infinity -- so `roll < playerWeight` read
+// `Infinity < Infinity`, always false, and the enemy picked the fading
+// companion on literally every roll instead of the player on every one.
+record("FORM3-LONE-FADING-COMPANION-STILL-LETS-THE-PLAYER-BE-TARGETED-01", "with the player's only ally a lone Fading companion, pickEnemyAttackTarget's own 100% player share (playerTargetShare clamps to 1 here) resolves to the player on every roll, not Infinity-vs-Infinity always picking the fading companion instead", () => {
+  const sb = buildSandbox(true);
+  const s = makeState(sb);
+  sb.seedRandom(1);
+  sb.G("startCombat")(s, "stoneback_beetle", 20);
+  const kessa = s.recruitAlly("kessa"); // allyType "companion" -- FADING_TARGET_WEIGHT.companion is 0.35
+  kessa.fading = true;
+  let playerPicks = 0;
+  const trials = 50;
+  for (let i = 0; i < trials; i++) {
+    sb.seedRandom(i);
+    const pick = sb.G("pickEnemyAttackTarget")(s, "melee");
+    if (pick.kind === "player") playerPicks++;
+  }
+  return { pass: playerPicks === trials, playerPicks, trials };
+});
+
 record("FORM3-TARGETING-MELEE-FAVORS-UNCOVERED-ALLY-2-TO-1-01", "a melee enemy's targeting weighs an uncovered ally 2x a covered one (1.0 vs 0.5, §1.6) -- measured on the real pickEnemyAttackTarget, not the table alone", () => {
   const sb = buildSandbox(true);
   function freshState() {
