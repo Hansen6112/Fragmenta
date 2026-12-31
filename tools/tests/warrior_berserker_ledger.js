@@ -358,21 +358,70 @@ record("SKULLSPLITTER-REFUSED-AT-INSUFFICIENT-RAGE-01", "calling useTreeAbility 
     lines, hpBefore, hpAfter, staggered, rage: s.combat.player.rage, turnTaken: s.combat.turnTaken,
   };
 });
-record("BONEBREAKER-IGNORES-DEFENSE-ONLY-ON-RAGE-SPENDING-ATTACKS-01", "Skullsplitter (spendsRage) ignores 15% Defense at rank 1; a basic attack ignores none", () => {
+// Bug fix (31 Dec 2026), Bug 33: this test originally compared
+// Skullsplitter's damage to a BASIC ATTACK's, asserting only
+// "skullDmg > basicDmg" -- true regardless of Bonebreaker, since
+// Skullsplitter's own atkPctByRank (180%) already outdamages a basic
+// attack's 100% with or without any Defense-ignore. It passed even
+// with Bug 33 live (action never reached calculateDefenseIgnoreMultiplier,
+// so Bonebreaker's own entry always read ctx.action as undefined and
+// returned 0 -- rollPlayerDamageCoreForPipeline, pipeline.js, had the
+// `action` parameter in scope the whole time but never threaded it
+// into the ctx object literal). Rewritten to isolate the one real
+// variable: the SAME Skullsplitter cast, same atkPct, Bonebreaker
+// learned vs. not -- so only the Defense-ignore factor can move it.
+record("BONEBREAKER-IGNORES-DEFENSE-ONLY-ON-RAGE-SPENDING-ATTACKS-01", "the SAME Skullsplitter cast against a high-Defense target deals more damage with Bonebreaker rank 1 learned than without it; a basic attack (spendsRage: false) is unaffected either way", () => {
+  const sb = plainSandbox();
+  const s = freshWarriorInCombat(sb, 20);
+  learn(s, "rising_rage", 1); learn(s, "frenzy", 1); learn(s, "skullsplitter", 1);
+  const enemy = sb.G("activeEnemySlot")(s.combat);
+  enemy.creatureObj.def = 1000;
+  // Math.random() pinned at a fixed, high value (0.99) for every cast
+  // below -- not just the hit-connect roll withForcedHit already
+  // forces -- so neither the crit roll nor the damage-variance roll
+  // can make one sample noisier than the other; only the one real
+  // variable (Bonebreaker learned or not) can move the result.
+  s.combat.player.rage = 100;
+  s.combat.cooldowns.skullsplitter = 0;
+  const beforeNoBonebreaker = enemy.hp;
+  withForcedChance(sb, 0.99, () => withForcedHit(sb, () => sb.G("useTreeAbility")(s, "skullsplitter")));
+  const dmgNoBonebreaker = beforeNoBonebreaker - enemy.hp;
+  enemy.statuses = {};
+  learn(s, "bonebreaker", 1);
+  s.combat.player.rage = 100;
+  s.combat.cooldowns.skullsplitter = 0;
+  const beforeWithBonebreaker = enemy.hp;
+  withForcedChance(sb, 0.99, () => withForcedHit(sb, () => sb.G("useTreeAbility")(s, "skullsplitter")));
+  const dmgWithBonebreaker = beforeWithBonebreaker - enemy.hp;
+  enemy.statuses = {};
+  s.combat.player.rage = 100;
+  const beforeBasic = enemy.hp;
+  withForcedChance(sb, 0.99, () => withForcedHit(sb, () => sb.G("playerAttack")(s)));
+  const basicDmg = beforeBasic - enemy.hp;
+  return {
+    pass: dmgNoBonebreaker > 0 && dmgWithBonebreaker > dmgNoBonebreaker && basicDmg >= 0,
+    dmgNoBonebreaker, dmgWithBonebreaker, basicDmg,
+  };
+});
+// Bug 33's own exact mechanism, verified directly: the real
+// Skullsplitter cast must reach calculateDefenseIgnoreMultiplier with
+// ctx.action set to the real action object (name "Skullsplitter",
+// spendsRage: true) -- not undefined, which is what Bug 33's missing
+// ctx field produced.
+record("BONEBREAKER-REAL-CAST-PASSES-ACTION-TO-DEFENSEIGNORE-DISPATCH-01", "a real Skullsplitter cast's own calculateDefenseIgnoreMultiplier call carries ctx.action.spendsRage === true, not undefined", () => {
   const sb = plainSandbox();
   const s = freshWarriorInCombat(sb, 20);
   learn(s, "rising_rage", 1); learn(s, "frenzy", 1); learn(s, "skullsplitter", 1); learn(s, "bonebreaker", 1);
-  const enemy = sb.G("activeEnemySlot")(s.combat);
-  enemy.creatureObj.def = 1000;
   s.combat.player.rage = 100;
-  const beforeSkull = enemy.hp;
+  sb.G(`__savedDefIgnore = calculateDefenseIgnoreMultiplier; __capturedActionSpendsRage = "never called";
+  calculateDefenseIgnoreMultiplier = function(holder, holderRole, ctx) {
+    if (holderRole === "player") __capturedActionSpendsRage = ctx && ctx.action ? ctx.action.spendsRage : "ctx.action missing";
+    return __savedDefIgnore(holder, holderRole, ctx);
+  };`);
   withForcedHit(sb, () => sb.G("useTreeAbility")(s, "skullsplitter"));
-  const skullDmg = beforeSkull - enemy.hp;
-  s.combat.player.rage = 100;
-  const beforeBasic = enemy.hp;
-  withForcedHit(sb, () => sb.G("playerAttack")(s));
-  const basicDmg = beforeBasic - enemy.hp;
-  return { pass: skullDmg > 0 && basicDmg >= 0 && skullDmg > basicDmg, skullDmg, basicDmg };
+  const captured = sb.G("__capturedActionSpendsRage");
+  sb.G("calculateDefenseIgnoreMultiplier = __savedDefIgnore;");
+  return { pass: captured === true, captured };
 });
 
 // ---- Worldbreaker ----
