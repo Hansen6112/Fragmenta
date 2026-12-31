@@ -1,0 +1,22 @@
+range: 54f21e01d34b0ff407c29d8866f77458af5157ef..5c20b93b02cd0d561cfebc09ffef95ea771e651b
+=== 5c20b93b02cd0d561cfebc09ffef95ea771e651b 2026-12-31 19:37:01 +0000
+Fix bug 20: a fading companion still acted on a failed flee attempt
+attemptFlee's own failed-flee ally loop looped over aliveAllies
+(alive, fading included) instead of standingAllies (alive AND not
+fading) -- the exact "doesn't act, skipped in initiative, like a dead
+ally is today" rule buildInitiativeOrder's own comment already states,
+and already enforces for the normal per-round turn loop. A failed
+flee attempt was the one remaining path that still handed a fading
+companion or mercenary a real action, since fading only ever meant
+"alive," not "can act."
+
+Fixed by swapping in standingAllies, matching the normal round loop's
+own established convention exactly.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/engine/combat.js                    | 10 +++++++++-
+ tools/tests/phase4_4a_fading_ledger.js | 25 +++++++++++++++++++++++++
+ 2 files changed, 34 insertions(+), 1 deletion(-)

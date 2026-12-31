@@ -1,0 +1,21 @@
+diff --git a/js/engine/combat.js b/js/engine/combat.js
+index c88c582..2bcdbd4 100644
+--- a/js/engine/combat.js
++++ b/js/engine/combat.js
+@@ -10057,7 +10057,15 @@ function attemptFlee(state) {
+   // other action — just unconditionally here rather than slotted by
+   // their own Speed, since there's no "the player's own action" moment
+   // in a failed flee for an initiative order to be built around.
+-  for (const ally of aliveAllies(state)) {
++  // Bug fix (31 Dec 2026), Bug 20: standingAllies, not aliveAllies --
++  // same distinction buildInitiativeOrder's own comment spells out
++  // ("[a fading ally] doesn't act. It's skipped in initiative, like a
++  // dead ally is today.") for the normal round loop. aliveAllies also
++  // includes a fading ally (alive, just fading), so a failed flee was
++  // handing a fading companion/mercenary a real action every time --
++  // they can't act once down, same as the normal turn order already
++  // enforces.
++  for (const ally of standingAllies(state)) {
+     if (!state.combat || !aliveEnemies(state).length) break;
+     out.push(...resolveOneAllyAction(state, ally));
+   }
