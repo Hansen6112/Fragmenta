@@ -22,6 +22,8 @@ namespace Fragmenta.Engine
         public Dictionary<string, Element> Elements = new Dictionary<string, Element>();
         /// <summary>Statuses the player can give an enemy.</summary>
         public Dictionary<string, EnemyStatusEffect> EnemyStatuses = new Dictionary<string, EnemyStatusEffect>();
+        /// <summary>Class to its ability trees.</summary>
+        public Dictionary<string, List<AbilityTree>> Trees = new Dictionary<string, List<AbilityTree>>();
         /// <summary>What "resist" or "weak" to a damage type multiplies it by.</summary>
         public Dictionary<string, double> DamageTagMultipliers = new Dictionary<string, double>();
         /// <summary>Magic that adds 100% to a spell's damage.</summary>
@@ -41,6 +43,8 @@ namespace Fragmenta.Engine
         public List<string> CompanionUnportedItems = new List<string>();
         public List<EquipSlot> EquipSlots = new List<EquipSlot>();
         public List<string> TwoHandedCategories = new List<string>();
+        /// <summary>Weapons that can be held in the off hand.</summary>
+        public List<string> OffhandWeaponCategories = new List<string>();
         /// <summary>The most that several damage bonuses of one kind can add up to.</summary>
         public DamageBonusCaps DamageBonusCaps = new DamageBonusCaps();
         public Dictionary<int, List<string>> LootPools = new Dictionary<int, List<string>>();
@@ -246,12 +250,17 @@ namespace Fragmenta.Engine
     {
         public string Id = "", Name = "";
         public string? DamageType;
+        public int Turns, MaxStacks = 1;
+        /// <summary>It loses its turn instead of a round of this.</summary>
+        public bool SkipsTurn;
         public EnemyDebuff Debuff = new EnemyDebuff();
     }
 
     public sealed class EnemyDebuff
     {
         public int Atk, Def, Acc, Agi, Spd;
+        /// <summary>The part of its Defense it loses, such as -0.15.</summary>
+        public double DefPct;
     }
 
     public sealed class Item
@@ -288,6 +297,106 @@ namespace Fragmenta.Engine
     public sealed class DamageBonusCaps
     {
         public double Conditional, Stacking, Burst;
+        /// <summary>The same for what makes the player take less damage.</summary>
+        public double IncomingMitigation;
+    }
+
+    public sealed class AbilityTree
+    {
+        public string Id = "", Name = "";
+        /// <summary>"visible", "secret" (has to be discovered) or "advanced".</summary>
+        public string Kind = "";
+        // What opens an advanced tree: a story moment, and points in one of the others.
+        public string? StoryFlag;
+        public List<string> BaseTrees = new List<string>();
+        public int BasePoints;
+        /// <summary>Tier to the points in this tree that open it.</summary>
+        public Dictionary<int, int> TierPoints = new Dictionary<int, int>();
+        public List<TreeNode> Nodes = new List<TreeNode>();
+    }
+
+    public sealed class TreeNode
+    {
+        public string Id = "", Name = "";
+        public int Tier, MaxRank;
+        /// <summary>The one to learn first.</summary>
+        public string? Prereq;
+        /// <summary>Learning one side of a fork closes the other.</summary>
+        public string? Fork;
+        public PointsNeeded? CrossTreePrereq;
+        public double MaxHealthPctBonus;
+        /// <summary>Statuses nobody can give the player any more.</summary>
+        public List<string> ImmuneTo = new List<string>();
+        /// <summary>Null for a passive one.</summary>
+        public TreeAbility? Ability;
+    }
+
+    public sealed class PointsNeeded
+    {
+        public string TreeId = "";
+        public int Points;
+    }
+
+    /// <summary>An ability from a tree. Lists have one entry for each rank.</summary>
+    public sealed class TreeAbility
+    {
+        public int? Cooldown;
+        public bool NeedsShield, OncePerFight;
+        /// <summary>Using it doesn't take the player's turn.</summary>
+        public bool FreeAction;
+        public int NeedsRage;
+        public int Turns;
+        /// <summary>It lasts a round longer when this is learned.</summary>
+        public string? BonusTurnsFrom;
+        public List<bool>? TauntsAll;
+        /// <summary>What it gives the player, and each companion.</summary>
+        public List<double>? Self, Allies;
+        /// <summary>The part of the player's Health it costs.</summary>
+        public double HealthCost;
+        /// <summary>How much more damage the player takes.</summary>
+        public double TakesMore;
+        /// <summary>Null for anything that isn't an attack.</summary>
+        public TreeAttack? Attack;
+    }
+
+    /// <summary>"{target}" in the text is the enemy's name without its article.</summary>
+    public sealed class TreeAttack
+    {
+        public string Name = "", MissLine = "", HitLine = "";
+        /// <summary>Null for the weapon's own.</summary>
+        public string? DamageType;
+        /// <summary>The part of the player's Attack it uses, or a random part between two.</summary>
+        public List<double>? Damage;
+        public double[]? DamageRange;
+        public List<double>? IgnoresDefense;
+        /// <summary>For everyone else, always or only when the player's Health is below a part.</summary>
+        public List<double>? Others;
+        public bool HitsOthers;
+        public double? OthersBelowHealth;
+        /// <summary>A second hit.</summary>
+        public List<double>? FollowUp;
+        /// <summary>The number of swings, each at a random enemy, and what each does.</summary>
+        public List<int>? Spread;
+        public double SpreadDamage;
+        /// <summary>The number of hits on one enemy.</summary>
+        public List<int>? Hits;
+        public List<string>? Statuses;
+        public List<int>? StatusTurns;
+        /// <summary>The name of a rule that is written in C#.</summary>
+        public string? Special;
+        /// <summary>How much more damage the player takes for a round.</summary>
+        public double TakesMore;
+        /// <summary>A Legion set can answer low Health after it, as after a basic attack.</summary>
+        public bool HoldsTheLine;
+        public int RageCost;
+        /// <summary>Spends all Rage for this much damage each, if there is enough.</summary>
+        public List<double>? DamagePerRage;
+        public int LeastRage;
+        /// <summary>Spends all Rage for one hit for every so many.</summary>
+        public int RagePerHit;
+        public double CritChance;
+        /// <summary>Rounds that every enemy is staggered for.</summary>
+        public int StaggersAll;
     }
 
     public sealed class ItemBonus

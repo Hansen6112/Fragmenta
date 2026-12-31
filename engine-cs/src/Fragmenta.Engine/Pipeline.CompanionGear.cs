@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace Fragmenta.Engine
 {
@@ -17,6 +18,7 @@ namespace Fragmenta.Engine
         /// <summary>What happens to a companion at the start of each round.</summary>
         public void StartCompanionRound(Companion companion, List<string> lines)
         {
+            foreach (Buff buff in companion.Buffs.All.ToArray()) companion.Buffs.Tick(buff);
             if (companion.HoldTheLineTurns > 0) companion.HoldTheLineTurns -= 1;
             companion.RoundsFought += 1;
             if (companion.RoundsFought % 3 == 0 && companion.Equipment.HasSetBonus("heartwood_vitality"))

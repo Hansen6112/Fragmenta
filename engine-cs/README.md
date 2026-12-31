@@ -19,6 +19,9 @@ Street Bandit and Hired Blade.
 - the nine elements: a Mage's or Bruise's attacks, the ability each element has,
   cooldowns, what an ability leaves on an enemy (Burning, Shocked, Corrosion,
   Stagger, Chilled, Frozen), and enemies that are weak or resistant
+- the Warrior's six ability trees (Bulwark, Breaker, Onslaught, Kar'Mhal's Rite,
+  Berserker, Juggernaut): finding a tree, points, learning, forks, starting
+  over, and all 52 abilities in a fight
 - each enemy's abilities, with Bleeding, Venomed, Disoriented, Drowsy, Asleep
   and Defense penalties
 - putting gear on and taking it off, two-handed weapons, what items and sets
@@ -30,7 +33,7 @@ Street Bandit and Hired Blade.
 
 ## What doesn't yet
 
-Ability trees, a second element, the 12 Divine Regalia sets, First Sword's
+The ability trees of the other four classes, a second element, the 12 Divine Regalia sets, First Sword's
 Regalia at six pieces, using items, treating injuries, recruiting companions,
 what becomes of a dead one, Hadrian's quest and its rewards, enemies that attack from range or have passives, elites and bosses.
 The engine stops with an error on a class, enemy, item or data field it doesn't
@@ -39,7 +42,7 @@ support.
 1,780 of the 1,842 items that can be worn work. The rest are nearly all one of a
 kind. `tools/unity/ported_gear.js` lists the effects and set bonuses that are
 ported, and those that change nothing yet because they are about travel, shops,
-ability trees or elites, or because the game only reads them for enemies.
+other classes' ability trees or elites, or because the game only reads them for enemies.
 
 For a companion, ten item effects and the bonuses of the ordinary sets are
 ported. 1,821 items can be given to one. Items with one of 13 other effects, two
@@ -76,6 +79,40 @@ It has to match the JavaScript game, so these are the same in both. Fix them in
   they stay down (`healFighter`, where other healing uses `applyHeal`).
 - An enemy that burns to death doesn't move its cooldowns on. Nothing shows it.
 
+In the Warrior's ability trees:
+
+- When Cleave or Pyre of Valor kills someone beside the target, the enemy the
+  player is facing is marked dead instead. The one that really died is still
+  there and pays out again next round (`resolvePlayerSplashTargets` in
+  `js/engine/resolver.js`).
+- Nothing checks that there is enough Rage for an ability (`useTreeAbility` in
+  `js/engine/combat.js`).
+- War-Chant, Frenzy and Kar'Mhal's Chosen raise Attack only once stats are worked
+  out again, such as after a kill. For companions War-Chant never does
+  (`applyTreeUtilityAbilityEffect`).
+- The Health from Thick-Skinned and Titan's Stride is lost when stats are worked
+  out again, and then taken away a second time by starting over or when Titan's
+  Stride ends (`recomputeStats` doesn't add it).
+- Shield Training and Throw Caution change Defense twice.
+- The extra hits of Butcher's Gamble do full damage (`resolvePlayerExtraHits`).
+- A follow-up blow after a kill lands on the next enemy, with the name and
+  Defense of the dead one.
+- Press the Gap and Breaking Point still change basic attacks after them,
+  because `actionIdInFlight` isn't cleared.
+- The limits on damage bonuses are shared by all hits of one action
+  (`ctx.bucketTotals`).
+- Bonebreaker, Endure the Storm and the passive half of Unending Onslaught do
+  nothing. Mountain's Weight only adds to ripostes. Iron Hide's bonus for heavy
+  armor never applies, because no item is heavy.
+- Brace for Impact never doubles Plating: it runs out just before Plating is
+  added (`beginTurn` in `js/engine/combat.js`).
+- Burning from Ash and Ember and Bleeding from Heavy Mastery do no damage.
+- While Kar'Mhal's Chosen lasts, Soul Leech heals 10% of what it healed instead
+  of 10% of the damage (`calculateHealIncoming` overwrites `ctx.edmg`).
+- Interpose and The Last Wall can take the player's last Health without the
+  player falling at that moment (`interposeRedirectedDamage`).
+- Frenzy prints the message of Unending Onslaught.
+
 One isn't copied: Frost's ability, Rime, can't be used in the JavaScript game. It
 is offered, but the list of words in `js/engine/parser.js` doesn't have it, so the
 game answers "You're in the middle of an encounter". The C# engine has no parser.
@@ -107,7 +144,8 @@ FRAGMENTA_FIGHTS=/tmp/fights.jsonl dotnet test engine-cs
 `--effects 1000` instead of `--bulk` records 1,000 fights for each of the first
 12 item effects, and `--sets 100` 100 for each of the others and each set bonus. `--companions
 5000` records fights beside companions, and `--companion-gear 100` 100 for each
-effect and set bonus that does something for them. `--spells 60` records 60 for
+effect and set bonus that does something for them. `--trees 40` records 40 for
+each ability of the Warrior's trees. `--spells 60` records 60 for
 each element and for each effect and set bonus that matters to them.
 
 ## When the JavaScript game changes

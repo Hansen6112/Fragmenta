@@ -29,6 +29,7 @@ namespace Fragmenta.Engine
             var lines = new List<string>();
             if (!ReachPlayersTurn(pipeline, lines)) return lines;
 
+            combat.PressAdvance(State, attacking: false);
             combat.Casts += 1;
             if (combat.Casts % 3 == 0 && State.Equipment.HasEffect("seedbearer"))
             {
@@ -88,9 +89,12 @@ namespace Fragmenta.Engine
             if (combat.SwiftPassageReady || combat.HourglassReady) cooldown = 0;
             combat.SwiftPassageReady = false;
             combat.HourglassReady = false;
-            if (cooldown > 0 && worn.HasEffect("feinting_edge") && combat.Feinted.Add(id)) cooldown = Math.Max(1, cooldown - 1);
-            return cooldown;
+            return Feint(id, cooldown);
         }
+
+        // Feinting Edge shortens the first cooldown of each ability.
+        private int Feint(string id, int cooldown) =>
+            cooldown > 0 && State.Equipment.HasEffect("feinting_edge") && State.Combat!.Feinted.Add(id) ? Math.Max(1, cooldown - 1) : cooldown;
 
         private void CoolDown(CombatState combat, List<string> lines)
         {

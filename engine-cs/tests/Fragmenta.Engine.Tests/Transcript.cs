@@ -29,6 +29,8 @@ public sealed class Transcript
             Xp = Character.Xp,
             Hour = Character.Hour,
         };
+        if (Character.AbilityPoints != null) state.AbilityPoints = Character.AbilityPoints.Value;
+        if (Character.Gold != null) state.Gold = Character.Gold.Value;
         state.Inventory.AddRange(Character.Items);
         foreach (string id in Character.Companions) state.Recruit(id);
         var rng = new Rng(Seed);
@@ -57,6 +59,12 @@ public sealed class Transcript
         ["flee"] => game.Flee(),
         ["target"] => game.Target(null),
         ["target", var name] => game.Target(name),
+        ["discover", var id] => Quietly(() => game.DiscoverTree(id)),
+        ["moment", var id] => Quietly(() => game.ReachStoryMoment(id)),
+        ["trees"] => game.ShowTrees(),
+        ["train", var name] => game.Train(name),
+        ["respec"] => game.Respec(),
+        ["equip", var name] when name.EndsWith(" offhand") => game.Equip(name[..^8], inOffhand: true),
         ["equip", var name] => game.Equip(name),
         ["unequip", var name] => game.Unequip(name),
         ["give", var rest] => game.Give(rest.Split(" to ")[0], rest.Split(" to ")[1]),
@@ -66,8 +74,25 @@ public sealed class Transcript
         ["formation", var rest] => game.SetPosition(rest.Split(' ')[0], rest.Split(' ')[1]),
         ["encounter", var id] => game.StartFight(id),
         [var ability] when data.Elements.Any(e => e.Value.Ability.ToLowerInvariant() == ability) => game.UseElement(data.Elements.First(e => e.Value.Ability.ToLowerInvariant() == ability).Key),
+        _ when AbilityNamed(data, command) is TreeNode node => game.UseAbility(node.Id),
         _ => throw new InvalidDataException($"Unknown command in transcript: {command}"),
     };
+
+    private static List<string> Quietly(Action action)
+    {
+        action();
+        return new List<string>();
+    }
+
+    private static TreeNode? AbilityNamed(GameData data, string name) =>
+        data.Trees.Values.SelectMany(trees => trees).SelectMany(t => t.Nodes).FirstOrDefault(n => n.Ability != null && n.Name.ToLowerInvariant() == name);
+
+    private static readonly Dictionary<BuffKind, string> BuffNames = new()
+    {
+        [BuffKind.TakesLess] = "incomingDmgReductionPct", [BuffKind.TakesMore] = "incomingDmgIncreasePct", [BuffKind.Attack] = "atkPctBuff", [BuffKind.Defense] = "defPctBuff",
+    };
+
+    private static IEnumerable<string> Shown(Buffs buffs) => buffs.All.Select(b => FormattableString.Invariant($"{BuffNames[b.Kind]} {b.Amount} {b.TurnsLeft}"));
 
     // The same shape as snapshot() in record_fights.js.
     private static JObject Snapshot(GameState s)
@@ -79,6 +104,16 @@ public sealed class Transcript
             snapshot["combat"]!["casting"] = JObject.FromObject(new
             {
                 casts = c.Casts, cooldowns = c.Cooldowns, defense = c.DefenseBuff, defenseTurns = c.DefenseBuffTurns, agility = c.AgilityBuff, aimed = c.Aimed,
+            });
+        }
+        if (s.Learned.Count > 0)
+        {
+            var learned = s.Learned.Select(n => $"{n.Key} {n.Value}");
+            snapshot["trees"] = c == null ? JObject.FromObject(new { learned }) : JObject.FromObject(new
+            {
+                learned, cooldowns = c.Cooldowns, advance = c.Advance, blocks = c.Blocks, rage = c.Rage, shield = c.TempHealth,
+                turns = new[] { c.TauntTurns, c.SingleTauntTurns, c.OnslaughtTurns, c.ChosenTurns, c.FrenzyTurns, c.BracedTurns, c.IronMountainTurns, c.TitanTurns },
+                nextAttack = c.NextAttack, buffs = Shown(c.Buffs), companionBuffs = s.Party.Select(p => Shown(p.Buffs)),
             });
         }
         if (s.Party.Count == 0) return snapshot;
@@ -125,7 +160,7 @@ public sealed class Transcript
         var statuses = new Dictionary<string, object>();
         foreach (EnemyStatus s in e.Statuses)
         {
-            var status = new Dictionary<string, object> { ["turnsLeft"] = s.TurnsLeft, ["stacks"] = 1, ["appliedBy"] = "player" };
+            var status = new Dictionary<string, object> { ["turnsLeft"] = s.TurnsLeft, ["stacks"] = s.Stacks, ["appliedBy"] = "player" };
             if (s.Damage > 0) status["dotPerTurn"] = s.Damage;
             if (s.Fresh != null) status["appliedThisTurn"] = s.Fresh;
             statuses[s.Effect.Id] = status;
@@ -165,6 +200,8 @@ public sealed class RecordedCharacter
     public string? Element;
     public StatTable PointBuy = new();
     public int Level, Xp, Hour;
+    public int? AbilityPoints;
+    public int? Gold;
     public List<string> Items = new();
     public List<string> Companions = new();
 }

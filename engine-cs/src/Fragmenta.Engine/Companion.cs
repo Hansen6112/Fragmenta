@@ -62,6 +62,9 @@ namespace Fragmenta.Engine
         /// <summary>In the order they were first inflicted, which is the order they take effect.</summary>
         public List<ActiveStatus> Statuses { get; internal set; } = new List<ActiveStatus>();
 
+        /// <summary>From the player's abilities. They carry on after a fight, as in the JavaScript game.</summary>
+        public Buffs Buffs { get; } = new Buffs();
+
         /// <summary>Front or back row and column in the current or last fight, or null if dead when it began.</summary>
         public string? Position { get; internal set; }
 

@@ -15,7 +15,7 @@ namespace Fragmenta.Engine
             power *= 1 + magic / _data.SpellPowerDivisor;
             double defense = Math.Max(0, enemy.Defense) * (Has("precision_formula") ? 0.7 : 1);
             double dealt = Mitigate(power, EnemyResistance(enemy, damageType, defense));
-            int damage = Math.Max(1, JsMath.Round(dealt * DamageBonuses(used, defenseIsHigher: false, isSpell: true)));
+            int damage = Math.Max(1, JsMath.Round(dealt * DamageBonuses(enemy, used, defenseIsHigher: false, isSpell: true, damageType, out _)));
             return JsMath.Round(damage * SpellTagMultiplier(enemy, damageType));
         }
 
@@ -42,16 +42,16 @@ namespace Fragmenta.Engine
             // gets, and are used up even by a miss.
             var used = new BonusesUsed();
             double focus = Has("elemental_focus") ? 1 + (ElementalFocus - 1) : 1;
-            used.Conditional += focus - 1;
+            used.Add(BonusKind.Conditional, focus - 1);
             double surge = 1;
             if (Has("surging_conduit") && _combat.SurgesLeft > 0)
             {
                 _combat.SurgesLeft -= 1;
                 surge = 1.2;
-                used.Burst += surge - 1;
+                used.Add(BonusKind.Burst, surge - 1);
             }
             double twin = Has("twin_rivers") && _combat.Casts > 1 ? 1.4 : 1;
-            used.Conditional += twin - 1;
+            used.Add(BonusKind.Conditional, twin - 1);
             target.LastHurtBy = id;
 
             if (element.MissLine == null) return Stoneskin(twin, focus > 1, surge > 1, lines);
@@ -62,8 +62,8 @@ namespace Fragmenta.Engine
             }
             int damage = _state.Element != null
                 ? RollSpellDamage(target, element.DamageType, used)
-                : JsMath.Round(AtLeastOne(RollPlayerDamage(target, element.DamageType, used)) * _data.DamageTagMultiplier(target.Template, element.DamageType));
-            AfterDamageRoll(damage);
+                : RollWeapon(target, new Swing { DamageType = element.DamageType, Used = used });
+            if (_state.Element != null) AfterDamageRoll(damage);
             damage = JsMath.Round(damage * element.DamageMult * (twin * focus * surge));
             Hurt(target, damage, id);
             ElementHits(id, target, $"{Text.About(element.Verb, target)} for {damage} damage", damage, lines);
@@ -84,6 +84,14 @@ namespace Fragmenta.Engine
             _combat.DefenseBuffTurns = 3;
             _combat.DefenseBuff = Math.Max(_state.Scaled(3), JsMath.Round(_state.Magic / 3.0 * twin)) + (focused ? _state.Scaled(1) : 0) + (surging ? _state.Scaled(3) : 0);
             lines.Add("Your skin hardens to something between flesh and stone — your defenses surge for the next few turns.");
+            int guard = BraceForCounter(lines);
+            TakeAim();
+            return guard;
+        }
+
+        /// <summary>What gear does when the player gives up an attack. Returns extra Defense until the end of the round.</summary>
+        public int BraceForCounter(List<string> lines)
+        {
             int guard = Has("brace") ? HasSet("stonewarden_brace_5") ? 5 : 3 : 0;
             if (HasSet("legion_disciplined_formation"))
             {
@@ -91,8 +99,13 @@ namespace Fragmenta.Engine
                 lines.Add("Disciplined Formation — your training holds; +3 Defense against the counter.");
             }
             if (Has("brace") && HasSet("siegecorps_brace_atk")) _combat.SiegeCharge = true;
-            if (Has("patient_aim")) _combat.Aimed = true;
             return guard;
+        }
+
+        /// <summary>Patient Aim, for the next attack.</summary>
+        public void TakeAim()
+        {
+            if (Has("patient_aim")) _combat.Aimed = true;
         }
 
         // `hit` is the start of the line.
@@ -108,15 +121,15 @@ namespace Fragmenta.Engine
                     lines.Add($"{hit}, and the backwash mends you for {_state.Heal(JsMath.Round(damage * (HasSet("leviathan_water_heal_75") ? 0.75 : 0.5)))}.");
                     break;
                 case "lightning":
-                    Weaken(target, "shocked", 2);
+                    Afflict(target, "shocked", 2);
                     lines.Add($"{hit} — the air crackles, and it reels, shocked.");
                     break;
                 case "acid":
-                    Weaken(target, "corrosion", 3);
+                    Afflict(target, "corrosion", 3);
                     lines.Add($"{hit} — its defenses will be weaker against you for a while.");
                     break;
                 case "force":
-                    Weaken(target, "stagger", 2);
+                    Afflict(target, "stagger", 2);
                     lines.Add($"{hit} — it staggers, reeling off-balance.");
                     break;
                 case "transportation":
@@ -134,10 +147,6 @@ namespace Fragmenta.Engine
                     throw new NotSupportedException($"{id} is not ported yet.");
             }
         }
-
-        // Again on an enemy that still has it lasts as long as the longer of the two.
-        private void Weaken(Enemy target, string status, int turns) =>
-            target.Give(new EnemyStatus(_data.EnemyStatuses[status], Math.Max(turns, target.Status(status)?.TurnsLeft ?? 0)) { Fresh = true });
 
         private void Chill(Enemy target, List<string> lines)
         {
