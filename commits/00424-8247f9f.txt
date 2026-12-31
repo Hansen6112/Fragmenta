@@ -1,0 +1,23 @@
+range: a84265dade12aa750b1b191572327e5940c4bff8..8247f9ffd226a7befc67625548df56d128854e72
+=== 8247f9ffd226a7befc67625548df56d128854e72 2026-12-31 21:01:09 +0000
+Fix bug 30: Vanguard Momentum's grant on a fight-ending kill leaked onto state instead of combat.player
+resolveKill dispatched applyAndReact.onKillLate (Vanguard Momentum,
+Contract Hunter 6pc; Passing Whisper) well after its own survivor check,
+which nulls state.combat outright once the kill that just happened was
+the last enemy standing. Vanguard Momentum's own behavior
+(modifiersStateHost(holder, "player")) reads combat.player when
+holder.combat exists but silently falls back to the bare holder (state)
+itself when it doesn't -- so the stack from a fight-ending kill landed on
+state.vanguardMomentumStacks, a field computeEffectivePlayerAtk never
+reads (so it never added Attack) and nothing ever clears between fights
+the way combat.player always is (so it sat there, inert, into the next
+fight). Moved the dispatch up alongside applyAndReact.onKill, which
+already runs before the null-out for the exact same reason.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/engine/combat.js                                | 18 +++++++++++++++-
+ ...anguard_momentum_fightscope_fix_proof_ledger.js | 24 ++++++++++++++++++++++
+ 2 files changed, 41 insertions(+), 1 deletion(-)
