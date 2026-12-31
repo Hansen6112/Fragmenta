@@ -1200,316 +1200,480 @@
    "bonuses": {
     "2": {
      "speed": 1
-    }
+    },
+    "4": {},
+    "6": {}
    },
-   "firstUnportedTier": 4
+   "specials": {
+    "vaeloris_natures_grace": 4,
+    "vaeloris_forest_guardian": 6
+   },
+   "firstUnportedTier": null
   },
   "Thraekor": {
-   "bonuses": {},
-   "firstUnportedTier": 2
+   "bonuses": {
+    "2": {},
+    "4": {
+     "def": 3
+    },
+    "6": {}
+   },
+   "specials": {
+    "thraekor_forgeborn": 6
+   },
+   "firstUnportedTier": null
   },
   "Sahrimor": {
-   "bonuses": {},
-   "firstUnportedTier": 2
+   "bonuses": {
+    "2": {},
+    "4": {},
+    "6": {}
+   },
+   "specials": {},
+   "firstUnportedTier": null
   },
   "Norrvael": {
    "bonuses": {
     "2": {
      "atk": 2
-    }
+    },
+    "4": {},
+    "6": {}
    },
-   "firstUnportedTier": 4
+   "specials": {
+    "norrvael_silent_hunter": 6
+   },
+   "firstUnportedTier": null
   },
   "Kabal": {
    "bonuses": {
     "2": {
      "magic": 2
-    }
+    },
+    "4": {},
+    "6": {}
    },
-   "firstUnportedTier": 4
+   "specials": {},
+   "firstUnportedTier": null
   },
   "Legion": {
    "bonuses": {
     "2": {
      "def": 2
-    }
+    },
+    "4": {},
+    "6": {},
+    "8": {}
    },
-   "firstUnportedTier": 4
+   "specials": {
+    "legion_shield_wall": 4,
+    "hold_the_line": 8
+   },
+   "firstUnportedTier": null
   },
   "Vanguard": {
    "bonuses": {
     "2": {
      "atk": 2
-    }
+    },
+    "4": {},
+    "6": {}
    },
-   "firstUnportedTier": 4
+   "specials": {
+    "vanguard_crushing_135": 4,
+    "vanguard_executioner_40": 6
+   },
+   "firstUnportedTier": null
   },
   "Scout Corps": {
    "bonuses": {
     "2": {
      "accuracy": 1
-    }
+    },
+    "4": {},
+    "6": {}
    },
-   "firstUnportedTier": 4
+   "specials": {},
+   "firstUnportedTier": null
   },
   "Siege Corps": {
    "bonuses": {
     "2": {
      "def": 2
-    }
+    },
+    "4": {},
+    "6": {}
    },
-   "firstUnportedTier": 4
+   "specials": {
+    "siegecorps_armorcrack_4": 4
+   },
+   "firstUnportedTier": null
   },
   "Novitiate": {
    "bonuses": {
     "2": {
      "magic": 2
-    }
+    },
+    "4": {},
+    "6": {}
    },
-   "firstUnportedTier": 4
+   "specials": {},
+   "firstUnportedTier": null
   },
   "Examiner": {
    "bonuses": {
     "2": {
      "magic": 2
-    }
+    },
+    "4": {},
+    "6": {}
    },
-   "firstUnportedTier": 4
+   "specials": {},
+   "firstUnportedTier": null
   },
   "Conduit Master": {
    "bonuses": {
     "2": {
      "magic": 3
-    }
+    },
+    "4": {},
+    "6": {}
    },
-   "firstUnportedTier": 4
+   "specials": {},
+   "firstUnportedTier": null
   },
   "River Warden": {
    "bonuses": {
     "2": {
      "def": 2
-    }
+    },
+    "4": {},
+    "6": {}
    },
-   "firstUnportedTier": 4
+   "specials": {},
+   "firstUnportedTier": null
   },
   "Mugamiir Safor": {
    "bonuses": {
     "2": {
      "health": 2
-    }
+    },
+    "4": {},
+    "6": {}
    },
-   "firstUnportedTier": 4
+   "specials": {},
+   "firstUnportedTier": null
   },
   "Courier": {
    "bonuses": {
     "2": {
      "speed": 1
-    }
+    },
+    "4": {},
+    "6": {}
    },
-   "firstUnportedTier": 4
+   "specials": {},
+   "firstUnportedTier": null
   },
   "Contract Hunter": {
    "bonuses": {
     "2": {
      "atk": 2
-    }
+    },
+    "4": {},
+    "6": {}
    },
-   "firstUnportedTier": 4
+   "specials": {
+    "contracthunter_executioner_40": 4,
+    "vanguard_momentum": 6
+   },
+   "firstUnportedTier": null
   },
   "Master Appraiser": {
    "bonuses": {
     "2": {
      "accuracy": 1
-    }
+    },
+    "4": {},
+    "6": {}
    },
-   "firstUnportedTier": 4
+   "specials": {
+    "masterappraiser_loot_120": 6
+   },
+   "firstUnportedTier": null
   },
   "Ashforged": {
    "bonuses": {
     "2": {
      "def": 2
-    }
+    },
+    "4": {},
+    "6": {}
    },
-   "firstUnportedTier": 4
+   "specials": {
+    "ashforged_crushing_140": 6
+   },
+   "firstUnportedTier": null
   },
   "Stonewarden": {
    "bonuses": {
     "2": {
      "def": 2
-    }
+    },
+    "4": {},
+    "6": {}
    },
-   "firstUnportedTier": 4
+   "specials": {
+    "stonewarden_first_hit_75": 6
+   },
+   "firstUnportedTier": null
   },
   "Heartwood": {
    "bonuses": {
     "2": {
      "health": 2
-    }
+    },
+    "4": {},
+    "6": {}
    },
-   "firstUnportedTier": 4
+   "specials": {
+    "heartwood_regrowth_10": 4,
+    "heartwood_vitality": 6
+   },
+   "firstUnportedTier": null
   },
   "Canopy Ranger": {
    "bonuses": {
     "2": {
      "agility": 1
-    }
+    },
+    "4": {},
+    "6": {}
    },
-   "firstUnportedTier": 4
+   "specials": {},
+   "firstUnportedTier": null
   },
   "Sandstrider": {
    "bonuses": {
     "2": {
      "health": 2
-    }
+    },
+    "4": {},
+    "6": {}
    },
-   "firstUnportedTier": 4
+   "specials": {},
+   "firstUnportedTier": null
   },
   "Tide Merchant": {
    "bonuses": {
     "2": {
      "health": 2
-    }
+    },
+    "4": {},
+    "6": {}
    },
-   "firstUnportedTier": 4
+   "specials": {},
+   "firstUnportedTier": null
   },
   "Stormwatch": {
    "bonuses": {
     "2": {
      "def": 2
-    }
+    },
+    "4": {},
+    "6": {}
    },
-   "firstUnportedTier": 4
+   "specials": {},
+   "firstUnportedTier": null
   },
   "White Watch": {
    "bonuses": {
     "2": {
      "atk": 2
-    }
+    },
+    "4": {},
+    "6": {}
    },
-   "firstUnportedTier": 4
+   "specials": {
+    "whitewatch_riposte_75": 4,
+    "whitewatch_riposte_def": 6
+   },
+   "firstUnportedTier": null
   },
   "Lizardfolk": {
    "bonuses": {
     "2": {
      "health": 2
-    }
+    },
+    "4": {},
+    "6": {}
    },
-   "firstUnportedTier": 4
+   "specials": {},
+   "firstUnportedTier": null
   },
   "Drake Hunter": {
    "bonuses": {
     "2": {
      "atk": 2
-    }
+    },
+    "4": {},
+    "6": {}
    },
-   "firstUnportedTier": 4
+   "specials": {
+    "drakehunter_executioner_40": 4
+   },
+   "firstUnportedTier": null
   },
   "Queen Carapace": {
    "bonuses": {
     "2": {
      "def": 3
-    }
+    },
+    "4": {},
+    "6": {}
    },
-   "firstUnportedTier": 4
+   "specials": {
+    "carapace_adaptation": 6
+   },
+   "firstUnportedTier": null
   },
   "Elder Bark": {
    "bonuses": {
     "2": {
      "health": 2
-    }
+    },
+    "4": {},
+    "6": {}
    },
-   "firstUnportedTier": 4
+   "specials": {
+    "elderbark_regrowth_10": 4,
+    "elderbark_survive_1hp": 6
+   },
+   "firstUnportedTier": null
   },
   "Bonecaller": {
    "bonuses": {
     "2": {
      "atk": 2
-    }
+    },
+    "4": {},
+    "6": {}
    },
-   "firstUnportedTier": 4
+   "specials": {
+    "bonecaller_deepcut_35": 4,
+    "bleed_exploitation": 6
+   },
+   "firstUnportedTier": null
   },
   "Leviathan": {
    "bonuses": {
     "2": {
      "def": 2
-    }
+    },
+    "4": {},
+    "6": {}
    },
-   "firstUnportedTier": 4
+   "specials": {},
+   "firstUnportedTier": null
   },
   "First Kingdom": {
    "bonuses": {
     "2": {
      "magic": 2
-    }
+    },
+    "4": {},
+    "6": {}
    },
-   "firstUnportedTier": 4
+   "specials": {},
+   "firstUnportedTier": null
   },
   "Pre-Kabal": {
    "bonuses": {
     "2": {
      "magic": 2
-    }
+    },
+    "4": {},
+    "6": {}
    },
-   "firstUnportedTier": 4
+   "specials": {
+    "prekabal_generic_synergy_140": 6
+   },
+   "firstUnportedTier": null
   },
   "Fragmenta": {
    "bonuses": {
     "2": {
      "magic": 2
-    }
+    },
+    "4": {},
+    "6": {}
    },
-   "firstUnportedTier": 4
+   "specials": {},
+   "firstUnportedTier": null
   },
   "Regalia of the First Bloom": {
    "bonuses": {},
+   "specials": {},
    "firstUnportedTier": 2
   },
   "Regalia of the Final Veil": {
    "bonuses": {},
+   "specials": {},
    "firstUnportedTier": 2
   },
   "Regalia of the Woven Thread": {
    "bonuses": {},
+   "specials": {},
    "firstUnportedTier": 2
   },
   "Regalia of the Crimson Vanguard": {
    "bonuses": {},
+   "specials": {},
    "firstUnportedTier": 2
   },
   "Regalia of the Endless Archive": {
    "bonuses": {},
+   "specials": {},
    "firstUnportedTier": 2
   },
   "Regalia of the Eternal Heart": {
    "bonuses": {},
+   "specials": {},
    "firstUnportedTier": 2
   },
   "Regalia of the Laughing Gale": {
    "bonuses": {},
+   "specials": {},
    "firstUnportedTier": 2
   },
   "Regalia of the Eternal Bastion": {
    "bonuses": {},
+   "specials": {},
    "firstUnportedTier": 2
   },
   "Regalia of the Endless Horizon": {
    "bonuses": {},
+   "specials": {},
    "firstUnportedTier": 2
   },
   "Regalia of the Eternal Forge": {
    "bonuses": {},
+   "specials": {},
    "firstUnportedTier": 2
   },
   "Regalia of the Endless Tide": {
    "bonuses": {},
+   "specials": {},
    "firstUnportedTier": 2
   },
   "Regalia of the Eternal Hour": {
    "bonuses": {},
+   "specials": {},
    "firstUnportedTier": 2
   },
   "First Sword's Regalia": {
    "bonuses": {},
+   "specials": {},
    "firstUnportedTier": 2
   }
  },
@@ -1536,7 +1700,90 @@
   "second_wind",
   "spell_echo",
   "rivers_favor",
-  "conduit_mastery"
+  "conduit_mastery",
+  "kingslayer",
+  "evasive_guard",
+  "evasive_release",
+  "arcane_overflow",
+  "precision_formula",
+  "twin_rivers",
+  "arcane_convergence",
+  "conduit_ascendant",
+  "river_harmony",
+  "world_walker",
+  "trailblazer",
+  "adaptive_ward",
+  "mirror_soul",
+  "seedbearer",
+  "living_forge",
+  "hourglass_reserve",
+  "swift_passage",
+  "perfect_recall",
+  "master_strategist",
+  "perfect_timing",
+  "eureka",
+  "titans_endurance",
+  "fatewoven",
+  "gentle_crossing",
+  "rest_eternal",
+  "calm_beyond_fear",
+  "redirected_fate",
+  "threads_intertwined",
+  "double_or_nothing",
+  "grounded",
+  "unbound_spirit",
+  "crafted_perfection",
+  "moment_preserved",
+  "dra_e01_ice_forged_edge",
+  "dra_e02_unshaken_command",
+  "dra_e03_flowing_guard",
+  "dra_e04_unbroken_grip",
+  "dra_e05_sure_foundation",
+  "dra_e06_executioners_seal",
+  "dra_e07_unquenched_focus",
+  "dra_e08_ashward",
+  "dra_e09_black_ice_reserve",
+  "dra_e10_venom_tempering",
+  "sang_cu_ie001_light_fingers",
+  "sang_cu_ie002_marked_target",
+  "sang_cu_ie003_serrated_opening",
+  "sang_cu_ie004_spoils_of_the_road",
+  "sang_cu_ie005_hidden_compartments",
+  "sang_cu_ie006_smugglers_guard",
+  "sang_cu_ie007_duelists_measure",
+  "sang_cu_ie008_handlers_resilience",
+  "sang_cu_ie009_hunters_call",
+  "sang_cu_ie010_officers_intercession",
+  "sang_cu_ie011_commanders_poise",
+  "sang_cu_ie012_tyrants_edge",
+  "sang_cu_ie013_conquerors_resolve",
+  "sang_mil_ie001_hardened_formation",
+  "sang_mil_ie002_field_salvage",
+  "sang_mil_ie003_calculated_aim",
+  "sang_mil_ie004_reconnaissance_insight",
+  "sang_mil_ie005_decisive_impact",
+  "sang_mil_ie006_boarding_discipline",
+  "sang_mil_ie007_officers_bearing",
+  "sang_mil_ie008_imperial_authority",
+  "sang_sec_ie001_merchants_inspection",
+  "sang_sec_ie002_roadwise_records",
+  "sang_sec_ie003_customs_appraisal",
+  "sang_sec_ie004_watchmans_resilience",
+  "sang_sec_ie005_gatekeepers_stand",
+  "sang_sec_ie006_evidence_assessment",
+  "sang_sec_ie007_duelists_bulwark",
+  "sang_sec_ie008_civic_credentials",
+  "sang_sec_ie010_protective_intercession",
+  "sang_iag_ie001_pathfinders_eye",
+  "sang_iag_ie002_contractors_endurance",
+  "sang_iag_ie003_measured_aim",
+  "sang_iag_ie004_company_standard",
+  "sang_iag_ie005_arena_recognition",
+  "sang_iag_ie006_champions_poise",
+  "sang_iag_ie007_concealed_edge",
+  "sang_iag_ie008_toxic_preparation",
+  "sang_iag_ie009_beastkeepers_instinct",
+  "sang_iag_ie010_rallying_standard"
  ],
  "equipSlots": [
   {
@@ -1686,7 +1933,8 @@
  },
  "damageBonusCaps": {
   "conditional": 1,
-  "stacking": 0.75
+  "stacking": 0.75,
+  "burst": 1.5
  },
  "handWrittenStats": {
   "archetypes": {

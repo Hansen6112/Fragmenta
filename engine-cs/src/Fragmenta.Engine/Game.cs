@@ -34,7 +34,8 @@ namespace Fragmenta.Engine
             int highest = State.Level <= _data.NoHigherEnemiesThroughLevel ? 0 : 3;
             int rolled = Math.Max(1, State.Level + _rng.Int(-3, highest));
             List<Enemy> enemies = new GroupBuilder(_data, _calculator, _rng).Build(creatureId, rolled, State.Level);
-            State.Combat = new CombatState(enemies);
+            State.Combat = new CombatState(enemies) { ForestGuardian = State.ForestGuardianReady ? 2 : 0 };
+            State.ForestGuardianReady = false;
 
             var lines = new List<string> { $"{Text.Articled(template.Name)} blocks your path.", template.Description };
             if (enemies.Count > 1)
@@ -133,6 +134,14 @@ namespace Fragmenta.Engine
 
         private List<string> Busy() => new List<string> { $"You're in the middle of an encounter. {Prompt()}" };
 
+        private static string StatusTag(Enemy enemy)
+        {
+            var tags = new List<string>();
+            if (enemy.Bleed != null) tags.Add($"Bleeding {enemy.Bleed.TurnsLeft}");
+            if (enemy.HamstrungTurns > 0) tags.Insert(enemy.HamstrungFirst ? 0 : tags.Count, $"Hamstrung {enemy.HamstrungTurns}");
+            return tags.Count > 0 ? $" [{string.Join(", ", tags)}]" : "";
+        }
+
         private static bool Matches(string itemOrEnemy, string text) => itemOrEnemy.IndexOf(text, StringComparison.OrdinalIgnoreCase) >= 0;
 
         public List<string> Attack()
@@ -173,6 +182,7 @@ namespace Fragmenta.Engine
                 if (enemy.ActedEarly) lines.Add($"{Text.WithThe(enemy.Template.Name, capitalize: true)} already acted first this round and doesn't get a follow-up strike.");
                 else if (pipeline.EnemyAttack(enemy, lines, guard) == 0 && enemy == combat.Target) targetMissed = true;
             }
+            pipeline.HoldTheLine(lines);
             if (targetMissed && State.Equipment.HasEffect("riposte"))
             {
                 pipeline.Riposte(target, lines);
@@ -182,7 +192,7 @@ namespace Fragmenta.Engine
             lines.Add(Prompt());
             // The JavaScript game checks for defeat again after the prompt, so
             // falling to an enemy that acts after the player prints this line twice.
-            if (State.Health <= 0) lines.Add(Text.PlayerFalls);
+            if (State.Health <= 0) lines.Add(pipeline.PlayerFalls());
             return lines;
         }
 
@@ -195,7 +205,7 @@ namespace Fragmenta.Engine
             CombatState combat = RequireFight();
             List<Enemy> living = combat.Living.ToList();
             if (living.Count <= 1) return new List<string> { "There's only one thing to fight here." };
-            if (name == null) return living.Select(e => $"{(e == combat.Target ? "-> " : "   ")}{e.Template.Name} ({e.Hp}/{e.Stats.Hp} HP){(e.Bleed != null ? $" [Bleeding {e.Bleed.TurnsLeft}]" : "")}").ToList();
+            if (name == null) return living.Select(e => $"{(e == combat.Target ? "-> " : "   ")}{e.Template.Name} ({e.Hp}/{e.Stats.Hp} HP){StatusTag(e)}").ToList();
 
             Enemy? match = living.Find(e => Matches(e.Template.Name, name));
             if (match == null) return new List<string> { $"Nothing here matches \"{name}\"." };
@@ -233,6 +243,7 @@ namespace Fragmenta.Engine
         {
             CombatState combat = State.Combat!;
             int targetIndex = combat.TargetIndex;
+            if (combat.HoldTheLineTurns > 0) combat.HoldTheLineTurns -= 1;
             foreach (Enemy enemy in combat.Enemies)
             {
                 if (!enemy.Alive) continue;
@@ -251,6 +262,8 @@ namespace Fragmenta.Engine
                     }
                     else if (--enemy.Bleed.TurnsLeft <= 0) enemy.Bleed = null;
                 }
+                if (enemy.Alive && enemy.HamstrungThisRound) enemy.HamstrungThisRound = false;
+                else if (enemy.Alive && enemy.HamstrungTurns > 0 && --enemy.HamstrungTurns == 0) lines.Add($"{Text.WithThe(enemy.Template.Name, capitalize: true)}'s Hamstrung fades.");
                 enemy.SelfDebuffs.RemoveAll(d => --d.Turns <= 0);
                 foreach (string id in enemy.Cooldowns.Keys.ToArray()) enemy.Cooldowns[id] = Math.Max(0, enemy.Cooldowns[id] - 1);
             }
@@ -262,12 +275,21 @@ namespace Fragmenta.Engine
                     int damage = JsMath.Round(State.MaxHealth * status.Effect.Dot.PctMaxHp * status.Stacks);
                     State.Health -= damage;
                     lines.Add($"{status.Effect.Name} saps {damage} health.");
-                    if (State.Health <= 0) lines.Add(Text.PlayerFalls);
+                    if (State.Health <= 0) lines.Add(NewPipeline().PlayerFalls());
                 }
                 status.TurnsLeft -= 1;
                 if (status.TurnsLeft <= 0) combat.PlayerStatuses.Remove(status);
             }
-            if (State.Health > 0) combat.Round += 1;
+            if (State.Health <= 0) return;
+
+            combat.Round += 1;
+            if (combat.Round % 3 != 0) return;
+            if (State.Equipment.HasSetBonus("heartwood_vitality")) lines.Add($"Heartwood Vitality mends you for {State.Heal((int)Math.Ceiling(State.MaxHealth * 0.02))} health.");
+            if (State.Equipment.HasEffect("living_steel") && combat.LivingSteel < 5)
+            {
+                combat.LivingSteel += 1;
+                lines.Add($"Living Steel hardens further — +{State.Scaled(1)} Attack, +{State.Scaled(1)} Defense (now +{State.Scaled(combat.LivingSteel)}/+{State.Scaled(combat.LivingSteel)}).");
+            }
         }
 
         // Equally fast enemies act in the order they arrived.
@@ -294,6 +316,8 @@ namespace Fragmenta.Engine
                 lines.Add($"It was also carrying {Text.ItemLine(_data, loot)}.");
             }
 
+            if (State.Equipment.HasEffect("blood_debt") && State.Health < State.MaxHealth)
+                lines.Add($"Blood Debt repaid — you're mended for {State.Heal((int)Math.Ceiling(State.MaxHealth * 0.2))} health.");
             dead.Alive = false;
             int remaining = combat.Living.Count();
             if (remaining > 0)
@@ -308,6 +332,7 @@ namespace Fragmenta.Engine
             }
             State.RecomputeStats();
             Regrow(lines);
+            GainVanguardMomentum(combat, lines);
             lines.AddRange(State.GainXp(JsMath.Round(enemy.Level * 3 * danger * enemy.Stats.RewardMult)));
         }
 
@@ -315,14 +340,27 @@ namespace Fragmenta.Engine
         private void Regrow(List<string> lines)
         {
             if (!State.Equipment.HasEffect("regrowth")) return;
-            int healed = Math.Min((int)Math.Ceiling(State.MaxHealth * 0.05), State.MaxHealth - State.Health);
-            State.Health += healed;
-            lines.Add($"Regrowth mends you for {healed} health.");
+            Equipment worn = State.Equipment;
+            double part = worn.HasSetBonus("vaeloris_natures_grace") || worn.HasSetBonus("heartwood_regrowth_10") || worn.HasSetBonus("elderbark_regrowth_10") ? 0.1 : 0.05;
+            lines.Add($"Regrowth mends you for {State.Heal((int)Math.Ceiling(State.MaxHealth * part))} health.");
+            if (worn.HasSetBonus("vaeloris_forest_guardian")) State.ForestGuardianReady = true;
+        }
+
+        private void GainVanguardMomentum(CombatState combat, List<string> lines)
+        {
+            if (!State.Equipment.HasSetBonus("vanguard_momentum")) return;
+            bool fightOver = State.Combat == null;
+            int stacks = 1 + (fightOver ? State.VanguardMomentumAfterFights : combat.VanguardMomentum);
+            if (stacks > 5) return;
+            if (fightOver) State.VanguardMomentumAfterFights = stacks;
+            else combat.VanguardMomentum = stacks;
+            lines.Add($"Vanguard Momentum — the fight sharpens you; +{State.Scaled(1)} Attack ({stacks}/5 this streak).");
         }
 
         private string? RollLoot(CreatureTemplate template, double danger)
         {
             double chance = (0.08 + _data.SpawnRarityRanks[template.SpawnRarity] * 0.08) * danger;
+            if (State.Equipment.HasSetBonus("masterappraiser_loot_120")) chance *= 1.2;
             if (_rng.Next() >= chance) return null;
             List<string> pool = _data.LootPools[_data.ItemTierBySpawnRarity[template.SpawnRarity]];
             return pool[_rng.Index(pool.Count)];

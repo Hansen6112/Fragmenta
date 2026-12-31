@@ -15,6 +15,7 @@ namespace Fragmenta.Engine
         {
             "guarded_strike", "opening_reach", "crushing_impact", "executioner", "armor_crack", "deep_cut", "regrowth", "hunters_instinct",
             "momentum", "perfect_balance", "corrosionproof", "riposte",
+            "hamstring", "last_stand", "blood_debt", "unbreakable", "execution_protocol", "living_steel", "temporal_echo", "guardian_spirit", "soul_leech",
         };
 
         private readonly GameData _data;
@@ -35,6 +36,9 @@ namespace Fragmenta.Engine
         public Item? Mainhand => Defined(_worn["mainhand"]).FirstOrDefault();
 
         public bool HasEffect(string id) => Defined(All).Any(i => i.Effects.Contains(id));
+
+        /// <summary>Whether enough pieces of a set are worn for one of ItemSet.Specials.</summary>
+        public bool HasSetBonus(string id) => _data.Sets.Any(s => s.Value.Specials.TryGetValue(id, out int pieces) && Pieces(s.Key) >= pieces);
 
         /// <summary>What items and sets add to a stat, before it is scaled.</summary>
         public double Bonus(string stat)

@@ -63,6 +63,19 @@ namespace Fragmenta.Engine
         /// <summary>The fight in progress, or null.</summary>
         public CombatState? Combat { get; set; }
 
+        /// <summary>Forest Guardian: Regrowth has healed, so the next fight starts with extra Defense.</summary>
+        public bool ForestGuardianReady { get; set; }
+
+        /// <summary>
+        /// Vanguard Momentum from kills that ended a fight. It is printed but
+        /// adds no Attack, and carries on from fight to fight, as in the
+        /// JavaScript game.
+        /// </summary>
+        public int VanguardMomentumAfterFights { get; set; }
+
+        /// <summary>A fixed amount of Attack, Defense, Magic or Health on the scale the player sees.</summary>
+        internal int Scaled(double value) => JsMath.Round(value * _data.Player.StatScale);
+
         public double StealthMod => _class.StealthMod;
 
         /// <summary>
@@ -79,7 +92,6 @@ namespace Fragmenta.Engine
             // The order of the multiplications matters for exact rounding.
             double Total(string stat, double? start, int race, double? bought, double? growthRate, double? classMult, double? originMult) =>
                 start!.Value + race + (bought ?? 0) + JsMath.Round(growthRate!.Value * classMult!.Value * (originMult ?? 1) * n) + Equipment.Bonus(stat);
-            int Scaled(double value) => JsMath.Round(value * _data.Player.StatScale);
 
             Atk = Scaled(Total("atk", b.Atk, _race.AtkMod, _pointBuy.Atk, growth.Atk, cls.Atk, org.Atk));
             Def = Scaled(Total("def", b.Def, _race.DefMod, _pointBuy.Def, growth.Def, cls.Def, org.Def));
@@ -103,6 +115,14 @@ namespace Fragmenta.Engine
             }
 
             Health = Math.Min(Health + Math.Max(0, MaxHealth - oldMaxHealth), MaxHealth);
+        }
+
+        /// <summary>Heals up to the maximum. Returns how much Health that was.</summary>
+        internal int Heal(int amount)
+        {
+            int healed = Math.Min(amount, MaxHealth - Health);
+            Health += healed;
+            return healed;
         }
 
         /// <summary>Adds XP and any levels it earns. Returns the lines to print.</summary>

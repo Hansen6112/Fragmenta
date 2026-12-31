@@ -225,6 +225,8 @@ namespace Fragmenta.Engine
     {
         /// <summary>Number of pieces to the stats they add.</summary>
         public Dictionary<int, Dictionary<string, double>> Bonuses = new Dictionary<int, Dictionary<string, double>>();
+        /// <summary>What it does besides adding to stats, to the number of pieces that takes.</summary>
+        public Dictionary<string, int> Specials = new Dictionary<string, int>();
         /// <summary>The number of pieces at which it does something that isn't ported.</summary>
         public int? FirstUnportedTier;
     }
@@ -237,7 +239,7 @@ namespace Fragmenta.Engine
 
     public sealed class DamageBonusCaps
     {
-        public double Conditional, Stacking;
+        public double Conditional, Stacking, Burst;
     }
 
     public sealed class ItemBonus

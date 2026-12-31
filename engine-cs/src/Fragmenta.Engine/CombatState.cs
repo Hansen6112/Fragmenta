@@ -30,6 +30,29 @@ namespace Fragmenta.Engine
         /// <summary>The player has landed an attack in this fight.</summary>
         public bool FirstHitLanded { get; set; }
 
+        /// <summary>Attack gained so far in this fight, before it is scaled.</summary>
+        public int AtkStacks => LastStand + LivingSteel + VanguardMomentum;
+
+        /// <summary>Defense gained so far in this fight, before it is scaled.</summary>
+        public int DefStacks => ForestGuardian + CarapaceStacks + RiposteStacks + LivingSteel;
+
+        public int LastStand { get; set; }
+        public int ForestGuardian { get; set; }
+        public int CarapaceStacks { get; set; }
+        public int RiposteStacks { get; set; }
+        public int LivingSteel { get; set; }
+        public int VanguardMomentum { get; set; }
+
+        /// <summary>Rounds left of Hold the Line's Defense.</summary>
+        public int HoldTheLineTurns { get; set; }
+
+        // What can happen only once a fight.
+        public bool HoldTheLineUsed { get; set; }
+        public bool FirstBlowBlocked { get; set; }
+        public bool FirstHitTaken { get; set; }
+        public bool UnbreakableUsed { get; set; }
+        public bool SavedFromDeath { get; set; }
+
         /// <summary>In the back row with a living enemy in front of it.</summary>
         public bool IsCovered(Enemy enemy) => enemy.Position[0] == 'B' && Living.Any(e => e.Position == "F" + enemy.Position[1]);
     }
@@ -66,6 +89,15 @@ namespace Fragmenta.Engine
 
         /// <summary>The bleeding the player has given it, or null.</summary>
         public Bleed? Bleed { get; set; }
+
+        /// <summary>Rounds left of the weaker attacks Hamstring causes, or 0.</summary>
+        public int HamstrungTurns { get; set; }
+
+        /// <summary>Hamstrung since the last round began, so the next one doesn't count down.</summary>
+        public bool HamstrungThisRound { get; set; }
+
+        /// <summary>It was hamstrung before it started bleeding, and is listed that way.</summary>
+        public bool HamstrungFirst { get; set; }
 
         /// <summary>The last damage it took was from bleeding.</summary>
         public bool LastHurtByBleed { get; set; }

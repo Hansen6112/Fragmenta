@@ -18,23 +18,23 @@ Street Bandit and Hired Blade.
 - choosing a target, killing enemies one at a time
 - each enemy's abilities, with Bleeding, Venomed, Disoriented, Drowsy, Asleep
   and Defense penalties
-- putting gear on and taking it off, what items and sets add to stats,
-  two-handed weapons, and 12 item effects: Guarded Strike, Opening Reach,
-  Crushing Impact, Executioner, Armor Crack, Deep Cut, Regrowth, Hunter's
-  Instinct, Momentum, Perfect Balance, Corrosionproof and Riposte
+- putting gear on and taking it off, two-handed weapons, what items and sets
+  add to stats, 21 item effects and every bonus of the 34 ordinary sets
 - fleeing, defeat, gold, loot, XP, level-ups, the clock and tiredness
 
 ## What doesn't yet
 
-Mage and Bruise (they attack with elements), companions, ability trees, set
-bonuses that do more than add to stats, the remaining item effects, using items,
-injuries, enemies that attack from range or have passives, elites and bosses.
+Mage and Bruise (they attack with elements), companions, ability trees, the 12
+Divine Regalia sets, First Sword's Regalia at six pieces, using items, injuries, enemies that attack from range or have passives, elites and bosses.
 The engine stops with an error on a class, enemy, item or data field it doesn't
 support.
 
-1,636 of the 1,842 items that can be worn work. `tools/unity/ported_gear.js`
-lists the effects that are ported, and those that change nothing yet because
-they are about travel, shops, abilities or elements.
+1,773 of the 1,842 items that can be worn work. The rest are nearly all one of a
+kind, or can't be recorded because the JavaScript game fails when a fight starts
+with them on (the Unsettling and Weaver's Insight effects). `tools/unity/ported_gear.js`
+lists the effects and set bonuses that are ported, and those that change nothing yet because
+they are about travel, shops, abilities, elements or elites, or because the game
+only reads them for enemies.
 
 ## JavaScript bugs it copies
 
@@ -48,6 +48,10 @@ It has to match the JavaScript game, so these are the same in both. Fix them in
   (`resolveKill` in `js/engine/combat.js`).
 - Reconnaissance Cloak's Speed does nothing: `js/data/items.js` calls it `spd`
   where stats read `speed`.
+- Six pieces of the Pre-Kabal set multiply every attack by 2.4. The bonus is
+  meant for combinations of elements (`set:Pre-Kabal:6` in `js/data/modifiers.js`).
+- Vanguard Momentum from the kill that ends a fight is counted apart from the
+  rest, carries on between fights and never adds Attack (`modifierStateHost`).
 
 ## Checking it
 
@@ -67,7 +71,8 @@ node tools/unity/record_fights.js --bulk 10000 --seed 5 --out /tmp/fights.jsonl
 FRAGMENTA_FIGHTS=/tmp/fights.jsonl dotnet test engine-cs
 ```
 
-`--effects 1000` instead of `--bulk` records 1,000 fights for each item effect.
+`--effects 1000` instead of `--bulk` records 1,000 fights for each of the first
+12 item effects, and `--sets 100` 100 for each of the others and each set bonus.
 
 ## When the JavaScript game changes
 

@@ -78,11 +78,19 @@ public sealed class Transcript
                 id = e.Id, level = e.Level, alive = e.Alive, position = e.Position, hp = e.Hp, maxHp = e.Stats.Hp,
                 atk = e.Stats.Atk, def = e.Def, magic = e.Stats.Magic, spd = e.Stats.Spd, acc = e.Stats.Acc, agi = e.Stats.Agi,
                 rewardMult = e.Stats.RewardMult, cooldowns = e.Cooldowns,
-                statuses = e.Bleed == null ? new object() : new { bleed = new { turnsLeft = e.Bleed.TurnsLeft, stacks = 1, dotPerTurn = e.Bleed.Damage, appliedBy = "player" } },
+                statuses = Statuses(e),
             }),
             playerStatuses = s.Combat.PlayerStatuses.Select(p => new { id = p.Id, turnsLeft = p.TurnsLeft, stacks = p.Stacks }),
         },
     });
+
+    private static Dictionary<string, object> Statuses(Enemy e)
+    {
+        var statuses = new Dictionary<string, object>();
+        if (e.Bleed != null) statuses["bleed"] = new { turnsLeft = e.Bleed.TurnsLeft, stacks = 1, dotPerTurn = e.Bleed.Damage, appliedBy = "player" };
+        if (e.HamstrungTurns > 0) statuses["hamstrung"] = new { turnsLeft = e.HamstrungTurns, stacks = 1, appliedBy = "player", appliedThisTurn = e.HamstrungThisRound };
+        return statuses;
+    }
 
     private static readonly string[] Slots = { "mainhand", "offhand", "helmet", "chest", "gloves", "boots", "rings", "necklace", "cloak", "trinkets" };
 

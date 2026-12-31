@@ -21,20 +21,29 @@
 const fs = require("fs");
 const path = require("path");
 const { buildSandbox } = require("../sim/sim_common.js");
-const { PORTED_EFFECTS, firstUnportedTier, effectsPorted } = require("./ported_gear.js");
+const { PORTED_EFFECTS, PORTED_SET_BONUSES, setBonuses, firstUnportedTier, effectsPorted } = require("./ported_gear.js");
 
 const DIR = path.join(__dirname, "..", "..", "engine-cs", "transcripts");
 const SOLITARY = "gloomhawk";
 const GROUPED = ["stoneback_beetle", "mirrorfish", "cave_scorpion", "ridgeback_boar", "veilwing", "vampire_turned", "vampire_lesser", "street_bandit", "hired_blade"];
 const CLASS_IDS = ["warrior", "scout", "apothecary"];
 const BULK_COUNT = 250;
-// Chosen from recordEffects(300, 31) because each one fails if its effect is
+// Chosen from recordEffects(300, 31) and recordSetBonuses(60, 41) because each one fails if its effect is
 // wrong in C#. If a change to the game stops them doing that, choose others.
 const EFFECT_SEED = 31;
 const EFFECT_COUNT = 300;
+const SET_SEED = 41;
+const SET_COUNT = 60;
 const EFFECT_PICKS = {
-  guarded_strike: [5, 7], opening_reach: [1, 2], crushing_impact: [7, 9], executioner: [8, 9], armor_crack: [0, 2], deep_cut: [7, 31, 47, 58, 83],
-  regrowth: [1, 5], hunters_instinct: [0, 1, 2, 3], momentum: [0, 2], perfect_balance: [18, 38], corrosionproof: [0, 10], riposte: [8, 14, 32, 51, 223],
+  guarded_strike: [22], opening_reach: [129], crushing_impact: [172], executioner: [73], armor_crack: [121], deep_cut: [128], regrowth: [284],
+  hunters_instinct: [66], momentum: [233], perfect_balance: [38], corrosionproof: [296], riposte: [34, 51], vaeloris_natures_grace: [20],
+  vaeloris_forest_guardian: [8], thraekor_forgeborn: [19], legion_shield_wall: [2], hold_the_line: [14, 38], vanguard_crushing_135: [9],
+  vanguard_executioner_40: [33], siegecorps_armorcrack_4: [2], contracthunter_executioner_40: [40], vanguard_momentum: [12, 13, 43],
+  masterappraiser_loot_120: [45], ashforged_crushing_140: [11], stonewarden_first_hit_75: [7], heartwood_regrowth_10: [0], heartwood_vitality: [10],
+  whitewatch_riposte_75: [53], whitewatch_riposte_def: [24], drakehunter_executioner_40: [29], carapace_adaptation: [41], elderbark_regrowth_10: [32],
+  elderbark_survive_1hp: [53], bonecaller_deepcut_35: [50], bleed_exploitation: [5], prekabal_generic_synergy_140: [27], hamstring: [16, 31, 36],
+  last_stand: [35], blood_debt: [3], unbreakable: [7], execution_protocol: [39], living_steel: [9], temporal_echo: [1], guardian_spirit: [39],
+  soul_leech: [34],
 };
 const BULK_SEED = 20261230;
 
@@ -207,7 +216,7 @@ async function recordBulk(count, masterSeed) {
 // one, a long fight or an enemy behind cover all come up.
 async function recordEffects(count, masterSeed) {
   const below = planner(masterSeed), out = [];
-  for (const effect of PORTED_EFFECTS) {
+  for (const effect of PORTED_EFFECTS.slice(0, PORTED_EFFECTS.indexOf("hamstring"))) {
     const items = Object.entries(G("ITEM_DEFS")).filter(([, d]) => (d.effects || []).includes(effect) && effectsPorted(d)).map(([name]) => name);
     for (let i = 0; i < count; i++) {
       const item = items[below(items.length)];
@@ -223,6 +232,51 @@ async function recordEffects(count, masterSeed) {
         if (turn === 1) return `encounter ${enemy}`;
         if (!s.combat || s.health <= 0 || turn > 25) return null;
         return below(5) ? "attack" : pickTarget(s, below);
+      }));
+    }
+  }
+  return out;
+}
+
+// The same for set bonuses and for effects that need more than a long fight
+// with one enemy: fatal hits, kills, or a second fight. For a set bonus the
+// character wears enough random pieces, and sometimes other gear as well.
+// The effect that a bonus makes stronger, or that shows it off.
+const WORN_WITH = {
+  norrvael_silent_hunter: "opening_reach", vanguard_crushing_135: "crushing_impact", thraekor_forgeborn: "crushing_impact", ashforged_crushing_140: "crushing_impact",
+  vanguard_executioner_40: "executioner", contracthunter_executioner_40: "executioner", drakehunter_executioner_40: "executioner",
+  hamstring: "deep_cut",
+};
+async function recordSetBonuses(count, masterSeed) {
+  const below = planner(masterSeed), out = [], items = Object.entries(G("ITEM_DEFS")).filter(([, d]) => G("EQUIP_SLOTS").includes(d.slot) && effectsPorted(d));
+  for (const bonus of [...PORTED_SET_BONUSES, ...PORTED_EFFECTS.slice(PORTED_EFFECTS.indexOf("hamstring"))]) {
+    const found = Object.entries(G("SETS")).flatMap(([name, set]) => Object.entries(set.bonuses).filter(([, b]) => setBonuses(b).includes(bonus)).map(([tier]) => ({ name, tier: Number(tier) })))[0];
+    const pool = items.filter(([, d]) => (found ? d.set === found.name : d.effects && d.effects.includes(bonus)));
+    for (let i = 0; i < count; i++) {
+      const gear = [], full = {};
+      const wear = ([name, d]) => {
+        const hands = d.slot === "offhand" && full.twoHanded;
+        if (gear.includes(name) || hands || (full[d.slot] || 0) >= G("EQUIP_SLOT_CAPACITY")[d.slot]) return;
+        if (d.slot === "mainhand" && G("TWO_HANDED_WEAPON_CATEGORIES").includes(d.weaponCategory)) { if (full.offhand) return; full.twoHanded = true; }
+        full[d.slot] = (full[d.slot] || 0) + 1;
+        gear.push(name);
+      };
+      const base = items.filter(([, d]) => (d.effects || []).includes(WORN_WITH[bonus]));
+      if (base.length) wear(base[below(base.length)]);
+      const wanted = gear.length + (found ? found.tier + below(3) : 1);
+      for (let tries = 0; gear.length < wanted && tries < 300; tries++) wear(pool[below(pool.length)]);
+      if (!below(2)) for (let extra = below(4); extra > 0; extra--) wear(items[below(items.length)]);
+      const character = {
+        race: "human", origin: "human_legionary", class: CLASS_IDS[below(3)], level: 5 + below(18), xp: 0, hour: 8, items: gear,
+        pointBuy: { health: [0, 40, 150, 350][below(4)], atk: bonus === "masterappraiser_loot_120" ? 60 : [-60, -20, 0, 15][below(4)], agility: below(25), def: below(2) ? -30 + below(45) : 0 },
+      };
+      const toEquip = gear.map((n) => n.toLowerCase());
+      let fights = 1 + below(bonus === "masterappraiser_loot_120" ? 12 : 3);
+      out.push(await record(`${bonus}-${i}`, below(4294967296), character, (s, turn) => {
+        while (toEquip.length) { const name = toEquip.shift(); if (canEquip(s, name)) return `equip ${name}`; }
+        if (s.health <= 0 || turn > 60) return null;
+        if (!s.combat) return fights-- > 0 ? `encounter ${below(6) ? GROUPED[below(GROUPED.length)] : SOLITARY}` : null;
+        return below(8) ? "attack" : below(4) ? pickTarget(s, below) : "flee";
       }));
     }
   }
@@ -248,10 +302,10 @@ const jsonl = (list) => list.map((x) => JSON.stringify(x)).join("\n") + "\n";
 
 (async () => {
   const arg = (name) => { const i = process.argv.indexOf(name); return i < 0 ? null : process.argv[i + 1]; };
-  if (arg("--bulk") || arg("--effects")) {
-    if (!arg("--out")) throw new Error("--bulk and --effects need --out <file>");
+  if (arg("--bulk") || arg("--effects") || arg("--sets")) {
+    if (!arg("--out")) throw new Error("--bulk, --effects and --sets need --out <file>");
     const seed = Number(arg("--seed") || BULK_SEED);
-    const list = arg("--bulk") ? await recordBulk(Number(arg("--bulk")), seed) : await recordEffects(Number(arg("--effects")), seed);
+    const list = arg("--sets") ? await recordSetBonuses(Number(arg("--sets")), seed) : arg("--bulk") ? await recordBulk(Number(arg("--bulk")), seed) : await recordEffects(Number(arg("--effects")), seed);
     fs.writeFileSync(arg("--out"), jsonl(list));
     console.log(`wrote ${list.length} transcripts to ${arg("--out")}`);
     return;
@@ -259,9 +313,9 @@ const jsonl = (list) => list.map((x) => JSON.stringify(x)).join("\n") + "\n";
   const files = {};
   for (const n of NAMED) files[`${n.name}.json`] = JSON.stringify(await record(n.name, n.seed, n.character, oneFight(n)), null, 1) + "\n";
   files["bulk.jsonl"] = jsonl(await recordBulk(BULK_COUNT, BULK_SEED));
-  files["gear-effects.jsonl"] = jsonl((await recordEffects(EFFECT_COUNT, EFFECT_SEED)).filter((r) => {
+  files["gear-effects.jsonl"] = jsonl([...await recordEffects(EFFECT_COUNT, EFFECT_SEED), ...await recordSetBonuses(SET_COUNT, SET_SEED)].filter((r) => {
     const [effect, i] = r.name.split("-");
-    return EFFECT_PICKS[effect].includes(Number(i));
+    return (EFFECT_PICKS[effect] || []).includes(Number(i));
   }));
   files["enemy-stats.jsonl"] = jsonl(enemyStatTable());
   let stale = 0;

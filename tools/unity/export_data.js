@@ -14,7 +14,7 @@
 const fs = require("fs");
 const path = require("path");
 const { buildSandbox } = require("../sim/sim_common.js");
-const { INERT_EFFECTS, firstUnportedTier } = require("./ported_gear.js");
+const { INERT_EFFECTS, PORTED_SET_BONUSES, setBonuses, firstUnportedTier } = require("./ported_gear.js");
 
 const DIR = path.join(__dirname, "..", "..", "engine-cs", "data");
 // Every normal creature that can join one of these in a group must be here too.
@@ -76,7 +76,8 @@ function buildData(G) {
   const sets = Object.fromEntries(Object.entries(G("SETS")).map(([name, set]) => {
     const stop = firstUnportedTier(set);
     const tiers = Object.entries(set.bonuses).filter(([tier]) => stop == null || Number(tier) < stop);
-    return [name, { bonuses: Object.fromEntries(tiers.map(([tier, b]) => [tier, b.bonuses])), firstUnportedTier: stop }];
+    const specials = Object.fromEntries(tiers.flatMap(([tier, b]) => setBonuses(b).filter((id) => PORTED_SET_BONUSES.includes(id)).map((id) => [id, Number(tier)])));
+    return [name, { bonuses: Object.fromEntries(tiers.map(([tier, b]) => [tier, b.bonuses || {}])), specials, firstUnportedTier: stop }];
   }));
 
   return {
@@ -119,7 +120,7 @@ function buildData(G) {
       coverDamageReduction: Math.min(G("MOD_BUCKET_CAPS").incomingMitigation, G("COVER_INCOMING_MITIGATION")),
       backRowMeleePenalty: G("BACK_ROW_MELEE_PENALTY"),
     },
-    damageBonusCaps: pick(G("MOD_BUCKET_CAPS"), ["conditional", "stacking"]),
+    damageBonusCaps: pick(G("MOD_BUCKET_CAPS"), ["conditional", "stacking", "burst"]),
     // For the enemies the calculator doesn't cover yet.
     handWrittenStats: {
       archetypes: G("ARCHETYPES"), growthPerLevel: G("CREATURE_GROWTH_SCALE"), secondaryGrowthPerLevel: G("SECONDARY_STAT_GROWTH_PER_LEVEL"),

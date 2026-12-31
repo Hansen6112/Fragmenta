@@ -69,7 +69,7 @@ public sealed class RecordedFightTests
     public void Data_with_an_unknown_field_is_refused() =>
         Assert.That(() => GameData.FromJson("{\"creatures\":{\"x\":{\"passives\":[\"thick_hide\"]}}}"), Throws.InstanceOf<JsonSerializationException>());
 
-    [TestCase("Oathbreaker")]
+    [TestCase("Dawnbloom Branch")]
     public void Gear_that_is_not_ported_is_refused(string item)
     {
         var state = new GameState(Data, "human", "human_legionary", "warrior");
