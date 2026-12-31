@@ -1,0 +1,22 @@
+range: 370fb17562fb1454027407035aed24d4cc03a846..f0892cb008430910736c07340e9a50558c1a0a8e
+=== f0892cb008430910736c07340e9a50558c1a0a8e 2026-12-31 16:18:04 +0000
+Fix bug 9: Mountain's Weight only added damage to ripostes/countercut
+calculateDamage.outgoingFlatBonus was only ever dispatched from
+rollPlayerDamage's own body (combat.js) -- in the live dispatch, that
+function is only reached from riposteCounterPlayer/
+countercutCounterPlayer (actions.js). A real basic attack or tree
+active instead runs through rollPlayerDamageCoreForPipeline
+(pipeline.js), a "byte-identical copy" forked out for the pipeline
+rewrite that never picked up this dispatch -- so Mountain's Weight's
+flat Health-based bonus only ever applied to a riposte or Countercut,
+never a real attack. Added the identical dispatch, same placement as
+combat.js's own sibling (after enemy flat reduction/on-hit-taken
+passives, before Rau-Mael/Apex Predator's own execute checks).
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/engine/pipeline.js                    | 15 +++++++++++++++
+ tools/tests/warrior_juggernaut_ledger.js | 24 ++++++++++++++++++++++++
+ 2 files changed, 39 insertions(+)

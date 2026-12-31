@@ -1,0 +1,26 @@
+diff --git a/js/engine/pipeline.js b/js/engine/pipeline.js
+index b3d33ff..6f77d14 100644
+--- a/js/engine/pipeline.js
++++ b/js/engine/pipeline.js
+@@ -2906,6 +2906,21 @@ function rollPlayerDamageCoreForPipeline(actor, target, ctx, activeElement, acti
+     if (!isSpell) applyEnemyOnHitTakenPassives(state, creature, dmg);
+   }
+   if (state.combat) activeEnemySlot(state.combat).hitsTakenFromPlayer = (activeEnemySlot(state.combat).hitsTakenFromPlayer || 0) + 1;
++  // Bug fix (31 Dec 2026), Bug 9: Juggernaut's Mountain's Weight (and
++  // any other calculateDamage.outgoingFlatBonus entry) was only ever
++  // dispatched from rollPlayerDamage's own body (combat.js) -- the
++  // formula riposteCounterPlayer/countercutCounterPlayer alone still
++  // calls, since nothing else in the live dispatch calls that function
++  // at all. playerCore (every basic attack and tree active) instead
++  // runs through this function, rollPlayerDamageCoreForPipeline, its
++  // "byte-identical copy" forked out for the pipeline rewrite -- which
++  // never picked up this dispatch, so the flat bonus only ever applied
++  // to a riposte/countercut, never a real attack. Same placement as
++  // combat.js's own sibling: after enemy flat reduction/on-hit-taken
++  // passives, so the bonus isn't itself shaved down by the target's
++  // own flat armor reduction, and before Rau-Mael/Apex Predator below
++  // so a Mountain's-Weight-boosted hit can still trigger an execute.
++  dmg += sumNumeric(runHook("calculateDamage.outgoingFlatBonus", state, "player", { state, holder: state, role: "player", creature, dmg }));
+ 
+   // Predator's Way's Rau-Mael (23 Dec): "a Normal or Elite enemy below
+   // 25%/30% Health dies outright; a Boss or World Boss takes 250%
