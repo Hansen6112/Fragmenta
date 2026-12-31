@@ -3382,6 +3382,23 @@ function playerAttack(state) {
   if (creature.friendly) {
     return [`${withThe(creature.name, true)} has done you no harm. Attacking it seems both unwise and unkind.`];
   }
+  // Bug fix (31 Dec 2026), Bug 12: usePlayerAction (resolver.js) is the
+  // ONLY place that ever wrote combat.player.actionIdInFlight -- so once
+  // a standard-shaped tree action like Press the Gap or Breaking Point
+  // had been cast, this field stayed stamped with THAT action's id for
+  // every turn afterward, since a basic attack never goes through
+  // usePlayerAction at all and never overwrote it. Press the Gap's own
+  // calculateDamage.outgoing (+30/50% "an ally hit this target" bonus)
+  // and Breaking Point's own onKill (cooldown reset) both gate on
+  // actionIdInFlight === their own id specifically, meant to scope each
+  // to its OWN cast -- so a later basic attack (or any other action that
+  // doesn't flow through usePlayerAction) kept silently qualifying for
+  // Press the Gap's damage bonus, or wrongly resetting Breaking Point's
+  // cooldown, as long as the stale id from several turns ago was still
+  // sitting there. Stamped with this action's own identity here, same
+  // as usePlayerAction's own convention, so the field only ever reflects
+  // whichever action is CURRENTLY resolving.
+  state.combat.player.actionIdInFlight = "basic_attack";
 
   const out = beginTurn(state);
   if (!state.combat) return out;
@@ -3596,6 +3613,12 @@ function useElementAbility(holder, elementKey) {
   // same gate the menu display uses).
   if (elementKey === "acid" && enemyHasStatus(activeEnemySlot(state.combat), "corrosion") && !elementalBypass) return [`It's already lost whatever defenses you could corrode.`];
   if ((state.combat.cooldowns[elementKey] || 0) > 0) return [`${a.name} is still recovering — ${state.combat.cooldowns[elementKey]} more turn(s).`];
+  // Bug fix (31 Dec 2026), Bug 12: same stale-actionIdInFlight gap as
+  // playerAttack's own identical fix just above -- an element ability
+  // can also land a calculateDamage.outgoing hit or score an onKill, so
+  // without this it could just as easily inherit a leftover Press the
+  // Gap/Breaking Point id from several turns back.
+  state.combat.player.actionIdInFlight = elementKey;
 
   const out = beginTurn(state);
   if (!state.combat) return out;

@@ -303,6 +303,35 @@ record("ALLIES-HIT-COUNT-RESETS-EACH-ROUND-01", "resolveSpeedInitiative clears e
   sb.G("resolveSpeedInitiative")(s, creature);
   return { pass: sb.G("activeEnemySlot")(s.combat).alliesHitCountThisRound === 0 };
 });
+// Bug fix (31 Dec 2026), Bug 12: usePlayerAction (resolver.js) was the
+// ONLY place that ever wrote actionIdInFlight -- a REAL Press the Gap
+// cast left it stamped "press_the_gap" with nothing to ever overwrite
+// it again, since playerAttack (basic attack's own dedicated
+// orchestrator) never touched this field at all, unlike every
+// usePlayerAction-routed tree action. The two tests above only ever
+// poke actionIdInFlight directly, never actually casting through the
+// real dispatch, which is why this stale leak went undetected.
+record("A-REAL-BASIC-ATTACK-OVERWRITES-A-STALE-PRESS-THE-GAP-ACTIONIDINFLIGHT-01", "after really casting Press the Gap, a real basic attack stamps its own actionIdInFlight instead of leaving the tree action's id in place", () => {
+  const sb = buildSandbox(true);
+  const s = freshWarriorInCombat(sb, 20);
+  learnOnslaughtNode(sb, s, "press_the_gap", 2);
+  withForcedHit(sb, () => sb.G("useTreeAbility")(s, "press_the_gap"));
+  const afterPressTheGap = s.combat.player.actionIdInFlight;
+  withForcedHit(sb, () => sb.G("playerAttack")(s));
+  const afterBasicAttack = s.combat.player.actionIdInFlight;
+  return { pass: afterPressTheGap === "press_the_gap" && afterBasicAttack === "basic_attack", afterPressTheGap, afterBasicAttack };
+});
+record("A-REAL-BASIC-ATTACK-NO-LONGER-QUALIFIES-FOR-PRESS-THE-GAPS-BONUS-AFTER-A-REAL-CAST-01", "with an ally having hit the target this round, a real basic attack cast after a real Press the Gap no longer picks up Press the Gap's own +50% bonus", () => {
+  const sb = buildSandbox(true);
+  const s = freshWarriorInCombat(sb, 20);
+  learnOnslaughtNode(sb, s, "press_the_gap", 2);
+  withForcedHit(sb, () => sb.G("useTreeAbility")(s, "press_the_gap"));
+  sb.G("activeEnemySlot")(s.combat).alliesHitCountThisRound = 1;
+  withForcedHit(sb, () => sb.G("playerAttack")(s));
+  const entry = sb.G("MODIFIERS")[Object.keys(sb.G("MODIFIERS")).find((k) => k.includes("press_the_gap"))];
+  const creature = sb.G("getCombatCreature")(s);
+  return { pass: entry.when({ holder: s, creature }) === false, actionIdInFlight: s.combat.player.actionIdInFlight };
+});
 
 // ---- Storm of Steel (active, random spread) ----
 record("STORM-OF-STEEL-SETS-4-ROUND-COOLDOWN-AND-HITS-4-TIMES-AT-RANK1-01", "a successful Storm of Steel lands exactly 4 hits at rank 1, every one independently rolled", () => {

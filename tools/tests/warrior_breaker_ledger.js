@@ -307,6 +307,31 @@ record("OTHER-KILLS-DO-NOT-RESET-BREAKING-POINTS-COOLDOWN-01", "a kill from a di
   sb.G("resolveKill")(s, creature);
   return { pass: !!s.combat && s.combat.cooldowns.breaking_point === 3, cooldown: s.combat && s.combat.cooldowns.breaking_point };
 });
+// Bug fix (31 Dec 2026), Bug 12: usePlayerAction (resolver.js) is the
+// ONLY place that ever wrote actionIdInFlight -- a REAL Breaking Point
+// cast left it stamped "breaking_point" indefinitely, since playerAttack
+// (basic attack's own dedicated orchestrator) never overwrote it. The
+// test just above only ever pokes actionIdInFlight directly, never
+// actually casting through the real dispatch, which is why this stale
+// leak went undetected: a real later basic attack's kill would still
+// see "breaking_point" and wrongly reset its cooldown.
+record("A-REAL-LATER-BASIC-ATTACK-KILL-DOES-NOT-RESET-A-STALE-BREAKING-POINT-COOLDOWN-01", "after a real (non-lethal) Breaking Point cast, a real basic attack that kills a different enemy leaves Breaking Point's cooldown untouched", () => {
+  const sb = buildSandbox(true);
+  const s = freshWarriorInCombat(sb, 20);
+  learnBreakerNode(sb, s, "breaking_point", 1);
+  sb.G("activeEnemySlot")(s.combat).hp = 100000; // Breaking Point itself must not kill here
+  withForcedHit(sb, () => sb.G("useTreeAbility")(s, "breaking_point"));
+  const afterBreakingPoint = s.combat.player.actionIdInFlight;
+  s.combat.cooldowns.breaking_point = 3;
+  addSecondEnemy(sb, s); // keeps state.combat alive past this kill, so it can still be read below
+  sb.G("activeEnemySlot")(s.combat).hp = 1; // a real basic attack is certain to kill the (still-active, surviving) target outright
+  withForcedHit(sb, () => sb.G("playerAttack")(s));
+  // beginTurn's own per-round decrement still ticks it down normally
+  // (3 -> 2) -- what this guards against is the OTHER failure mode, a
+  // reset straight to 0 from the stale "breaking_point" actionIdInFlight
+  // wrongly qualifying this unrelated kill.
+  return { pass: afterBreakingPoint === "breaking_point" && !!s.combat && s.combat.cooldowns.breaking_point === 2, afterBreakingPoint, cooldown: s.combat && s.combat.cooldowns.breaking_point };
+});
 
 const passed = ledger.filter((l) => l.pass).length;
 console.log(ledger.map((l) => `${l.pass ? "PASS" : "FAIL"} ${l.code}: ${l.description}${l.pass ? "" : ` -- ${JSON.stringify(l.detail)}`}`).join("\n"));
