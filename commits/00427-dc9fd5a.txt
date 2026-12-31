@@ -1,0 +1,23 @@
+range: ed7fbe708ddf940481c7ee8e6ca7ce432f948ecf..dc9fd5abd83be51e9463e3440a2483340ac7f947
+=== dc9fd5abd83be51e9463e3440a2483340ac7f947 2026-12-31 21:27:40 +0000
+Fix Kabal's set bonus: all 8 pieces could never be reached
+Same shape of bug as Bug 32 (Norrvael), found by checking whether other
+sets had the same problem. All 8 of Kabal's set-tagged items (data/
+items.js) were source: "faction" -- this file's own header's reserved
+tag for a reputation/faction-reward system that isn't built yet ("not
+obtainable today, and NOT errors on their own" for any one item
+alone). With 0 of 8 pieces ever actually obtainable, none of Kabal's
+three set bonuses (2pc/4pc/6pc, data/sets.js) could ever be met --
+worse than Norrvael's gap, where 4 of 7 pieces were still reachable.
+Re-sourced all 8 to "monster", matching the set's own non-set
+Kabal-flavored siblings ("a Kabal-forged conduit blade" etc.), which
+are already source: "monster".
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/items.js                                 | 25 ++++--
+ tools/tests/kabal_six_piece_obtainable_ledger.js | 96 ++++++++++++++++++++++++
+ tools/tests/run_all.js                           |  1 +
+ 3 files changed, 114 insertions(+), 8 deletions(-)
