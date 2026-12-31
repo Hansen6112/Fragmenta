@@ -1,0 +1,1918 @@
+[
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a novitiate's plain robe",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "light"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "ash-worn leathers",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "light"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a patchwork leather vest",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "light"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a sun-bleached desert wrap",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "light"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a legion breastplate, dented but sound",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "heavy"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a scaled lizardfolk hide vest",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "heavy"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "an ash-tempered chestplate",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "heavy"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a mist-veil robe, cool to the touch",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "light"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a drake-scale cuirass",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "heavy"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a quilted legion gambeson",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "light"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a Vaeloris reed-woven vest",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "light"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a Sahrimori caravan coat",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "light"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a lizardfolk scale jerkin",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "heavy"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a legion officer's mail coat",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "heavy"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a dwarven forge apron lined with rings",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "heavy"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a Vaeloris ranger's leafweave coat",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "light"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a Norrvael cliff-guard cuirass",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "heavy"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a Sahrimori night-traveler's layered robe",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "light"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a Kabal field-investigator's coat",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "light"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a black-iron Thraekor lamellar coat",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "heavy"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a Vaeloris elderbark breastplate",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "heavy"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a Norrvael storm-rider harness",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "heavy"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a Kabal river-thread vestment",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "light"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a luminous queen-carapace cuirass",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "heavy"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a reinforced cuirass",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "heavy"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a reinforced siege harness",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "heavy"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "novitiate robes",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "light"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "an investigator's coat",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "light"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "warden vestments",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "light"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a legion scale harness",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "heavy"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a legion officer's cuirass",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "heavy"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a vanguard plate harness",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "heavy"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a breacher's plate",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "heavy"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "scout leather",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "light"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a ranger jerkin",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "light"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "ashforged plate",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "heavy"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a forge harness",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "heavy"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a heartwood cuirass",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "heavy"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a barkweave vest",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "light"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a river thread vestment",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "light"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "grand ritual robes",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "light"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a guild courier's coat",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "light"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a safor marshal's coat",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "light"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a long road coat",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "light"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a monster hide harness",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "heavy"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a veteran hunter's coat",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "light"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "an appraiser's coat",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "light"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a senior assessor's robe",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "light"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "fortress plate",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "heavy"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "mountain mail",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "heavy"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a canopy vest",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "light"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "desert traveler's robes",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "light"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a caravan captain's coat",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "light"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a merchant captain's coat",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "light"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "coastwarden mail",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "heavy"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a white watch cuirass",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "heavy"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "royal escort mail",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "heavy"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a marsh scale harness",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "heavy"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a drake scale cuirass",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "heavy"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "layered carapace armor",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "heavy"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "living bark plate",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "heavy"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "ossified plate",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "heavy"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "abyssal scale mail",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "heavy"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "royal legion plate",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "heavy"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "ancient conduit robes",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "light"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a fragmenta carapace",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "heavy"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a quilted gambeson",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "light"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a hunter's leather coat",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "light"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a traveler's layered vest",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "light"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a riveted mail shirt",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "heavy"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a caravan captain's vest",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "light"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a noble breastplate",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "heavy"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a rancher's leather vest",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "light"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a mail-reinforced jacket",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "heavy"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a frontier coat",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "light"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a heavy scout harness",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "heavy"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a knight-captain's breastplate",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "heavy"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a sanguivorum mail shirt",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "heavy"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a vaeloris leafwoven vest",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "light"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a thraekor forge plate",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "heavy"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a sahrimor caravan coat",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "light"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a noble war harness",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "heavy"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a highland breastplate",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "heavy"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a leafwoven vest",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "light"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a vinebound jerkin",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "light"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a living bark armor",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "light"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "an ancient grove harness",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "heavy"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "forge apron mail",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "heavy"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "basalt plate",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "heavy"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "an embersteel harness",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "heavy"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a sealskin coat",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "light"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "harbor guard mail",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "heavy"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a silversteel breastplate",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "heavy"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "layered desert robes",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "light"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a merchant guard coat",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "light"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "a golden caravan harness",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "heavy"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Heartforge Plate",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "heavy"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Mantle of the Last King",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "heavy"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Ashwalker Harness",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "heavy"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Starwoven Vestments",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "light"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Eternity Plate",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "heavy"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Vestments of the River Sage",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "light"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Mantle of the Unyielding",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "heavy"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Raiment of Endless Spring",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "light"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Vestments of Silent Repose",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "light"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Robes of the Infinite Tapestry",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "light"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Vestments of the First Scholar",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "light"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Vestments of Boundless Devotion",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "light"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Stonewarden Plate",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "heavy"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Mantle of Wandering Skies",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "heavy"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Vestments of the Endless Sea",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "light"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Robes of Endless Record",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "light"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Bloodbound Champion Cuirass",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "heavy"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Ascended Bloodbound Champion Cuirass",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "heavy"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Black-Silk Executioner's Coat",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "light"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Marshal's Indemnity Plate",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "heavy"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Lord's Guard Cuirass",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "heavy"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Merchant Lord Command Plate",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "heavy"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Shieldmaster Plate",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "heavy"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Fedahl Campaign Cuirass",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "heavy"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Filhari Rider Lamellar",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "heavy"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Akharul Scorpion Rider Scale",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "heavy"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Qahir Command Harness",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "heavy"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Amahri Field Plate",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "heavy"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Sardarr Command Plate",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "heavy"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Kar'Mhal's Silver Plate",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "heavy"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Worn Leather Vest",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "light"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Concealed Street Vest",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "light"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Reinforced Travel Leather",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "light"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Light Travel Coat",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "light"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Cutthroat's Leather Coat",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "light"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Reinforced Cutthroat Coat",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "light"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Master Cutthroat Coat",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "light"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Reinforced Ambusher's Leather",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "light"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Smuggler's Reinforced Coat",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "light"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Worn Arena Harness",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "heavy"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Packmaster's Leather Vest",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "light"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Roadlord's Reinforced Cuirass",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "heavy"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Basic Legion Vest",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "light"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Ferratum Cuirass",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "heavy"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Veteran Cuirass V1",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "heavy"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Veteran Cuirass V2",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "heavy"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Veteran Cuirass V3",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "heavy"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Engineer's Leather Coat",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "light"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Reinforced Engineer Harness",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "heavy"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Agilum Scout Vest",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "light"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Naval Leather Vest",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "light"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Marine Cuirass V1",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "heavy"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Marine Cuirass V2",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "heavy"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Officer Cuirass V1",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "heavy"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Officer Cuirass V2",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "heavy"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Senior Commander Cuirass",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "heavy"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Legion Handler Vest",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "light"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "City Watch Leather Vest",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "light"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Reinforced Watch Tunic",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "light"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Warden's Reinforced Leather",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "light"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Reinforced Dockside Leather",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "light"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Veteran Guard Cuirass",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "heavy"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Concealed Investigator Coat",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "light"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Ovum Veteran Cuirass",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "heavy"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Rough Militia Tunic",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "light"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Reinforced Work Vest",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "light"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Hardened Militia Coat",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "light"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Reinforced Hunting Leather",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "light"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Contract Leather Armor",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "light"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Professional Mail Coat",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "heavy"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Master Sellsword Mail",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "heavy"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Contract Archer's Leather",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "light"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Prizefighter's Arena Harness",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "heavy"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Ovum Champion Cuirass",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "heavy"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Concealed Assassin Leather",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "light"
+   }
+  ]
+ },
+ {
+  "reg": "ITEM_DEFS",
+  "id": "Beastmaster's Protective Leather",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "armorWeight",
+    "new": "light"
+   }
+  ]
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "tree:skirmisher:light_step_agi",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "notes",
+    "old": "Light Step, Agility half: +2/4/6 Agility with a light one-handed weapon AND light armor equipped (both gates per the Scout doc's own rules). isWearingLightArmor is a real, meaningful gate with nothing to match yet -- no chest item in items.js declares armorWeight today (see that function's own header, equipment.js) -- so this entry is correctly inert until Items loads real armor-weight data, same 'dormant until loaded' shape weaponCategory itself started in.",
+    "new": "Light Step, Agility half: +2/4/6 Agility with a light one-handed weapon AND light armor equipped (both gates per the Scout doc's own rules). isWearingLightArmor reads the real armorWeight field now (Bug fix 31 Dec 2026, Bug 15: armor-weight-candidates/chests.csv, tools/load_armor_weight_content.js) -- no longer permanently dormant, though a chest item with no reviewed armorWeight tag still leaves the gate false, same as any other item not matching a condition."
+   }
+  ]
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "tree:skirmisher:sidestep_dodge",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "notes",
+    "old": "Sidestep: 5/8/12% flat chance to dodge any attack outright -- light armor only (the doc's own rule applies to Sidestep too, unlike Light Step's weapon half). Same 'dormant until Items loads armorWeight' note as Light Step above.",
+    "new": "Sidestep: 5/8/12% flat chance to dodge any attack outright -- light armor only (the doc's own rule applies to Sidestep too, unlike Light Step's weapon half). Same armorWeight-now-loaded note as Light Step above."
+   }
+  ]
+ }
+]

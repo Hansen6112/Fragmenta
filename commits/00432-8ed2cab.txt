@@ -1,0 +1,44 @@
+range: 783d515f3898b20050f7cd641ed36a77baf46b24..8ed2cabee8d0a94258ee2ad5e0d65bae52d3f0b4
+=== 8ed2cabee8d0a94258ee2ad5e0d65bae52d3f0b4 2026-12-31 23:40:21 +0000
+Fix bug 15: load armorWeight data, activating Iron Hide/Light Step/Sidestep
+isWearingHeavyArmor/isWearingLightArmor (equipment.js) read a chest
+item's own armorWeight field, but no item anywhere in items.js
+declared it -- Juggernaut's Iron Hide (+50% Plating gain while
+wearing heavy armor), and Scout's Light Step (+Agility/Speed with a
+light weapon AND light armor) and Sidestep (flat dodge chance with
+light armor) were permanently inert, tracked as an open dependency in
+tools/items_dependencies.md since 25 Dec.
+
+Generated a reviewable candidates CSV from each chest item's own name
+(tools/generate_armor_weight_candidates.js -> armor-weight-candidates/
+chests.csv), the same two-step workflow weaponCategory went through
+before it: 165 high-confidence keyword matches, 7 medium-confidence
+(hand-checked against each item's own def bonus -- the three "Mantle
+of..." items were corrected from the generator's "light" guess to
+"heavy", since def 7/8/10 reads as heavy plate despite the name), and
+36 rows left genuinely ambiguous by name alone (generic names like
+"Commander Armor", "Veteran Legion Armor V1/V2/V3"). Loaded the 172
+resolved rows onto ITEM_DEFS (tools/load_armor_weight_content.js); the
+36 ambiguous items are left untagged on purpose -- neither gate fires
+for those specific items until someone reviews them by hand, same as
+any chest item that simply doesn't match.
+
+Rewrote the three trees' own "correctly inert today" tests to equip a
+real light/heavy chest item and confirm the bonus actually applies,
+keeping the no-chest-item case as a separate, still-valid check.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ armor-weight-candidates/chests.csv        | 209 ++++++++++++++++++
+ js/data/equipment.js                      |  19 +-
+ js/data/items.js                          | 344 +++++++++++++++---------------
+ js/data/modifiers.js                      |   4 +-
+ js/engine/combat.js                       |   5 +-
+ tools/generate_armor_weight_candidates.js |  89 ++++++++
+ tools/items_dependencies.md               |   2 +-
+ tools/load_armor_weight_content.js        |  84 ++++++++
+ tools/tests/scout_skirmisher_ledger.js    |  41 +++-
+ tools/tests/warrior_juggernaut_ledger.js  |  27 ++-
+ 10 files changed, 629 insertions(+), 195 deletions(-)
