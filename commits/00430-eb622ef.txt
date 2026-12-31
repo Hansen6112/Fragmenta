@@ -1,0 +1,27 @@
+range: 97c3233ce35ec91d37dacad6a0937e3329e07931..eb622ef3e15fc18df543c4dc49dec6fbd8c5ec62
+=== eb622ef3e15fc18df543c4dc49dec6fbd8c5ec62 2026-12-31 21:42:29 +0000
+Fix bug 35: a heal-on-hit entry corrupted a later one on the same hit
+healOnEvent's own heal (modifiers.js) routes through healFighter ->
+calculateHealIncoming -> threadIncomingEntries, which writes
+ctx.edmg = <this heal's own amount> as its ordinary "running value"
+threading mechanism. Left unrestored, that overwrite leaked into every
+LATER entry on the SAME applyAndReact.onHitDealt dispatch that also
+reads ctx.edmg as "damage dealt" -- so Soul Leech (order 20), chained
+after Kar'Mhal's Chosen's own heal (order 15), ended up reading
+Kar'Mhal's Chosen's heal amount as if it were the hit's real damage:
+10% of a 25%-of-damage heal instead of 10% of the damage itself. Any
+basis:"damageDealt" healOnEvent entry stacked behind an earlier one
+on the same hook had this same exposure (Avatar of War/Passing,
+Blood Debt, Regrowbacks), not just this one pair -- fixed at
+healOnEvent's own call site by saving ctx.edmg before healFighter and
+restoring it right after, since mutating ctx.edmg is threadIncomingEntries'
+real contract elsewhere (e.g. applyHeal's own single-heal call, where
+no sibling entry reads it afterward).
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/modifiers.js                        | 16 ++++++++++++++++
+ tools/tests/warrior_karmhals_rite_ledger.js | 22 ++++++++++++++++++++++
+ 2 files changed, 38 insertions(+)
