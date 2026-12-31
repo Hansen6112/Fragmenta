@@ -1,0 +1,402 @@
+using System;
+using System.Collections.Generic;
+using Newtonsoft.Json;
+
+namespace Fragmenta.Engine
+{
+    /// <summary>
+    /// The game's data, exported from js/data by tools/unity/export_data.js.
+    /// Never edit the JSON by hand: change js/data and export again.
+    /// </summary>
+    public sealed class GameData
+    {
+        public PlayerRules Player = new PlayerRules();
+        public Dictionary<string, Race> Races = new Dictionary<string, Race>();
+        public Dictionary<string, Origin> Origins = new Dictionary<string, Origin>();
+        public Dictionary<string, CharacterClass> Classes = new Dictionary<string, CharacterClass>();
+        public Dictionary<string, CreatureTemplate> Creatures = new Dictionary<string, CreatureTemplate>();
+        /// <summary>Who can join each creature's group, itself included. The order matters: groups are picked by position.</summary>
+        public Dictionary<string, List<string>> Packmates = new Dictionary<string, List<string>>();
+        public Dictionary<string, EnemyAbility> Abilities = new Dictionary<string, EnemyAbility>();
+        public Dictionary<string, StatusEffect> Statuses = new Dictionary<string, StatusEffect>();
+        /// <summary>Damage type to family, such as "poison" to "corrosive".</summary>
+        public Dictionary<string, string> DamageFamilies = new Dictionary<string, string>();
+        public Dictionary<string, CompanionTemplate> Companions = new Dictionary<string, CompanionTemplate>();
+        public InjuryRules Injuries = new InjuryRules();
+        public Dictionary<string, Item> Items = new Dictionary<string, Item>();
+        /// <summary>Slots for starting belongings that have no Item.</summary>
+        public Dictionary<string, string> UndefinedItemSlots = new Dictionary<string, string>();
+        public Dictionary<string, ItemSet> Sets = new Dictionary<string, ItemSet>();
+        /// <summary>Item effects that change nothing that has been ported so far.</summary>
+        public List<string> InertEffects = new List<string>();
+        /// <summary>Item effects that change nothing when a companion wears the item.</summary>
+        public List<string> CompanionInertEffects = new List<string>();
+        public List<string> CompanionUnportedItems = new List<string>();
+        public List<EquipSlot> EquipSlots = new List<EquipSlot>();
+        public List<string> TwoHandedCategories = new List<string>();
+        /// <summary>The most that several damage bonuses of one kind can add up to.</summary>
+        public DamageBonusCaps DamageBonusCaps = new DamageBonusCaps();
+        public Dictionary<int, List<string>> LootPools = new Dictionary<int, List<string>>();
+        public Dictionary<int, string> ItemTierNames = new Dictionary<int, string>();
+        public Dictionary<string, int> ItemTierBySpawnRarity = new Dictionary<string, int>();
+        public Dictionary<string, string> StatLabels = new Dictionary<string, string>();
+        public Dictionary<string, double> DangerClassMultipliers = new Dictionary<string, double>();
+        public Dictionary<string, int> SpawnRarityRanks = new Dictionary<string, int>();
+        public Dictionary<string, int> SpawnRarityUnlockLevels = new Dictionary<string, int>();
+        public EncounterRules Encounters = new EncounterRules();
+        public FormationRules Formation = new FormationRules();
+        public HandWrittenStatRules HandWrittenStats = new HandWrittenStatRules();
+        public int NoHigherEnemiesThroughLevel;
+        public List<Daypart> Dayparts = new List<Daypart>();
+        public CalculatorRules Calculator = new CalculatorRules();
+
+        /// <summary>
+        /// Reads the exported JSON files. A field this engine doesn't know is an
+        /// error, so a mechanic that hasn't been ported can't be skipped silently.
+        /// </summary>
+        public static GameData FromJson(params string[] files)
+        {
+            var data = new GameData();
+            foreach (string json in files) JsonConvert.PopulateObject(json, data, new JsonSerializerSettings { MissingMemberHandling = MissingMemberHandling.Error });
+            return data;
+        }
+    }
+
+    /// <summary>One number per stat. Growth tables leave out the stats they don't change.</summary>
+    public sealed class StatTable
+    {
+        public double? Atk, Def, Health, Magic, Knowledge, Speed, Accuracy, Agility;
+    }
+
+    public sealed class PlayerRules
+    {
+        public StatTable Base = new StatTable();
+        public StatTable GrowthBase = new StatTable();
+        public double SecondaryGrowthRate;
+        public double StatScale;
+        public int LevelCap;
+        public List<FatigueTier> FatigueTiers = new List<FatigueTier>();
+    }
+
+    public sealed class FatigueTier
+    {
+        public int MinDays;
+        public string Id = "";
+        public string Label = "";
+        public double Mult;
+    }
+
+    public sealed class Race
+    {
+        public string Name = "";
+        public int AtkMod, DefMod, HealthMod, MagicMod, KnowledgeMod, SpeedMod, AccuracyMod, AgilityMod;
+    }
+
+    public sealed class Origin
+    {
+        public string RaceKey = "";
+        public int Gold;
+        public List<string> Inventory = new List<string>();
+        public StatTable GrowthMult = new StatTable();
+    }
+
+    public sealed class CharacterClass
+    {
+        public string Name = "";
+        public StatTable GrowthMult = new StatTable();
+        public StatTable SecondaryMult = new StatTable();
+        /// <summary>Added to the chance to flee.</summary>
+        public double StealthMod;
+    }
+
+    public sealed class CreatureTemplate
+    {
+        public string Name = "";
+        public string Description = "";
+        public string CombatNotes = "";
+        public string DangerClass = "";
+        public string SpawnRarity = "";
+        public string SpawnGroup = "";
+        public string Archetype = "";
+        public string AttackType = "";
+        public string Delivery = "";
+        public string Faction = "";
+        public string Group = "";
+        public int[] LevelRange = Array.Empty<int>();
+        /// <summary>The largest group it leads, and how many of it can join another's.</summary>
+        public int? MaxGroupSize;
+        /// <summary>Null for an enemy the calculator doesn't cover yet: its hand-written stats are used.</summary>
+        public CreatureChart? Chart;
+        public List<string> Actives = new List<string>();
+        /// <summary>Damage types it resists or is weak to.</summary>
+        public Dictionary<string, string> DmgTags = new Dictionary<string, string>();
+        /// <summary>Hand-written stats. With a Chart, the calculator's stats replace them.</summary>
+        public int Hp, Atk, Def, Spd, Acc, Agi;
+    }
+
+    public sealed class CreatureChart
+    {
+        public string Archetype = "";
+    }
+
+    public sealed class EnemyAbility
+    {
+        public string Name = "";
+        public string Type = "";
+        public string DamageType = "";
+        /// <summary>Null when it is delivered the same way as the creature's basic attack.</summary>
+        public string? Delivery;
+        public int Cooldown;
+        public double DmgMult;
+        public int AccBonus;
+        public Inflict? Inflict;
+        /// <summary>Hits harder when the player has this status.</summary>
+        public BonusVsStatus? BonusVsStatus;
+        /// <summary>What using it costs the creature, whether or not it hits.</summary>
+        public SelfDebuff? SelfDebuff;
+    }
+
+    public sealed class BonusVsStatus
+    {
+        public string Status = "";
+        public double Mult;
+    }
+
+    public sealed class SelfDebuff
+    {
+        public int Def;
+        public int Turns;
+    }
+
+    public sealed class Inflict
+    {
+        /// <summary>Null when Custom is used instead.</summary>
+        public string? Status;
+        public CustomInflict? Custom;
+        public double Chance = 1;
+    }
+
+    /// <summary>A stat penalty that isn't one of the named statuses.</summary>
+    public sealed class CustomInflict
+    {
+        public int Def;
+        public int Turns;
+    }
+
+    public sealed class StatusEffect
+    {
+        public string Name = "";
+        public bool General;
+        public string? DamageType;
+        public DamageOverTime? Dot;
+        public Debuff? Debuff;
+        public bool Stackable;
+        public int MaxStacks = 1;
+        public int Turns;
+
+        internal StatusEffect WithDefensePenalty(int def)
+        {
+            var copy = (StatusEffect)MemberwiseClone();
+            copy.Debuff = new Debuff { Acc = Debuff!.Acc, Spd = Debuff.Spd, Def = def };
+            return copy;
+        }
+
+        /// <summary>What it becomes when it is inflicted again before it ends.</summary>
+        public string? EscalatesTo;
+    }
+
+    public sealed class DamageOverTime
+    {
+        public double PctMaxHp;
+    }
+
+    public sealed class Debuff
+    {
+        public int Acc, Spd, Def;
+    }
+
+    public sealed class Item
+    {
+        public string Slot = "";
+        public int Tier;
+        public List<ItemBonus> Bonuses = new List<ItemBonus>();
+        public List<string> Effects = new List<string>();
+        public string? Set;
+        public string? WeaponCategory;
+        public string? DamageType;
+        /// <summary>For something that gets a fallen companion or player back up: the part of their Health they get.</summary>
+        public double? RallyPct;
+    }
+
+    public sealed class ItemSet
+    {
+        /// <summary>Number of pieces to the stats they add.</summary>
+        public Dictionary<int, Dictionary<string, double>> Bonuses = new Dictionary<int, Dictionary<string, double>>();
+        /// <summary>What it does besides adding to stats, to the number of pieces that takes.</summary>
+        public Dictionary<string, int> Specials = new Dictionary<string, int>();
+        /// <summary>The number of pieces at which it does something that isn't ported.</summary>
+        public int? FirstUnportedTier;
+        /// <summary>The same when a companion wears it.</summary>
+        public int? CompanionFirstUnportedTier;
+    }
+
+    public sealed class EquipSlot
+    {
+        public string Id = "", Label = "";
+        public int Capacity;
+    }
+
+    public sealed class DamageBonusCaps
+    {
+        public double Conditional, Stacking, Burst;
+    }
+
+    public sealed class ItemBonus
+    {
+        public string Stat = "";
+        public double Amount;
+    }
+
+    public sealed class Daypart
+    {
+        public string Id = "";
+        public int Start, End;
+        public string Line = "";
+    }
+
+    public sealed class EncounterRules
+    {
+        /// <summary>The largest group for each player level.</summary>
+        public List<GroupSizeCap> GroupSizeCaps = new List<GroupSizeCap>();
+        /// <summary>The lowest and highest share of the fight's points a group is worth.</summary>
+        public double[] NormalFill = Array.Empty<double>(), LightFill = Array.Empty<double>();
+        public double LightChance;
+    }
+
+    public sealed class GroupSizeCap
+    {
+        /// <summary>Null on the last row, which covers every higher level.</summary>
+        public int? MaxLevel;
+        public int Cap;
+    }
+
+    public sealed class FormationRules
+    {
+        // For anyone in the back row with somebody standing in front of them.
+        public int CoverAccuracyBonus;
+        public double CoverDamageReduction, BackRowMeleePenalty;
+
+        /// <summary>How likely enemies are to go for the player rather than a companion.</summary>
+        public double PlayerTargetShareWeight, PlayerTargetShareFloor;
+        /// <summary>How an attack's delivery, such as "melee", changes who it is aimed at.</summary>
+        public Dictionary<string, TargetPositionFactors> TargetPositionFactors = new Dictionary<string, TargetPositionFactors>();
+    }
+
+    public sealed class TargetPositionFactors
+    {
+        public double Front, BackUncovered, BackCovered;
+    }
+
+    public sealed class CompanionTemplate
+    {
+        public string Name = "";
+        /// <summary>Added to the same base stats the player has.</summary>
+        public StatTable Mods = new StatTable();
+        public StatTable Growth = new StatTable();
+        /// <summary>Hits they survive after falling.</summary>
+        public int Resolve;
+        /// <summary>How likely an enemy is to go for them once they have fallen: 1 is as likely as before.</summary>
+        public double FadingTargetWeight;
+        public Dictionary<string, string> StartingEquipment = new Dictionary<string, string>();
+        /// <summary>Their own abilities, or null for one who only follows a stance.</summary>
+        public CompanionKit? Kit;
+    }
+
+    public sealed class CompanionKit
+    {
+        public List<KitAbility> Actives = new List<KitAbility>();
+        public List<KitPassive> Passives = new List<KitPassive>();
+        public CompanionVulnerability Vulnerability = new CompanionVulnerability();
+    }
+
+    public sealed class CompanionVulnerability
+    {
+        public List<string> Statuses = new List<string>();
+        public double Multiplier;
+    }
+
+    public sealed class KitAbility
+    {
+        public string Id = "", Name = "";
+        public int Level, Cooldown;
+        public double AtkMult, DefIgnorePct, SplashAtkMult;
+        public bool SplashAll, ConsumesEmpoweredStrike;
+        public int AccuracyDebuff, AccuracyDebuffTurns;
+        public int TauntTurns, DmgReductionTurns, BonusDefTurns, RetaliateTurns;
+        public double DmgReductionPct, BonusDef, RetaliatePct;
+        public double HealPct, EmpoweredStrikePct, UltimateAtkPct;
+        public int EmpoweredStrikeTurns, UltimateTurns;
+    }
+
+    public sealed class KitPassive
+    {
+        public string Id = "", Name = "";
+        public int Level;
+        public double FloorPct, Threshold, DmgReductionPct, PctPer10, CapPct;
+    }
+
+    public sealed class InjuryRules
+    {
+        public double MinorPenalty, SeverePenalty;
+        /// <summary>The most injuries one person can have.</summary>
+        public int MaxSlots;
+        /// <summary>A fall is fatal at this many, counting severe ones twice.</summary>
+        public int MaxLoad;
+        public Dictionary<string, InjurySlot> Slots = new Dictionary<string, InjurySlot>();
+        public Dictionary<string, List<string>> SlotsByDamageType = new Dictionary<string, List<string>>();
+    }
+
+    public sealed class InjurySlot
+    {
+        public string Name = "", Stat = "";
+    }
+
+    public sealed class HandWrittenStatRules
+    {
+        public Dictionary<string, ArchetypeStats> Archetypes = new Dictionary<string, ArchetypeStats>();
+        public double GrowthPerLevel, SecondaryGrowthPerLevel;
+    }
+
+    public sealed class CalculatorRules
+    {
+        public int PlayerLevelCap, EnemyLevelCap;
+        public Dictionary<string, ArchetypeChart> Chart = new Dictionary<string, ArchetypeChart>();
+        public ArchetypeStats SharedGrowth = new ArchetypeStats();
+        public double AbilityAllowance, MagicFromDefense;
+        public double SolitaryShare, SolitaryAttackLimit;
+        public List<FightPoints> NormalPointsByLevel = new List<FightPoints>();
+        public double ThreatScale, SpeedValue;
+        /// <summary>One row per level: health, attack, defense, magic, accuracy, agility, speed.</summary>
+        public List<double[]> TypicalPlayer = new List<double[]>();
+        public Dictionary<string, double> AbilityPrices = new Dictionary<string, double>();
+        public double AccuracyBonusPrice, AccuracyBonusPriceMax, ExtraAbilityShare, HeavyHitTestedMax;
+    }
+
+    public sealed class ArchetypeChart
+    {
+        public ArchetypeStats Base = new ArchetypeStats();
+        public ArchetypeStats Growth = new ArchetypeStats();
+    }
+
+    public sealed class ArchetypeStats
+    {
+        public double Health, Attack, Defense, Accuracy, Agility, Speed;
+    }
+
+    public sealed class FightPoints
+    {
+        /// <summary>Null on the last row, which covers every higher level.</summary>
+        public int? MaxLevel;
+        public double Points;
+    }
+}

@@ -1,0 +1,163 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
+
+namespace Fragmenta.Engine.Tests;
+
+/// <summary>A fight recorded from the JavaScript game by tools/unity/record_fights.js.</summary>
+public sealed class Transcript
+{
+    public string Name = "";
+    public uint Seed;
+    public RecordedCharacter Character = new();
+    public List<RecordedStep> Steps = new();
+
+    public static Transcript Parse(string json) => JsonConvert.DeserializeObject<Transcript>(json)!;
+
+    public static string PathTo(params string[] parts) => Path.Combine(new[] { AppContext.BaseDirectory }.Concat(parts).ToArray());
+
+    public static GameData LoadData() => GameData.FromJson(File.ReadAllText(PathTo("data", "basic_fight.json")), File.ReadAllText(PathTo("data", "items.json")));
+
+    /// <summary>Plays the same commands in C#. Returns null, or a description of the first difference.</summary>
+    public string? FirstDifference(GameData data)
+    {
+        var state = new GameState(data, Character.Race, Character.Origin, Character.Class, Character.PointBuy, Character.Level)
+        {
+            Xp = Character.Xp,
+            Hour = Character.Hour,
+        };
+        state.Inventory.AddRange(Character.Items);
+        foreach (string id in Character.Companions) state.Recruit(id);
+        var rng = new Rng(Seed);
+        var game = new Game(data, state, rng);
+
+        for (int i = 0; i < Steps.Count; i++)
+        {
+            RecordedStep step = Steps[i];
+            string where = $"{Name}, step {i + 1} ({step.Command})";
+            List<string> lines = Run(game, step.Command);
+            for (int n = 0; n < Math.Max(lines.Count, step.Lines.Count); n++)
+            {
+                string expected = n < step.Lines.Count ? step.Lines[n] : "(nothing)", actual = n < lines.Count ? lines[n] : "(nothing)";
+                if (expected != actual) return $"{where}, line {n + 1}\n  JavaScript: {expected}\n  C#:         {actual}";
+            }
+            if (rng.Draws != step.Draws) return $"{where}: JavaScript had used {step.Draws} random numbers, C# {rng.Draws}";
+            string? stateDifference = Compare(step.State, Snapshot(state), "state");
+            if (stateDifference != null) return $"{where}: {stateDifference}";
+        }
+        return null;
+    }
+
+    private static List<string> Run(Game game, string command) => command.Split(' ', 2) switch
+    {
+        ["attack"] => game.Attack(),
+        ["flee"] => game.Flee(),
+        ["target"] => game.Target(null),
+        ["target", var name] => game.Target(name),
+        ["equip", var name] => game.Equip(name),
+        ["unequip", var name] => game.Unequip(name),
+        ["give", var rest] => game.Give(rest.Split(" to ")[0], rest.Split(" to ")[1]),
+        ["reclaim", var rest] => game.Reclaim(rest.Split(" from ")[0], rest.Split(" from ")[1]),
+        ["stance", var rest] => game.SetStance(rest.Split(' ')[0], rest.Split(' ')[1]),
+        ["formation", "auto"] => game.ResetPositions(),
+        ["formation", var rest] => game.SetPosition(rest.Split(' ')[0], rest.Split(' ')[1]),
+        ["encounter", var id] => game.StartFight(id),
+        _ => throw new InvalidDataException($"Unknown command in transcript: {command}"),
+    };
+
+    // The same shape as snapshot() in record_fights.js.
+    private static JObject Snapshot(GameState s)
+    {
+        JObject snapshot = SnapshotWithoutParty(s);
+        if (s.Party.Count == 0) return snapshot;
+        snapshot["party"] = JObject.FromObject(new
+        {
+            downed = s.Downed, injuries = Injuries(s.Injuries), position = s.Combat?.PlayerPosition, disrupted = s.Combat?.Enemies.Select(e => e.Disrupted),
+            companions = s.Party.Select(c => new
+            {
+                id = c.Id, stance = c.Stance, alive = c.Alive, fading = c.Fading, resolve = c.Resolve, position = c.Position,
+                health = c.Health, maxHealth = c.MaxHealth, atk = c.Atk, def = c.Def, magic = c.Magic, knowledge = c.Knowledge,
+                speed = c.Speed, accuracy = c.Accuracy, agility = c.Agility, level = c.Level,
+                equipment = Data(c.Equipment), injuries = Injuries(c.Injuries),
+                statuses = c.Statuses.Select(p => new { id = p.Id, turnsLeft = p.TurnsLeft, stacks = p.Stacks }),
+            }),
+        });
+        return snapshot;
+    }
+
+    private static IEnumerable<string> Injuries(List<Injury> injuries) => (injuries.Select(i => $"{i.Id} {(i.Severe ? "severe" : "minor")}"));
+
+    private static JObject SnapshotWithoutParty(GameState s) => JObject.FromObject(new
+    {
+        level = s.Level, xp = s.Xp, skillPoints = s.SkillPoints, abilityPoints = s.AbilityPoints, gold = s.Gold, inventory = s.Inventory,
+        health = s.Health, maxHealth = s.MaxHealth, atk = s.Atk, def = s.Def, magic = s.Magic, knowledge = s.Knowledge,
+        speed = s.Speed, accuracy = s.Accuracy, agility = s.Agility,
+        equipment = Data(s.Equipment),
+        day = s.Day, hour = s.Hour, minute = s.Minute,
+        combat = s.Combat == null ? null : new
+        {
+            target = s.Combat.TargetIndex,
+            enemies = s.Combat.Enemies.Select(e => new
+            {
+                id = e.Id, level = e.Level, alive = e.Alive, position = e.Position, hp = e.Hp, maxHp = e.Stats.Hp,
+                atk = e.Stats.Atk, def = e.Def, magic = e.Stats.Magic, spd = e.Stats.Spd, acc = e.Acc, agi = e.Stats.Agi,
+                rewardMult = e.Stats.RewardMult, cooldowns = e.Cooldowns,
+                statuses = Statuses(e),
+            }),
+            playerStatuses = s.Combat.PlayerStatuses.Select(p => new { id = p.Id, turnsLeft = p.TurnsLeft, stacks = p.Stacks }),
+        },
+    });
+
+    private static Dictionary<string, object> Statuses(Enemy e)
+    {
+        var statuses = new Dictionary<string, object>();
+        if (e.Bleed != null) statuses["bleed"] = new { turnsLeft = e.Bleed.TurnsLeft, stacks = 1, dotPerTurn = e.Bleed.Damage, appliedBy = "player" };
+        if (e.HamstrungTurns > 0) statuses["hamstrung"] = new { turnsLeft = e.HamstrungTurns, stacks = 1, appliedBy = "player", appliedThisTurn = e.HamstrungThisRound };
+        return statuses;
+    }
+
+    private static readonly string[] Slots = { "mainhand", "offhand", "helmet", "chest", "gloves", "boots", "rings", "necklace", "cloak", "trinkets" };
+
+    private static Dictionary<string, object?> Data(Equipment worn) =>
+        Slots.ToDictionary(s => s, s => s == "trinkets" ? worn.In(s) : (object?)worn.In(s).FirstOrDefault());
+
+    private static string? Compare(JToken expected, JToken actual, string path)
+    {
+        if (expected is JObject eo && actual is JObject ao)
+        {
+            foreach (string key in eo.Properties().Select(p => p.Name).Union(ao.Properties().Select(p => p.Name)))
+            {
+                string? d = Compare(eo[key] ?? JValue.CreateUndefined(), ao[key] ?? JValue.CreateUndefined(), $"{path}.{key}");
+                if (d != null) return d;
+            }
+            return null;
+        }
+        if (expected is JArray ea && actual is JArray aa && ea.Count == aa.Count)
+            return ea.Select((item, i) => Compare(item, aa[i], $"{path}[{i}]")).FirstOrDefault(d => d != null);
+        // Whole numbers and decimals are one kind of number in JavaScript.
+        bool same = IsNumber(expected) && IsNumber(actual) ? (double)expected == (double)actual : JToken.DeepEquals(expected, actual);
+        return same ? null : $"{path} is {expected.ToString(Formatting.None)} in JavaScript, {actual.ToString(Formatting.None)} in C#";
+    }
+
+    private static bool IsNumber(JToken t) => t.Type is JTokenType.Integer or JTokenType.Float;
+}
+
+public sealed class RecordedCharacter
+{
+    public string Race = "", Origin = "", Class = "";
+    public StatTable PointBuy = new();
+    public int Level, Xp, Hour;
+    public List<string> Items = new();
+    public List<string> Companions = new();
+}
+
+public sealed class RecordedStep
+{
+    public string Command = "";
+    public List<string> Lines = new();
+    public int Draws;
+    public JObject State = new();
+}
