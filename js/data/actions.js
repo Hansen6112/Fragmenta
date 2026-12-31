@@ -503,7 +503,23 @@ const PIPELINE_HOOKS = {
     // enemySlotForCreature, not h.enemySlot/activeEnemySlot -- see
     // inflictStatusOnHit's own note just above.
     const slot = enemySlotForCreature(h.state, h.creature);
-    const result = applyEnemyStatus(slot, statusId, { appliedBy: "player" });
+    // Bug fix (31 Dec 2026), Bug 14: the Slashing branch's "bleed" has
+    // a real dot (STATUS_EFFECTS.bleed), but applyEnemyStatus never got
+    // a dotPerTurn here, so it always wrote dotPerTurn: undefined --
+    // tickEnemyStatusBag's own `if (entry.dotPerTurn > 0)` gate
+    // (enemystatus.js) then silently skips the tick every round, so
+    // Heavy Mastery's Bleed landed but never actually dealt damage.
+    // STATUS_EFFECTS.bleed's own dot.pctMaxHp is party-only
+    // (enemystatus.js's header comment), so this needs its own flat
+    // per-application value like every other enemy-side DoT source --
+    // Stagger and the Defense-shred (heavy_mastery_sunder) are pure
+    // debuffs with no dot field, so only the Bleed branch needs one.
+    // No magnitude was ever specified in the tree's own doc text (only
+    // the 15/25/35% proc chance was) -- modeled on Arcane Bleed's own
+    // established "worth X% of the hit" convention (pipeline.js)
+    // pending Tyler's confirmation of the exact rate.
+    const dotPerTurn = statusId === "bleed" ? Math.max(1, Math.round((h.edmg || 0) * 0.2)) : undefined;
+    const result = applyEnemyStatus(slot, statusId, { appliedBy: "player", dotPerTurn });
     if (!result.applied) return [];
     const label = (getStatusEffect(statusId) || {}).name || statusId;
     return [`A heavy blow leaves its mark -- ${withThe(h.creature.name, true)} suffers ${label}.`];

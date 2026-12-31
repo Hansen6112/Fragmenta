@@ -298,6 +298,23 @@ record("HEAVY-MASTERY-SLASHING-BLEEDS-01", "with a slashing weapon equipped, a g
   const slot = sb.G("activeEnemySlot")(s.combat);
   return { pass: !!(slot.statuses && slot.statuses.bleed), statuses: slot.statuses };
 });
+// Bug fix (31 Dec 2026), Bug 14: heavyMasteryOnHit never passed a
+// dotPerTurn into applyEnemyStatus for the Bleed branch, so it always
+// wrote dotPerTurn: undefined -- tickEnemyStatusBag's own `if
+// (entry.dotPerTurn > 0)` gate (enemystatus.js) silently skipped the
+// tick every round, so Heavy Mastery's Bleed landed but never actually
+// dealt damage.
+record("HEAVY-MASTERY-SLASHING-BLEED-CARRIES-A-REAL-NONZERO-DOTPERTURN-01", "the Bleed status Heavy Mastery writes has a real, positive dotPerTurn scaled off the hit's own edmg -- not undefined -- so tickEnemyStatusBag's own damage tick actually fires", () => {
+  const sb = buildSandbox(true);
+  const s = freshWarriorInCombat(sb, 20);
+  learnBreakerNode(sb, s, "heavy_mastery", 3);
+  equipTwoHanded(sb, s, "a drakebone greatsword");
+  const creature = sb.G("getCombatCreature")(s);
+  withFixedRandom(sb, 0, () => sb.G("PIPELINE_HOOKS").heavyMasteryOnHit({ state: s, creature, action: { id: "heavy_swing" }, edmg: 50, enemySlot: sb.G("activeEnemySlot")(s.combat) }));
+  const slot = sb.G("activeEnemySlot")(s.combat);
+  const entry = slot.statuses && slot.statuses.bleed;
+  return { pass: !!entry && entry.dotPerTurn === 10, entry };
+});
 record("HEAVY-MASTERY-PIERCING-SHREDS-DEFENSE-01", "with a piercing weapon equipped, a guaranteed-chance proc applies the new Defense-shred status", () => {
   const sb = buildSandbox(true);
   const s = freshWarriorInCombat(sb, 20);

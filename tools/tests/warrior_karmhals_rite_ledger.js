@@ -282,6 +282,24 @@ record("ASH-AND-EMBER-BURN-CHANCE-INFLICTS-BURNING-ON-A-FIRE-HIT-01", "a Fire hi
   const enemy = sb.G("activeEnemySlot")(s.combat);
   return { pass: !!(enemy.statuses && enemy.statuses.burning), statuses: enemy.statuses };
 });
+// Bug fix (31 Dec 2026), Bug 14: chanceInflictStatusOnDamageType
+// (modifiers.js) never passed a dotPerTurn into applyEnemyStatus, so
+// the "burning" it wrote always carried dotPerTurn: undefined --
+// tickEnemyStatusBag's own `if (entry.dotPerTurn > 0)` gate
+// (enemystatus.js) silently skipped the tick every round, so Ash and
+// Ember's Burn landed but never actually dealt damage.
+record("ASH-AND-EMBER-BURN-CARRIES-A-REAL-NONZERO-DOTPERTURN-01", "the \"burning\" status Ash and Ember writes has a real, positive dotPerTurn -- not undefined -- so tickEnemyStatusBag's own damage tick actually fires", () => {
+  const sb = buildSandbox(true);
+  const s = freshWarriorInCombat(sb);
+  learnKarmhalNode(sb, s, "ash_and_ember", 1);
+  learnKarmhalNode(sb, s, "red_tithe", 1); // forces the next attack to Fire damage
+  s.health = 1000; s.maxHealth = 1000;
+  s.combat.player.pendingNextAttackBuff = { pct: 0.5, forceDamageType: "fire" };
+  withFixedRandom(sb, 0.01, () => withForcedHit(sb, () => sb.G("usePlayerAction")(s, "basic_attack")));
+  const enemy = sb.G("activeEnemySlot")(s.combat);
+  const entry = enemy.statuses && enemy.statuses.burning;
+  return { pass: !!entry && typeof entry.dotPerTurn === "number" && entry.dotPerTurn > 0, entry };
+});
 
 // ---- Bloodied Resolve ----
 record("BLOODIED-RESOLVE-HEALS-ONCE-PER-ROUND-WHEN-HIT-BELOW-30-PCT-HEALTH-01", "a hit that leaves the player below 30% Health heals 3/4/5% of max Health, once per round", () => {
