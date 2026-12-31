@@ -8500,6 +8500,13 @@ function startCombat(holder, creatureIdOrObject, preRolledLevel) {
   // for a party member recruited before this field existed.
   (state.party || []).forEach((a) => {
     a.riposteUsedThisRound = false; a.riposteUsesThisCombat = 0; a.tacticalMemoryUsed = false; a.unshakenCommandCharges = null; a.allyProtectionCooldown = 0; a.allyProtectionUsesThisCombat = 0; delete a.modifierState;
+    // Bug fix (31 Dec 2026), Bug 23: feintingEdgeUsed (useHadrianActive's
+    // own per-ability-key "already discounted this fight" list,
+    // companion.js -- the ally-side twin of combat.player.feintingEdgeUsed)
+    // is new here too, same tempHealth/queenCarapaceBonus reasoning just
+    // below: `delete`, not `= []`, keeps every existing frozen-fixture
+    // ally snapshot byte-identical for an ally that never triggers it.
+    delete a.feintingEdgeUsed;
     // Item 5 (23 Dec): per-fight, same as combat.player's own tempHealth
     // rebuild every fight -- a leftover buffer on this persistent ally
     // record must never carry into the next fight. `delete`, not `= 0`:

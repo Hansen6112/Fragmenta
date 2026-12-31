@@ -402,6 +402,66 @@ record("FORM-HK-GUARDEDSTRIKE-NOW-BANKS-FOR-A-KIT-BEARING-ALLYS-OWN-ATTACK-01", 
   return { pass: a.hadrian.guardedStrikeBonusDef === 2, guardedStrikeBonusDef: a.hadrian.guardedStrikeBonusDef };
 });
 
+// Bug fix (31 Dec 2026), Bug 23: useHadrianActive's own Feinting Edge
+// check had no per-ability-key "already used this fight" guard at all
+// (unlike applyFeintingEdgeDiscount's identical player-side gate,
+// combat.js, or this exact same function's own tacticalMemoryUsed check
+// two lines below it) -- it shaved 1 off EVERY cooldown Hadrian ever
+// set, not just each distinct ability's first use this fight.
+
+record("FORM-HK-FEINTINGEDGE-DISCOUNTS-FIRST-USE-ONLY-01", "Feinting Edge discounts Crushing Blow's 3-round cooldown to 2 on its first use this fight, then NOT on a second use after the cooldown clears -- used to discount every single use", () => {
+  const a = setup();
+  a.hadrian.equipment = a.hadrian.equipment || {};
+  a.hadrian.equipment.mainhand = "a desert duelist's shamshir"; // effects: ["feinting_edge"]
+  const kit = a.sb.G("ALLY_DEFS").hadrian.abilityKit;
+  const crushingBlow = kit.actives.find((ab) => ab.id === "crushing_blow");
+  a.hadrian.abilityCooldowns = a.hadrian.abilityCooldowns || {};
+  a.hadrian.abilityCooldowns.crushing_blow = 0;
+  a.hadrian.atk = 9999;
+  const enemies = a.s.combat.enemies.filter((e) => e.alive);
+  a.sb.G("window").attackConnects = () => true;
+  a.sb.G("useHadrianActive")(a.s, a.hadrian, kit, crushingBlow, enemies);
+  const firstUseCooldown = a.hadrian.abilityCooldowns.crushing_blow;
+  a.hadrian.abilityCooldowns.crushing_blow = 0; // simulate the cooldown having ticked down
+  a.sb.G("useHadrianActive")(a.s, a.hadrian, kit, crushingBlow, enemies);
+  const secondUseCooldown = a.hadrian.abilityCooldowns.crushing_blow;
+  return { pass: firstUseCooldown === 2 && secondUseCooldown === 3, firstUseCooldown, secondUseCooldown };
+});
+
+record("FORM-HK-FEINTINGEDGE-TRACKS-PER-ABILITY-KEY-01", "Feinting Edge's discount is tracked per distinct ability id -- having already discounted Crushing Blow doesn't block Groundbreaker's own first-use discount", () => {
+  const a = setup();
+  a.hadrian.equipment = a.hadrian.equipment || {};
+  a.hadrian.equipment.mainhand = "a desert duelist's shamshir";
+  const kit = a.sb.G("ALLY_DEFS").hadrian.abilityKit;
+  const crushingBlow = kit.actives.find((ab) => ab.id === "crushing_blow");
+  const groundbreaker = kit.actives.find((ab) => ab.id === "groundbreaker");
+  a.hadrian.abilityCooldowns = a.hadrian.abilityCooldowns || {};
+  a.hadrian.abilityCooldowns.crushing_blow = 0;
+  a.hadrian.abilityCooldowns.groundbreaker = 0;
+  a.hadrian.atk = 9999;
+  const enemies = a.s.combat.enemies.filter((e) => e.alive);
+  a.sb.G("window").attackConnects = () => true;
+  a.sb.G("useHadrianActive")(a.s, a.hadrian, kit, crushingBlow, enemies);
+  a.sb.G("useHadrianActive")(a.s, a.hadrian, kit, groundbreaker, enemies);
+  return {
+    pass: a.hadrian.abilityCooldowns.crushing_blow === 2 && a.hadrian.abilityCooldowns.groundbreaker === 3,
+    crushingBlow: a.hadrian.abilityCooldowns.crushing_blow, groundbreaker: a.hadrian.abilityCooldowns.groundbreaker,
+  };
+});
+
+record("FORM-HK-FEINTINGEDGE-NO-DISCOUNT-WITHOUT-THE-ITEM-01", "without Feinting Edge equipped, Crushing Blow's cooldown is the full 3 rounds", () => {
+  const a = setup();
+  const kit = a.sb.G("ALLY_DEFS").hadrian.abilityKit;
+  const crushingBlow = kit.actives.find((ab) => ab.id === "crushing_blow");
+  a.hadrian.abilityCooldowns = a.hadrian.abilityCooldowns || {};
+  a.hadrian.abilityCooldowns.crushing_blow = 0;
+  a.hadrian.atk = 9999;
+  const enemies = a.s.combat.enemies.filter((e) => e.alive);
+  a.sb.G("window").attackConnects = () => true;
+  a.sb.G("useHadrianActive")(a.s, a.hadrian, kit, crushingBlow, enemies);
+  return { pass: a.hadrian.abilityCooldowns.crushing_blow === 3, cooldown: a.hadrian.abilityCooldowns.crushing_blow };
+});
+
 const passed = ledger.filter((l) => l.pass).length;
 console.log(ledger.map((l) => `${l.pass ? "PASS" : "FAIL"} ${l.code}: ${l.description}${l.pass ? "" : ` -- ${JSON.stringify(l.detail)}`}`).join("\n"));
 console.log(`RESULT: ${passed}/${ledger.length}`);
