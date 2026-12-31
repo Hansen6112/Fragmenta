@@ -1,0 +1,24 @@
+range: e5183ac9df37f134beb1735d1770d10ce276290d..6011a54601818e09c1d40e27309b013eda592338
+=== 6011a54601818e09c1d40e27309b013eda592338 2026-12-31 15:58:19 +0000
+Fix bugs 4 and 8: Thick-Skinned/Titan's Stride Health bonus lost on stat refresh
+recomputeStats (state.js) rebuilds maxHealth from the character's raw
+growth formula on every call -- including resolveKill's own call on
+every single kill -- with no idea either passive's stashed Health
+delta existed, silently erasing it. For Thick-Skinned (a permanent
++15%) a later respec would then subtract the same stashed delta a
+second time from an already-deflated maxHealth. For Titan's Stride (a
+temporary +20/30% for its 4-round window) any kill landed mid-window
+erased the bonus early, well before its own scheduled expiry.
+
+Both deltas are now added back into maxHealth every recompute, outside
+scaledStat's own call since they're already real, post-scale Health
+amounts (computed off the live maxHealth at grant time), not raw
+pre-scale point values like the formula's other terms.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/engine/state.js                       | 21 ++++++++++-
+ tools/tests/warrior_juggernaut_ledger.js | 63 ++++++++++++++++++++++++++++++++
+ 2 files changed, 83 insertions(+), 1 deletion(-)
