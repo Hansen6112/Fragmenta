@@ -130,7 +130,7 @@ namespace Fragmenta.Engine
             // Bonuses of one kind add up, and the kinds multiply each other.
             // Written as 1.2 - 1 because 0.2 rounds differently.
             double conditional = 0;
-            if (Has("crushing_impact") && !isSpell && defenseIsHigher) conditional += (HasSet("ashforged_crushing_140") ? 1.4 : HasSet("thraekor_forgeborn") || HasSet("vanguard_crushing_135") ? 1.35 : 1.2) - 1;
+            if (Has("crushing_impact") && defenseIsHigher) conditional += (HasSet("ashforged_crushing_140") ? 1.4 : HasSet("thraekor_forgeborn") || HasSet("vanguard_crushing_135") ? 1.35 : 1.2) - 1;
             if (Has("executioner") && _combat.Target.Hp <= _combat.Target.Stats.Hp * ExecutionerThreshold) conditional += 0.2;
             if (HasSet("bleed_exploitation") && _combat.Target.Status("bleed") != null) conditional += 1.2 - 1;
             if (Has("hunters_instinct") && _combat.Round == 1) conditional += 1.3 - 1;

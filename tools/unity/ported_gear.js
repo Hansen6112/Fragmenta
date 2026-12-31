@@ -18,17 +18,15 @@ const SPELL_EFFECTS = [
   "seedbearer", "living_forge", "hourglass_reserve", "swift_passage", "eureka",
 ];
 // These change nothing in the fights ported so far: they are about travel,
-// shops, abilities from ability trees, a second element, or enemies and statuses that aren't ported.
+// shops, or abilities, enemies and statuses that aren't ported.
 // Move one to the list above when what it affects is ported.
 const INERT_EFFECTS = [
   "trailwise", "merchants_eye", "stalwart", "heatproof", "spell_ward", "tactical_memory", "ambush_sense", "surefooted",
-  "coldproof", "ambush_mastery", "iron_will",
-  "concussion_guard", "overwhelming_force", "second_wind",
+  "coldproof", "ambush_mastery", "iron_will", "concussion_guard", "overwhelming_force", "second_wind",
   // Only against elites and bosses, or only for actions other than attacking.
   "kingslayer", "evasive_guard", "evasive_release",
-  "conduit_ascendant", "river_harmony",
-  "adaptive_ward", "mirror_soul", "perfect_recall", "master_strategist",
-  "perfect_timing",
+  // Abilities from ability trees, a second element, or enemies that use magic.
+  "conduit_ascendant", "river_harmony", "adaptive_ward", "mirror_soul", "perfect_recall", "master_strategist", "perfect_timing",
   // Nothing in js/ reads these.
   "titans_endurance", "fatewoven", "gentle_crossing", "rest_eternal", "calm_beyond_fear", "redirected_fate", "threads_intertwined",
   "double_or_nothing", "grounded", "unbound_spirit", "crafted_perfection", "moment_preserved",
@@ -63,8 +61,7 @@ const SPELL_SET_BONUSES = [
 ];
 const INERT_SET_BONUSES = [
   "thraekor_heatproof_immunity", "sahrimor_merchants_eye_10", "sahrimor_trailwise_20", "master_merchant", "norrvael_ambush_sense_50",
-  "scoutcorps_trailwise_20", "scoutcorps_ambush_170",
-  "examiner_spellward_20", "examiner_tacticalmemory_50",
+  "scoutcorps_trailwise_20", "scoutcorps_ambush_170", "examiner_spellward_20", "examiner_tacticalmemory_50",
   "riverwarden_spellward_20", "riverwarden_resist_magic", "mugamiirsafor_merchantseye_10",
   "mugamiirsafor_contract_10", "courier_trailwise_20", "courier_travel_75", "masterappraiser_merchantseye_15", "ashforged_heatproof_immunity",
   "canopyranger_ambushsense_50", "canopyranger_ranged_130", "sandstrider_heatproof_trailwise", "sandstrider_contract_10",

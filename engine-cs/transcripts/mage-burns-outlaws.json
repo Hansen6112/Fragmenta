@@ -1,0 +1,320 @@
+{
+ "name": "mage-burns-outlaws",
+ "seed": 3,
+ "character": {
+  "race": "elf",
+  "origin": "elf_thornwatch",
+  "class": "mage",
+  "element": "fire",
+  "pointBuy": {
+   "health": 60,
+   "knowledge": 10
+  },
+  "level": 8,
+  "xp": 0,
+  "hour": 8
+ },
+ "steps": [
+  {
+   "command": "encounter street_bandit",
+   "lines": [
+    "A Street Bandit blocks your path.",
+    "An opportunist working the back alleys and closed-up storefronts of a city's rougher quarters — quick with a knife, quicker to run if a fight turns against them.",
+    "(fight / flee / ignite)"
+   ],
+   "draws": 5,
+   "state": {
+    "level": 8,
+    "xp": 0,
+    "skillPoints": 1,
+    "abilityPoints": 0,
+    "gold": 12,
+    "inventory": [
+     "a hunting bow",
+     "a quiver of arrows",
+     "forest-worn boots"
+    ],
+    "health": 170,
+    "maxHealth": 170,
+    "atk": 24,
+    "def": 4,
+    "magic": 30,
+    "knowledge": 20,
+    "speed": 10,
+    "accuracy": 10,
+    "agility": 9,
+    "equipment": {
+     "mainhand": null,
+     "offhand": null,
+     "helmet": null,
+     "chest": null,
+     "gloves": null,
+     "boots": null,
+     "rings": null,
+     "necklace": null,
+     "cloak": null,
+     "trinkets": []
+    },
+    "day": 1,
+    "hour": 8,
+    "minute": 0,
+    "combat": {
+     "target": 0,
+     "enemies": [
+      {
+       "id": "street_bandit",
+       "level": 10,
+       "alive": true,
+       "position": "F2",
+       "hp": 37,
+       "maxHp": 37,
+       "atk": 39,
+       "def": 13,
+       "magic": 8,
+       "spd": 12,
+       "acc": 11,
+       "agi": 12,
+       "rewardMult": 1,
+       "cooldowns": {},
+       "statuses": {}
+      }
+     ],
+     "casting": {
+      "casts": 0,
+      "cooldowns": {},
+      "defense": 0,
+      "defenseTurns": 0,
+      "agility": 0,
+      "aimed": false
+     },
+     "playerStatuses": []
+    }
+   }
+  },
+  {
+   "command": "ignite",
+   "lines": [
+    "The Street Bandit is faster than you and acts first this round!",
+    "The Street Bandit uses Quick Stab on you for 42 damage.",
+    "You engulf the Street Bandit in a lance of white-hot flame for 28 damage, and the flame catches.",
+    "The Street Bandit already acted first this round and doesn't get a follow-up strike."
+   ],
+   "draws": 10,
+   "state": {
+    "level": 8,
+    "xp": 0,
+    "skillPoints": 1,
+    "abilityPoints": 0,
+    "gold": 12,
+    "inventory": [
+     "a hunting bow",
+     "a quiver of arrows",
+     "forest-worn boots"
+    ],
+    "health": 128,
+    "maxHealth": 170,
+    "atk": 24,
+    "def": 4,
+    "magic": 30,
+    "knowledge": 20,
+    "speed": 10,
+    "accuracy": 10,
+    "agility": 9,
+    "equipment": {
+     "mainhand": null,
+     "offhand": null,
+     "helmet": null,
+     "chest": null,
+     "gloves": null,
+     "boots": null,
+     "rings": null,
+     "necklace": null,
+     "cloak": null,
+     "trinkets": []
+    },
+    "day": 1,
+    "hour": 8,
+    "minute": 0,
+    "combat": {
+     "target": 0,
+     "enemies": [
+      {
+       "id": "street_bandit",
+       "level": 10,
+       "alive": true,
+       "position": "F2",
+       "hp": 9,
+       "maxHp": 37,
+       "atk": 39,
+       "def": 13,
+       "magic": 8,
+       "spd": 12,
+       "acc": 11,
+       "agi": 12,
+       "rewardMult": 1,
+       "cooldowns": {
+        "quick_stab": 3
+       },
+       "statuses": {
+        "burning": {
+         "turnsLeft": 3,
+         "stacks": 1,
+         "dotPerTurn": 8,
+         "appliedBy": "player"
+        }
+       }
+      }
+     ],
+     "casting": {
+      "casts": 1,
+      "cooldowns": {
+       "fire": 3
+      },
+      "defense": 0,
+      "defenseTurns": 0,
+      "agility": 0,
+      "aimed": false
+     },
+     "playerStatuses": []
+    }
+   }
+  },
+  {
+   "command": "attack",
+   "lines": [
+    "The flames still burn the Street Bandit for 8 damage.",
+    "The Street Bandit is faster than you and acts first this round!",
+    "The Street Bandit hits back for 34 damage.",
+    "Your attack goes wide — the Street Bandit isn't where you expected.",
+    "The Street Bandit already acted first this round and doesn't get a follow-up strike.",
+    "(fight / flee)"
+   ],
+   "draws": 13,
+   "state": {
+    "level": 8,
+    "xp": 0,
+    "skillPoints": 1,
+    "abilityPoints": 0,
+    "gold": 12,
+    "inventory": [
+     "a hunting bow",
+     "a quiver of arrows",
+     "forest-worn boots"
+    ],
+    "health": 94,
+    "maxHealth": 170,
+    "atk": 24,
+    "def": 4,
+    "magic": 30,
+    "knowledge": 20,
+    "speed": 10,
+    "accuracy": 10,
+    "agility": 9,
+    "equipment": {
+     "mainhand": null,
+     "offhand": null,
+     "helmet": null,
+     "chest": null,
+     "gloves": null,
+     "boots": null,
+     "rings": null,
+     "necklace": null,
+     "cloak": null,
+     "trinkets": []
+    },
+    "day": 1,
+    "hour": 8,
+    "minute": 0,
+    "combat": {
+     "target": 0,
+     "enemies": [
+      {
+       "id": "street_bandit",
+       "level": 10,
+       "alive": true,
+       "position": "F2",
+       "hp": 1,
+       "maxHp": 37,
+       "atk": 39,
+       "def": 13,
+       "magic": 8,
+       "spd": 12,
+       "acc": 11,
+       "agi": 12,
+       "rewardMult": 1,
+       "cooldowns": {
+        "quick_stab": 2
+       },
+       "statuses": {
+        "burning": {
+         "turnsLeft": 2,
+         "stacks": 1,
+         "dotPerTurn": 8,
+         "appliedBy": "player"
+        }
+       }
+      }
+     ],
+     "casting": {
+      "casts": 1,
+      "cooldowns": {
+       "fire": 2
+      },
+      "defense": 0,
+      "defenseTurns": 0,
+      "agility": 0,
+      "aimed": false
+     },
+     "playerStatuses": []
+    }
+   }
+  },
+  {
+   "command": "attack",
+   "lines": [
+    "The flames still burn the Street Bandit for 8 damage.",
+    "The Street Bandit collapses, still smoldering. Rarely alone. Watch for a second one covering the exit.",
+    "You find 4 gold on/near the creature.",
+    "(+30 XP)"
+   ],
+   "draws": 16,
+   "state": {
+    "level": 8,
+    "xp": 30,
+    "skillPoints": 1,
+    "abilityPoints": 0,
+    "gold": 16,
+    "inventory": [
+     "a hunting bow",
+     "a quiver of arrows",
+     "forest-worn boots"
+    ],
+    "health": 94,
+    "maxHealth": 170,
+    "atk": 24,
+    "def": 4,
+    "magic": 30,
+    "knowledge": 20,
+    "speed": 10,
+    "accuracy": 10,
+    "agility": 9,
+    "equipment": {
+     "mainhand": null,
+     "offhand": null,
+     "helmet": null,
+     "chest": null,
+     "gloves": null,
+     "boots": null,
+     "rings": null,
+     "necklace": null,
+     "cloak": null,
+     "trinkets": []
+    },
+    "day": 1,
+    "hour": 8,
+    "minute": 28,
+    "combat": null
+   }
+  }
+ ]
+}
