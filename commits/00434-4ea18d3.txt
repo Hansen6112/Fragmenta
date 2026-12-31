@@ -1,0 +1,29 @@
+range: 044c8d462a25fa33fd24d839a4d91dd77cbf2b3a..4ea18d3f20600eee9e0813317037a0ec6e215821
+=== 4ea18d3f20600eee9e0813317037a0ec6e215821 2026-12-31 23:57:01 +0000
+Fix the persistently-failing Shocked test (wrong matchup, not an engine bug)
+P4SA-SHOCKED-APPLICATIONS-AND-ROUNDS-LOST-01 pit a level-10 warrior,
+spawnMode "alone" (no allies), against youngSkrelDrak (hp:202, atk:59)
+-- a curb-stomp at any player level, confirmed by direct
+instrumentation: only 1-4 total player attack rolls across all 20
+seeded fights, 0 wins even retried up to L50, since this creature's
+stats don't scale with the player and "alone" removes any ally
+support. The fight simply never lasted long enough to roll enough
+player attacks to show a miss.
+
+Shocked's real -10 Accuracy penalty was never the problem: directly
+confirmed hitChance dropping from 0.59 to 0.29 for this exact
+matchup while active. Swapped the cell to ancientSkrelDrak with
+forceVariant: "lightning" at L23 -- the exact creature and level the
+sibling Heated Mist cell right below it already uses successfully
+(forceVariant: "heated_mist" there); both variants come from the same
+SKREL_DRAK_VARIANTS array, so "lightning" is just as real a variant
+on this creature as "heated_mist". Confirmed directly: 507 total
+player attacks, 82 Shocked applications, 140 rounds lost across the
+same 20 seeds.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ tools/tests/phase4_status_attribution_ledger.js | 24 +++++++++++++++++++++---
+ 1 file changed, 21 insertions(+), 3 deletions(-)
