@@ -330,6 +330,52 @@ record("GEARFIX-RECONNAISSANCE-CLOAK-SPEED-BONUS-USES-REAL-STAT-KEY-01", "Reconn
   return { pass: def.bonuses.speed === 2 && !("spd" in def.bonuses) && isolatedBonus === 2, bonuses: def.bonuses, isolatedBonus };
 });
 
+// Bug fix (31 Dec 2026): set:Pre-Kabal:6 (modifiers.js) was registered
+// on the REAL, live "calculateDamage.outgoing" hook even though it's
+// meant to be presence-only (genericSynergyMultiplier, data/synergy.js,
+// reads its PRESENCE via sourceActiveOn/hasSetTier, never its own
+// value). calculateOutgoingMultiplier dispatches every entry on that
+// hook for EVERY player attack unless flagged upgrades/lateOutgoingPhase/
+// elementCastPhase/amplifies -- this entry had none of those, so its
+// bucket:null value (1.4) became a factor of (1 + 1.4) = 2.4x applied to
+// every single hit, not just the 40% generic-synergy bonus
+// genericSynergyMultiplier already grants correctly on its own. Moved to
+// hook: "fight.end" (an inert hook nothing dispatches for damage, same
+// as set:Vaeloris:6's own presence-only entry already uses) -- hasSetTier
+// never looks at an entry's `hook` field, so presence detection for the
+// 40% synergy bonus is unaffected.
+record("GEARFIX-PRE-KABAL-6PC-DOES-NOT-MULTIPLY-EVERY-ATTACK-BY-2.4X-01", "wearing all 6 Pre-Kabal pieces leaves a plain basic attack's damage completely unchanged -- the set bonus is presence-only, consumed by genericSynergyMultiplier, not auto-applied to every hit via the modifier registry's generic outgoing dispatch", () => {
+  const sb = buildSandbox(true);
+  const s = sb.makePlayer("warrior", 20);
+  s.health = 999999; s.maxHealth = 999999; s.atk = 1000;
+  sb.seedRandom(1);
+  sb.G("setForcedAmbushState")("none");
+  sb.G("startCombat")(s, "stoneback_beetle", 20);
+  sb.G("window").attackConnects = () => true;
+  function basicAttackDmg() {
+    s.combat.enemies[s.combat.activeIndex].hp = 999999;
+    s.combat.enemies[s.combat.activeIndex].maxHp = 999999;
+    const before = s.combat.enemies[s.combat.activeIndex].hp;
+    sb.G("usePlayerAction")(s, "basic_attack");
+    return before - s.combat.enemies[s.combat.activeIndex].hp;
+  }
+  sb.seedRandom(1);
+  const withoutSet = basicAttackDmg();
+  const origHasSetTier = sb.G("hasSetTier");
+  sb.G("window").hasSetTier = (holder, setName, tier) => (setName === "Pre-Kabal" && tier === 6) ? true : origHasSetTier(holder, setName, tier);
+  sb.seedRandom(1);
+  const withSet = basicAttackDmg();
+  return { pass: withSet === withoutSet, withoutSet, withSet };
+});
+record("GEARFIX-PRE-KABAL-6PC-STILL-RAISES-GENERIC-SYNERGY-TO-40-PERCENT-01", "genericSynergyMultiplier still correctly reads the set's presence and upgrades the generic elemental-synergy bonus from 25% to 40%, unaffected by the hook change", () => {
+  const sb = buildSandbox(true);
+  const withoutSet = sb.G("genericSynergyMultiplier")({});
+  const origHasSetTier = sb.G("hasSetTier");
+  sb.G("window").hasSetTier = (holder, setName, tier) => (setName === "Pre-Kabal" && tier === 6) ? true : origHasSetTier(holder, setName, tier);
+  const withSet = sb.G("genericSynergyMultiplier")({});
+  return { pass: withoutSet === 1.25 && withSet === 1.4, withoutSet, withSet };
+});
+
 const passed = ledger.filter((l) => l.pass).length;
 console.log(ledger.map((l) => `${l.pass ? "PASS" : "FAIL"} ${l.code}: ${l.description}${l.pass ? "" : ` -- ${JSON.stringify(l.detail)}`}`).join("\n"));
 console.log(`RESULT: ${passed}/${ledger.length}`);

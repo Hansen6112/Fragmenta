@@ -297,6 +297,59 @@ record("FORM-HK-SPLASH-DELIVERY-INHERITED-FROM-PRIMARY-01", "resolveHadrianActiv
   return { pass: splashAction.delivery === "melee", detail: splashAction }; // Hadrian's own gear is melee-delivery today
 });
 
+// ---- killEnemyAsAlly's activeIndex bookkeeping (31 Dec 2026 bug fix) ----
+// A separate concern from the mitigation tests above: kill/reward
+// resolution, not damage math. When Hadrian's kill target IS the enemy
+// the player is currently facing, killEnemyAsAlly (companion.js) used to
+// unconditionally restore state.combat.activeIndex back to that same
+// slot right after resolveKill had already moved it on to a living
+// survivor -- leaving activeIndex pointed at a dead creature whose hp
+// was already <=0. The player's own next action, still "facing" that
+// same creature, read it as its own target, saw hp <= 0 again (its kill
+// check has no independent .alive guard -- see applyAndReactPlayerActor's
+// own comment), and resolved the kill a second time: a second helping of
+// gold/loot/XP for the one death.
+record("HADRIAN-KILL-ON-PLAYERS-TARGET-MOVES-ACTIVEINDEX-TO-A-LIVING-SURVIVOR-01", "when Hadrian's kill target is the enemy the player is facing, activeIndex ends up on a living survivor, not the dead slot", () => {
+  const a = setup();
+  const kit = a.sb.G("ALLY_DEFS").hadrian.abilityKit;
+  const crushingBlow = kit.actives.find((ab) => ab.id === "crushing_blow");
+  a.hadrian.abilityCooldowns = a.hadrian.abilityCooldowns || {};
+  a.hadrian.abilityCooldowns.crushing_blow = 0;
+  a.hadrian.atk = 9999;
+  const dyingEnemy = a.s.combat.enemies[a.s.combat.activeIndex];
+  dyingEnemy.hp = 1;
+  const goldBefore = a.s.gold;
+  a.sb.G("window").attackConnects = () => true;
+  const enemies = a.s.combat.enemies.filter((e) => e.alive);
+  a.sb.G("useHadrianActive")(a.s, a.hadrian, kit, crushingBlow, enemies);
+  const nowActive = a.s.combat.enemies[a.s.combat.activeIndex];
+  return {
+    pass: a.s.gold > goldBefore && !dyingEnemy.alive && nowActive !== dyingEnemy && nowActive.alive,
+    goldBefore, goldAfter: a.s.gold, dyingEnemyAlive: dyingEnemy.alive, activeIndexStuckOnDeadSlot: nowActive === dyingEnemy, nowActiveAlive: nowActive.alive,
+  };
+});
+record("HADRIAN-KILL-ON-PLAYERS-TARGET-DOES-NOT-DOUBLE-PAY-ON-THE-PLAYERS-OWN-FOLLOW-UP-ATTACK-01", "a follow-up player attack the same round lands on the new living target, not a second resolution of the kill Hadrian already paid out", () => {
+  const a = setup();
+  const kit = a.sb.G("ALLY_DEFS").hadrian.abilityKit;
+  const crushingBlow = kit.actives.find((ab) => ab.id === "crushing_blow");
+  a.hadrian.abilityCooldowns = a.hadrian.abilityCooldowns || {};
+  a.hadrian.abilityCooldowns.crushing_blow = 0;
+  a.hadrian.atk = 9999;
+  const dyingEnemy = a.s.combat.enemies[a.s.combat.activeIndex];
+  dyingEnemy.hp = 1;
+  a.sb.G("window").attackConnects = () => true;
+  const enemies = a.s.combat.enemies.filter((e) => e.alive);
+  a.sb.G("useHadrianActive")(a.s, a.hadrian, kit, crushingBlow, enemies);
+  const hpRightAfterHadrianKill = dyingEnemy.hp;
+  const goldAfterHadrianKill = a.s.gold;
+  a.s.atk = 9999;
+  a.sb.G("usePlayerAction")(a.s, "basic_attack");
+  return {
+    pass: dyingEnemy.hp === hpRightAfterHadrianKill && a.s.gold >= goldAfterHadrianKill,
+    hpRightAfterHadrianKill, hpAfterFollowUp: dyingEnemy.hp, goldAfterHadrianKill, goldAfterFollowUp: a.s.gold,
+  };
+});
+
 const passed = ledger.filter((l) => l.pass).length;
 console.log(ledger.map((l) => `${l.pass ? "PASS" : "FAIL"} ${l.code}: ${l.description}${l.pass ? "" : ` -- ${JSON.stringify(l.detail)}`}`).join("\n"));
 console.log(`RESULT: ${passed}/${ledger.length}`);

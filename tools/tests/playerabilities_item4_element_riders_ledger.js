@@ -153,6 +153,32 @@ record("PA4-PICKELEMENT-UNCHANGED-BY-THIS-ITEM-01", "pickElement's own random pr
   return { pass: seen.has("fire") && seen.has("frost") && seen.size === 2, seen: [...seen] };
 });
 
+// ---- parser recognition (31 Dec 2026 bug fix) ----
+// Separate concern from the element-rider primitives above: whether the
+// WORD each element's own ability menu offers is actually a recognized
+// command. Frost's "rime" (ELEMENT_ABILITIES.frost.name.toLowerCase())
+// had no entry at all in parser.js's VERB_SYNONYMS, the table
+// resolveVerb looks typed input up against -- the menu offered it
+// (availableActionNames lowercases the same name every other element
+// uses), but typing it never resolved to a verb, so it fell straight to
+// the parser's generic "not a command" default before ever reaching
+// ELEMENT_VERB_TO_KEY's own dispatch. Checked for all 9 elements, not
+// just frost, so a future element missing the same entry fails loudly
+// here instead of shipping silently unusable.
+record("EVERY-ELEMENT-ABILITYS-OWN-WORD-RESOLVES-THROUGH-THE-PARSER-01", "every element's ability name, lowercased, both resolves via resolveVerb to a real verb and that verb's own ELEMENT_VERB_TO_KEY entry maps back to the same element", () => {
+  const sb = buildSandbox(true);
+  const ELEMENT_ABILITIES = sb.G("ELEMENT_ABILITIES");
+  const ELEMENT_VERB_TO_KEY = sb.G("ELEMENT_VERB_TO_KEY");
+  const resolveVerb = sb.G("resolveVerb");
+  const broken = [];
+  for (const [elementKey, ability] of Object.entries(ELEMENT_ABILITIES)) {
+    const word = ability.name.toLowerCase();
+    const verb = resolveVerb(word, true);
+    if (!verb || ELEMENT_VERB_TO_KEY[verb] !== elementKey) broken.push({ elementKey, word, verb, mapsTo: verb && ELEMENT_VERB_TO_KEY[verb] });
+  }
+  return { pass: broken.length === 0, broken };
+});
+
 const passed = ledger.filter((l) => l.pass).length;
 console.log(ledger.map((l) => `${l.pass ? "PASS" : "FAIL"} ${l.code}: ${l.description}${l.pass ? "" : ` -- ${JSON.stringify(l.detail)}`}`).join("\n"));
 console.log(`RESULT: ${passed}/${ledger.length}`);
