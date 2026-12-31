@@ -77,6 +77,19 @@ function withPlayerHitCounter(sb, fn) {
   sb.G("calculateDamage = __savedCalculateDamage;");
   return { result, count };
 }
+// Bug fix (31 Dec 2026): forces every PLAYER hit's edmg to a fixed,
+// known value -- needed to deterministically sequence "this hit does
+// NOT kill, the next one does" across a multi-hit cast (Twin Strike's
+// primary + follow-up) without fighting the real damage formula's own
+// variance.
+function withFixedPlayerDamage(sb, edmg, fn) {
+  sb.G(`__savedCalcDmg2 = calculateDamage; calculateDamage = function(actor, target, action, ctx, hitInfo) {
+    const info = __savedCalcDmg2(actor, target, action, ctx, hitInfo);
+    if (actor && actor.kind === "player") info.edmg = ${edmg};
+    return info;
+  };`);
+  try { return fn(); } finally { sb.G("calculateDamage = __savedCalcDmg2;"); }
+}
 
 // ---- Tier gates ----
 record("ONSLAUGHT-TOTAL-POINTS-MATCH-DOC-18-01", "Onslaught's 8 nodes sum to 18 points to master, exactly matching the doc", () => {
@@ -140,6 +153,45 @@ record("TWIN-STRIKE-SETS-2-ROUND-COOLDOWN-AND-ALWAYS-LANDS-A-SECOND-HIT-01", "a 
   const { count } = withPlayerHitCounter(sb, () => withForcedHit(sb, () => sb.G("useTreeAbility")(s, "twin_strike")));
   return { pass: s.combat.cooldowns.twin_strike === 2 && count === 2, cooldown: s.combat.cooldowns.twin_strike, count };
 });
+// Bug fix (31 Dec 2026), Bug 13: resolvePlayerExtraHits (resolver.js)
+// builds a fresh extraAction clone per extra hit via Object.assign, but
+// Object.assign copies action's own _bucketTotals BY REFERENCE -- since
+// the primary hit (resolved beforehand, directly against the shared
+// `action`) had already populated it, the follow-up's clone inherited
+// (and kept adding to) that SAME bucket tracker instead of getting its
+// own fresh room under a capped bucket's ceiling. Same root cause and
+// fix as resolvePlayerSplashTargets' own identical regression test
+// (warrior_breaker_ledger.js's Cleave one) -- see that comment for the
+// full mechanism.
+record("TWIN-STRIKES-FOLLOWUP-HIT-GETS-A-FRESH-CAPPED-BUCKET-NOT-THE-PRIMARYS-LEFTOVER-ROOM-01", "with a synthetic +90% conditional-bucket bonus active on every hit, Twin Strike's follow-up hit gets the full bonus too, not whatever room the primary hit left under the bucket's 100% cap", () => {
+  const sb = buildSandbox(true);
+  // Must run before freshWarriorInCombat's own startCombat/recomputeStats --
+  // MODIFIERS_BY_HOOK (modifiers.js) is a lazily-built, one-time cache,
+  // so a modifier registered after it's already built is silently
+  // invisible to every hook dispatch.
+  const registerModifier = sb.G("registerModifier");
+  registerModifier("test:bug13_twinstrike_conditional_bonus", {
+    source: { kind: "always" }, holders: ["player"],
+    hook: "calculateDamage.outgoing", order: 55, bucket: "conditional",
+    value: 0.9,
+  });
+  const s = freshWarriorInCombat(sb, 20);
+  learnOnslaughtNode(sb, s, "twin_strike", 1);
+  sb.G(`__savedCalcDmgT13b = calculateDamage; __t13bMultipliers = []; calculateDamage = function(actor, target, action, ctx, hitInfo) {
+    const before = action._bucketTotals && typeof action._bucketTotals.conditional === "number" ? action._bucketTotals.conditional : 0;
+    const info = __savedCalcDmgT13b(actor, target, action, ctx, hitInfo);
+    if (actor && actor.kind === "player") __t13bMultipliers.push({ enteredWith: before, edmg: info.edmg });
+    return info;
+  };`);
+  try {
+    withForcedHit(sb, () => sb.G("useTreeAbility")(s, "twin_strike"));
+  } finally {
+    sb.G("calculateDamage = __savedCalcDmgT13b;");
+  }
+  const hits = sb.G("__t13bMultipliers");
+  const everyHitEnteredCleanly = hits.every((h) => h.enteredWith === 0);
+  return { pass: hits.length === 2 && everyHitEnteredCleanly, hits };
+});
 record("TWIN-STRIKE-SECOND-HIT-USES-OFFHAND-DAMAGE-TYPE-WHEN-DUAL-WIELDING-01", "resolveDamageType picks the offhand weapon's own damage type for the follow-up hit's extraHits entry", () => {
   const sb = buildSandbox(true);
   const s = freshWarriorInCombat(sb, 20);
@@ -148,6 +200,97 @@ record("TWIN-STRIKE-SECOND-HIT-USES-OFFHAND-DAMAGE-TYPE-WHEN-DUAL-WIELDING-01", 
   const extra = def.extraHits[0];
   const resolved = extra.useOffhandType ? sb.G("equipmentOffhandWeaponDamageType")(s) : null;
   return { pass: extra.useOffhandType === true && resolved === "slashing", resolved };
+});
+// Bug fix (31 Dec 2026): applyAndReactPlayerActor's own kill-check used
+// to trust target.index/target.store.creatureObj unconditionally.
+// Twin Strike's primary hit and its follow-up (resolvePlayerExtraHits)
+// share ONE target object -- the stale-creature shim built in
+// usePlayerAction (resolver.js), whose .hp getter/setter always routes
+// through activeEnemySlot(state.combat) rather than tracking a fixed
+// slot. When the PRIMARY hit kills the active enemy and resolveKill
+// moves activeIndex to the survivor, the shim's .hp now silently
+// tracks THAT survivor -- so if the follow-up hit then kills the
+// survivor too, the old code handed resolveKill the frozen
+// target.index/creatureObj (the FIRST, already-dead enemy), re-paying
+// its corpse a second time while the survivor's own real death was
+// never resolved (left "alive: true" at <=0 Health). Exactly the
+// double-pay Tyler reported for this fix. Verified here by both
+// enemies ending up with their own, distinct corpse record and
+// alive === false -- not one corpse recorded twice for the first
+// enemy while the second sits bugged.
+record("TWIN-STRIKE-FOLLOWUP-RESOLVES-THE-SURVIVORS-OWN-KILL-INSTEAD-OF-REPAYING-THE-FIRST-CORPSE-01", "primary hit kills the active enemy (moving activeIndex to the survivor); Twin Strike's follow-up then kills that survivor too -- each gets its own corpse record and ends up alive:false, neither double-resolved", () => {
+  const sb = buildSandbox(true);
+  const s = freshWarriorInCombat(sb, 20);
+  // startCombat spawns a real multi-enemy pack (own positions F1/F2/F3/
+  // B1/B2/...) -- trimmed down to just the one originally-active enemy
+  // first, so the survivor pick below lands on OUR added enemies, not
+  // an untouched pack member.
+  s.combat.enemies.length = 1;
+  s.combat.activeIndex = 0;
+  learnOnslaughtNode(sb, s, "twin_strike", 1);
+  const first = sb.G("activeEnemySlot")(s.combat);
+  first.position = "F1";
+  const second = addSecondEnemy(sb, s);
+  second.position = "F2";
+  // a third, untouched, high-HP enemy keeps state.combat alive after
+  // both of the above die, so corpses/alive are still readable afterward.
+  const third = addSecondEnemy(sb, s);
+  third.position = "F3";
+  first.hp = 10;
+  second.hp = 10;
+  // 10 dmg/hit, each exactly lethal on its own: the primary hit kills
+  // `first` outright (activeIndex then moves to the survivor `second`),
+  // and the follow-up hit -- same shared shim target, now tracking
+  // `second` via the shim's own live .hp routing -- kills `second` too.
+  withFixedPlayerDamage(sb, 10, () => withForcedHit(sb, () => sb.G("useTreeAbility")(s, "twin_strike")));
+  const corpses = (s.combat && s.combat.corpses) || [];
+  const positions = corpses.map((c) => c.position).sort();
+  return {
+    pass: !!s.combat && corpses.length === 2 && positions[0] !== positions[1] && first.alive === false && second.alive === false && third.alive === true,
+    corpseCount: corpses.length, positions, firstAlive: first.alive, secondAlive: second.alive, thirdAlive: third.alive,
+  };
+});
+// Bug fix (31 Dec 2026), Bug 11: effectiveEnemyDefense (combat.js) looks
+// a creature's own slot up BY creatureObj identity -- usePlayerAction's
+// own stale-creature shim (resolver.js) used to freeze .creatureObj at
+// construction, unlike .hp/.maxHp/.position (already live getters), so
+// once the primary hit here kills `first` and activeIndex moves to the
+// survivor `second`, the follow-up's OWN damage still landed on
+// `second` (via the shim's live .hp) but was MITIGATED against
+// `first`'s own (dead) Defense -- the stale, frozen creatureObj. Given
+// first's Defense a wildly higher value than second's, a follow-up
+// that's still reading the dead enemy's Defense comes out crushed to
+// almost nothing; one reading the live survivor's comes out close to a
+// plain, unmitigated hit.
+record("TWIN-STRIKE-FOLLOWUP-USES-THE-SURVIVORS-OWN-DEFENSE-NOT-THE-DEAD-ENEMYS-01", "the follow-up's real (unforced) damage reflects second's near-zero Defense, not first's sky-high Defense, even though first is who the primary hit actually killed", () => {
+  const sb = buildSandbox(true);
+  const s = freshWarriorInCombat(sb, 20);
+  s.combat.enemies.length = 1;
+  s.combat.activeIndex = 0;
+  learnOnslaughtNode(sb, s, "twin_strike", 1);
+  const first = sb.G("activeEnemySlot")(s.combat);
+  first.position = "F1";
+  first.creatureObj.def = 500; // if the follow-up mistakenly reads this (the bug), its damage is crushed near 0
+  const second = addSecondEnemy(sb, s);
+  second.position = "F2";
+  second.creatureObj.def = 0; // the follow-up SHOULD mitigate against this instead
+  first.hp = 10; // dies to the primary hit (forced to exactly 10 below)
+  let primaryHitSeen = false;
+  sb.G(`__savedCalcDmgT11 = calculateDamage; __t11FollowupDmg = null; calculateDamage = function(actor, target, action, ctx, hitInfo) {
+    const info = __savedCalcDmgT11(actor, target, action, ctx, hitInfo);
+    if (actor && actor.kind === "player") {
+      if (__t11FollowupDmg === null) { info.edmg = 10; __t11FollowupDmg = -1; }
+      else __t11FollowupDmg = info.edmg;
+    }
+    return info;
+  };`);
+  try {
+    withForcedHit(sb, () => sb.G("useTreeAbility")(s, "twin_strike"));
+  } finally {
+    sb.G("calculateDamage = __savedCalcDmgT11;");
+  }
+  const followupDmg = sb.G("__t11FollowupDmg");
+  return { pass: first.alive === false && second.alive === true && followupDmg > 15, followupDmg, firstAlive: first.alive, secondAlive: second.alive };
 });
 
 // ---- Dual-Wield Training (passive, modifies basic_attack directly) ----
@@ -198,6 +341,35 @@ record("ALLIES-HIT-COUNT-RESETS-EACH-ROUND-01", "resolveSpeedInitiative clears e
   const creature = sb.G("getCombatCreature")(s);
   sb.G("resolveSpeedInitiative")(s, creature);
   return { pass: sb.G("activeEnemySlot")(s.combat).alliesHitCountThisRound === 0 };
+});
+// Bug fix (31 Dec 2026), Bug 12: usePlayerAction (resolver.js) was the
+// ONLY place that ever wrote actionIdInFlight -- a REAL Press the Gap
+// cast left it stamped "press_the_gap" with nothing to ever overwrite
+// it again, since playerAttack (basic attack's own dedicated
+// orchestrator) never touched this field at all, unlike every
+// usePlayerAction-routed tree action. The two tests above only ever
+// poke actionIdInFlight directly, never actually casting through the
+// real dispatch, which is why this stale leak went undetected.
+record("A-REAL-BASIC-ATTACK-OVERWRITES-A-STALE-PRESS-THE-GAP-ACTIONIDINFLIGHT-01", "after really casting Press the Gap, a real basic attack stamps its own actionIdInFlight instead of leaving the tree action's id in place", () => {
+  const sb = buildSandbox(true);
+  const s = freshWarriorInCombat(sb, 20);
+  learnOnslaughtNode(sb, s, "press_the_gap", 2);
+  withForcedHit(sb, () => sb.G("useTreeAbility")(s, "press_the_gap"));
+  const afterPressTheGap = s.combat.player.actionIdInFlight;
+  withForcedHit(sb, () => sb.G("playerAttack")(s));
+  const afterBasicAttack = s.combat.player.actionIdInFlight;
+  return { pass: afterPressTheGap === "press_the_gap" && afterBasicAttack === "basic_attack", afterPressTheGap, afterBasicAttack };
+});
+record("A-REAL-BASIC-ATTACK-NO-LONGER-QUALIFIES-FOR-PRESS-THE-GAPS-BONUS-AFTER-A-REAL-CAST-01", "with an ally having hit the target this round, a real basic attack cast after a real Press the Gap no longer picks up Press the Gap's own +50% bonus", () => {
+  const sb = buildSandbox(true);
+  const s = freshWarriorInCombat(sb, 20);
+  learnOnslaughtNode(sb, s, "press_the_gap", 2);
+  withForcedHit(sb, () => sb.G("useTreeAbility")(s, "press_the_gap"));
+  sb.G("activeEnemySlot")(s.combat).alliesHitCountThisRound = 1;
+  withForcedHit(sb, () => sb.G("playerAttack")(s));
+  const entry = sb.G("MODIFIERS")[Object.keys(sb.G("MODIFIERS")).find((k) => k.includes("press_the_gap"))];
+  const creature = sb.G("getCombatCreature")(s);
+  return { pass: entry.when({ holder: s, creature }) === false, actionIdInFlight: s.combat.player.actionIdInFlight };
 });
 
 // ---- Storm of Steel (active, random spread) ----
@@ -323,6 +495,27 @@ record("PAIRED-STEEL-GRANTS-HALF-OR-3Q-OF-OFFHAND-ATK-BONUS-WHILE-DUAL-WIELDING-
   s.learnedNodes.unending_onslaught = 2;
   const rank2 = entry.value({ holder: s });
   return { pass: withoutWeapon === 0 && Math.abs(rank1 - 0.5) < 1e-9 && Math.abs(rank2 - 0.75) < 1e-9, withoutWeapon, rank1, rank2 };
+});
+// Bug fix (31 Dec 2026), Bug 6: the test above calls the registry
+// entry's own value(ctx) directly, which is correct math either way --
+// it never exercised whether calculateStatBonus (modifiers.js) actually
+// PICKS UP this entry. calculateStatBonus only collects entries that
+// declare statBonus: true, which Paired Steel's entry never did --
+// silently excluded from every real stat.atk read, contributing
+// nothing regardless of gear/rank. Verified here through
+// calculateStatBonus itself, the same function computeEffectivePlayerAtk
+// (combat.js) calls for its own flatStacks term.
+record("PAIRED-STEEL-IS-ACTUALLY-PICKED-UP-BY-CALCULATESTATBONUS-NOT-JUST-COMPUTED-IN-ISOLATION-01", "calculateStatBonus(\"atk\") includes Paired Steel's own contribution once learned and dual-wielding", () => {
+  const sb = buildSandbox(true);
+  const s = freshWarriorInCombat(sb, 20);
+  const calculateStatBonus = sb.G("calculateStatBonus");
+  const before = calculateStatBonus(s, "player", "atk", { holder: s, role: "player" });
+  equipOffhandWeapon(sb, s, "a short sword"); // bonuses.atk: 1
+  learnOnslaughtNode(sb, s, "unending_onslaught", 1);
+  const afterRank1 = calculateStatBonus(s, "player", "atk", { holder: s, role: "player" });
+  learnOnslaughtNode(sb, s, "unending_onslaught", 2);
+  const afterRank2 = calculateStatBonus(s, "player", "atk", { holder: s, role: "player" });
+  return { pass: afterRank1 - before === 0.5 && afterRank2 - before === 0.75, before, afterRank1, afterRank2 };
 });
 
 const passed = ledger.filter((l) => l.pass).length;

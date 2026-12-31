@@ -350,6 +350,135 @@ record("HADRIAN-KILL-ON-PLAYERS-TARGET-DOES-NOT-DOUBLE-PAY-ON-THE-PLAYERS-OWN-FO
   };
 });
 
+// Bug fix (31 Dec 2026), Bug 22: kitAllyBasic/kitAllyAbility never
+// dispatched calculateOutgoingMultiplier or peekSiegeCorpsAtkCharge at
+// all (unlike allyPlain, which always has) -- so a gear effect on that
+// generic ally bucket (executioner today) or Siege Corps 6pc's banked
+// Attack charge never applied to Hadrian's own basic swing/named
+// actives, only to a plain ally's (Kessa's).
+
+record("FORM-HK-SIEGECORPS-CHARGE-BOOSTS-KITALLYBASIC-01", "a banked Siege Corps 6pc Attack charge (set:Siege Corps:6's own registry entry state) raises kitAllyBasic's edmg -- used to be read only for the player", () => {
+  const a = setup();
+  const baseline = kitAllyBasicEdmg(a.sb, a.s, a.hadrian, a.s.combat.enemies[0], "melee");
+  const b = setup();
+  b.sb.G("modifierStateFor")(b.hadrian, "ally", "set:Siege Corps:6", b.sb.G("MODIFIERS")["set:Siege Corps:6"]).charge = 2;
+  const charged = kitAllyBasicEdmg(b.sb, b.s, b.hadrian, b.s.combat.enemies[0], "melee");
+  return { pass: charged > baseline, detail: { baseline, charged } };
+});
+
+record("FORM-HK-SIEGECORPS-CHARGE-BOOSTS-KITALLYABILITY-01", "the same banked charge raises kitAllyAbility's (Crushing Blow) edmg too", () => {
+  const a = setup();
+  const baseline = kitAllyAbilityEdmg(a.sb, a.s, a.hadrian, a.s.combat.enemies[0], "melee");
+  const b = setup();
+  b.sb.G("modifierStateFor")(b.hadrian, "ally", "set:Siege Corps:6", b.sb.G("MODIFIERS")["set:Siege Corps:6"]).charge = 2;
+  const charged = kitAllyAbilityEdmg(b.sb, b.s, b.hadrian, b.s.combat.enemies[0], "melee");
+  return { pass: charged > baseline, detail: { baseline, charged } };
+});
+
+record("FORM-HK-EXECUTIONER-BOOSTS-KITALLYBASIC-VS-LOW-HP-ENEMY-01", "Executioner (calculateOutgoingMultiplier's own generic ally-holder bucket entry) raises kitAllyBasic's edmg against a target below its own 30% threshold -- used to never dispatch that bucket at all for the kit path", () => {
+  const a = setup();
+  const target = a.s.combat.enemies[0];
+  target.hp = Math.round(target.maxHp * 0.2);
+  const baseline = kitAllyBasicEdmg(a.sb, a.s, a.hadrian, target, "melee");
+  const b = setup();
+  const targetB = b.s.combat.enemies[0];
+  targetB.hp = Math.round(targetB.maxHp * 0.2);
+  b.hadrian.equipment = b.hadrian.equipment || {};
+  b.hadrian.equipment.necklace = "a legion victory torc"; // effects: ["executioner"]
+  const withExecutioner = kitAllyBasicEdmg(b.sb, b.s, b.hadrian, targetB, "melee");
+  return { pass: withExecutioner > baseline, detail: { baseline, withExecutioner } };
+});
+
+record("FORM-HK-GUARDEDSTRIKE-NOW-BANKS-FOR-A-KIT-BEARING-ALLYS-OWN-ATTACK-01", "applyAndReactAllyActor's kit branch (Hadrian's) now dispatches applyAndReact.onHitDealt, same as the plain branch always has -- Guarded Strike's own grant (modifiers.js) banks guardedStrikeBonusDef on Hadrian after he lands a hit; used to never fire for the kit path at all", () => {
+  const a = setup();
+  a.hadrian.equipment = a.hadrian.equipment || {};
+  a.hadrian.equipment.rings = "a legion officer's ring"; // effects: ["guarded_strike"]
+  const actor = a.sb.G("makeAllyCombatant")(a.hadrian);
+  const enemySlot = a.s.combat.enemies[0];
+  const target = a.sb.G("makeEnemyCombatant")(a.s, enemySlot, 0);
+  const dmgInfo = { edmg: 1 }; // enemy has full HP -- this hit will not kill it
+  const action = { formula: "kitAllyBasic", hooks: {} };
+  a.sb.G("applyAndReactAllyActor")(actor, target, dmgInfo, { state: a.s }, action);
+  return { pass: a.hadrian.guardedStrikeBonusDef === 2, guardedStrikeBonusDef: a.hadrian.guardedStrikeBonusDef };
+});
+
+// Bug fix (31 Dec 2026), Bug 23: useHadrianActive's own Feinting Edge
+// check had no per-ability-key "already used this fight" guard at all
+// (unlike applyFeintingEdgeDiscount's identical player-side gate,
+// combat.js, or this exact same function's own tacticalMemoryUsed check
+// two lines below it) -- it shaved 1 off EVERY cooldown Hadrian ever
+// set, not just each distinct ability's first use this fight.
+
+record("FORM-HK-FEINTINGEDGE-DISCOUNTS-FIRST-USE-ONLY-01", "Feinting Edge discounts Crushing Blow's 3-round cooldown to 2 on its first use this fight, then NOT on a second use after the cooldown clears -- used to discount every single use", () => {
+  const a = setup();
+  a.hadrian.equipment = a.hadrian.equipment || {};
+  a.hadrian.equipment.mainhand = "a desert duelist's shamshir"; // effects: ["feinting_edge"]
+  const kit = a.sb.G("ALLY_DEFS").hadrian.abilityKit;
+  const crushingBlow = kit.actives.find((ab) => ab.id === "crushing_blow");
+  a.hadrian.abilityCooldowns = a.hadrian.abilityCooldowns || {};
+  a.hadrian.abilityCooldowns.crushing_blow = 0;
+  a.hadrian.atk = 9999;
+  const enemies = a.s.combat.enemies.filter((e) => e.alive);
+  a.sb.G("window").attackConnects = () => true;
+  a.sb.G("useHadrianActive")(a.s, a.hadrian, kit, crushingBlow, enemies);
+  const firstUseCooldown = a.hadrian.abilityCooldowns.crushing_blow;
+  a.hadrian.abilityCooldowns.crushing_blow = 0; // simulate the cooldown having ticked down
+  a.sb.G("useHadrianActive")(a.s, a.hadrian, kit, crushingBlow, enemies);
+  const secondUseCooldown = a.hadrian.abilityCooldowns.crushing_blow;
+  return { pass: firstUseCooldown === 2 && secondUseCooldown === 3, firstUseCooldown, secondUseCooldown };
+});
+
+record("FORM-HK-FEINTINGEDGE-TRACKS-PER-ABILITY-KEY-01", "Feinting Edge's discount is tracked per distinct ability id -- having already discounted Crushing Blow doesn't block Groundbreaker's own first-use discount", () => {
+  const a = setup();
+  a.hadrian.equipment = a.hadrian.equipment || {};
+  a.hadrian.equipment.mainhand = "a desert duelist's shamshir";
+  const kit = a.sb.G("ALLY_DEFS").hadrian.abilityKit;
+  const crushingBlow = kit.actives.find((ab) => ab.id === "crushing_blow");
+  const groundbreaker = kit.actives.find((ab) => ab.id === "groundbreaker");
+  a.hadrian.abilityCooldowns = a.hadrian.abilityCooldowns || {};
+  a.hadrian.abilityCooldowns.crushing_blow = 0;
+  a.hadrian.abilityCooldowns.groundbreaker = 0;
+  a.hadrian.atk = 9999;
+  const enemies = a.s.combat.enemies.filter((e) => e.alive);
+  a.sb.G("window").attackConnects = () => true;
+  a.sb.G("useHadrianActive")(a.s, a.hadrian, kit, crushingBlow, enemies);
+  a.sb.G("useHadrianActive")(a.s, a.hadrian, kit, groundbreaker, enemies);
+  return {
+    pass: a.hadrian.abilityCooldowns.crushing_blow === 2 && a.hadrian.abilityCooldowns.groundbreaker === 3,
+    crushingBlow: a.hadrian.abilityCooldowns.crushing_blow, groundbreaker: a.hadrian.abilityCooldowns.groundbreaker,
+  };
+});
+
+record("FORM-HK-FEINTINGEDGE-NO-DISCOUNT-WITHOUT-THE-ITEM-01", "without Feinting Edge equipped, Crushing Blow's cooldown is the full 3 rounds", () => {
+  const a = setup();
+  const kit = a.sb.G("ALLY_DEFS").hadrian.abilityKit;
+  const crushingBlow = kit.actives.find((ab) => ab.id === "crushing_blow");
+  a.hadrian.abilityCooldowns = a.hadrian.abilityCooldowns || {};
+  a.hadrian.abilityCooldowns.crushing_blow = 0;
+  a.hadrian.atk = 9999;
+  const enemies = a.s.combat.enemies.filter((e) => e.alive);
+  a.sb.G("window").attackConnects = () => true;
+  a.sb.G("useHadrianActive")(a.s, a.hadrian, kit, crushingBlow, enemies);
+  return { pass: a.hadrian.abilityCooldowns.crushing_blow === 3, cooldown: a.hadrian.abilityCooldowns.crushing_blow };
+});
+
+// Bug fix (31 Dec 2026), Bug 26: end-to-end check that a companion's own
+// REAL damage output (not just the stat() accessor in isolation,
+// enemystatus_item1_bag_ledger.js's own ES1-STAT-ENEMY-DEF-READS-BAG-*
+// tests) rises once Corrode/Concuss's status is on the target -- Hadrian's
+// kitAllyBasic formula reads the target's Defense through exactly that
+// accessor (via stat(state, target, "def"), combatant.js).
+record("FORM-HK-CORROSION-RAISES-KITALLYBASIC-EDMG-01", "a corroded enemy (Corrode's own \"corrosion\" status, -8 Defense) takes more damage from Hadrian's basic swing than an undebuffed one", () => {
+  const a = setup();
+  const target = a.s.combat.enemies[0];
+  const baseline = kitAllyBasicEdmg(a.sb, a.s, a.hadrian, target, "melee");
+  const b = setup();
+  const targetB = b.s.combat.enemies[0];
+  b.sb.G("applyEnemyStatus")(targetB, "corrosion", { turns: 3, appliedBy: "player" });
+  const corroded = kitAllyBasicEdmg(b.sb, b.s, b.hadrian, targetB, "melee");
+  return { pass: corroded > baseline, baseline, corroded };
+});
+
 const passed = ledger.filter((l) => l.pass).length;
 console.log(ledger.map((l) => `${l.pass ? "PASS" : "FAIL"} ${l.code}: ${l.description}${l.pass ? "" : ` -- ${JSON.stringify(l.detail)}`}`).join("\n"));
 console.log(`RESULT: ${passed}/${ledger.length}`);

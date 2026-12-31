@@ -757,6 +757,36 @@ function calculateDamage(actor, target, action, ctx, hitInfo) {
     const reflected = Math.max(0, Math.round(base * matchup));
     return { shortCircuit: false, edmg: reflected, kind: "mirrorSoul" };
   }
+  // Bug fix (31 Dec 2026), Bug 21: an active ability's own bonusVsStatus
+  // (e.g. Rend's "1.3x vs a bleeding target," enemyabilities.js) is
+  // baked into abilityCtx.dmgMult inside resolveEnemyActiveAbility
+  // (combat.js) BEFORE the real target is known there -- the earliest
+  // it can check is the PLAYER's own playerStatuses, which is right
+  // when the target really is the player but wrong whenever
+  // pickEnemyAttackTarget (run after that baking) rolled an ally
+  // instead: Rend was scaling off the PLAYER's own Bleed rather than
+  // the companion actually being hit. Corrected here, on abilityCtx.dmgMult
+  // itself, BEFORE the formula below ever reads it -- not by re-scaling
+  // the formula's own already-rounded result afterward, which would
+  // compound a second rounding step onto the formula's internal
+  // mitigate()/Math.max(1, ...) clamps and drift away from what a
+  // clean, un-rebased calculation gives (confirmed by a failing early
+  // draft of this fix's own test). lastEnemyAbilityUsed (Hedgecraft's
+  // Turn the Tables) and the Counterspell-cancelled Reflective Counter
+  // calc (both combat.js) already captured/read abilityCtx.dmgMult
+  // before this point, so correcting it in place here doesn't touch
+  // either of them -- both already read dmgMult before any real target
+  // exists at all, an existing, flagged approximation this fix doesn't
+  // touch.
+  if (action.abilityCtx && action.abilityCtx.dmgMult > 0) {
+    const bvs = getEnemyAbility(action.abilityCtx.id) && getEnemyAbility(action.abilityCtx.id).bonusVsStatus;
+    if (bvs && target.kind === "ally") {
+      const statusKey = DAMAGE_TYPES_V2 && action.abilityCtx.damageType === "fromCreature" && creature.variantStatus ? creature.variantStatus : bvs.status;
+      const playerHadIt = !!(combat.player.playerStatuses && combat.player.playerStatuses[statusKey]);
+      const allyHasIt = !!(target.ref.statuses && target.ref.statuses[statusKey]);
+      if (playerHadIt !== allyHasIt) action.abilityCtx.dmgMult = playerHadIt ? action.abilityCtx.dmgMult / bvs.mult : action.abilityCtx.dmgMult * bvs.mult;
+    }
+  }
   // Step 1f-ii: everything else (both target kinds, the physical and
   // magic branches) now lives in the named formula table (js/data/
   // actions.js's PIPELINE_FORMULAS), resolved by NAME (action.formula) —
@@ -1392,6 +1422,19 @@ function applyAndReactAllyActor(actor, target, dmgInfo, ctx, action) {
   const enemySlot = target.store;
   const creature = enemySlot.creatureObj;
   let edmg = dmgInfo.edmg;
+  // Bug fix (31 Dec 2026), Bug 22: every real ally hit (kit or plain) is
+  // physical, so this is the ally-side twin of applyAndReactPlayerActor's
+  // own `if (isPhysical) consumeSiegeCorpsAtkCharge(state);` -- once per
+  // landed hit, after the formula above already PEEKED the same charge
+  // (effectiveAllyAtk/kitAllyBasic/kitAllyAbility, companion.js/actions.js)
+  // to compute this hit's own atk. Siege Corps 6pc's charge is granted via
+  // the ally's own Defensive/Support stance (combat.js's allyDefensiveAction/
+  // allySupportAction, already dispatching the shared appliesBraceDefense
+  // tag with role "ally") -- this was the missing other half: the charge
+  // could be banked for an ally, but nothing on the ally side ever read or
+  // cleared it (consumeSiegeCorpsAtkCharge/peekSiegeCorpsAtkCharge,
+  // combat.js, were hardcoded to the player's own modifier state).
+  consumeSiegeCorpsAtkCharge(ally, "ally");
 
   if (action.formula !== "allyPlain") {
     // U3e (off by default, handoff §0): consume the peeked banked
@@ -1412,6 +1455,14 @@ function applyAndReactAllyActor(actor, target, dmgInfo, ctx, action) {
     // for the rest of the round, read generically by that node's own
     // registered modifier.
     if (edmg > 0) enemySlot.alliesHitCountThisRound = (enemySlot.alliesHitCountThisRound || 0) + 1;
+    // Bug fix (31 Dec 2026), Bug 22: Guarded Strike (effect:guarded_strike,
+    // modifiers.js) registers on this same hook with holders including
+    // "ally" -- unconditional, matching the plain-ally branch's own copy of
+    // this exact call below -- but a kit-bearing ally (Hadrian) returns out
+    // of this branch before ever reaching that copy, so Guarded Strike (and
+    // anything else registered on this hook for "ally") never fired for
+    // him. Dispatched here too, same as the plain branch.
+    runReactionHook("applyAndReact.onHitDealt", ally, "ally", { state, holder: ally, role: "ally" });
     // R2b (30 Nov, item 1): the enemy-as-defender onZeroDamage dispatch
     // -- mirrors applyAndReact's own ally-target branch (R1b, 28 Nov,
     // "the landed-but-zeroed half"), just for the enemy taking the hit
@@ -2544,7 +2595,12 @@ function rollPlayerDamageCoreForPipeline(actor, target, ctx, activeElement, acti
   // foreseenDefMult * commandingDefMult * precisionFormulaMultiplier(state)
   // product. Armor Crack stays a separate flat subtraction, unchanged
   // (it was never part of this product).
-  const defIgnore = calculateDefenseIgnoreMultiplier(state, "player", { state, holder: state, role: "player", creature, isSpell });
+  // Bug fix (31 Dec 2026), Bug 33: `action` was missing from this ctx,
+  // so Bonebreaker's own entry (modifiers.js, gated on
+  // `ctx.action.spendsRage`) always read `ctx.action` as undefined and
+  // returned 0 no matter what was cast -- `action` was already this
+  // function's own 5th parameter, just never threaded through here.
+  const defIgnore = calculateDefenseIgnoreMultiplier(state, "player", { state, holder: state, role: "player", creature, isSpell, action });
   let dmg;
   // 2d, increment 1: the 19/21-factor independent-multiplier chain below
   // (crushMult..stonesPatienceMult) now comes from the registry's own
@@ -2906,6 +2962,21 @@ function rollPlayerDamageCoreForPipeline(actor, target, ctx, activeElement, acti
     if (!isSpell) applyEnemyOnHitTakenPassives(state, creature, dmg);
   }
   if (state.combat) activeEnemySlot(state.combat).hitsTakenFromPlayer = (activeEnemySlot(state.combat).hitsTakenFromPlayer || 0) + 1;
+  // Bug fix (31 Dec 2026), Bug 9: Juggernaut's Mountain's Weight (and
+  // any other calculateDamage.outgoingFlatBonus entry) was only ever
+  // dispatched from rollPlayerDamage's own body (combat.js) -- the
+  // formula riposteCounterPlayer/countercutCounterPlayer alone still
+  // calls, since nothing else in the live dispatch calls that function
+  // at all. playerCore (every basic attack and tree active) instead
+  // runs through this function, rollPlayerDamageCoreForPipeline, its
+  // "byte-identical copy" forked out for the pipeline rewrite -- which
+  // never picked up this dispatch, so the flat bonus only ever applied
+  // to a riposte/countercut, never a real attack. Same placement as
+  // combat.js's own sibling: after enemy flat reduction/on-hit-taken
+  // passives, so the bonus isn't itself shaved down by the target's
+  // own flat armor reduction, and before Rau-Mael/Apex Predator below
+  // so a Mountain's-Weight-boosted hit can still trigger an execute.
+  dmg += sumNumeric(runHook("calculateDamage.outgoingFlatBonus", state, "player", { state, holder: state, role: "player", creature, dmg }));
 
   // Predator's Way's Rau-Mael (23 Dec): "a Normal or Elite enemy below
   // 25%/30% Health dies outright; a Boss or World Boss takes 250%
@@ -3128,10 +3199,47 @@ function applyAndReactPlayerActor(actor, target, dmgInfo, ctx, action) {
     // when this WAS the active enemy (the ordinary single-target kill
     // path, unchanged), and only gets overridden back to the player's
     // real target when a splash kill elsewhere left it still alive.
-    const diedAtIndex = target.index;
+    //
+    // Bug fix (31 Dec 2026, follow-up): target.index can't be trusted
+    // as "this target's real slot" the way the paragraph above assumed.
+    // usePlayerAction's own primary target (resolver.js) is a
+    // stale-creature SHIM whose .hp getter/setter always routes through
+    // activeEnemySlot(state.combat) -- "whichever enemy is active right
+    // now" -- while its .index and .creatureObj are frozen at
+    // construction. Wild Swings/Twin Fury's repeatSameTarget bolts
+    // (chooseTargets' randomBolts branch) reuse this SAME shim as
+    // `pick`, so state.combat.enemies.indexOf(pick) there is ALWAYS -1
+    // (the shim is never actually an element of state.combat.enemies) --
+    // a later bolt that kills would hand resolveKill activeIndex = -1
+    // and crash. And once an EARLIER hit in the same multi-hit/
+    // follow-up sequence (Twin Strike, Unending Onslaught, an earlier
+    // bolt) kills the shim's original enemy and moves activeIndex to a
+    // survivor, the shim's .hp now silently tracks that NEW survivor --
+    // so a later hit's damage actually lands on the survivor, but
+    // target.index/creature (frozen at the original enemy) would tell
+    // resolveKill to re-process the ALREADY-dead original, paying it out
+    // a second time while the real kill goes unresolved. The fix:
+    // enemySlot (target.store) is a real element of state.combat.enemies
+    // for every genuinely-independent target (Cleave/Sweep splash,
+    // Scattershot/Elemental Barrage's random bolts) -- looking it up by
+    // identity gives the correct real slot there. For the shim case,
+    // it's never in the array (indexOf is always -1), so falling back
+    // to activeIndex is exactly right: the shim's own .hp getter/setter
+    // already made activeIndex the one true pointer to whichever enemy
+    // is actually being hurt, no matter how many earlier hits in this
+    // same action already moved it.
+    const realIndex = state.combat.enemies.indexOf(enemySlot);
+    const diedAtIndex = realIndex !== -1 ? realIndex : state.combat.activeIndex;
     const prevActiveIndex = state.combat.activeIndex;
     state.combat.activeIndex = diedAtIndex;
-    lines.push(...resolveKill(state, creature));
+    // `creature` (captured above as enemySlot.creatureObj) is frozen at
+    // the shim's construction, same staleness as .index -- when the
+    // shim-fallback case above just re-pointed diedAtIndex at a
+    // survivor the shim's own .hp tracked into, resolveKill still needs
+    // THAT survivor's real creature (level/dangerClass/loot table/
+    // flavor all read off it), not the already-dead original.
+    const dyingCreature = (state.combat.enemies[diedAtIndex] && state.combat.enemies[diedAtIndex].creatureObj) || creature;
+    lines.push(...resolveKill(state, dyingCreature));
     if (state.combat && diedAtIndex !== prevActiveIndex && state.combat.enemies[prevActiveIndex] && state.combat.enemies[prevActiveIndex].alive) {
       state.combat.activeIndex = prevActiveIndex;
     }
@@ -3330,6 +3438,23 @@ function playerAttack(state) {
   if (creature.friendly) {
     return [`${withThe(creature.name, true)} has done you no harm. Attacking it seems both unwise and unkind.`];
   }
+  // Bug fix (31 Dec 2026), Bug 12: usePlayerAction (resolver.js) is the
+  // ONLY place that ever wrote combat.player.actionIdInFlight -- so once
+  // a standard-shaped tree action like Press the Gap or Breaking Point
+  // had been cast, this field stayed stamped with THAT action's id for
+  // every turn afterward, since a basic attack never goes through
+  // usePlayerAction at all and never overwrote it. Press the Gap's own
+  // calculateDamage.outgoing (+30/50% "an ally hit this target" bonus)
+  // and Breaking Point's own onKill (cooldown reset) both gate on
+  // actionIdInFlight === their own id specifically, meant to scope each
+  // to its OWN cast -- so a later basic attack (or any other action that
+  // doesn't flow through usePlayerAction) kept silently qualifying for
+  // Press the Gap's damage bonus, or wrongly resetting Breaking Point's
+  // cooldown, as long as the stale id from several turns ago was still
+  // sitting there. Stamped with this action's own identity here, same
+  // as usePlayerAction's own convention, so the field only ever reflects
+  // whichever action is CURRENTLY resolving.
+  state.combat.player.actionIdInFlight = "basic_attack";
 
   const out = beginTurn(state);
   if (!state.combat) return out;
@@ -3387,6 +3512,18 @@ function playerAttack(state) {
     get lastDamageType() { return activeEnemySlot(state.combat).lastDamageType; },
     set lastDamageType(v) { activeEnemySlot(state.combat).lastDamageType = v; },
     get position() { return activeEnemySlot(state.combat).position; },
+    // Bug fix (31 Dec 2026), Bug 25: this shim never forwarded .statuses,
+    // so effectiveEnemyAgility/Speed/Accuracy's own enemyStatusFlatStatTotal
+    // read (enemystatus.js) always saw `bag` as undefined here and
+    // returned 0 -- Chilled/Frozen's Agility/Speed/Accuracy debuff never
+    // factored into a basic attack's own hit-chance roll (rollToHit ->
+    // rollToHitPlayerActor -> effectiveEnemyAgility(enemySlot)), even
+    // though the status really was sitting on the real per-fight record
+    // the whole time. Same convention as hp/maxHp/position above: a live
+    // getter, no setter (nothing writes statuses through this shim --
+    // applyEnemyStatus and frostOnHit's own direct bag writes both go
+    // through activeEnemySlot(state.combat) directly, never this local).
+    get statuses() { return activeEnemySlot(state.combat).statuses; },
   };
   const actor = makePlayerCombatant(state);
   const target = makeEnemyCombatant(state, enemySlot, state.combat.activeIndex);
@@ -3544,6 +3681,12 @@ function useElementAbility(holder, elementKey) {
   // same gate the menu display uses).
   if (elementKey === "acid" && enemyHasStatus(activeEnemySlot(state.combat), "corrosion") && !elementalBypass) return [`It's already lost whatever defenses you could corrode.`];
   if ((state.combat.cooldowns[elementKey] || 0) > 0) return [`${a.name} is still recovering — ${state.combat.cooldowns[elementKey]} more turn(s).`];
+  // Bug fix (31 Dec 2026), Bug 12: same stale-actionIdInFlight gap as
+  // playerAttack's own identical fix just above -- an element ability
+  // can also land a calculateDamage.outgoing hit or score an onKill, so
+  // without this it could just as easily inherit a leftover Press the
+  // Gap/Breaking Point id from several turns back.
+  state.combat.player.actionIdInFlight = elementKey;
 
   const out = beginTurn(state);
   if (!state.combat) return out;
@@ -3725,6 +3868,11 @@ function useElementAbility(holder, elementKey) {
       get lastDamageType() { return activeEnemySlot(state.combat).lastDamageType; },
       set lastDamageType(v) { activeEnemySlot(state.combat).lastDamageType = v; },
       get position() { return activeEnemySlot(state.combat).position; },
+      // Bug fix (31 Dec 2026), Bug 25: same missing-forward gap as
+      // playerAttack's own enemySlot shim above in this file -- an
+      // element cast's own hit roll (against an enemy already Chilled/
+      // Frozen from an earlier hit) never saw that debuff either.
+      get statuses() { return activeEnemySlot(state.combat).statuses; },
     };
     const actor = makePlayerCombatant(state);
     const target = makeEnemyCombatant(state, enemySlot, state.combat.activeIndex);

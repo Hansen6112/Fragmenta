@@ -166,6 +166,90 @@ const { seedPageRandom } = require('./seed_rng');
       return { pass: s.playerDowned === true, playerDowned: s.playerDowned, health: s.health, lines: result.lines };
     });
 
+    // Bug fix (31 Dec 2026), Bug 21: resolveEnemyActiveAbility
+    // (combat.js) bakes an active ability's own bonusVsStatus (e.g.
+    // Rend's "1.3x vs a bleeding target," enemyabilities.js) into
+    // abilityCtx.dmgMult BEFORE the real target is known -- the
+    // earliest it can check is the PLAYER's own playerStatuses, which
+    // is wrong whenever the real target turns out to be an ally. Rend
+    // was scaling off the PLAYER's own Bleed even on a hit that never
+    // touches the player at all. Uses the REAL, data-driven "rend"
+    // ability (enemyabilities.js), not a test-only stand-in, isolated
+    // the same way TESTENEMYSTRIKE-* above isolates its own ability
+    // (c.actives = ['rend']; c.passives = []), and calls
+    // resolveEnemyAttackOnAlly directly with a real abilityCtx from
+    // resolveEnemyActiveAbility -- the same direct-dispatch technique
+    // ally_protection_ledger.js already uses to bypass
+    // pickEnemyAttackTarget's own random split entirely.
+    record('RENDBONUS-VS-STATUS-CHECKS-THE-REAL-TARGET-NOT-THE-PLAYER-01', "Rend's own bonusVsStatus (1.3x vs a bleeding target) checks the ACTUAL target's own Bleed when that target is an ally -- not the player's, even on a hit that never touches the player", () => {
+      function freshRendEnemy(level) {
+        const s = makeWarrior(level);
+        startCombat(s, 'stoneback_beetle', level || 25);
+        const slot = s.combat.enemies[0];
+        const c = slot.creatureObj;
+        c.actives = ['rend'];
+        c.passives = [];
+        const kessa = s.recruitAlly('kessa');
+        return { s, c, kessa };
+      }
+      function rendDamageOnAlly(allyBleeding, playerBleeding) {
+        const { s, c, kessa } = freshRendEnemy();
+        if (allyBleeding) kessa.statuses = { bleed: { name: 'Bleed', turnsLeft: 2, stacks: 1 } };
+        if (playerBleeding) s.combat.player.playerStatuses = { bleed: { name: 'Bleed', turnsLeft: 2, stacks: 1 } };
+        const abilityCtx = resolveEnemyActiveAbility(s, c);
+        const hpBefore = kessa.health;
+        const origRandom = Math.random;
+        Math.random = () => 0.5; // fixes the attack's own atk-spread roll identically across every call below
+        try {
+          withForcedHit(() => resolveEnemyAttackOnAlly(s, c, kessa, abilityCtx, { accBonus: 0, dmgMultBonus: 1 }));
+        } finally {
+          Math.random = origRandom;
+        }
+        // applyAndReact's own ally-target tail always reports damage:
+        // null regardless of ability (see TESTENEMYSTRIKE-SHARED-
+        // TARGETING-ALLY's own comment above) -- measured off
+        // kessa.health instead, same as that test does.
+        return hpBefore - kessa.health;
+      }
+      const baseline = rendDamageOnAlly(false, false); // nobody bleeding -- no bonus either way
+      const allyBleeds = rendDamageOnAlly(true, false); // the real target bleeds -- the bonus SHOULD apply
+      const playerBleedsOnly = rendDamageOnAlly(false, true); // only the PLAYER bleeds, and isn't even hit here -- the bonus must NOT apply
+      return { pass: allyBleeds > baseline && playerBleedsOnly === baseline, baseline, allyBleeds, playerBleedsOnly };
+    });
+
+    record('ALLYLEGION6-BANKED-DEFENSE-REDUCES-NEXT-INCOMING-HIT-01', "Legion 6pc's own legion6BonusDef (Disciplined Formation, +3 Defense vs the attacker's immediate retaliation) is read and cleared by enemyCore's ally-target branch, exactly the way braceBonusDef/guardedStrikeBonusDef already were -- used to be silently discarded for every ally (kit or plain), never only Hadrian's", () => {
+      function freshTestEnemyWithAlly(level) {
+        const s = makeWarrior(level);
+        startCombat(s, 'stoneback_beetle', level || 25);
+        const slot = s.combat.enemies[0];
+        const c = slot.creatureObj;
+        c.actives = ['test_enemy_strike'];
+        c.passives = [];
+        const kessa = s.recruitAlly('kessa');
+        return { s, c, kessa };
+      }
+      function damageOnAlly(legion6Bonus) {
+        const { s, c, kessa } = freshTestEnemyWithAlly();
+        if (legion6Bonus) kessa.legion6BonusDef = 3;
+        const abilityCtx = resolveEnemyActiveAbility(s, c);
+        const hpBefore = kessa.health;
+        const origRandom = Math.random;
+        Math.random = () => 0.5;
+        try {
+          withForcedHit(() => resolveEnemyAttackOnAlly(s, c, kessa, abilityCtx, { accBonus: 0, dmgMultBonus: 1 }));
+        } finally {
+          Math.random = origRandom;
+        }
+        return { dmg: hpBefore - kessa.health, legion6After: kessa.legion6BonusDef };
+      }
+      const baseline = damageOnAlly(false);
+      const withBonus = damageOnAlly(true);
+      return {
+        pass: withBonus.dmg < baseline.dmg && !withBonus.legion6After,
+        baselineDmg: baseline.dmg, withBonusDmg: withBonus.dmg, legion6After: withBonus.legion6After,
+      };
+    });
+
     const summary = { total: ledger.length, passed: ledger.filter((l) => l.pass).length, failed: ledger.filter((l) => !l.pass) };
     return { ledger, summary };
   });

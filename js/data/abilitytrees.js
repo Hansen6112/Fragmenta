@@ -585,7 +585,12 @@ const CLASS_TREES = {
             // counts toward your Attack, so this effectively makes it
             // count 1.5x/1.75x" (doc's own words: this is the EXTRA
             // half/three-quarters on top of what it already grants).
-            hook: statHook("atk"), order: 60, bucket: null,
+            // Bug fix (31 Dec 2026), Bug 6: calculateStatBonus
+            // (modifiers.js) only ever collects entries that declare
+            // statBonus: true -- missing here, this entry was silently
+            // excluded from every stat.atk read (computeEffectivePlayerAtk,
+            // combat.js), contributing nothing regardless of gear/rank.
+            hook: statHook("atk"), order: 60, bucket: null, statBonus: true,
             value: (ctx) => {
               if (!isWieldingOffhandWeapon(ctx.holder)) return 0;
               const offhandName = ctx.holder.equipment && ctx.holder.equipment.offhand;
@@ -831,10 +836,18 @@ const CLASS_TREES = {
               // cast time via bonusTurnsFromNode (combat.js's own
               // selfTimedField dispatch), not a second copy of this tree.
               bonusTurnsFromNode: { node: "unbowed", amount: 1 },
+              // Bug fix (31 Dec 2026), Bug 7: the generic selfTimedField
+              // dispatch (combat.js) reads message off selfTimedField
+              // itself (a.selfTimedField.message), not off the sibling
+              // ability object -- nested one level too shallow here, so
+              // every real cast fell through to the dispatch's own
+              // generic default ("...every attack strikes twice"),
+              // which isn't even true of Frenzy, instead of this node's
+              // own flavor line.
+              message: (turns) => `The red mist takes you -- for ${turns} round(s) your blows land harder, but so do theirs, and your mind may slip the leash.`,
             },
             atkBuffPctByRank: [0.25],
             incomingDmgIncreasePctByRank: [0.10],
-            message: (turns) => `The red mist takes you -- for ${turns} round(s) your blows land harder, but so do theirs, and your mind may slip the leash.`,
           },
         }),
         makeNode({
@@ -1013,6 +1026,19 @@ const CLASS_TREES = {
               // 40%/50% is fixed by rank, so every one of this cast's
               // hits reads the SAME value, no new resolution needed.
               atkPctByRank: [0.4, 0.5],
+              // Bug fix (31 Dec 2026), Bug 5: every extra bolt beyond
+              // the primary hit runs through resolvePlayerSplashTargets
+              // (resolver.js), which reads splashAtkPctByRank, NOT
+              // atkPctByRank, for its own damage pct -- undeclared here,
+              // it defaulted to undefined, which calculateDamage
+              // (pipeline.js) reads as "100% Attack," so every hit past
+              // the first dealt full damage instead of the doc's own
+              // 40%/50%. Set equal to atkPctByRank, same convention
+              // every other multi-target action in this file already
+              // follows (Cleave, Sweep, Scattershot, etc.) -- "every
+              // bolt hits for the same percentage," per
+              // resolvePlayerSplashTargets' own header comment.
+              splashAtkPctByRank: [0.4, 0.5],
               spendsAllRageForHits: { hitsPerPoints: 10 },
               perHitCritChanceBonus: 0.25,
               spendsRage: true,

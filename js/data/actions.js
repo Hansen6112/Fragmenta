@@ -503,7 +503,23 @@ const PIPELINE_HOOKS = {
     // enemySlotForCreature, not h.enemySlot/activeEnemySlot -- see
     // inflictStatusOnHit's own note just above.
     const slot = enemySlotForCreature(h.state, h.creature);
-    const result = applyEnemyStatus(slot, statusId, { appliedBy: "player" });
+    // Bug fix (31 Dec 2026), Bug 14: the Slashing branch's "bleed" has
+    // a real dot (STATUS_EFFECTS.bleed), but applyEnemyStatus never got
+    // a dotPerTurn here, so it always wrote dotPerTurn: undefined --
+    // tickEnemyStatusBag's own `if (entry.dotPerTurn > 0)` gate
+    // (enemystatus.js) then silently skips the tick every round, so
+    // Heavy Mastery's Bleed landed but never actually dealt damage.
+    // STATUS_EFFECTS.bleed's own dot.pctMaxHp is party-only
+    // (enemystatus.js's header comment), so this needs its own flat
+    // per-application value like every other enemy-side DoT source --
+    // Stagger and the Defense-shred (heavy_mastery_sunder) are pure
+    // debuffs with no dot field, so only the Bleed branch needs one.
+    // No magnitude was ever specified in the tree's own doc text (only
+    // the 15/25/35% proc chance was) -- modeled on Arcane Bleed's own
+    // established "worth X% of the hit" convention (pipeline.js)
+    // pending Tyler's confirmation of the exact rate.
+    const dotPerTurn = statusId === "bleed" ? Math.max(1, Math.round((h.edmg || 0) * 0.2)) : undefined;
+    const result = applyEnemyStatus(slot, statusId, { appliedBy: "player", dotPerTurn });
     if (!result.applied) return [];
     const label = (getStatusEffect(statusId) || {}).name || statusId;
     return [`A heavy blow leaves its mark -- ${withThe(h.creature.name, true)} suffers ${label}.`];
@@ -788,7 +804,13 @@ const PIPELINE_FORMULAS = {
     const sangMitKit = COMBAT_UNIFY.U3f ? calculateEnemyIncomingMultiplier(creature, "enemy", { state, holder: creature, role: "enemy" }) : 1;
     const atkBonusHook = action.hooks && action.hooks.atkBonus;
     const atkBonus = atkBonusHook ? PIPELINE_HOOKS[atkBonusHook]({ state, actor, target, ally, creature, action }) : 0;
-    const atk = ally.atk + atkBonus;
+    // Bug fix (31 Dec 2026), Bug 22: peekSiegeCorpsAtkCharge, not a flat
+    // ally.atk read -- same PEEK/consume split effectivePlayerAtk/
+    // peekPlayerAtk (combat.js) use, since this formula (unlike allyPlain)
+    // reads ally.atk directly rather than through effectiveAllyAtk
+    // (companion.js, which carries the identical peek for the plain path).
+    // The actual consume is applyAndReactAllyActor's own call (pipeline.js).
+    const atk = ally.atk + atkBonus + peekSiegeCorpsAtkCharge(ally, "ally");
     const basicDef = stat(state, target, "def") + bankedDefKit;
     const basicDType = DAMAGE_TYPES_V2 ? resolveDamageType(action, equipmentWeaponDamageType(ally), ally.attackType) : null;
     const basicMitigateDef = DAMAGE_TYPES_V2 ? resistingDefenseValue(basicDType, basicDef, creature.magic) : basicDef;
@@ -800,6 +822,13 @@ const PIPELINE_FORMULAS = {
     const basicCoverMit = coverIncomingMitigation(action.delivery, "enemy", enemySlot.position, state);
     const basicReduction = enemyCombinedDmgReductionRatio(creature.dmgReduction, basicCoverMit);
     let edmg = Math.max(1, Math.round(mitigate(randInt(Math.round(atk * 0.85), Math.round(atk * 1.15)), basicMitigateDef) * basicReduction * sangMitKit));
+    // Bug fix (31 Dec 2026), Bug 22: the generic ally outgoing-damage
+    // bucket (allyPlain's own identical call, above) -- missing here meant
+    // any gear effect registered on calculateOutgoingMultiplier for
+    // holders including "ally" (executioner today) never applied to a
+    // kit-bearing ally's basic swing.
+    const basicOutgoing = calculateOutgoingMultiplier(ally, "ally", { holder: ally, role: "ally", state, creature, defenderHp: enemySlot.hp, defenderMaxHp: enemySlot.maxHp, isSpell: false });
+    edmg = Math.round(edmg * basicOutgoing.total);
     if (DAMAGE_TYPES_V2) edmg = Math.round(edmg * dmgTagMultiplier(creature, basicDType));
     return { edmg, extra: { bankedDefKit } };
   },
@@ -827,7 +856,9 @@ const PIPELINE_FORMULAS = {
     const empowered = ability.consumesEmpoweredStrike && ally.empoweredStrikeTurnsLeft > 0;
     const empoweredMult = empowered ? 1 + ally.empoweredStrikePct : 1;
     if (empowered) { ally.empoweredStrikePct = 0; ally.empoweredStrikeTurnsLeft = 0; }
-    const baseAtk = (ally.atk + atkBonus) * atkBonusPct * empoweredMult;
+    // Bug fix (31 Dec 2026), Bug 22: same peekSiegeCorpsAtkCharge gap as
+    // kitAllyBasic above.
+    const baseAtk = (ally.atk + atkBonus + peekSiegeCorpsAtkCharge(ally, "ally")) * atkBonusPct * empoweredMult;
     const defIgnore = (ability.defIgnorePct || 0) + (action.ascended ? (ability.ascendedDefIgnoreBonus || 0) : 0);
     const splashAtkMult = ability.splashAtkMult != null ? ability.splashAtkMult + (action.ascended ? 0.15 : 0) : 0;
     const abilityDef = (stat(state, target, "def") + bankedDefKit) * (1 - defIgnore);
@@ -840,6 +871,10 @@ const PIPELINE_FORMULAS = {
     const abilityCoverMit = coverIncomingMitigation(action.delivery, "enemy", enemySlot.position, state);
     const abilityReduction = enemyCombinedDmgReductionRatio(creature.dmgReduction, abilityCoverMit);
     let edmg = Math.max(1, Math.round(mitigate(baseAtk * ability.atkMult, abilityMitigateDef) * abilityReduction * sangMitKit));
+    // Bug fix (31 Dec 2026), Bug 22: same calculateOutgoingMultiplier gap
+    // as kitAllyBasic above.
+    const abilityOutgoing = calculateOutgoingMultiplier(ally, "ally", { holder: ally, role: "ally", state, creature, defenderHp: enemySlot.hp, defenderMaxHp: enemySlot.maxHp, isSpell: false });
+    edmg = Math.round(edmg * abilityOutgoing.total);
     if (DAMAGE_TYPES_V2) edmg = Math.round(edmg * dmgTagMultiplier(creature, abilityDType));
     return { edmg, extra: { baseAtk, splashAtkMult, bankedDefKit } };
   },
@@ -971,9 +1006,17 @@ const PIPELINE_FORMULAS = {
       // banked bonuses elsewhere in this formula, never folded into
       // stat() itself (the stat()-purity rule, js/engine/combatant.js's
       // header).
-      const bankedDef = (ally.braceBonusDef || 0) + (ally.guardedStrikeBonusDef || 0);
+      // Bug fix (31 Dec 2026), Bug 22: legion6BonusDef joins the sum --
+      // set:Legion:6's own grant (modifiers.js) already writes this same
+      // flat field on an ally holder (R1, 27 Nov widened its `holders` to
+      // include "ally"), but this read -- the ONLY place an ally's banked
+      // retaliation-Defense is ever consumed -- never included it, so
+      // Legion 6pc's Disciplined Formation bonus was banked for a
+      // companion and then silently discarded every time.
+      const bankedDef = (ally.braceBonusDef || 0) + (ally.guardedStrikeBonusDef || 0) + (ally.legion6BonusDef || 0);
       ally.braceBonusDef = 0;
       ally.guardedStrikeBonusDef = 0;
+      ally.legion6BonusDef = 0;
       // Amendment 1 gap close (19 Nov): the attacking enemy's own
       // defenseIgnore bucket, dispatched the same way the player's own
       // effDef computation is. No entry's holders include "enemy" today,

@@ -149,14 +149,24 @@ record("FORTIFY-BUFFS-SELF-DEF-PCT-BY-RANK-01", "each rank grants a larger +Defe
   const r2Amount = s.combat.player.playerBuffs.defPctBuff.amount;
   return { pass: r1Amount === 0.20 && r1Turns === 3 && r2Amount === 0.30, r1Amount, r1Turns, r2Amount };
 });
+// Bug fix (31 Dec 2026): this used to force a recomputeStats(true) call
+// after granting the buff, relying on recomputeStats baking defPctBuff's
+// statMultiplier into raw s.def (the same bake that made Bug 10's
+// Shield Training/Throw Caution compound on every later recomputeStats
+// call). s.def is now intentionally left as the pure, unmultiplied
+// stat -- effectivePlayerDef applies this multiplier live, every read,
+// with no recompute needed (and correctly reflects the buff the
+// instant it's granted, not after some later unrelated recompute --
+// the sibling bug this same fix covers for Attack, Bug 3).
 record("FORTIFY-DEF-PCT-BUFF-ACTUALLY-RAISES-EFFECTIVE-DEFENSE-01", "the defPctBuff key is a live multiplier on Defense, not just a stored number", () => {
   const sb = buildSandbox(true);
   const s = freshApothecaryInCombat(sb, 20);
-  const before = s.def;
+  const effectivePlayerDef = sb.G("effectivePlayerDef");
+  const before = effectivePlayerDef(s);
   learnTonicNode(sb, s, "fortify", 1);
   withForcedMiss(sb, () => sb.G("useTreeAbility")(s, "fortify"));
-  s.recomputeStats(true);
-  return { pass: s.def === Math.round(before * 1.20), before, after: s.def };
+  const after = effectivePlayerDef(s);
+  return { pass: after === Math.round(before * 1.20), before, after };
 });
 record("FORTIFY-BUFFS-NAMED-ALLY-VIA-ON-01", "'on <ally>' buffs that ally's own defPctBuff", () => {
   const sb = buildSandbox(true);

@@ -98,6 +98,18 @@ function learn(s, nodeId, rank) {
   if (!Array.isArray(s.passives)) s.passives = [];
   if (!s.passives.includes(nodeId)) s.passives.push(nodeId);
 }
+// Bug fix (31 Dec 2026): forces every PLAYER hit's edmg to a fixed,
+// known value -- needed to deterministically sequence "this bolt does
+// NOT kill, a LATER one does" across Wild Swings' own multi-bolt cast
+// without fighting the real damage formula's own variance.
+function withFixedPlayerDamage(sb, edmg, fn) {
+  sb.G(`__savedCalcDmg2 = calculateDamage; calculateDamage = function(actor, target, action, ctx, hitInfo) {
+    const info = __savedCalcDmg2(actor, target, action, ctx, hitInfo);
+    if (actor && actor.kind === "player") info.edmg = ${edmg};
+    return info;
+  };`);
+  try { return fn(); } finally { sb.G("calculateDamage = __savedCalcDmg2;"); }
+}
 
 // ---- Tier gates (structural) ----
 record("BERSERKER-RUINOUS-PATH-SUMS-TO-10-AT-EVERY-GATE-01", "rising_rage+frenzy+skullsplitter+bonebreaker+unbowed+worldbreaker reach tierGates 3/7/8 and total 10", () => {
@@ -228,6 +240,40 @@ record("FRENZY-GRANTS-ATK-AND-DMG-TAKEN-BUFFS-FOR-3-ROUNDS-01", "+25% atkPctBuff
     turns: s.combat.player.frenzyTurnsLeft, rage: s.combat.player.rage, buffs: s.combat.player.playerBuffs.atkPctBuff, debuff: s.combat.player.playerBuffs.incomingDmgIncreasePct,
   };
 });
+// Bug fix (31 Dec 2026), Bug 7: the generic selfTimedField dispatch
+// (combat.js) reads its own flavor message off selfTimedField.message,
+// not off a sibling field on the enclosing ability object -- Frenzy's
+// own message lived one level too shallow, so every real cast fell
+// through to the dispatch's own generic default ("...every attack
+// strikes twice"), which isn't even true of Frenzy, instead of its
+// own "red mist" line.
+record("FRENZY-SHOWS-ITS-OWN-RED-MIST-MESSAGE-NOT-THE-GENERIC-STRIKES-TWICE-FALLBACK-01", "casting Frenzy prints its own flavor line, not selfTimedField's generic default message", () => {
+  const sb = plainSandbox();
+  const s = freshWarriorInCombat(sb, 20);
+  learn(s, "rising_rage", 1); learn(s, "frenzy", 1);
+  s.combat.player.rage = 100;
+  const lines = sb.G("useTreeAbility")(s, "frenzy");
+  const text = lines.join(" ");
+  return { pass: /red mist/i.test(text) && !/strikes twice/i.test(text), lines };
+});
+// Bug fix (31 Dec 2026), Bug 3: Frenzy's atkPctBuff (also War-Chant/
+// Kar'Mhal's Chosen's own, same key) used to have NO effect on real
+// damage until some unrelated LATER event happened to call
+// recomputeStats again -- computeEffectivePlayerAtk read the stale
+// cached state.atk with no live multiplier stage of its own, unlike
+// effectivePlayerDef. Verified here with no recomputeStats call
+// anywhere between the cast and the read -- the whole point of the fix.
+record("FRENZYS-ATK-BUFF-RAISES-EFFECTIVE-ATTACK-IMMEDIATELY-NO-STAT-REFRESH-NEEDED-01", "effectivePlayerAtk reflects Frenzy's +25% the instant it's cast, with no recomputeStats call in between", () => {
+  const sb = plainSandbox();
+  const s = freshWarriorInCombat(sb, 20);
+  learn(s, "rising_rage", 1); learn(s, "frenzy", 1);
+  s.combat.player.rage = 100;
+  const effectivePlayerAtk = sb.G("effectivePlayerAtk");
+  const before = effectivePlayerAtk(s);
+  sb.G("useTreeAbility")(s, "frenzy");
+  const after = effectivePlayerAtk(s);
+  return { pass: after === Math.round(before * 1.25), before, after };
+});
 record("UNBOWED-WIDENS-FRENZY-TO-4-ROUNDS-01", "with Unbowed learned, Frenzy's own cast sets frenzyTurnsLeft to 4, not 3", () => {
   const sb = plainSandbox();
   const s = freshWarriorInCombat(sb, 20);
@@ -312,21 +358,108 @@ record("SKULLSPLITTER-REFUSED-AT-INSUFFICIENT-RAGE-01", "calling useTreeAbility 
     lines, hpBefore, hpAfter, staggered, rage: s.combat.player.rage, turnTaken: s.combat.turnTaken,
   };
 });
-record("BONEBREAKER-IGNORES-DEFENSE-ONLY-ON-RAGE-SPENDING-ATTACKS-01", "Skullsplitter (spendsRage) ignores 15% Defense at rank 1; a basic attack ignores none", () => {
+// Bug 36 (31 Dec 2026): useTreeAbility's own costsRage/spendsAllRage/
+// spendsAllRageForHits spend (below) ran BEFORE usePlayerAction
+// (resolver.js) ever got a chance to refuse the cast for still being
+// on cooldown -- so a refused cast paid its Rage cost anyway and got
+// nothing for it. Checked here, now, the same early-exit shape as the
+// requiresRage gate right above it in the real code.
+record("SKULLSPLITTER-REFUSED-ON-COOLDOWN-SPENDS-NO-RAGE-01", "calling useTreeAbility while skullsplitter's own cooldown is still counting down is refused outright -- no damage, no Stagger, no Rage spent, cooldown unchanged", () => {
+  const sb = plainSandbox();
+  const s = freshWarriorInCombat(sb, 20);
+  learn(s, "rising_rage", 1); learn(s, "frenzy", 1); learn(s, "skullsplitter", 1);
+  s.combat.player.rage = 100;
+  s.combat.cooldowns.skullsplitter = 2;
+  const hpBefore = sb.G("activeEnemySlot")(s.combat).hp;
+  const lines = withForcedHit(sb, () => sb.G("useTreeAbility")(s, "skullsplitter"));
+  const hpAfter = sb.G("activeEnemySlot")(s.combat).hp;
+  const staggered = sb.G("enemyHasStatus")(sb.G("activeEnemySlot")(s.combat), "stagger");
+  return {
+    pass: /still recovering/.test(lines.join(" ")) && hpAfter === hpBefore && !staggered && s.combat.player.rage === 100 && s.combat.cooldowns.skullsplitter === 2,
+    lines, hpBefore, hpAfter, staggered, rage: s.combat.player.rage, cooldown: s.combat.cooldowns.skullsplitter,
+  };
+});
+record("WILD-SWINGS-AND-TWIN-FURY-REFUSED-ON-COOLDOWN-SPEND-NO-RAGE-01", "same cooldown-refuses-before-spending check for Wild Swings (flat costsRage) and Twin Fury (spendsAllRage)", () => {
+  const sb = plainSandbox();
+  const s = freshWarriorInCombat(sb, 20);
+  learn(s, "rising_rage", 1); learn(s, "frenzy", 1); learn(s, "wild_swings", 1); learn(s, "throw_caution", 1); learn(s, "bloodlust", 1); learn(s, "twin_fury", 1);
+  s.combat.player.rage = 100;
+  s.combat.cooldowns.wild_swings = 1;
+  const wildLines = withForcedHit(sb, () => sb.G("useTreeAbility")(s, "wild_swings"));
+  const wildRage = s.combat.player.rage;
+  s.combat.player.rage = 100;
+  s.combat.cooldowns.twin_fury = 1;
+  const twinLines = withForcedHit(sb, () => sb.G("useTreeAbility")(s, "twin_fury"));
+  const twinRage = s.combat.player.rage;
+  return {
+    pass: /still recovering/.test(wildLines.join(" ")) && wildRage === 100 && /still recovering/.test(twinLines.join(" ")) && twinRage === 100,
+    wildLines, wildRage, twinLines, twinRage,
+  };
+});
+// Bug fix (31 Dec 2026), Bug 33: this test originally compared
+// Skullsplitter's damage to a BASIC ATTACK's, asserting only
+// "skullDmg > basicDmg" -- true regardless of Bonebreaker, since
+// Skullsplitter's own atkPctByRank (180%) already outdamages a basic
+// attack's 100% with or without any Defense-ignore. It passed even
+// with Bug 33 live (action never reached calculateDefenseIgnoreMultiplier,
+// so Bonebreaker's own entry always read ctx.action as undefined and
+// returned 0 -- rollPlayerDamageCoreForPipeline, pipeline.js, had the
+// `action` parameter in scope the whole time but never threaded it
+// into the ctx object literal). Rewritten to isolate the one real
+// variable: the SAME Skullsplitter cast, same atkPct, Bonebreaker
+// learned vs. not -- so only the Defense-ignore factor can move it.
+record("BONEBREAKER-IGNORES-DEFENSE-ONLY-ON-RAGE-SPENDING-ATTACKS-01", "the SAME Skullsplitter cast against a high-Defense target deals more damage with Bonebreaker rank 1 learned than without it; a basic attack (spendsRage: false) is unaffected either way", () => {
+  const sb = plainSandbox();
+  const s = freshWarriorInCombat(sb, 20);
+  learn(s, "rising_rage", 1); learn(s, "frenzy", 1); learn(s, "skullsplitter", 1);
+  const enemy = sb.G("activeEnemySlot")(s.combat);
+  enemy.creatureObj.def = 1000;
+  // Math.random() pinned at a fixed, high value (0.99) for every cast
+  // below -- not just the hit-connect roll withForcedHit already
+  // forces -- so neither the crit roll nor the damage-variance roll
+  // can make one sample noisier than the other; only the one real
+  // variable (Bonebreaker learned or not) can move the result.
+  s.combat.player.rage = 100;
+  s.combat.cooldowns.skullsplitter = 0;
+  const beforeNoBonebreaker = enemy.hp;
+  withForcedChance(sb, 0.99, () => withForcedHit(sb, () => sb.G("useTreeAbility")(s, "skullsplitter")));
+  const dmgNoBonebreaker = beforeNoBonebreaker - enemy.hp;
+  enemy.statuses = {};
+  learn(s, "bonebreaker", 1);
+  s.combat.player.rage = 100;
+  s.combat.cooldowns.skullsplitter = 0;
+  const beforeWithBonebreaker = enemy.hp;
+  withForcedChance(sb, 0.99, () => withForcedHit(sb, () => sb.G("useTreeAbility")(s, "skullsplitter")));
+  const dmgWithBonebreaker = beforeWithBonebreaker - enemy.hp;
+  enemy.statuses = {};
+  s.combat.player.rage = 100;
+  const beforeBasic = enemy.hp;
+  withForcedChance(sb, 0.99, () => withForcedHit(sb, () => sb.G("playerAttack")(s)));
+  const basicDmg = beforeBasic - enemy.hp;
+  return {
+    pass: dmgNoBonebreaker > 0 && dmgWithBonebreaker > dmgNoBonebreaker && basicDmg >= 0,
+    dmgNoBonebreaker, dmgWithBonebreaker, basicDmg,
+  };
+});
+// Bug 33's own exact mechanism, verified directly: the real
+// Skullsplitter cast must reach calculateDefenseIgnoreMultiplier with
+// ctx.action set to the real action object (name "Skullsplitter",
+// spendsRage: true) -- not undefined, which is what Bug 33's missing
+// ctx field produced.
+record("BONEBREAKER-REAL-CAST-PASSES-ACTION-TO-DEFENSEIGNORE-DISPATCH-01", "a real Skullsplitter cast's own calculateDefenseIgnoreMultiplier call carries ctx.action.spendsRage === true, not undefined", () => {
   const sb = plainSandbox();
   const s = freshWarriorInCombat(sb, 20);
   learn(s, "rising_rage", 1); learn(s, "frenzy", 1); learn(s, "skullsplitter", 1); learn(s, "bonebreaker", 1);
-  const enemy = sb.G("activeEnemySlot")(s.combat);
-  enemy.creatureObj.def = 1000;
   s.combat.player.rage = 100;
-  const beforeSkull = enemy.hp;
+  sb.G(`__savedDefIgnore = calculateDefenseIgnoreMultiplier; __capturedActionSpendsRage = "never called";
+  calculateDefenseIgnoreMultiplier = function(holder, holderRole, ctx) {
+    if (holderRole === "player") __capturedActionSpendsRage = ctx && ctx.action ? ctx.action.spendsRage : "ctx.action missing";
+    return __savedDefIgnore(holder, holderRole, ctx);
+  };`);
   withForcedHit(sb, () => sb.G("useTreeAbility")(s, "skullsplitter"));
-  const skullDmg = beforeSkull - enemy.hp;
-  s.combat.player.rage = 100;
-  const beforeBasic = enemy.hp;
-  withForcedHit(sb, () => sb.G("playerAttack")(s));
-  const basicDmg = beforeBasic - enemy.hp;
-  return { pass: skullDmg > 0 && basicDmg >= 0 && skullDmg > basicDmg, skullDmg, basicDmg };
+  const captured = sb.G("__capturedActionSpendsRage");
+  sb.G("calculateDefenseIgnoreMultiplier = __savedDefIgnore;");
+  return { pass: captured === true, captured };
 });
 
 // ---- Worldbreaker ----
@@ -379,6 +512,51 @@ record("WILD-SWINGS-REFUSED-AT-INSUFFICIENT-RAGE-01", "calling useTreeAbility di
   const lines = withForcedHit(sb, () => sb.G("useTreeAbility")(s, "wild_swings"));
   const hpAfter = sb.G("activeEnemySlot")(s.combat).hp;
   return { pass: /30 Rage/.test(lines.join(" ")) && hpAfter === hpBefore && s.combat.player.rage === 0, lines, hpBefore, hpAfter, rage: s.combat.player.rage };
+});
+// Bug fix (31 Dec 2026): chooseTargets' own randomBolts branch
+// (pipeline.js) builds Wild Swings' repeatSameTarget bolts as
+// makeEnemyCombatant(state, pick, state.combat.enemies.indexOf(pick))
+// where pick === ctx.target.store -- the stale-creature shim
+// usePlayerAction builds (resolver.js), which is never itself an
+// element of state.combat.enemies, so indexOf(pick) is ALWAYS -1 for
+// every one of these bolts. applyAndReactPlayerActor's OWN kill-check
+// used to trust that frozen target.index unconditionally: whichever
+// bolt actually killed (not necessarily the first one -- the shim's
+// .hp getter/setter always tracks activeEnemySlot(state.combat), so
+// bolt 1 not killing and bolt 2 killing is a completely ordinary
+// outcome, not an edge case) handed resolveKill combat.activeIndex =
+// -1 and crashed reading state.combat.enemies[-1]. Reproduced here by
+// forcing bolt 1's damage to land short of lethal and bolt 2's
+// cumulative damage past it, on a 2-enemy pack trimmed down so the
+// OTHER enemy survives untouched by anything but Wild Swings' own
+// bleed-over hits (the existing repeatSameTarget shape, unaffected by
+// this fix) -- no crash, exactly one corpse recorded, for the right enemy.
+record("WILD-SWINGS-A-LATER-BOLT-KILLING-INSTEAD-OF-THE-FIRST-DOES-NOT-CRASH-RESOLVEKILL-01", "bolt 1 doesn't kill, bolt 2 does -- no -1 index crash, exactly one corpse recorded for the enemy that actually died", () => {
+  const sb = plainSandbox();
+  const s = freshWarriorInCombat(sb, 20);
+  // startCombat's own default fight is a single enemy here (unlike
+  // onslaught's pack-spawning version) -- explicit anyway so this test
+  // doesn't depend on that staying true.
+  s.combat.enemies.length = 1;
+  s.combat.activeIndex = 0;
+  learn(s, "rising_rage", 1); learn(s, "frenzy", 1); learn(s, "wild_swings", 1);
+  s.combat.player.rage = 30;
+  const first = sb.G("activeEnemySlot")(s.combat);
+  first.position = "F1";
+  const survivor = addEnemy(sb, s, "F2");
+  first.hp = 15; // survives bolt 1 (10 dmg -> 5), dies on bolt 2 (cumulative 20)
+  let threw = null;
+  let lines = [];
+  try {
+    lines = withFixedPlayerDamage(sb, 10, () => withForcedHit(sb, () => sb.G("useTreeAbility")(s, "wild_swings")));
+  } catch (e) {
+    threw = e.message;
+  }
+  const corpses = (s.combat && s.combat.corpses) || [];
+  return {
+    pass: threw === null && !!s.combat && first.alive === false && corpses.length === 1 && corpses[0].position === "F1" && survivor.alive === true,
+    threw, corpseCount: corpses.length, corpsePositions: corpses.map((c) => c.position), firstAlive: first.alive, survivorAlive: survivor.alive, survivorHp: survivor.hp, lines,
+  };
 });
 
 // ---- Throw Caution / Bloodlust ----
@@ -458,6 +636,42 @@ record("BUTCHERS-GAMBLE-HIT-COUNT-IS-FLOOR-RAGE-OVER-10-01", "73 Rage spent prod
   // back via Rising Rage's own gain hook (same as every other
   // Rage-spending active above) = 35.
   return { pass: s.combat.player.rage === 35 && s.combat.player.pendingBerserkerGambleHits === 7 && s.combat.player.perHitCritChanceBonusInFlight === 0, rage: s.combat.player.rage, hits: s.combat.player.pendingBerserkerGambleHits, criAfter: s.combat.player.perHitCritChanceBonusInFlight };
+});
+// Bug fix (31 Dec 2026), Bug 5: every bolt past the primary hit runs
+// through resolvePlayerSplashTargets (resolver.js), which reads
+// action.splashAtkPctByRank for its own damage pct, NOT atkPctByRank --
+// Butcher's Gamble never declared the former, so it defaulted to
+// undefined (calculateDamage, pipeline.js, reads that as 100% Attack),
+// dealing full damage on every hit but the first instead of the doc's
+// 40%/50%. Verified here with Math.random pinned at 0.5 (which centers
+// the ±2 roll-variance exactly on atk itself, so both hits should come
+// out byte-identical) and 0 enemy Defense, so any leftover mismatch
+// can only be the atkPct itself, not RNG or mitigation noise.
+record("BUTCHERS-GAMBLE-EVERY-HIT-PAST-THE-FIRST-DEALS-THE-SAME-40-PCT-ATTACK-NOT-FULL-01", "2 hits (20 Rage, rank 1) deal identical damage to each other -- the second hit is NOT dealt at 100% Attack", () => {
+  const sb = plainSandbox();
+  const s = freshWarriorInCombat(sb, 20);
+  learn(s, "rising_rage", 1); learn(s, "throw_caution", 1); learn(s, "bloodlust", 1); learn(s, "twin_fury", 1);
+  s.combat.player.rage = 20; // floor(20/10) = 2 hits
+  sb.G("activeEnemySlot")(s.combat).def = 0;
+  // Math.random pinned at 0.5 centers calculateDamage's own ±2
+  // roll-variance exactly on atk, so with 0 Defense both hits should
+  // come out byte-identical -- any mismatch can only be the atkPct
+  // itself, not RNG or mitigation noise.
+  sb.G(`__savedCalcDmgBG = calculateDamage; __bgDamages = []; calculateDamage = function(actor, target, action, ctx, hitInfo) {
+    const info = __savedCalcDmgBG(actor, target, action, ctx, hitInfo);
+    if (actor && actor.kind === "player") __bgDamages.push(info.edmg);
+    return info;
+  };`);
+  let bgDamages;
+  try {
+    withForcedChance(sb, 0.5, () => withForcedHit(sb, () => {
+      sb.G("useTreeAbility")(s, "twin_fury");
+    }));
+    bgDamages = sb.G("__bgDamages");
+  } finally {
+    sb.G("calculateDamage = __savedCalcDmgBG;");
+  }
+  return { pass: bgDamages.length === 2 && bgDamages[0] === bgDamages[1] && bgDamages[0] > 0, bgDamages };
 });
 
 const passed = ledger.filter((l) => l.pass).length;

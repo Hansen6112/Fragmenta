@@ -2541,7 +2541,20 @@ registerBehavior("chanceInflictStatusOnDamageType", (ctx, entry) => {
   if (Math.random() >= p.chance) return undefined;
   if (!ctx.state.combat || !ctx.creature) return undefined;
   const slot = enemySlotForCreature(ctx.state, ctx.creature);
-  const result = applyEnemyStatus(slot, p.statusId, { turns: p.turns, appliedBy: "player" });
+  // Bug fix (31 Dec 2026), Bug 14: applyEnemyStatus never got a
+  // dotPerTurn here, so the "burning" status it wrote always carried
+  // dotPerTurn: undefined -- tickEnemyStatusBag's own `if
+  // (entry.dotPerTurn > 0)` gate (enemystatus.js) then silently skips
+  // the DoT tick every round, so Ash and Ember's Burn landed but never
+  // actually dealt damage. STATUS_EFFECTS.burning's own dot.pctMaxHp is
+  // party-only (enemystatus.js's header comment), so this needs its own
+  // flat per-application value like every other enemy-side DoT source.
+  // No magnitude was ever specified for this in the tree's own doc text
+  // (only the 20% proc chance was) -- modeled on Arcane Bleed's own
+  // established "worth X% of the hit" convention (pipeline.js) pending
+  // Tyler's confirmation of the exact rate.
+  const dotPerTurn = p.dotPerTurnPct ? Math.max(1, Math.round((ctx.edmg || 0) * p.dotPerTurnPct)) : undefined;
+  const result = applyEnemyStatus(slot, p.statusId, { turns: p.turns, appliedBy: "player", dotPerTurn });
   if (!result.applied) return undefined;
   const label = (getStatusEffect(p.statusId) || {}).name || p.statusId;
   return [`${withThe(ctx.creature.name, true)} catches fire -- ${label} takes hold.`];
@@ -2550,7 +2563,7 @@ registerModifier("tree:karmhals_rite:ash_and_ember_burn", {
   source: { kind: "always" },
   hook: "applyAndReact.onHitDealt", order: 20, bucket: null, value: null,
   behavior: "chanceInflictStatusOnDamageType",
-  params: { damageType: "fire", chance: 0.2, statusId: "burning", turns: 2, gateNode: "ash_and_ember" },
+  params: { damageType: "fire", chance: 0.2, statusId: "burning", turns: 2, gateNode: "ash_and_ember", dotPerTurnPct: 0.2 },
   when: null, holders: ["player"], state: null,
   notes: "Ash and Ember, Burn-chance half.",
 });
@@ -4048,7 +4061,23 @@ registerBehavior("healOnEvent", (ctx, entry) => {
   else raw = resolveHealParam(p.flat, ctx);
   let amount = p.round === "ceil" ? Math.ceil(raw) : p.round === "floor" ? Math.floor(raw) : Math.round(raw);
   if (p.min != null) amount = Math.max(p.min, amount);
+  // Bug fix (31 Dec 2026), Bug 35: healFighter -> calculateHealIncoming
+  // -> threadIncomingEntries (above) writes `ctx.edmg = <the heal
+  // amount>` as its own ordinary threading mechanism (the same ctx
+  // object this hook's OTHER entries are still iterating over, e.g.
+  // Kar'Mhal's Chosen's own order-15 healOnEvent entry running before
+  // Soul Leech's order-20 one on the same applyAndReact.onHitDealt
+  // dispatch). Left unrestored, a basis:"damageDealt" entry later in
+  // the SAME chain reads this heal's amount instead of the real
+  // damage dealt -- Soul Leech ended up healing 10% of Kar'Mhal's
+  // Chosen's own 25%-of-damage heal, not 10% of the damage itself.
+  // Saved/restored here, not inside threadIncomingEntries itself,
+  // since mutating ctx.edmg IS that function's real contract elsewhere
+  // (e.g. applyHeal's own single-heal call, where no sibling entry
+  // reads ctx.edmg afterward and the mutation is harmless).
+  const edmgBeforeHeal = ctx.edmg;
   const { healed, lines: overflowLines } = healFighter(ctx.holder, ctx.role, amount, "healOnEvent", ctx);
+  ctx.edmg = edmgBeforeHeal;
   // unconditionalMessage: a couple of sources (Blood Debt, Regrowth) push
   // their own flavor line regardless of whether `healed` actually came
   // back positive -- today's own code, preserved exactly, not this

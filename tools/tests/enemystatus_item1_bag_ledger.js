@@ -252,6 +252,174 @@ record("ES1-EFFECTIVE-AGILITY-READS-BAG-01", "effectiveEnemyAgility sums the sta
   return { pass: after === Math.max(0, before - 10), before, after };
 });
 
+// ---- Bug 27: an enemy that burns to death at round start never got its
+// own cooldowns/self-buff decay ticked, unlike one that bleeds to death ----
+// This has no player-visible effect by itself (the enemy is dead either
+// way, and a dead enemy never acts again) -- it was reported and is fixed
+// purely for the asymmetry: tickEnemyPassives (combat.js, ability-cooldown
+// decrement + self-buff decay) used to be skipped for a burn kill but not
+// a bleed kill, a faithfully-reproduced legacy quirk from before the two
+// DoTs shared one status bag. beginTurn (combat.js) is what actually
+// contains the caller loop this fix touches.
+record("ES1-BEGINTURN-TICKS-COOLDOWNS-ON-A-BURN-KILL-01", "an enemy that burns to death this round still has tickEnemyPassives run on it -- its own abilityCooldowns decrements just like a bleed kill's already did", () => {
+  const sb = buildSandbox(true);
+  const s = sb.makePlayer("warrior", 20);
+  sb.seedRandom(1);
+  // A pack (stoneback_beetle spawns 5), not a lone gloomhawk -- killing a
+  // NON-active pack member off a burn tick must NOT end combat outright
+  // (other survivors remain), or the caller's own, unrelated `if
+  // (statusResult.comboEnded) return lines;` early-out (beginTurn,
+  // combat.js) would stop this test from ever reaching tickEnemyPassives
+  // for an entirely different, legitimate reason than the one this bug
+  // is about.
+  sb.G("startCombat")(s, "stoneback_beetle", 20);
+  const slot = s.combat.enemies[1];
+  slot.hp = 1;
+  slot.abilityCooldowns = { test_ability: 2 };
+  sb.G("applyEnemyStatus")(slot, "burning", { turns: 3, appliedBy: "player", dotPerTurn: 50 });
+  slot.statuses.burning.appliedThisTurn = false;
+  sb.G("beginTurn")(s);
+  return { pass: slot.alive === false && slot.abilityCooldowns.test_ability === 1, alive: slot.alive, cooldown: slot.abilityCooldowns.test_ability };
+});
+
+// ---- Bug 26: Corrode/Concuss's own Defense debuff never reached a
+// COMPANION'S own damage against the debuffed enemy ----
+// ES1-EFFECTIVE-DEFENSE-READS-BAG-01 just above proves effectiveEnemyDefense
+// itself (the function rollPlayerDamage's own branches read for the
+// PLAYER's attacks) already sums the status bag correctly. But every ally/
+// companion attack formula (actions.js's allyPlain/kitAllyBasic/
+// kitAllyAbility) reads an enemy's Defense through stat(state, target, "def")
+// instead (combatant.js) -- and that accessor used to pass the SAME
+// undebuffed creature.def as both the "base" and "reduced" argument to
+// applyStatDefFloor, never consulting the status bag (or enemyDefPenalty)
+// at all. Corrode (now the "corrosion" status, -8 Defense, enemy status
+// system spec v0.2 step 3) and Concuss (now "stagger", -8 Defense/-15
+// Speed, same step -- see acidOnHit/forceOnHit's own comments, actions.js)
+// both write into that same bag, so neither ever lowered a companion's
+// own effective target Defense, even though they already correctly
+// lowered it for the player.
+record("ES1-STAT-ENEMY-DEF-READS-BAG-CORROSION-01", "stat(state, enemyCombatant, \"def\") -- the accessor every ally attack formula calls -- now sums the status bag's own def debuff (corrosion: -8), matching effectiveEnemyDefense", () => {
+  const sb = buildSandbox(true);
+  const s = sb.makePlayer("warrior", 10);
+  sb.seedRandom(1);
+  sb.G("startCombat")(s, "gloomhawk", 10);
+  const slot = s.combat.enemies[0];
+  const target = sb.G("makeEnemyCombatant")(s, slot, 0);
+  const before = sb.G("stat")(s, target, "def");
+  sb.G("applyEnemyStatus")(slot, "corrosion", { turns: 3, appliedBy: "player" });
+  const after = sb.G("stat")(s, target, "def");
+  const viaEffectiveEnemyDefense = sb.G("effectiveEnemyDefense")(s, slot.creatureObj);
+  return { pass: after === before - 8 && after === viaEffectiveEnemyDefense, before, after, viaEffectiveEnemyDefense };
+});
+
+record("ES1-STAT-ENEMY-DEF-READS-BAG-STAGGER-01", "the same accessor also sums Concuss's own \"stagger\" status (-8 Defense)", () => {
+  const sb = buildSandbox(true);
+  const s = sb.makePlayer("warrior", 10);
+  sb.seedRandom(1);
+  sb.G("startCombat")(s, "gloomhawk", 10);
+  const slot = s.combat.enemies[0];
+  const target = sb.G("makeEnemyCombatant")(s, slot, 0);
+  const before = sb.G("stat")(s, target, "def");
+  sb.G("applyEnemyStatus")(slot, "stagger", { turns: 2, appliedBy: "player" });
+  const after = sb.G("stat")(s, target, "def");
+  return { pass: after === before - 8, before, after };
+});
+
+// ---- Bug 25: Chilled/Frozen never actually reached a PLAYER ATTACK's own
+// hit roll ----
+// ES1-EFFECTIVE-AGILITY-READS-BAG-01 above already proves
+// effectiveEnemyAgility itself correctly reads the status bag off the REAL
+// per-fight slot -- but playerAttack/useTreeAbility (resolver.js)/
+// useElementAbility each build their own LOCAL enemySlot shim for the hit
+// roll (a deliberate live-getter proxy for hp/maxHp/lastDamageType/position,
+// so a kill mid-multi-hit-cast doesn't leave later hits reading a dead
+// enemy's stats) that never forwarded `.statuses` at all. effectiveEnemyAgility
+// summed that shim's `.statuses` (always undefined) via
+// enemyStatusFlatStatTotal, which returns 0 for a missing bag -- so Chilled/
+// Frozen's own Agility/Speed/Accuracy debuff silently vanished for every
+// player attack's own hit-chance roll, even though the real slot (and
+// every OTHER reader of it, like the display line or a later DoT tick)
+// still had it. Spies on the sandbox's own `attackConnects` to capture the
+// exact defenderAgility argument each call site's hit roll actually used,
+// rather than a statistical hit-rate sample.
+function spyAttackConnects(sb) {
+  sb.G("__attackConnectsSpyArgs = []; __origAttackConnects = attackConnects; attackConnects = function(a, b, c, d) { __attackConnectsSpyArgs.push([a, b, c, d]); return __origAttackConnects(a, b, c, d); };");
+}
+function restoreAttackConnects(sb) {
+  sb.G("attackConnects = __origAttackConnects;");
+}
+function spyArgs(sb) {
+  return sb.G("__attackConnectsSpyArgs");
+}
+
+record("ES1-PLAYERATTACK-HITROLL-SEES-CHILLED-DEBUFF-01", "playerAttack's own enemySlot shim now forwards .statuses -- its hit roll's defenderAgility argument reflects Chilled's -10, not the raw creature.agi", () => {
+  const sb = buildSandbox(true);
+  const s = sb.makePlayer("warrior", 10);
+  sb.seedRandom(1);
+  sb.G("startCombat")(s, "gloomhawk", 10);
+  // High HP so a faster enemy's own opening retaliation (resolveSpeedInitiative,
+  // its OWN attackConnects call, with the PLAYER as defender -- not what this
+  // test is about) can't down the player and return early before the
+  // player's own hit roll below is ever reached.
+  s.health = 9999; s.maxHealth = 9999;
+  const slot = s.combat.enemies[0];
+  const before = sb.G("effectiveEnemyAgility")(slot);
+  sb.G("applyEnemyStatus")(slot, "chilled", { turns: 5, appliedBy: "player" });
+  const after = sb.G("effectiveEnemyAgility")(slot);
+  spyAttackConnects(sb);
+  sb.G("playerAttack")(s);
+  const args = spyArgs(sb);
+  restoreAttackConnects(sb);
+  // The player's own hit roll is always the LAST attackConnects call within
+  // one playerAttack -- an earlier call (if any) is a faster enemy/ally's
+  // own opening action from resolveSpeedInitiative, which rolls against the
+  // PLAYER's agility, not the enemy's.
+  const defenderAgility = args.length ? args[args.length - 1][1] : null;
+  return { pass: args.length > 0 && defenderAgility === after && after < before, before, after, defenderAgility, callCount: args.length };
+});
+
+record("ES1-TREEABILITY-HITROLL-SEES-CHILLED-DEBUFF-01", "useTreeAbility's own identical enemySlot shim (resolver.js) also now forwards .statuses -- Shield Slam's hit roll sees the same Chilled debuff", () => {
+  const sb = buildSandbox(true);
+  const s = sb.makePlayer("warrior", 10);
+  s.learnedNodes.shield_slam = 1;
+  s.equipment.offhand = "a legion-issue shield";
+  s.recomputeStats(false);
+  sb.seedRandom(1);
+  sb.G("startCombat")(s, "gloomhawk", 10);
+  s.health = 9999; s.maxHealth = 9999;
+  s.combat.player.rage = 999;
+  const slot = s.combat.enemies[0];
+  const before = sb.G("effectiveEnemyAgility")(slot);
+  sb.G("applyEnemyStatus")(slot, "chilled", { turns: 5, appliedBy: "player" });
+  const after = sb.G("effectiveEnemyAgility")(slot);
+  spyAttackConnects(sb);
+  sb.G("useTreeAbility")(s, "shield_slam");
+  const args = spyArgs(sb);
+  restoreAttackConnects(sb);
+  const defenderAgility = args.length ? args[args.length - 1][1] : null;
+  return { pass: args.length > 0 && defenderAgility === after && after < before, before, after, defenderAgility, callCount: args.length };
+});
+
+record("ES1-ELEMENTABILITY-HITROLL-SEES-CHILLED-DEBUFF-01", "useElementAbility's own identical enemySlot shim (pipeline.js) also now forwards .statuses -- casting a DIFFERENT element at an already-Chilled enemy still sees the debuff on its own hit roll", () => {
+  const sb = buildSandbox(true);
+  const s = sb.makePlayer("warrior", 10);
+  s.primaryElement = "fire";
+  s.knowledge = 50;
+  sb.seedRandom(1);
+  sb.G("startCombat")(s, "gloomhawk", 10);
+  s.health = 9999; s.maxHealth = 9999;
+  const slot = s.combat.enemies[0];
+  const before = sb.G("effectiveEnemyAgility")(slot);
+  sb.G("applyEnemyStatus")(slot, "chilled", { turns: 5, appliedBy: "player" });
+  const after = sb.G("effectiveEnemyAgility")(slot);
+  spyAttackConnects(sb);
+  sb.G("useElementAbility")(s, "fire");
+  const args = spyArgs(sb);
+  restoreAttackConnects(sb);
+  const defenderAgility = args.length ? args[args.length - 1][1] : null;
+  return { pass: args.length > 0 && defenderAgility === after && after < before, before, after, defenderAgility, callCount: args.length };
+});
+
 // ---- summary ----
 
 const failures = ledger.filter((r) => !r.pass);

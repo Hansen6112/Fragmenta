@@ -282,6 +282,24 @@ record("ASH-AND-EMBER-BURN-CHANCE-INFLICTS-BURNING-ON-A-FIRE-HIT-01", "a Fire hi
   const enemy = sb.G("activeEnemySlot")(s.combat);
   return { pass: !!(enemy.statuses && enemy.statuses.burning), statuses: enemy.statuses };
 });
+// Bug fix (31 Dec 2026), Bug 14: chanceInflictStatusOnDamageType
+// (modifiers.js) never passed a dotPerTurn into applyEnemyStatus, so
+// the "burning" it wrote always carried dotPerTurn: undefined --
+// tickEnemyStatusBag's own `if (entry.dotPerTurn > 0)` gate
+// (enemystatus.js) silently skipped the tick every round, so Ash and
+// Ember's Burn landed but never actually dealt damage.
+record("ASH-AND-EMBER-BURN-CARRIES-A-REAL-NONZERO-DOTPERTURN-01", "the \"burning\" status Ash and Ember writes has a real, positive dotPerTurn -- not undefined -- so tickEnemyStatusBag's own damage tick actually fires", () => {
+  const sb = buildSandbox(true);
+  const s = freshWarriorInCombat(sb);
+  learnKarmhalNode(sb, s, "ash_and_ember", 1);
+  learnKarmhalNode(sb, s, "red_tithe", 1); // forces the next attack to Fire damage
+  s.health = 1000; s.maxHealth = 1000;
+  s.combat.player.pendingNextAttackBuff = { pct: 0.5, forceDamageType: "fire" };
+  withFixedRandom(sb, 0.01, () => withForcedHit(sb, () => sb.G("usePlayerAction")(s, "basic_attack")));
+  const enemy = sb.G("activeEnemySlot")(s.combat);
+  const entry = enemy.statuses && enemy.statuses.burning;
+  return { pass: !!entry && typeof entry.dotPerTurn === "number" && entry.dotPerTurn > 0, entry };
+});
 
 // ---- Bloodied Resolve ----
 record("BLOODIED-RESOLVE-HEALS-ONCE-PER-ROUND-WHEN-HIT-BELOW-30-PCT-HEALTH-01", "a hit that leaves the player below 30% Health heals 3/4/5% of max Health, once per round", () => {
@@ -319,6 +337,28 @@ record("KARMHALS-CHOSEN-GRANTS-ATK-BUFF-AND-HEALS-ON-EVERY-HIT-FOR-ITS-WINDOW-01
   sb.G("runReactionHook")("applyAndReact.onHitDealt", s, "player", { state: s, holder: s, role: "player", edmg: 100 });
   const healedTo = s.health;
   return { pass: buff.amount === 0.6 && buff.turns === 4 && turnsLeft === 4 && healedTo === 75, buff, turnsLeft, healedTo };
+});
+// Bug fix (31 Dec 2026), Bug 35: healOnEvent (modifiers.js) calls
+// healFighter for its own heal, which routes through
+// calculateHealIncoming -> threadIncomingEntries -- a generic "running
+// value" threader that writes ctx.edmg = <this heal's own amount> as
+// an ordinary side effect. Left unrestored, that overwrite leaked into
+// every LATER entry on the SAME applyAndReact.onHitDealt dispatch that
+// also reads ctx.edmg as "damage dealt" -- so Soul Leech (order 20),
+// chained after Kar'Mhal's Chosen's own heal (order 15), ended up
+// reading Kar'Mhal's Chosen's heal amount as if it were the hit's
+// damage, healing 10% of a 25%-of-damage heal instead of 10% of the
+// damage itself.
+record("KARMHALS-CHOSEN-DOES-NOT-CORRUPT-A-LATER-SOUL-LEECH-HEAL-ON-THE-SAME-HIT-01", "with Kar'Mhal's Chosen active (25% of damage, order 15) AND Soul Leech equipped (10% of damage, order 20) on the SAME hit, Soul Leech still reads the real edmg -- total heal is 25+10=35, not 25+round(2.5)=28", () => {
+  const sb = buildSandbox(true);
+  const s = freshWarriorInCombat(sb);
+  learnKarmhalNode(sb, s, "kar_mhals_chosen", 2);
+  withForcedHit(sb, () => sb.G("useTreeAbility")(s, "kar_mhals_chosen"));
+  s.equipment.chest = "Mantle of the Unyielding";
+  s.health = 50; s.maxHealth = 1000;
+  sb.G("runReactionHook")("applyAndReact.onHitDealt", s, "player", { state: s, holder: s, role: "player", edmg: 100 });
+  const healedTo = s.health;
+  return { pass: healedTo === 85, healedTo };
 });
 record("KARMHALS-CHOSEN-LOSES-20-PCT-MAX-HEALTH-WHEN-THE-WINDOW-ENDS-01", "the 20% max-Health penalty fires on the tick that brings the window to 0, not before", () => {
   const sb = buildSandbox(true);

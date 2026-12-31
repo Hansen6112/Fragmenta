@@ -189,6 +189,62 @@ record("CLEAVE-SPLASH-DOES-NOT-ROLL-A-SEPARATE-ACCURACY-CHECK-01", "every living
   withForcedHit(sb, () => sb.G("useTreeAbility")(s, "cleave"));
   return { pass: second.hp < second.maxHp && third.hp < third.maxHp, second: { hp: second.hp, maxHp: second.maxHp }, third: { hp: third.hp, maxHp: third.maxHp } };
 });
+// Bug fix (31 Dec 2026), Bug 13: resolvePlayerSplashTargets built
+// `splashAction` ONCE, outside its own per-target loop, cloned from
+// `action` via Object.assign -- the primary hit (resolved beforehand,
+// directly against `action`) had already populated action._bucketTotals
+// by the time the clone ran, which Object.assign copies BY REFERENCE,
+// so every splash target after the first inherited (and kept adding
+// to) the SAME bucket tracker the primary hit and every earlier splash
+// target already spent room in, instead of each hit getting its own
+// fresh room under a capped bucket's ceiling. Fixed by resetting
+// splashAction._bucketTotals to a fresh object before every target's
+// own hit. This test registers a synthetic, unconditionally-active
+// "conditional"-bucket modifier (cap 1.00) contributing +90% outgoing
+// damage, so the only way a splash target's own effective bonus can
+// come out smaller than the primary's is if it inherited the primary's
+// already-90%-spent bucket room.
+record("CLEAVES-SPLASH-TARGETS-EACH-GET-A-FRESH-CAPPED-BUCKET-NOT-THE-PRIMARYS-LEFTOVER-ROOM-01", "with a synthetic +90% conditional-bucket bonus active on every hit, Cleave's splash targets get the full bonus too, not whatever room the primary (and earlier splash targets) left under the bucket's 100% cap", () => {
+  const sb = buildSandbox(true);
+  // registerModifier must run before ANYTHING that could trigger a
+  // hook lookup (freshWarriorInCombat's own startCombat/recomputeStats
+  // included) -- MODIFIERS_BY_HOOK (modifiers.js) is a lazily-built,
+  // one-time cache, so a modifier registered after it's already been
+  // built would be silently invisible to every hook dispatch.
+  const registerModifier = sb.G("registerModifier");
+  registerModifier("test:bug13_cleave_conditional_bonus", {
+    source: { kind: "always" }, holders: ["player"],
+    hook: "calculateDamage.outgoing", order: 55, bucket: "conditional",
+    value: 0.9,
+  });
+  const s = freshWarriorInCombat(sb, 20);
+  learnBreakerNode(sb, s, "cleave", 1);
+  const second = addSecondEnemy(sb, s);
+  const third = addSecondEnemy(sb, s);
+  second.def = 0; third.def = 0;
+  const primary = sb.G("activeEnemySlot")(s.combat);
+  primary.def = 0;
+  sb.G(`__savedCalcDmgT13 = calculateDamage; __t13Multipliers = []; calculateDamage = function(actor, target, action, ctx, hitInfo) {
+    const before = action._bucketTotals && typeof action._bucketTotals.conditional === "number" ? action._bucketTotals.conditional : 0;
+    const info = __savedCalcDmgT13(actor, target, action, ctx, hitInfo);
+    if (actor && actor.kind === "player") __t13Multipliers.push({ enteredWith: before, edmg: info.edmg });
+    return info;
+  };`);
+  try {
+    withForcedHit(sb, () => sb.G("useTreeAbility")(s, "cleave"));
+  } finally {
+    sb.G("calculateDamage = __savedCalcDmgT13;");
+  }
+  const hits = sb.G("__t13Multipliers");
+  // startCombat's own pack spawn means more than the 3 enemies this
+  // test explicitly adds end up on the field -- the real point is that
+  // EVERY one of them (primary + every splash target) entered its own
+  // calculateDamage call with a clean (0), not inherited, conditional
+  // bucket total, so hits.length just needs to be more than 1 (splash
+  // actually happened) rather than any specific count.
+  const everyHitEnteredCleanly = hits.every((h) => h.enteredWith === 0);
+  return { pass: hits.length > 1 && everyHitEnteredCleanly, hits };
+});
 // Bug fix (31 Dec 2026): resolveKill (combat.js) used to assume the
 // enemy that died was always whichever one combat.activeIndex pointed
 // at -- true for the primary target, false for a splash kill. When
@@ -241,6 +297,23 @@ record("HEAVY-MASTERY-SLASHING-BLEEDS-01", "with a slashing weapon equipped, a g
   withFixedRandom(sb, 0, () => sb.G("PIPELINE_HOOKS").heavyMasteryOnHit({ state: s, creature, action: { id: "heavy_swing" }, enemySlot: sb.G("activeEnemySlot")(s.combat) }));
   const slot = sb.G("activeEnemySlot")(s.combat);
   return { pass: !!(slot.statuses && slot.statuses.bleed), statuses: slot.statuses };
+});
+// Bug fix (31 Dec 2026), Bug 14: heavyMasteryOnHit never passed a
+// dotPerTurn into applyEnemyStatus for the Bleed branch, so it always
+// wrote dotPerTurn: undefined -- tickEnemyStatusBag's own `if
+// (entry.dotPerTurn > 0)` gate (enemystatus.js) silently skipped the
+// tick every round, so Heavy Mastery's Bleed landed but never actually
+// dealt damage.
+record("HEAVY-MASTERY-SLASHING-BLEED-CARRIES-A-REAL-NONZERO-DOTPERTURN-01", "the Bleed status Heavy Mastery writes has a real, positive dotPerTurn scaled off the hit's own edmg -- not undefined -- so tickEnemyStatusBag's own damage tick actually fires", () => {
+  const sb = buildSandbox(true);
+  const s = freshWarriorInCombat(sb, 20);
+  learnBreakerNode(sb, s, "heavy_mastery", 3);
+  equipTwoHanded(sb, s, "a drakebone greatsword");
+  const creature = sb.G("getCombatCreature")(s);
+  withFixedRandom(sb, 0, () => sb.G("PIPELINE_HOOKS").heavyMasteryOnHit({ state: s, creature, action: { id: "heavy_swing" }, edmg: 50, enemySlot: sb.G("activeEnemySlot")(s.combat) }));
+  const slot = sb.G("activeEnemySlot")(s.combat);
+  const entry = slot.statuses && slot.statuses.bleed;
+  return { pass: !!entry && entry.dotPerTurn === 10, entry };
 });
 record("HEAVY-MASTERY-PIERCING-SHREDS-DEFENSE-01", "with a piercing weapon equipped, a guaranteed-chance proc applies the new Defense-shred status", () => {
   const sb = buildSandbox(true);
@@ -306,6 +379,31 @@ record("OTHER-KILLS-DO-NOT-RESET-BREAKING-POINTS-COOLDOWN-01", "a kill from a di
   const creature = sb.G("getCombatCreature")(s);
   sb.G("resolveKill")(s, creature);
   return { pass: !!s.combat && s.combat.cooldowns.breaking_point === 3, cooldown: s.combat && s.combat.cooldowns.breaking_point };
+});
+// Bug fix (31 Dec 2026), Bug 12: usePlayerAction (resolver.js) is the
+// ONLY place that ever wrote actionIdInFlight -- a REAL Breaking Point
+// cast left it stamped "breaking_point" indefinitely, since playerAttack
+// (basic attack's own dedicated orchestrator) never overwrote it. The
+// test just above only ever pokes actionIdInFlight directly, never
+// actually casting through the real dispatch, which is why this stale
+// leak went undetected: a real later basic attack's kill would still
+// see "breaking_point" and wrongly reset its cooldown.
+record("A-REAL-LATER-BASIC-ATTACK-KILL-DOES-NOT-RESET-A-STALE-BREAKING-POINT-COOLDOWN-01", "after a real (non-lethal) Breaking Point cast, a real basic attack that kills a different enemy leaves Breaking Point's cooldown untouched", () => {
+  const sb = buildSandbox(true);
+  const s = freshWarriorInCombat(sb, 20);
+  learnBreakerNode(sb, s, "breaking_point", 1);
+  sb.G("activeEnemySlot")(s.combat).hp = 100000; // Breaking Point itself must not kill here
+  withForcedHit(sb, () => sb.G("useTreeAbility")(s, "breaking_point"));
+  const afterBreakingPoint = s.combat.player.actionIdInFlight;
+  s.combat.cooldowns.breaking_point = 3;
+  addSecondEnemy(sb, s); // keeps state.combat alive past this kill, so it can still be read below
+  sb.G("activeEnemySlot")(s.combat).hp = 1; // a real basic attack is certain to kill the (still-active, surviving) target outright
+  withForcedHit(sb, () => sb.G("playerAttack")(s));
+  // beginTurn's own per-round decrement still ticks it down normally
+  // (3 -> 2) -- what this guards against is the OTHER failure mode, a
+  // reset straight to 0 from the stale "breaking_point" actionIdInFlight
+  // wrongly qualifying this unrelated kill.
+  return { pass: afterBreakingPoint === "breaking_point" && !!s.combat && s.combat.cooldowns.breaking_point === 2, afterBreakingPoint, cooldown: s.combat && s.combat.cooldowns.breaking_point };
 });
 
 const passed = ledger.filter((l) => l.pass).length;

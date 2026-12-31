@@ -203,7 +203,20 @@ function stat(state, combatant, key) {
       // has holders including "enemy" today, and this accessor has no
       // reduction concept of its own (base === reduced always, per the
       // comment above), so this is a true no-op today, wired for R2.
-      case "def": return applyStatDefFloor(creature, "enemy", creature.def || 0, creature.def || 0) * enemyPassiveDefenseMult(combatant.ref);
+      // Bug fix (31 Dec 2026), Bug 26: `reduced` used to be the SAME
+      // undebuffed creature.def as `base` -- this never read the enemy's
+      // own status bag at all, so Corrode/Concuss (now the "corrosion"/
+      // "stagger" statuses, both -8 Defense, enemy status system spec
+      // v0.2 step 3) correctly lowered effectiveEnemyDefense for the
+      // PLAYER's own attacks but never this accessor, the one every ally/
+      // companion attack formula reads an enemy's Defense through
+      // (actions.js's allyPlain/kitAllyBasic/kitAllyAbility, each via
+      // `stat(state, target, "def")`) -- Corrode/Concuss silently never
+      // helped a companion's damage at all. effectiveEnemyDefense
+      // (combat.js) is the exact same canonical formula rollPlayerDamage's
+      // own branches already use for the player side; reused here instead
+      // of duplicating its status-bag/enemyDefPenalty reads inline.
+      case "def": return applyStatDefFloor(creature, "enemy", Math.max(0, (creature.def || 0) * enemyPassiveDefenseMult(combatant.ref)), effectiveEnemyDefense(state, creature));
       default: return notYetMigrated("enemy", key);
     }
   }

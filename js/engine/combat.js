@@ -774,7 +774,17 @@ function computeEffectivePlayerAtk(state, siegeCorpsTerm) {
     (combat.player.workRefinesAtkStacks || 0) +
     (combat.player.avatarOfCreationAtkStacks || 0) +
     (combat.player.vanguardMomentumStacks || 0);
-  const atk = state.atk + flatStat(flatStacks) + atkBuff + playerBuffStatTotal(state, "atk");
+  const additiveAtk = state.atk + flatStat(flatStacks) + atkBuff + playerBuffStatTotal(state, "atk");
+  // Bug fix (31 Dec 2026): "stat.atk" statMultiplier entries (The Empty
+  // Hand, War-Chant/Frenzy/Kar'Mhal's Chosen's atkPctBuff) now scale the
+  // additive total here, live, every time Attack is actually computed
+  // for combat math -- same two-stage additive-then-multiplicative
+  // shape effectivePlayerDef already uses for "stat.def" just above.
+  // Previously this multiplier was only ever baked into state.atk by
+  // recomputeStats (state.js), so a buff granted mid-fight (no
+  // recomputeStats call of its own) had no effect on real damage until
+  // some unrelated later event happened to call recomputeStats again.
+  const atk = calculateStatMultiplier(state, "player", "atk", { holder: state, role: "player" }, additiveAtk);
   // Attack penalties from enemy statuses, same order as effectiveAllyAtk:
   // flat ones (Weapon Hook, Boarding Hook, ...), then percentage ones
   // (Disarm, Feared, Lingering Regret, ...).
@@ -1336,6 +1346,18 @@ function effectiveMagic(state) {
 // bare "state". Returns { healed, overflow, lines }.
 function healFighter(receiver, role, amount, source, ctx) {
   if (!(amount > 0)) return { healed: 0, overflow: 0, lines: [] };
+  // Bug fix (31 Dec 2026), Bug 31: Injury System v0.2 §3 ("Healing...
+  // does nothing to a downed fighter") was only ever enforced at
+  // applyHeal's own guard (just below) -- but Living Forge/Heartwood
+  // Vitality (turn.start, dispatched even while the player is downed,
+  // the exact scenario applyHeal's own comment describes) and Blood Debt
+  // (applyAndReact.onKill) all call THIS function directly, never
+  // through applyHeal, so none of them were ever actually stopped: the
+  // player's health silently rose while playerDowned stayed true (no
+  // heal source outside Rally/the fight-end 25% revive is allowed to
+  // clear that flag). Enforced here instead, the one real choke point
+  // every heal source -- direct or through applyHeal -- funnels through.
+  if (role === "player" && receiver.playerDowned) return { healed: 0, overflow: 0, lines: [] };
   ctx.holder = receiver;
   ctx.role = role;
   const { edmg: amt } = calculateHealIncoming(receiver, role, ctx, amount);
@@ -1358,12 +1380,16 @@ function healFighter(receiver, role, amount, source, ctx) {
 function applyHeal(state, amount) {
   // Injury System v0.2 §3: "Healing (potions, Apothecary abilities,
   // passive regeneration) does nothing to a downed fighter." A downed
-  // player can't act, so a self-cast heal can never reach here anyway,
-  // but several Divine Regalia/set-bonus effects heal the player
-  // unconditionally every round from inside beginTurn (Endless Bloom,
-  // Blessing of Renewal, Lasting Foundation, Flowing Waters, ...) — this
-  // single choke point is what actually stops THOSE from quietly
-  // reviving/topping-up a downed player before a real rally does. Only
+  // player can't act, so a self-cast heal can never reach here anyway.
+  // Bug fix (31 Dec 2026), Bug 31: this comment used to claim this guard
+  // was what actually stopped several Divine Regalia/set-bonus effects
+  // (Endless Bloom, Blessing of Renewal, Lasting Foundation, Living
+  // Forge, Heartwood Vitality, Blood Debt, ...) from quietly topping up
+  // a downed player every round from inside beginTurn/onKill -- false:
+  // every one of those calls healFighter directly, never through this
+  // function, so none of them were ever actually gated. The real guard
+  // now lives on healFighter itself (just above), the one choke point
+  // every heal source -- direct or through this wrapper -- shares. Only
   // applyRallyItemOnPlayer and the D6 fight-ends-still-down 25% revive
   // set state.health directly, bypassing this guard, exactly as they
   // should.
@@ -1808,9 +1834,38 @@ function bleedExploitationMultiplier(state) {
 // 2e §3 follow-up (20 Nov): the charge itself now lives in the
 // registry's own entry state ("set:Siege Corps:6"), not a flat
 // combat.player field.
-function consumeSiegeCorpsAtkCharge(state) {
-  if (!state.combat) return 0;
-  const st = modifierStateFor(state, "player", "set:Siege Corps:6", MODIFIERS["set:Siege Corps:6"]);
+// Bug fix (31 Dec 2026), Bug 22: `holder`/`holderRole` added (both
+// default to the player, so every existing call below is unchanged) --
+// the grant (siegeCorpsChargeGrant, modifiers.js) already fires for an
+// ally today (R1, 27 Nov widened set:Siege Corps:6's own `holders` to
+// include "ally", dispatched for real by an ally's Defensive/Support
+// stance, combat.js's allyDefensiveAction/allySupportAction), but
+// nothing on the ally side ever read or cleared the charge it banks --
+// these two functions were hardcoded to "player". kitAllyBasic/
+// kitAllyAbility (actions.js) now peek it the same way effectivePlayerAtk/
+// peekPlayerAtk below do; applyAndReactAllyActor (pipeline.js) consumes
+// it once per landed ally hit, the ally-side twin of
+// applyAndReactPlayerActor's own `if (isPhysical) consumeSiegeCorpsAtkCharge(state)`.
+function consumeSiegeCorpsAtkCharge(holder, holderRole) {
+  holderRole = holderRole || "player";
+  if (holderRole === "player" && !holder.combat) return 0;
+  // Bug fix (31 Dec 2026), Bug 22 follow-up: for an ally, don't call
+  // modifierStateFor at all unless modifierState already has this entry's
+  // key -- modifierStateFor lazily STAMPS {charge:0} onto a brand-new
+  // host.modifierState the first time it's asked for a key, and this
+  // function is now called unconditionally on every ally hit
+  // (applyAndReactAllyActor, pipeline.js). The player's own
+  // combat.player.modifierState is already unconditionally touched
+  // elsewhere every fight (effectivePlayerDef's evasiveGuardStacks read),
+  // so this guard changes nothing there -- but an ally that never
+  // triggered the grant (no Siege Corps 6pc + Brace) had NO modifierState
+  // at all before this fix, and phase1_step1c/1d's own frozen pipeline-
+  // parity fixtures snapshot that ally record byte-for-byte; stamping a
+  // new always-present key onto every ally broke them exactly the way
+  // Bug 18's own `= 0` vs `delete` lesson (combat.js's startCombat reset
+  // loop) already flagged for this same class of regression.
+  if (holderRole === "ally" && !(holder.modifierState && holder.modifierState["set:Siege Corps:6"])) return 0;
+  const st = modifierStateFor(holder, holderRole, "set:Siege Corps:6", MODIFIERS["set:Siege Corps:6"]);
   if (!st.charge) return 0;
   st.charge = 0;
   return 2;
@@ -1819,9 +1874,14 @@ function consumeSiegeCorpsAtkCharge(state) {
 // — never zeroes it. The pipeline's applyAndReactPlayerActor calls
 // consumeSiegeCorpsAtkCharge above directly when it actually needs to
 // spend the charge; this one is for a stat() read that must not.
-function peekSiegeCorpsAtkCharge(state) {
-  if (!state.combat) return 0;
-  return modifierStateFor(state, "player", "set:Siege Corps:6", MODIFIERS["set:Siege Corps:6"]).charge ? 2 : 0;
+function peekSiegeCorpsAtkCharge(holder, holderRole) {
+  holderRole = holderRole || "player";
+  if (holderRole === "player" && !holder.combat) return 0;
+  // Same lazy-stamp guard as consumeSiegeCorpsAtkCharge above -- this is
+  // called on EVERY ally atk read (effectiveAllyAtk/kitAllyBasic/
+  // kitAllyAbility), so it's the more frequent offender of the two.
+  if (holderRole === "ally" && !(holder.modifierState && holder.modifierState["set:Siege Corps:6"])) return 0;
+  return modifierStateFor(holder, holderRole, "set:Siege Corps:6", MODIFIERS["set:Siege Corps:6"]).charge ? 2 : 0;
 }
 
 // Foreseen Strike (Divine Regalia — Loom of Destinies): every 3rd action
@@ -4234,6 +4294,21 @@ function pickEnemyAttackTargetCore(state, delivery, attackerCreature) {
   // playerWeight is forced to 0 -- the roll below can never land on the
   // player, with no extra Math.random() call to do it.
   const playerShare = playerTargetShare(totalWeight);
+  // Bug fix (31 Dec 2026), Bug 19: playerTargetShare's own
+  // Math.min(1, ...) clamp (PLAYER_TARGET_SHARE_WEIGHT / (totalWeight + 1))
+  // reaches exactly 1 whenever totalWeight <= 0.4 -- which a lone fading
+  // ally can hit on its own, since FADING_TARGET_WEIGHT.companion is
+  // 0.35 (state.js), well under that line (mercenary's 0.6 stays clear).
+  // At playerShare === 1 the algebraic solve below (totalWeight *
+  // playerShare / (1 - playerShare)) divides by zero, handing
+  // playerWeight AND totalCandidateWeight both Infinity -- so
+  // `roll < playerWeight` becomes `Infinity < Infinity`, which is
+  // ALWAYS false, the exact opposite of what a 100% player share
+  // should mean. The enemy's only live candidate (the fading companion)
+  // won every roll forever instead of the player drawing every attack.
+  // Short-circuit the boundary directly: a share of 1 already means
+  // "every attack goes to the player," no roll needed.
+  if (adjusted.playerIsCandidate && playerShare >= 1) return { kind: "player", concealedAccuracyPenalty };
   const playerWeight = adjusted.playerIsCandidate
     ? ((totalWeight * playerShare) / (1 - playerShare)) * targetPositionFactor(dlv, "player", state.combat.player.position, state)
     : 0;
@@ -5566,17 +5641,22 @@ function beginTurn(holder) {
     // replaced used to run at -- same formula names (tickBurnEnemy/
     // tickBleedEnemy), same fixed burn-then-bleed-then-chill order, same
     // silent burn/bleed expiry and exact Chilled/Frozen thaw wording (see
-    // ENEMY_STATUS_EXPIRY_LINE, enemystatus.js). `killed` is true ONLY
-    // when Burning itself finished the enemy off -- the old burn block's
-    // own `if (burnResult.killed) continue;` skipped bleed/chill AND
-    // tickEnemyPassives/the hp<=0 dispatch below, but the old bleed block
-    // had no such continue (a bleed kill still let tickEnemyPassives run
-    // on the now-dead creature). tickEnemyStatusBag reproduces that exact
-    // asymmetry -- see its own comment.
+    // ENEMY_STATUS_EXPIRY_LINE, enemystatus.js).
+    // Bug fix (31 Dec 2026), Bug 27: `statusResult.killed` used to `continue`
+    // past tickEnemyPassives below whenever Burning (not Bleed) was what
+    // finished the enemy off -- a faithfully-reproduced legacy asymmetry
+    // (the old burn block's own `if (burnResult.killed) continue;` skipped
+    // tickEnemyPassives/the hp<=0 dispatch below; the old bleed block had
+    // no such continue). resolveKill (applyAndReactTickOnEnemy, pipeline.js)
+    // already runs identically for EITHER DOT the instant it finishes the
+    // enemy off, so by this point the enemy is just as dead either way --
+    // this `continue` only ever decided whether tickEnemyPassives itself
+    // (an ability-cooldown/self-buff-decay tick with no effect on an enemy
+    // that will never act again) ran on an already-dead enemy. Removed so
+    // a burn kill ticks it the same way a bleed kill already did.
     const statusResult = tickEnemyStatusBag(state, e, i, playerTargetIndex);
     lines.push(...statusResult.lines);
     if (statusResult.comboEnded) return lines;
-    if (statusResult.killed) continue;
     // Enemy Ability Engine: this creature's own self-buff countdown and
     // recurring Health-based/regen passives — same per-enemy, every-round
     // cadence as burn/bleed above.
@@ -5721,13 +5801,6 @@ function beginTurn(holder) {
     combat.player.frenzyTurnsLeft -= 1;
     if (combat.player.frenzyTurnsLeft === 0) resetCounter(combat.player, "rage");
   }
-  // Juggernaut's Brace for Impact (24 Dec): plain decrement, no expiry
-  // side effect of its own -- its +Defense% rides playerBuffs.defPctBuff
-  // (a real timed buff, decremented by its own turns field, not this
-  // one); this field exists purely so applyPlatingGain (below) can read
-  // "is this the round Brace for Impact doubles" without a second buff
-  // key.
-  if (combat.player.bracedForImpactTurns > 0) combat.player.bracedForImpactTurns -= 1;
   // Juggernaut's Iron Mountain (24 Dec): plain decrement, no expiry
   // side effect -- the 20% reduction it gates (tree:warrior:
   // iron_mountain_reduction, modifiers.js) just stops applying once
@@ -5740,7 +5813,17 @@ function beginTurn(holder) {
   if (combat.player.rendTheVeilTurns > 0) combat.player.rendTheVeilTurns -= 1;
   // Juggernaut's Iron Hide (24 Dec): see applyPlatingGain's own header
   // for why this reuses tempHealth directly rather than a new field.
+  // Bug fix (31 Dec 2026), Bug 34: applyPlatingGain (below) reads
+  // combat.player.bracedForImpactTurns to decide whether THIS round's
+  // Plating gain doubles. That decrement used to run right here, BEFORE
+  // applyPlatingGain was ever called -- so by the time applyPlatingGain
+  // checked it, the window it was supposed to be reading had already
+  // ticked down to 0, and the double never fired. Moved the decrement
+  // below applyPlatingGain's own call, the same ordering Titan's
+  // Stride's own (correct) decrement already uses relative to this
+  // same read.
   lines.push(...applyPlatingGain(state));
+  if (combat.player.bracedForImpactTurns > 0) combat.player.bracedForImpactTurns -= 1;
   // Juggernaut's Titan's Stride (24 Dec capstone): decrement-with-expiry,
   // same shape as unboundTurnsLeft/goneInTheMistTurnsLeft/frenzyTurnsLeft
   // above -- maxHealth has no modifier hook (see titansStrideHealthBonusApplied's
@@ -7734,6 +7817,23 @@ function treeAbilityAvailable(state, nodeId) {
 function useTreeAbility(state, nodeId, targetArg) {
   const node = findAnyClassTreeNode(nodeId);
   if (node && node.ability && node.ability.action) {
+    // Bug fix (31 Dec 2026), Bug 36: the SAME "still recovering" cooldown
+    // check usePlayerAction (resolver.js) runs on def.cooldownKey -- but
+    // usePlayerAction is only reached at the very end of this block,
+    // AFTER costsRage/spendsAllRage/spendsAllRageForHits (below) have
+    // already spent their Rage. A cast refused here for still being on
+    // cooldown (Skullsplitter/Wild Swings/Worldbreaker/Butcher's Gamble,
+    // all real cooldowns) paid its Rage cost anyway and got nothing for
+    // it. Checked here instead, before ANY pre-cast side effect, same
+    // reasoning and same early-exit shape as the requiresRage gate right
+    // below it (added for the identical reason, same date) -- nodeId
+    // IS def.cooldownKey for every action-shaped tree ability
+    // (getActionDef, actions.js: `cooldownKey: id`), so this reads the
+    // exact same state.combat.cooldowns entry resolver.js's own check
+    // reads, with the same effect:perfect_recall bypass.
+    if ((state.combat.cooldowns[nodeId] || 0) > 0 && !hasModifier(state, "player", "effect:perfect_recall")) {
+      return [`${node.name} is still recovering — ${state.combat.cooldowns[nodeId]} more turn(s).`];
+    }
     // Bug fix (31 Dec 2026): requiresRage (Berserker's Skullsplitter/
     // Wild Swings/Worldbreaker/Twin Fury's Butcher's Gamble) was only
     // ever read by treeAbilityAvailable (combat.js), which gates the
@@ -8441,6 +8541,13 @@ function startCombat(holder, creatureIdOrObject, preRolledLevel) {
   // for a party member recruited before this field existed.
   (state.party || []).forEach((a) => {
     a.riposteUsedThisRound = false; a.riposteUsesThisCombat = 0; a.tacticalMemoryUsed = false; a.unshakenCommandCharges = null; a.allyProtectionCooldown = 0; a.allyProtectionUsesThisCombat = 0; delete a.modifierState;
+    // Bug fix (31 Dec 2026), Bug 23: feintingEdgeUsed (useHadrianActive's
+    // own per-ability-key "already discounted this fight" list,
+    // companion.js -- the ally-side twin of combat.player.feintingEdgeUsed)
+    // is new here too, same tempHealth/queenCarapaceBonus reasoning just
+    // below: `delete`, not `= []`, keeps every existing frozen-fixture
+    // ally snapshot byte-identical for an ally that never triggers it.
+    delete a.feintingEdgeUsed;
     // Item 5 (23 Dec): per-fight, same as combat.player's own tempHealth
     // rebuild every fight -- a leftover buffer on this persistent ally
     // record must never carry into the next fight. `delete`, not `= 0`:
@@ -8457,6 +8564,28 @@ function startCombat(holder, creatureIdOrObject, preRolledLevel) {
     // yet, so leaving the key genuinely absent keeps every existing
     // frozen-fixture ally snapshot byte-identical).
     delete a.cheatDeathFloorUsed;
+    // Bug fix (31 Dec 2026), Bug 18: queenCarapaceGrant/wallsEndureGrant
+    // (modifiers.js) write queenCarapaceBonus/wallsEndureDefStacks
+    // directly onto modifierStateHost(holder, role) for an ally holder
+    // -- a FLAT field on this persistent ally record, deliberately NOT
+    // routed through modifierStateFor's own nested .modifierState bag
+    // (so effectiveAllyDef, combat.js, can read it the same flat way
+    // combat.player.queenCarapaceBonus already is) -- so `delete
+    // a.modifierState` just above never touches either one. The
+    // player's own copy of both fields gets a fresh 0 for free every
+    // fight (combat.player is rebuilt from scratch), but nothing ever
+    // reset the ally's, so a companion wearing Queen Carapace/Regalia
+    // of the Eternal Bastion kept every stack earned in a PRIOR fight
+    // forever, instead of resetting to 0 the way both sets' own
+    // "resets each fight"/fresh-each-fight doc text promises. `delete`,
+    // not `= 0`: same tempHealth/cheatDeathFloorUsed reasoning just
+    // above -- both already treat a missing field as 0 (`|| 0`), and
+    // leaving the key genuinely absent for an ally that never triggered
+    // either grant keeps every existing frozen-fixture ally snapshot
+    // byte-identical instead of adding a brand-new always-present key
+    // nothing asked those fixtures to compare.
+    delete a.queenCarapaceBonus;
+    delete a.wallsEndureDefStacks;
     if (a.allyType !== "companion" && a.allyType !== "mercenary") a.allyType = (ALLY_DEFS[a.defId] && ALLY_DEFS[a.defId].allyType) || "mercenary";
     if (!Array.isArray(a.injuries)) a.injuries = [];
     a.fading = false;
@@ -9725,6 +9854,23 @@ function resolveKill(state, creature) {
   // reads combat.player.actionCounter, which is why this must run
   // BEFORE state.combat is nulled below, same as today.
   out.push(...runReactionHook("applyAndReact.onKill", state, "player", { state, holder: state, role: "player", creature }));
+  // Bug fix (31 Dec 2026), Bug 30: Vanguard Momentum (Contract Hunter 6pc)
+  // and Passing Whisper, both on applyAndReact.onKillLate, used to be
+  // dispatched much further down (after the survivor check below, which
+  // nulls state.combat outright on the fight's LAST kill). Vanguard
+  // Momentum's own behavior (modifiers.js's vanguardMomentumGrant) writes
+  // its stack through modifierStateHost(holder, "player"), which reads
+  // combat.player when holder.combat exists but silently falls back to
+  // the bare state object itself when it doesn't -- so a kill that ended
+  // the fight wrote its stack onto state.vanguardMomentumStacks instead
+  // of state.combat.player.vanguardMomentumStacks: never read by
+  // computeEffectivePlayerAtk (so it never added Attack), and never
+  // cleared by a fresh startCombat the way combat.player always is (so
+  // the stray field just sat on state, inert, into the next fight).
+  // Moved up here, same as applyAndReact.onKill just above and for the
+  // same reason -- state.combat.player is always still the right object
+  // this early, whether or not this kill is about to end the fight.
+  out.push(...runReactionHook("applyAndReact.onKillLate", state, "player", { state, holder: state, role: "player", creature }));
   // Only end the whole encounter once no roster member is left standing —
   // a pack fight continues with whoever's left. Archive Eternal above
   // still needed activeIndex pointing at the creature that just died (it
@@ -9804,7 +9950,6 @@ function resolveKill(state, creature) {
   // "enemy.killed" listener instead.
   Events.emit("enemy.killed", { creature, state });
   state.recomputeStats(true);
-  out.push(...runReactionHook("applyAndReact.onKillLate", state, "player", { state, holder: state, role: "player", creature }));
   out.push(...runHookEntry("effect:soul_ledger", state, "player", { state, holder: state, role: "player", creature }));
   // Reward-ineligible summons (isSummoned, above) skip XP too — "no
   // rewards from the summon" means gold, loot, AND XP.
@@ -10010,7 +10155,15 @@ function attemptFlee(state) {
   // other action — just unconditionally here rather than slotted by
   // their own Speed, since there's no "the player's own action" moment
   // in a failed flee for an initiative order to be built around.
-  for (const ally of aliveAllies(state)) {
+  // Bug fix (31 Dec 2026), Bug 20: standingAllies, not aliveAllies --
+  // same distinction buildInitiativeOrder's own comment spells out
+  // ("[a fading ally] doesn't act. It's skipped in initiative, like a
+  // dead ally is today.") for the normal round loop. aliveAllies also
+  // includes a fading ally (alive, just fading), so a failed flee was
+  // handing a fading companion/mercenary a real action every time --
+  // they can't act once down, same as the normal turn order already
+  // enforces.
+  for (const ally of standingAllies(state)) {
     if (!state.combat || !aliveEnemies(state).length) break;
     out.push(...resolveOneAllyAction(state, ally));
   }

@@ -348,8 +348,13 @@ function effectiveAllyAgility(ally) {
 // here at read time, the same place effectivePlayerDef wraps its OWN
 // raw flatStacks sum (queenCarapaceBonus/wallsEndureDefStacks/etc.,
 // below) -- not wrapped a second time.
+// Bug fix (31 Dec 2026), Bug 22: peekSiegeCorpsAtkCharge(ally, "ally")
+// (combat.js) -- a PEEK, not the consume, same stat()-purity rule this
+// function's own callers already rely on (combatant.js's stat()
+// dispatch). The actual consume is applyAndReactAllyActor's own call
+// (pipeline.js), once per landed hit.
 function effectiveAllyAtk(ally) {
-  const base = ally.atk + allyBuffStatTotal(ally, "atk") + allyStatusStatTotal(ally, "atk") + flatStat((ally.workRefinesAtkStacks || 0) + (ally.everyChoiceAtkStacks || 0) * 2);
+  const base = ally.atk + allyBuffStatTotal(ally, "atk") + allyStatusStatTotal(ally, "atk") + flatStat((ally.workRefinesAtkStacks || 0) + (ally.everyChoiceAtkStacks || 0) * 2) + peekSiegeCorpsAtkCharge(ally, "ally");
   return Math.max(0, Math.round(base * (1 + allyStatusStatPctTotal(ally, "atkPct"))));
 }
 function effectiveAllyAcc(ally) {
@@ -553,7 +558,22 @@ function useHadrianActive(state, ally, kit, ability, enemies) {
   // in engine/combat.js for the fuller comment): the same proportional -1
   // equivalent, for a companion's own kit cooldowns.
   let hadrianCooldown = Math.max(0, ability.cooldown - (cdrActive ? 1 : 0));
-  if (hadrianCooldown && hasModifier(ally, "ally", "effect:feinting_edge")) hadrianCooldown = Math.max(0, hadrianCooldown - 1);
+  // Bug fix (31 Dec 2026), Bug 23: Feinting Edge is "the first time you
+  // use each ability in a fight" (effects.js's own description,
+  // applyFeintingEdgeDiscount's identical player-side gate, combat.js) --
+  // this had no per-ability-key guard at all, so it shaved 1 off EVERY
+  // cooldown Hadrian ever set, not just each ability's first use.
+  // feintingEdgeUsed mirrors combat.player.feintingEdgeUsed's own list
+  // (one entry per distinct ability.id, not a single boolean like
+  // tacticalMemoryUsed below -- Hadrian has more than one cooldown-
+  // bearing active).
+  if (hadrianCooldown && hasModifier(ally, "ally", "effect:feinting_edge")) {
+    if (!ally.feintingEdgeUsed) ally.feintingEdgeUsed = [];
+    if (!ally.feintingEdgeUsed.includes(ability.id)) {
+      ally.feintingEdgeUsed.push(ability.id);
+      hadrianCooldown = Math.max(0, hadrianCooldown - 1);
+    }
+  }
   if (hadrianCooldown && !ally.tacticalMemoryUsed && hasModifier(ally, "ally", "effect:tactical_memory") && Math.random() < 0.2) {
     ally.tacticalMemoryUsed = true;
     hadrianCooldown = Math.max(0, hadrianCooldown - 1);

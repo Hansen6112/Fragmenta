@@ -153,13 +153,35 @@ function usePlayerAction(holder, actionId) {
   // "not covered," so every melee tree active cast through this
   // resolver ignored back-row cover entirely.
   const enemySlot = {
-    creatureObj: creature,
+    // Bug fix (31 Dec 2026), Bug 11: creatureObj used to be a frozen
+    // plain property, snapshotted once at construction, unlike every
+    // other field here -- once an EARLIER hit in the same multi-hit
+    // cast (Wild Swings/Twin Fury's repeatSameTarget bolts; Twin
+    // Strike/Unending Onslaught's own follow-ups, both of which reuse
+    // this exact shim across every hit) kills this target and
+    // resolveKill moves activeIndex to a survivor, .hp above already
+    // started tracking that survivor live -- but effectiveEnemyDefense
+    // (combat.js) looks a creature's slot up BY creatureObj identity,
+    // so a LATER hit in the same cast kept computing mitigation off
+    // the dead enemy's own Defense/status/dangerClass while the damage
+    // itself landed on the (correct) live survivor. Made a live getter,
+    // same convention as hp/maxHp/lastDamageType/position just below,
+    // so every reader of enemySlot.creatureObj -- not just this one
+    // call site -- sees whoever is actually being hit right now.
+    get creatureObj() { return activeEnemySlot(state.combat).creatureObj; },
     get hp() { return activeEnemySlot(state.combat).hp; },
     set hp(v) { activeEnemySlot(state.combat).hp = v; },
     get maxHp() { return activeEnemySlot(state.combat).maxHp; },
     get lastDamageType() { return activeEnemySlot(state.combat).lastDamageType; },
     set lastDamageType(v) { activeEnemySlot(state.combat).lastDamageType = v; },
     get position() { return activeEnemySlot(state.combat).position; },
+    // Bug fix (31 Dec 2026), Bug 25: same missing-forward gap as
+    // playerAttack's own enemySlot shim (pipeline.js) -- without this,
+    // effectiveEnemyAgility/Speed/Accuracy's own status-bag read
+    // (enemystatus.js) always saw an undefined bag here, so a tree
+    // ability cast's own hit roll never benefited from Chilled/Frozen
+    // already sitting on the real per-fight record.
+    get statuses() { return activeEnemySlot(state.combat).statuses; },
   };
   const actor = makePlayerCombatant(state);
   // Skirmisher's Decoy (23 Dec): captured here, before anything below
@@ -336,6 +358,21 @@ function resolvePlayerSplashTargets(state, actor, action, ctx, splashTargets) {
   });
   for (const splashTarget of splashTargets) {
     if (!state.combat || splashTarget.store.hp <= 0) continue;
+    // Bug fix (31 Dec 2026), Bug 13: splashAction is ONE object shared
+    // across every splash target's own hit (its other fields, like
+    // atkPctByRank, are meant to be identical for all of them) -- but
+    // calculateOutgoingMultiplier's own `action._bucketTotals ||
+    // (action._bucketTotals = {})` lazy-create (modifiers.js) means
+    // once the FIRST target's hit populates it, every later target's
+    // hit on this same splashAction object inherited and kept adding
+    // to that SAME bucket tracker instead of getting its own -- so a
+    // capped damage bonus (a "stacking"/"conditional" bucket with a
+    // cap) that should apply fresh to every hit instead had its cap's
+    // room eaten away by every earlier splash target this same cast
+    // already hit. Reset to a fresh object before each target's own
+    // hit so the cap only ever tracks usage within that ONE hit, the
+    // scope §4's own bucketTotals comment (modifiers.js) documents.
+    splashAction._bucketTotals = {};
     const dmgInfo = calculateDamage(actor, splashTarget, splashAction, ctx, null);
     const result = applyAndReact(actor, splashTarget, dmgInfo, ctx, splashAction);
     lines.push(...result.lines);
@@ -368,6 +405,13 @@ function resolvePlayerExtraHits(state, actor, action, ctx, target, extraHits) {
       damageType: extra.useOffhandType ? (equipmentOffhandWeaponDamageType(state) || undefined) : action.damageType,
       flavorLine: extra.flavorLine || ((s, creature, edmg) => [`A follow-up blow catches ${withThe(creature.name, false)} for ${edmg} damage.`]),
     });
+    // Bug fix (31 Dec 2026), Bug 13: Object.assign copies action's own
+    // _bucketTotals BY REFERENCE if the primary hit (resolved before
+    // this function ever runs, directly against `action`) already
+    // populated it -- same cross-hit bucket-cap leak as
+    // resolvePlayerSplashTargets' own identical fix just above, see
+    // that comment for the full mechanism. Reset fresh per extra hit.
+    extraAction._bucketTotals = {};
     const dmgInfo = calculateDamage(actor, target, extraAction, ctx, null);
     const result = applyAndReact(actor, target, dmgInfo, ctx, extraAction);
     lines.push(...result.lines);
@@ -399,6 +443,13 @@ function resolveRandomSpreadAttack(state, actor, action, ctx, hitCount, atkPct) 
     if (!living.length) break;
     const slot = living[Math.floor(Math.random() * living.length)];
     const target = makeEnemyCombatant(state, slot, state.combat.enemies.indexOf(slot));
+    // Bug fix (31 Dec 2026), Bug 13: spreadAction is ONE object shared
+    // across all hitCount hits (built once, before this loop) -- same
+    // cross-hit bucket-cap leak as resolvePlayerSplashTargets' own
+    // identical fix (this file), see that comment for the mechanism.
+    // Reset fresh per hit so Storm of Steel's later hits don't inherit
+    // an earlier hit's already-spent bucket room.
+    spreadAction._bucketTotals = {};
     const hitInfo = rollToHit(actor, target, spreadAction, ctx);
     if (!hitInfo.hit) { lines.push(...hitInfo.result.lines); continue; }
     const dmgInfo = calculateDamage(actor, target, spreadAction, ctx, hitInfo);
@@ -432,6 +483,12 @@ function resolveTwinElementAttack(state, actor, action, ctx, magicPct) {
   for (const element of elements) {
     if (!state.combat || state.health <= 0 || ctx.target.store.hp <= 0) break;
     state.activeElement = element;
+    // Bug fix (31 Dec 2026), Bug 13: twinAction is ONE object shared
+    // across both of Twinned Cast's own hits (built once, before this
+    // loop) -- same cross-hit bucket-cap leak as
+    // resolvePlayerSplashTargets' own identical fix (this file), see
+    // that comment for the mechanism. Reset fresh per hit.
+    twinAction._bucketTotals = {};
     const hitInfo = rollToHit(actor, ctx.target, twinAction, ctx);
     if (!hitInfo.hit) { lines.push(...hitInfo.result.lines); continue; }
     const dmgInfo = calculateDamage(actor, ctx.target, twinAction, ctx, hitInfo);

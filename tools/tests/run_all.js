@@ -189,6 +189,9 @@ const LEDGERS = [
   "spell_power_divisor_linearity_ledger.js",
   "combat_calc_ledger.js",
   "enemy_passives_ledger.js",
+  "downed_heal_sources_ledger.js",
+  "norrvael_six_piece_obtainable_ledger.js",
+  "kabal_six_piece_obtainable_ledger.js",
 ];
 
 function waitForServer(url, timeoutMs) {

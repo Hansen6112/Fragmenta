@@ -260,6 +260,29 @@ record("BRACE-FOR-IMPACT-GRANTS-DEF-PCT-BUFF-AND-DOUBLES-NEXT-PLATING-GAIN-01", 
   const doubledGain = s.combat.player.tempHealth;
   return { pass: buff.amount === 0.25 && turns === 1 && doubledGain === 80, buff, turns, doubledGain };
 });
+// Bug fix (31 Dec 2026), Bug 34: the test above calls applyPlatingGain
+// DIRECTLY, bypassing beginTurn entirely -- so it never exercised the
+// real bug, which was in beginTurn's own ordering: it decremented
+// bracedForImpactTurns to 0 BEFORE calling applyPlatingGain, so by the
+// time applyPlatingGain read the field it was already expired and the
+// double never fired on a real turn. This test goes through the real
+// beginTurn dispatch (like a live fight would) instead of calling
+// applyPlatingGain standalone, so it actually would have caught Bug 34.
+record("BRACE-FOR-IMPACT-DOUBLES-PLATING-ON-THE-REAL-NEXT-BEGINTURN-01", "casting Brace for Impact, then calling the real beginTurn once, doubles that round's Iron Hide Plating gain -- a second beginTurn (window expired) gains the normal, undoubled amount", () => {
+  const sb = buildSandbox(true);
+  const s = freshWarriorInCombat(sb);
+  s.maxHealth = 1000; s.health = 1000;
+  learn(s, "iron_hide", 1);
+  learn(s, "brace_for_impact", 1);
+  withForcedHit(sb, () => sb.G("useTreeAbility")(s, "brace_for_impact"));
+  s.combat.player.tempHealth = 0;
+  sb.G("beginTurn")(s);
+  const doubledGain = s.combat.player.tempHealth;
+  s.combat.player.tempHealth = 0;
+  sb.G("beginTurn")(s);
+  const normalGain = s.combat.player.tempHealth;
+  return { pass: doubledGain === 80 && normalGain === 40 && doubledGain === normalGain * 2, doubledGain, normalGain };
+});
 
 // ---- Endure the Storm ----
 record("ENDURE-THE-STORM-PLATING-ALREADY-ABSORBS-DOT-TICKS-TODAY-01", "a documented finding, not a no-op built blind: applyPlayerDamage already runs every DoT tick (applyAndReactTickOnPlayer) through consumeTempHealthBuffer FIRST, with or without this node -- Plating IS tempHealth", () => {
@@ -345,6 +368,30 @@ record("MOUNTAINS-WEIGHT-FLAT-BONUS-IS-ADDED-TO-A-REAL-PLAYER-HIT-01", "rollPlay
   const withNode = withForcedChance(sb, 0.5, () => sb.G("rollPlayerDamage")(s, creature, null));
   return { pass: withNode - without === 50, without, withNode, diff: withNode - without };
 });
+// Bug fix (31 Dec 2026), Bug 9: the test above only ever exercises
+// rollPlayerDamage (combat.js) directly -- in the LIVE dispatch, that
+// function is only ever reached from riposteCounterPlayer/
+// countercutCounterPlayer (actions.js); a real basic attack or tree
+// active runs through rollPlayerDamageCoreForPipeline (pipeline.js)
+// instead, its own "byte-identical copy" forked out for the pipeline
+// rewrite, which never picked up the outgoingFlatBonus dispatch --
+// Mountain's Weight only ever added damage to a riposte/countercut,
+// never a real attack. Verified here through a real basic_attack cast
+// via usePlayerAction, the actual player-facing path.
+record("MOUNTAINS-WEIGHT-FLAT-BONUS-IS-ADDED-TO-A-REAL-BASIC-ATTACK-NOT-JUST-A-RIPOSTE-01", "a real basic_attack cast through usePlayerAction includes Mountain's Weight's own flat bonus, not just rollPlayerDamage's own riposte-only path", () => {
+  const sb = buildSandbox(true);
+  const s = freshWarriorInCombat(sb);
+  s.maxHealth = 1000; s.atk = 10;
+  sb.G("activeEnemySlot")(s.combat).def = 0;
+  const hpBeforeWithout = sb.G("activeEnemySlot")(s.combat).hp;
+  withForcedChance(sb, 0.5, () => withForcedHit(sb, () => sb.G("usePlayerAction")(s, "basic_attack")));
+  const withoutDmg = hpBeforeWithout - sb.G("activeEnemySlot")(s.combat).hp;
+  learn(s, "mountains_weight", 2);
+  const hpBeforeWith = sb.G("activeEnemySlot")(s.combat).hp;
+  withForcedChance(sb, 0.5, () => withForcedHit(sb, () => sb.G("usePlayerAction")(s, "basic_attack")));
+  const withDmg = hpBeforeWith - sb.G("activeEnemySlot")(s.combat).hp;
+  return { pass: withDmg - withoutDmg === 50, withoutDmg, withDmg, diff: withDmg - withoutDmg };
+});
 
 // ---- Bull Rush ----
 record("BULL-RUSH-IS-A-150-OR-175-PCT-ATTACK-ACTION-01", "the registered action's atkPctByRank matches the doc", () => {
@@ -403,6 +450,43 @@ record("THICK-SKINNED-BONUS-IS-REVERSED-EXACTLY-BY-RESPEC-01", "respecAbilityTre
   sb.G("respecAbilityTrees")(s);
   return { pass: s.maxHealth === 1000 && s.health === 1000 && s.flags.treeMaxHealthBonusApplied === 0, maxHealth: s.maxHealth, health: s.health, stashed: s.flags.treeMaxHealthBonusApplied };
 });
+// Bug 4: recomputeStats (state.js) runs on plenty of mid-game events
+// that have nothing to do with Thick-Skinned -- resolveKill alone
+// calls it on every single kill in combat. It used to recalculate
+// maxHealth from scratch with no idea the +15% bonus existed, silently
+// erasing it; a LATER respec would then subtract the same stashed
+// delta a second time, off an already-deflated maxHealth. Verified
+// here with a recompute standing in for an intervening kill, then a
+// respec straight after -- the bonus survives the recompute and is
+// removed exactly once.
+record("THICK-SKINNED-SURVIVES-A-STAT-REFRESH-AND-RESPEC-STILL-REMOVES-IT-EXACTLY-ONCE-01", "a recomputeStats call (standing in for a kill mid-fight) after learning Thick-Skinned does not erase the bonus; a respec straight after still removes exactly the stashed delta, not twice", () => {
+  const sb = buildSandbox(true);
+  const s = freshWarriorInCombat(sb, 20);
+  s.abilityPoints = 5;
+  // freshWarriorInCombat pins maxHealth/health to a convenient fixed
+  // 1000 for other tests' HP-pool math, but that's an override, not a
+  // recompute-stable value -- recomputeStats always recalculates
+  // maxHealth from the character's own real growth formula, so this
+  // test re-derives the REAL natural baseline first instead of
+  // asserting against the fixture's artificial number.
+  s.recomputeStats(false);
+  const baseMaxHealth = s.maxHealth;
+  sb.G("setAdvancedStoryFlag")(s, "juggernaut_awakening");
+  spendPointsInTree(sb, s, "breaker", 8);
+  learn(s, "iron_hide", 2); learn(s, "immovable", 1);
+  learn(s, "mountains_weight", 2); learn(s, "bull_rush", 2);
+  sb.G("learnNode")(s, "warrior", "juggernaut", "thick_skinned");
+  const expectedBonus = Math.round(baseMaxHealth * 0.15);
+  const afterLearn = { maxHealth: s.maxHealth, stashed: s.flags.treeMaxHealthBonusApplied };
+  s.recomputeStats(false); s.recomputeStats(false); s.recomputeStats(false);
+  const afterRecomputes = { maxHealth: s.maxHealth, stashed: s.flags.treeMaxHealthBonusApplied };
+  s.health = s.maxHealth;
+  sb.G("respecAbilityTrees")(s);
+  return {
+    pass: expectedBonus > 0 && afterLearn.maxHealth === baseMaxHealth + expectedBonus && afterRecomputes.maxHealth === afterLearn.maxHealth && afterRecomputes.stashed === expectedBonus && s.maxHealth === baseMaxHealth && s.flags.treeMaxHealthBonusApplied === 0,
+    baseMaxHealth, expectedBonus, afterLearn, afterRecomputes, finalMaxHealth: s.maxHealth, finalStashed: s.flags.treeMaxHealthBonusApplied,
+  };
+});
 
 // ---- Titan's Stride ----
 record("TITANS-STRIDE-GRANTS-20-OR-30-PCT-MAX-HEALTH-FOR-4-ROUNDS-01", "casting mutates maxHealth/health, stashes the exact delta, and opens a 4-round titansStrideTurns window", () => {
@@ -443,6 +527,32 @@ record("TITANS-STRIDE-HEALTH-BONUS-REVERSES-EXACTLY-WHEN-THE-WINDOW-EXPIRES-01",
   return {
     pass: afterCast.maxHealth === 1200 && beforeLastTick.turns === 1 && beforeLastTick.maxHealth === 1200 && afterExpiry.turns === 0 && afterExpiry.maxHealth === 1000 && afterExpiry.stashed === 0,
     afterCast, beforeLastTick, afterExpiry,
+  };
+});
+// Bug 8: "loses Health the same way as Thick-Skinned" -- resolveKill
+// (combat.js) calls recomputeStats on every kill, and mid-fight is
+// exactly when Titan's Stride's own 4-round window is open. Before
+// this fix any kill landed while it was active would silently erase
+// the temporary bonus early, well before beginTurn's own expiry.
+record("TITANS-STRIDE-SURVIVES-A-STAT-REFRESH-MID-WINDOW-01", "a recomputeStats call (standing in for a kill) partway through the 4-round window leaves the temporary bonus in place; it still expires correctly on schedule afterward", () => {
+  const sb = buildSandbox(true);
+  const s = freshWarriorInCombat(sb);
+  learn(s, "titans_stride", 1);
+  // freshWarriorInCombat's own maxHealth=1000 override doesn't survive
+  // a recomputeStats call (it always rebuilds maxHealth from the
+  // character's real growth formula), so this test re-derives the
+  // real natural baseline first rather than asserting against it.
+  s.recomputeStats(false);
+  const baseMaxHealth = s.maxHealth;
+  withForcedHit(sb, () => sb.G("useTreeAbility")(s, "titans_stride"));
+  const expectedBonus = Math.round(baseMaxHealth * 0.2);
+  sb.G("beginTurn")(s); // 1 tick in -- 3 rounds still left on the window
+  s.recomputeStats(false); s.recomputeStats(false); // standing in for a couple of mid-fight kills
+  const afterRecomputes = { maxHealth: s.maxHealth, turns: s.combat.player.titansStrideTurns, stashed: s.combat.player.titansStrideHealthBonusApplied };
+  for (let i = 0; i < 3; i++) sb.G("beginTurn")(s); // the window's remaining 3 rounds tick out
+  return {
+    pass: expectedBonus > 0 && afterRecomputes.maxHealth === baseMaxHealth + expectedBonus && afterRecomputes.turns === 3 && afterRecomputes.stashed === expectedBonus && s.maxHealth === baseMaxHealth && s.combat.player.titansStrideTurns === 0 && s.combat.player.titansStrideHealthBonusApplied === 0,
+    baseMaxHealth, expectedBonus, afterRecomputes, finalMaxHealth: s.maxHealth, finalTurns: s.combat.player.titansStrideTurns, finalStashed: s.combat.player.titansStrideHealthBonusApplied,
   };
 });
 record("TITANS-STRIDE-DOUBLES-PLATING-GAIN-WHILE-ACTIVE-01", "applyPlatingGain reads titansStrideTurns the same way it reads bracedForImpactTurns", () => {

@@ -80,18 +80,43 @@ record("SHIELD-TRAINING-BOOSTS-DEFENSE-ONLY-WITH-SHIELD-01", "Shield Training's 
   const withShieldDef = s.def;
   return { pass: noShieldDef === baseline && withShieldDef > noShieldDef, baseline, noShieldDef, withShieldDef };
 });
+// Bug fix (31 Dec 2026): this used to read raw s.def right after
+// recomputeStats, relying on recomputeStats baking Shield Training's
+// own statMultiplier into the cached stat (Bug 10 -- that same bake
+// compounded on every later recomputeStats call, e.g. every kill,
+// instead of staying a flat 5/10/15%). s.def is now intentionally left
+// as the pure, unmultiplied stat; effectivePlayerDef is the one place
+// that applies this multiplier, live, every read -- matching
+// Throw Caution's own existing test shape (berserker ledger).
 record("SHIELD-TRAINING-RANK-SCALES-5-10-15-PERCENT-01", "each rank of Shield Training adds exactly 5% more Defense while shielded", () => {
   const sb = buildSandbox(true);
-  const s = sb.makePlayer("warrior", 20);
+  const s = freshWarriorInCombat(sb, 20);
   equipShield(sb, s);
-  const base = s.def;
+  const effectivePlayerDef = sb.G("effectivePlayerDef");
+  const base = effectivePlayerDef(s);
   learnBulwarkNode(sb, s, "shield_training", 1);
-  s.recomputeStats(false);
-  const r1 = s.def;
+  const r1 = effectivePlayerDef(s);
   s.learnedNodes.shield_training = 3;
-  s.recomputeStats(false);
-  const r3 = s.def;
+  const r3 = effectivePlayerDef(s);
   return { pass: r1 === Math.round(base * 1.05) && r3 === Math.round(base * 1.15), base, r1, r3 };
+});
+// Bug 10: recomputeStats runs on every kill (resolveKill, combat.js)
+// and several other mid-game triggers. It used to re-bake Shield
+// Training's statMultiplier on top of an already-multiplied
+// state.def every single time, compounding it further with each call
+// instead of staying a flat +15% -- verified here by calling
+// recomputeStats several more times (standing in for several kills in
+// one fight) and confirming effectivePlayerDef's own result never moves.
+record("SHIELD-TRAINING-DOES-NOT-COMPOUND-ACROSS-REPEATED-STAT-REFRESHES-01", "several more recomputeStats calls (standing in for several kills in one fight) leave effectivePlayerDef's +15% exactly where it was, not shrinking/growing further", () => {
+  const sb = buildSandbox(true);
+  const s = freshWarriorInCombat(sb, 20);
+  equipShield(sb, s);
+  learnBulwarkNode(sb, s, "shield_training", 3);
+  const effectivePlayerDef = sb.G("effectivePlayerDef");
+  const afterFirstRecompute = effectivePlayerDef(s);
+  s.recomputeStats(false); s.recomputeStats(false); s.recomputeStats(false);
+  const afterThreeMoreRecomputes = effectivePlayerDef(s);
+  return { pass: afterFirstRecompute === afterThreeMoreRecomputes, afterFirstRecompute, afterThreeMoreRecomputes };
 });
 
 // ---- Shield Slam (active) ----

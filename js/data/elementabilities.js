@@ -74,21 +74,35 @@ const ELEMENT_ABILITIES = {
     name: "Flurry",
     knowledgeReq: 10,
     cooldown: 3,
-    description: "Two strikes faster than the eye can follow.",
+    // Bug fix (31 Dec 2026), Bug 28: the old "Two strikes" wording dated
+    // from before the Mage Ability Trees doc replaced Flurry's guaranteed
+    // double hit with the Shocked rider (actions.js's own lightningOnHit
+    // comment) -- it's a single strike now, same as every other element.
+    description: "A single strike faster than the eye can follow, leaving the target Shocked -- slower and less accurate for a couple of turns.",
     action: pipelinedElementAction((creature) => `The bolt arcs past ${withThe(creature.name, false)} without connecting.`, "lightningOnHit", null, "lightning"),
   },
   acid: {
     name: "Corrode",
     knowledgeReq: 10,
     cooldown: 2,
-    description: "Dissolve your target's defenses permanently — once per target, per fight.",
+    // Bug fix (31 Dec 2026), Bug 28: the old "permanently -- once per
+    // target, per fight" wording dated from before Corrode moved onto
+    // the shared, timed "corrosion" status (actions.js's own acidOnHit
+    // comment, enemy status system spec v0.2 step 3) -- it now lasts 3
+    // turns and simply refreshes its timer on reapplication.
+    description: "Dissolve your target's defenses for a few turns -- reapplying refreshes the duration.",
     action: pipelinedElementAction((creature) => `The acid splashes wide, missing ${withThe(creature.name, false)} entirely.`, "acidOnHit", null, "acid"),
   },
   force: {
     name: "Concuss",
     knowledgeReq: 10,
     cooldown: 3,
-    description: "A blow that knocks the fight out of them — they lose their next action.",
+    // Bug fix (31 Dec 2026), Bug 28: the old "lose their next action"
+    // wording dated from before Concuss's real tryApplyEnemyStun call was
+    // replaced by the shared "stagger" status (actions.js's own
+    // forceOnHit comment, Mage Ability Trees doc: "No longer 'loses its
+    // next action'") -- it lowers Defense/Speed for 2 turns instead.
+    description: "A blow that staggers them, lowering their Defense and Speed for a couple of turns.",
     action: pipelinedElementAction((creature) => `The wall of force passes ${withThe(creature.name, false)} by.`, "forceOnHit", null, "force"),
   },
   transportation: {
