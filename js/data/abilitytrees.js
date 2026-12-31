@@ -585,7 +585,12 @@ const CLASS_TREES = {
             // counts toward your Attack, so this effectively makes it
             // count 1.5x/1.75x" (doc's own words: this is the EXTRA
             // half/three-quarters on top of what it already grants).
-            hook: statHook("atk"), order: 60, bucket: null,
+            // Bug fix (31 Dec 2026), Bug 6: calculateStatBonus
+            // (modifiers.js) only ever collects entries that declare
+            // statBonus: true -- missing here, this entry was silently
+            // excluded from every stat.atk read (computeEffectivePlayerAtk,
+            // combat.js), contributing nothing regardless of gear/rank.
+            hook: statHook("atk"), order: 60, bucket: null, statBonus: true,
             value: (ctx) => {
               if (!isWieldingOffhandWeapon(ctx.holder)) return 0;
               const offhandName = ctx.holder.equipment && ctx.holder.equipment.offhand;

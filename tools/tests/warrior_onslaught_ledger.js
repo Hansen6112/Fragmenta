@@ -386,6 +386,27 @@ record("PAIRED-STEEL-GRANTS-HALF-OR-3Q-OF-OFFHAND-ATK-BONUS-WHILE-DUAL-WIELDING-
   const rank2 = entry.value({ holder: s });
   return { pass: withoutWeapon === 0 && Math.abs(rank1 - 0.5) < 1e-9 && Math.abs(rank2 - 0.75) < 1e-9, withoutWeapon, rank1, rank2 };
 });
+// Bug fix (31 Dec 2026), Bug 6: the test above calls the registry
+// entry's own value(ctx) directly, which is correct math either way --
+// it never exercised whether calculateStatBonus (modifiers.js) actually
+// PICKS UP this entry. calculateStatBonus only collects entries that
+// declare statBonus: true, which Paired Steel's entry never did --
+// silently excluded from every real stat.atk read, contributing
+// nothing regardless of gear/rank. Verified here through
+// calculateStatBonus itself, the same function computeEffectivePlayerAtk
+// (combat.js) calls for its own flatStacks term.
+record("PAIRED-STEEL-IS-ACTUALLY-PICKED-UP-BY-CALCULATESTATBONUS-NOT-JUST-COMPUTED-IN-ISOLATION-01", "calculateStatBonus(\"atk\") includes Paired Steel's own contribution once learned and dual-wielding", () => {
+  const sb = buildSandbox(true);
+  const s = freshWarriorInCombat(sb, 20);
+  const calculateStatBonus = sb.G("calculateStatBonus");
+  const before = calculateStatBonus(s, "player", "atk", { holder: s, role: "player" });
+  equipOffhandWeapon(sb, s, "a short sword"); // bonuses.atk: 1
+  learnOnslaughtNode(sb, s, "unending_onslaught", 1);
+  const afterRank1 = calculateStatBonus(s, "player", "atk", { holder: s, role: "player" });
+  learnOnslaughtNode(sb, s, "unending_onslaught", 2);
+  const afterRank2 = calculateStatBonus(s, "player", "atk", { holder: s, role: "player" });
+  return { pass: afterRank1 - before === 0.5 && afterRank2 - before === 0.75, before, afterRank1, afterRank2 };
+});
 
 const passed = ledger.filter((l) => l.pass).length;
 console.log(ledger.map((l) => `${l.pass ? "PASS" : "FAIL"} ${l.code}: ${l.description}${l.pass ? "" : ` -- ${JSON.stringify(l.detail)}`}`).join("\n"));
