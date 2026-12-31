@@ -1,0 +1,91 @@
+range: 122d3257db22c336d64b7d1673305e1465656490..28c5680828dc4ee21446bf90e1a8b43e826e7849
+=== 28c5680828dc4ee21446bf90e1a8b43e826e7849 2026-12-31 10:25:59 -0500
+Merge pull request #3 from Hansen6112/claude/csharp-warrior-trees
+Port the Warrior's six ability trees to the C# engine
+=== b320282f9b68a7c5f79b61cfd6c622ad4a950fac 2026-12-31 10:25:52 -0500
+Merge pull request #2 from Hansen6112/claude/csharp-mage-bruise
+Add Mage, Bruise and the nine elements to the C# engine
+=== 40add4340af5a3c0c14405ca616c87908bd11a1c 2026-12-31 04:59:19 +0000
+Port the Warrior's six ability trees to the C# engine
+Adds the shared tree rules (points, learning, forks, starting over) and all
+52 Warrior abilities, with 113 recorded fights that replay exactly.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Qa3eCs4LULDfwjNBJQrYK1
+
+
+ engine-cs/README.md                                |  44 +-
+ engine-cs/data/basic_fight.json                    | 891 ++++++++++++++++++++-
+ engine-cs/src/Fragmenta.Engine/CombatState.cs      |  12 +-
+ engine-cs/src/Fragmenta.Engine/Companion.cs        |   3 +
+ engine-cs/src/Fragmenta.Engine/Equipment.cs        |  13 +-
+ engine-cs/src/Fragmenta.Engine/Game.Spells.cs      |   8 +-
+ engine-cs/src/Fragmenta.Engine/Game.Trees.cs       | 255 ++++++
+ engine-cs/src/Fragmenta.Engine/Game.cs             |  58 +-
+ engine-cs/src/Fragmenta.Engine/GameData.cs         | 109 +++
+ engine-cs/src/Fragmenta.Engine/GameState.cs        |  62 +-
+ .../src/Fragmenta.Engine/Pipeline.CompanionGear.cs |   2 +
+ .../src/Fragmenta.Engine/Pipeline.Companions.cs    |   8 +-
+ engine-cs/src/Fragmenta.Engine/Pipeline.Kit.cs     |   1 +
+ engine-cs/src/Fragmenta.Engine/Pipeline.Spells.cs  |  37 +-
+ engine-cs/src/Fragmenta.Engine/Pipeline.Trees.cs   | 438 ++++++++++
+ engine-cs/src/Fragmenta.Engine/Pipeline.cs         | 212 +++--
+ engine-cs/src/Fragmenta.Engine/TreeState.cs        | 131 +++
+ .../Fragmenta.Engine.Tests/RecordedFightTests.cs   |   1 +
+ .../tests/Fragmenta.Engine.Tests/Transcript.cs     |  39 +-
+ engine-cs/transcripts/trees.jsonl                  | 113 +++
+ tools/unity/export_data.js                         |  87 +-
+ tools/unity/ported_gear.js                         |  21 +-
+ tools/unity/record_fights.js                       | 112 ++-
+ 23 files changed, 2524 insertions(+), 133 deletions(-)
+=== 300fdb9b9b1d09ced66bc0bdbffe658265cb6dee 2026-12-31 02:43:36 +0000
+Cover a bleeding enemy that starts bleeding again
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Qa3eCs4LULDfwjNBJQrYK1
+
+
+ engine-cs/transcripts/bleeding-and-hamstrung.json | 2613 ++++++---------------
+ tools/unity/record_fights.js                      |    5 +-
+ 2 files changed, 742 insertions(+), 1876 deletions(-)
+=== 40b736adb80878fc6aa09a724016285c1499e3d1 2026-12-31 02:38:56 +0000
+Save elemental fights as tests and refresh chosen fights by replaying them
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Qa3eCs4LULDfwjNBJQrYK1
+
+
+ engine-cs/README.md                                |  40 +-
+ engine-cs/src/Fragmenta.Engine/Pipeline.cs         |   2 +-
+ .../Fragmenta.Engine.Tests/RecordedFightTests.cs   |  11 +-
+ engine-cs/transcripts/bruise-freezes-boar.json     | 937 +++++++++++++++++++++
+ engine-cs/transcripts/mage-burns-outlaws.json      | 320 +++++++
+ engine-cs/transcripts/spells.jsonl                 | 118 +++
+ tools/unity/ported_gear.js                         |  13 +-
+ tools/unity/record_fights.js                       | 108 +--
+ 8 files changed, 1481 insertions(+), 68 deletions(-)
+=== b86685867a77e8c5138bf25a99bc5df7158a1637 2026-12-31 02:05:50 +0000
+Add Mage, Bruise and the nine elements to the C# engine
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Qa3eCs4LULDfwjNBJQrYK1
+
+
+ engine-cs/data/basic_fight.json                    | 270 ++++++++++++++++++---
+ engine-cs/src/Fragmenta.Engine/CombatState.cs      |  92 +++++--
+ engine-cs/src/Fragmenta.Engine/EnemyCalculator.cs  |   4 +-
+ engine-cs/src/Fragmenta.Engine/Equipment.cs        |   8 +-
+ engine-cs/src/Fragmenta.Engine/Game.Companions.cs  |   2 +-
+ engine-cs/src/Fragmenta.Engine/Game.Spells.cs      | 109 +++++++++
+ engine-cs/src/Fragmenta.Engine/Game.cs             | 145 ++++++++---
+ engine-cs/src/Fragmenta.Engine/GameData.cs         |  39 +++
+ engine-cs/src/Fragmenta.Engine/GameState.cs        |  19 +-
+ .../src/Fragmenta.Engine/Pipeline.CompanionGear.cs |   2 +-
+ .../src/Fragmenta.Engine/Pipeline.Companions.cs    |  24 +-
+ engine-cs/src/Fragmenta.Engine/Pipeline.Kit.cs     |   2 +-
+ engine-cs/src/Fragmenta.Engine/Pipeline.Spells.cs  | 157 ++++++++++++
+ engine-cs/src/Fragmenta.Engine/Pipeline.cs         | 100 +++++---
+ engine-cs/src/Fragmenta.Engine/Text.cs             |   4 +
+ .../Fragmenta.Engine.Tests/RecordedFightTests.cs   |   2 +-
+ .../tests/Fragmenta.Engine.Tests/Transcript.cs     |  27 ++-
+ tools/unity/export_data.js                         |  30 ++-
+ tools/unity/ported_gear.js                         |  53 ++--
+ tools/unity/record_fights.js                       |  74 +++++-
+ 20 files changed, 988 insertions(+), 175 deletions(-)
