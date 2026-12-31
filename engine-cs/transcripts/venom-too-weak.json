@@ -1,0 +1,399 @@
+{
+ "name": "venom-too-weak",
+ "seed": 4,
+ "character": {
+  "race": "human",
+  "origin": "human_legionary",
+  "class": "warrior",
+  "pointBuy": {
+   "health": -12,
+   "def": 40,
+   "atk": -10
+  },
+  "level": 1,
+  "xp": 0,
+  "hour": 8
+ },
+ "steps": [
+  {
+   "command": "encounter cave_scorpion",
+   "lines": [
+    "A Cave Scorpion blocks your path.",
+    "No longer than a forearm, but the venom is the danger, not the creature — effects vary sharply by region, from Sanguivorum's numbing-paralysis progression to Norrvael's blood-freezing sting.",
+    "(fight / flee)"
+   ],
+   "draws": 5,
+   "state": {
+    "level": 1,
+    "xp": 0,
+    "skillPoints": 1,
+    "abilityPoints": 0,
+    "gold": 15,
+    "inventory": [
+     "a short sword",
+     "a legion-issue shield",
+     "a few days' rations"
+    ],
+    "health": 24,
+    "maxHealth": 24,
+    "atk": 6,
+    "def": 86,
+    "magic": 18,
+    "knowledge": 5,
+    "speed": 5,
+    "accuracy": 7,
+    "agility": 5,
+    "equipment": {
+     "mainhand": null,
+     "offhand": null,
+     "helmet": null,
+     "chest": null,
+     "gloves": null,
+     "boots": null,
+     "rings": null,
+     "necklace": null,
+     "cloak": null,
+     "trinkets": []
+    },
+    "day": 1,
+    "hour": 8,
+    "minute": 0,
+    "combat": {
+     "target": 0,
+     "enemies": [
+      {
+       "id": "cave_scorpion",
+       "level": 1,
+       "alive": true,
+       "position": "F2",
+       "hp": 11,
+       "maxHp": 11,
+       "atk": 25,
+       "def": 7,
+       "magic": 4,
+       "spd": 9,
+       "acc": 9,
+       "agi": 7,
+       "rewardMult": 1,
+       "cooldowns": {},
+       "statuses": {}
+      }
+     ],
+     "playerStatuses": []
+    }
+   }
+  },
+  {
+   "command": "attack",
+   "lines": [
+    "The Cave Scorpion is faster than you and acts first this round!",
+    "The Cave Scorpion uses Venomous Sting on you for 20 damage.",
+    "The Cave Scorpion inflicts Venomed.",
+    "Your attack goes wide — the Cave Scorpion isn't where you expected.",
+    "The Cave Scorpion already acted first this round and doesn't get a follow-up strike.",
+    "(fight / flee)"
+   ],
+   "draws": 10,
+   "state": {
+    "level": 1,
+    "xp": 0,
+    "skillPoints": 1,
+    "abilityPoints": 0,
+    "gold": 15,
+    "inventory": [
+     "a short sword",
+     "a legion-issue shield",
+     "a few days' rations"
+    ],
+    "health": 4,
+    "maxHealth": 24,
+    "atk": 6,
+    "def": 86,
+    "magic": 18,
+    "knowledge": 5,
+    "speed": 5,
+    "accuracy": 7,
+    "agility": 5,
+    "equipment": {
+     "mainhand": null,
+     "offhand": null,
+     "helmet": null,
+     "chest": null,
+     "gloves": null,
+     "boots": null,
+     "rings": null,
+     "necklace": null,
+     "cloak": null,
+     "trinkets": []
+    },
+    "day": 1,
+    "hour": 8,
+    "minute": 0,
+    "combat": {
+     "target": 0,
+     "enemies": [
+      {
+       "id": "cave_scorpion",
+       "level": 1,
+       "alive": true,
+       "position": "F2",
+       "hp": 11,
+       "maxHp": 11,
+       "atk": 25,
+       "def": 7,
+       "magic": 4,
+       "spd": 9,
+       "acc": 9,
+       "agi": 7,
+       "rewardMult": 1,
+       "cooldowns": {
+        "venomous_sting_dhulorvae": 3
+       },
+       "statuses": {}
+      }
+     ],
+     "playerStatuses": [
+      {
+       "id": "venom",
+       "turnsLeft": 3,
+       "stacks": 1
+      }
+     ]
+    }
+   }
+  },
+  {
+   "command": "attack",
+   "lines": [
+    "The Cave Scorpion is faster than you and acts first this round!",
+    "The Cave Scorpion attacks, but you're not where it expected you to be.",
+    "You strike the Cave Scorpion for 4 damage.",
+    "The Cave Scorpion already acted first this round and doesn't get a follow-up strike.",
+    "(fight / flee)"
+   ],
+   "draws": 13,
+   "state": {
+    "level": 1,
+    "xp": 0,
+    "skillPoints": 1,
+    "abilityPoints": 0,
+    "gold": 15,
+    "inventory": [
+     "a short sword",
+     "a legion-issue shield",
+     "a few days' rations"
+    ],
+    "health": 4,
+    "maxHealth": 24,
+    "atk": 6,
+    "def": 86,
+    "magic": 18,
+    "knowledge": 5,
+    "speed": 5,
+    "accuracy": 7,
+    "agility": 5,
+    "equipment": {
+     "mainhand": null,
+     "offhand": null,
+     "helmet": null,
+     "chest": null,
+     "gloves": null,
+     "boots": null,
+     "rings": null,
+     "necklace": null,
+     "cloak": null,
+     "trinkets": []
+    },
+    "day": 1,
+    "hour": 8,
+    "minute": 0,
+    "combat": {
+     "target": 0,
+     "enemies": [
+      {
+       "id": "cave_scorpion",
+       "level": 1,
+       "alive": true,
+       "position": "F2",
+       "hp": 7,
+       "maxHp": 11,
+       "atk": 25,
+       "def": 7,
+       "magic": 4,
+       "spd": 9,
+       "acc": 9,
+       "agi": 7,
+       "rewardMult": 1,
+       "cooldowns": {
+        "venomous_sting_dhulorvae": 2
+       },
+       "statuses": {}
+      }
+     ],
+     "playerStatuses": [
+      {
+       "id": "venom",
+       "turnsLeft": 2,
+       "stacks": 1
+      }
+     ]
+    }
+   }
+  },
+  {
+   "command": "attack",
+   "lines": [
+    "The Cave Scorpion is faster than you and acts first this round!",
+    "The Cave Scorpion attacks, but you're not where it expected you to be.",
+    "Your attack goes wide — the Cave Scorpion isn't where you expected.",
+    "The Cave Scorpion already acted first this round and doesn't get a follow-up strike.",
+    "(fight / flee)"
+   ],
+   "draws": 15,
+   "state": {
+    "level": 1,
+    "xp": 0,
+    "skillPoints": 1,
+    "abilityPoints": 0,
+    "gold": 15,
+    "inventory": [
+     "a short sword",
+     "a legion-issue shield",
+     "a few days' rations"
+    ],
+    "health": 4,
+    "maxHealth": 24,
+    "atk": 6,
+    "def": 86,
+    "magic": 18,
+    "knowledge": 5,
+    "speed": 5,
+    "accuracy": 7,
+    "agility": 5,
+    "equipment": {
+     "mainhand": null,
+     "offhand": null,
+     "helmet": null,
+     "chest": null,
+     "gloves": null,
+     "boots": null,
+     "rings": null,
+     "necklace": null,
+     "cloak": null,
+     "trinkets": []
+    },
+    "day": 1,
+    "hour": 8,
+    "minute": 0,
+    "combat": {
+     "target": 0,
+     "enemies": [
+      {
+       "id": "cave_scorpion",
+       "level": 1,
+       "alive": true,
+       "position": "F2",
+       "hp": 7,
+       "maxHp": 11,
+       "atk": 25,
+       "def": 7,
+       "magic": 4,
+       "spd": 9,
+       "acc": 9,
+       "agi": 7,
+       "rewardMult": 1,
+       "cooldowns": {
+        "venomous_sting_dhulorvae": 1
+       },
+       "statuses": {}
+      }
+     ],
+     "playerStatuses": [
+      {
+       "id": "venom",
+       "turnsLeft": 1,
+       "stacks": 1
+      }
+     ]
+    }
+   }
+  },
+  {
+   "command": "attack",
+   "lines": [
+    "The Cave Scorpion is faster than you and acts first this round!",
+    "The Cave Scorpion uses Venomous Sting on you for 17 damage.",
+    "The Cave Scorpion inflicts Venomed.",
+    "Everything goes dark."
+   ],
+   "draws": 19,
+   "state": {
+    "level": 1,
+    "xp": 0,
+    "skillPoints": 1,
+    "abilityPoints": 0,
+    "gold": 15,
+    "inventory": [
+     "a short sword",
+     "a legion-issue shield",
+     "a few days' rations"
+    ],
+    "health": -13,
+    "maxHealth": 24,
+    "atk": 6,
+    "def": 86,
+    "magic": 18,
+    "knowledge": 5,
+    "speed": 5,
+    "accuracy": 7,
+    "agility": 5,
+    "equipment": {
+     "mainhand": null,
+     "offhand": null,
+     "helmet": null,
+     "chest": null,
+     "gloves": null,
+     "boots": null,
+     "rings": null,
+     "necklace": null,
+     "cloak": null,
+     "trinkets": []
+    },
+    "day": 1,
+    "hour": 8,
+    "minute": 0,
+    "combat": {
+     "target": 0,
+     "enemies": [
+      {
+       "id": "cave_scorpion",
+       "level": 1,
+       "alive": true,
+       "position": "F2",
+       "hp": 7,
+       "maxHp": 11,
+       "atk": 25,
+       "def": 7,
+       "magic": 4,
+       "spd": 9,
+       "acc": 9,
+       "agi": 7,
+       "rewardMult": 1,
+       "cooldowns": {
+        "venomous_sting_dhulorvae": 3
+       },
+       "statuses": {}
+      }
+     ],
+     "playerStatuses": [
+      {
+       "id": "venom",
+       "turnsLeft": 3,
+       "stacks": 1
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

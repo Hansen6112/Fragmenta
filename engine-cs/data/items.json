@@ -1390,7 +1390,7 @@
 "a swiftwater draught":{"slot":"consumable","tier":3,"bonuses":[]},
 "a reinforced field kit":{"slot":"trinkets","tier":2,"bonuses":[{"stat":"def","amount":2}]},
 "a sharpened trail kit":{"slot":"trinkets","tier":2,"bonuses":[{"stat":"accuracy","amount":2}]},
-"smelling salts":{"slot":"consumable","tier":2,"bonuses":[]},
+"smelling salts":{"slot":"consumable","tier":2,"bonuses":[],"rallyPct":0.25},
 "a field splint kit":{"slot":"consumable","tier":2,"bonuses":[]},
 "a vial of distilled ashroot":{"slot":"material","tier":2,"bonuses":[]},
 "a torch":{"slot":"material","tier":1,"bonuses":[]},

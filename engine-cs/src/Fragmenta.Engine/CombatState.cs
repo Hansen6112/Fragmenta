@@ -6,12 +6,30 @@ namespace Fragmenta.Engine
     /// <summary>Everything about one fight that is forgotten when it ends.</summary>
     public sealed class CombatState
     {
-        public CombatState(List<Enemy> enemies) => Enemies = enemies;
+        private readonly GameState _party;
+
+        public CombatState(List<Enemy> enemies, GameState party, string playerPosition)
+        {
+            Enemies = enemies;
+            _party = party;
+            PlayerPosition = playerPosition;
+        }
 
         /// <summary>Everyone the fight started with, including the dead.</summary>
         public List<Enemy> Enemies { get; }
 
         public int TargetIndex { get; set; }
+
+        /// <summary>Front or back row and column, such as "F2".</summary>
+        public string PlayerPosition { get; }
+
+        /// <summary>The kind of damage the player was last hurt by.</summary>
+        public string? LastHitType { get; set; }
+
+        /// <summary>What knocked the player down, each time they went down in this fight.</summary>
+        public List<string> Downs { get; } = new List<string>();
+
+        public List<Stagger> Staggers { get; } = new List<Stagger>();
 
         /// <summary>The enemy the player attacks.</summary>
         public Enemy Target => Enemies[TargetIndex];
@@ -19,7 +37,7 @@ namespace Fragmenta.Engine
         public IEnumerable<Enemy> Living => Enemies.Where(e => e.Alive);
 
         /// <summary>In the order they were first inflicted, which is the order they take effect.</summary>
-        public List<PlayerStatus> PlayerStatuses { get; } = new List<PlayerStatus>();
+        public List<ActiveStatus> PlayerStatuses { get; } = new List<ActiveStatus>();
 
         /// <summary>Rounds the player has started.</summary>
         public int Round { get; set; }
@@ -55,6 +73,14 @@ namespace Fragmenta.Engine
 
         /// <summary>In the back row with a living enemy in front of it.</summary>
         public bool IsCovered(Enemy enemy) => enemy.Position[0] == 'B' && Living.Any(e => e.Position == "F" + enemy.Position[1]);
+
+        /// <summary>The same for a position on the player's side. A fading companion covers nobody.</summary>
+        public bool IsCovered(string? position)
+        {
+            if (position == null || position[0] != 'B') return false;
+            string front = "F" + position[1];
+            return PlayerPosition == front || _party.Party.Exists(c => c.Standing && c.Position == front);
+        }
     }
 
     public sealed class Enemy
@@ -66,6 +92,7 @@ namespace Fragmenta.Engine
             Level = level;
             Stats = stats;
             Hp = stats.Hp;
+            Acc = stats.Acc;
         }
 
         public string Id { get; }
@@ -77,6 +104,12 @@ namespace Fragmenta.Engine
 
         /// <summary>Front or back row and column, such as "F2".</summary>
         public string Position { get; set; } = "";
+
+        /// <summary>Its Accuracy at the moment.</summary>
+        public int Acc { get; set; }
+
+        /// <summary>Attack it has lost to companions on a defensive stance, for the rest of the fight.</summary>
+        public int Disrupted { get; set; }
 
         /// <summary>Rounds until each used ability is ready again.</summary>
         public Dictionary<string, int> Cooldowns { get; } = new Dictionary<string, int>();
@@ -102,8 +135,23 @@ namespace Fragmenta.Engine
         /// <summary>The last damage it took was from bleeding.</summary>
         public bool LastHurtByBleed { get; set; }
 
-        /// <summary>It was faster than the player this round, so it doesn't act again after them.</summary>
+        /// <summary>It acted before the player this round, so it doesn't act again after them.</summary>
         public bool ActedEarly { get; set; }
+    }
+
+    /// <summary>Accuracy an enemy loses for a few rounds.</summary>
+    public sealed class Stagger
+    {
+        public Stagger(Enemy enemy, int accuracyLost, int turns)
+        {
+            Enemy = enemy;
+            AccuracyLost = accuracyLost;
+            TurnsLeft = turns;
+        }
+
+        public Enemy Enemy { get; }
+        public int AccuracyLost { get; }
+        public int TurnsLeft { get; set; }
     }
 
     public sealed class Bleed
@@ -114,9 +162,10 @@ namespace Fragmenta.Engine
         public int TurnsLeft { get; set; } = 3;
     }
 
-    public sealed class PlayerStatus
+    /// <summary>A status the player or a companion has.</summary>
+    public sealed class ActiveStatus
     {
-        public PlayerStatus(string id, StatusEffect effect)
+        public ActiveStatus(string id, StatusEffect effect)
         {
             Id = id;
             Effect = effect;

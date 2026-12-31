@@ -14,7 +14,7 @@
 const fs = require("fs");
 const path = require("path");
 const { buildSandbox } = require("../sim/sim_common.js");
-const { INERT_EFFECTS, PORTED_SET_BONUSES, setBonuses, firstUnportedTier } = require("./ported_gear.js");
+const { INERT_EFFECTS, companionInertEffects, companionFirstUnportedTier, PORTED_SET_BONUSES, setBonuses, firstUnportedTier } = require("./ported_gear.js");
 
 const DIR = path.join(__dirname, "..", "..", "engine-cs", "data");
 // Every normal creature that can join one of these in a group must be here too.
@@ -69,6 +69,7 @@ function buildData(G) {
   const items = Object.fromEntries(Object.entries(ITEM_DEFS).map(([name, d]) => [name, {
     ...without(d, ["source", "region", "dismantle", "useEffect", "revives", "teachesRecipe", "teachesSchematic", "respecToken"]),
     bonuses: Object.entries(d.bonuses || {}).map(([stat, amount]) => ({ stat, amount })),
+    ...(d.useEffect && d.useEffect.type === "rallyFromDowned" ? { rallyPct: d.useEffect.pct } : {}),
   }]));
   // Some starting belongings have no definition. The game guesses their slot from the name.
   const undefinedItemSlots = Object.fromEntries(Object.values(origins).flatMap((o) => o.inventory)
@@ -77,7 +78,24 @@ function buildData(G) {
     const stop = firstUnportedTier(set);
     const tiers = Object.entries(set.bonuses).filter(([tier]) => stop == null || Number(tier) < stop);
     const specials = Object.fromEntries(tiers.flatMap(([tier, b]) => setBonuses(b).filter((id) => PORTED_SET_BONUSES.includes(id)).map((id) => [id, Number(tier)])));
-    return [name, { bonuses: Object.fromEntries(tiers.map(([tier, b]) => [tier, b.bonuses || {}])), specials, firstUnportedTier: stop }];
+    return [name, { bonuses: Object.fromEntries(tiers.map(([tier, b]) => [tier, b.bonuses || {}])), specials, firstUnportedTier: stop, companionFirstUnportedTier: companionFirstUnportedTier(set) }];
+  }));
+
+  // Every companion the player can recruit. The data keeps functions for text
+  // in the abilities; JSON leaves those out and the C# has them.
+  const mods = (d) => Object.fromEntries(["atk", "def", "health", "magic", "knowledge", "speed", "accuracy", "agility"].map((s) => [s, d[`${s}Mod`] || 0]));
+  const companions = Object.fromEntries(Object.entries(G("ALLY_DEFS")).filter(([id]) => !id.startsWith("__")).map(([id, d]) => {
+    const kit = d.abilityKit;
+    return [id, {
+      name: d.name, mods: mods(d), growth: d.growth || {}, resolve: G("fadingResolveFor")(d.allyType), fadingTargetWeight: G("fadingTargetWeightFor")(d.allyType),
+      startingEquipment: d.startingEquipment || {},
+      kit: kit ? {
+        // Left out: what only the quest reward uses, and what nothing in js/ reads.
+        actives: kit.actives.map((a) => without(a, ["ascendedDefIgnoreBonus", "ascendedEmpoweredStrikeBonus", "targeting", "cleanse", "ultimateDefPct", "cdrOnHit", "halvesVulnerabilityDamage"])),
+        passives: kit.passives.map((p) => without(p, ["trigger", "cleanseOne", "oncePerCombat", "atkBonusPct", "cleanseSelfAndLowestAlly", "allyDmgReductionPct", "allyBuffTurns"])),
+        vulnerability: kit.vulnerability,
+      } : null,
+    }];
   }));
 
   return {
@@ -92,7 +110,12 @@ function buildData(G) {
       levelCap: G("LEVEL_CAP"),
       fatigueTiers: G("FATIGUE_TIERS"),
     },
-    races, origins, classes,
+    races, origins, classes, companions,
+    injuries: {
+      minorPenalty: G("INJURY_MINOR_PENALTY"), severePenalty: G("INJURY_SEVERE_PENALTY"), maxSlots: G("INJURY_MAX_SLOTS"), maxLoad: G("INJURY_MAX_LOAD"),
+      slots: Object.fromEntries(Object.entries(G("INJURY_SLOT_DEFS")).map(([id, d]) => [id, pick(d, ["name", "stat"])])),
+      slotsByDamageType: Object.fromEntries(Object.entries(G("DAMAGE_TYPE_TO_INJURY_GROUP_V2")).map(([type, group]) => [type, G("INJURY_GROUPS_V2")[group].slots])),
+    },
     creatures: Object.fromEntries(Object.entries(creatures).map(([id, c]) => [id, without(c, ["native", "tags"])])),
     packmates,
     // chargeOrPounce only matters to one ability-tree node, and nothing reads
@@ -103,6 +126,9 @@ function buildData(G) {
     damageFamilies: pick(G("DAMAGE_TYPE_FAMILY"), [...damageTypes]),
     items, lootPools, undefinedItemSlots, sets,
     inertEffects: INERT_EFFECTS,
+    companionInertEffects: companionInertEffects(Object.keys(G("EFFECT_DEFS"))),
+    // Rewards from Hadrian's quest. Whatever they do is written into his fighting code by name.
+    companionUnportedItems: [...Object.values(G("HADRIAN_ASCENSION_MAP")), "The Roll of the Ferratum", "Astra Sa'Lahru's Broken Crest"],
     equipSlots: G("EQUIP_SLOTS").map((id) => ({ id, label: G("EQUIP_SLOT_LABELS")[id], capacity: G("EQUIP_SLOT_CAPACITY")[id] })),
     twoHandedCategories: G("TWO_HANDED_WEAPON_CATEGORIES"),
     itemTierNames: G("ITEM_RARITY_NAMES"),
@@ -119,6 +145,8 @@ function buildData(G) {
       coverAccuracyBonus: G("COVER_ACCURACY_BONUS"),
       coverDamageReduction: Math.min(G("MOD_BUCKET_CAPS").incomingMitigation, G("COVER_INCOMING_MITIGATION")),
       backRowMeleePenalty: G("BACK_ROW_MELEE_PENALTY"),
+      playerTargetShareWeight: G("PLAYER_TARGET_SHARE_WEIGHT"), playerTargetShareFloor: G("PLAYER_TARGET_SHARE_FLOOR"),
+      targetPositionFactors: G("ENEMY_TARGET_POSITION_FACTORS"),
     },
     damageBonusCaps: pick(G("MOD_BUCKET_CAPS"), ["conditional", "stacking", "burst"]),
     // For the enemies the calculator doesn't cover yet.

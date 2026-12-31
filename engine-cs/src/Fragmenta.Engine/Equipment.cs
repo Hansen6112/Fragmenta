@@ -5,7 +5,7 @@ using System.Linq;
 namespace Fragmenta.Engine
 {
     /// <summary>
-    /// What the player is wearing and what it adds (js/data/equipment.js,
+    /// What the player or a companion is wearing and what it adds (js/data/equipment.js,
     /// js/data/sets.js). Refuses gear that does something that isn't ported.
     /// </summary>
     public sealed class Equipment
@@ -18,11 +18,21 @@ namespace Fragmenta.Engine
             "hamstring", "last_stand", "blood_debt", "unbreakable", "execution_protocol", "living_steel", "temporal_echo", "guardian_spirit", "soul_leech",
         };
 
+        // Must match COMPANION_PORTED_EFFECTS there.
+        private static readonly HashSet<string> CompanionPortedEffects = new HashSet<string>
+        {
+            "guarded_strike", "opening_reach", "executioner", "hunters_instinct", "riposte", "temporal_echo", "guardian_spirit",
+            "brace", "feinting_edge", "tactical_memory",
+        };
+
         private readonly GameData _data;
         private readonly Dictionary<string, List<string>> _worn;
 
-        public Equipment(GameData data)
+        private readonly bool _forCompanion;
+
+        public Equipment(GameData data, bool forCompanion = false)
         {
+            _forCompanion = forCompanion;
             _data = data;
             _worn = data.EquipSlots.ToDictionary(s => s.Id, s => new List<string>());
         }
@@ -43,7 +53,7 @@ namespace Fragmenta.Engine
         /// <summary>What items and sets add to a stat, before it is scaled.</summary>
         public double Bonus(string stat)
         {
-            double total = Defined(All).SelectMany(i => i.Bonuses).Where(b => b.Stat == stat).Sum(b => b.Amount);
+            double total = ItemBonus(stat);
             foreach (KeyValuePair<string, ItemSet> set in _data.Sets)
             {
                 int pieces = Pieces(set.Key);
@@ -55,13 +65,18 @@ namespace Fragmenta.Engine
             return total;
         }
 
+        /// <summary>What the items add without their sets.</summary>
+        public double ItemBonus(string stat) => Defined(All).SelectMany(i => i.Bonuses).Where(b => b.Stat == stat).Sum(b => b.Amount);
+
         internal void Add(string slot, string name)
         {
+            if (_forCompanion && _data.CompanionUnportedItems.Contains(name)) throw new NotSupportedException($"{name} is not ported yet.");
             if (_data.Items.TryGetValue(name, out Item? item))
             {
-                string? effect = item.Effects.Find(e => !PortedEffects.Contains(e) && !_data.InertEffects.Contains(e));
-                if (effect != null) throw new NotSupportedException($"{name}: the {effect} effect is not ported yet.");
-                if (item.Set != null && Pieces(item.Set) + 1 >= _data.Sets[item.Set].FirstUnportedTier) throw new NotSupportedException($"{name}: this many pieces of the {item.Set} set are not ported yet.");
+                string? effect = item.Effects.Find(e => _forCompanion ? !CompanionPortedEffects.Contains(e) && !_data.CompanionInertEffects.Contains(e) : !PortedEffects.Contains(e) && !_data.InertEffects.Contains(e));
+                if (effect != null) throw new NotSupportedException($"{name}: the {effect} effect is not ported yet{(_forCompanion ? " for companions" : "")}.");
+                int? stop = item.Set == null ? null : _forCompanion ? _data.Sets[item.Set].CompanionFirstUnportedTier : _data.Sets[item.Set].FirstUnportedTier;
+                if (stop != null && Pieces(item.Set!) + 1 >= stop) throw new NotSupportedException($"{name}: this many pieces of the {item.Set} set are not ported yet.");
             }
             _worn[slot].Add(name);
         }

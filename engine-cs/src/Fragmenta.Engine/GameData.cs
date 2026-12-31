@@ -21,12 +21,17 @@ namespace Fragmenta.Engine
         public Dictionary<string, StatusEffect> Statuses = new Dictionary<string, StatusEffect>();
         /// <summary>Damage type to family, such as "poison" to "corrosive".</summary>
         public Dictionary<string, string> DamageFamilies = new Dictionary<string, string>();
+        public Dictionary<string, CompanionTemplate> Companions = new Dictionary<string, CompanionTemplate>();
+        public InjuryRules Injuries = new InjuryRules();
         public Dictionary<string, Item> Items = new Dictionary<string, Item>();
         /// <summary>Slots for starting belongings that have no Item.</summary>
         public Dictionary<string, string> UndefinedItemSlots = new Dictionary<string, string>();
         public Dictionary<string, ItemSet> Sets = new Dictionary<string, ItemSet>();
         /// <summary>Item effects that change nothing that has been ported so far.</summary>
         public List<string> InertEffects = new List<string>();
+        /// <summary>Item effects that change nothing when a companion wears the item.</summary>
+        public List<string> CompanionInertEffects = new List<string>();
+        public List<string> CompanionUnportedItems = new List<string>();
         public List<EquipSlot> EquipSlots = new List<EquipSlot>();
         public List<string> TwoHandedCategories = new List<string>();
         /// <summary>The most that several damage bonuses of one kind can add up to.</summary>
@@ -219,6 +224,8 @@ namespace Fragmenta.Engine
         public string? Set;
         public string? WeaponCategory;
         public string? DamageType;
+        /// <summary>For something that gets a fallen companion or player back up: the part of their Health they get.</summary>
+        public double? RallyPct;
     }
 
     public sealed class ItemSet
@@ -229,6 +236,8 @@ namespace Fragmenta.Engine
         public Dictionary<string, int> Specials = new Dictionary<string, int>();
         /// <summary>The number of pieces at which it does something that isn't ported.</summary>
         public int? FirstUnportedTier;
+        /// <summary>The same when a companion wears it.</summary>
+        public int? CompanionFirstUnportedTier;
     }
 
     public sealed class EquipSlot
@@ -271,11 +280,85 @@ namespace Fragmenta.Engine
         public int Cap;
     }
 
-    /// <summary>What changes for an enemy in the back row with a living enemy in front of it.</summary>
     public sealed class FormationRules
     {
+        // For anyone in the back row with somebody standing in front of them.
         public int CoverAccuracyBonus;
         public double CoverDamageReduction, BackRowMeleePenalty;
+
+        /// <summary>How likely enemies are to go for the player rather than a companion.</summary>
+        public double PlayerTargetShareWeight, PlayerTargetShareFloor;
+        /// <summary>How an attack's delivery, such as "melee", changes who it is aimed at.</summary>
+        public Dictionary<string, TargetPositionFactors> TargetPositionFactors = new Dictionary<string, TargetPositionFactors>();
+    }
+
+    public sealed class TargetPositionFactors
+    {
+        public double Front, BackUncovered, BackCovered;
+    }
+
+    public sealed class CompanionTemplate
+    {
+        public string Name = "";
+        /// <summary>Added to the same base stats the player has.</summary>
+        public StatTable Mods = new StatTable();
+        public StatTable Growth = new StatTable();
+        /// <summary>Hits they survive after falling.</summary>
+        public int Resolve;
+        /// <summary>How likely an enemy is to go for them once they have fallen: 1 is as likely as before.</summary>
+        public double FadingTargetWeight;
+        public Dictionary<string, string> StartingEquipment = new Dictionary<string, string>();
+        /// <summary>Their own abilities, or null for one who only follows a stance.</summary>
+        public CompanionKit? Kit;
+    }
+
+    public sealed class CompanionKit
+    {
+        public List<KitAbility> Actives = new List<KitAbility>();
+        public List<KitPassive> Passives = new List<KitPassive>();
+        public CompanionVulnerability Vulnerability = new CompanionVulnerability();
+    }
+
+    public sealed class CompanionVulnerability
+    {
+        public List<string> Statuses = new List<string>();
+        public double Multiplier;
+    }
+
+    public sealed class KitAbility
+    {
+        public string Id = "", Name = "";
+        public int Level, Cooldown;
+        public double AtkMult, DefIgnorePct, SplashAtkMult;
+        public bool SplashAll, ConsumesEmpoweredStrike;
+        public int AccuracyDebuff, AccuracyDebuffTurns;
+        public int TauntTurns, DmgReductionTurns, BonusDefTurns, RetaliateTurns;
+        public double DmgReductionPct, BonusDef, RetaliatePct;
+        public double HealPct, EmpoweredStrikePct, UltimateAtkPct;
+        public int EmpoweredStrikeTurns, UltimateTurns;
+    }
+
+    public sealed class KitPassive
+    {
+        public string Id = "", Name = "";
+        public int Level;
+        public double FloorPct, Threshold, DmgReductionPct, PctPer10, CapPct;
+    }
+
+    public sealed class InjuryRules
+    {
+        public double MinorPenalty, SeverePenalty;
+        /// <summary>The most injuries one person can have.</summary>
+        public int MaxSlots;
+        /// <summary>A fall is fatal at this many, counting severe ones twice.</summary>
+        public int MaxLoad;
+        public Dictionary<string, InjurySlot> Slots = new Dictionary<string, InjurySlot>();
+        public Dictionary<string, List<string>> SlotsByDamageType = new Dictionary<string, List<string>>();
+    }
+
+    public sealed class InjurySlot
+    {
+        public string Name = "", Stat = "";
     }
 
     public sealed class HandWrittenStatRules

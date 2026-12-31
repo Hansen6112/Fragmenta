@@ -330,6 +330,404 @@
    "stealthMod": 0
   }
  },
+ "companions": {
+  "kessa": {
+   "name": "Kessa Vire",
+   "mods": {
+    "atk": 3,
+    "def": 1,
+    "health": 6,
+    "magic": 0,
+    "knowledge": 0,
+    "speed": 1,
+    "accuracy": 2,
+    "agility": 1
+   },
+   "growth": {
+    "atk": 0.7,
+    "def": 0.4,
+    "health": 2.2,
+    "accuracy": 0.3,
+    "agility": 0.25,
+    "speed": 0.2
+   },
+   "resolve": 3,
+   "fadingTargetWeight": 0.35,
+   "startingEquipment": {},
+   "kit": null
+  },
+  "hadrian": {
+   "name": "Hadrian Voric",
+   "mods": {
+    "atk": 13,
+    "def": 14,
+    "health": 20,
+    "magic": 9,
+    "knowledge": 11,
+    "speed": 3,
+    "accuracy": 9,
+    "agility": 3
+   },
+   "growth": {
+    "atk": 1.1,
+    "def": 0.9,
+    "health": 3.2,
+    "accuracy": 0.3,
+    "agility": 0.15,
+    "speed": 0.15,
+    "magic": 0.15,
+    "knowledge": 0.1
+   },
+   "resolve": 3,
+   "fadingTargetWeight": 0.35,
+   "startingEquipment": {
+    "mainhand": "Bloodbound Champion's Maul",
+    "helmet": "Bloodbound Champion Helm",
+    "chest": "Bloodbound Champion Cuirass",
+    "gloves": "Bloodbound Champion Gauntlets",
+    "boots": "Bloodbound Champion Boots",
+    "cloak": "Crimson Champion's Sash"
+   },
+   "kit": {
+    "actives": [
+     {
+      "id": "crushing_blow",
+      "name": "Crushing Blow",
+      "level": 1,
+      "cooldown": 3,
+      "atkMult": 1.6,
+      "defIgnorePct": 0.2,
+      "consumesEmpoweredStrike": true
+     },
+     {
+      "id": "shielding_presence",
+      "name": "Shielding Presence",
+      "level": 1,
+      "cooldown": 4,
+      "tauntTurns": 2,
+      "dmgReductionPct": 0.2,
+      "dmgReductionTurns": 2
+     },
+     {
+      "id": "groundbreaker",
+      "name": "Groundbreaker",
+      "level": 5,
+      "cooldown": 4,
+      "atkMult": 1.5,
+      "splashAtkMult": 0.6,
+      "splashAll": true,
+      "accuracyDebuff": 10,
+      "accuracyDebuffTurns": 2,
+      "consumesEmpoweredStrike": true
+     },
+     {
+      "id": "unyielding_advance",
+      "name": "Unyielding Advance",
+      "level": 10,
+      "cooldown": 5,
+      "healPct": 0.15,
+      "empoweredStrikePct": 0.3,
+      "empoweredStrikeTurns": 2
+     },
+     {
+      "id": "champions_challenge",
+      "name": "Champion's Challenge",
+      "level": 15,
+      "cooldown": 5,
+      "tauntTurns": 1,
+      "bonusDef": 3,
+      "bonusDefTurns": 2
+     },
+     {
+      "id": "last_bastion",
+      "name": "Last Bastion",
+      "level": 20,
+      "cooldown": 8,
+      "tauntTurns": 3,
+      "dmgReductionPct": 0.35,
+      "dmgReductionTurns": 3,
+      "retaliatePct": 0.8,
+      "retaliateTurns": 3
+     },
+     {
+      "id": "arena_incarnate",
+      "name": "Arena Incarnate",
+      "level": 25,
+      "cooldown": 10,
+      "ultimateTurns": 3,
+      "ultimateAtkPct": 0.25
+     }
+    ],
+    "passives": [
+     {
+      "id": "champions_resolve",
+      "name": "Champion's Resolve",
+      "level": 1,
+      "floorPct": 0.25
+     },
+     {
+      "id": "unbroken_will",
+      "name": "Unbroken Will",
+      "level": 8,
+      "threshold": 0.5,
+      "dmgReductionPct": 0.15
+     },
+     {
+      "id": "veteran_of_a_hundred_battles",
+      "name": "Veteran of a Hundred Battles",
+      "level": 16,
+      "pctPer10": 0.02,
+      "capPct": 0.2
+     },
+     {
+      "id": "bloodbound_paragon",
+      "name": "Bloodbound Paragon",
+      "level": 25
+     }
+    ],
+    "vulnerability": {
+     "statuses": [
+      "venom"
+     ],
+     "multiplier": 1.25
+    }
+   }
+  }
+ },
+ "injuries": {
+  "minorPenalty": 0.1,
+  "severePenalty": 0.25,
+  "maxSlots": 3,
+  "maxLoad": 6,
+  "slots": {
+   "trauma_fractured_arm": {
+    "name": "Fractured Arm",
+    "stat": "atk"
+   },
+   "trauma_cracked_ribs": {
+    "name": "Cracked Ribs",
+    "stat": "maxHealth"
+   },
+   "trauma_broken_leg": {
+    "name": "Broken Leg",
+    "stat": "speed"
+   },
+   "laceration_deep_gash": {
+    "name": "Deep Gash",
+    "stat": "maxHealth"
+   },
+   "laceration_torn_tendon": {
+    "name": "Torn Tendon",
+    "stat": "agility"
+   },
+   "burns_burned_hands": {
+    "name": "Burned Hands",
+    "stat": "accuracy"
+   },
+   "burns_seared_skin": {
+    "name": "Seared Skin",
+    "stat": "def"
+   },
+   "corrosion_acid_eaten_flesh": {
+    "name": "Acid-Eaten Flesh",
+    "stat": "def"
+   },
+   "corrosion_damaged_eyes": {
+    "name": "Damaged Eyes",
+    "stat": "accuracy"
+   },
+   "exposure_frostbite": {
+    "name": "Frostbite",
+    "stat": "speed"
+   },
+   "exposure_fluid_filled_lungs": {
+    "name": "Fluid-Filled Lungs",
+    "stat": "magic"
+   },
+   "displacement_dislocation_sickness": {
+    "name": "Dislocation Sickness",
+    "stat": "agility"
+   },
+   "displacement_fractured_mind": {
+    "name": "Fractured Mind",
+    "stat": "magic"
+   },
+   "laceration_severed_grip": {
+    "name": "Severed Grip",
+    "stat": "accuracy"
+   },
+   "puncture_pierced_shoulder": {
+    "name": "Pierced Shoulder",
+    "stat": "atk"
+   },
+   "puncture_punctured_lung": {
+    "name": "Punctured Lung",
+    "stat": "maxHealth"
+   },
+   "puncture_lodged_arrowhead": {
+    "name": "Lodged Arrowhead",
+    "stat": "agility"
+   },
+   "burns_smoke_scarred_lungs": {
+    "name": "Smoke-Scarred Lungs",
+    "stat": "magic"
+   },
+   "shock_nerve_tremor": {
+    "name": "Nerve Tremor",
+    "stat": "accuracy"
+   },
+   "shock_scrambled_reflexes": {
+    "name": "Scrambled Reflexes",
+    "stat": "speed"
+   },
+   "shock_arrhythmia": {
+    "name": "Arrhythmia",
+    "stat": "maxHealth"
+   },
+   "frost_numbed_fingers": {
+    "name": "Numbed Fingers",
+    "stat": "atk"
+   },
+   "frost_brittle_bones": {
+    "name": "Brittle Bones",
+    "stat": "def"
+   },
+   "exposure_burst_eardrum": {
+    "name": "Burst Eardrum",
+    "stat": "agility"
+   },
+   "exposure_waterlogged_wounds": {
+    "name": "Waterlogged Wounds",
+    "stat": "maxHealth"
+   },
+   "corrosion_dissolved_grip": {
+    "name": "Dissolved Grip",
+    "stat": "atk"
+   },
+   "toxin_lingering_venom": {
+    "name": "Lingering Venom",
+    "stat": "maxHealth"
+   },
+   "toxin_nerve_damage": {
+    "name": "Nerve Damage",
+    "stat": "agility"
+   },
+   "toxin_weakened_blood": {
+    "name": "Weakened Blood",
+    "stat": "atk"
+   },
+   "rot_necrotic_wound": {
+    "name": "Necrotic Wound",
+    "stat": "maxHealth"
+   },
+   "rot_withered_limb": {
+    "name": "Withered Limb",
+    "stat": "atk"
+   },
+   "rot_grave_chill": {
+    "name": "Grave Chill",
+    "stat": "speed"
+   },
+   "displacement_unanchored": {
+    "name": "Unanchored",
+    "stat": "def"
+   },
+   "soul_hollowed_soul": {
+    "name": "Hollowed Soul",
+    "stat": "magic"
+   },
+   "soul_spirit_scar": {
+    "name": "Spirit Scar",
+    "stat": "maxHealth"
+   },
+   "soul_haunted": {
+    "name": "Haunted",
+    "stat": "accuracy"
+   }
+  },
+  "slotsByDamageType": {
+   "blunt": [
+    "trauma_fractured_arm",
+    "trauma_cracked_ribs",
+    "trauma_broken_leg"
+   ],
+   "earth": [
+    "trauma_fractured_arm",
+    "trauma_cracked_ribs",
+    "trauma_broken_leg"
+   ],
+   "force": [
+    "trauma_fractured_arm",
+    "trauma_cracked_ribs",
+    "trauma_broken_leg"
+   ],
+   "slashing": [
+    "laceration_deep_gash",
+    "laceration_torn_tendon",
+    "laceration_severed_grip"
+   ],
+   "piercing": [
+    "puncture_pierced_shoulder",
+    "puncture_punctured_lung",
+    "puncture_lodged_arrowhead"
+   ],
+   "fire": [
+    "burns_burned_hands",
+    "burns_seared_skin",
+    "burns_smoke_scarred_lungs"
+   ],
+   "lightning": [
+    "shock_nerve_tremor",
+    "shock_scrambled_reflexes",
+    "shock_arrhythmia"
+   ],
+   "frost": [
+    "exposure_frostbite",
+    "frost_numbed_fingers",
+    "frost_brittle_bones"
+   ],
+   "water": [
+    "exposure_fluid_filled_lungs",
+    "exposure_burst_eardrum",
+    "exposure_waterlogged_wounds"
+   ],
+   "air": [
+    "exposure_fluid_filled_lungs",
+    "exposure_burst_eardrum",
+    "exposure_waterlogged_wounds"
+   ],
+   "acid": [
+    "corrosion_acid_eaten_flesh",
+    "corrosion_damaged_eyes",
+    "corrosion_dissolved_grip"
+   ],
+   "poison": [
+    "toxin_lingering_venom",
+    "toxin_nerve_damage",
+    "toxin_weakened_blood"
+   ],
+   "necrotic": [
+    "rot_necrotic_wound",
+    "rot_withered_limb",
+    "rot_grave_chill"
+   ],
+   "spatial": [
+    "displacement_dislocation_sickness",
+    "displacement_fractured_mind",
+    "displacement_unanchored"
+   ],
+   "spirit": [
+    "soul_hollowed_soul",
+    "soul_spirit_scar",
+    "soul_haunted"
+   ],
+   "divine": [
+    "soul_hollowed_soul",
+    "soul_spirit_scar",
+    "soul_haunted"
+   ]
+  }
+ },
  "creatures": {
   "gloomhawk": {
    "levelRange": [
@@ -1208,7 +1606,8 @@
     "vaeloris_natures_grace": 4,
     "vaeloris_forest_guardian": 6
    },
-   "firstUnportedTier": null
+   "firstUnportedTier": null,
+   "companionFirstUnportedTier": null
   },
   "Thraekor": {
    "bonuses": {
@@ -1221,7 +1620,8 @@
    "specials": {
     "thraekor_forgeborn": 6
    },
-   "firstUnportedTier": null
+   "firstUnportedTier": null,
+   "companionFirstUnportedTier": null
   },
   "Sahrimor": {
    "bonuses": {
@@ -1230,7 +1630,8 @@
     "6": {}
    },
    "specials": {},
-   "firstUnportedTier": null
+   "firstUnportedTier": null,
+   "companionFirstUnportedTier": null
   },
   "Norrvael": {
    "bonuses": {
@@ -1243,7 +1644,8 @@
    "specials": {
     "norrvael_silent_hunter": 6
    },
-   "firstUnportedTier": null
+   "firstUnportedTier": null,
+   "companionFirstUnportedTier": null
   },
   "Kabal": {
    "bonuses": {
@@ -1254,7 +1656,8 @@
     "6": {}
    },
    "specials": {},
-   "firstUnportedTier": null
+   "firstUnportedTier": null,
+   "companionFirstUnportedTier": null
   },
   "Legion": {
    "bonuses": {
@@ -1269,7 +1672,8 @@
     "legion_shield_wall": 4,
     "hold_the_line": 8
    },
-   "firstUnportedTier": null
+   "firstUnportedTier": null,
+   "companionFirstUnportedTier": null
   },
   "Vanguard": {
    "bonuses": {
@@ -1283,7 +1687,8 @@
     "vanguard_crushing_135": 4,
     "vanguard_executioner_40": 6
    },
-   "firstUnportedTier": null
+   "firstUnportedTier": null,
+   "companionFirstUnportedTier": null
   },
   "Scout Corps": {
    "bonuses": {
@@ -1294,7 +1699,8 @@
     "6": {}
    },
    "specials": {},
-   "firstUnportedTier": null
+   "firstUnportedTier": null,
+   "companionFirstUnportedTier": null
   },
   "Siege Corps": {
    "bonuses": {
@@ -1307,7 +1713,8 @@
    "specials": {
     "siegecorps_armorcrack_4": 4
    },
-   "firstUnportedTier": null
+   "firstUnportedTier": null,
+   "companionFirstUnportedTier": null
   },
   "Novitiate": {
    "bonuses": {
@@ -1318,7 +1725,8 @@
     "6": {}
    },
    "specials": {},
-   "firstUnportedTier": null
+   "firstUnportedTier": null,
+   "companionFirstUnportedTier": null
   },
   "Examiner": {
    "bonuses": {
@@ -1329,7 +1737,8 @@
     "6": {}
    },
    "specials": {},
-   "firstUnportedTier": null
+   "firstUnportedTier": null,
+   "companionFirstUnportedTier": null
   },
   "Conduit Master": {
    "bonuses": {
@@ -1340,7 +1749,8 @@
     "6": {}
    },
    "specials": {},
-   "firstUnportedTier": null
+   "firstUnportedTier": null,
+   "companionFirstUnportedTier": null
   },
   "River Warden": {
    "bonuses": {
@@ -1351,7 +1761,8 @@
     "6": {}
    },
    "specials": {},
-   "firstUnportedTier": null
+   "firstUnportedTier": null,
+   "companionFirstUnportedTier": null
   },
   "Mugamiir Safor": {
    "bonuses": {
@@ -1362,7 +1773,8 @@
     "6": {}
    },
    "specials": {},
-   "firstUnportedTier": null
+   "firstUnportedTier": null,
+   "companionFirstUnportedTier": null
   },
   "Courier": {
    "bonuses": {
@@ -1373,7 +1785,8 @@
     "6": {}
    },
    "specials": {},
-   "firstUnportedTier": null
+   "firstUnportedTier": null,
+   "companionFirstUnportedTier": null
   },
   "Contract Hunter": {
    "bonuses": {
@@ -1387,7 +1800,8 @@
     "contracthunter_executioner_40": 4,
     "vanguard_momentum": 6
    },
-   "firstUnportedTier": null
+   "firstUnportedTier": null,
+   "companionFirstUnportedTier": null
   },
   "Master Appraiser": {
    "bonuses": {
@@ -1400,7 +1814,8 @@
    "specials": {
     "masterappraiser_loot_120": 6
    },
-   "firstUnportedTier": null
+   "firstUnportedTier": null,
+   "companionFirstUnportedTier": null
   },
   "Ashforged": {
    "bonuses": {
@@ -1413,7 +1828,8 @@
    "specials": {
     "ashforged_crushing_140": 6
    },
-   "firstUnportedTier": null
+   "firstUnportedTier": null,
+   "companionFirstUnportedTier": null
   },
   "Stonewarden": {
    "bonuses": {
@@ -1424,9 +1840,11 @@
     "6": {}
    },
    "specials": {
+    "stonewarden_brace_5": 4,
     "stonewarden_first_hit_75": 6
    },
-   "firstUnportedTier": null
+   "firstUnportedTier": null,
+   "companionFirstUnportedTier": null
   },
   "Heartwood": {
    "bonuses": {
@@ -1440,7 +1858,8 @@
     "heartwood_regrowth_10": 4,
     "heartwood_vitality": 6
    },
-   "firstUnportedTier": null
+   "firstUnportedTier": null,
+   "companionFirstUnportedTier": null
   },
   "Canopy Ranger": {
    "bonuses": {
@@ -1451,7 +1870,8 @@
     "6": {}
    },
    "specials": {},
-   "firstUnportedTier": null
+   "firstUnportedTier": null,
+   "companionFirstUnportedTier": null
   },
   "Sandstrider": {
    "bonuses": {
@@ -1462,7 +1882,8 @@
     "6": {}
    },
    "specials": {},
-   "firstUnportedTier": null
+   "firstUnportedTier": null,
+   "companionFirstUnportedTier": null
   },
   "Tide Merchant": {
    "bonuses": {
@@ -1473,7 +1894,8 @@
     "6": {}
    },
    "specials": {},
-   "firstUnportedTier": null
+   "firstUnportedTier": null,
+   "companionFirstUnportedTier": null
   },
   "Stormwatch": {
    "bonuses": {
@@ -1484,7 +1906,8 @@
     "6": {}
    },
    "specials": {},
-   "firstUnportedTier": null
+   "firstUnportedTier": null,
+   "companionFirstUnportedTier": null
   },
   "White Watch": {
    "bonuses": {
@@ -1498,7 +1921,8 @@
     "whitewatch_riposte_75": 4,
     "whitewatch_riposte_def": 6
    },
-   "firstUnportedTier": null
+   "firstUnportedTier": null,
+   "companionFirstUnportedTier": null
   },
   "Lizardfolk": {
    "bonuses": {
@@ -1509,7 +1933,8 @@
     "6": {}
    },
    "specials": {},
-   "firstUnportedTier": null
+   "firstUnportedTier": null,
+   "companionFirstUnportedTier": null
   },
   "Drake Hunter": {
    "bonuses": {
@@ -1522,7 +1947,8 @@
    "specials": {
     "drakehunter_executioner_40": 4
    },
-   "firstUnportedTier": null
+   "firstUnportedTier": null,
+   "companionFirstUnportedTier": null
   },
   "Queen Carapace": {
    "bonuses": {
@@ -1535,7 +1961,8 @@
    "specials": {
     "carapace_adaptation": 6
    },
-   "firstUnportedTier": null
+   "firstUnportedTier": null,
+   "companionFirstUnportedTier": null
   },
   "Elder Bark": {
    "bonuses": {
@@ -1549,7 +1976,8 @@
     "elderbark_regrowth_10": 4,
     "elderbark_survive_1hp": 6
    },
-   "firstUnportedTier": null
+   "firstUnportedTier": null,
+   "companionFirstUnportedTier": null
   },
   "Bonecaller": {
    "bonuses": {
@@ -1563,7 +1991,8 @@
     "bonecaller_deepcut_35": 4,
     "bleed_exploitation": 6
    },
-   "firstUnportedTier": null
+   "firstUnportedTier": null,
+   "companionFirstUnportedTier": null
   },
   "Leviathan": {
    "bonuses": {
@@ -1574,7 +2003,8 @@
     "6": {}
    },
    "specials": {},
-   "firstUnportedTier": null
+   "firstUnportedTier": null,
+   "companionFirstUnportedTier": null
   },
   "First Kingdom": {
    "bonuses": {
@@ -1585,7 +2015,8 @@
     "6": {}
    },
    "specials": {},
-   "firstUnportedTier": null
+   "firstUnportedTier": null,
+   "companionFirstUnportedTier": null
   },
   "Pre-Kabal": {
    "bonuses": {
@@ -1598,7 +2029,8 @@
    "specials": {
     "prekabal_generic_synergy_140": 6
    },
-   "firstUnportedTier": null
+   "firstUnportedTier": null,
+   "companionFirstUnportedTier": null
   },
   "Fragmenta": {
    "bonuses": {
@@ -1609,72 +2041,86 @@
     "6": {}
    },
    "specials": {},
-   "firstUnportedTier": null
+   "firstUnportedTier": null,
+   "companionFirstUnportedTier": null
   },
   "Regalia of the First Bloom": {
    "bonuses": {},
    "specials": {},
-   "firstUnportedTier": 2
+   "firstUnportedTier": 2,
+   "companionFirstUnportedTier": null
   },
   "Regalia of the Final Veil": {
    "bonuses": {},
    "specials": {},
-   "firstUnportedTier": 2
+   "firstUnportedTier": 2,
+   "companionFirstUnportedTier": null
   },
   "Regalia of the Woven Thread": {
    "bonuses": {},
    "specials": {},
-   "firstUnportedTier": 2
+   "firstUnportedTier": 2,
+   "companionFirstUnportedTier": null
   },
   "Regalia of the Crimson Vanguard": {
    "bonuses": {},
    "specials": {},
-   "firstUnportedTier": 2
+   "firstUnportedTier": 2,
+   "companionFirstUnportedTier": null
   },
   "Regalia of the Endless Archive": {
    "bonuses": {},
    "specials": {},
-   "firstUnportedTier": 2
+   "firstUnportedTier": 2,
+   "companionFirstUnportedTier": null
   },
   "Regalia of the Eternal Heart": {
    "bonuses": {},
    "specials": {},
-   "firstUnportedTier": 2
+   "firstUnportedTier": 2,
+   "companionFirstUnportedTier": null
   },
   "Regalia of the Laughing Gale": {
    "bonuses": {},
    "specials": {},
-   "firstUnportedTier": 2
+   "firstUnportedTier": 2,
+   "companionFirstUnportedTier": null
   },
   "Regalia of the Eternal Bastion": {
    "bonuses": {},
    "specials": {},
-   "firstUnportedTier": 2
+   "firstUnportedTier": 2,
+   "companionFirstUnportedTier": null
   },
   "Regalia of the Endless Horizon": {
    "bonuses": {},
    "specials": {},
-   "firstUnportedTier": 2
+   "firstUnportedTier": 2,
+   "companionFirstUnportedTier": null
   },
   "Regalia of the Eternal Forge": {
    "bonuses": {},
    "specials": {},
-   "firstUnportedTier": 2
+   "firstUnportedTier": 2,
+   "companionFirstUnportedTier": null
   },
   "Regalia of the Endless Tide": {
    "bonuses": {},
    "specials": {},
-   "firstUnportedTier": 2
+   "firstUnportedTier": 2,
+   "companionFirstUnportedTier": null
   },
   "Regalia of the Eternal Hour": {
    "bonuses": {},
    "specials": {},
-   "firstUnportedTier": 2
+   "firstUnportedTier": 2,
+   "companionFirstUnportedTier": null
   },
   "First Sword's Regalia": {
    "bonuses": {},
    "specials": {},
-   "firstUnportedTier": 2
+   "firstUnportedTier": 2,
+   "companionFirstUnportedTier": 2
   }
  },
  "inertEffects": [
@@ -1784,6 +2230,235 @@
   "sang_iag_ie008_toxic_preparation",
   "sang_iag_ie009_beastkeepers_instinct",
   "sang_iag_ie010_rallying_standard"
+ ],
+ "companionInertEffects": [
+  "patient_aim",
+  "armor_crack",
+  "crushing_impact",
+  "deep_cut",
+  "hamstring",
+  "ambush_mastery",
+  "evasive_release",
+  "stalwart",
+  "evasive_guard",
+  "spell_ward",
+  "concussion_guard",
+  "heatproof",
+  "coldproof",
+  "corrosionproof",
+  "surefooted",
+  "conduit_ease",
+  "elemental_focus",
+  "surging_conduit",
+  "regrowth",
+  "unsettling",
+  "ambush_sense",
+  "trailwise",
+  "merchants_eye",
+  "master_merchant",
+  "marsh_survivor",
+  "dragonslayer",
+  "hold_the_line",
+  "vanguard_momentum",
+  "heartwood_vitality",
+  "storm_barrier",
+  "carapace_adaptation",
+  "bleed_exploitation",
+  "kingslayer",
+  "last_stand",
+  "rivers_favor",
+  "unbreakable",
+  "blood_debt",
+  "perfect_balance",
+  "momentum",
+  "spell_echo",
+  "iron_will",
+  "overwhelming_force",
+  "master_duelist",
+  "second_wind",
+  "arcane_overflow",
+  "conduit_mastery",
+  "perfect_timing",
+  "living_steel",
+  "soul_leech",
+  "adaptive_ward",
+  "twin_rivers",
+  "execution_protocol",
+  "master_strategist",
+  "dual_focus",
+  "master_of_arms",
+  "arcane_convergence",
+  "immutable",
+  "battle_scholar",
+  "perfect_recall",
+  "conduit_ascendant",
+  "living_legacy",
+  "mirror_soul",
+  "echoing_arsenal",
+  "world_walker",
+  "fatewoven",
+  "titans_endurance",
+  "river_harmony",
+  "empty_hand",
+  "living_current",
+  "flourishing_soul",
+  "seedbearer",
+  "natures_persistence",
+  "endless_bloom",
+  "blessing_of_renewal",
+  "overflowing_life",
+  "avatar_of_bloom",
+  "gentle_crossing",
+  "between_worlds",
+  "rest_eternal",
+  "passing_whisper",
+  "calm_beyond_fear",
+  "soul_ledger",
+  "blessing_of_acceptance",
+  "mercy_of_the_veil",
+  "avatar_of_passing",
+  "redirected_fate",
+  "threads_intertwined",
+  "weavers_insight",
+  "blessing_of_guidance",
+  "threads_of_consequence",
+  "avatar_of_fate",
+  "worthy_challenge",
+  "unbroken_line",
+  "battle_tempered",
+  "victors_momentum",
+  "clash_of_steel",
+  "blessing_of_valor",
+  "commanding_presence",
+  "avatar_of_war",
+  "endless_study",
+  "prepared_response",
+  "expanding_mind",
+  "eureka",
+  "precision_formula",
+  "archive_eternal",
+  "blessing_of_insight",
+  "universal_understanding",
+  "avatar_of_knowledge",
+  "compassions_grace",
+  "shared_burden",
+  "unwavering_devotion",
+  "faithful_heart",
+  "love_endures",
+  "blessing_of_compassion",
+  "heartward_bond",
+  "avatar_of_devotion",
+  "loaded_dice",
+  "fortunes_favor",
+  "winds_of_change",
+  "unlikely_outcome",
+  "double_or_nothing",
+  "blessing_of_fortune",
+  "twist_of_fate",
+  "avatar_of_chaos",
+  "stones_patience",
+  "unyielding_wall",
+  "bedrock",
+  "ordered_mind",
+  "grounded",
+  "blessing_of_stone",
+  "walls_endure",
+  "avatar_of_endurance",
+  "momentum_unbound",
+  "open_road",
+  "unbound_spirit",
+  "wanderers_reward",
+  "swift_passage",
+  "trailblazer",
+  "blessing_of_freedom",
+  "ever_forward",
+  "avatar_of_freedom",
+  "tempered_steel",
+  "reinforced",
+  "crafted_perfection",
+  "master_craftsman",
+  "living_forge",
+  "blessing_of_creation",
+  "perfected_craft",
+  "avatar_of_creation",
+  "flowing_waters",
+  "cleansing_current",
+  "adaptive_tide",
+  "mercys_gift",
+  "patient_current",
+  "calm_waters",
+  "blessing_of_the_tide",
+  "endless_current",
+  "avatar_of_renewal",
+  "borrowed_seconds",
+  "perfect_memory",
+  "moment_preserved",
+  "unhurried_step",
+  "hourglass_reserve",
+  "blessing_of_the_hour",
+  "keeper_of_history",
+  "avatar_of_time",
+  "dra_e01_ice_forged_edge",
+  "dra_e02_unshaken_command",
+  "dra_e03_flowing_guard",
+  "dra_e04_unbroken_grip",
+  "dra_e05_sure_foundation",
+  "dra_e06_executioners_seal",
+  "dra_e07_unquenched_focus",
+  "dra_e08_ashward",
+  "dra_e09_black_ice_reserve",
+  "dra_e10_venom_tempering",
+  "flowing_discipline",
+  "winters_verdict",
+  "first_swords_legacy",
+  "elemental_sovereignty",
+  "sang_cu_ie001_light_fingers",
+  "sang_cu_ie002_marked_target",
+  "sang_cu_ie003_serrated_opening",
+  "sang_cu_ie004_spoils_of_the_road",
+  "sang_cu_ie005_hidden_compartments",
+  "sang_cu_ie006_smugglers_guard",
+  "sang_cu_ie007_duelists_measure",
+  "sang_cu_ie008_handlers_resilience",
+  "sang_cu_ie009_hunters_call",
+  "sang_cu_ie011_commanders_poise",
+  "sang_cu_ie012_tyrants_edge",
+  "sang_cu_ie013_conquerors_resolve",
+  "sang_mil_ie001_hardened_formation",
+  "sang_mil_ie002_field_salvage",
+  "sang_mil_ie003_calculated_aim",
+  "sang_mil_ie004_reconnaissance_insight",
+  "sang_mil_ie005_decisive_impact",
+  "sang_mil_ie006_boarding_discipline",
+  "sang_mil_ie007_officers_bearing",
+  "sang_mil_ie008_imperial_authority",
+  "sang_sec_ie001_merchants_inspection",
+  "sang_sec_ie002_roadwise_records",
+  "sang_sec_ie003_customs_appraisal",
+  "sang_sec_ie004_watchmans_resilience",
+  "sang_sec_ie006_evidence_assessment",
+  "sang_sec_ie007_duelists_bulwark",
+  "sang_sec_ie008_civic_credentials",
+  "sang_iag_ie001_pathfinders_eye",
+  "sang_iag_ie002_contractors_endurance",
+  "sang_iag_ie003_measured_aim",
+  "sang_iag_ie004_company_standard",
+  "sang_iag_ie005_arena_recognition",
+  "sang_iag_ie006_champions_poise",
+  "sang_iag_ie007_concealed_edge",
+  "sang_iag_ie008_toxic_preparation",
+  "sang_iag_ie009_beastkeepers_instinct",
+  "sang_iag_ie010_rallying_standard"
+ ],
+ "companionUnportedItems": [
+  "Ascended Bloodbound Champion's Maul",
+  "Ascended Bloodbound Champion Helm",
+  "Ascended Bloodbound Champion Cuirass",
+  "Ascended Bloodbound Champion Gauntlets",
+  "Ascended Bloodbound Champion Boots",
+  "Ascended Crimson Champion's Sash",
+  "The Roll of the Ferratum",
+  "Astra Sa'Lahru's Broken Crest"
  ],
  "equipSlots": [
   {
@@ -1929,7 +2604,26 @@
  "formation": {
   "coverAccuracyBonus": 3,
   "coverDamageReduction": 0.3,
-  "backRowMeleePenalty": 0.3
+  "backRowMeleePenalty": 0.3,
+  "playerTargetShareWeight": 1.4,
+  "playerTargetShareFloor": 0.35,
+  "targetPositionFactors": {
+   "melee": {
+    "front": 1,
+    "backUncovered": 1,
+    "backCovered": 0.5
+   },
+   "ranged": {
+    "front": 1,
+    "backUncovered": 1.5,
+    "backCovered": 1.5
+   },
+   "spell": {
+    "front": 1,
+    "backUncovered": 1,
+    "backCovered": 1
+   }
+  }
  },
  "damageBonusCaps": {
   "conditional": 1,

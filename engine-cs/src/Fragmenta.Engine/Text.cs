@@ -8,6 +8,10 @@ namespace Fragmenta.Engine
     {
         public const string PlayerFalls = "Everything goes dark.";
 
+        public const string PlayerDown = "The hit takes everything out of you — you go down hard, the world swimming, and there's nothing left in you to answer it with. Your allies close ranks and keep fighting; whatever happens next isn't yours to decide.";
+
+        public const string InjuriesKill = "This fall isn't like the others. Everything you've already survived catches up with you at once, and this time your own body is what gives out — not the fight.";
+
         /// <summary>"the Gloomhawk", or the name alone when it has its own article.</summary>
         public static string WithThe(string name, bool capitalize = false)
         {

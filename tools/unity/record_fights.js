@@ -9,6 +9,7 @@
  *                                               extra random fights, not committed
  *   node tools/unity/record_fights.js --effects 500 --seed 5 --out /tmp/f.jsonl
  *                                               the same for item effects, 500 for each
+ *   --sets, --companions and --companion-gear work the same way
  *
  * A transcript is a character, a seed, and a list of steps. After each command
  * it keeps the printed lines, how many random numbers the fight has used so
@@ -21,7 +22,7 @@
 const fs = require("fs");
 const path = require("path");
 const { buildSandbox } = require("../sim/sim_common.js");
-const { PORTED_EFFECTS, PORTED_SET_BONUSES, setBonuses, firstUnportedTier, effectsPorted } = require("./ported_gear.js");
+const { COMPANION_PORTED_EFFECTS, companionInertEffects, PORTED_EFFECTS, PORTED_SET_BONUSES, setBonuses, firstUnportedTier, effectsPorted } = require("./ported_gear.js");
 
 const DIR = path.join(__dirname, "..", "..", "engine-cs", "transcripts");
 const SOLITARY = "gloomhawk";
@@ -45,6 +46,19 @@ const EFFECT_PICKS = {
   last_stand: [35], blood_debt: [3], unbreakable: [7], execution_protocol: [39], living_steel: [9], temporal_echo: [1], guardian_spirit: [39],
   soul_leech: [34],
 };
+// The same from recordCompanions(1500, 3) and recordCompanionGear(100, 7).
+const COMPANION_PICKS = {
+  companions: [146, 268, 292, 340, 589, 654, 703, 799, 938, 1121, 1217, 1334, 1396], companion_riposte: [26, 44, 65, 89],
+  companion_heartwood_vitality: [37, 75], companion_hold_the_line: [43, 48, 56, 62, 74, 91], companion_hunters_instinct: [20, 55],
+  companion_brace: [45, 52], companion_feinting_edge: [39], companion_guardian_spirit: [11, 87], companion_carapace_adaptation: [37, 83],
+  companion_guarded_strike: [89], companion_temporal_echo: [29, 65], companion_tactical_memory: [24, 88], companion_stonewarden_brace_5: [36, 86],
+  companion_bleed_exploitation: [20, 52], companion_vanguard_executioner_40: [56, 74], companion_contracthunter_executioner_40: [21, 44],
+  companion_drakehunter_executioner_40: [1],
+};
+const COMPANION_SEED = 3;
+const COMPANION_COUNT = 1500;
+const COMPANION_GEAR_SEED = 7;
+const COMPANION_GEAR_COUNT = 100;
 const BULK_SEED = 20261230;
 
 const sb = buildSandbox(true);
@@ -69,6 +83,20 @@ function snapshot(s) {
     day: s.day, hour: s.hour, minute: s.minute,
     combat: null,
   };
+  if (s.party.length) {
+    const injuries = (list) => list.map((i) => `${i.id} ${i.severity}`);
+    out.party = {
+      downed: !!s.playerDowned, injuries: injuries(s.injuries), position: s.combat ? s.combat.player.position : null,
+      disrupted: s.combat ? s.combat.enemies.map((e) => e.enemyAtkPenalty || 0) : null,
+      companions: s.party.map((a) => ({
+        id: a.defId, stance: a.stance, alive: a.alive, fading: a.fading, resolve: a.resolve, position: a.position || null,
+        health: a.health, maxHealth: a.maxHealth, atk: a.atk, def: a.def, magic: a.magic, knowledge: a.knowledge,
+        speed: a.speed, accuracy: a.accuracy, agility: a.agility, level: a.level,
+        equipment: { ...a.equipment, trinkets: [...a.equipment.trinkets] }, injuries: injuries(a.injuries),
+        statuses: Object.entries(a.statuses || {}).map(([id, st]) => ({ id, turnsLeft: st.turnsLeft, stacks: st.stacks })),
+      })),
+    };
+  }
   if (s.combat) {
     out.combat = {
       target: s.combat.activeIndex,
@@ -94,6 +122,7 @@ function createCharacter(c) {
   s.xp = c.xp;
   s.hour = c.hour;
   s.inventory.push(...(c.items || []));
+  for (const id of c.companions || []) s.recruitAlly(id);
   return s;
 }
 
@@ -147,6 +176,8 @@ const NAMED = [
   { name: "scout-fights-five", seed: 14, enemy: "vampire_turned", script: ["target lesser"], fleeFrom: null, character: { race: "elf", origin: "elf_thornwatch", class: "scout", pointBuy: { atk: 20, health: 200, accuracy: 10 }, level: 14, xp: 0, hour: 1 } },
   { name: "warrior-in-gear", seed: 1, enemy: "street_bandit", equip: GEAR, fleeFrom: null, character: { race: "human", origin: "human_legionary", class: "warrior", pointBuy: { accuracy: 4 }, level: 9, xp: 0, hour: 8, items: GEAR } },
   { name: "archer-ignores-cover", seed: 14, enemy: "vampire_turned", script: ["target lesser"], equip: ["a hunting bow"], fleeFrom: null, character: { race: "elf", origin: "elf_thornwatch", class: "scout", pointBuy: { atk: 20, health: 200, accuracy: 10 }, level: 14, xp: 0, hour: 1, items: ["a hunting bow"] } },
+  // With so little Health the venom rounds down to nothing, and prints nothing.
+  { name: "venom-too-weak", seed: 4, enemy: "cave_scorpion", fleeFrom: null, character: { race: "human", origin: "human_legionary", class: "warrior", pointBuy: { health: -12, def: 40, atk: -10 }, level: 1, xp: 0, hour: 8 } },
 ];
 
 // Up to one item a slot, sometimes more, of a tier near the character's level.
@@ -249,7 +280,7 @@ const WORN_WITH = {
 };
 async function recordSetBonuses(count, masterSeed) {
   const below = planner(masterSeed), out = [], items = Object.entries(G("ITEM_DEFS")).filter(([, d]) => G("EQUIP_SLOTS").includes(d.slot) && effectsPorted(d));
-  for (const bonus of [...PORTED_SET_BONUSES, ...PORTED_EFFECTS.slice(PORTED_EFFECTS.indexOf("hamstring"))]) {
+  for (const bonus of [...PORTED_SET_BONUSES.filter((b) => b !== "stonewarden_brace_5"), ...PORTED_EFFECTS.slice(PORTED_EFFECTS.indexOf("hamstring"))]) {
     const found = Object.entries(G("SETS")).flatMap(([name, set]) => Object.entries(set.bonuses).filter(([, b]) => setBonuses(b).includes(bonus)).map(([tier]) => ({ name, tier: Number(tier) })))[0];
     const pool = items.filter(([, d]) => (found ? d.set === found.name : d.effects && d.effects.includes(bonus)));
     for (let i = 0; i < count; i++) {
@@ -283,6 +314,90 @@ async function recordSetBonuses(count, masterSeed) {
   return out;
 }
 
+// Fights beside one or both companions, with everything that changes for them:
+// stances, formation, falling, going down, waking each other, and several
+// fights in a row so that injuries add up.
+async function recordCompanions(count, masterSeed) {
+  const below = planner(masterSeed), out = [], bows = Object.entries(G("ITEM_DEFS")).filter(([, d]) => d.weaponCategory === "bow" && effectsPorted(d)).map(([n]) => n);
+  const riposte = Object.entries(G("ITEM_DEFS")).filter(([, d]) => (d.effects || []).includes("riposte") && effectsPorted(d) && !d.set).map(([n]) => n);
+  for (let i = 0; i < count; i++) {
+    const companions = [["kessa"], ["hadrian"], ["kessa", "hadrian"], ["hadrian", "kessa"]][below(4)];
+    const items = [];
+    const oftenDown = !below(12); // Falling again and again until it is fatal.
+    if (oftenDown) items.push(...Array.from({ length: 12 }, () => "smelling salts"));
+    else if (!below(3)) items.push(...Array.from({ length: 1 + below(3) }, () => "smelling salts"));
+    if (!below(4)) items.push(bows[below(bows.length)]);
+    else if (!below(4)) items.push(riposte[below(riposte.length)]);
+    const level = below(4) ? 1 + below(25) : 25; // Hadrian learns his last ability at 25.
+    const character = {
+      race: "human", origin: "human_legionary", class: CLASS_IDS[below(3)], level, xp: below(3) ? 0 : level * 100 - 5, hour: below(24), items, companions,
+      pointBuy: { health: oftenDown ? -12 : [-12, 0, 40, 250][below(4)], atk: [-20, 0, 0, 12][below(4)], agility: oftenDown ? 0 : [0, 0, 25][below(3)], speed: [0, 0, 8][below(3)] },
+    };
+    const toEquip = items.filter((n) => n !== "smelling salts").map((n) => n.toLowerCase());
+    const stance = () => `stance ${companions[below(companions.length)]} ${["aggressive", "defensive", "support"][below(3)]}`;
+    let fights = oftenDown ? 12 : 1 + below(5), setup = below(4);
+    out.push(await record(`companions-${i}`, below(4294967296), character, (s, turn) => {
+      if (toEquip.length) return `equip ${toEquip.shift()}`;
+      if ((s.health <= 0 && !s.playerDowned) || turn > 90) return null;
+      if (setup > 0) { setup--; return below(2) ? stance() : `formation ${["me", ...companions][below(1 + companions.length)]} ${["f1", "f2", "f3", "b1", "b2", "b3"][below(6)]}`; }
+      if (!s.combat) { setup = below(3) ? 0 : 1; return fights-- > 0 ? `encounter ${below(8) ? GROUPED[below(GROUPED.length)] : SOLITARY}` : null; }
+      if (!below(12)) return stance();
+      return below(8) ? "attack" : below(3) ? "flee" : pickTarget(s, below);
+    }));
+  }
+  return out;
+}
+
+// The same with gear on the companions: `count` recordings for each effect and
+// set bonus that does something for a companion.
+const COMPANION_SET_BONUSES = {
+  legion_shield_wall: null, hold_the_line: null, heartwood_vitality: null, carapace_adaptation: null, bleed_exploitation: null, stonewarden_brace_5: "brace",
+  vanguard_executioner_40: "executioner", contracthunter_executioner_40: "executioner", drakehunter_executioner_40: "executioner",
+};
+async function recordCompanionGear(count, masterSeed) {
+  const below = planner(masterSeed), out = [], pick = (list) => list[below(list.length)];
+  const allowed = new Set([...COMPANION_PORTED_EFFECTS, ...companionInertEffects(Object.keys(G("EFFECT_DEFS")))]);
+  const quest = [...Object.values(G("HADRIAN_ASCENSION_MAP")), "The Roll of the Ferratum", "Astra Sa'Lahru's Broken Crest"];
+  const items = Object.entries(G("ITEM_DEFS")).filter(([name, d]) => G("EQUIP_SLOTS").includes(d.slot) && !quest.includes(name)
+    && (d.effects || []).every((e) => allowed.has(e)));
+  const exclusive = (name) => { const { set } = G("ITEM_DEFS")[name]; return set && G("SETS")[set] && G("SETS")[set].exclusive ? set : null; };
+  const deepCut = items.filter(([, d]) => (d.effects || []).includes("deep_cut") && effectsPorted(d) && !d.set);
+  for (const focus of [...COMPANION_PORTED_EFFECTS, ...Object.keys(COMPANION_SET_BONUSES)]) {
+    const found = Object.entries(G("SETS")).flatMap(([name, set]) => Object.entries(set.bonuses).filter(([, b]) => setBonuses(b).includes(focus)).map(([tier]) => ({ name, tier: Number(tier) })))[0];
+    const pool = items.filter(([, d]) => (found ? d.set === found.name : (d.effects || []).includes(focus)));
+    for (let i = 0; i < count; i++) {
+      const companions = pick([["kessa"], ["hadrian"], ["kessa", "hadrian"], ["hadrian", "kessa"]]);
+      const gifts = [], given = new Set();
+      for (const id of companions) {
+        const gear = new Set();
+        const base = items.filter(([, d]) => (d.effects || []).includes(COMPANION_SET_BONUSES[focus]) && (focus !== "vanguard_executioner_40" || d.set === "Vanguard"));
+        if (base.length) gear.add(pick(base)[0]);
+        const wanted = gear.size + (found ? found.tier + 1 + below(3) : 1);
+        for (let tries = 0; gear.size < wanted && tries < 200; tries++) gear.add(pick(pool)[0]);
+        if (!below(2)) for (let extra = below(5); extra > 0; extra--) gear.add(pick(items)[0]);
+        const sets = new Set(); // One piece of a Divine Regalia is fine, two aren't ported.
+        for (const name of gear) if (exclusive(name)) { if (sets.has(exclusive(name))) gear.delete(name); sets.add(exclusive(name)); }
+        for (const name of gear) if (!given.has(name) && !name.includes(" to ")) { given.add(name); gifts.push([name, id]); }
+      }
+      const character = {
+        race: "human", origin: "human_legionary", class: CLASS_IDS[below(3)], level: 3 + below(21), xp: 0, hour: 8, items: gifts.map(([name]) => name), companions,
+        pointBuy: { health: [0, 100, 300][below(3)], atk: focus === "vanguard_executioner_40" ? -60 : [-60, -20, 0][below(3)], agility: below(25), speed: [0, 8][below(2)] },
+      };
+      const commands = gifts.map(([name, id]) => `give ${name.toLowerCase()} to ${id}`);
+      if (focus === "bleed_exploitation") { const [name] = pick(deepCut); character.items.push(name); commands.push(`equip ${name.toLowerCase()}`); }
+      for (const id of companions) commands.push(`stance ${id} ${pick(focus.includes("brace") ? ["defensive", "support", "aggressive"] : ["aggressive", "aggressive", "defensive", "support"])}`);
+      let fights = 1 + below(4);
+      out.push(await record(`companion_${focus}-${i}`, below(4294967296), character, (s, turn) => {
+        if (commands.length) return commands.shift();
+        if ((s.health <= 0 && !s.playerDowned) || turn > 70) return null;
+        if (!s.combat) return fights-- > 0 ? `encounter ${below(8) ? pick(GROUPED) : SOLITARY}` : null;
+        return below(10) ? "attack" : below(3) ? pickTarget(s, below) : "flee";
+      }));
+    }
+  }
+  return out;
+}
+
 // Every creature's stats at every level. The player's level only changes a
 // solitary creature, so only that one is checked against all of them.
 function enemyStatTable() {
@@ -302,10 +417,10 @@ const jsonl = (list) => list.map((x) => JSON.stringify(x)).join("\n") + "\n";
 
 (async () => {
   const arg = (name) => { const i = process.argv.indexOf(name); return i < 0 ? null : process.argv[i + 1]; };
-  if (arg("--bulk") || arg("--effects") || arg("--sets")) {
-    if (!arg("--out")) throw new Error("--bulk, --effects and --sets need --out <file>");
+  if (["--bulk", "--effects", "--sets", "--companions", "--companion-gear"].some(arg)) {
+    if (!arg("--out")) throw new Error("--bulk, --effects, --sets, --companions and --companion-gear need --out <file>");
     const seed = Number(arg("--seed") || BULK_SEED);
-    const list = arg("--sets") ? await recordSetBonuses(Number(arg("--sets")), seed) : arg("--bulk") ? await recordBulk(Number(arg("--bulk")), seed) : await recordEffects(Number(arg("--effects")), seed);
+    const list = arg("--companion-gear") ? await recordCompanionGear(Number(arg("--companion-gear")), seed) : arg("--companions") ? await recordCompanions(Number(arg("--companions")), seed) : arg("--sets") ? await recordSetBonuses(Number(arg("--sets")), seed) : arg("--bulk") ? await recordBulk(Number(arg("--bulk")), seed) : await recordEffects(Number(arg("--effects")), seed);
     fs.writeFileSync(arg("--out"), jsonl(list));
     console.log(`wrote ${list.length} transcripts to ${arg("--out")}`);
     return;
@@ -313,10 +428,12 @@ const jsonl = (list) => list.map((x) => JSON.stringify(x)).join("\n") + "\n";
   const files = {};
   for (const n of NAMED) files[`${n.name}.json`] = JSON.stringify(await record(n.name, n.seed, n.character, oneFight(n)), null, 1) + "\n";
   files["bulk.jsonl"] = jsonl(await recordBulk(BULK_COUNT, BULK_SEED));
-  files["gear-effects.jsonl"] = jsonl([...await recordEffects(EFFECT_COUNT, EFFECT_SEED), ...await recordSetBonuses(SET_COUNT, SET_SEED)].filter((r) => {
+  const picked = (list, picks) => jsonl(list.filter((r) => {
     const [effect, i] = r.name.split("-");
-    return (EFFECT_PICKS[effect] || []).includes(Number(i));
+    return (picks[effect] || []).includes(Number(i));
   }));
+  files["gear-effects.jsonl"] = picked([...await recordEffects(EFFECT_COUNT, EFFECT_SEED), ...await recordSetBonuses(SET_COUNT, SET_SEED)], EFFECT_PICKS);
+  files["companions.jsonl"] = picked([...await recordCompanions(COMPANION_COUNT, COMPANION_SEED), ...await recordCompanionGear(COMPANION_GEAR_COUNT, COMPANION_GEAR_SEED)], COMPANION_PICKS);
   files["enemy-stats.jsonl"] = jsonl(enemyStatTable());
   let stale = 0;
   for (const [name, text] of Object.entries(files)) {

@@ -5,8 +5,8 @@ using System.Linq;
 namespace Fragmenta.Engine
 {
     /// <summary>
-    /// The player's character (js/engine/state.js). Companions, ability
-    /// trees and injuries are not ported, so nothing here reads them yet.
+    /// The player's character (js/engine/state.js). Ability trees are
+    /// not ported, so nothing here reads them yet.
     /// </summary>
     public sealed class GameState
     {
@@ -52,6 +52,17 @@ namespace Fragmenta.Engine
         public int Accuracy { get; private set; }
         public int Agility { get; private set; }
 
+        /// <summary>Everyone who travels with the player, in the order they joined. The dead stay in it.</summary>
+        public List<Companion> Party { get; } = new List<Companion>();
+
+        public List<Injury> Injuries { get; } = new List<Injury>();
+
+        /// <summary>Out of Health while companions fight on. The player can't act, and wakes if they win.</summary>
+        public bool Downed { get; set; }
+
+        /// <summary>Positions chosen with the formation command, by companion id or "player".</summary>
+        public Dictionary<string, string> Formation { get; } = new Dictionary<string, string>();
+
         public int Day { get; private set; } = 1;
         public int Hour { get; set; } = 8;
         public int Minute { get; private set; }
@@ -75,6 +86,16 @@ namespace Fragmenta.Engine
 
         /// <summary>A fixed amount of Attack, Defense, Magic or Health on the scale the player sees.</summary>
         internal int Scaled(double value) => JsMath.Round(value * _data.Player.StatScale);
+
+        /// <summary>Someone joins the party. Who can be recruited, and how, isn't ported.</summary>
+        public Companion Recruit(string id)
+        {
+            var companion = new Companion(_data, id, Level);
+            Party.Add(companion);
+            return companion;
+        }
+
+        internal bool AttacksFromAfar => Equipment.Mainhand?.WeaponCategory == "bow";
 
         public double StealthMod => _class.StealthMod;
 
@@ -114,12 +135,21 @@ namespace Fragmenta.Engine
                 Agility = JsMath.Round(Agility * tired.Mult);
             }
 
+            Atk = Injury.Reduce(_data, Injuries, "atk", Atk);
+            Def = Injury.Reduce(_data, Injuries, "def", Def);
+            Magic = Injury.Reduce(_data, Injuries, "magic", Magic);
+            Speed = Injury.Reduce(_data, Injuries, "speed", Speed);
+            Accuracy = Injury.Reduce(_data, Injuries, "accuracy", Accuracy);
+            Agility = Injury.Reduce(_data, Injuries, "agility", Agility);
+            MaxHealth = Injury.Reduce(_data, Injuries, "maxHealth", MaxHealth);
+
             Health = Math.Min(Health + Math.Max(0, MaxHealth - oldMaxHealth), MaxHealth);
         }
 
-        /// <summary>Heals up to the maximum. Returns how much Health that was.</summary>
+        /// <summary>Heals up to the maximum. Returns how much Health that was, which is 0 while down.</summary>
         internal int Heal(int amount)
         {
+            if (Downed) return 0;
             int healed = Math.Min(amount, MaxHealth - Health);
             Health += healed;
             return healed;
@@ -140,6 +170,7 @@ namespace Fragmenta.Engine
                 if (Level == 10 || Level == 12) SkillPoints += 1;
                 if (Level >= 2 && Level <= 25) AbilityPoints += 1;
                 RecomputeStats();
+                foreach (Companion companion in Party) companion.RecomputeStats(Level);
                 lines.Add($"*** Level up! You are now level {Level}. ***");
                 if (Level == 15 && Class == "scout")
                 {

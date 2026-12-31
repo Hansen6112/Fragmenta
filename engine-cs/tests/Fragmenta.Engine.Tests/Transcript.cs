@@ -30,6 +30,7 @@ public sealed class Transcript
             Hour = Character.Hour,
         };
         state.Inventory.AddRange(Character.Items);
+        foreach (string id in Character.Companions) state.Recruit(id);
         var rng = new Rng(Seed);
         var game = new Game(data, state, rng);
 
@@ -58,12 +59,38 @@ public sealed class Transcript
         ["target", var name] => game.Target(name),
         ["equip", var name] => game.Equip(name),
         ["unequip", var name] => game.Unequip(name),
+        ["give", var rest] => game.Give(rest.Split(" to ")[0], rest.Split(" to ")[1]),
+        ["reclaim", var rest] => game.Reclaim(rest.Split(" from ")[0], rest.Split(" from ")[1]),
+        ["stance", var rest] => game.SetStance(rest.Split(' ')[0], rest.Split(' ')[1]),
+        ["formation", "auto"] => game.ResetPositions(),
+        ["formation", var rest] => game.SetPosition(rest.Split(' ')[0], rest.Split(' ')[1]),
         ["encounter", var id] => game.StartFight(id),
         _ => throw new InvalidDataException($"Unknown command in transcript: {command}"),
     };
 
     // The same shape as snapshot() in record_fights.js.
-    private static JObject Snapshot(GameState s) => JObject.FromObject(new
+    private static JObject Snapshot(GameState s)
+    {
+        JObject snapshot = SnapshotWithoutParty(s);
+        if (s.Party.Count == 0) return snapshot;
+        snapshot["party"] = JObject.FromObject(new
+        {
+            downed = s.Downed, injuries = Injuries(s.Injuries), position = s.Combat?.PlayerPosition, disrupted = s.Combat?.Enemies.Select(e => e.Disrupted),
+            companions = s.Party.Select(c => new
+            {
+                id = c.Id, stance = c.Stance, alive = c.Alive, fading = c.Fading, resolve = c.Resolve, position = c.Position,
+                health = c.Health, maxHealth = c.MaxHealth, atk = c.Atk, def = c.Def, magic = c.Magic, knowledge = c.Knowledge,
+                speed = c.Speed, accuracy = c.Accuracy, agility = c.Agility, level = c.Level,
+                equipment = Data(c.Equipment), injuries = Injuries(c.Injuries),
+                statuses = c.Statuses.Select(p => new { id = p.Id, turnsLeft = p.TurnsLeft, stacks = p.Stacks }),
+            }),
+        });
+        return snapshot;
+    }
+
+    private static IEnumerable<string> Injuries(List<Injury> injuries) => (injuries.Select(i => $"{i.Id} {(i.Severe ? "severe" : "minor")}"));
+
+    private static JObject SnapshotWithoutParty(GameState s) => JObject.FromObject(new
     {
         level = s.Level, xp = s.Xp, skillPoints = s.SkillPoints, abilityPoints = s.AbilityPoints, gold = s.Gold, inventory = s.Inventory,
         health = s.Health, maxHealth = s.MaxHealth, atk = s.Atk, def = s.Def, magic = s.Magic, knowledge = s.Knowledge,
@@ -76,7 +103,7 @@ public sealed class Transcript
             enemies = s.Combat.Enemies.Select(e => new
             {
                 id = e.Id, level = e.Level, alive = e.Alive, position = e.Position, hp = e.Hp, maxHp = e.Stats.Hp,
-                atk = e.Stats.Atk, def = e.Def, magic = e.Stats.Magic, spd = e.Stats.Spd, acc = e.Stats.Acc, agi = e.Stats.Agi,
+                atk = e.Stats.Atk, def = e.Def, magic = e.Stats.Magic, spd = e.Stats.Spd, acc = e.Acc, agi = e.Stats.Agi,
                 rewardMult = e.Stats.RewardMult, cooldowns = e.Cooldowns,
                 statuses = Statuses(e),
             }),
@@ -124,6 +151,7 @@ public sealed class RecordedCharacter
     public StatTable PointBuy = new();
     public int Level, Xp, Hour;
     public List<string> Items = new();
+    public List<string> Companions = new();
 }
 
 public sealed class RecordedStep

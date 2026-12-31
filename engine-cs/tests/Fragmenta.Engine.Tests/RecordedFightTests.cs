@@ -19,6 +19,7 @@ public sealed class RecordedFightTests
     [TestCase("scout-fights-five")]
     [TestCase("warrior-in-gear")]
     [TestCase("archer-ignores-cover")]
+    [TestCase("venom-too-weak")]
     public void Recorded_fight_plays_out_the_same(string name) =>
         Assert.That(Transcript.Parse(File.ReadAllText(Transcript.PathTo("transcripts", name + ".json"))).FirstDifference(Data), Is.Null);
 
@@ -28,6 +29,7 @@ public sealed class RecordedFightTests
     /// </summary>
     [TestCase("bulk.jsonl")]
     [TestCase("gear-effects.jsonl")]
+    [TestCase("companions.jsonl")]
     public void Bulk_recorded_fights_play_out_the_same(string file)
     {
         string path = Environment.GetEnvironmentVariable("FRAGMENTA_FIGHTS") ?? Transcript.PathTo("transcripts", file);
@@ -75,6 +77,17 @@ public sealed class RecordedFightTests
         var state = new GameState(Data, "human", "human_legionary", "warrior");
         state.Inventory.Add(item);
         Assert.That(() => new Game(Data, state, new Rng(1)).Equip(item), Throws.InstanceOf<NotSupportedException>());
+        Assert.That(state.Inventory, Does.Contain(item));
+    }
+
+    [TestCase("Astra Sa'Lahru's Broken Crest")]
+    [TestCase("Verdant Aegis")]
+    public void Companion_gear_that_is_not_ported_is_refused(string item)
+    {
+        var state = new GameState(Data, "human", "human_legionary", "warrior");
+        state.Recruit("kessa");
+        state.Inventory.Add(item);
+        Assert.That(() => new Game(Data, state, new Rng(1)).Give(item, "kessa"), Throws.InstanceOf<NotSupportedException>());
         Assert.That(state.Inventory, Does.Contain(item));
     }
 

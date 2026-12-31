@@ -7,7 +7,7 @@ correct, until this one matches it.
 
 ## What works
 
-One player, with or without gear, against normal enemies, alone or in groups of
+One player, alone or with companions, with or without gear, against normal enemies, alone or in groups of
 up to five. The ten enemies so far are Gloomhawk (always alone), Stoneback Beetle,
 Mirrorfish, Cave Scorpion, Ridgeback Boar, Veilwing, The Turned, A Lesser,
 Street Bandit and Hired Blade.
@@ -20,12 +20,17 @@ Street Bandit and Hired Blade.
   and Defense penalties
 - putting gear on and taking it off, two-handed weapons, what items and sets
   add to stats, 21 item effects and every bonus of the 34 ordinary sets
+- Kessa and Hadrian fighting beside the player: stances, formation, who enemies
+  attack, Hadrian's abilities, falling, injuries, dying, smelling salts, and
+  giving them gear and taking it back
 - fleeing, defeat, gold, loot, XP, level-ups, the clock and tiredness
 
 ## What doesn't yet
 
-Mage and Bruise (they attack with elements), companions, ability trees, the 12
-Divine Regalia sets, First Sword's Regalia at six pieces, using items, injuries, enemies that attack from range or have passives, elites and bosses.
+Mage and Bruise (they attack with elements), ability trees, the 12 Divine
+Regalia sets, First Sword's Regalia at six pieces, using items, treating
+injuries, recruiting companions, what becomes of a dead one, Hadrian's quest and
+its rewards, enemies that attack from range or have passives, elites and bosses.
 The engine stops with an error on a class, enemy, item or data field it doesn't
 support.
 
@@ -35,6 +40,10 @@ with them on (the Unsettling and Weaver's Insight effects). `tools/unity/ported_
 lists the effects and set bonuses that are ported, and those that change nothing yet because
 they are about travel, shops, abilities, elements or elites, or because the game
 only reads them for enemies.
+
+For a companion, ten item effects and the bonuses of the ordinary sets are
+ported, so 1,821 items can be given to one. Items with one of 13 other effects, two pieces of one Divine Regalia and Hadrian's quest
+rewards are refused.
 
 ## JavaScript bugs it copies
 
@@ -52,6 +61,21 @@ It has to match the JavaScript game, so these are the same in both. Fix them in
   meant for combinations of elements (`set:Pre-Kabal:6` in `js/data/modifiers.js`).
 - Vanguard Momentum from the kill that ends a fight is counted apart from the
   rest, carries on between fights and never adds Attack (`modifierStateHost`).
+- When Hadrian kills the enemy the player is facing, it dies again as the next
+  round starts and gives its gold, loot and XP twice (`killEnemyAsAlly` in
+  `js/engine/companion.js`).
+- What gear should do once a fight, a companion does once ever: Opening Reach,
+  Hunter's Instinct, Hold the Line. Carapace Adaptation's Defense is never lost
+  (`startCombat` resets these for the player only).
+- When the only companion left is fading, enemies always attack them and never
+  the player (`pickEnemyAttackTargetCore`, a division by zero).
+- A fading companion still acts when an escape fails (`attemptFlee`).
+- When a faster companion kills the player's target, the player's attack goes
+  wrong in the same way as after bleeding to death.
+- Rend hits a companion harder when the player is bleeding, not the companion.
+- Attack bonuses and Guarded Strike from gear do nothing for Hadrian. Neither do
+  Disciplined Formation (Legion) and Siege Corps' six pieces for any companion.
+- Feinting Edge shortens every cooldown of Hadrian's, not the first of each.
 
 ## Checking it
 
@@ -72,7 +96,9 @@ FRAGMENTA_FIGHTS=/tmp/fights.jsonl dotnet test engine-cs
 ```
 
 `--effects 1000` instead of `--bulk` records 1,000 fights for each of the first
-12 item effects, and `--sets 100` 100 for each of the others and each set bonus.
+12 item effects, and `--sets 100` 100 for each of the others and each set bonus. `--companions
+5000` records fights beside companions, and `--companion-gear 100` 100 for each
+effect and set bonus that does something for them.
 
 ## When the JavaScript game changes
 
@@ -87,7 +113,7 @@ fail, a rule changed and the C# needs the same change.
 
 The saved fights can also stop showing what they were chosen for. After a rule
 changes, break each item effect in C# on purpose and see that a test fails. If
-none does, choose other fights in `EFFECT_PICKS` (`record_fights.js`).
+none does, choose other fights in `EFFECT_PICKS` or `COMPANION_PICKS` (`record_fights.js`).
 
 ## Where things are
 

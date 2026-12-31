@@ -45,7 +45,7 @@ const PORTED_SET_BONUSES = [
   "vanguard_crushing_135", "vanguard_executioner_40", "siegecorps_armorcrack_4", "contracthunter_executioner_40", "vanguard_momentum",
   "masterappraiser_loot_120", "ashforged_crushing_140", "stonewarden_first_hit_75", "heartwood_regrowth_10", "heartwood_vitality",
   "whitewatch_riposte_75", "whitewatch_riposte_def", "drakehunter_executioner_40", "carapace_adaptation", "elderbark_regrowth_10",
-  "elderbark_survive_1hp", "bonecaller_deepcut_35", "bleed_exploitation", "prekabal_generic_synergy_140",
+  "elderbark_survive_1hp", "bonecaller_deepcut_35", "bleed_exploitation", "prekabal_generic_synergy_140", "stonewarden_brace_5",
 ];
 const INERT_SET_BONUSES = [
   "thraekor_heatproof_immunity", "sahrimor_merchants_eye_10", "sahrimor_trailwise_20", "master_merchant", "norrvael_ambush_sense_50",
@@ -53,7 +53,7 @@ const INERT_SET_BONUSES = [
   "siegecorps_brace_atk", "novitiate_focus_112", "novitiate_free_first_cast", "examiner_spellward_20", "examiner_tacticalmemory_50",
   "conduitmaster_ease_40", "conduitmaster_surging_twice", "riverwarden_spellward_20", "riverwarden_resist_magic", "mugamiirsafor_merchantseye_10",
   "mugamiirsafor_contract_10", "courier_trailwise_20", "courier_travel_75", "masterappraiser_merchantseye_15", "ashforged_heatproof_immunity",
-  "stonewarden_brace_5", "canopyranger_ambushsense_50", "canopyranger_ranged_130", "sandstrider_heatproof_trailwise", "sandstrider_contract_10",
+  "canopyranger_ambushsense_50", "canopyranger_ranged_130", "sandstrider_heatproof_trailwise", "sandstrider_contract_10",
   "tidemerchant_merchantseye_10", "tidemerchant_jobgold_5", "stormwatch_spellward_20", "storm_barrier", "lizardfolk_corrosionproof_full",
   "marsh_survivor", "dragonslayer", "queencarapace_corrosionproof_stalwart", "leviathan_coldproof_spellward", "leviathan_water_heal_75",
   "firstkingdom_tacticalmemory_50", "firstkingdom_cooldowns", "prekabal_focus_120", "fragmenta_surging_twice", "fragmenta_tag_override",
@@ -68,4 +68,20 @@ function firstUnportedTier(set) {
 }
 const effectsPorted = (item) => (item.effects || []).every((e) => PORTED_EFFECTS.includes(e) || INERT_EFFECTS.includes(e));
 
-module.exports = { PORTED_EFFECTS, INERT_EFFECTS, PORTED_SET_BONUSES, INERT_SET_BONUSES, setBonuses, firstUnportedTier, effectsPorted };
+// Rebuilt for companions: must match CompanionPortedEffects in Equipment.cs.
+const COMPANION_PORTED_EFFECTS = [
+  "guarded_strike", "opening_reach", "executioner", "hunters_instinct", "riposte", "temporal_echo", "guardian_spirit",
+  "brace", "feinting_edge", "tactical_memory",
+];
+// These do something for a companion, but aren't ported. Each is on one item.
+const COMPANION_UNPORTED_EFFECTS = [
+  "calming_presence", "every_choice_matters", "foreseen_strike", "guided_footsteps", "lasting_foundation", "never_where_expected", "rally_the_line",
+  "rooted_resolve", "timeless_guard", "work_refines",
+  "sang_cu_ie010_officers_intercession", "sang_sec_ie005_gatekeepers_stand", "sang_sec_ie010_protective_intercession",
+];
+// Anything else a companion wears changes nothing in the fights ported so far.
+const companionInertEffects = (all) => all.filter((e) => !COMPANION_PORTED_EFFECTS.includes(e) && !COMPANION_UNPORTED_EFFECTS.includes(e));
+// Sets add no stats for a companion, only their other bonuses.
+const companionFirstUnportedTier = (set) => (set.exclusive ? Math.min(...Object.keys(set.bonuses).map(Number)) : null);
+
+module.exports = { COMPANION_PORTED_EFFECTS, companionInertEffects, companionFirstUnportedTier, PORTED_EFFECTS, INERT_EFFECTS, PORTED_SET_BONUSES, INERT_SET_BONUSES, setBonuses, firstUnportedTier, effectsPorted };
