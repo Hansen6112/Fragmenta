@@ -1,0 +1,2763 @@
+{
+ "name": "bleeding-and-hamstrung",
+ "seed": 96,
+ "character": {
+  "race": "human",
+  "origin": "human_legionary",
+  "class": "apothecary",
+  "pointBuy": {
+   "health": 350,
+   "atk": -60,
+   "agility": 22
+  },
+  "level": 19,
+  "xp": 0,
+  "hour": 8,
+  "items": [
+   "thorngrip gloves",
+   "a swamp-forged bone billhook"
+  ]
+ },
+ "steps": [
+  {
+   "command": "equip thorngrip gloves",
+   "lines": [
+    "You equip thorngrip gloves (Superior, +6 Attack). (Gloves)"
+   ],
+   "draws": 0,
+   "state": {
+    "level": 19,
+    "xp": 0,
+    "skillPoints": 1,
+    "abilityPoints": 0,
+    "gold": 15,
+    "inventory": [
+     "a short sword",
+     "a legion-issue shield",
+     "a few days' rations",
+     "a swamp-forged bone billhook"
+    ],
+    "health": 780,
+    "maxHealth": 780,
+    "atk": -78,
+    "def": 18,
+    "magic": 34,
+    "knowledge": 16,
+    "speed": 11,
+    "accuracy": 14,
+    "agility": 34,
+    "equipment": {
+     "mainhand": null,
+     "offhand": null,
+     "helmet": null,
+     "chest": null,
+     "gloves": "thorngrip gloves",
+     "boots": null,
+     "rings": null,
+     "necklace": null,
+     "cloak": null,
+     "trinkets": []
+    },
+    "day": 1,
+    "hour": 8,
+    "minute": 0,
+    "combat": null
+   }
+  },
+  {
+   "command": "equip a swamp-forged bone billhook",
+   "lines": [
+    "You equip a swamp-forged bone billhook (Superior, +6 Attack). (Main Hand)"
+   ],
+   "draws": 0,
+   "state": {
+    "level": 19,
+    "xp": 0,
+    "skillPoints": 1,
+    "abilityPoints": 0,
+    "gold": 15,
+    "inventory": [
+     "a short sword",
+     "a legion-issue shield",
+     "a few days' rations"
+    ],
+    "health": 780,
+    "maxHealth": 780,
+    "atk": -72,
+    "def": 18,
+    "magic": 34,
+    "knowledge": 16,
+    "speed": 11,
+    "accuracy": 14,
+    "agility": 34,
+    "equipment": {
+     "mainhand": "a swamp-forged bone billhook",
+     "offhand": null,
+     "helmet": null,
+     "chest": null,
+     "gloves": "thorngrip gloves",
+     "boots": null,
+     "rings": null,
+     "necklace": null,
+     "cloak": null,
+     "trinkets": []
+    },
+    "day": 1,
+    "hour": 8,
+    "minute": 0,
+    "combat": null
+   }
+  },
+  {
+   "command": "encounter vampire_lesser",
+   "lines": [
+    "A Lesser blocks your path.",
+    "Feral and tactically dangerous, drawn to its own kind, subordinate to any Full-Blood nearby.",
+    "It isn't alone — The Turned stands with it.",
+    "(fight / flee / target)"
+   ],
+   "draws": 11,
+   "state": {
+    "level": 19,
+    "xp": 0,
+    "skillPoints": 1,
+    "abilityPoints": 0,
+    "gold": 15,
+    "inventory": [
+     "a short sword",
+     "a legion-issue shield",
+     "a few days' rations"
+    ],
+    "health": 780,
+    "maxHealth": 780,
+    "atk": -72,
+    "def": 18,
+    "magic": 34,
+    "knowledge": 16,
+    "speed": 11,
+    "accuracy": 14,
+    "agility": 34,
+    "equipment": {
+     "mainhand": "a swamp-forged bone billhook",
+     "offhand": null,
+     "helmet": null,
+     "chest": null,
+     "gloves": "thorngrip gloves",
+     "boots": null,
+     "rings": null,
+     "necklace": null,
+     "cloak": null,
+     "trinkets": []
+    },
+    "day": 1,
+    "hour": 8,
+    "minute": 0,
+    "combat": {
+     "target": 0,
+     "enemies": [
+      {
+       "id": "vampire_lesser",
+       "level": 16,
+       "alive": true,
+       "position": "F2",
+       "hp": 78,
+       "maxHp": 78,
+       "atk": 56,
+       "def": 18,
+       "magic": 11,
+       "spd": 10,
+       "acc": 14,
+       "agi": 10,
+       "rewardMult": 1,
+       "cooldowns": {},
+       "statuses": {}
+      },
+      {
+       "id": "vampire_turned",
+       "level": 16,
+       "alive": true,
+       "position": "F1",
+       "hp": 50,
+       "maxHp": 50,
+       "atk": 52,
+       "def": 15,
+       "magic": 9,
+       "spd": 14,
+       "acc": 14,
+       "agi": 14,
+       "rewardMult": 1,
+       "cooldowns": {},
+       "statuses": {}
+      }
+     ],
+     "playerStatuses": []
+    }
+   }
+  },
+  {
+   "command": "attack",
+   "lines": [
+    "The Turned is faster than you and acts first this round!",
+    "The Turned attacks, but you're not where it expected you to be.",
+    "Your attack goes wide — A Lesser isn't where you expected.",
+    "The Turned already acted first this round and doesn't get a follow-up strike.",
+    "A Lesser attacks, but you're not where it expected you to be.",
+    "(fight / flee / target)"
+   ],
+   "draws": 16,
+   "state": {
+    "level": 19,
+    "xp": 0,
+    "skillPoints": 1,
+    "abilityPoints": 0,
+    "gold": 15,
+    "inventory": [
+     "a short sword",
+     "a legion-issue shield",
+     "a few days' rations"
+    ],
+    "health": 780,
+    "maxHealth": 780,
+    "atk": -72,
+    "def": 18,
+    "magic": 34,
+    "knowledge": 16,
+    "speed": 11,
+    "accuracy": 14,
+    "agility": 34,
+    "equipment": {
+     "mainhand": "a swamp-forged bone billhook",
+     "offhand": null,
+     "helmet": null,
+     "chest": null,
+     "gloves": "thorngrip gloves",
+     "boots": null,
+     "rings": null,
+     "necklace": null,
+     "cloak": null,
+     "trinkets": []
+    },
+    "day": 1,
+    "hour": 8,
+    "minute": 0,
+    "combat": {
+     "target": 0,
+     "enemies": [
+      {
+       "id": "vampire_lesser",
+       "level": 16,
+       "alive": true,
+       "position": "F2",
+       "hp": 78,
+       "maxHp": 78,
+       "atk": 56,
+       "def": 18,
+       "magic": 11,
+       "spd": 10,
+       "acc": 14,
+       "agi": 10,
+       "rewardMult": 1,
+       "cooldowns": {
+        "bite": 0
+       },
+       "statuses": {}
+      },
+      {
+       "id": "vampire_turned",
+       "level": 16,
+       "alive": true,
+       "position": "F1",
+       "hp": 50,
+       "maxHp": 50,
+       "atk": 52,
+       "def": 15,
+       "magic": 9,
+       "spd": 14,
+       "acc": 14,
+       "agi": 14,
+       "rewardMult": 1,
+       "cooldowns": {
+        "bite": 0
+       },
+       "statuses": {}
+      }
+     ],
+     "playerStatuses": []
+    }
+   }
+  },
+  {
+   "command": "target",
+   "lines": [
+    "-> A Lesser (78/78 HP)",
+    "   The Turned (50/50 HP)"
+   ],
+   "draws": 16,
+   "state": {
+    "level": 19,
+    "xp": 0,
+    "skillPoints": 1,
+    "abilityPoints": 0,
+    "gold": 15,
+    "inventory": [
+     "a short sword",
+     "a legion-issue shield",
+     "a few days' rations"
+    ],
+    "health": 780,
+    "maxHealth": 780,
+    "atk": -72,
+    "def": 18,
+    "magic": 34,
+    "knowledge": 16,
+    "speed": 11,
+    "accuracy": 14,
+    "agility": 34,
+    "equipment": {
+     "mainhand": "a swamp-forged bone billhook",
+     "offhand": null,
+     "helmet": null,
+     "chest": null,
+     "gloves": "thorngrip gloves",
+     "boots": null,
+     "rings": null,
+     "necklace": null,
+     "cloak": null,
+     "trinkets": []
+    },
+    "day": 1,
+    "hour": 8,
+    "minute": 0,
+    "combat": {
+     "target": 0,
+     "enemies": [
+      {
+       "id": "vampire_lesser",
+       "level": 16,
+       "alive": true,
+       "position": "F2",
+       "hp": 78,
+       "maxHp": 78,
+       "atk": 56,
+       "def": 18,
+       "magic": 11,
+       "spd": 10,
+       "acc": 14,
+       "agi": 10,
+       "rewardMult": 1,
+       "cooldowns": {
+        "bite": 0
+       },
+       "statuses": {}
+      },
+      {
+       "id": "vampire_turned",
+       "level": 16,
+       "alive": true,
+       "position": "F1",
+       "hp": 50,
+       "maxHp": 50,
+       "atk": 52,
+       "def": 15,
+       "magic": 9,
+       "spd": 14,
+       "acc": 14,
+       "agi": 14,
+       "rewardMult": 1,
+       "cooldowns": {
+        "bite": 0
+       },
+       "statuses": {}
+      }
+     ],
+     "playerStatuses": []
+    }
+   }
+  },
+  {
+   "command": "attack",
+   "lines": [
+    "The Turned is faster than you and acts first this round!",
+    "The Turned attacks, but you're not where it expected you to be.",
+    "You strike A Lesser for 1 damage.",
+    "A Lesser is left bleeding.",
+    "Your strike catches the tendon — A Lesser's attacks are weaker for a while.",
+    "The Turned already acted first this round and doesn't get a follow-up strike.",
+    "A Lesser attacks, but you're not where it expected you to be.",
+    "(fight / flee / target)"
+   ],
+   "draws": 23,
+   "state": {
+    "level": 19,
+    "xp": 0,
+    "skillPoints": 1,
+    "abilityPoints": 0,
+    "gold": 15,
+    "inventory": [
+     "a short sword",
+     "a legion-issue shield",
+     "a few days' rations"
+    ],
+    "health": 780,
+    "maxHealth": 780,
+    "atk": -72,
+    "def": 18,
+    "magic": 34,
+    "knowledge": 16,
+    "speed": 11,
+    "accuracy": 14,
+    "agility": 34,
+    "equipment": {
+     "mainhand": "a swamp-forged bone billhook",
+     "offhand": null,
+     "helmet": null,
+     "chest": null,
+     "gloves": "thorngrip gloves",
+     "boots": null,
+     "rings": null,
+     "necklace": null,
+     "cloak": null,
+     "trinkets": []
+    },
+    "day": 1,
+    "hour": 8,
+    "minute": 0,
+    "combat": {
+     "target": 0,
+     "enemies": [
+      {
+       "id": "vampire_lesser",
+       "level": 16,
+       "alive": true,
+       "position": "F2",
+       "hp": 77,
+       "maxHp": 78,
+       "atk": 56,
+       "def": 18,
+       "magic": 11,
+       "spd": 10,
+       "acc": 14,
+       "agi": 10,
+       "rewardMult": 1,
+       "cooldowns": {
+        "bite": 0
+       },
+       "statuses": {
+        "bleed": {
+         "turnsLeft": 3,
+         "stacks": 1,
+         "dotPerTurn": 1,
+         "appliedBy": "player"
+        },
+        "hamstrung": {
+         "turnsLeft": 3,
+         "stacks": 1,
+         "appliedBy": "player",
+         "appliedThisTurn": true
+        }
+       }
+      },
+      {
+       "id": "vampire_turned",
+       "level": 16,
+       "alive": true,
+       "position": "F1",
+       "hp": 50,
+       "maxHp": 50,
+       "atk": 52,
+       "def": 15,
+       "magic": 9,
+       "spd": 14,
+       "acc": 14,
+       "agi": 14,
+       "rewardMult": 1,
+       "cooldowns": {
+        "bite": 0
+       },
+       "statuses": {}
+      }
+     ],
+     "playerStatuses": []
+    }
+   }
+  },
+  {
+   "command": "target",
+   "lines": [
+    "-> A Lesser (77/78 HP) [Bleeding 3, Hamstrung 3]",
+    "   The Turned (50/50 HP)"
+   ],
+   "draws": 23,
+   "state": {
+    "level": 19,
+    "xp": 0,
+    "skillPoints": 1,
+    "abilityPoints": 0,
+    "gold": 15,
+    "inventory": [
+     "a short sword",
+     "a legion-issue shield",
+     "a few days' rations"
+    ],
+    "health": 780,
+    "maxHealth": 780,
+    "atk": -72,
+    "def": 18,
+    "magic": 34,
+    "knowledge": 16,
+    "speed": 11,
+    "accuracy": 14,
+    "agility": 34,
+    "equipment": {
+     "mainhand": "a swamp-forged bone billhook",
+     "offhand": null,
+     "helmet": null,
+     "chest": null,
+     "gloves": "thorngrip gloves",
+     "boots": null,
+     "rings": null,
+     "necklace": null,
+     "cloak": null,
+     "trinkets": []
+    },
+    "day": 1,
+    "hour": 8,
+    "minute": 0,
+    "combat": {
+     "target": 0,
+     "enemies": [
+      {
+       "id": "vampire_lesser",
+       "level": 16,
+       "alive": true,
+       "position": "F2",
+       "hp": 77,
+       "maxHp": 78,
+       "atk": 56,
+       "def": 18,
+       "magic": 11,
+       "spd": 10,
+       "acc": 14,
+       "agi": 10,
+       "rewardMult": 1,
+       "cooldowns": {
+        "bite": 0
+       },
+       "statuses": {
+        "bleed": {
+         "turnsLeft": 3,
+         "stacks": 1,
+         "dotPerTurn": 1,
+         "appliedBy": "player"
+        },
+        "hamstrung": {
+         "turnsLeft": 3,
+         "stacks": 1,
+         "appliedBy": "player",
+         "appliedThisTurn": true
+        }
+       }
+      },
+      {
+       "id": "vampire_turned",
+       "level": 16,
+       "alive": true,
+       "position": "F1",
+       "hp": 50,
+       "maxHp": 50,
+       "atk": 52,
+       "def": 15,
+       "magic": 9,
+       "spd": 14,
+       "acc": 14,
+       "agi": 14,
+       "rewardMult": 1,
+       "cooldowns": {
+        "bite": 0
+       },
+       "statuses": {}
+      }
+     ],
+     "playerStatuses": []
+    }
+   }
+  },
+  {
+   "command": "attack",
+   "lines": [
+    "A Lesser is still bleeding for 1 damage.",
+    "The Turned is faster than you and acts first this round!",
+    "The Turned attacks, but you're not where it expected you to be.",
+    "Your attack goes wide — A Lesser isn't where you expected.",
+    "The Turned already acted first this round and doesn't get a follow-up strike.",
+    "A Lesser attacks, but you're not where it expected you to be.",
+    "(fight / flee / target)"
+   ],
+   "draws": 28,
+   "state": {
+    "level": 19,
+    "xp": 0,
+    "skillPoints": 1,
+    "abilityPoints": 0,
+    "gold": 15,
+    "inventory": [
+     "a short sword",
+     "a legion-issue shield",
+     "a few days' rations"
+    ],
+    "health": 780,
+    "maxHealth": 780,
+    "atk": -72,
+    "def": 18,
+    "magic": 34,
+    "knowledge": 16,
+    "speed": 11,
+    "accuracy": 14,
+    "agility": 34,
+    "equipment": {
+     "mainhand": "a swamp-forged bone billhook",
+     "offhand": null,
+     "helmet": null,
+     "chest": null,
+     "gloves": "thorngrip gloves",
+     "boots": null,
+     "rings": null,
+     "necklace": null,
+     "cloak": null,
+     "trinkets": []
+    },
+    "day": 1,
+    "hour": 8,
+    "minute": 0,
+    "combat": {
+     "target": 0,
+     "enemies": [
+      {
+       "id": "vampire_lesser",
+       "level": 16,
+       "alive": true,
+       "position": "F2",
+       "hp": 76,
+       "maxHp": 78,
+       "atk": 56,
+       "def": 18,
+       "magic": 11,
+       "spd": 10,
+       "acc": 14,
+       "agi": 10,
+       "rewardMult": 1,
+       "cooldowns": {
+        "bite": 0
+       },
+       "statuses": {
+        "bleed": {
+         "turnsLeft": 2,
+         "stacks": 1,
+         "dotPerTurn": 1,
+         "appliedBy": "player"
+        },
+        "hamstrung": {
+         "turnsLeft": 3,
+         "stacks": 1,
+         "appliedBy": "player",
+         "appliedThisTurn": false
+        }
+       }
+      },
+      {
+       "id": "vampire_turned",
+       "level": 16,
+       "alive": true,
+       "position": "F1",
+       "hp": 50,
+       "maxHp": 50,
+       "atk": 52,
+       "def": 15,
+       "magic": 9,
+       "spd": 14,
+       "acc": 14,
+       "agi": 14,
+       "rewardMult": 1,
+       "cooldowns": {
+        "bite": 0,
+        "pounce": 3
+       },
+       "statuses": {}
+      }
+     ],
+     "playerStatuses": []
+    }
+   }
+  },
+  {
+   "command": "target",
+   "lines": [
+    "-> A Lesser (76/78 HP) [Bleeding 2, Hamstrung 3]",
+    "   The Turned (50/50 HP)"
+   ],
+   "draws": 28,
+   "state": {
+    "level": 19,
+    "xp": 0,
+    "skillPoints": 1,
+    "abilityPoints": 0,
+    "gold": 15,
+    "inventory": [
+     "a short sword",
+     "a legion-issue shield",
+     "a few days' rations"
+    ],
+    "health": 780,
+    "maxHealth": 780,
+    "atk": -72,
+    "def": 18,
+    "magic": 34,
+    "knowledge": 16,
+    "speed": 11,
+    "accuracy": 14,
+    "agility": 34,
+    "equipment": {
+     "mainhand": "a swamp-forged bone billhook",
+     "offhand": null,
+     "helmet": null,
+     "chest": null,
+     "gloves": "thorngrip gloves",
+     "boots": null,
+     "rings": null,
+     "necklace": null,
+     "cloak": null,
+     "trinkets": []
+    },
+    "day": 1,
+    "hour": 8,
+    "minute": 0,
+    "combat": {
+     "target": 0,
+     "enemies": [
+      {
+       "id": "vampire_lesser",
+       "level": 16,
+       "alive": true,
+       "position": "F2",
+       "hp": 76,
+       "maxHp": 78,
+       "atk": 56,
+       "def": 18,
+       "magic": 11,
+       "spd": 10,
+       "acc": 14,
+       "agi": 10,
+       "rewardMult": 1,
+       "cooldowns": {
+        "bite": 0
+       },
+       "statuses": {
+        "bleed": {
+         "turnsLeft": 2,
+         "stacks": 1,
+         "dotPerTurn": 1,
+         "appliedBy": "player"
+        },
+        "hamstrung": {
+         "turnsLeft": 3,
+         "stacks": 1,
+         "appliedBy": "player",
+         "appliedThisTurn": false
+        }
+       }
+      },
+      {
+       "id": "vampire_turned",
+       "level": 16,
+       "alive": true,
+       "position": "F1",
+       "hp": 50,
+       "maxHp": 50,
+       "atk": 52,
+       "def": 15,
+       "magic": 9,
+       "spd": 14,
+       "acc": 14,
+       "agi": 14,
+       "rewardMult": 1,
+       "cooldowns": {
+        "bite": 0,
+        "pounce": 3
+       },
+       "statuses": {}
+      }
+     ],
+     "playerStatuses": []
+    }
+   }
+  },
+  {
+   "command": "attack",
+   "lines": [
+    "A Lesser is still bleeding for 1 damage.",
+    "The Turned is faster than you and acts first this round!",
+    "The Turned attacks, but you're not where it expected you to be.",
+    "You strike A Lesser for 1 damage.",
+    "A Lesser is left bleeding.",
+    "The Turned already acted first this round and doesn't get a follow-up strike.",
+    "A Lesser attacks, but you're not where it expected you to be.",
+    "(fight / flee / target)"
+   ],
+   "draws": 35,
+   "state": {
+    "level": 19,
+    "xp": 0,
+    "skillPoints": 1,
+    "abilityPoints": 0,
+    "gold": 15,
+    "inventory": [
+     "a short sword",
+     "a legion-issue shield",
+     "a few days' rations"
+    ],
+    "health": 780,
+    "maxHealth": 780,
+    "atk": -72,
+    "def": 18,
+    "magic": 34,
+    "knowledge": 16,
+    "speed": 11,
+    "accuracy": 14,
+    "agility": 34,
+    "equipment": {
+     "mainhand": "a swamp-forged bone billhook",
+     "offhand": null,
+     "helmet": null,
+     "chest": null,
+     "gloves": "thorngrip gloves",
+     "boots": null,
+     "rings": null,
+     "necklace": null,
+     "cloak": null,
+     "trinkets": []
+    },
+    "day": 1,
+    "hour": 8,
+    "minute": 0,
+    "combat": {
+     "target": 0,
+     "enemies": [
+      {
+       "id": "vampire_lesser",
+       "level": 16,
+       "alive": true,
+       "position": "F2",
+       "hp": 74,
+       "maxHp": 78,
+       "atk": 56,
+       "def": 18,
+       "magic": 11,
+       "spd": 10,
+       "acc": 14,
+       "agi": 10,
+       "rewardMult": 1,
+       "cooldowns": {
+        "bite": 0,
+        "rend": 3
+       },
+       "statuses": {
+        "bleed": {
+         "turnsLeft": 3,
+         "stacks": 1,
+         "dotPerTurn": 1,
+         "appliedBy": "player"
+        },
+        "hamstrung": {
+         "turnsLeft": 2,
+         "stacks": 1,
+         "appliedBy": "player",
+         "appliedThisTurn": false
+        }
+       }
+      },
+      {
+       "id": "vampire_turned",
+       "level": 16,
+       "alive": true,
+       "position": "F1",
+       "hp": 50,
+       "maxHp": 50,
+       "atk": 52,
+       "def": 15,
+       "magic": 9,
+       "spd": 14,
+       "acc": 14,
+       "agi": 14,
+       "rewardMult": 1,
+       "cooldowns": {
+        "bite": 0,
+        "pounce": 2
+       },
+       "statuses": {}
+      }
+     ],
+     "playerStatuses": []
+    }
+   }
+  },
+  {
+   "command": "target",
+   "lines": [
+    "-> A Lesser (74/78 HP) [Bleeding 3, Hamstrung 2]",
+    "   The Turned (50/50 HP)"
+   ],
+   "draws": 35,
+   "state": {
+    "level": 19,
+    "xp": 0,
+    "skillPoints": 1,
+    "abilityPoints": 0,
+    "gold": 15,
+    "inventory": [
+     "a short sword",
+     "a legion-issue shield",
+     "a few days' rations"
+    ],
+    "health": 780,
+    "maxHealth": 780,
+    "atk": -72,
+    "def": 18,
+    "magic": 34,
+    "knowledge": 16,
+    "speed": 11,
+    "accuracy": 14,
+    "agility": 34,
+    "equipment": {
+     "mainhand": "a swamp-forged bone billhook",
+     "offhand": null,
+     "helmet": null,
+     "chest": null,
+     "gloves": "thorngrip gloves",
+     "boots": null,
+     "rings": null,
+     "necklace": null,
+     "cloak": null,
+     "trinkets": []
+    },
+    "day": 1,
+    "hour": 8,
+    "minute": 0,
+    "combat": {
+     "target": 0,
+     "enemies": [
+      {
+       "id": "vampire_lesser",
+       "level": 16,
+       "alive": true,
+       "position": "F2",
+       "hp": 74,
+       "maxHp": 78,
+       "atk": 56,
+       "def": 18,
+       "magic": 11,
+       "spd": 10,
+       "acc": 14,
+       "agi": 10,
+       "rewardMult": 1,
+       "cooldowns": {
+        "bite": 0,
+        "rend": 3
+       },
+       "statuses": {
+        "bleed": {
+         "turnsLeft": 3,
+         "stacks": 1,
+         "dotPerTurn": 1,
+         "appliedBy": "player"
+        },
+        "hamstrung": {
+         "turnsLeft": 2,
+         "stacks": 1,
+         "appliedBy": "player",
+         "appliedThisTurn": false
+        }
+       }
+      },
+      {
+       "id": "vampire_turned",
+       "level": 16,
+       "alive": true,
+       "position": "F1",
+       "hp": 50,
+       "maxHp": 50,
+       "atk": 52,
+       "def": 15,
+       "magic": 9,
+       "spd": 14,
+       "acc": 14,
+       "agi": 14,
+       "rewardMult": 1,
+       "cooldowns": {
+        "bite": 0,
+        "pounce": 2
+       },
+       "statuses": {}
+      }
+     ],
+     "playerStatuses": []
+    }
+   }
+  },
+  {
+   "command": "attack",
+   "lines": [
+    "A Lesser is still bleeding for 1 damage.",
+    "The Turned is faster than you and acts first this round!",
+    "The Turned attacks, but you're not where it expected you to be.",
+    "You strike A Lesser for 1 damage.",
+    "The Turned already acted first this round and doesn't get a follow-up strike.",
+    "A Lesser attacks, but you're not where it expected you to be.",
+    "(fight / flee / target)"
+   ],
+   "draws": 42,
+   "state": {
+    "level": 19,
+    "xp": 0,
+    "skillPoints": 1,
+    "abilityPoints": 0,
+    "gold": 15,
+    "inventory": [
+     "a short sword",
+     "a legion-issue shield",
+     "a few days' rations"
+    ],
+    "health": 780,
+    "maxHealth": 780,
+    "atk": -72,
+    "def": 18,
+    "magic": 34,
+    "knowledge": 16,
+    "speed": 11,
+    "accuracy": 14,
+    "agility": 34,
+    "equipment": {
+     "mainhand": "a swamp-forged bone billhook",
+     "offhand": null,
+     "helmet": null,
+     "chest": null,
+     "gloves": "thorngrip gloves",
+     "boots": null,
+     "rings": null,
+     "necklace": null,
+     "cloak": null,
+     "trinkets": []
+    },
+    "day": 1,
+    "hour": 8,
+    "minute": 0,
+    "combat": {
+     "target": 0,
+     "enemies": [
+      {
+       "id": "vampire_lesser",
+       "level": 16,
+       "alive": true,
+       "position": "F2",
+       "hp": 72,
+       "maxHp": 78,
+       "atk": 56,
+       "def": 18,
+       "magic": 11,
+       "spd": 10,
+       "acc": 14,
+       "agi": 10,
+       "rewardMult": 1,
+       "cooldowns": {
+        "bite": 0,
+        "rend": 2
+       },
+       "statuses": {
+        "bleed": {
+         "turnsLeft": 2,
+         "stacks": 1,
+         "dotPerTurn": 1,
+         "appliedBy": "player"
+        },
+        "hamstrung": {
+         "turnsLeft": 1,
+         "stacks": 1,
+         "appliedBy": "player",
+         "appliedThisTurn": false
+        }
+       }
+      },
+      {
+       "id": "vampire_turned",
+       "level": 16,
+       "alive": true,
+       "position": "F1",
+       "hp": 50,
+       "maxHp": 50,
+       "atk": 52,
+       "def": 15,
+       "magic": 9,
+       "spd": 14,
+       "acc": 14,
+       "agi": 14,
+       "rewardMult": 1,
+       "cooldowns": {
+        "bite": 0,
+        "pounce": 1
+       },
+       "statuses": {}
+      }
+     ],
+     "playerStatuses": []
+    }
+   }
+  },
+  {
+   "command": "target",
+   "lines": [
+    "-> A Lesser (72/78 HP) [Bleeding 2, Hamstrung 1]",
+    "   The Turned (50/50 HP)"
+   ],
+   "draws": 42,
+   "state": {
+    "level": 19,
+    "xp": 0,
+    "skillPoints": 1,
+    "abilityPoints": 0,
+    "gold": 15,
+    "inventory": [
+     "a short sword",
+     "a legion-issue shield",
+     "a few days' rations"
+    ],
+    "health": 780,
+    "maxHealth": 780,
+    "atk": -72,
+    "def": 18,
+    "magic": 34,
+    "knowledge": 16,
+    "speed": 11,
+    "accuracy": 14,
+    "agility": 34,
+    "equipment": {
+     "mainhand": "a swamp-forged bone billhook",
+     "offhand": null,
+     "helmet": null,
+     "chest": null,
+     "gloves": "thorngrip gloves",
+     "boots": null,
+     "rings": null,
+     "necklace": null,
+     "cloak": null,
+     "trinkets": []
+    },
+    "day": 1,
+    "hour": 8,
+    "minute": 0,
+    "combat": {
+     "target": 0,
+     "enemies": [
+      {
+       "id": "vampire_lesser",
+       "level": 16,
+       "alive": true,
+       "position": "F2",
+       "hp": 72,
+       "maxHp": 78,
+       "atk": 56,
+       "def": 18,
+       "magic": 11,
+       "spd": 10,
+       "acc": 14,
+       "agi": 10,
+       "rewardMult": 1,
+       "cooldowns": {
+        "bite": 0,
+        "rend": 2
+       },
+       "statuses": {
+        "bleed": {
+         "turnsLeft": 2,
+         "stacks": 1,
+         "dotPerTurn": 1,
+         "appliedBy": "player"
+        },
+        "hamstrung": {
+         "turnsLeft": 1,
+         "stacks": 1,
+         "appliedBy": "player",
+         "appliedThisTurn": false
+        }
+       }
+      },
+      {
+       "id": "vampire_turned",
+       "level": 16,
+       "alive": true,
+       "position": "F1",
+       "hp": 50,
+       "maxHp": 50,
+       "atk": 52,
+       "def": 15,
+       "magic": 9,
+       "spd": 14,
+       "acc": 14,
+       "agi": 14,
+       "rewardMult": 1,
+       "cooldowns": {
+        "bite": 0,
+        "pounce": 1
+       },
+       "statuses": {}
+      }
+     ],
+     "playerStatuses": []
+    }
+   }
+  },
+  {
+   "command": "attack",
+   "lines": [
+    "A Lesser is still bleeding for 1 damage.",
+    "A Lesser's Hamstrung fades.",
+    "The Turned is faster than you and acts first this round!",
+    "The Turned attacks, but you're not where it expected you to be.",
+    "You strike A Lesser for 1 damage.",
+    "Your strike catches the tendon — A Lesser's attacks are weaker for a while.",
+    "The Turned already acted first this round and doesn't get a follow-up strike.",
+    "A Lesser attacks, but you're not where it expected you to be.",
+    "(fight / flee / target)"
+   ],
+   "draws": 49,
+   "state": {
+    "level": 19,
+    "xp": 0,
+    "skillPoints": 1,
+    "abilityPoints": 0,
+    "gold": 15,
+    "inventory": [
+     "a short sword",
+     "a legion-issue shield",
+     "a few days' rations"
+    ],
+    "health": 780,
+    "maxHealth": 780,
+    "atk": -72,
+    "def": 18,
+    "magic": 34,
+    "knowledge": 16,
+    "speed": 11,
+    "accuracy": 14,
+    "agility": 34,
+    "equipment": {
+     "mainhand": "a swamp-forged bone billhook",
+     "offhand": null,
+     "helmet": null,
+     "chest": null,
+     "gloves": "thorngrip gloves",
+     "boots": null,
+     "rings": null,
+     "necklace": null,
+     "cloak": null,
+     "trinkets": []
+    },
+    "day": 1,
+    "hour": 8,
+    "minute": 0,
+    "combat": {
+     "target": 0,
+     "enemies": [
+      {
+       "id": "vampire_lesser",
+       "level": 16,
+       "alive": true,
+       "position": "F2",
+       "hp": 70,
+       "maxHp": 78,
+       "atk": 56,
+       "def": 18,
+       "magic": 11,
+       "spd": 10,
+       "acc": 14,
+       "agi": 10,
+       "rewardMult": 1,
+       "cooldowns": {
+        "bite": 0,
+        "rend": 1
+       },
+       "statuses": {
+        "bleed": {
+         "turnsLeft": 1,
+         "stacks": 1,
+         "dotPerTurn": 1,
+         "appliedBy": "player"
+        },
+        "hamstrung": {
+         "turnsLeft": 3,
+         "stacks": 1,
+         "appliedBy": "player",
+         "appliedThisTurn": true
+        }
+       }
+      },
+      {
+       "id": "vampire_turned",
+       "level": 16,
+       "alive": true,
+       "position": "F1",
+       "hp": 50,
+       "maxHp": 50,
+       "atk": 52,
+       "def": 15,
+       "magic": 9,
+       "spd": 14,
+       "acc": 14,
+       "agi": 14,
+       "rewardMult": 1,
+       "cooldowns": {
+        "bite": 0,
+        "pounce": 0
+       },
+       "statuses": {}
+      }
+     ],
+     "playerStatuses": []
+    }
+   }
+  },
+  {
+   "command": "target",
+   "lines": [
+    "-> A Lesser (70/78 HP) [Bleeding 1, Hamstrung 3]",
+    "   The Turned (50/50 HP)"
+   ],
+   "draws": 49,
+   "state": {
+    "level": 19,
+    "xp": 0,
+    "skillPoints": 1,
+    "abilityPoints": 0,
+    "gold": 15,
+    "inventory": [
+     "a short sword",
+     "a legion-issue shield",
+     "a few days' rations"
+    ],
+    "health": 780,
+    "maxHealth": 780,
+    "atk": -72,
+    "def": 18,
+    "magic": 34,
+    "knowledge": 16,
+    "speed": 11,
+    "accuracy": 14,
+    "agility": 34,
+    "equipment": {
+     "mainhand": "a swamp-forged bone billhook",
+     "offhand": null,
+     "helmet": null,
+     "chest": null,
+     "gloves": "thorngrip gloves",
+     "boots": null,
+     "rings": null,
+     "necklace": null,
+     "cloak": null,
+     "trinkets": []
+    },
+    "day": 1,
+    "hour": 8,
+    "minute": 0,
+    "combat": {
+     "target": 0,
+     "enemies": [
+      {
+       "id": "vampire_lesser",
+       "level": 16,
+       "alive": true,
+       "position": "F2",
+       "hp": 70,
+       "maxHp": 78,
+       "atk": 56,
+       "def": 18,
+       "magic": 11,
+       "spd": 10,
+       "acc": 14,
+       "agi": 10,
+       "rewardMult": 1,
+       "cooldowns": {
+        "bite": 0,
+        "rend": 1
+       },
+       "statuses": {
+        "bleed": {
+         "turnsLeft": 1,
+         "stacks": 1,
+         "dotPerTurn": 1,
+         "appliedBy": "player"
+        },
+        "hamstrung": {
+         "turnsLeft": 3,
+         "stacks": 1,
+         "appliedBy": "player",
+         "appliedThisTurn": true
+        }
+       }
+      },
+      {
+       "id": "vampire_turned",
+       "level": 16,
+       "alive": true,
+       "position": "F1",
+       "hp": 50,
+       "maxHp": 50,
+       "atk": 52,
+       "def": 15,
+       "magic": 9,
+       "spd": 14,
+       "acc": 14,
+       "agi": 14,
+       "rewardMult": 1,
+       "cooldowns": {
+        "bite": 0,
+        "pounce": 0
+       },
+       "statuses": {}
+      }
+     ],
+     "playerStatuses": []
+    }
+   }
+  },
+  {
+   "command": "attack",
+   "lines": [
+    "A Lesser is still bleeding for 1 damage.",
+    "The Turned is faster than you and acts first this round!",
+    "The Turned attacks, but you're not where it expected you to be.",
+    "You strike A Lesser for 1 damage.",
+    "A Lesser is left bleeding.",
+    "The Turned already acted first this round and doesn't get a follow-up strike.",
+    "A Lesser attacks, but you're not where it expected you to be.",
+    "(fight / flee / target)"
+   ],
+   "draws": 56,
+   "state": {
+    "level": 19,
+    "xp": 0,
+    "skillPoints": 1,
+    "abilityPoints": 0,
+    "gold": 15,
+    "inventory": [
+     "a short sword",
+     "a legion-issue shield",
+     "a few days' rations"
+    ],
+    "health": 780,
+    "maxHealth": 780,
+    "atk": -72,
+    "def": 18,
+    "magic": 34,
+    "knowledge": 16,
+    "speed": 11,
+    "accuracy": 14,
+    "agility": 34,
+    "equipment": {
+     "mainhand": "a swamp-forged bone billhook",
+     "offhand": null,
+     "helmet": null,
+     "chest": null,
+     "gloves": "thorngrip gloves",
+     "boots": null,
+     "rings": null,
+     "necklace": null,
+     "cloak": null,
+     "trinkets": []
+    },
+    "day": 1,
+    "hour": 8,
+    "minute": 0,
+    "combat": {
+     "target": 0,
+     "enemies": [
+      {
+       "id": "vampire_lesser",
+       "level": 16,
+       "alive": true,
+       "position": "F2",
+       "hp": 68,
+       "maxHp": 78,
+       "atk": 56,
+       "def": 18,
+       "magic": 11,
+       "spd": 10,
+       "acc": 14,
+       "agi": 10,
+       "rewardMult": 1,
+       "cooldowns": {
+        "bite": 0,
+        "rend": 3
+       },
+       "statuses": {
+        "hamstrung": {
+         "turnsLeft": 3,
+         "stacks": 1,
+         "appliedBy": "player",
+         "appliedThisTurn": false
+        },
+        "bleed": {
+         "turnsLeft": 3,
+         "stacks": 1,
+         "dotPerTurn": 1,
+         "appliedBy": "player"
+        }
+       }
+      },
+      {
+       "id": "vampire_turned",
+       "level": 16,
+       "alive": true,
+       "position": "F1",
+       "hp": 50,
+       "maxHp": 50,
+       "atk": 52,
+       "def": 15,
+       "magic": 9,
+       "spd": 14,
+       "acc": 14,
+       "agi": 14,
+       "rewardMult": 1,
+       "cooldowns": {
+        "bite": 0,
+        "pounce": 0
+       },
+       "statuses": {}
+      }
+     ],
+     "playerStatuses": []
+    }
+   }
+  },
+  {
+   "command": "target",
+   "lines": [
+    "-> A Lesser (68/78 HP) [Hamstrung 3, Bleeding 3]",
+    "   The Turned (50/50 HP)"
+   ],
+   "draws": 56,
+   "state": {
+    "level": 19,
+    "xp": 0,
+    "skillPoints": 1,
+    "abilityPoints": 0,
+    "gold": 15,
+    "inventory": [
+     "a short sword",
+     "a legion-issue shield",
+     "a few days' rations"
+    ],
+    "health": 780,
+    "maxHealth": 780,
+    "atk": -72,
+    "def": 18,
+    "magic": 34,
+    "knowledge": 16,
+    "speed": 11,
+    "accuracy": 14,
+    "agility": 34,
+    "equipment": {
+     "mainhand": "a swamp-forged bone billhook",
+     "offhand": null,
+     "helmet": null,
+     "chest": null,
+     "gloves": "thorngrip gloves",
+     "boots": null,
+     "rings": null,
+     "necklace": null,
+     "cloak": null,
+     "trinkets": []
+    },
+    "day": 1,
+    "hour": 8,
+    "minute": 0,
+    "combat": {
+     "target": 0,
+     "enemies": [
+      {
+       "id": "vampire_lesser",
+       "level": 16,
+       "alive": true,
+       "position": "F2",
+       "hp": 68,
+       "maxHp": 78,
+       "atk": 56,
+       "def": 18,
+       "magic": 11,
+       "spd": 10,
+       "acc": 14,
+       "agi": 10,
+       "rewardMult": 1,
+       "cooldowns": {
+        "bite": 0,
+        "rend": 3
+       },
+       "statuses": {
+        "hamstrung": {
+         "turnsLeft": 3,
+         "stacks": 1,
+         "appliedBy": "player",
+         "appliedThisTurn": false
+        },
+        "bleed": {
+         "turnsLeft": 3,
+         "stacks": 1,
+         "dotPerTurn": 1,
+         "appliedBy": "player"
+        }
+       }
+      },
+      {
+       "id": "vampire_turned",
+       "level": 16,
+       "alive": true,
+       "position": "F1",
+       "hp": 50,
+       "maxHp": 50,
+       "atk": 52,
+       "def": 15,
+       "magic": 9,
+       "spd": 14,
+       "acc": 14,
+       "agi": 14,
+       "rewardMult": 1,
+       "cooldowns": {
+        "bite": 0,
+        "pounce": 0
+       },
+       "statuses": {}
+      }
+     ],
+     "playerStatuses": []
+    }
+   }
+  },
+  {
+   "command": "attack",
+   "lines": [
+    "A Lesser is still bleeding for 1 damage.",
+    "The Turned is faster than you and acts first this round!",
+    "The Turned attacks, but you're not where it expected you to be.",
+    "You strike A Lesser for 1 damage.",
+    "The Turned already acted first this round and doesn't get a follow-up strike.",
+    "A Lesser attacks, but you're not where it expected you to be.",
+    "(fight / flee / target)"
+   ],
+   "draws": 63,
+   "state": {
+    "level": 19,
+    "xp": 0,
+    "skillPoints": 1,
+    "abilityPoints": 0,
+    "gold": 15,
+    "inventory": [
+     "a short sword",
+     "a legion-issue shield",
+     "a few days' rations"
+    ],
+    "health": 780,
+    "maxHealth": 780,
+    "atk": -72,
+    "def": 18,
+    "magic": 34,
+    "knowledge": 16,
+    "speed": 11,
+    "accuracy": 14,
+    "agility": 34,
+    "equipment": {
+     "mainhand": "a swamp-forged bone billhook",
+     "offhand": null,
+     "helmet": null,
+     "chest": null,
+     "gloves": "thorngrip gloves",
+     "boots": null,
+     "rings": null,
+     "necklace": null,
+     "cloak": null,
+     "trinkets": []
+    },
+    "day": 1,
+    "hour": 8,
+    "minute": 0,
+    "combat": {
+     "target": 0,
+     "enemies": [
+      {
+       "id": "vampire_lesser",
+       "level": 16,
+       "alive": true,
+       "position": "F2",
+       "hp": 66,
+       "maxHp": 78,
+       "atk": 56,
+       "def": 18,
+       "magic": 11,
+       "spd": 10,
+       "acc": 14,
+       "agi": 10,
+       "rewardMult": 1,
+       "cooldowns": {
+        "bite": 0,
+        "rend": 2
+       },
+       "statuses": {
+        "hamstrung": {
+         "turnsLeft": 2,
+         "stacks": 1,
+         "appliedBy": "player",
+         "appliedThisTurn": false
+        },
+        "bleed": {
+         "turnsLeft": 2,
+         "stacks": 1,
+         "dotPerTurn": 1,
+         "appliedBy": "player"
+        }
+       }
+      },
+      {
+       "id": "vampire_turned",
+       "level": 16,
+       "alive": true,
+       "position": "F1",
+       "hp": 50,
+       "maxHp": 50,
+       "atk": 52,
+       "def": 15,
+       "magic": 9,
+       "spd": 14,
+       "acc": 14,
+       "agi": 14,
+       "rewardMult": 1,
+       "cooldowns": {
+        "bite": 0,
+        "pounce": 0
+       },
+       "statuses": {}
+      }
+     ],
+     "playerStatuses": []
+    }
+   }
+  },
+  {
+   "command": "target",
+   "lines": [
+    "-> A Lesser (66/78 HP) [Hamstrung 2, Bleeding 2]",
+    "   The Turned (50/50 HP)"
+   ],
+   "draws": 63,
+   "state": {
+    "level": 19,
+    "xp": 0,
+    "skillPoints": 1,
+    "abilityPoints": 0,
+    "gold": 15,
+    "inventory": [
+     "a short sword",
+     "a legion-issue shield",
+     "a few days' rations"
+    ],
+    "health": 780,
+    "maxHealth": 780,
+    "atk": -72,
+    "def": 18,
+    "magic": 34,
+    "knowledge": 16,
+    "speed": 11,
+    "accuracy": 14,
+    "agility": 34,
+    "equipment": {
+     "mainhand": "a swamp-forged bone billhook",
+     "offhand": null,
+     "helmet": null,
+     "chest": null,
+     "gloves": "thorngrip gloves",
+     "boots": null,
+     "rings": null,
+     "necklace": null,
+     "cloak": null,
+     "trinkets": []
+    },
+    "day": 1,
+    "hour": 8,
+    "minute": 0,
+    "combat": {
+     "target": 0,
+     "enemies": [
+      {
+       "id": "vampire_lesser",
+       "level": 16,
+       "alive": true,
+       "position": "F2",
+       "hp": 66,
+       "maxHp": 78,
+       "atk": 56,
+       "def": 18,
+       "magic": 11,
+       "spd": 10,
+       "acc": 14,
+       "agi": 10,
+       "rewardMult": 1,
+       "cooldowns": {
+        "bite": 0,
+        "rend": 2
+       },
+       "statuses": {
+        "hamstrung": {
+         "turnsLeft": 2,
+         "stacks": 1,
+         "appliedBy": "player",
+         "appliedThisTurn": false
+        },
+        "bleed": {
+         "turnsLeft": 2,
+         "stacks": 1,
+         "dotPerTurn": 1,
+         "appliedBy": "player"
+        }
+       }
+      },
+      {
+       "id": "vampire_turned",
+       "level": 16,
+       "alive": true,
+       "position": "F1",
+       "hp": 50,
+       "maxHp": 50,
+       "atk": 52,
+       "def": 15,
+       "magic": 9,
+       "spd": 14,
+       "acc": 14,
+       "agi": 14,
+       "rewardMult": 1,
+       "cooldowns": {
+        "bite": 0,
+        "pounce": 0
+       },
+       "statuses": {}
+      }
+     ],
+     "playerStatuses": []
+    }
+   }
+  },
+  {
+   "command": "attack",
+   "lines": [
+    "A Lesser is still bleeding for 1 damage.",
+    "The Turned is faster than you and acts first this round!",
+    "The Turned attacks, but you're not where it expected you to be.",
+    "Your attack goes wide — A Lesser isn't where you expected.",
+    "The Turned already acted first this round and doesn't get a follow-up strike.",
+    "A Lesser attacks, but you're not where it expected you to be.",
+    "(fight / flee / target)"
+   ],
+   "draws": 68,
+   "state": {
+    "level": 19,
+    "xp": 0,
+    "skillPoints": 1,
+    "abilityPoints": 0,
+    "gold": 15,
+    "inventory": [
+     "a short sword",
+     "a legion-issue shield",
+     "a few days' rations"
+    ],
+    "health": 780,
+    "maxHealth": 780,
+    "atk": -72,
+    "def": 18,
+    "magic": 34,
+    "knowledge": 16,
+    "speed": 11,
+    "accuracy": 14,
+    "agility": 34,
+    "equipment": {
+     "mainhand": "a swamp-forged bone billhook",
+     "offhand": null,
+     "helmet": null,
+     "chest": null,
+     "gloves": "thorngrip gloves",
+     "boots": null,
+     "rings": null,
+     "necklace": null,
+     "cloak": null,
+     "trinkets": []
+    },
+    "day": 1,
+    "hour": 8,
+    "minute": 0,
+    "combat": {
+     "target": 0,
+     "enemies": [
+      {
+       "id": "vampire_lesser",
+       "level": 16,
+       "alive": true,
+       "position": "F2",
+       "hp": 65,
+       "maxHp": 78,
+       "atk": 56,
+       "def": 18,
+       "magic": 11,
+       "spd": 10,
+       "acc": 14,
+       "agi": 10,
+       "rewardMult": 1,
+       "cooldowns": {
+        "bite": 0,
+        "rend": 1
+       },
+       "statuses": {
+        "hamstrung": {
+         "turnsLeft": 1,
+         "stacks": 1,
+         "appliedBy": "player",
+         "appliedThisTurn": false
+        },
+        "bleed": {
+         "turnsLeft": 1,
+         "stacks": 1,
+         "dotPerTurn": 1,
+         "appliedBy": "player"
+        }
+       }
+      },
+      {
+       "id": "vampire_turned",
+       "level": 16,
+       "alive": true,
+       "position": "F1",
+       "hp": 50,
+       "maxHp": 50,
+       "atk": 52,
+       "def": 15,
+       "magic": 9,
+       "spd": 14,
+       "acc": 14,
+       "agi": 14,
+       "rewardMult": 1,
+       "cooldowns": {
+        "bite": 0,
+        "pounce": 3
+       },
+       "statuses": {}
+      }
+     ],
+     "playerStatuses": []
+    }
+   }
+  },
+  {
+   "command": "target",
+   "lines": [
+    "-> A Lesser (65/78 HP) [Hamstrung 1, Bleeding 1]",
+    "   The Turned (50/50 HP)"
+   ],
+   "draws": 68,
+   "state": {
+    "level": 19,
+    "xp": 0,
+    "skillPoints": 1,
+    "abilityPoints": 0,
+    "gold": 15,
+    "inventory": [
+     "a short sword",
+     "a legion-issue shield",
+     "a few days' rations"
+    ],
+    "health": 780,
+    "maxHealth": 780,
+    "atk": -72,
+    "def": 18,
+    "magic": 34,
+    "knowledge": 16,
+    "speed": 11,
+    "accuracy": 14,
+    "agility": 34,
+    "equipment": {
+     "mainhand": "a swamp-forged bone billhook",
+     "offhand": null,
+     "helmet": null,
+     "chest": null,
+     "gloves": "thorngrip gloves",
+     "boots": null,
+     "rings": null,
+     "necklace": null,
+     "cloak": null,
+     "trinkets": []
+    },
+    "day": 1,
+    "hour": 8,
+    "minute": 0,
+    "combat": {
+     "target": 0,
+     "enemies": [
+      {
+       "id": "vampire_lesser",
+       "level": 16,
+       "alive": true,
+       "position": "F2",
+       "hp": 65,
+       "maxHp": 78,
+       "atk": 56,
+       "def": 18,
+       "magic": 11,
+       "spd": 10,
+       "acc": 14,
+       "agi": 10,
+       "rewardMult": 1,
+       "cooldowns": {
+        "bite": 0,
+        "rend": 1
+       },
+       "statuses": {
+        "hamstrung": {
+         "turnsLeft": 1,
+         "stacks": 1,
+         "appliedBy": "player",
+         "appliedThisTurn": false
+        },
+        "bleed": {
+         "turnsLeft": 1,
+         "stacks": 1,
+         "dotPerTurn": 1,
+         "appliedBy": "player"
+        }
+       }
+      },
+      {
+       "id": "vampire_turned",
+       "level": 16,
+       "alive": true,
+       "position": "F1",
+       "hp": 50,
+       "maxHp": 50,
+       "atk": 52,
+       "def": 15,
+       "magic": 9,
+       "spd": 14,
+       "acc": 14,
+       "agi": 14,
+       "rewardMult": 1,
+       "cooldowns": {
+        "bite": 0,
+        "pounce": 3
+       },
+       "statuses": {}
+      }
+     ],
+     "playerStatuses": []
+    }
+   }
+  },
+  {
+   "command": "attack",
+   "lines": [
+    "A Lesser is still bleeding for 1 damage.",
+    "A Lesser's Hamstrung fades.",
+    "The Turned is faster than you and acts first this round!",
+    "The Turned attacks, but you're not where it expected you to be.",
+    "You strike A Lesser for 1 damage.",
+    "Your strike catches the tendon — A Lesser's attacks are weaker for a while.",
+    "The Turned already acted first this round and doesn't get a follow-up strike.",
+    "A Lesser attacks, but you're not where it expected you to be.",
+    "(fight / flee / target)"
+   ],
+   "draws": 75,
+   "state": {
+    "level": 19,
+    "xp": 0,
+    "skillPoints": 1,
+    "abilityPoints": 0,
+    "gold": 15,
+    "inventory": [
+     "a short sword",
+     "a legion-issue shield",
+     "a few days' rations"
+    ],
+    "health": 780,
+    "maxHealth": 780,
+    "atk": -72,
+    "def": 18,
+    "magic": 34,
+    "knowledge": 16,
+    "speed": 11,
+    "accuracy": 14,
+    "agility": 34,
+    "equipment": {
+     "mainhand": "a swamp-forged bone billhook",
+     "offhand": null,
+     "helmet": null,
+     "chest": null,
+     "gloves": "thorngrip gloves",
+     "boots": null,
+     "rings": null,
+     "necklace": null,
+     "cloak": null,
+     "trinkets": []
+    },
+    "day": 1,
+    "hour": 8,
+    "minute": 0,
+    "combat": {
+     "target": 0,
+     "enemies": [
+      {
+       "id": "vampire_lesser",
+       "level": 16,
+       "alive": true,
+       "position": "F2",
+       "hp": 63,
+       "maxHp": 78,
+       "atk": 56,
+       "def": 18,
+       "magic": 11,
+       "spd": 10,
+       "acc": 14,
+       "agi": 10,
+       "rewardMult": 1,
+       "cooldowns": {
+        "bite": 0,
+        "rend": 3
+       },
+       "statuses": {
+        "hamstrung": {
+         "turnsLeft": 3,
+         "stacks": 1,
+         "appliedBy": "player",
+         "appliedThisTurn": true
+        }
+       }
+      },
+      {
+       "id": "vampire_turned",
+       "level": 16,
+       "alive": true,
+       "position": "F1",
+       "hp": 50,
+       "maxHp": 50,
+       "atk": 52,
+       "def": 15,
+       "magic": 9,
+       "spd": 14,
+       "acc": 14,
+       "agi": 14,
+       "rewardMult": 1,
+       "cooldowns": {
+        "bite": 0,
+        "pounce": 2
+       },
+       "statuses": {}
+      }
+     ],
+     "playerStatuses": []
+    }
+   }
+  },
+  {
+   "command": "target",
+   "lines": [
+    "-> A Lesser (63/78 HP) [Hamstrung 3]",
+    "   The Turned (50/50 HP)"
+   ],
+   "draws": 75,
+   "state": {
+    "level": 19,
+    "xp": 0,
+    "skillPoints": 1,
+    "abilityPoints": 0,
+    "gold": 15,
+    "inventory": [
+     "a short sword",
+     "a legion-issue shield",
+     "a few days' rations"
+    ],
+    "health": 780,
+    "maxHealth": 780,
+    "atk": -72,
+    "def": 18,
+    "magic": 34,
+    "knowledge": 16,
+    "speed": 11,
+    "accuracy": 14,
+    "agility": 34,
+    "equipment": {
+     "mainhand": "a swamp-forged bone billhook",
+     "offhand": null,
+     "helmet": null,
+     "chest": null,
+     "gloves": "thorngrip gloves",
+     "boots": null,
+     "rings": null,
+     "necklace": null,
+     "cloak": null,
+     "trinkets": []
+    },
+    "day": 1,
+    "hour": 8,
+    "minute": 0,
+    "combat": {
+     "target": 0,
+     "enemies": [
+      {
+       "id": "vampire_lesser",
+       "level": 16,
+       "alive": true,
+       "position": "F2",
+       "hp": 63,
+       "maxHp": 78,
+       "atk": 56,
+       "def": 18,
+       "magic": 11,
+       "spd": 10,
+       "acc": 14,
+       "agi": 10,
+       "rewardMult": 1,
+       "cooldowns": {
+        "bite": 0,
+        "rend": 3
+       },
+       "statuses": {
+        "hamstrung": {
+         "turnsLeft": 3,
+         "stacks": 1,
+         "appliedBy": "player",
+         "appliedThisTurn": true
+        }
+       }
+      },
+      {
+       "id": "vampire_turned",
+       "level": 16,
+       "alive": true,
+       "position": "F1",
+       "hp": 50,
+       "maxHp": 50,
+       "atk": 52,
+       "def": 15,
+       "magic": 9,
+       "spd": 14,
+       "acc": 14,
+       "agi": 14,
+       "rewardMult": 1,
+       "cooldowns": {
+        "bite": 0,
+        "pounce": 2
+       },
+       "statuses": {}
+      }
+     ],
+     "playerStatuses": []
+    }
+   }
+  },
+  {
+   "command": "attack",
+   "lines": [
+    "The Turned is faster than you and acts first this round!",
+    "The Turned attacks, but you're not where it expected you to be.",
+    "Your attack goes wide — A Lesser isn't where you expected.",
+    "The Turned already acted first this round and doesn't get a follow-up strike.",
+    "A Lesser attacks, but you're not where it expected you to be.",
+    "(fight / flee / target)"
+   ],
+   "draws": 80,
+   "state": {
+    "level": 19,
+    "xp": 0,
+    "skillPoints": 1,
+    "abilityPoints": 0,
+    "gold": 15,
+    "inventory": [
+     "a short sword",
+     "a legion-issue shield",
+     "a few days' rations"
+    ],
+    "health": 780,
+    "maxHealth": 780,
+    "atk": -72,
+    "def": 18,
+    "magic": 34,
+    "knowledge": 16,
+    "speed": 11,
+    "accuracy": 14,
+    "agility": 34,
+    "equipment": {
+     "mainhand": "a swamp-forged bone billhook",
+     "offhand": null,
+     "helmet": null,
+     "chest": null,
+     "gloves": "thorngrip gloves",
+     "boots": null,
+     "rings": null,
+     "necklace": null,
+     "cloak": null,
+     "trinkets": []
+    },
+    "day": 1,
+    "hour": 8,
+    "minute": 0,
+    "combat": {
+     "target": 0,
+     "enemies": [
+      {
+       "id": "vampire_lesser",
+       "level": 16,
+       "alive": true,
+       "position": "F2",
+       "hp": 63,
+       "maxHp": 78,
+       "atk": 56,
+       "def": 18,
+       "magic": 11,
+       "spd": 10,
+       "acc": 14,
+       "agi": 10,
+       "rewardMult": 1,
+       "cooldowns": {
+        "bite": 0,
+        "rend": 2
+       },
+       "statuses": {
+        "hamstrung": {
+         "turnsLeft": 3,
+         "stacks": 1,
+         "appliedBy": "player",
+         "appliedThisTurn": false
+        }
+       }
+      },
+      {
+       "id": "vampire_turned",
+       "level": 16,
+       "alive": true,
+       "position": "F1",
+       "hp": 50,
+       "maxHp": 50,
+       "atk": 52,
+       "def": 15,
+       "magic": 9,
+       "spd": 14,
+       "acc": 14,
+       "agi": 14,
+       "rewardMult": 1,
+       "cooldowns": {
+        "bite": 0,
+        "pounce": 1
+       },
+       "statuses": {}
+      }
+     ],
+     "playerStatuses": []
+    }
+   }
+  },
+  {
+   "command": "target",
+   "lines": [
+    "-> A Lesser (63/78 HP) [Hamstrung 3]",
+    "   The Turned (50/50 HP)"
+   ],
+   "draws": 80,
+   "state": {
+    "level": 19,
+    "xp": 0,
+    "skillPoints": 1,
+    "abilityPoints": 0,
+    "gold": 15,
+    "inventory": [
+     "a short sword",
+     "a legion-issue shield",
+     "a few days' rations"
+    ],
+    "health": 780,
+    "maxHealth": 780,
+    "atk": -72,
+    "def": 18,
+    "magic": 34,
+    "knowledge": 16,
+    "speed": 11,
+    "accuracy": 14,
+    "agility": 34,
+    "equipment": {
+     "mainhand": "a swamp-forged bone billhook",
+     "offhand": null,
+     "helmet": null,
+     "chest": null,
+     "gloves": "thorngrip gloves",
+     "boots": null,
+     "rings": null,
+     "necklace": null,
+     "cloak": null,
+     "trinkets": []
+    },
+    "day": 1,
+    "hour": 8,
+    "minute": 0,
+    "combat": {
+     "target": 0,
+     "enemies": [
+      {
+       "id": "vampire_lesser",
+       "level": 16,
+       "alive": true,
+       "position": "F2",
+       "hp": 63,
+       "maxHp": 78,
+       "atk": 56,
+       "def": 18,
+       "magic": 11,
+       "spd": 10,
+       "acc": 14,
+       "agi": 10,
+       "rewardMult": 1,
+       "cooldowns": {
+        "bite": 0,
+        "rend": 2
+       },
+       "statuses": {
+        "hamstrung": {
+         "turnsLeft": 3,
+         "stacks": 1,
+         "appliedBy": "player",
+         "appliedThisTurn": false
+        }
+       }
+      },
+      {
+       "id": "vampire_turned",
+       "level": 16,
+       "alive": true,
+       "position": "F1",
+       "hp": 50,
+       "maxHp": 50,
+       "atk": 52,
+       "def": 15,
+       "magic": 9,
+       "spd": 14,
+       "acc": 14,
+       "agi": 14,
+       "rewardMult": 1,
+       "cooldowns": {
+        "bite": 0,
+        "pounce": 1
+       },
+       "statuses": {}
+      }
+     ],
+     "playerStatuses": []
+    }
+   }
+  },
+  {
+   "command": "attack",
+   "lines": [
+    "The Turned is faster than you and acts first this round!",
+    "The Turned attacks, but you're not where it expected you to be.",
+    "You strike A Lesser for 1 damage.",
+    "The Turned already acted first this round and doesn't get a follow-up strike.",
+    "A Lesser attacks, but you're not where it expected you to be.",
+    "(fight / flee / target)"
+   ],
+   "draws": 87,
+   "state": {
+    "level": 19,
+    "xp": 0,
+    "skillPoints": 1,
+    "abilityPoints": 0,
+    "gold": 15,
+    "inventory": [
+     "a short sword",
+     "a legion-issue shield",
+     "a few days' rations"
+    ],
+    "health": 780,
+    "maxHealth": 780,
+    "atk": -72,
+    "def": 18,
+    "magic": 34,
+    "knowledge": 16,
+    "speed": 11,
+    "accuracy": 14,
+    "agility": 34,
+    "equipment": {
+     "mainhand": "a swamp-forged bone billhook",
+     "offhand": null,
+     "helmet": null,
+     "chest": null,
+     "gloves": "thorngrip gloves",
+     "boots": null,
+     "rings": null,
+     "necklace": null,
+     "cloak": null,
+     "trinkets": []
+    },
+    "day": 1,
+    "hour": 8,
+    "minute": 0,
+    "combat": {
+     "target": 0,
+     "enemies": [
+      {
+       "id": "vampire_lesser",
+       "level": 16,
+       "alive": true,
+       "position": "F2",
+       "hp": 62,
+       "maxHp": 78,
+       "atk": 56,
+       "def": 18,
+       "magic": 11,
+       "spd": 10,
+       "acc": 14,
+       "agi": 10,
+       "rewardMult": 1,
+       "cooldowns": {
+        "bite": 0,
+        "rend": 1
+       },
+       "statuses": {
+        "hamstrung": {
+         "turnsLeft": 2,
+         "stacks": 1,
+         "appliedBy": "player",
+         "appliedThisTurn": false
+        }
+       }
+      },
+      {
+       "id": "vampire_turned",
+       "level": 16,
+       "alive": true,
+       "position": "F1",
+       "hp": 50,
+       "maxHp": 50,
+       "atk": 52,
+       "def": 15,
+       "magic": 9,
+       "spd": 14,
+       "acc": 14,
+       "agi": 14,
+       "rewardMult": 1,
+       "cooldowns": {
+        "bite": 0,
+        "pounce": 0
+       },
+       "statuses": {}
+      }
+     ],
+     "playerStatuses": []
+    }
+   }
+  },
+  {
+   "command": "target",
+   "lines": [
+    "-> A Lesser (62/78 HP) [Hamstrung 2]",
+    "   The Turned (50/50 HP)"
+   ],
+   "draws": 87,
+   "state": {
+    "level": 19,
+    "xp": 0,
+    "skillPoints": 1,
+    "abilityPoints": 0,
+    "gold": 15,
+    "inventory": [
+     "a short sword",
+     "a legion-issue shield",
+     "a few days' rations"
+    ],
+    "health": 780,
+    "maxHealth": 780,
+    "atk": -72,
+    "def": 18,
+    "magic": 34,
+    "knowledge": 16,
+    "speed": 11,
+    "accuracy": 14,
+    "agility": 34,
+    "equipment": {
+     "mainhand": "a swamp-forged bone billhook",
+     "offhand": null,
+     "helmet": null,
+     "chest": null,
+     "gloves": "thorngrip gloves",
+     "boots": null,
+     "rings": null,
+     "necklace": null,
+     "cloak": null,
+     "trinkets": []
+    },
+    "day": 1,
+    "hour": 8,
+    "minute": 0,
+    "combat": {
+     "target": 0,
+     "enemies": [
+      {
+       "id": "vampire_lesser",
+       "level": 16,
+       "alive": true,
+       "position": "F2",
+       "hp": 62,
+       "maxHp": 78,
+       "atk": 56,
+       "def": 18,
+       "magic": 11,
+       "spd": 10,
+       "acc": 14,
+       "agi": 10,
+       "rewardMult": 1,
+       "cooldowns": {
+        "bite": 0,
+        "rend": 1
+       },
+       "statuses": {
+        "hamstrung": {
+         "turnsLeft": 2,
+         "stacks": 1,
+         "appliedBy": "player",
+         "appliedThisTurn": false
+        }
+       }
+      },
+      {
+       "id": "vampire_turned",
+       "level": 16,
+       "alive": true,
+       "position": "F1",
+       "hp": 50,
+       "maxHp": 50,
+       "atk": 52,
+       "def": 15,
+       "magic": 9,
+       "spd": 14,
+       "acc": 14,
+       "agi": 14,
+       "rewardMult": 1,
+       "cooldowns": {
+        "bite": 0,
+        "pounce": 0
+       },
+       "statuses": {}
+      }
+     ],
+     "playerStatuses": []
+    }
+   }
+  },
+  {
+   "command": "attack",
+   "lines": [
+    "The Turned is faster than you and acts first this round!",
+    "The Turned attacks, but you're not where it expected you to be.",
+    "You strike A Lesser for 1 damage.",
+    "The Turned already acted first this round and doesn't get a follow-up strike.",
+    "A Lesser attacks, but you're not where it expected you to be.",
+    "(fight / flee / target)"
+   ],
+   "draws": 94,
+   "state": {
+    "level": 19,
+    "xp": 0,
+    "skillPoints": 1,
+    "abilityPoints": 0,
+    "gold": 15,
+    "inventory": [
+     "a short sword",
+     "a legion-issue shield",
+     "a few days' rations"
+    ],
+    "health": 780,
+    "maxHealth": 780,
+    "atk": -72,
+    "def": 18,
+    "magic": 34,
+    "knowledge": 16,
+    "speed": 11,
+    "accuracy": 14,
+    "agility": 34,
+    "equipment": {
+     "mainhand": "a swamp-forged bone billhook",
+     "offhand": null,
+     "helmet": null,
+     "chest": null,
+     "gloves": "thorngrip gloves",
+     "boots": null,
+     "rings": null,
+     "necklace": null,
+     "cloak": null,
+     "trinkets": []
+    },
+    "day": 1,
+    "hour": 8,
+    "minute": 0,
+    "combat": {
+     "target": 0,
+     "enemies": [
+      {
+       "id": "vampire_lesser",
+       "level": 16,
+       "alive": true,
+       "position": "F2",
+       "hp": 61,
+       "maxHp": 78,
+       "atk": 56,
+       "def": 18,
+       "magic": 11,
+       "spd": 10,
+       "acc": 14,
+       "agi": 10,
+       "rewardMult": 1,
+       "cooldowns": {
+        "bite": 0,
+        "rend": 3
+       },
+       "statuses": {
+        "hamstrung": {
+         "turnsLeft": 1,
+         "stacks": 1,
+         "appliedBy": "player",
+         "appliedThisTurn": false
+        }
+       }
+      },
+      {
+       "id": "vampire_turned",
+       "level": 16,
+       "alive": true,
+       "position": "F1",
+       "hp": 50,
+       "maxHp": 50,
+       "atk": 52,
+       "def": 15,
+       "magic": 9,
+       "spd": 14,
+       "acc": 14,
+       "agi": 14,
+       "rewardMult": 1,
+       "cooldowns": {
+        "bite": 0,
+        "pounce": 0
+       },
+       "statuses": {}
+      }
+     ],
+     "playerStatuses": []
+    }
+   }
+  }
+ ]
+}

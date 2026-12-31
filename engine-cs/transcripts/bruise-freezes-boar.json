@@ -1,0 +1,937 @@
+{
+ "name": "bruise-freezes-boar",
+ "seed": 5,
+ "character": {
+  "race": "human",
+  "origin": "human_legionary",
+  "class": "bruise",
+  "element": "frost",
+  "pointBuy": {
+   "health": 60,
+   "knowledge": 10
+  },
+  "level": 6,
+  "xp": 0,
+  "hour": 8
+ },
+ "steps": [
+  {
+   "command": "encounter ridgeback_boar",
+   "lines": [
+    "A Ridgeback Boar blocks your path.",
+    "An ordinary boar with a crystalline ridge running spine to tusk. Elders learn the Somersault Charge — rolling the ridge in as a piercing weapon that goes through armor.",
+    "It isn't alone — Ridgeback Boar stands with it.",
+    "(fight / flee / rime / target)"
+   ],
+   "draws": 6,
+   "state": {
+    "level": 6,
+    "xp": 0,
+    "skillPoints": 1,
+    "abilityPoints": 0,
+    "gold": 15,
+    "inventory": [
+     "a short sword",
+     "a legion-issue shield",
+     "a few days' rations"
+    ],
+    "health": 174,
+    "maxHealth": 174,
+    "atk": 28,
+    "def": 8,
+    "magic": 24,
+    "knowledge": 17,
+    "speed": 7,
+    "accuracy": 9,
+    "agility": 7,
+    "equipment": {
+     "mainhand": null,
+     "offhand": null,
+     "helmet": null,
+     "chest": null,
+     "gloves": null,
+     "boots": null,
+     "rings": null,
+     "necklace": null,
+     "cloak": null,
+     "trinkets": []
+    },
+    "day": 1,
+    "hour": 8,
+    "minute": 0,
+    "combat": {
+     "target": 0,
+     "enemies": [
+      {
+       "id": "ridgeback_boar",
+       "level": 7,
+       "alive": true,
+       "position": "F2",
+       "hp": 48,
+       "maxHp": 48,
+       "atk": 35,
+       "def": 13,
+       "magic": 8,
+       "spd": 6,
+       "acc": 10,
+       "agi": 6,
+       "rewardMult": 1,
+       "cooldowns": {},
+       "statuses": {}
+      },
+      {
+       "id": "ridgeback_boar",
+       "level": 7,
+       "alive": true,
+       "position": "F1",
+       "hp": 48,
+       "maxHp": 48,
+       "atk": 35,
+       "def": 13,
+       "magic": 8,
+       "spd": 6,
+       "acc": 10,
+       "agi": 6,
+       "rewardMult": 1,
+       "cooldowns": {},
+       "statuses": {}
+      }
+     ],
+     "casting": {
+      "casts": 0,
+      "cooldowns": {},
+      "defense": 0,
+      "defenseTurns": 0,
+      "agility": 0,
+      "aimed": false
+     },
+     "playerStatuses": []
+    }
+   }
+  },
+  {
+   "command": "rime",
+   "lines": [
+    "The frost shatters short of the Ridgeback Boar, missing.",
+    "The Ridgeback Boar attacks, but you're not where it expected you to be.",
+    "The Ridgeback Boar attacks, but you're not where it expected you to be.",
+    "(fight / flee / target)"
+   ],
+   "draws": 11,
+   "state": {
+    "level": 6,
+    "xp": 0,
+    "skillPoints": 1,
+    "abilityPoints": 0,
+    "gold": 15,
+    "inventory": [
+     "a short sword",
+     "a legion-issue shield",
+     "a few days' rations"
+    ],
+    "health": 174,
+    "maxHealth": 174,
+    "atk": 28,
+    "def": 8,
+    "magic": 24,
+    "knowledge": 17,
+    "speed": 7,
+    "accuracy": 9,
+    "agility": 7,
+    "equipment": {
+     "mainhand": null,
+     "offhand": null,
+     "helmet": null,
+     "chest": null,
+     "gloves": null,
+     "boots": null,
+     "rings": null,
+     "necklace": null,
+     "cloak": null,
+     "trinkets": []
+    },
+    "day": 1,
+    "hour": 8,
+    "minute": 0,
+    "combat": {
+     "target": 0,
+     "enemies": [
+      {
+       "id": "ridgeback_boar",
+       "level": 7,
+       "alive": true,
+       "position": "F2",
+       "hp": 48,
+       "maxHp": 48,
+       "atk": 35,
+       "def": 13,
+       "magic": 8,
+       "spd": 6,
+       "acc": 10,
+       "agi": 6,
+       "rewardMult": 1,
+       "cooldowns": {
+        "crystal_gore": 3
+       },
+       "statuses": {}
+      },
+      {
+       "id": "ridgeback_boar",
+       "level": 7,
+       "alive": true,
+       "position": "F1",
+       "hp": 48,
+       "maxHp": 48,
+       "atk": 35,
+       "def": 13,
+       "magic": 8,
+       "spd": 6,
+       "acc": 10,
+       "agi": 6,
+       "rewardMult": 1,
+       "cooldowns": {
+        "crystal_gore": 3
+       },
+       "statuses": {}
+      }
+     ],
+     "casting": {
+      "casts": 1,
+      "cooldowns": {
+       "frost": 3
+      },
+      "defense": 0,
+      "defenseTurns": 0,
+      "agility": 0,
+      "aimed": false
+     },
+     "playerStatuses": []
+    }
+   }
+  },
+  {
+   "command": "target",
+   "lines": [
+    "-> Ridgeback Boar (48/48 HP)",
+    "   Ridgeback Boar (48/48 HP)"
+   ],
+   "draws": 11,
+   "state": {
+    "level": 6,
+    "xp": 0,
+    "skillPoints": 1,
+    "abilityPoints": 0,
+    "gold": 15,
+    "inventory": [
+     "a short sword",
+     "a legion-issue shield",
+     "a few days' rations"
+    ],
+    "health": 174,
+    "maxHealth": 174,
+    "atk": 28,
+    "def": 8,
+    "magic": 24,
+    "knowledge": 17,
+    "speed": 7,
+    "accuracy": 9,
+    "agility": 7,
+    "equipment": {
+     "mainhand": null,
+     "offhand": null,
+     "helmet": null,
+     "chest": null,
+     "gloves": null,
+     "boots": null,
+     "rings": null,
+     "necklace": null,
+     "cloak": null,
+     "trinkets": []
+    },
+    "day": 1,
+    "hour": 8,
+    "minute": 0,
+    "combat": {
+     "target": 0,
+     "enemies": [
+      {
+       "id": "ridgeback_boar",
+       "level": 7,
+       "alive": true,
+       "position": "F2",
+       "hp": 48,
+       "maxHp": 48,
+       "atk": 35,
+       "def": 13,
+       "magic": 8,
+       "spd": 6,
+       "acc": 10,
+       "agi": 6,
+       "rewardMult": 1,
+       "cooldowns": {
+        "crystal_gore": 3
+       },
+       "statuses": {}
+      },
+      {
+       "id": "ridgeback_boar",
+       "level": 7,
+       "alive": true,
+       "position": "F1",
+       "hp": 48,
+       "maxHp": 48,
+       "atk": 35,
+       "def": 13,
+       "magic": 8,
+       "spd": 6,
+       "acc": 10,
+       "agi": 6,
+       "rewardMult": 1,
+       "cooldowns": {
+        "crystal_gore": 3
+       },
+       "statuses": {}
+      }
+     ],
+     "casting": {
+      "casts": 1,
+      "cooldowns": {
+       "frost": 3
+      },
+      "defense": 0,
+      "defenseTurns": 0,
+      "agility": 0,
+      "aimed": false
+     },
+     "playerStatuses": []
+    }
+   }
+  },
+  {
+   "command": "attack",
+   "lines": [
+    "Your attack goes wide — the Ridgeback Boar isn't where you expected.",
+    "The Ridgeback Boar uses Bite on you for 28 damage.",
+    "The Ridgeback Boar uses Bite on you for 30 damage.",
+    "(fight / flee / target)"
+   ],
+   "draws": 20,
+   "state": {
+    "level": 6,
+    "xp": 0,
+    "skillPoints": 1,
+    "abilityPoints": 0,
+    "gold": 15,
+    "inventory": [
+     "a short sword",
+     "a legion-issue shield",
+     "a few days' rations"
+    ],
+    "health": 116,
+    "maxHealth": 174,
+    "atk": 28,
+    "def": 8,
+    "magic": 24,
+    "knowledge": 17,
+    "speed": 7,
+    "accuracy": 9,
+    "agility": 7,
+    "equipment": {
+     "mainhand": null,
+     "offhand": null,
+     "helmet": null,
+     "chest": null,
+     "gloves": null,
+     "boots": null,
+     "rings": null,
+     "necklace": null,
+     "cloak": null,
+     "trinkets": []
+    },
+    "day": 1,
+    "hour": 8,
+    "minute": 0,
+    "combat": {
+     "target": 0,
+     "enemies": [
+      {
+       "id": "ridgeback_boar",
+       "level": 7,
+       "alive": true,
+       "position": "F2",
+       "hp": 48,
+       "maxHp": 48,
+       "atk": 35,
+       "def": 13,
+       "magic": 8,
+       "spd": 6,
+       "acc": 10,
+       "agi": 6,
+       "rewardMult": 1,
+       "cooldowns": {
+        "crystal_gore": 2,
+        "bite": 0
+       },
+       "statuses": {}
+      },
+      {
+       "id": "ridgeback_boar",
+       "level": 7,
+       "alive": true,
+       "position": "F1",
+       "hp": 48,
+       "maxHp": 48,
+       "atk": 35,
+       "def": 13,
+       "magic": 8,
+       "spd": 6,
+       "acc": 10,
+       "agi": 6,
+       "rewardMult": 1,
+       "cooldowns": {
+        "crystal_gore": 2,
+        "bite": 0
+       },
+       "statuses": {}
+      }
+     ],
+     "casting": {
+      "casts": 1,
+      "cooldowns": {
+       "frost": 2
+      },
+      "defense": 0,
+      "defenseTurns": 0,
+      "agility": 0,
+      "aimed": false
+     },
+     "playerStatuses": []
+    }
+   }
+  },
+  {
+   "command": "target",
+   "lines": [
+    "-> Ridgeback Boar (48/48 HP)",
+    "   Ridgeback Boar (48/48 HP)"
+   ],
+   "draws": 20,
+   "state": {
+    "level": 6,
+    "xp": 0,
+    "skillPoints": 1,
+    "abilityPoints": 0,
+    "gold": 15,
+    "inventory": [
+     "a short sword",
+     "a legion-issue shield",
+     "a few days' rations"
+    ],
+    "health": 116,
+    "maxHealth": 174,
+    "atk": 28,
+    "def": 8,
+    "magic": 24,
+    "knowledge": 17,
+    "speed": 7,
+    "accuracy": 9,
+    "agility": 7,
+    "equipment": {
+     "mainhand": null,
+     "offhand": null,
+     "helmet": null,
+     "chest": null,
+     "gloves": null,
+     "boots": null,
+     "rings": null,
+     "necklace": null,
+     "cloak": null,
+     "trinkets": []
+    },
+    "day": 1,
+    "hour": 8,
+    "minute": 0,
+    "combat": {
+     "target": 0,
+     "enemies": [
+      {
+       "id": "ridgeback_boar",
+       "level": 7,
+       "alive": true,
+       "position": "F2",
+       "hp": 48,
+       "maxHp": 48,
+       "atk": 35,
+       "def": 13,
+       "magic": 8,
+       "spd": 6,
+       "acc": 10,
+       "agi": 6,
+       "rewardMult": 1,
+       "cooldowns": {
+        "crystal_gore": 2,
+        "bite": 0
+       },
+       "statuses": {}
+      },
+      {
+       "id": "ridgeback_boar",
+       "level": 7,
+       "alive": true,
+       "position": "F1",
+       "hp": 48,
+       "maxHp": 48,
+       "atk": 35,
+       "def": 13,
+       "magic": 8,
+       "spd": 6,
+       "acc": 10,
+       "agi": 6,
+       "rewardMult": 1,
+       "cooldowns": {
+        "crystal_gore": 2,
+        "bite": 0
+       },
+       "statuses": {}
+      }
+     ],
+     "casting": {
+      "casts": 1,
+      "cooldowns": {
+       "frost": 2
+      },
+      "defense": 0,
+      "defenseTurns": 0,
+      "agility": 0,
+      "aimed": false
+     },
+     "playerStatuses": []
+    }
+   }
+  },
+  {
+   "command": "attack",
+   "lines": [
+    "You drive a shard of killing frost into the Ridgeback Boar for 19 damage.",
+    "The Ridgeback Boar uses Bite on you for 27 damage.",
+    "The Ridgeback Boar inflicts Bleeding.",
+    "The Ridgeback Boar attacks, but you're not where it expected you to be.",
+    "(fight / flee / target)"
+   ],
+   "draws": 28,
+   "state": {
+    "level": 6,
+    "xp": 0,
+    "skillPoints": 1,
+    "abilityPoints": 0,
+    "gold": 15,
+    "inventory": [
+     "a short sword",
+     "a legion-issue shield",
+     "a few days' rations"
+    ],
+    "health": 89,
+    "maxHealth": 174,
+    "atk": 28,
+    "def": 8,
+    "magic": 24,
+    "knowledge": 17,
+    "speed": 7,
+    "accuracy": 9,
+    "agility": 7,
+    "equipment": {
+     "mainhand": null,
+     "offhand": null,
+     "helmet": null,
+     "chest": null,
+     "gloves": null,
+     "boots": null,
+     "rings": null,
+     "necklace": null,
+     "cloak": null,
+     "trinkets": []
+    },
+    "day": 1,
+    "hour": 8,
+    "minute": 0,
+    "combat": {
+     "target": 0,
+     "enemies": [
+      {
+       "id": "ridgeback_boar",
+       "level": 7,
+       "alive": true,
+       "position": "F2",
+       "hp": 29,
+       "maxHp": 48,
+       "atk": 35,
+       "def": 13,
+       "magic": 8,
+       "spd": 6,
+       "acc": 10,
+       "agi": 6,
+       "rewardMult": 1,
+       "cooldowns": {
+        "crystal_gore": 1,
+        "bite": 0
+       },
+       "statuses": {}
+      },
+      {
+       "id": "ridgeback_boar",
+       "level": 7,
+       "alive": true,
+       "position": "F1",
+       "hp": 48,
+       "maxHp": 48,
+       "atk": 35,
+       "def": 13,
+       "magic": 8,
+       "spd": 6,
+       "acc": 10,
+       "agi": 6,
+       "rewardMult": 1,
+       "cooldowns": {
+        "crystal_gore": 1,
+        "bite": 0
+       },
+       "statuses": {}
+      }
+     ],
+     "casting": {
+      "casts": 1,
+      "cooldowns": {
+       "frost": 1
+      },
+      "defense": 0,
+      "defenseTurns": 0,
+      "agility": 0,
+      "aimed": false
+     },
+     "playerStatuses": [
+      {
+       "id": "bleed",
+       "turnsLeft": 2,
+       "stacks": 1
+      }
+     ]
+    }
+   }
+  },
+  {
+   "command": "target",
+   "lines": [
+    "-> Ridgeback Boar (29/48 HP)",
+    "   Ridgeback Boar (48/48 HP)"
+   ],
+   "draws": 28,
+   "state": {
+    "level": 6,
+    "xp": 0,
+    "skillPoints": 1,
+    "abilityPoints": 0,
+    "gold": 15,
+    "inventory": [
+     "a short sword",
+     "a legion-issue shield",
+     "a few days' rations"
+    ],
+    "health": 89,
+    "maxHealth": 174,
+    "atk": 28,
+    "def": 8,
+    "magic": 24,
+    "knowledge": 17,
+    "speed": 7,
+    "accuracy": 9,
+    "agility": 7,
+    "equipment": {
+     "mainhand": null,
+     "offhand": null,
+     "helmet": null,
+     "chest": null,
+     "gloves": null,
+     "boots": null,
+     "rings": null,
+     "necklace": null,
+     "cloak": null,
+     "trinkets": []
+    },
+    "day": 1,
+    "hour": 8,
+    "minute": 0,
+    "combat": {
+     "target": 0,
+     "enemies": [
+      {
+       "id": "ridgeback_boar",
+       "level": 7,
+       "alive": true,
+       "position": "F2",
+       "hp": 29,
+       "maxHp": 48,
+       "atk": 35,
+       "def": 13,
+       "magic": 8,
+       "spd": 6,
+       "acc": 10,
+       "agi": 6,
+       "rewardMult": 1,
+       "cooldowns": {
+        "crystal_gore": 1,
+        "bite": 0
+       },
+       "statuses": {}
+      },
+      {
+       "id": "ridgeback_boar",
+       "level": 7,
+       "alive": true,
+       "position": "F1",
+       "hp": 48,
+       "maxHp": 48,
+       "atk": 35,
+       "def": 13,
+       "magic": 8,
+       "spd": 6,
+       "acc": 10,
+       "agi": 6,
+       "rewardMult": 1,
+       "cooldowns": {
+        "crystal_gore": 1,
+        "bite": 0
+       },
+       "statuses": {}
+      }
+     ],
+     "casting": {
+      "casts": 1,
+      "cooldowns": {
+       "frost": 1
+      },
+      "defense": 0,
+      "defenseTurns": 0,
+      "agility": 0,
+      "aimed": false
+     },
+     "playerStatuses": [
+      {
+       "id": "bleed",
+       "turnsLeft": 2,
+       "stacks": 1
+      }
+     ]
+    }
+   }
+  },
+  {
+   "command": "attack",
+   "lines": [
+    "Bleeding saps 9 health.",
+    "You drive a shard of killing frost into the Ridgeback Boar for 19 damage.",
+    "The Ridgeback Boar uses Bite on you for 28 damage.",
+    "The Ridgeback Boar uses Crystal Gore on you for 44 damage.",
+    "(fight / flee / rime / target)"
+   ],
+   "draws": 37,
+   "state": {
+    "level": 6,
+    "xp": 0,
+    "skillPoints": 1,
+    "abilityPoints": 0,
+    "gold": 15,
+    "inventory": [
+     "a short sword",
+     "a legion-issue shield",
+     "a few days' rations"
+    ],
+    "health": 8,
+    "maxHealth": 174,
+    "atk": 28,
+    "def": 8,
+    "magic": 24,
+    "knowledge": 17,
+    "speed": 7,
+    "accuracy": 9,
+    "agility": 7,
+    "equipment": {
+     "mainhand": null,
+     "offhand": null,
+     "helmet": null,
+     "chest": null,
+     "gloves": null,
+     "boots": null,
+     "rings": null,
+     "necklace": null,
+     "cloak": null,
+     "trinkets": []
+    },
+    "day": 1,
+    "hour": 8,
+    "minute": 0,
+    "combat": {
+     "target": 0,
+     "enemies": [
+      {
+       "id": "ridgeback_boar",
+       "level": 7,
+       "alive": true,
+       "position": "F2",
+       "hp": 10,
+       "maxHp": 48,
+       "atk": 35,
+       "def": 13,
+       "magic": 8,
+       "spd": 6,
+       "acc": 10,
+       "agi": 6,
+       "rewardMult": 1,
+       "cooldowns": {
+        "crystal_gore": 0,
+        "bite": 0
+       },
+       "statuses": {}
+      },
+      {
+       "id": "ridgeback_boar",
+       "level": 7,
+       "alive": true,
+       "position": "F1",
+       "hp": 48,
+       "maxHp": 48,
+       "atk": 35,
+       "def": 13,
+       "magic": 8,
+       "spd": 6,
+       "acc": 10,
+       "agi": 6,
+       "rewardMult": 1,
+       "cooldowns": {
+        "crystal_gore": 3,
+        "bite": 0
+       },
+       "statuses": {}
+      }
+     ],
+     "casting": {
+      "casts": 1,
+      "cooldowns": {
+       "frost": 0
+      },
+      "defense": 0,
+      "defenseTurns": 0,
+      "agility": 0,
+      "aimed": false
+     },
+     "playerStatuses": [
+      {
+       "id": "bleed",
+       "turnsLeft": 1,
+       "stacks": 1
+      }
+     ]
+    }
+   }
+  },
+  {
+   "command": "rime",
+   "lines": [
+    "Bleeding saps 9 health.",
+    "Everything goes dark."
+   ],
+   "draws": 37,
+   "state": {
+    "level": 6,
+    "xp": 0,
+    "skillPoints": 1,
+    "abilityPoints": 0,
+    "gold": 15,
+    "inventory": [
+     "a short sword",
+     "a legion-issue shield",
+     "a few days' rations"
+    ],
+    "health": -1,
+    "maxHealth": 174,
+    "atk": 28,
+    "def": 8,
+    "magic": 24,
+    "knowledge": 17,
+    "speed": 7,
+    "accuracy": 9,
+    "agility": 7,
+    "equipment": {
+     "mainhand": null,
+     "offhand": null,
+     "helmet": null,
+     "chest": null,
+     "gloves": null,
+     "boots": null,
+     "rings": null,
+     "necklace": null,
+     "cloak": null,
+     "trinkets": []
+    },
+    "day": 1,
+    "hour": 8,
+    "minute": 0,
+    "combat": {
+     "target": 0,
+     "enemies": [
+      {
+       "id": "ridgeback_boar",
+       "level": 7,
+       "alive": true,
+       "position": "F2",
+       "hp": 10,
+       "maxHp": 48,
+       "atk": 35,
+       "def": 13,
+       "magic": 8,
+       "spd": 6,
+       "acc": 10,
+       "agi": 6,
+       "rewardMult": 1,
+       "cooldowns": {
+        "crystal_gore": 0,
+        "bite": 0
+       },
+       "statuses": {}
+      },
+      {
+       "id": "ridgeback_boar",
+       "level": 7,
+       "alive": true,
+       "position": "F1",
+       "hp": 48,
+       "maxHp": 48,
+       "atk": 35,
+       "def": 13,
+       "magic": 8,
+       "spd": 6,
+       "acc": 10,
+       "agi": 6,
+       "rewardMult": 1,
+       "cooldowns": {
+        "crystal_gore": 2,
+        "bite": 0
+       },
+       "statuses": {}
+      }
+     ],
+     "casting": {
+      "casts": 1,
+      "cooldowns": {
+       "frost": 0
+      },
+      "defense": 0,
+      "defenseTurns": 0,
+      "agility": 0,
+      "aimed": false
+     },
+     "playerStatuses": []
+    }
+   }
+  }
+ ]
+}

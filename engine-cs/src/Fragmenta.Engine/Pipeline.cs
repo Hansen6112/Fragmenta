@@ -1,0 +1,536 @@
+using System;
+using System.Collections.Generic;
+
+namespace Fragmenta.Engine
+{
+    /// <summary>
+    /// One attack, in the same steps as js/engine/pipeline.js: choose the
+    /// action, choose the target, roll to hit, calculate damage, apply it.
+    /// The player attacks CombatState.Target. Companions are in the other two
+    /// parts of this class.
+    ///
+    /// The JavaScript steps ask every item, set and ability-tree bonus whether
+    /// it applies. Here the ported item effects are checked where they matter,
+    /// and Equipment refuses the rest.
+    /// </summary>
+    internal sealed partial class Pipeline
+    {
+        private readonly GameData _data;
+        private readonly GameState _state;
+        private readonly CombatState _combat;
+        private readonly Rng _rng;
+        private readonly Action<Enemy, List<string>> _kill;
+
+        /// <summary>`kill` is Game.Kill, for enemies that die in the middle of someone's turn.</summary>
+        public Pipeline(GameData data, GameState state, CombatState combat, Rng rng, Action<Enemy, List<string>> kill)
+        {
+            _kill = kill;
+            _data = data;
+            _state = state;
+            _combat = combat;
+            _rng = rng;
+        }
+
+        // ---- The player attacks ----
+
+        /// <summary>Returns whether it hit.</summary>
+        public bool PlayerAttack(List<string> lines)
+        {
+            Enemy target = _combat.Target;
+            string name = Text.WithThe(target.Template.Name);
+            if (!PlayerHits(target, target.Stats.Agi))
+            {
+                lines.Add($"Your attack goes wide — {name} isn't where you expected.");
+                return false;
+            }
+            if (_state.Element != null)
+            {
+                Element element = _data.Elements[_state.Element];
+                int spell = RollSpellDamage(target, element.DamageType, new BonusesUsed());
+                AfterDamageRoll(spell);
+                Hurt(target, spell, _state.Element);
+                lines.Add($"{Text.About(element.Verb, target)} for {spell} damage.");
+                return true;
+            }
+            var swing = new Swing { Delivery = _state.AttacksFromAfar ? "ranged" : "melee" };
+            Strike(target, null, swing, damage => $"You strike {name} for {damage} damage.", lines);
+            AfterBasicHit(target, swing, lines);
+            return true;
+        }
+
+        private int OpeningReach(int damage)
+        {
+            bool first = !_combat.FirstHitLanded;
+            _combat.FirstHitLanded = true;
+            return first && Has("opening_reach") ? JsMath.Round(damage * (1 + ((HasSet("norrvael_silent_hunter") ? 1.3 : 1.15) - 1))) : damage;
+        }
+
+        // What gear adds to a weapon's hit. `hurt` is only named here: whoever
+        // the player faces gets it.
+        private void WeaponEffects(Enemy hurt, List<string> lines)
+        {
+            Enemy target = _combat.Target;
+            string name = Text.WithThe(hurt.Template.Name);
+            if (Has("deep_cut") && _rng.Next() < (HasSet("bonecaller_deepcut_35") ? 0.35 : 0.2))
+            {
+                target.Give(new EnemyStatus(_data.EnemyStatuses["bleed"], 3) { Damage = Math.Max(1, JsMath.Round(_state.Atk / 6.0)) });
+                lines.Add($"{Text.WithThe(hurt.Template.Name, capitalize: true)} is left bleeding.");
+            }
+            if (Has("hamstring") && target.Status("hamstrung") == null)
+            {
+                target.Give(new EnemyStatus(_data.EnemyStatuses["hamstrung"], 3) { Fresh = true });
+                lines.Add($"Your strike catches the tendon — {name}'s attacks are weaker for a while.");
+            }
+        }
+
+        /// <summary>Riposte: a free strike at half damage after the target misses.</summary>
+        public void Riposte(Enemy enemy, List<string> lines)
+        {
+            if (!PlayerHits(enemy, enemy.Agility))
+            {
+                lines.Add("You seize the opening, but the riposte doesn't land.");
+                return;
+            }
+            int full;
+            if (_state.Element != null)
+            {
+                full = RollSpellDamage(enemy, _data.Elements[_state.Element].DamageType, new BonusesUsed());
+                AfterDamageRoll(full);
+            }
+            else
+            {
+                full = AtLeastOne(RollPlayerDamage(enemy, new Swing(), WeaponDamageType, out bool critical) * (1 - CoverReduction(enemy)));
+                AfterDamageRoll(full);
+                AfterHitFromTrees(enemy, full, null, critical);
+                full += MountainsWeight;
+            }
+            int damage = JsMath.Round(full * (HasSet("whitewatch_riposte_75") ? 0.75 : 0.5));
+            if (HasSet("whitewatch_riposte_def")) _combat.RiposteStacks += 2;
+            Hurt(enemy, damage, "physical");
+            lines.Add($"You seize the opening — a free riposte for {damage} damage.");
+        }
+
+        // JAVASCRIPT BUG, copied: the player's attacks and abilities don't see
+        // the Agility an enemy loses to Chilled and Frozen, because playerAttack
+        // and useElementAbility pass on a copy of the enemy without its statuses.
+        // Ripostes and companions do.
+        private bool PlayerHits(Enemy enemy, int agility) => RollToHit(PlayerAccuracy + CoverAccuracy(_combat.PlayerPosition), agility);
+
+        private static void Hurt(Enemy enemy, int damage, string by)
+        {
+            enemy.Hp -= damage;
+            enemy.LastHurtBy = by;
+        }
+
+        private string WeaponDamageType => _state.Equipment.Mainhand?.DamageType ?? "blunt";
+
+        // With a weapon. An item can let someone who isn't a mage use an
+        // elemental ability, which is this too, but with that damage type.
+        private int RollWeapon(Enemy enemy, Swing swing)
+        {
+            string damageType = _combat.NextAttack != null ? "fire" : swing.DamageType ?? WeaponDamageType;
+            bool melee = swing.Delivery == "melee";
+            // As everywhere, a blow after a kill lands on whoever the player faces now.
+            int damage = AtLeastOne(RollPlayerDamage(enemy, swing, damageType, out bool critical) * (melee ? 1 - CoverReduction(_combat.Target) : 1));
+            damage = JsMath.Round(damage * _data.DamageTagMultiplier(enemy.Template, damageType));
+            if (_combat.NextAttack != null) damage = AtLeastOne(damage * (1 + _combat.NextAttack.Value));
+            _combat.NextAttack = null;
+            if (melee && _combat.IsCovered(_combat.PlayerPosition)) damage = AtLeastOne(damage * (1 - _data.Formation.BackRowMeleePenalty));
+            AfterDamageRoll(damage);
+            AfterHitFromTrees(enemy, damage, damageType, critical);
+            return damage;
+        }
+
+        private double RollPlayerDamage(Enemy enemy, Swing swing, string damageType, out bool critical)
+        {
+            CheckDamageType(_state.Equipment, enemy);
+
+            double part = (swing.AttackRange == null ? swing.Attack : swing.AttackRange[0] + _rng.Next() * (swing.AttackRange[1] - swing.AttackRange[0])) + swing.AttackBonus;
+            int attack = JsMath.Round(Math.Max(1, _state.Atk + _state.Scaled(BalanceStacks + _combat.AtkStacks + (_combat.SiegeCharge ? 2 : 0))) * part);
+            _combat.SiegeCharge = false;
+            // JAVASCRIPT BUG, copied: Bonebreaker should make attacks that spend
+            // Rage ignore Defense, but it does nothing. It isn't told which
+            // attack this is (calculateDefenseIgnoreMultiplier).
+            double defense = Math.Max(0, enemy.Defense - (Has("armor_crack") ? HasSet("siegecorps_armorcrack_4") ? 4 : 2 : 0)) * (1 - swing.IgnoresDefense);
+            double dealt = Mitigate(_rng.Int(Math.Max(1, attack - 2), attack + 2), EnemyResistance(enemy, damageType, defense));
+            return dealt * DamageBonuses(enemy, swing.Used, defense > attack, isSpell: false, damageType, out critical);
+        }
+
+        private enum BonusKind
+        {
+            Conditional,
+            Stacking,
+            Burst,
+        }
+
+        /// <summary>How much of each kind of damage bonus has been given already: together they can't pass the cap.</summary>
+        private sealed class BonusesUsed
+        {
+            private readonly double[] _used = new double[3];
+
+            public void Add(BonusKind kind, double amount) => _used[(int)kind] += amount;
+
+            /// <summary>What is left of this much under the cap.</summary>
+            public double Take(BonusKind kind, double amount, DamageBonusCaps caps)
+            {
+                double cap = kind == BonusKind.Conditional ? caps.Conditional : kind == BonusKind.Stacking ? caps.Stacking : caps.Burst;
+                double taken = Math.Min(amount, Math.Max(0, cap - _used[(int)kind]));
+                Add(kind, taken);
+                return taken;
+            }
+        }
+
+        private double DamageBonuses(Enemy enemy, BonusesUsed used, bool defenseIsHigher, bool isSpell, string? damageType, out bool critical)
+        {
+            // Bonuses of one kind add up, and the kinds multiply each other.
+            // Written as 1.2 - 1 because 0.2 rounds differently.
+            // The kinds are multiplied in the order they first come up, which
+            // matters for exact rounding.
+            var kinds = new List<BonusKind>();
+            var sums = new double[3];
+            void Add(BonusKind kind, double amount)
+            {
+                if (!kinds.Contains(kind)) kinds.Add(kind);
+                sums[(int)kind] += amount;
+            }
+            const BonusKind conditional = BonusKind.Conditional, stacking = BonusKind.Stacking, burst = BonusKind.Burst;
+            Enemy faced = _combat.Target;
+            if (Has("crushing_impact") && defenseIsHigher) Add(conditional, (HasSet("ashforged_crushing_140") ? 1.4 : HasSet("thraekor_forgeborn") || HasSet("vanguard_crushing_135") ? 1.35 : 1.2) - 1);
+            if (Has("executioner")) Add(conditional, faced.Hp <= faced.Stats.Hp * ExecutionerThreshold ? 0.2 : 0);
+            if (HasSet("bleed_exploitation")) Add(conditional, faced.Status("bleed") != null ? 1.2 - 1 : 0);
+            if (Rank("the_blooding") > 0)
+                Add(stacking, Math.Floor(Math.Max(0, 1 - (double)_state.Health / _state.MaxHealth) * 10) * ByRank("the_blooding", 0.02, 0.03, 0.04));
+            if (Rank("punishing_block") > 0)
+            {
+                Add(stacking, _combat.Blocks * ByRank("punishing_block", 0.1, 0.15, 0.2));
+                _combat.Blocks = 0;
+            }
+            if (_combat.SworeNotToFlee) Add(conditional, 0.15);
+            if (Rank("ash_and_ember") > 0) Add(conditional, damageType == "fire" ? ByRank("ash_and_ember", 0.1, 0.15, 0.2) : 0);
+            if (_combat.Aimed) Add(stacking, 0.1);
+            _combat.Aimed = false;
+            if (Has("hunters_instinct")) Add(conditional, _combat.Round == 1 ? 1.3 - 1 : 0);
+            if (_state.Equipment.IsTwoHanded) Add(conditional, 0.05 * Rank("two_handed_training"));
+            if (enemy.Status("stagger") != null) Add(conditional, ByRank("weight_of_iron", 0.1, 0.15, 0.2));
+            if (Rank("pressing_advance") > 0) Add(stacking, _combat.Advance * ByRank("pressing_advance", 0.03, 0.04, 0.05));
+            if (_combat.LastAbility == "press_the_gap" && enemy.HitsByCompanions > 0) Add(conditional, ByRank("press_the_gap", 0.3, 0.5));
+            if (_combat.FrenzyStrikes && Rank("unbowed") > 0) Add(conditional, 0.25);
+            if (Has("momentum")) Add(stacking, 1 + _combat.MomentumStacks * 0.1 - 1);
+            if (Has("execution_protocol")) Add(burst, faced.Hp <= faced.Stats.Hp * 0.2 ? 1 : 0);
+            if (Has("temporal_echo")) Add(burst, _combat.Round > 0 && _combat.Round % 5 == 0 ? 1 : 0);
+            if (Has("arcane_overflow") && isSpell) Add(burst, 1.5 - 1);
+            double multiplier = 1;
+            double chance = CritChance();
+            critical = chance > 0 && _rng.Next() < chance;
+            if (critical) multiplier *= 1.5;
+            foreach (BonusKind kind in kinds) multiplier *= 1 + used.Take(kind, sums[(int)kind], _data.DamageBonusCaps);
+            return multiplier;
+        }
+
+        private double ExecutionerThreshold =>
+            HasSet("vanguard_executioner_40") || HasSet("contracthunter_executioner_40") || HasSet("drakehunter_executioner_40") ? 0.4 : 0.3;
+
+        private void AfterDamageRoll(int damage)
+        {
+            _combat.MomentumStacks = Math.Min(5, _combat.MomentumStacks + 1);
+            if (_combat.ChosenTurns > 0)
+            {
+                // JAVASCRIPT BUG, copied: after Kar'Mhal's Chosen heals, Soul
+                // Leech heals 10% of that healing instead of 10% of the damage
+                // (`calculateHealIncoming` overwrites `ctx.edmg`).
+                int healing = JsMath.Round(damage * 0.25);
+                _state.HealEvenIfDown(healing);
+                if (healing > 0) damage = healing;
+            }
+            if (Has("soul_leech")) _state.Heal(JsMath.Round(damage * 0.1));
+        }
+
+        // ---- The enemy attacks ----
+
+        /// <summary>Returns the damage done to the player, which is 0 for a miss, or null if a companion was attacked.</summary>
+        public int? EnemyAttack(Enemy enemy, List<string> lines, int extraDefense = 0)
+        {
+            string name = Text.WithThe(enemy.Template.Name, capitalize: true);
+            EnemyStatus? stunned = enemy.Statuses.Find(s => s.Effect.SkipsTurn);
+            if (stunned != null)
+            {
+                if (--stunned.Stacks <= 0) enemy.Statuses.Remove(stunned);
+                lines.Add($"{name} is still reeling and doesn't attack.");
+                return 0;
+            }
+            EnemyAbility? ability = ChooseAbility(enemy);
+            if (ability?.SelfDebuff != null) enemy.SelfDebuffs.Add(new SelfDebuff { Def = ability.SelfDebuff.Def, Turns = ability.SelfDebuff.Turns });
+
+            string delivery = ability?.Delivery ?? enemy.Template.Delivery;
+            Companion? companion = PickTarget(enemy, delivery);
+            if (companion != null)
+            {
+                AttackCompanion(enemy, ability, companion, lines);
+                return null;
+            }
+
+            bool covered = _combat.IsCovered(enemy);
+            int accuracyBonus = (ability?.AccBonus ?? 0) + (covered ? _data.Formation.CoverAccuracyBonus : 0);
+            if (!RollToHit(enemy.Accuracy + accuracyBonus, _state.Agility + _combat.AgilityBuff))
+            {
+                lines.Add($"{name} attacks, but you're not where it expected you to be.");
+                return 0;
+            }
+            if (Has("guardian_spirit") && !_combat.FirstBlowBlocked)
+            {
+                _combat.FirstBlowBlocked = true;
+                lines.Add("Guardian Spirit turns the first blow aside completely.");
+                return 0;
+            }
+
+            string damageType = DamageTypeOf(enemy, ability);
+            int damage = AtLeastOne(Mitigate(ability != null ? AbilityPower(EnemyAtk(enemy), ability) : BasicPower(EnemyAtk(enemy), 2), PlayerResistance(damageType, extraDefense)));
+            damage = SoftenFirstHit(damage, out double softened);
+            // Rounded twice, as in the JavaScript game.
+            if (covered && delivery == "melee") damage = AtLeastOne(damage * (1 - _data.Formation.BackRowMeleePenalty));
+            int plating = _combat.TempHealth;
+            var absorbed = new List<string>();
+            damage = HitPlayer(damage, delivery, damageType, softened, absorbed);
+            PlatingAnswers(enemy, plating, delivery, absorbed);
+            lines.Add(ability != null ? $"{name} uses {ability.Name} on you for {damage} damage." : $"{name} hits back for {damage} damage.");
+            lines.AddRange(absorbed);
+            if (ability?.Inflict != null) TryInflict(ability.Inflict, enemy, lines);
+            if (_state.Health <= 0) PlayerFalls(lines);
+            return damage;
+        }
+
+        /// <summary>
+        /// The enemy's attack after a failed escape. Against the player it never
+        /// misses, and it is never an ability.
+        /// </summary>
+        public void EnemyFreeHit(Enemy enemy, List<string> lines)
+        {
+            string delivery = enemy.Template.Delivery;
+            Companion? companion = PickTarget(enemy, delivery);
+            if (companion != null)
+            {
+                lines.Add("You fail to get clear —");
+                AttackCompanion(enemy, null, companion, lines);
+                return;
+            }
+            var absorbed = new List<string>();
+            int damage = SoftenFirstHit(AtLeastOne(Mitigate(BasicPower(EnemyAtk(enemy), 1), PlayerDefense)), out double softened);
+            damage = HitPlayer(damage, delivery, "blunt", softened, absorbed);
+            lines.Add($"You fail to get clear. {Text.WithThe(enemy.Template.Name, capitalize: true)} catches you for {damage} damage as you turn.");
+            lines.AddRange(absorbed);
+            if (_state.Health <= 0) PlayerFalls(lines);
+            else HoldTheLine(lines);
+        }
+
+        // Stonewarden: the first hit of a fight does a quarter less.
+        // `less` counts towards the most that damage can be lowered.
+        private int SoftenFirstHit(int damage, out double less)
+        {
+            less = !_combat.FirstHitTaken && HasSet("stonewarden_first_hit_75") ? 0.25 : 0;
+            _combat.FirstHitTaken = true;
+            return less > 0 ? JsMath.Round(damage * 0.75) : damage;
+        }
+
+        // Returns the damage that is left after everything that protects the
+        // player, before Temporary Health.
+        private int HitPlayer(int damage, string delivery, string damageType, double softened, List<string> lines)
+        {
+            damage = Soften(damage, delivery == "melee" && _combat.IsCovered(_combat.PlayerPosition) ? _data.Formation.CoverDamageReduction : 0, softened);
+            if (Rank("immovable") > 0) damage = Math.Min(damage, JsMath.Round(_state.MaxHealth * 0.25));
+            if (damage > 0) _combat.LastHitType = damageType;
+            lines.AddRange(LoseHealth(damage));
+            GainRageFromHit(damage);
+            if (damage > 0 && HasSet("carapace_adaptation")) _combat.CarapaceStacks = Math.Min(9, _combat.CarapaceStacks + 3);
+            return damage;
+        }
+
+        /// <summary>
+        /// What happens when the player is out of Health: a set or item can
+        /// save them, once a fight. Otherwise they go down if a companion can
+        /// fight on, and lose if not.
+        /// </summary>
+        public void PlayerFalls(List<string> lines)
+        {
+            if (!_combat.SavedFromDeath && HasSet("elderbark_survive_1hp"))
+            {
+                _combat.SavedFromDeath = true;
+                _state.Health = 1;
+                lines.Add("The oldest wood remembers you yet — you survive this at 1 Health.");
+                return;
+            }
+            if (!_combat.SavedFromDeath && Has("last_stand"))
+            {
+                _combat.SavedFromDeath = true;
+                _state.Health = 1;
+                _combat.LastStand = 5;
+                lines.Add($"Last Stand — you refuse to fall. 1 Health, and +{_state.Scaled(5)} Attack for what's left of this fight.");
+                return;
+            }
+            if (_state.Downed) return;
+            if (Injury.Load(_state.Injuries) + _combat.Downs.Count >= _data.Injuries.MaxLoad) lines.Add(Text.InjuriesKill);
+            else if (_state.Party.Exists(c => c.Standing))
+            {
+                _state.Downed = true;
+                _combat.Downs.Add(_combat.LastHitType ?? "physical");
+                lines.Add(Text.PlayerDown);
+            }
+            else lines.Add(Text.PlayerFalls);
+        }
+
+        /// <summary>Legion: extra Defense for 2 rounds, the first time Health is under 30%.</summary>
+        public void HoldTheLine(List<string> lines)
+        {
+            if (_combat.HoldTheLineUsed || !HasSet("hold_the_line") || _state.Health <= 0 || _state.Health >= _state.MaxHealth * 0.3) return;
+            _combat.HoldTheLineUsed = true;
+            _combat.DefenseBuffTurns = Math.Max(_combat.DefenseBuffTurns, 2);
+            _combat.DefenseBuff = Math.Max(_combat.DefenseBuff, _state.Scaled(6));
+            lines.Add($"Hold the Line — your training snaps into place as your Health falls; +{_state.Scaled(6)} Defense for 2 turns.");
+        }
+
+        private static int EnemyAtk(Enemy enemy) => Math.Max(1, enemy.Stats.Atk - enemy.Disrupted + enemy.StatusTotal(d => d.Atk));
+
+        // An enemy always uses an ability when one is ready.
+        private EnemyAbility? ChooseAbility(Enemy enemy)
+        {
+            List<string> ready = enemy.Template.Actives.FindAll(id => !enemy.Cooldowns.TryGetValue(id, out int left) || left <= 0);
+            if (ready.Count == 0) return null;
+            string chosen = ready[_rng.Index(ready.Count)];
+            EnemyAbility ability = _data.Abilities[chosen];
+            enemy.Cooldowns[chosen] = ability.Cooldown;
+            return ability;
+        }
+
+        private void TryInflict(Inflict inflict, Enemy enemy, List<string> lines)
+        {
+            if (!Inflicts(inflict, enemy, out string id, out StatusEffect effect) || _state.Combat == null) return;
+            if (_state.ImmuneTo.Contains(id))
+            {
+                lines.Add($"You're immune to {effect.Name}.");
+                return;
+            }
+            if (effect.Debuff?.Def < 0 && Has("unbreakable") && !_combat.UnbreakableUsed)
+            {
+                _combat.UnbreakableUsed = true;
+                lines.Add($"Unbreakable ignores the Defense loss from {effect.Name} entirely.");
+                return;
+            }
+            if (effect.Debuff?.Def < 0 && Has("corrosionproof")) effect = effect.WithDefensePenalty(Math.Min(0, effect.Debuff.Def + 2));
+            AddStatus(_combat.PlayerStatuses, id, effect, Text.WithThe(enemy.Template.Name, capitalize: true), "", lines);
+        }
+
+        private bool Inflicts(Inflict inflict, Enemy enemy, out string id, out StatusEffect effect)
+        {
+            if (inflict.Custom != null)
+            {
+                // Named after the creature, so this prints "The Stoneback
+                // Beetle inflicts Stoneback Beetle.", as in the JavaScript game.
+                id = $"custom:{enemy.Template.Name}:def";
+                effect = new StatusEffect { Name = enemy.Template.Name, Debuff = new Debuff { Def = inflict.Custom.Def }, Turns = inflict.Custom.Turns };
+            }
+            else
+            {
+                id = inflict.Status!;
+                effect = _data.Statuses[id];
+            }
+            // Rolled even when the chance is certain, as in the JavaScript game.
+            return _rng.Next() < inflict.Chance;
+        }
+
+        // `onWhom` is empty for the player.
+        private void AddStatus(List<ActiveStatus> statuses, string id, StatusEffect effect, string enemyName, string onWhom, List<string> lines)
+        {
+            ActiveStatus? status = statuses.Find(s => s.Id == id);
+            if (status != null && !effect.Stackable && effect.EscalatesTo != null)
+            {
+                statuses.Remove(status);
+                StatusEffect next = _data.Statuses[effect.EscalatesTo];
+                SetStatus(statuses, effect.EscalatesTo, next, next.Turns, 1);
+                lines.Add($"{enemyName} inflicts {next.Name}{onWhom} as {effect.Name} intensifies.");
+                return;
+            }
+            SetStatus(statuses, id, effect, effect.Turns, effect.Stackable ? Math.Min(effect.MaxStacks, (status?.Stacks ?? 0) + 1) : 1);
+            lines.Add($"{enemyName} inflicts {effect.Name}{onWhom}.");
+        }
+
+        // One they already have keeps its place in the order.
+        private static void SetStatus(List<ActiveStatus> statuses, string id, StatusEffect effect, int turns, int stacks)
+        {
+            ActiveStatus? status = statuses.Find(s => s.Id == id);
+            if (status == null)
+            {
+                status = new ActiveStatus(id, effect);
+                statuses.Add(status);
+            }
+            status.TurnsLeft = turns;
+            status.Stacks = stacks;
+        }
+
+        // ---- Shared arithmetic ----
+
+        private bool Has(string effect) => _state.Equipment.HasEffect(effect);
+
+        private bool HasSet(string bonus) => _state.Equipment.HasSetBonus(bonus);
+
+        // Perfect Balance: more Attack and Defense while the two are close.
+        private int BalanceStacks => Has("perfect_balance") && Math.Abs(_state.Atk - _state.Def) <= 2 * _data.Player.StatScale ? 2 : 0;
+
+        private double PlayerDefense =>
+            _state.WithDefenseTraining(_state.Def + (_combat.DefenseBuffTurns > 0 ? _combat.DefenseBuff : 0) + _state.Scaled(BalanceStacks + _combat.DefStacks)) + StatusTotal(d => d.Def);
+
+        private double PlayerResistance(string damageType, int extraDefense) => Resistance(damageType, PlayerDefense + extraDefense, _state.Magic);
+
+        // Magic does most of the work against anything that isn't physical.
+        private double Resistance(string damageType, double defense, int magic) =>
+            _data.DamageFamilies[damageType] == "physical" ? defense : (2 * magic + defense) / 3;
+
+        private static string DamageTypeOf(Enemy enemy, EnemyAbility? ability) =>
+            ability == null || ability.DamageType == "inherit" ? enemy.Template.AttackType : ability.DamageType;
+
+        private void CheckDamageType(Equipment worn, Enemy enemy)
+        {
+            string damageType = worn.Mainhand?.DamageType ?? "blunt";
+            if (_data.DamageFamilies[damageType] != "physical" || enemy.Template.DmgTags.ContainsKey(damageType))
+                throw new NotSupportedException($"{damageType} damage against {enemy.Template.Name} is not ported yet.");
+        }
+
+        private double CoverReduction(Enemy enemy) => _combat.IsCovered(enemy) ? _data.Formation.CoverDamageReduction : 0;
+
+        private int CoverAccuracy(string? position) => _combat.IsCovered(position) ? _data.Formation.CoverAccuracyBonus : 0;
+
+        public double PlayerAccuracy => Math.Max(0, _state.Accuracy + StatusTotal(d => d.Acc));
+
+        public double PlayerSpeed => Math.Max(0, _state.Speed + StatusTotal(d => d.Spd));
+
+        public static double CompanionSpeed(Companion companion) => Math.Max(0, companion.Speed + StatusTotal(companion.Statuses, d => d.Spd));
+
+        private int StatusTotal(Func<Debuff, int> stat) => StatusTotal(_combat.PlayerStatuses, stat);
+
+        private static int StatusTotal(List<ActiveStatus> statuses, Func<Debuff, int> stat)
+        {
+            int total = 0;
+            foreach (ActiveStatus status in statuses)
+            {
+                if (status.Effect.Debuff != null) total += stat(status.Effect.Debuff) * status.Stacks;
+            }
+            return total;
+        }
+
+        private bool RollToHit(double accuracy, double agility, double extraChance = 0) =>
+            _rng.Next() < JsMath.Clamp(0.5 + (accuracy - agility) * 0.03 + extraChance, 0.10, 0.90);
+
+        private double BasicPower(int atk, int spread) => _rng.Int(Math.Max(1, atk - 1), atk + spread);
+
+        private double AbilityPower(int atk, EnemyAbility ability)
+        {
+            // JAVASCRIPT BUG, copied: an attack on a companion checks the player's
+            // statuses for this bonus, not the companion's own.
+            BonusVsStatus? bonus = ability.BonusVsStatus;
+            double multiplier = ability.DmgMult * (bonus != null && _combat.PlayerStatuses.Exists(s => s.Id == bonus.Status) ? bonus.Mult : 1);
+            return atk * multiplier * (0.9 + _rng.Next() * 0.2);
+        }
+
+        private static double Mitigate(double power, double defense) => power > 0 ? power * power / (power + Math.Max(0, defense)) : 0;
+
+        private static int AtLeastOne(double damage) => Math.Max(1, JsMath.Round(damage));
+    }
+}

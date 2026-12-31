@@ -1,0 +1,4233 @@
+{
+ "player": {
+  "base": {
+   "atk": 12,
+   "def": 2,
+   "health": 20,
+   "magic": 8,
+   "knowledge": 3,
+   "speed": 5,
+   "accuracy": 5,
+   "agility": 5
+  },
+  "growthBase": {
+   "atk": 0.4,
+   "def": 0.35,
+   "health": 0.9,
+   "magic": 0.4,
+   "knowledge": 0.45
+  },
+  "secondaryGrowthRate": 0.4,
+  "statScale": 2,
+  "levelCap": 25,
+  "fatigueTiers": [
+   {
+    "minDays": 3,
+    "id": "dead_man_walking",
+    "label": "Dead Man Walking",
+    "mult": 0.5
+   },
+   {
+    "minDays": 2,
+    "id": "exhausted",
+    "label": "Exhausted",
+    "mult": 0.8
+   },
+   {
+    "minDays": 1,
+    "id": "tired",
+    "label": "Tired",
+    "mult": 0.9
+   }
+  ]
+ },
+ "races": {
+  "human": {
+   "name": "Human",
+   "atkMod": 1,
+   "defMod": 1,
+   "healthMod": 4,
+   "magicMod": 1,
+   "knowledgeMod": 2,
+   "speedMod": 0,
+   "accuracyMod": 2,
+   "agilityMod": 0
+  },
+  "dragonkin": {
+   "name": "DragonKin",
+   "atkMod": 2,
+   "defMod": -1,
+   "healthMod": 4,
+   "magicMod": 3,
+   "knowledgeMod": 0,
+   "speedMod": 1,
+   "accuracyMod": 1,
+   "agilityMod": 1
+  },
+  "lizardfolk": {
+   "name": "Lizardfolk",
+   "atkMod": 3,
+   "defMod": 3,
+   "healthMod": 6,
+   "magicMod": -1,
+   "knowledgeMod": 0,
+   "speedMod": -1,
+   "accuracyMod": 2,
+   "agilityMod": 0
+  },
+  "elf": {
+   "name": "Elf",
+   "atkMod": -1,
+   "defMod": -1,
+   "healthMod": 0,
+   "magicMod": 3,
+   "knowledgeMod": 3,
+   "speedMod": 2,
+   "accuracyMod": 2,
+   "agilityMod": 1
+  },
+  "dwarf": {
+   "name": "Dwarf",
+   "atkMod": 2,
+   "defMod": 5,
+   "healthMod": 6,
+   "magicMod": -2,
+   "knowledgeMod": 2,
+   "speedMod": -2,
+   "accuracyMod": 1,
+   "agilityMod": 0
+  }
+ },
+ "origins": {
+  "human_legionary": {
+   "raceKey": "human",
+   "gold": 15,
+   "inventory": [
+    "a short sword",
+    "a legion-issue shield",
+    "a few days' rations"
+   ],
+   "growthMult": {
+    "atk": 1.1
+   }
+  },
+  "human_mercenary": {
+   "raceKey": "human",
+   "gold": 40,
+   "inventory": [
+    "a curved desert blade",
+    "a waterskin",
+    "a contract chit from the Mugamiir Safor"
+   ],
+   "growthMult": {
+    "speed": 1.1
+   }
+  },
+  "human_ashfeld_settler": {
+   "raceKey": "human",
+   "gold": 12,
+   "inventory": [
+    "a worn traveler's pack",
+    "a letter of introduction to the Stillwarden's court",
+    "a firestarting kit"
+   ],
+   "growthMult": {
+    "def": 1.1
+   }
+  },
+  "dragonkin_triarchy_voice": {
+   "raceKey": "dragonkin",
+   "gold": 15,
+   "inventory": [
+    "a triarchy voice-token",
+    "a woven cloak in Vaeloris green",
+    "a small carved figure of Sylvorn Vaelithar"
+   ],
+   "growthMult": {
+    "magic": 1.12
+   }
+  },
+  "dragonkin_emberkin": {
+   "raceKey": "dragonkin",
+   "gold": 12,
+   "inventory": [
+    "an ash-tempered hand-axe",
+    "a heat-cured hide vest",
+    "a clan token"
+   ],
+   "growthMult": {
+    "atk": 1.12
+   }
+  },
+  "dragonkin_wanderer": {
+   "raceKey": "dragonkin",
+   "gold": 15,
+   "inventory": [
+    "a short sword",
+    "a legionary's discharge papers",
+    "a few days' rations"
+   ],
+   "growthMult": {
+    "knowledge": 1.1
+   }
+  },
+  "lizardfolk_hegemony": {
+   "raceKey": "lizardfolk",
+   "gold": 8,
+   "inventory": [
+    "a reed-woven satchel",
+    "a bone-hooked fishing spear",
+    "a jar of preserved swamp herbs"
+   ],
+   "growthMult": {
+    "def": 1.12
+   }
+  },
+  "lizardfolk_triarchy": {
+   "raceKey": "lizardfolk",
+   "gold": 15,
+   "inventory": [
+    "a triarchy voice-token",
+    "a woven cloak in Vaeloris green",
+    "a horn of hardened resin"
+   ],
+   "growthMult": {
+    "atk": 1.1
+   }
+  },
+  "lizardfolk_diaspora": {
+   "raceKey": "lizardfolk",
+   "gold": 20,
+   "inventory": [
+    "a curved desert blade",
+    "a waterskin",
+    "a contract chit from the Mugamiir Safor"
+   ],
+   "growthMult": {
+    "accuracy": 1.1
+   }
+  },
+  "elf_thornwatch": {
+   "raceKey": "elf",
+   "gold": 12,
+   "inventory": [
+    "a hunting bow",
+    "a quiver of arrows",
+    "forest-worn boots"
+   ],
+   "growthMult": {
+    "accuracy": 1.12
+   }
+  },
+  "elf_scholar": {
+   "raceKey": "elf",
+   "gold": 15,
+   "inventory": [
+    "a scholar's satchel",
+    "a letter of introduction to Arethon's registry",
+    "a few days' rations"
+   ],
+   "growthMult": {
+    "knowledge": 1.1
+   }
+  },
+  "elf_wanderer": {
+   "raceKey": "elf",
+   "gold": 18,
+   "inventory": [
+    "a curved desert blade",
+    "a waterskin",
+    "a contract chit from the Mugamiir Safor"
+   ],
+   "growthMult": {
+    "magic": 1.1
+   }
+  },
+  "dwarf_clanwarrior": {
+   "raceKey": "dwarf",
+   "gold": 10,
+   "inventory": [
+    "a dwarven hand-axe",
+    "ash-worn leathers",
+    "a clan token"
+   ],
+   "growthMult": {
+    "def": 1.12
+   }
+  },
+  "dwarf_emigrant": {
+   "raceKey": "dwarf",
+   "gold": 15,
+   "inventory": [
+    "a short sword",
+    "a legion-issue shield",
+    "a few days' rations"
+   ],
+   "growthMult": {
+    "health": 1.1
+   }
+  },
+  "dwarf_guildwright": {
+   "raceKey": "dwarf",
+   "gold": 20,
+   "inventory": [
+    "a set of guild-stamped tools",
+    "a waterskin",
+    "a contract chit from the Mugamiir Safor"
+   ],
+   "growthMult": {
+    "knowledge": 1.1
+   }
+  }
+ },
+ "classes": {
+  "warrior": {
+   "name": "Warrior",
+   "growthMult": {
+    "atk": 1.3,
+    "def": 1.25,
+    "health": 1.3,
+    "magic": 0.2,
+    "knowledge": 0.8
+   },
+   "secondaryMult": {
+    "speed": 0.9,
+    "accuracy": 1,
+    "agility": 1
+   },
+   "isMage": false,
+   "stealthMod": 0
+  },
+  "scout": {
+   "name": "Scout",
+   "growthMult": {
+    "atk": 0.9,
+    "def": 0.8,
+    "health": 0.85,
+    "magic": 0.3,
+    "knowledge": 1.1
+   },
+   "secondaryMult": {
+    "speed": 1.2,
+    "accuracy": 1,
+    "agility": 1
+   },
+   "isMage": false,
+   "stealthMod": 0.35
+  },
+  "apothecary": {
+   "name": "Apothecary",
+   "growthMult": {
+    "atk": 0.65,
+    "def": 0.9,
+    "health": 1,
+    "magic": 1.1,
+    "knowledge": 1.3
+   },
+   "secondaryMult": {
+    "speed": 0.9,
+    "accuracy": 1,
+    "agility": 1
+   },
+   "isMage": false,
+   "stealthMod": 0
+  },
+  "mage": {
+   "name": "Mage",
+   "growthMult": {
+    "atk": 0.4,
+    "def": 0.5,
+    "health": 0.8,
+    "magic": 1.6,
+    "knowledge": 1.2
+   },
+   "secondaryMult": {
+    "speed": 0.9,
+    "accuracy": 1,
+    "agility": 1
+   },
+   "isMage": true,
+   "stealthMod": 0
+  },
+  "bruise": {
+   "name": "Bruise",
+   "growthMult": {
+    "atk": 0.5,
+    "def": 0.4,
+    "health": 0.75,
+    "magic": 1.35,
+    "knowledge": 0.9
+   },
+   "secondaryMult": {
+    "speed": 1.15,
+    "accuracy": 1,
+    "agility": 1
+   },
+   "isMage": true,
+   "stealthMod": 0
+  }
+ },
+ "companions": {
+  "kessa": {
+   "name": "Kessa Vire",
+   "mods": {
+    "atk": 3,
+    "def": 1,
+    "health": 6,
+    "magic": 0,
+    "knowledge": 0,
+    "speed": 1,
+    "accuracy": 2,
+    "agility": 1
+   },
+   "growth": {
+    "atk": 0.7,
+    "def": 0.4,
+    "health": 2.2,
+    "accuracy": 0.3,
+    "agility": 0.25,
+    "speed": 0.2
+   },
+   "resolve": 3,
+   "fadingTargetWeight": 0.35,
+   "startingEquipment": {},
+   "kit": null
+  },
+  "hadrian": {
+   "name": "Hadrian Voric",
+   "mods": {
+    "atk": 13,
+    "def": 14,
+    "health": 20,
+    "magic": 9,
+    "knowledge": 11,
+    "speed": 3,
+    "accuracy": 9,
+    "agility": 3
+   },
+   "growth": {
+    "atk": 1.1,
+    "def": 0.9,
+    "health": 3.2,
+    "accuracy": 0.3,
+    "agility": 0.15,
+    "speed": 0.15,
+    "magic": 0.15,
+    "knowledge": 0.1
+   },
+   "resolve": 3,
+   "fadingTargetWeight": 0.35,
+   "startingEquipment": {
+    "mainhand": "Bloodbound Champion's Maul",
+    "helmet": "Bloodbound Champion Helm",
+    "chest": "Bloodbound Champion Cuirass",
+    "gloves": "Bloodbound Champion Gauntlets",
+    "boots": "Bloodbound Champion Boots",
+    "cloak": "Crimson Champion's Sash"
+   },
+   "kit": {
+    "actives": [
+     {
+      "id": "crushing_blow",
+      "name": "Crushing Blow",
+      "level": 1,
+      "cooldown": 3,
+      "atkMult": 1.6,
+      "defIgnorePct": 0.2,
+      "consumesEmpoweredStrike": true
+     },
+     {
+      "id": "shielding_presence",
+      "name": "Shielding Presence",
+      "level": 1,
+      "cooldown": 4,
+      "tauntTurns": 2,
+      "dmgReductionPct": 0.2,
+      "dmgReductionTurns": 2
+     },
+     {
+      "id": "groundbreaker",
+      "name": "Groundbreaker",
+      "level": 5,
+      "cooldown": 4,
+      "atkMult": 1.5,
+      "splashAtkMult": 0.6,
+      "splashAll": true,
+      "accuracyDebuff": 10,
+      "accuracyDebuffTurns": 2,
+      "consumesEmpoweredStrike": true
+     },
+     {
+      "id": "unyielding_advance",
+      "name": "Unyielding Advance",
+      "level": 10,
+      "cooldown": 5,
+      "healPct": 0.15,
+      "empoweredStrikePct": 0.3,
+      "empoweredStrikeTurns": 2
+     },
+     {
+      "id": "champions_challenge",
+      "name": "Champion's Challenge",
+      "level": 15,
+      "cooldown": 5,
+      "tauntTurns": 1,
+      "bonusDef": 3,
+      "bonusDefTurns": 2
+     },
+     {
+      "id": "last_bastion",
+      "name": "Last Bastion",
+      "level": 20,
+      "cooldown": 8,
+      "tauntTurns": 3,
+      "dmgReductionPct": 0.35,
+      "dmgReductionTurns": 3,
+      "retaliatePct": 0.8,
+      "retaliateTurns": 3
+     },
+     {
+      "id": "arena_incarnate",
+      "name": "Arena Incarnate",
+      "level": 25,
+      "cooldown": 10,
+      "ultimateTurns": 3,
+      "ultimateAtkPct": 0.25
+     }
+    ],
+    "passives": [
+     {
+      "id": "champions_resolve",
+      "name": "Champion's Resolve",
+      "level": 1,
+      "floorPct": 0.25
+     },
+     {
+      "id": "unbroken_will",
+      "name": "Unbroken Will",
+      "level": 8,
+      "threshold": 0.5,
+      "dmgReductionPct": 0.15
+     },
+     {
+      "id": "veteran_of_a_hundred_battles",
+      "name": "Veteran of a Hundred Battles",
+      "level": 16,
+      "pctPer10": 0.02,
+      "capPct": 0.2
+     },
+     {
+      "id": "bloodbound_paragon",
+      "name": "Bloodbound Paragon",
+      "level": 25
+     }
+    ],
+    "vulnerability": {
+     "statuses": [
+      "venom"
+     ],
+     "multiplier": 1.25
+    }
+   }
+  }
+ },
+ "injuries": {
+  "minorPenalty": 0.1,
+  "severePenalty": 0.25,
+  "maxSlots": 3,
+  "maxLoad": 6,
+  "slots": {
+   "trauma_fractured_arm": {
+    "name": "Fractured Arm",
+    "stat": "atk"
+   },
+   "trauma_cracked_ribs": {
+    "name": "Cracked Ribs",
+    "stat": "maxHealth"
+   },
+   "trauma_broken_leg": {
+    "name": "Broken Leg",
+    "stat": "speed"
+   },
+   "laceration_deep_gash": {
+    "name": "Deep Gash",
+    "stat": "maxHealth"
+   },
+   "laceration_torn_tendon": {
+    "name": "Torn Tendon",
+    "stat": "agility"
+   },
+   "burns_burned_hands": {
+    "name": "Burned Hands",
+    "stat": "accuracy"
+   },
+   "burns_seared_skin": {
+    "name": "Seared Skin",
+    "stat": "def"
+   },
+   "corrosion_acid_eaten_flesh": {
+    "name": "Acid-Eaten Flesh",
+    "stat": "def"
+   },
+   "corrosion_damaged_eyes": {
+    "name": "Damaged Eyes",
+    "stat": "accuracy"
+   },
+   "exposure_frostbite": {
+    "name": "Frostbite",
+    "stat": "speed"
+   },
+   "exposure_fluid_filled_lungs": {
+    "name": "Fluid-Filled Lungs",
+    "stat": "magic"
+   },
+   "displacement_dislocation_sickness": {
+    "name": "Dislocation Sickness",
+    "stat": "agility"
+   },
+   "displacement_fractured_mind": {
+    "name": "Fractured Mind",
+    "stat": "magic"
+   },
+   "laceration_severed_grip": {
+    "name": "Severed Grip",
+    "stat": "accuracy"
+   },
+   "puncture_pierced_shoulder": {
+    "name": "Pierced Shoulder",
+    "stat": "atk"
+   },
+   "puncture_punctured_lung": {
+    "name": "Punctured Lung",
+    "stat": "maxHealth"
+   },
+   "puncture_lodged_arrowhead": {
+    "name": "Lodged Arrowhead",
+    "stat": "agility"
+   },
+   "burns_smoke_scarred_lungs": {
+    "name": "Smoke-Scarred Lungs",
+    "stat": "magic"
+   },
+   "shock_nerve_tremor": {
+    "name": "Nerve Tremor",
+    "stat": "accuracy"
+   },
+   "shock_scrambled_reflexes": {
+    "name": "Scrambled Reflexes",
+    "stat": "speed"
+   },
+   "shock_arrhythmia": {
+    "name": "Arrhythmia",
+    "stat": "maxHealth"
+   },
+   "frost_numbed_fingers": {
+    "name": "Numbed Fingers",
+    "stat": "atk"
+   },
+   "frost_brittle_bones": {
+    "name": "Brittle Bones",
+    "stat": "def"
+   },
+   "exposure_burst_eardrum": {
+    "name": "Burst Eardrum",
+    "stat": "agility"
+   },
+   "exposure_waterlogged_wounds": {
+    "name": "Waterlogged Wounds",
+    "stat": "maxHealth"
+   },
+   "corrosion_dissolved_grip": {
+    "name": "Dissolved Grip",
+    "stat": "atk"
+   },
+   "toxin_lingering_venom": {
+    "name": "Lingering Venom",
+    "stat": "maxHealth"
+   },
+   "toxin_nerve_damage": {
+    "name": "Nerve Damage",
+    "stat": "agility"
+   },
+   "toxin_weakened_blood": {
+    "name": "Weakened Blood",
+    "stat": "atk"
+   },
+   "rot_necrotic_wound": {
+    "name": "Necrotic Wound",
+    "stat": "maxHealth"
+   },
+   "rot_withered_limb": {
+    "name": "Withered Limb",
+    "stat": "atk"
+   },
+   "rot_grave_chill": {
+    "name": "Grave Chill",
+    "stat": "speed"
+   },
+   "displacement_unanchored": {
+    "name": "Unanchored",
+    "stat": "def"
+   },
+   "soul_hollowed_soul": {
+    "name": "Hollowed Soul",
+    "stat": "magic"
+   },
+   "soul_spirit_scar": {
+    "name": "Spirit Scar",
+    "stat": "maxHealth"
+   },
+   "soul_haunted": {
+    "name": "Haunted",
+    "stat": "accuracy"
+   }
+  },
+  "slotsByDamageType": {
+   "blunt": [
+    "trauma_fractured_arm",
+    "trauma_cracked_ribs",
+    "trauma_broken_leg"
+   ],
+   "earth": [
+    "trauma_fractured_arm",
+    "trauma_cracked_ribs",
+    "trauma_broken_leg"
+   ],
+   "force": [
+    "trauma_fractured_arm",
+    "trauma_cracked_ribs",
+    "trauma_broken_leg"
+   ],
+   "slashing": [
+    "laceration_deep_gash",
+    "laceration_torn_tendon",
+    "laceration_severed_grip"
+   ],
+   "piercing": [
+    "puncture_pierced_shoulder",
+    "puncture_punctured_lung",
+    "puncture_lodged_arrowhead"
+   ],
+   "fire": [
+    "burns_burned_hands",
+    "burns_seared_skin",
+    "burns_smoke_scarred_lungs"
+   ],
+   "lightning": [
+    "shock_nerve_tremor",
+    "shock_scrambled_reflexes",
+    "shock_arrhythmia"
+   ],
+   "frost": [
+    "exposure_frostbite",
+    "frost_numbed_fingers",
+    "frost_brittle_bones"
+   ],
+   "water": [
+    "exposure_fluid_filled_lungs",
+    "exposure_burst_eardrum",
+    "exposure_waterlogged_wounds"
+   ],
+   "air": [
+    "exposure_fluid_filled_lungs",
+    "exposure_burst_eardrum",
+    "exposure_waterlogged_wounds"
+   ],
+   "acid": [
+    "corrosion_acid_eaten_flesh",
+    "corrosion_damaged_eyes",
+    "corrosion_dissolved_grip"
+   ],
+   "poison": [
+    "toxin_lingering_venom",
+    "toxin_nerve_damage",
+    "toxin_weakened_blood"
+   ],
+   "necrotic": [
+    "rot_necrotic_wound",
+    "rot_withered_limb",
+    "rot_grave_chill"
+   ],
+   "spatial": [
+    "displacement_dislocation_sickness",
+    "displacement_fractured_mind",
+    "displacement_unanchored"
+   ],
+   "spirit": [
+    "soul_hollowed_soul",
+    "soul_spirit_scar",
+    "soul_haunted"
+   ],
+   "divine": [
+    "soul_hollowed_soul",
+    "soul_spirit_scar",
+    "soul_haunted"
+   ]
+  }
+ },
+ "creatures": {
+  "gloomhawk": {
+   "levelRange": [
+    1,
+    30
+   ],
+   "delivery": "melee",
+   "attackType": "slashing",
+   "name": "Gloomhawk",
+   "hp": 47,
+   "atk": 15,
+   "def": 2,
+   "spd": 9,
+   "acc": 7,
+   "agi": 7,
+   "description": "An eagle-sized raptor that dampens magic in a radius around itself and remembers every face that's wronged it — sometimes for days, sometimes across a continent.",
+   "combatNotes": "Suppresses magic nearby. Holds grudges; avoid provoking it twice.",
+   "archetype": "controller",
+   "chart": {
+    "archetype": "controller"
+   },
+   "dangerClass": "normal",
+   "spawnRarity": "common",
+   "spawnGroup": "solitary",
+   "actives": [
+    "rending_peck",
+    "gloom_dive"
+   ],
+   "faction": "wild",
+   "group": "bird"
+  },
+  "stoneback_beetle": {
+   "levelRange": [
+    1,
+    30
+   ],
+   "delivery": "melee",
+   "attackType": "piercing",
+   "name": "Stoneback Beetle",
+   "hp": 60,
+   "atk": 18,
+   "def": 1,
+   "spd": 3,
+   "acc": 4,
+   "agi": 3,
+   "description": "A fist-sized, dark-shelled beetle, faintly luminescent at the abdomen. Rarely a threat alone — but corner a nest and hundreds of simultaneous defensive bites can kill an unprepared traveler.",
+   "combatNotes": "Swarms when threatened. Smoke is the best deterrent.",
+   "archetype": "skirmisher",
+   "chart": {
+    "archetype": "skirmisher"
+   },
+   "dangerClass": "normal",
+   "spawnRarity": "common",
+   "faction": "wild",
+   "group": "kethrhovael",
+   "spawnGroup": "pack",
+   "actives": [
+    "chitin_charge",
+    "gnaw"
+   ]
+  },
+  "mirrorfish": {
+   "levelRange": [
+    1,
+    30
+   ],
+   "delivery": "melee",
+   "attackType": "piercing",
+   "name": "Mirrorfish",
+   "hp": 60,
+   "atk": 0,
+   "def": 0,
+   "spd": 4,
+   "acc": 2,
+   "agi": 5,
+   "description": "An ordinary-looking silver fish whose scales reflect magical workings back at whoever cast them. Not dangerous — the river it swims in might be.",
+   "combatNotes": "Not a combat creature.",
+   "archetype": "controller",
+   "chart": {
+    "archetype": "controller"
+   },
+   "dangerClass": "normal",
+   "spawnRarity": "common",
+   "faction": "wild",
+   "group": "voreth_sael",
+   "spawnGroup": "pack",
+   "actives": [
+    "reflection_strike"
+   ]
+  },
+  "cave_scorpion": {
+   "levelRange": [
+    1,
+    30
+   ],
+   "delivery": "melee",
+   "attackType": "piercing",
+   "name": "Cave Scorpion",
+   "hp": 13,
+   "atk": 13,
+   "def": 2,
+   "spd": 7,
+   "acc": 6,
+   "agi": 6,
+   "description": "No longer than a forearm, but the venom is the danger, not the creature — effects vary sharply by region, from Sanguivorum's numbing-paralysis progression to Norrvael's blood-freezing sting.",
+   "combatNotes": "Venom effect varies by region. Treat promptly.",
+   "archetype": "assassin",
+   "chart": {
+    "archetype": "assassin"
+   },
+   "dangerClass": "normal",
+   "spawnRarity": "common",
+   "faction": "wild",
+   "group": "dhulorvae",
+   "spawnGroup": "pack",
+   "maxGroupSize": 2,
+   "actives": [
+    "venomous_sting_dhulorvae"
+   ]
+  },
+  "ridgeback_boar": {
+   "levelRange": [
+    1,
+    30
+   ],
+   "delivery": "melee",
+   "attackType": "piercing",
+   "name": "Ridgeback Boar",
+   "hp": 64,
+   "atk": 18,
+   "def": 3,
+   "spd": 6,
+   "acc": 5,
+   "agi": 4,
+   "description": "An ordinary boar with a crystalline ridge running spine to tusk. Elders learn the Somersault Charge — rolling the ridge in as a piercing weapon that goes through armor.",
+   "combatNotes": "Scarred adults may Somersault Charge — do not stand in a straight line with one.",
+   "archetype": "bruiser",
+   "chart": {
+    "archetype": "bruiser"
+   },
+   "dangerClass": "normal",
+   "spawnRarity": "common",
+   "faction": "wild",
+   "group": "lorvaun_nauri",
+   "spawnGroup": "pack",
+   "actives": [
+    "crystal_gore",
+    "bite"
+   ]
+  },
+  "veilwing": {
+   "levelRange": [
+    1,
+    30
+   ],
+   "delivery": "melee",
+   "attackType": "blunt",
+   "name": "Veilwing",
+   "hp": 47,
+   "atk": 19,
+   "def": 1,
+   "spd": 6,
+   "acc": 5,
+   "agi": 7,
+   "description": "A large cold-loving moth whose wing-dust is a dose-response sedative. It will not chase you — it will put you to sleep where you stand if you give it reason to.",
+   "combatNotes": "Heavy exposure to wing dust causes fatal sleep. Fight from distance or not at all.",
+   "archetype": "controller",
+   "chart": {
+    "archetype": "controller"
+   },
+   "dangerClass": "normal",
+   "spawnRarity": "common",
+   "faction": "wild",
+   "group": "voreth_mauth",
+   "spawnGroup": "pack",
+   "actives": [
+    "dust_cloud"
+   ],
+   "dmgTags": {
+    "frost": "resist",
+    "fire": "weak"
+   }
+  },
+  "vampire_turned": {
+   "levelRange": [
+    1,
+    30
+   ],
+   "delivery": "melee",
+   "attackType": "blunt",
+   "name": "The Turned",
+   "hp": 38,
+   "atk": 17,
+   "def": 2,
+   "spd": 5,
+   "acc": 4,
+   "agi": 4,
+   "description": "The first stage of the vampiric condition — still human in mind, growing irritable and blood-aware. Treatable within 48 hours of infection.",
+   "combatNotes": "Treat quickly: sunlight, blessed water, or Faith-path healing before the window closes.",
+   "archetype": "skirmisher",
+   "chart": {
+    "archetype": "skirmisher"
+   },
+   "dangerClass": "normal",
+   "spawnRarity": "common",
+   "faction": "undead",
+   "group": "sul_voran",
+   "spawnGroup": "pack",
+   "actives": [
+    "bite",
+    "pounce"
+   ]
+  },
+  "vampire_lesser": {
+   "levelRange": [
+    6,
+    30
+   ],
+   "delivery": "melee",
+   "attackType": "slashing",
+   "name": "A Lesser",
+   "hp": 61,
+   "atk": 17,
+   "def": 3,
+   "spd": 8,
+   "acc": 6,
+   "agi": 6,
+   "description": "Feral and tactically dangerous, drawn to its own kind, subordinate to any Full-Blood nearby.",
+   "combatNotes": "Never engage alone. Eliminate flight capability first.",
+   "archetype": "bruiser",
+   "chart": {
+    "archetype": "bruiser"
+   },
+   "dangerClass": "normal",
+   "spawnRarity": "uncommon",
+   "faction": "undead",
+   "group": "sul_voran",
+   "spawnGroup": "pack",
+   "actives": [
+    "rend",
+    "bite"
+   ],
+   "dmgTags": {
+    "divine": "weak"
+   }
+  },
+  "street_bandit": {
+   "levelRange": [
+    1,
+    10
+   ],
+   "delivery": "melee",
+   "attackType": "piercing",
+   "name": "Street Bandit",
+   "hp": 43,
+   "atk": 14,
+   "def": 2,
+   "spd": 5,
+   "acc": 5,
+   "agi": 6,
+   "description": "An opportunist working the back alleys and closed-up storefronts of a city's rougher quarters — quick with a knife, quicker to run if a fight turns against them.",
+   "combatNotes": "Rarely alone. Watch for a second one covering the exit.",
+   "archetype": "skirmisher",
+   "chart": {
+    "archetype": "skirmisher"
+   },
+   "dangerClass": "normal",
+   "spawnRarity": "common",
+   "faction": "neutral",
+   "group": "outlaws",
+   "spawnGroup": "squad",
+   "actives": [
+    "quick_stab"
+   ]
+  },
+  "hired_blade": {
+   "levelRange": [
+    6,
+    18
+   ],
+   "delivery": "melee",
+   "attackType": "slashing",
+   "name": "Hired Blade",
+   "hp": 71,
+   "atk": 19,
+   "def": 4,
+   "spd": 6,
+   "acc": 6,
+   "agi": 5,
+   "description": "A professional, not a desperate one — mercenaries who've traded a Legion or guild contract for whatever a client in a city's underworld is willing to pay instead.",
+   "combatNotes": "Better trained and better armed than a street bandit. Don't mistake the calm for hesitation.",
+   "archetype": "bruiser",
+   "chart": {
+    "archetype": "bruiser"
+   },
+   "dangerClass": "normal",
+   "spawnRarity": "uncommon",
+   "faction": "neutral",
+   "group": "outlaws",
+   "spawnGroup": "squad",
+   "actives": [
+    "committed_assault",
+    "quick_stab"
+   ]
+  }
+ },
+ "packmates": {
+  "stoneback_beetle": [
+   "stoneback_beetle"
+  ],
+  "mirrorfish": [
+   "mirrorfish"
+  ],
+  "cave_scorpion": [
+   "cave_scorpion"
+  ],
+  "ridgeback_boar": [
+   "ridgeback_boar"
+  ],
+  "veilwing": [
+   "veilwing"
+  ],
+  "vampire_turned": [
+   "vampire_turned",
+   "vampire_lesser"
+  ],
+  "vampire_lesser": [
+   "vampire_turned",
+   "vampire_lesser"
+  ],
+  "street_bandit": [
+   "street_bandit",
+   "hired_blade"
+  ],
+  "hired_blade": [
+   "street_bandit",
+   "hired_blade"
+  ]
+ },
+ "abilities": {
+  "rending_peck": {
+   "damageType": "piercing",
+   "name": "Rending Peck",
+   "type": "active",
+   "cooldown": 3,
+   "dmgMult": 1.4,
+   "inflict": {
+    "status": "bleed",
+    "chance": 0.35
+   }
+  },
+  "gloom_dive": {
+   "name": "Gloom Dive",
+   "type": "active",
+   "damageType": "slashing",
+   "cooldown": 4,
+   "dmgMult": 1.3,
+   "inflict": {
+    "status": "disoriented",
+    "chance": 1
+   }
+  },
+  "chitin_charge": {
+   "damageType": "blunt",
+   "name": "Chitin Charge",
+   "type": "active",
+   "cooldown": 3,
+   "dmgMult": 1.5
+  },
+  "gnaw": {
+   "damageType": "piercing",
+   "name": "Gnaw",
+   "type": "active",
+   "cooldown": 0,
+   "dmgMult": 1,
+   "inflict": {
+    "custom": {
+     "def": -2,
+     "turns": 2
+    },
+    "chance": 0.2
+   }
+  },
+  "reflection_strike": {
+   "name": "Reflection Strike",
+   "type": "active",
+   "cooldown": 2,
+   "dmgMult": 1.45,
+   "damageType": "piercing",
+   "inflict": {
+    "status": "disoriented",
+    "chance": 1
+   }
+  },
+  "venomous_sting_dhulorvae": {
+   "damageType": "poison",
+   "name": "Venomous Sting",
+   "type": "active",
+   "cooldown": 3,
+   "dmgMult": 1.45,
+   "inflict": {
+    "status": "venom",
+    "chance": 1
+   }
+  },
+  "crystal_gore": {
+   "damageType": "piercing",
+   "name": "Crystal Gore",
+   "type": "active",
+   "cooldown": 3,
+   "dmgMult": 1.55
+  },
+  "bite": {
+   "damageType": "piercing",
+   "name": "Bite",
+   "type": "active",
+   "cooldown": 0,
+   "dmgMult": 1,
+   "inflict": {
+    "status": "bleed",
+    "chance": 0.2
+   }
+  },
+  "dust_cloud": {
+   "delivery": "spell",
+   "damageType": "poison",
+   "name": "Dust Cloud",
+   "type": "active",
+   "cooldown": 3,
+   "dmgMult": 0.8,
+   "inflict": {
+    "status": "drowsy",
+    "chance": 1
+   }
+  },
+  "pounce": {
+   "damageType": "inherit",
+   "name": "Pounce",
+   "type": "active",
+   "cooldown": 3,
+   "dmgMult": 1.4
+  },
+  "rend": {
+   "damageType": "slashing",
+   "name": "Rend",
+   "type": "active",
+   "cooldown": 3,
+   "dmgMult": 1.4,
+   "bonusVsStatus": {
+    "status": "bleed",
+    "mult": 1.3
+   }
+  },
+  "quick_stab": {
+   "damageType": "piercing",
+   "name": "Quick Stab",
+   "type": "active",
+   "cooldown": 3,
+   "dmgMult": 1.25,
+   "accBonus": 3
+  },
+  "committed_assault": {
+   "damageType": "inherit",
+   "name": "Committed Assault",
+   "type": "active",
+   "cooldown": 4,
+   "dmgMult": 1.6,
+   "selfDebuff": {
+    "def": -5,
+    "turns": 1
+   }
+  }
+ },
+ "statuses": {
+  "bleed": {
+   "name": "Bleeding",
+   "general": true,
+   "dot": {
+    "pctMaxHp": 0.05
+   },
+   "stackable": true,
+   "maxStacks": 3,
+   "turns": 2,
+   "damageType": "slashing"
+  },
+  "disoriented": {
+   "name": "Disoriented",
+   "general": true,
+   "debuff": {
+    "acc": -10,
+    "spd": -5
+   },
+   "stackable": false,
+   "turns": 2
+  },
+  "venom": {
+   "name": "Venomed",
+   "general": true,
+   "dot": {
+    "pctMaxHp": 0.02
+   },
+   "stackable": true,
+   "turns": 3,
+   "damageType": "poison",
+   "maxStacks": 3
+  },
+  "drowsy": {
+   "name": "Drowsy",
+   "general": true,
+   "debuff": {
+    "spd": -10,
+    "acc": -5
+   },
+   "stackable": false,
+   "turns": 2,
+   "escalatesTo": "asleep"
+  },
+  "asleep": {
+   "name": "Asleep",
+   "general": true,
+   "debuff": {},
+   "stackable": false,
+   "turns": 1
+  }
+ },
+ "elements": {
+  "air": {
+   "name": "Air",
+   "damageType": "air",
+   "verb": "You summon a lashing gust that slams into the {target}",
+   "deathLine": "The {target} crumples as the gust passes through it.",
+   "ability": "Windcut",
+   "knowledgeRequired": 10,
+   "cooldown": 3,
+   "damageMult": 1,
+   "missLine": "The gust tears past the {target}, missing."
+  },
+  "water": {
+   "name": "Water",
+   "damageType": "water",
+   "verb": "You crush the {target} beneath a coiling wave",
+   "deathLine": "The {target} goes still, waterlogged and broken.",
+   "ability": "Torrent",
+   "knowledgeRequired": 10,
+   "cooldown": 3,
+   "damageMult": 1,
+   "missLine": "The wave crashes past the {target}, missing entirely."
+  },
+  "fire": {
+   "name": "Fire",
+   "damageType": "fire",
+   "verb": "You engulf the {target} in a lance of white-hot flame",
+   "deathLine": "The {target} collapses, still smoldering.",
+   "ability": "Ignite",
+   "knowledgeRequired": 10,
+   "cooldown": 3,
+   "damageMult": 1,
+   "missLine": "Fire's lance goes wide, the flame guttering out short of the {target}."
+  },
+  "earth": {
+   "name": "Earth",
+   "damageType": "earth",
+   "verb": "You drive a fist of stone up through the ground into the {target}",
+   "deathLine": "The {target} falls, crushed by stone.",
+   "ability": "Stoneskin",
+   "knowledgeRequired": 10,
+   "cooldown": 4,
+   "damageMult": 1
+  },
+  "lightning": {
+   "name": "Lightning",
+   "damageType": "lightning",
+   "verb": "You arc a bolt of lightning through the {target}",
+   "deathLine": "The {target} collapses, still twitching from the current.",
+   "ability": "Flurry",
+   "knowledgeRequired": 10,
+   "cooldown": 3,
+   "damageMult": 1,
+   "missLine": "The bolt arcs past the {target} without connecting."
+  },
+  "acid": {
+   "name": "Acid",
+   "damageType": "acid",
+   "verb": "You splash a corrosive arc of acid across the {target}",
+   "deathLine": "The {target} dissolves where it falls.",
+   "ability": "Corrode",
+   "knowledgeRequired": 10,
+   "cooldown": 2,
+   "damageMult": 1,
+   "missLine": "The acid splashes wide, missing the {target} entirely."
+  },
+  "transportation": {
+   "name": "Spatial",
+   "damageType": "spatial",
+   "verb": "You wrench the space around the {target} sideways, through air that wasn't there a moment ago",
+   "deathLine": "The {target} doesn't fully reappear before it stops moving.",
+   "ability": "Blink",
+   "knowledgeRequired": 10,
+   "cooldown": 2,
+   "damageMult": 1.3,
+   "missLine": "You reappear a beat too far from the {target} to land the strike."
+  },
+  "force": {
+   "name": "Force",
+   "damageType": "force",
+   "verb": "You drive an unseen wall of pure force into the {target}",
+   "deathLine": "The {target} is thrown backward and doesn't rise again.",
+   "ability": "Concuss",
+   "knowledgeRequired": 10,
+   "cooldown": 3,
+   "damageMult": 1,
+   "missLine": "The wall of force passes the {target} by."
+  },
+  "frost": {
+   "name": "Frost",
+   "damageType": "frost",
+   "verb": "You drive a shard of killing frost into the {target}",
+   "deathLine": "The {target} falls.",
+   "ability": "Rime",
+   "knowledgeRequired": 10,
+   "cooldown": 3,
+   "damageMult": 1,
+   "missLine": "The frost shatters short of the {target}, missing."
+  }
+ },
+ "enemyStatuses": {
+  "burning": {
+   "id": "burning",
+   "name": "Burning",
+   "damageType": "fire",
+   "turns": 2,
+   "maxStacks": 1,
+   "debuff": {}
+  },
+  "bleed": {
+   "id": "bleed",
+   "name": "Bleeding",
+   "damageType": "slashing",
+   "turns": 2,
+   "maxStacks": 3,
+   "debuff": {}
+  },
+  "hamstrung": {
+   "id": "hamstrung",
+   "name": "Hamstrung",
+   "turns": 3,
+   "maxStacks": 1,
+   "debuff": {
+    "atk": -1
+   }
+  },
+  "shocked": {
+   "id": "shocked",
+   "name": "Shocked",
+   "damageType": "lightning",
+   "turns": 2,
+   "maxStacks": 1,
+   "debuff": {
+    "spd": -10,
+    "acc": -10
+   }
+  },
+  "corrosion": {
+   "id": "corrosion",
+   "name": "Corrosion",
+   "damageType": "acid",
+   "turns": 3,
+   "maxStacks": 1,
+   "debuff": {
+    "def": -8
+   }
+  },
+  "stagger": {
+   "id": "stagger",
+   "name": "Stagger",
+   "turns": 2,
+   "maxStacks": 1,
+   "debuff": {
+    "def": -8,
+    "spd": -15
+   }
+  },
+  "chilled": {
+   "id": "chilled",
+   "name": "Chilled",
+   "damageType": "frost",
+   "turns": 2,
+   "maxStacks": 1,
+   "debuff": {
+    "agi": -10
+   }
+  },
+  "frozen": {
+   "id": "frozen",
+   "name": "Frozen",
+   "turns": 2,
+   "maxStacks": 1,
+   "debuff": {
+    "agi": -10,
+    "spd": -10,
+    "acc": -5
+   }
+  },
+  "stunned": {
+   "id": "stunned",
+   "name": "Stunned",
+   "turns": 1,
+   "maxStacks": 99,
+   "debuff": {},
+   "skipsTurn": true
+  },
+  "sunder_armor_r1": {
+   "id": "sunder_armor_r1",
+   "name": "Sundered Armor",
+   "turns": 3,
+   "maxStacks": 1,
+   "debuff": {
+    "defPct": -0.15
+   }
+  },
+  "sunder_armor_r2": {
+   "id": "sunder_armor_r2",
+   "name": "Sundered Armor",
+   "turns": 3,
+   "maxStacks": 1,
+   "debuff": {
+    "defPct": -0.25
+   }
+  },
+  "heavy_mastery_sunder": {
+   "id": "heavy_mastery_sunder",
+   "name": "Defense Shredded",
+   "turns": 2,
+   "maxStacks": 1,
+   "debuff": {
+    "defPct": -0.25
+   }
+  }
+ },
+ "trees": {
+  "warrior": [
+   {
+    "id": "bulwark",
+    "name": "Bulwark",
+    "kind": "visible",
+    "tierPoints": {
+     "1": 0,
+     "2": 3,
+     "3": 8,
+     "4": 14
+    },
+    "nodes": [
+     {
+      "id": "shield_training",
+      "name": "Shield Training",
+      "tier": 1,
+      "maxRank": 3
+     },
+     {
+      "id": "shield_slam",
+      "name": "Shield Slam",
+      "tier": 1,
+      "maxRank": 2,
+      "ability": {
+       "cooldown": 3,
+       "needsShield": true,
+       "attack": {
+        "name": "Shield Slam",
+        "missLine": "Your shield bash goes wide -- the {target} isn't where you expected.",
+        "hitLine": "You slam your shield into the {target}, the blow landing with a dull, heavy crack.",
+        "damageType": "blunt",
+        "damage": [
+         0.8,
+         1
+        ],
+        "statuses": [
+         "stagger",
+         "stagger"
+        ],
+        "statusTurns": [
+         2,
+         3
+        ],
+        "holdsTheLine": true
+       }
+      }
+     },
+     {
+      "id": "challenge",
+      "name": "Challenge",
+      "tier": 2,
+      "maxRank": 2,
+      "prereq": "shield_slam",
+      "ability": {
+       "cooldown": 4,
+       "turns": 2,
+       "tauntsAll": [
+        false,
+        true
+       ]
+      }
+     },
+     {
+      "id": "interpose",
+      "name": "Interpose",
+      "tier": 2,
+      "maxRank": 3,
+      "prereq": "shield_training"
+     },
+     {
+      "id": "hold_fast",
+      "name": "Hold Fast",
+      "tier": 3,
+      "maxRank": 2,
+      "prereq": "challenge",
+      "ability": {
+       "cooldown": 5,
+       "needsShield": true,
+       "turns": 2,
+       "self": [
+        0.2,
+        0.3
+       ],
+       "allies": [
+        0.1,
+        0.15
+       ]
+      }
+     },
+     {
+      "id": "punishing_block",
+      "name": "Punishing Block",
+      "tier": 3,
+      "maxRank": 3,
+      "prereq": "challenge"
+     },
+     {
+      "id": "steadfast",
+      "name": "Steadfast",
+      "tier": 3,
+      "maxRank": 1,
+      "prereq": "interpose",
+      "immuneTo": [
+       "stagger",
+       "fear"
+      ]
+     },
+     {
+      "id": "the_last_wall",
+      "name": "The Last Wall",
+      "tier": 4,
+      "maxRank": 2,
+      "prereq": "hold_fast"
+     }
+    ]
+   },
+   {
+    "id": "breaker",
+    "name": "Breaker",
+    "kind": "visible",
+    "tierPoints": {
+     "1": 0,
+     "2": 3,
+     "3": 8,
+     "4": 14
+    },
+    "nodes": [
+     {
+      "id": "two_handed_training",
+      "name": "Two-Handed Training",
+      "tier": 1,
+      "maxRank": 3
+     },
+     {
+      "id": "heavy_swing",
+      "name": "Heavy Swing",
+      "tier": 1,
+      "maxRank": 2,
+      "ability": {
+       "cooldown": 2,
+       "attack": {
+        "name": "Heavy Swing",
+        "missLine": "Your heavy swing goes wide, overbalancing you -- the {target} isn't where you expected.",
+        "hitLine": "You wind up and bring your weapon down on the {target} with crushing force.",
+        "damage": [
+         1.4,
+         1.6
+        ],
+        "special": "heavyMasteryOnHit",
+        "takesMore": 0.1,
+        "holdsTheLine": true
+       }
+      }
+     },
+     {
+      "id": "sunder_armor",
+      "name": "Sunder Armor",
+      "tier": 2,
+      "maxRank": 2,
+      "prereq": "heavy_swing",
+      "ability": {
+       "cooldown": 4,
+       "attack": {
+        "name": "Sunder Armor",
+        "missLine": "Your strike glances off the {target}'s guard without finding purchase.",
+        "hitLine": "You carve into the {target}'s armor, tearing a gap open.",
+        "damage": [
+         1,
+         1
+        ],
+        "statuses": [
+         "sunder_armor_r1",
+         "sunder_armor_r2"
+        ],
+        "statusTurns": [
+         3,
+         3
+        ],
+        "holdsTheLine": true
+       }
+      }
+     },
+     {
+      "id": "weight_of_iron",
+      "name": "Weight of Iron",
+      "tier": 2,
+      "maxRank": 3,
+      "prereq": "two_handed_training"
+     },
+     {
+      "id": "cleave",
+      "name": "Cleave",
+      "tier": 3,
+      "maxRank": 2,
+      "prereq": "sunder_armor",
+      "ability": {
+       "cooldown": 4,
+       "attack": {
+        "name": "Cleave",
+        "missLine": "Your cleaving blow goes wide -- the {target} isn't where you expected.",
+        "hitLine": "You swing in a wide arc, the blow catching the {target} and tearing onward.",
+        "damage": [
+         1.2,
+         1.2
+        ],
+        "others": [
+         0.4,
+         0.6
+        ],
+        "hitsOthers": true,
+        "special": "heavyMasteryOnHit",
+        "holdsTheLine": true
+       }
+      }
+     },
+     {
+      "id": "heavy_mastery",
+      "name": "Heavy Mastery",
+      "tier": 3,
+      "maxRank": 3,
+      "prereq": "weight_of_iron"
+     },
+     {
+      "id": "unstoppable",
+      "name": "Unstoppable",
+      "tier": 3,
+      "maxRank": 1,
+      "prereq": "weight_of_iron",
+      "immuneTo": [
+       "slowed",
+       "rooted",
+       "pinned",
+       "restrained"
+      ]
+     },
+     {
+      "id": "breaking_point",
+      "name": "Breaking Point",
+      "tier": 4,
+      "maxRank": 2,
+      "prereq": "cleave",
+      "ability": {
+       "cooldown": 6,
+       "attack": {
+        "name": "Breaking Point",
+        "missLine": "Your desperate, all-or-nothing blow goes wide -- the {target} isn't where you expected.",
+        "hitLine": "You unleash everything into one shattering blow against the {target}.",
+        "damage": [
+         2.5,
+         3
+        ],
+        "ignoresDefense": [
+         0.5,
+         0.5
+        ],
+        "special": "heavyMasteryOnHit",
+        "holdsTheLine": true
+       }
+      }
+     }
+    ]
+   },
+   {
+    "id": "onslaught",
+    "name": "Onslaught",
+    "kind": "visible",
+    "tierPoints": {
+     "1": 0,
+     "2": 3,
+     "3": 8,
+     "4": 14
+    },
+    "nodes": [
+     {
+      "id": "pressing_advance",
+      "name": "Pressing Advance",
+      "tier": 1,
+      "maxRank": 3
+     },
+     {
+      "id": "twin_strike",
+      "name": "Twin Strike",
+      "tier": 1,
+      "maxRank": 2,
+      "ability": {
+       "cooldown": 2,
+       "attack": {
+        "name": "Twin Strike",
+        "missLine": "Your flurry of blows goes wide -- the {target} isn't where you expected.",
+        "hitLine": "You lash out in a rapid one-two against the {target}.",
+        "damage": [
+         0.65,
+         0.75
+        ],
+        "followUp": [
+         0.65,
+         0.75
+        ],
+        "holdsTheLine": true
+       }
+      }
+     },
+     {
+      "id": "dual_wield_training",
+      "name": "Dual-Wield Training",
+      "tier": 2,
+      "maxRank": 3,
+      "prereq": "pressing_advance"
+     },
+     {
+      "id": "press_the_gap",
+      "name": "Press the Gap",
+      "tier": 2,
+      "maxRank": 2,
+      "prereq": "twin_strike",
+      "ability": {
+       "cooldown": 3,
+       "attack": {
+        "name": "Press the Gap",
+        "missLine": "You press for an opening that isn't there -- the {target} isn't where you expected.",
+        "hitLine": "You drive in on the {target}, pressing every gap in its guard.",
+        "holdsTheLine": true
+       }
+      }
+     },
+     {
+      "id": "storm_of_steel",
+      "name": "Storm of Steel",
+      "tier": 3,
+      "maxRank": 2,
+      "prereq": "press_the_gap",
+      "ability": {
+       "cooldown": 4,
+       "attack": {
+        "name": "Storm of Steel",
+        "missLine": "One strike in the storm goes wide.",
+        "hitLine": "You wade in, blades whirling through everything in reach.",
+        "spread": [
+         4,
+         5
+        ],
+        "spreadDamage": 0.5,
+        "holdsTheLine": true
+       }
+      }
+     },
+     {
+      "id": "battle_rhythm",
+      "name": "Battle Rhythm",
+      "tier": 3,
+      "maxRank": 3,
+      "prereq": "pressing_advance"
+     },
+     {
+      "id": "iron_nerve",
+      "name": "Iron Nerve",
+      "tier": 3,
+      "maxRank": 1,
+      "prereq": "dual_wield_training",
+      "immuneTo": [
+       "intimidated",
+       "disoriented"
+      ]
+     },
+     {
+      "id": "unending_onslaught",
+      "name": "Unending Onslaught",
+      "tier": 4,
+      "maxRank": 2,
+      "prereq": "storm_of_steel",
+      "ability": {
+       "cooldown": 6,
+       "turns": 3
+      }
+     }
+    ]
+   },
+   {
+    "id": "karmhals_rite",
+    "name": "Kar'Mhal's Rite",
+    "kind": "secret",
+    "tierPoints": {
+     "1": 0,
+     "2": 3,
+     "3": 8,
+     "4": 14
+    },
+    "nodes": [
+     {
+      "id": "the_blooding",
+      "name": "The Blooding",
+      "tier": 1,
+      "maxRank": 3
+     },
+     {
+      "id": "red_tithe",
+      "name": "Red Tithe",
+      "tier": 1,
+      "maxRank": 2,
+      "ability": {
+       "cooldown": 3,
+       "self": [
+        0.5,
+        0.7
+       ],
+       "healthCost": 0.1
+      }
+     },
+     {
+      "id": "war_chant",
+      "name": "War-Chant",
+      "tier": 2,
+      "maxRank": 2,
+      "prereq": "red_tithe",
+      "ability": {
+       "cooldown": 5,
+       "turns": 3,
+       "self": [
+        0.1,
+        0.15
+       ],
+       "healthCost": 0.05,
+       "allies": [
+        0.1,
+        0.15
+       ]
+      }
+     },
+     {
+      "id": "oath_of_conviction",
+      "name": "Oath of Conviction",
+      "tier": 2,
+      "maxRank": 1,
+      "prereq": "the_blooding",
+      "ability": {
+       "freeAction": true,
+       "oncePerFight": true
+      }
+     },
+     {
+      "id": "pyre_of_valor",
+      "name": "Pyre of Valor",
+      "tier": 3,
+      "maxRank": 2,
+      "prereq": "war_chant",
+      "ability": {
+       "cooldown": 5,
+       "attack": {
+        "name": "Pyre of Valor",
+        "missLine": "Your pyre gutters out before it catches -- the {target} isn't where you expected.",
+        "hitLine": "Fire wreathes your weapon as you strike the {target} down in a pillar of flame.",
+        "damageType": "fire",
+        "damage": [
+         1.3,
+         1.6
+        ],
+        "others": [
+         1.3,
+         1.6
+        ],
+        "hitsOthers": true,
+        "othersBelowHealth": 0.5,
+        "holdsTheLine": true
+       }
+      }
+     },
+     {
+      "id": "ash_and_ember",
+      "name": "Ash and Ember",
+      "tier": 3,
+      "maxRank": 3,
+      "prereq": "red_tithe"
+     },
+     {
+      "id": "bloodied_resolve",
+      "name": "Bloodied Resolve",
+      "tier": 3,
+      "maxRank": 3,
+      "prereq": "the_blooding"
+     },
+     {
+      "id": "kar_mhals_chosen",
+      "name": "Kar'Mhal's Chosen",
+      "tier": 4,
+      "maxRank": 2,
+      "prereq": "pyre_of_valor",
+      "ability": {
+       "oncePerFight": true,
+       "turns": 4,
+       "self": [
+        0.4,
+        0.6
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "id": "berserker",
+    "name": "Berserker",
+    "kind": "advanced",
+    "storyFlag": "berserker_awakening",
+    "baseTrees": [
+     "breaker",
+     "onslaught"
+    ],
+    "basePoints": 8,
+    "tierPoints": {
+     "1": 0,
+     "2": 3,
+     "3": 7,
+     "4": 8
+    },
+    "nodes": [
+     {
+      "id": "rising_rage",
+      "name": "Rising Rage",
+      "tier": 1,
+      "maxRank": 2
+     },
+     {
+      "id": "frenzy",
+      "name": "Frenzy",
+      "tier": 1,
+      "maxRank": 1,
+      "prereq": "rising_rage",
+      "ability": {
+       "needsRage": 100,
+       "turns": 3,
+       "bonusTurnsFrom": "unbowed",
+       "self": [
+        0.25
+       ],
+       "takesMore": 0.1
+      }
+     },
+     {
+      "id": "skullsplitter",
+      "name": "Skullsplitter",
+      "tier": 2,
+      "maxRank": 2,
+      "prereq": "frenzy",
+      "fork": "ruinous",
+      "ability": {
+       "cooldown": 3,
+       "needsRage": 50,
+       "attack": {
+        "name": "Skullsplitter",
+        "missLine": "Your blow goes wide, overcommitted -- the {target} isn't where you expected.",
+        "hitLine": "You bury your weapon into the {target} with both hands behind it.",
+        "damageType": "physical",
+        "damage": [
+         1.8,
+         2.2
+        ],
+        "statuses": [
+         "stagger",
+         "stagger"
+        ],
+        "statusTurns": [
+         2,
+         2
+        ],
+        "rageCost": 50
+       }
+      }
+     },
+     {
+      "id": "bonebreaker",
+      "name": "Bonebreaker",
+      "tier": 2,
+      "maxRank": 2,
+      "prereq": "frenzy",
+      "fork": "ruinous"
+     },
+     {
+      "id": "unbowed",
+      "name": "Unbowed",
+      "tier": 3,
+      "maxRank": 1,
+      "prereq": "bonebreaker",
+      "fork": "ruinous"
+     },
+     {
+      "id": "worldbreaker",
+      "name": "Worldbreaker",
+      "tier": 4,
+      "maxRank": 2,
+      "prereq": "unbowed",
+      "fork": "ruinous",
+      "ability": {
+       "cooldown": 6,
+       "needsRage": 50,
+       "attack": {
+        "name": "Worldbreaker",
+        "missLine": "The shockwave goes wide -- the {target} isn't where you expected.",
+        "hitLine": "You spend everything the rage gave you in a single, world-ending blow against the {target}.",
+        "damageType": "physical",
+        "damage": [
+         1,
+         1
+        ],
+        "damagePerRage": [
+         0.02,
+         0.025
+        ],
+        "leastRage": 50,
+        "staggersAll": 2
+       }
+      }
+     },
+     {
+      "id": "wild_swings",
+      "name": "Wild Swings",
+      "tier": 2,
+      "maxRank": 2,
+      "prereq": "frenzy",
+      "fork": "reckless",
+      "ability": {
+       "cooldown": 3,
+       "needsRage": 30,
+       "attack": {
+        "name": "Wild Swings",
+        "missLine": "One swing after another goes wide -- the {target} isn't where you expected.",
+        "hitLine": "You cut loose, a storm of wild, uncontrolled swings raining down on the {target}.",
+        "damageType": "physical",
+        "damageRange": [
+         0.3,
+         0.9
+        ],
+        "hits": [
+         4,
+         5
+        ],
+        "rageCost": 30
+       }
+      }
+     },
+     {
+      "id": "throw_caution",
+      "name": "Throw Caution",
+      "tier": 2,
+      "maxRank": 2,
+      "prereq": "frenzy",
+      "fork": "reckless"
+     },
+     {
+      "id": "bloodlust",
+      "name": "Bloodlust",
+      "tier": 3,
+      "maxRank": 1,
+      "prereq": "throw_caution",
+      "fork": "reckless"
+     },
+     {
+      "id": "twin_fury",
+      "name": "Twin Fury",
+      "tier": 4,
+      "maxRank": 2,
+      "prereq": "bloodlust",
+      "fork": "reckless",
+      "ability": {
+       "cooldown": 6,
+       "needsRage": 10,
+       "attack": {
+        "name": "Butcher's Gamble",
+        "missLine": "Your gamble doesn't pay off -- the {target} isn't where you expected.",
+        "hitLine": "You throw everything you have left at the {target}, one wild hit after another.",
+        "damageType": "physical",
+        "damage": [
+         0.4,
+         0.5
+        ],
+        "ragePerHit": 10,
+        "critChance": 0.25
+       }
+      }
+     }
+    ]
+   },
+   {
+    "id": "juggernaut",
+    "name": "Juggernaut",
+    "kind": "advanced",
+    "storyFlag": "juggernaut_awakening",
+    "baseTrees": [
+     "bulwark",
+     "breaker"
+    ],
+    "basePoints": 8,
+    "tierPoints": {
+     "1": 0,
+     "2": 3,
+     "3": 7,
+     "4": 8
+    },
+    "nodes": [
+     {
+      "id": "iron_hide",
+      "name": "Iron Hide",
+      "tier": 1,
+      "maxRank": 2
+     },
+     {
+      "id": "immovable",
+      "name": "Immovable",
+      "tier": 1,
+      "maxRank": 1
+     },
+     {
+      "id": "spiked_plating",
+      "name": "Spiked Plating",
+      "tier": 2,
+      "maxRank": 2,
+      "prereq": "iron_hide",
+      "crossTreePrereq": {
+       "treeId": "bulwark",
+       "points": 8
+      }
+     },
+     {
+      "id": "brace_for_impact",
+      "name": "Brace for Impact",
+      "tier": 2,
+      "maxRank": 2,
+      "prereq": "iron_hide",
+      "crossTreePrereq": {
+       "treeId": "bulwark",
+       "points": 8
+      },
+      "ability": {
+       "cooldown": 4,
+       "turns": 1,
+       "self": [
+        0.15,
+        0.25
+       ]
+      }
+     },
+     {
+      "id": "endure_the_storm",
+      "name": "Endure the Storm",
+      "tier": 3,
+      "maxRank": 1,
+      "prereq": "spiked_plating"
+     },
+     {
+      "id": "iron_mountain",
+      "name": "Iron Mountain",
+      "tier": 4,
+      "maxRank": 2,
+      "prereq": "endure_the_storm"
+     },
+     {
+      "id": "mountains_weight",
+      "name": "Mountain's Weight",
+      "tier": 2,
+      "maxRank": 2,
+      "prereq": "immovable",
+      "crossTreePrereq": {
+       "treeId": "breaker",
+       "points": 8
+      }
+     },
+     {
+      "id": "bull_rush",
+      "name": "Bull Rush",
+      "tier": 2,
+      "maxRank": 2,
+      "prereq": "immovable",
+      "crossTreePrereq": {
+       "treeId": "breaker",
+       "points": 8
+      },
+      "ability": {
+       "cooldown": 4,
+       "attack": {
+        "name": "Bull Rush",
+        "missLine": "Your charge overshoots -- the {target} isn't where you expected.",
+        "hitLine": "You drive your full weight into the {target}.",
+        "damage": [
+         1.5,
+         1.75
+        ],
+        "special": "juggernautBullRush",
+        "holdsTheLine": true
+       }
+      }
+     },
+     {
+      "id": "thick_skinned",
+      "name": "Thick-Skinned",
+      "tier": 3,
+      "maxRank": 1,
+      "prereq": "bull_rush",
+      "maxHealthPctBonus": 0.15
+     },
+     {
+      "id": "titans_stride",
+      "name": "Titan's Stride",
+      "tier": 4,
+      "maxRank": 2,
+      "prereq": "thick_skinned",
+      "ability": {
+       "cooldown": 6,
+       "turns": 4,
+       "self": [
+        0.2,
+        0.3
+       ]
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "damageTagMultipliers": {
+  "immune": 0,
+  "resist": 0.5,
+  "normal": 1,
+  "weak": 1.5
+ },
+ "spellPowerDivisor": 150,
+ "damageFamilies": {
+  "piercing": "physical",
+  "slashing": "physical",
+  "blunt": "physical",
+  "poison": "corrosive",
+  "air": "elemental",
+  "water": "elemental",
+  "fire": "elemental",
+  "earth": "elemental",
+  "lightning": "elemental",
+  "acid": "corrosive",
+  "spatial": "metaphysical",
+  "force": "metaphysical",
+  "frost": "elemental",
+  "physical": "physical"
+ },
+ "lootPools": {
+  "1": [
+   "a nicked legion gladius",
+   "a sahrimor trade dagger",
+   "a battered wooden buckler",
+   "a cracked leather targe",
+   "a dented iron skullcap",
+   "a woven desert shemagh",
+   "a patchwork leather vest",
+   "a sun-bleached desert wrap",
+   "worn leather gloves",
+   "a pair of desert wrap-cloths",
+   "worn traveler's boots",
+   "sand-worn desert sandals",
+   "a plain copper band",
+   "a chipped clay signet",
+   "a simple beaded necklace",
+   "a strung-shell choker",
+   "a patched wool cloak",
+   "a sun-faded desert mantle",
+   "a lucky river stone",
+   "a carved wooden charm",
+   "a plainsman's utility blade",
+   "a Thraekor splitting axe",
+   "a Norrvael boarding sword",
+   "a bundle of roughly fletched hunting arrows",
+   "padded laborer's gauntlets",
+   "swamp-wrapped footguards",
+   "a stamped iron service ring",
+   "a tiny bone ring carved with route marks",
+   "an iron soldier's identification chain",
+   "a bent legion ration token",
+   "a chipped dwarven hammer charm",
+   "a vial of harmless luminous beetle fluid",
+   "a river ferryman's polearm",
+   "a reed-woven shield",
+   "a hunter's tooth necklace",
+   "a hunter's hide cloak",
+   "a rabbit's foot charm",
+   "a carved antler charm",
+   "a fisherman's gaff",
+   "marsh sandals",
+   "a bear tooth necklace",
+   "a fur hunter's cape",
+   "a carved wolf fang",
+   "a small river shell",
+   "a minor healing draught",
+   "Sahrimori Alley Shiv",
+   "Worn Leather Vest",
+   "Scuffed Work Boots",
+   "Streetbreaker Club",
+   "Concealed Street Vest",
+   "Pickpocket's Gloves",
+   "Softstep Boots",
+   "Street Shiv",
+   "Road Bandit's Cap",
+   "Lookout's Hood",
+   "Light Travel Coat",
+   "Knife-Fighter's Gloves",
+   "Silent Road Boots",
+   "Highway Cutthroat's Shiv V1",
+   "Dark Travel Cloak",
+   "Heavy Grip Gloves",
+   "Dustworn Cloak",
+   "Legion Training Helm",
+   "Basic Legion Vest",
+   "Marching Boots",
+   "Training Gladius",
+   "Training Shield",
+   "Veteran Gauntlets V1",
+   "Veteran Gauntlets V2",
+   "Utility Boots",
+   "Engineer Sidearm",
+   "Light Scout Buckler",
+   "Weather Cloak",
+   "Boarding Gauntlets V1",
+   "Deck Combat Boots V1",
+   "Officer Gauntlets V1",
+   "Watchman's Iron Cap",
+   "Civic Watch Sword",
+   "Market Watch Cap",
+   "Civic Patrol Boots",
+   "Merchant Inspection Seal",
+   "Road Patrol Cloak",
+   "Route Inspection Ledger",
+   "Harbor Watch Cap",
+   "Boarding Grip Gloves",
+   "Weatherproof Harbor Cloak",
+   "Customs Officer's Token",
+   "Guardman's Gauntlets",
+   "Reinforced Guard Gauntlets",
+   "Reinforced Gate Gauntlets",
+   "Frontier Guard Mantle",
+   "Ovum Veteran Mantle",
+   "Rough Militia Tunic",
+   "Village Militia Spear",
+   "Militia Wooden Shield",
+   "Padded Militia Cap",
+   "Rough Fighting Gloves",
+   "Weathered Local Cloak",
+   "Scout's Hood",
+   "Pathfinder's Compass",
+   "Leather Sword Gloves",
+   "Mercenary Oath Ring",
+   "Marksman's Hood",
+   "Light Traveler Boots",
+   "Dark Marksman's Cloak",
+   "Dark Contract Cloak"
+  ],
+  "2": [
+   "a well-balanced arming sword",
+   "a dwarven mining pick, honed for war",
+   "a reinforced legion scutum",
+   "a dwarven ironclad buckler",
+   "a legion centurion's helm",
+   "a lizardfolk bone-crest helm",
+   "a legion breastplate, dented but sound",
+   "a scaled lizardfolk hide vest",
+   "reinforced legion vambraces",
+   "dwarven forge-gauntlets",
+   "legion march boots",
+   "dwarven ironclad boots",
+   "a merchant's brass seal-ring",
+   "a merchant's coin necklace",
+   "a dwarven clan-chain",
+   "a dwarven ash-cloak",
+   "a merchant's lucky coin",
+   "a dwarven luck-rune",
+   "an elven thornwood bow",
+   "a Norrvael watchman's poleaxe",
+   "a lizardfolk marsh-hunting spear",
+   "a Vaeloris woven-root buckler",
+   "a Norrvael steel-rimmed shield",
+   "a legion auxiliary helm",
+   "a dwarven quarry helm with cheek guards",
+   "a lizardfolk scale jerkin",
+   "a dwarven forge apron lined with rings",
+   "Vaeloris climbing wraps",
+   "Vaeloris root-grip boots",
+   "a Vaeloris moss-lined cape",
+   "a Vaeloris pressed healing leaf",
+   "a legion officer's broken command whistle",
+   "an engineer's riveted helm",
+   "a mason's iron ring",
+   "legion duelist's gauntlets",
+   "a legion veteran's band",
+   "a raven whistle",
+   "a marsh reed spear",
+   "a chain coif",
+   "a riveted mail shirt",
+   "reinforced march boots",
+   "an archer's silver band",
+   "a river stone charm",
+   "a scout's weather cloak",
+   "a hunter's trophy fang",
+   "a boar hunter's spear",
+   "a reinforced hide shield",
+   "a woodsman's hood",
+   "a frontier coat",
+   "butcher's gloves",
+   "hunter's trail boots",
+   "a silver archer's band",
+   "a hunter's antler token",
+   "a vaeloris ashwood hunting bow",
+   "a vaeloris bark buckler",
+   "a vaeloris canopy hood",
+   "a vaeloris leafwoven vest",
+   "thorn archer gloves",
+   "a living vine ring",
+   "elderwood prayer beads",
+   "a mossweave cloak",
+   "a canopy seed charm",
+   "a blood oak charm",
+   "a thornwood spear",
+   "a living acorn",
+   "a basalt war pick",
+   "a basalt totem",
+   "an icebreaker axe",
+   "a lighthouse beacon",
+   "an oasis guard spear",
+   "an oasis water charm",
+   "a healing tonic",
+   "Bahrun Boarding Hook",
+   "Farahl Scout Lance",
+   "Ramahsi Patrol Bow",
+   "Cutpurse's Dagger",
+   "Reinforced Travel Leather",
+   "Crossbowman's Gloves",
+   "Spotter's Lens",
+   "Cutthroat's Leather Coat",
+   "Highway Cutthroat's Blade V1",
+   "Veteran Knife-Fighter's Gloves",
+   "Reinforced Dark Cloak",
+   "Iron-Banded Hood",
+   "Reinforced Ambusher's Leather",
+   "Concealed Leather Hood",
+   "Fine Sword Gloves",
+   "Border Travel Boots",
+   "Concealment Cloak",
+   "Arena Fighting Wraps",
+   "Arena Sandals",
+   "Ovum Outcast Secondary Blade",
+   "Arena Veteran's Token",
+   "Handler's Leather Cap",
+   "Reinforced Handler Gloves",
+   "Outlaw Hunting Boots",
+   "Weathered Hunting Cloak",
+   "Packmaster's Whistle",
+   "Ferratum Iron Helm",
+   "March Greaves",
+   "Veteran Ferratum Helm V1",
+   "Reinforced Greaves V1",
+   "Veteran Gauntlets V3",
+   "Engineer's Leather Coat",
+   "Engineer's Toolkit",
+   "Ballistarius Headguard",
+   "Stabilizer Boots",
+   "Ingenum Sidearm",
+   "Ballistarius Tool Case",
+   "Agilum Scout Vest",
+   "Light Rider Gloves",
+   "Reconnaissance Cloak",
+   "Lance Grip Gauntlets",
+   "Naval Leather Vest",
+   "Deck Boots",
+   "Sailor's Hook",
+   "Aqualis War Helm V1",
+   "Boarding Command Whistle V1",
+   "Boarding Gauntlets V2",
+   "Deck Combat Boots V2",
+   "Boarding Command Whistle V2",
+   "Gradus Veteran Helm V1",
+   "Veteran March Boots V1",
+   "Ductus Officer Helm V1",
+   "Officer Riding Boots V1",
+   "Officer Signet V1",
+   "Officer Gauntlets V2",
+   "Officer Signet V2",
+   "Handler's Military Helm",
+   "Kennelmaster's Boots",
+   "Military Handler Sidearm",
+   "Handler's Whistle",
+   "City Watch Leather Vest",
+   "Reinforced Watch Tunic",
+   "Restraint Gloves",
+   "Market Enforcement Baton",
+   "Watchman's Guard Buckler",
+   "Road Warden's Helm",
+   "Warden's Reinforced Leather",
+   "Road Warden's Shield",
+   "Reinforced Dockside Leather",
+   "Deck-Grip Boots",
+   "Harbor Watch Buckler",
+   "Veteran Watch Helm",
+   "Reinforced City Guard Armor",
+   "Veteran Watch Sword",
+   "Veteran Watch Shield",
+   "Hardened Veteran Helm",
+   "Veteran Patrol Cloak",
+   "Master Guard Gauntlets",
+   "Senior Guard Signet",
+   "Senior Watch Cloak",
+   "Frontier Inspection Seal",
+   "Investigator's Hood",
+   "Investigator's Fine Gloves",
+   "Quiet Inspection Boots",
+   "Concealed Investigator Shiv",
+   "Investigator's Signet",
+   "Investigator's Concealment Cloak",
+   "Analytical Evidence Lens",
+   "Veteran Officer Gauntlets",
+   "Captain's Patrol Boots",
+   "Watch Captain's Signet",
+   "Civic Command Insignia",
+   "Veteran Arena Gauntlets",
+   "Reinforced Arena Greaves",
+   "Veteran Ovum Signet",
+   "Arena Service Token",
+   "Reinforced Work Vest",
+   "Militia Woodcutter Axe",
+   "Iron-Banded Militia Shield",
+   "Reinforced Militia Helm",
+   "Veteran Militia Gloves",
+   "Reinforced Hunting Leather",
+   "Archer's Gloves",
+   "Independent Hunting Bow",
+   "Sellsword Iron Cap",
+   "Contract Leather Armor",
+   "Contract Sellsword Blade",
+   "Contract Guard Shield",
+   "Reinforced Sellsword Helm",
+   "Veteran Sword Gloves",
+   "Travel-Worn Mercenary Cloak",
+   "Veteran Travel Cloak",
+   "Contract Archer's Leather",
+   "Precision Crossbow Gloves",
+   "Sight Adjustment Kit",
+   "Officer's Sword Gauntlets",
+   "Reinforced Officer Boots",
+   "Mercenary Officer Signet",
+   "Captain's Travel Cloak",
+   "Free Company Standard",
+   "Arena Grip Wraps",
+   "Arena Fighting Sandals",
+   "Weighted Arena Net",
+   "Prizefighter's Token",
+   "Champion's Victory Signet",
+   "Ovum Championship Medal",
+   "Concealed Assassin Leather",
+   "Quiet Travel Boots",
+   "Contract Killer's Short Sword",
+   "Concealed Contract Dagger",
+   "Executor's Concealed Hood",
+   "Precision Assassin Gloves",
+   "Silent Executor Boots",
+   "Veiled Contract Signet",
+   "Executor's Concealment Cloak",
+   "Arena Handler's Cap",
+   "Beastkeeper's Boots",
+   "Weathered Arena Handler Cloak",
+   "Beastmaster's Whistle",
+   "Warleader's Heavy Gauntlets",
+   "Warleader's Reinforced Boots",
+   "Militia Warleader Cloak",
+   "Militia Rallying Standard"
+  ]
+ },
+ "undefinedItemSlots": {
+  "a triarchy voice-token": "trinkets",
+  "a woven cloak in Vaeloris green": "cloak",
+  "an ash-tempered hand-axe": "mainhand",
+  "a heat-cured hide vest": "chest",
+  "a bone-hooked fishing spear": "mainhand"
+ },
+ "sets": {
+  "Vaeloris": {
+   "bonuses": {
+    "2": {
+     "speed": 1
+    },
+    "4": {},
+    "6": {}
+   },
+   "specials": {
+    "vaeloris_natures_grace": 4,
+    "vaeloris_forest_guardian": 6
+   },
+   "firstUnportedTier": null,
+   "companionFirstUnportedTier": null
+  },
+  "Thraekor": {
+   "bonuses": {
+    "2": {},
+    "4": {
+     "def": 3
+    },
+    "6": {}
+   },
+   "specials": {
+    "thraekor_forgeborn": 6
+   },
+   "firstUnportedTier": null,
+   "companionFirstUnportedTier": null
+  },
+  "Sahrimor": {
+   "bonuses": {
+    "2": {},
+    "4": {},
+    "6": {}
+   },
+   "specials": {},
+   "firstUnportedTier": null,
+   "companionFirstUnportedTier": null
+  },
+  "Norrvael": {
+   "bonuses": {
+    "2": {
+     "atk": 2
+    },
+    "4": {},
+    "6": {}
+   },
+   "specials": {
+    "norrvael_silent_hunter": 6
+   },
+   "firstUnportedTier": null,
+   "companionFirstUnportedTier": null
+  },
+  "Kabal": {
+   "bonuses": {
+    "2": {
+     "magic": 2
+    },
+    "4": {},
+    "6": {}
+   },
+   "specials": {
+    "kabal_elemental_focus_115": 4,
+    "kabal_river_mastery": 6
+   },
+   "firstUnportedTier": null,
+   "companionFirstUnportedTier": null
+  },
+  "Legion": {
+   "bonuses": {
+    "2": {
+     "def": 2
+    },
+    "4": {},
+    "6": {},
+    "8": {}
+   },
+   "specials": {
+    "legion_shield_wall": 4,
+    "legion_disciplined_formation": 6,
+    "hold_the_line": 8
+   },
+   "firstUnportedTier": null,
+   "companionFirstUnportedTier": null
+  },
+  "Vanguard": {
+   "bonuses": {
+    "2": {
+     "atk": 2
+    },
+    "4": {},
+    "6": {}
+   },
+   "specials": {
+    "vanguard_crushing_135": 4,
+    "vanguard_executioner_40": 6
+   },
+   "firstUnportedTier": null,
+   "companionFirstUnportedTier": null
+  },
+  "Scout Corps": {
+   "bonuses": {
+    "2": {
+     "accuracy": 1
+    },
+    "4": {},
+    "6": {}
+   },
+   "specials": {},
+   "firstUnportedTier": null,
+   "companionFirstUnportedTier": null
+  },
+  "Siege Corps": {
+   "bonuses": {
+    "2": {
+     "def": 2
+    },
+    "4": {},
+    "6": {}
+   },
+   "specials": {
+    "siegecorps_armorcrack_4": 4,
+    "siegecorps_brace_atk": 6
+   },
+   "firstUnportedTier": null,
+   "companionFirstUnportedTier": null
+  },
+  "Novitiate": {
+   "bonuses": {
+    "2": {
+     "magic": 2
+    },
+    "4": {},
+    "6": {}
+   },
+   "specials": {
+    "novitiate_focus_112": 4,
+    "novitiate_free_first_cast": 6
+   },
+   "firstUnportedTier": null,
+   "companionFirstUnportedTier": null
+  },
+  "Examiner": {
+   "bonuses": {
+    "2": {
+     "magic": 2
+    },
+    "4": {},
+    "6": {}
+   },
+   "specials": {
+    "examiner_tacticalmemory_50": 6
+   },
+   "firstUnportedTier": null,
+   "companionFirstUnportedTier": null
+  },
+  "Conduit Master": {
+   "bonuses": {
+    "2": {
+     "magic": 3
+    },
+    "4": {},
+    "6": {}
+   },
+   "specials": {
+    "conduitmaster_ease_40": 4,
+    "conduitmaster_surging_twice": 6
+   },
+   "firstUnportedTier": null,
+   "companionFirstUnportedTier": null
+  },
+  "River Warden": {
+   "bonuses": {
+    "2": {
+     "def": 2
+    },
+    "4": {},
+    "6": {}
+   },
+   "specials": {},
+   "firstUnportedTier": null,
+   "companionFirstUnportedTier": null
+  },
+  "Mugamiir Safor": {
+   "bonuses": {
+    "2": {
+     "health": 2
+    },
+    "4": {},
+    "6": {}
+   },
+   "specials": {},
+   "firstUnportedTier": null,
+   "companionFirstUnportedTier": null
+  },
+  "Courier": {
+   "bonuses": {
+    "2": {
+     "speed": 1
+    },
+    "4": {},
+    "6": {}
+   },
+   "specials": {},
+   "firstUnportedTier": null,
+   "companionFirstUnportedTier": null
+  },
+  "Contract Hunter": {
+   "bonuses": {
+    "2": {
+     "atk": 2
+    },
+    "4": {},
+    "6": {}
+   },
+   "specials": {
+    "contracthunter_executioner_40": 4,
+    "vanguard_momentum": 6
+   },
+   "firstUnportedTier": null,
+   "companionFirstUnportedTier": null
+  },
+  "Master Appraiser": {
+   "bonuses": {
+    "2": {
+     "accuracy": 1
+    },
+    "4": {},
+    "6": {}
+   },
+   "specials": {
+    "masterappraiser_loot_120": 6
+   },
+   "firstUnportedTier": null,
+   "companionFirstUnportedTier": null
+  },
+  "Ashforged": {
+   "bonuses": {
+    "2": {
+     "def": 2
+    },
+    "4": {},
+    "6": {}
+   },
+   "specials": {
+    "ashforged_crushing_140": 6
+   },
+   "firstUnportedTier": null,
+   "companionFirstUnportedTier": null
+  },
+  "Stonewarden": {
+   "bonuses": {
+    "2": {
+     "def": 2
+    },
+    "4": {},
+    "6": {}
+   },
+   "specials": {
+    "stonewarden_brace_5": 4,
+    "stonewarden_first_hit_75": 6
+   },
+   "firstUnportedTier": null,
+   "companionFirstUnportedTier": null
+  },
+  "Heartwood": {
+   "bonuses": {
+    "2": {
+     "health": 2
+    },
+    "4": {},
+    "6": {}
+   },
+   "specials": {
+    "heartwood_regrowth_10": 4,
+    "heartwood_vitality": 6
+   },
+   "firstUnportedTier": null,
+   "companionFirstUnportedTier": null
+  },
+  "Canopy Ranger": {
+   "bonuses": {
+    "2": {
+     "agility": 1
+    },
+    "4": {},
+    "6": {}
+   },
+   "specials": {},
+   "firstUnportedTier": null,
+   "companionFirstUnportedTier": null
+  },
+  "Sandstrider": {
+   "bonuses": {
+    "2": {
+     "health": 2
+    },
+    "4": {},
+    "6": {}
+   },
+   "specials": {},
+   "firstUnportedTier": null,
+   "companionFirstUnportedTier": null
+  },
+  "Tide Merchant": {
+   "bonuses": {
+    "2": {
+     "health": 2
+    },
+    "4": {},
+    "6": {}
+   },
+   "specials": {},
+   "firstUnportedTier": null,
+   "companionFirstUnportedTier": null
+  },
+  "Stormwatch": {
+   "bonuses": {
+    "2": {
+     "def": 2
+    },
+    "4": {},
+    "6": {}
+   },
+   "specials": {},
+   "firstUnportedTier": null,
+   "companionFirstUnportedTier": null
+  },
+  "White Watch": {
+   "bonuses": {
+    "2": {
+     "atk": 2
+    },
+    "4": {},
+    "6": {}
+   },
+   "specials": {
+    "whitewatch_riposte_75": 4,
+    "whitewatch_riposte_def": 6
+   },
+   "firstUnportedTier": null,
+   "companionFirstUnportedTier": null
+  },
+  "Lizardfolk": {
+   "bonuses": {
+    "2": {
+     "health": 2
+    },
+    "4": {},
+    "6": {}
+   },
+   "specials": {},
+   "firstUnportedTier": null,
+   "companionFirstUnportedTier": null
+  },
+  "Drake Hunter": {
+   "bonuses": {
+    "2": {
+     "atk": 2
+    },
+    "4": {},
+    "6": {}
+   },
+   "specials": {
+    "drakehunter_executioner_40": 4
+   },
+   "firstUnportedTier": null,
+   "companionFirstUnportedTier": null
+  },
+  "Queen Carapace": {
+   "bonuses": {
+    "2": {
+     "def": 3
+    },
+    "4": {},
+    "6": {}
+   },
+   "specials": {
+    "carapace_adaptation": 6
+   },
+   "firstUnportedTier": null,
+   "companionFirstUnportedTier": null
+  },
+  "Elder Bark": {
+   "bonuses": {
+    "2": {
+     "health": 2
+    },
+    "4": {},
+    "6": {}
+   },
+   "specials": {
+    "elderbark_regrowth_10": 4,
+    "elderbark_survive_1hp": 6
+   },
+   "firstUnportedTier": null,
+   "companionFirstUnportedTier": null
+  },
+  "Bonecaller": {
+   "bonuses": {
+    "2": {
+     "atk": 2
+    },
+    "4": {},
+    "6": {}
+   },
+   "specials": {
+    "bonecaller_deepcut_35": 4,
+    "bleed_exploitation": 6
+   },
+   "firstUnportedTier": null,
+   "companionFirstUnportedTier": null
+  },
+  "Leviathan": {
+   "bonuses": {
+    "2": {
+     "def": 2
+    },
+    "4": {},
+    "6": {}
+   },
+   "specials": {
+    "leviathan_water_heal_75": 6
+   },
+   "firstUnportedTier": null,
+   "companionFirstUnportedTier": null
+  },
+  "First Kingdom": {
+   "bonuses": {
+    "2": {
+     "magic": 2
+    },
+    "4": {},
+    "6": {}
+   },
+   "specials": {
+    "firstkingdom_tacticalmemory_50": 4,
+    "firstkingdom_cooldowns": 6
+   },
+   "firstUnportedTier": null,
+   "companionFirstUnportedTier": null
+  },
+  "Pre-Kabal": {
+   "bonuses": {
+    "2": {
+     "magic": 2
+    },
+    "4": {},
+    "6": {}
+   },
+   "specials": {
+    "prekabal_focus_120": 4
+   },
+   "firstUnportedTier": null,
+   "companionFirstUnportedTier": null
+  },
+  "Fragmenta": {
+   "bonuses": {
+    "2": {
+     "magic": 2
+    },
+    "4": {},
+    "6": {}
+   },
+   "specials": {
+    "fragmenta_surging_twice": 4,
+    "fragmenta_tag_override": 6
+   },
+   "firstUnportedTier": null,
+   "companionFirstUnportedTier": null
+  },
+  "Regalia of the First Bloom": {
+   "bonuses": {},
+   "specials": {},
+   "firstUnportedTier": 2,
+   "companionFirstUnportedTier": null
+  },
+  "Regalia of the Final Veil": {
+   "bonuses": {},
+   "specials": {},
+   "firstUnportedTier": 2,
+   "companionFirstUnportedTier": null
+  },
+  "Regalia of the Woven Thread": {
+   "bonuses": {},
+   "specials": {},
+   "firstUnportedTier": 2,
+   "companionFirstUnportedTier": null
+  },
+  "Regalia of the Crimson Vanguard": {
+   "bonuses": {},
+   "specials": {},
+   "firstUnportedTier": 2,
+   "companionFirstUnportedTier": null
+  },
+  "Regalia of the Endless Archive": {
+   "bonuses": {},
+   "specials": {},
+   "firstUnportedTier": 2,
+   "companionFirstUnportedTier": null
+  },
+  "Regalia of the Eternal Heart": {
+   "bonuses": {},
+   "specials": {},
+   "firstUnportedTier": 2,
+   "companionFirstUnportedTier": null
+  },
+  "Regalia of the Laughing Gale": {
+   "bonuses": {},
+   "specials": {},
+   "firstUnportedTier": 2,
+   "companionFirstUnportedTier": null
+  },
+  "Regalia of the Eternal Bastion": {
+   "bonuses": {},
+   "specials": {},
+   "firstUnportedTier": 2,
+   "companionFirstUnportedTier": null
+  },
+  "Regalia of the Endless Horizon": {
+   "bonuses": {},
+   "specials": {},
+   "firstUnportedTier": 2,
+   "companionFirstUnportedTier": null
+  },
+  "Regalia of the Eternal Forge": {
+   "bonuses": {},
+   "specials": {},
+   "firstUnportedTier": 2,
+   "companionFirstUnportedTier": null
+  },
+  "Regalia of the Endless Tide": {
+   "bonuses": {},
+   "specials": {},
+   "firstUnportedTier": 2,
+   "companionFirstUnportedTier": null
+  },
+  "Regalia of the Eternal Hour": {
+   "bonuses": {},
+   "specials": {},
+   "firstUnportedTier": 2,
+   "companionFirstUnportedTier": null
+  },
+  "First Sword's Regalia": {
+   "bonuses": {},
+   "specials": {},
+   "firstUnportedTier": 2,
+   "companionFirstUnportedTier": 2
+  }
+ },
+ "inertEffects": [
+  "trailwise",
+  "merchants_eye",
+  "stalwart",
+  "heatproof",
+  "spell_ward",
+  "ambush_sense",
+  "surefooted",
+  "coldproof",
+  "ambush_mastery",
+  "iron_will",
+  "concussion_guard",
+  "overwhelming_force",
+  "second_wind",
+  "kingslayer",
+  "evasive_guard",
+  "evasive_release",
+  "conduit_ascendant",
+  "river_harmony",
+  "adaptive_ward",
+  "mirror_soul",
+  "titans_endurance",
+  "fatewoven",
+  "gentle_crossing",
+  "rest_eternal",
+  "calm_beyond_fear",
+  "redirected_fate",
+  "threads_intertwined",
+  "double_or_nothing",
+  "grounded",
+  "unbound_spirit",
+  "crafted_perfection",
+  "moment_preserved",
+  "dra_e01_ice_forged_edge",
+  "dra_e02_unshaken_command",
+  "dra_e03_flowing_guard",
+  "dra_e04_unbroken_grip",
+  "dra_e05_sure_foundation",
+  "dra_e06_executioners_seal",
+  "dra_e07_unquenched_focus",
+  "dra_e08_ashward",
+  "dra_e09_black_ice_reserve",
+  "dra_e10_venom_tempering",
+  "sang_cu_ie001_light_fingers",
+  "sang_cu_ie002_marked_target",
+  "sang_cu_ie003_serrated_opening",
+  "sang_cu_ie004_spoils_of_the_road",
+  "sang_cu_ie005_hidden_compartments",
+  "sang_cu_ie006_smugglers_guard",
+  "sang_cu_ie007_duelists_measure",
+  "sang_cu_ie008_handlers_resilience",
+  "sang_cu_ie009_hunters_call",
+  "sang_cu_ie011_commanders_poise",
+  "sang_cu_ie012_tyrants_edge",
+  "sang_cu_ie013_conquerors_resolve",
+  "sang_mil_ie001_hardened_formation",
+  "sang_mil_ie002_field_salvage",
+  "sang_mil_ie003_calculated_aim",
+  "sang_mil_ie004_reconnaissance_insight",
+  "sang_mil_ie005_decisive_impact",
+  "sang_mil_ie006_boarding_discipline",
+  "sang_mil_ie007_officers_bearing",
+  "sang_mil_ie008_imperial_authority",
+  "sang_sec_ie001_merchants_inspection",
+  "sang_sec_ie002_roadwise_records",
+  "sang_sec_ie003_customs_appraisal",
+  "sang_sec_ie004_watchmans_resilience",
+  "sang_sec_ie006_evidence_assessment",
+  "sang_sec_ie007_duelists_bulwark",
+  "sang_sec_ie008_civic_credentials",
+  "sang_iag_ie001_pathfinders_eye",
+  "sang_iag_ie002_contractors_endurance",
+  "sang_iag_ie003_measured_aim",
+  "sang_iag_ie004_company_standard",
+  "sang_iag_ie005_arena_recognition",
+  "sang_iag_ie006_champions_poise",
+  "sang_iag_ie007_concealed_edge",
+  "sang_iag_ie008_toxic_preparation",
+  "sang_iag_ie009_beastkeepers_instinct",
+  "sang_iag_ie010_rallying_standard"
+ ],
+ "companionInertEffects": [
+  "patient_aim",
+  "armor_crack",
+  "crushing_impact",
+  "deep_cut",
+  "hamstring",
+  "ambush_mastery",
+  "evasive_release",
+  "stalwart",
+  "evasive_guard",
+  "spell_ward",
+  "concussion_guard",
+  "heatproof",
+  "coldproof",
+  "corrosionproof",
+  "surefooted",
+  "conduit_ease",
+  "elemental_focus",
+  "surging_conduit",
+  "regrowth",
+  "unsettling",
+  "ambush_sense",
+  "trailwise",
+  "merchants_eye",
+  "master_merchant",
+  "marsh_survivor",
+  "dragonslayer",
+  "hold_the_line",
+  "vanguard_momentum",
+  "heartwood_vitality",
+  "storm_barrier",
+  "carapace_adaptation",
+  "bleed_exploitation",
+  "kingslayer",
+  "last_stand",
+  "rivers_favor",
+  "unbreakable",
+  "blood_debt",
+  "perfect_balance",
+  "momentum",
+  "spell_echo",
+  "iron_will",
+  "overwhelming_force",
+  "master_duelist",
+  "second_wind",
+  "arcane_overflow",
+  "conduit_mastery",
+  "perfect_timing",
+  "living_steel",
+  "soul_leech",
+  "adaptive_ward",
+  "twin_rivers",
+  "execution_protocol",
+  "master_strategist",
+  "dual_focus",
+  "master_of_arms",
+  "arcane_convergence",
+  "immutable",
+  "battle_scholar",
+  "perfect_recall",
+  "conduit_ascendant",
+  "living_legacy",
+  "mirror_soul",
+  "echoing_arsenal",
+  "world_walker",
+  "fatewoven",
+  "titans_endurance",
+  "river_harmony",
+  "empty_hand",
+  "living_current",
+  "flourishing_soul",
+  "seedbearer",
+  "natures_persistence",
+  "endless_bloom",
+  "blessing_of_renewal",
+  "overflowing_life",
+  "avatar_of_bloom",
+  "gentle_crossing",
+  "between_worlds",
+  "rest_eternal",
+  "passing_whisper",
+  "calm_beyond_fear",
+  "soul_ledger",
+  "blessing_of_acceptance",
+  "mercy_of_the_veil",
+  "avatar_of_passing",
+  "redirected_fate",
+  "threads_intertwined",
+  "weavers_insight",
+  "blessing_of_guidance",
+  "threads_of_consequence",
+  "avatar_of_fate",
+  "worthy_challenge",
+  "unbroken_line",
+  "battle_tempered",
+  "victors_momentum",
+  "clash_of_steel",
+  "blessing_of_valor",
+  "commanding_presence",
+  "avatar_of_war",
+  "endless_study",
+  "prepared_response",
+  "expanding_mind",
+  "eureka",
+  "precision_formula",
+  "archive_eternal",
+  "blessing_of_insight",
+  "universal_understanding",
+  "avatar_of_knowledge",
+  "compassions_grace",
+  "shared_burden",
+  "unwavering_devotion",
+  "faithful_heart",
+  "love_endures",
+  "blessing_of_compassion",
+  "heartward_bond",
+  "avatar_of_devotion",
+  "loaded_dice",
+  "fortunes_favor",
+  "winds_of_change",
+  "unlikely_outcome",
+  "double_or_nothing",
+  "blessing_of_fortune",
+  "twist_of_fate",
+  "avatar_of_chaos",
+  "stones_patience",
+  "unyielding_wall",
+  "bedrock",
+  "ordered_mind",
+  "grounded",
+  "blessing_of_stone",
+  "walls_endure",
+  "avatar_of_endurance",
+  "momentum_unbound",
+  "open_road",
+  "unbound_spirit",
+  "wanderers_reward",
+  "swift_passage",
+  "trailblazer",
+  "blessing_of_freedom",
+  "ever_forward",
+  "avatar_of_freedom",
+  "tempered_steel",
+  "reinforced",
+  "crafted_perfection",
+  "master_craftsman",
+  "living_forge",
+  "blessing_of_creation",
+  "perfected_craft",
+  "avatar_of_creation",
+  "flowing_waters",
+  "cleansing_current",
+  "adaptive_tide",
+  "mercys_gift",
+  "patient_current",
+  "calm_waters",
+  "blessing_of_the_tide",
+  "endless_current",
+  "avatar_of_renewal",
+  "borrowed_seconds",
+  "perfect_memory",
+  "moment_preserved",
+  "unhurried_step",
+  "hourglass_reserve",
+  "blessing_of_the_hour",
+  "keeper_of_history",
+  "avatar_of_time",
+  "dra_e01_ice_forged_edge",
+  "dra_e02_unshaken_command",
+  "dra_e03_flowing_guard",
+  "dra_e04_unbroken_grip",
+  "dra_e05_sure_foundation",
+  "dra_e06_executioners_seal",
+  "dra_e07_unquenched_focus",
+  "dra_e08_ashward",
+  "dra_e09_black_ice_reserve",
+  "dra_e10_venom_tempering",
+  "flowing_discipline",
+  "winters_verdict",
+  "first_swords_legacy",
+  "elemental_sovereignty",
+  "sang_cu_ie001_light_fingers",
+  "sang_cu_ie002_marked_target",
+  "sang_cu_ie003_serrated_opening",
+  "sang_cu_ie004_spoils_of_the_road",
+  "sang_cu_ie005_hidden_compartments",
+  "sang_cu_ie006_smugglers_guard",
+  "sang_cu_ie007_duelists_measure",
+  "sang_cu_ie008_handlers_resilience",
+  "sang_cu_ie009_hunters_call",
+  "sang_cu_ie011_commanders_poise",
+  "sang_cu_ie012_tyrants_edge",
+  "sang_cu_ie013_conquerors_resolve",
+  "sang_mil_ie001_hardened_formation",
+  "sang_mil_ie002_field_salvage",
+  "sang_mil_ie003_calculated_aim",
+  "sang_mil_ie004_reconnaissance_insight",
+  "sang_mil_ie005_decisive_impact",
+  "sang_mil_ie006_boarding_discipline",
+  "sang_mil_ie007_officers_bearing",
+  "sang_mil_ie008_imperial_authority",
+  "sang_sec_ie001_merchants_inspection",
+  "sang_sec_ie002_roadwise_records",
+  "sang_sec_ie003_customs_appraisal",
+  "sang_sec_ie004_watchmans_resilience",
+  "sang_sec_ie006_evidence_assessment",
+  "sang_sec_ie007_duelists_bulwark",
+  "sang_sec_ie008_civic_credentials",
+  "sang_iag_ie001_pathfinders_eye",
+  "sang_iag_ie002_contractors_endurance",
+  "sang_iag_ie003_measured_aim",
+  "sang_iag_ie004_company_standard",
+  "sang_iag_ie005_arena_recognition",
+  "sang_iag_ie006_champions_poise",
+  "sang_iag_ie007_concealed_edge",
+  "sang_iag_ie008_toxic_preparation",
+  "sang_iag_ie009_beastkeepers_instinct",
+  "sang_iag_ie010_rallying_standard"
+ ],
+ "companionUnportedItems": [
+  "Ascended Bloodbound Champion's Maul",
+  "Ascended Bloodbound Champion Helm",
+  "Ascended Bloodbound Champion Cuirass",
+  "Ascended Bloodbound Champion Gauntlets",
+  "Ascended Bloodbound Champion Boots",
+  "Ascended Crimson Champion's Sash",
+  "The Roll of the Ferratum",
+  "Astra Sa'Lahru's Broken Crest"
+ ],
+ "equipSlots": [
+  {
+   "id": "mainhand",
+   "label": "Main Hand",
+   "capacity": 1
+  },
+  {
+   "id": "offhand",
+   "label": "Off Hand",
+   "capacity": 1
+  },
+  {
+   "id": "helmet",
+   "label": "Helmet",
+   "capacity": 1
+  },
+  {
+   "id": "chest",
+   "label": "Chest",
+   "capacity": 1
+  },
+  {
+   "id": "gloves",
+   "label": "Gloves",
+   "capacity": 1
+  },
+  {
+   "id": "boots",
+   "label": "Boots",
+   "capacity": 1
+  },
+  {
+   "id": "rings",
+   "label": "Rings",
+   "capacity": 1
+  },
+  {
+   "id": "necklace",
+   "label": "Necklace",
+   "capacity": 1
+  },
+  {
+   "id": "cloak",
+   "label": "Cloak",
+   "capacity": 1
+  },
+  {
+   "id": "trinkets",
+   "label": "Trinkets",
+   "capacity": 2
+  }
+ ],
+ "twoHandedCategories": [
+  "two_handed",
+  "polearm",
+  "bow",
+  "crossbow"
+ ],
+ "offhandWeaponCategories": [
+  "one_handed",
+  "dagger"
+ ],
+ "itemTierNames": {
+  "1": "Common",
+  "2": "Fine",
+  "3": "Superior",
+  "4": "Masterwork",
+  "5": "Legendary",
+  "6": "Mythic",
+  "7": "Artifact",
+  "8": "Divine Regalia"
+ },
+ "itemTierBySpawnRarity": {
+  "common": 1,
+  "uncommon": 2,
+  "rare": 3,
+  "epic": 4,
+  "unique": 4
+ },
+ "statLabels": {
+  "atk": "Attack",
+  "def": "Defense",
+  "health": "Health",
+  "magic": "Magic",
+  "knowledge": "Knowledge",
+  "speed": "Speed",
+  "accuracy": "Accuracy",
+  "agility": "Agility",
+  "agi": "Agility",
+  "acc": "Accuracy",
+  "spd": "Speed"
+ },
+ "dangerClassMultipliers": {
+  "normal": 1,
+  "elite": 1.5,
+  "boss": 2.5,
+  "world_boss": 4
+ },
+ "spawnRarityRanks": {
+  "common": 0,
+  "uncommon": 1,
+  "rare": 2,
+  "epic": 3,
+  "unique": 4
+ },
+ "spawnRarityUnlockLevels": {
+  "common": 1,
+  "uncommon": 6,
+  "rare": 11,
+  "epic": 16,
+  "unique": 21
+ },
+ "encounters": {
+  "groupSizeCaps": [
+   {
+    "maxLevel": 2,
+    "cap": 1
+   },
+   {
+    "maxLevel": 5,
+    "cap": 2
+   },
+   {
+    "maxLevel": 9,
+    "cap": 3
+   },
+   {
+    "maxLevel": 11,
+    "cap": 4
+   },
+   {
+    "maxLevel": null,
+    "cap": 5
+   }
+  ],
+  "normalFill": [
+   1,
+   1
+  ],
+  "lightFill": [
+   0.25,
+   0.5
+  ],
+  "lightChance": 0.125
+ },
+ "formation": {
+  "coverAccuracyBonus": 3,
+  "coverDamageReduction": 0.3,
+  "backRowMeleePenalty": 0.3,
+  "playerTargetShareWeight": 1.4,
+  "playerTargetShareFloor": 0.35,
+  "targetPositionFactors": {
+   "melee": {
+    "front": 1,
+    "backUncovered": 1,
+    "backCovered": 0.5
+   },
+   "ranged": {
+    "front": 1,
+    "backUncovered": 1.5,
+    "backCovered": 1.5
+   },
+   "spell": {
+    "front": 1,
+    "backUncovered": 1,
+    "backCovered": 1
+   }
+  }
+ },
+ "damageBonusCaps": {
+  "conditional": 1,
+  "stacking": 0.75,
+  "burst": 1.5,
+  "incomingMitigation": 0.6
+ },
+ "handWrittenStats": {
+  "archetypes": {
+   "skirmisher": {
+    "health": 1,
+    "attack": 1,
+    "defense": 0.9,
+    "speed": 1.15,
+    "accuracy": 1.1,
+    "agility": 1.2
+   },
+   "bruiser": {
+    "health": 1.25,
+    "attack": 1.2,
+    "defense": 1,
+    "speed": 0.85,
+    "accuracy": 0.95,
+    "agility": 0.8
+   },
+   "tank": {
+    "health": 1.5,
+    "attack": 0.85,
+    "defense": 1.3,
+    "speed": 0.65,
+    "accuracy": 0.9,
+    "agility": 0.6
+   },
+   "assassin": {
+    "health": 0.8,
+    "attack": 1.35,
+    "defense": 0.75,
+    "speed": 1.3,
+    "accuracy": 1.25,
+    "agility": 1.4
+   },
+   "leader": {
+    "health": 1.2,
+    "attack": 1.1,
+    "defense": 1.1,
+    "speed": 1,
+    "accuracy": 1.05,
+    "agility": 1
+   },
+   "support": {
+    "health": 0.9,
+    "attack": 0.7,
+    "defense": 0.9,
+    "speed": 1,
+    "accuracy": 1.15,
+    "agility": 1.05
+   },
+   "controller": {
+    "health": 1,
+    "attack": 0.85,
+    "defense": 1.1,
+    "speed": 0.95,
+    "accuracy": 1.2,
+    "agility": 0.95
+   },
+   "artillery": {
+    "health": 0.85,
+    "attack": 1.4,
+    "defense": 0.7,
+    "speed": 0.9,
+    "accuracy": 1.3,
+    "agility": 0.75
+   },
+   "summoner": {
+    "health": 0.95,
+    "attack": 0.75,
+    "defense": 0.9,
+    "speed": 0.9,
+    "accuracy": 1.15,
+    "agility": 0.9
+   },
+   "juggernaut": {
+    "health": 1.75,
+    "attack": 1.3,
+    "defense": 1.4,
+    "speed": 0.5,
+    "accuracy": 0.85,
+    "agility": 0.5
+   },
+   "berserker": {
+    "health": 1.1,
+    "attack": 1.45,
+    "defense": 0.8,
+    "speed": 1.05,
+    "accuracy": 1,
+    "agility": 0.9
+   }
+  },
+  "growthPerLevel": 0.2,
+  "secondaryGrowthPerLevel": 0.4
+ },
+ "noHigherEnemiesThroughLevel": 3,
+ "dayparts": [
+  {
+   "id": "morning",
+   "start": 6,
+   "end": 12,
+   "line": "The sky lightens. Morning has broken."
+  },
+  {
+   "id": "afternoon",
+   "start": 12,
+   "end": 18,
+   "line": "The sun climbs toward its peak."
+  },
+  {
+   "id": "evening",
+   "start": 18,
+   "end": 22,
+   "line": "Shadows lengthen as evening comes on."
+  },
+  {
+   "id": "night",
+   "start": 22,
+   "end": 6,
+   "line": "Night falls."
+  }
+ ],
+ "calculator": {
+  "playerLevelCap": 25,
+  "enemyLevelCap": 30,
+  "chart": {
+   "tank": {
+    "base": {
+     "health": 41,
+     "attack": 20,
+     "defense": 15,
+     "accuracy": 7,
+     "agility": 2,
+     "speed": 2
+    },
+    "growth": {
+     "health": 4.9,
+     "attack": 2,
+     "defense": 0.8
+    }
+   },
+   "bruiser": {
+    "base": {
+     "health": 30,
+     "attack": 23,
+     "defense": 10,
+     "accuracy": 7,
+     "agility": 4,
+     "speed": 4
+    },
+    "growth": {
+     "health": 3.6,
+     "attack": 2.5,
+     "defense": 0.6
+    }
+   },
+   "skirmisher": {
+    "base": {
+     "health": 19,
+     "attack": 21,
+     "defense": 9,
+     "accuracy": 7,
+     "agility": 8,
+     "speed": 8
+    },
+    "growth": {
+     "health": 2.3,
+     "attack": 2.3,
+     "defense": 0.5
+    }
+   },
+   "assassin": {
+    "base": {
+     "health": 12,
+     "attack": 27,
+     "defense": 7,
+     "accuracy": 9,
+     "agility": 7,
+     "speed": 9
+    },
+    "growth": {
+     "health": 1.5,
+     "attack": 2.5,
+     "defense": 0.4
+    }
+   },
+   "artillery": {
+    "base": {
+     "health": 14,
+     "attack": 30,
+     "defense": 7,
+     "accuracy": 10,
+     "agility": 4,
+     "speed": 3
+    },
+    "growth": {
+     "health": 1.8,
+     "attack": 2.7,
+     "defense": 0.4
+    }
+   },
+   "controller": {
+    "base": {
+     "health": 24,
+     "attack": 24,
+     "defense": 10,
+     "accuracy": 7,
+     "agility": 5,
+     "speed": 5
+    },
+    "growth": {
+     "health": 2.8,
+     "attack": 2.3,
+     "defense": 0.6
+    }
+   }
+  },
+  "sharedGrowth": {
+   "accuracy": 0.45,
+   "agility": 0.4,
+   "speed": 0.4
+  },
+  "abilityAllowance": 0.93,
+  "magicFromDefense": 0.6,
+  "solitaryShare": 0.65,
+  "solitaryAttackLimit": 1.3,
+  "normalPointsByLevel": [
+   {
+    "maxLevel": 1,
+    "points": 13
+   },
+   {
+    "maxLevel": 2,
+    "points": 15
+   },
+   {
+    "maxLevel": 3,
+    "points": 17
+   },
+   {
+    "maxLevel": 4,
+    "points": 24
+   },
+   {
+    "maxLevel": 5,
+    "points": 35
+   },
+   {
+    "maxLevel": 6,
+    "points": 45
+   },
+   {
+    "maxLevel": 9,
+    "points": 60
+   },
+   {
+    "maxLevel": 10,
+    "points": 80
+   },
+   {
+    "maxLevel": 11,
+    "points": 85
+   },
+   {
+    "maxLevel": 13,
+    "points": 90
+   },
+   {
+    "maxLevel": 15,
+    "points": 100
+   },
+   {
+    "maxLevel": null,
+    "points": 110
+   }
+  ],
+  "threatScale": 23.8,
+  "speedValue": 0.035,
+  "typicalPlayer": [
+   [
+    52,
+    28,
+    18,
+    20,
+    7,
+    5,
+    5
+   ],
+   [
+    54,
+    29,
+    18,
+    20,
+    7,
+    5,
+    5
+   ],
+   [
+    56,
+    30,
+    20,
+    20,
+    8,
+    6,
+    6
+   ],
+   [
+    58,
+    31,
+    20,
+    20,
+    8,
+    6,
+    6
+   ],
+   [
+    60,
+    32,
+    21,
+    20,
+    9,
+    7,
+    6.5
+   ],
+   [
+    70,
+    35,
+    33,
+    19,
+    10,
+    7,
+    7
+   ],
+   [
+    72,
+    35,
+    35,
+    19,
+    10,
+    7,
+    7.5
+   ],
+   [
+    73,
+    37,
+    35,
+    20,
+    11,
+    8,
+    8
+   ],
+   [
+    75,
+    38,
+    36,
+    20,
+    11,
+    8,
+    8.5
+   ],
+   [
+    78,
+    39,
+    37,
+    20,
+    12,
+    9,
+    8.5
+   ],
+   [
+    80,
+    40,
+    37,
+    20,
+    12,
+    9,
+    9.5
+   ],
+   [
+    89,
+    54,
+    36,
+    22,
+    11,
+    10,
+    9.5
+   ],
+   [
+    91,
+    56,
+    36,
+    22,
+    12,
+    11,
+    10
+   ],
+   [
+    93,
+    56,
+    38,
+    23,
+    12,
+    11,
+    10.5
+   ],
+   [
+    95,
+    58,
+    38,
+    23,
+    13,
+    12,
+    11
+   ],
+   [
+    97,
+    59,
+    39,
+    23,
+    13,
+    12,
+    11
+   ],
+   [
+    99,
+    59,
+    39,
+    23,
+    13,
+    12,
+    12
+   ],
+   [
+    85,
+    55,
+    66,
+    33,
+    15,
+    12,
+    12
+   ],
+   [
+    87,
+    55,
+    67,
+    33,
+    15,
+    12,
+    12.5
+   ],
+   [
+    89,
+    57,
+    69,
+    34,
+    16,
+    13,
+    13
+   ],
+   [
+    90,
+    57,
+    72.5,
+    34,
+    16,
+    13,
+    13.5
+   ],
+   [
+    93,
+    58,
+    74.5,
+    35,
+    16,
+    13,
+    14
+   ],
+   [
+    95,
+    60,
+    75.5,
+    35,
+    17,
+    14,
+    14.5
+   ],
+   [
+    97,
+    60,
+    75.5,
+    35,
+    17,
+    14,
+    14.5
+   ],
+   [
+    98,
+    62,
+    77.5,
+    35,
+    18,
+    15,
+    15.5
+   ]
+  ],
+  "abilityPrices": {
+   "basic": 0,
+   "utility": 0,
+   "heavy": 0.2,
+   "afflicting": 0.2,
+   "area": 0.5
+  },
+  "accuracyBonusPrice": 0.02,
+  "accuracyBonusPriceMax": 0.2,
+  "extraAbilityShare": 0.25,
+  "heavyHitTestedMax": 1.8
+ }
+}
