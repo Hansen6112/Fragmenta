@@ -453,10 +453,21 @@ function enemySlotForCreature(state, creature) {
 // already set for Disarm's own attack penalty. Takes the enemy's own
 // PER_ENEMY_FIELDS wrapper (NOT creatureObj) -- see the comment above.
 function effectiveEnemyAgility(enemySlot) {
-  return Math.max(0, (enemySlot.creatureObj.agi || 0) + enemyStatusFlatStatTotal(enemySlot, "agi") + enemyPassiveAgility(enemySlot));
+  // Bug fix (2 Jan 2027), Bug 45: Slowed's own agiPct/spdPct (-0.1/-0.2,
+  // enemyabilities.js) were declared from the very first enemy status
+  // system commit but never actually read for an enemy here -- same
+  // "declared but never read" gap Disarm's atkPct/Sunder Armor's defPct
+  // (effectiveEnemyAtk/effectiveEnemyDefense, just above) already had
+  // before their own fixes. Applied as a multiplier on the creature's
+  // own base stat, same point pctPenalty lands in those two siblings.
+  const pctPenalty = enemyStatusPctStatTotal(enemySlot, "agiPct");
+  return Math.max(0, (enemySlot.creatureObj.agi || 0) * (1 + pctPenalty) + enemyStatusFlatStatTotal(enemySlot, "agi") + enemyPassiveAgility(enemySlot));
 }
 function effectiveEnemySpeed(enemySlot) {
-  return Math.max(0, (enemySlot.creatureObj.spd || 0) + enemyStatusFlatStatTotal(enemySlot, "spd"));
+  // Bug fix (2 Jan 2027), Bug 45: same spdPct gap as effectiveEnemyAgility's
+  // own agiPct fix just above.
+  const pctPenalty = enemyStatusPctStatTotal(enemySlot, "spdPct");
+  return Math.max(0, (enemySlot.creatureObj.spd || 0) * (1 + pctPenalty) + enemyStatusFlatStatTotal(enemySlot, "spd"));
 }
 function effectiveEnemyAccuracy(enemySlot) {
   return Math.max(0, (enemySlot.creatureObj.acc || 0) + enemyStatusFlatStatTotal(enemySlot, "acc") + (enemySlot.passiveAttackMods ? enemySlot.passiveAttackMods.acc : 0));
