@@ -1455,7 +1455,9 @@ const PIPELINE_FORMULAS = {
     // rollPlayerDamage*riposteMultiplier product so the single combined
     // Math.round below stays exactly where it is -- see
     // calculateLateOutgoingMultiplier's own header.
-    let edmg = calculateLateOutgoingMultiplier(state, "player", { holder: state, role: "player", edmg: rollPlayerDamage(state, creature) * riposteMultiplier(state) }, "clashOfSteel").edmg;
+    // Bug fix (2 Jan 2027), Bug 41: added `state` -- see applyOpeningReach's
+    // own comment (combat.js) for why this ctx needs it now.
+    let edmg = calculateLateOutgoingMultiplier(state, "player", { holder: state, role: "player", state, edmg: rollPlayerDamage(state, creature) * riposteMultiplier(state) }, "clashOfSteel").edmg;
     // Damage Types v2 (off by default): rollPlayerDamage's own internal
     // mitigation is untouched (it's always a flat physical counter, out
     // of this migration's scope per this formula's own header) -- only
@@ -1481,7 +1483,7 @@ const PIPELINE_FORMULAS = {
   countercutCounterPlayer(actor, target, action, ctx, hitInfo) {
     const state = ctx.state;
     const creature = target.ref.creatureObj;
-    let edmg = calculateLateOutgoingMultiplier(state, "player", { holder: state, role: "player", edmg: rollPlayerDamage(state, creature) * action.countercutPct }, "countercut").edmg;
+    let edmg = calculateLateOutgoingMultiplier(state, "player", { holder: state, role: "player", state, edmg: rollPlayerDamage(state, creature) * action.countercutPct }, "countercut").edmg;
     if (DAMAGE_TYPES_V2) {
       const dType = resolveDamageType(action, equipmentWeaponDamageType(state), null);
       edmg = Math.round(edmg * dmgTagMultiplier(creature, dType));
@@ -1496,7 +1498,7 @@ const PIPELINE_FORMULAS = {
   setTheSpearCounter(actor, target, action, ctx, hitInfo) {
     const state = ctx.state;
     const creature = target.ref.creatureObj;
-    let edmg = calculateLateOutgoingMultiplier(state, "player", { holder: state, role: "player", edmg: rollPlayerDamage(state, creature) * action.setTheSpearPct }, "setTheSpear").edmg;
+    let edmg = calculateLateOutgoingMultiplier(state, "player", { holder: state, role: "player", state, edmg: rollPlayerDamage(state, creature) * action.setTheSpearPct }, "setTheSpear").edmg;
     if (DAMAGE_TYPES_V2) {
       const dType = resolveDamageType(action, equipmentWeaponDamageType(state), null);
       edmg = Math.round(edmg * dmgTagMultiplier(creature, dType));

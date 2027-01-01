@@ -231,6 +231,53 @@ record("KILL-ZONE-ADDS-15-OR-25-PCT-DAMAGE-VS-ROOTED-STAGGERED-OR-SLOWED-01", "t
   return { pass: before === false && after === true && value === 1.25, before, after, value };
 });
 
+// Bug fix (2 Jan 2027), Bug 41: Pack Instinct's own `when`
+// (aliveAllies(ctx.state)...) and Kill Zone's own `when`
+// (ctx.state.combat...) are both re-evaluated by EVERY player-role call
+// of calculateLateOutgoingMultiplier, not just the group each belongs
+// to -- modifiersForHook's own `when` pass runs before the late-group
+// filter narrows anything. Every one of those call sites (a basic
+// attack's own openingReach check in pipeline.js; Riposte/Countercut/
+// Set the Spear in actions.js) built its ctx with `holder` but no
+// `state`, so simply having either node learned turned any qualifying
+// hit into a crash. These go through the REAL dispatch (usePlayerAction/
+// resolveRiposteCounterPlayer/resolveCountercutCounterPlayer/
+// resolveSetTheSpearCounter), not a direct call to either registry
+// entry, so they exercise the actual ctx these functions build --
+// record()'s own try/catch turns a crash into a failing `errors>0`
+// entry, which is the signal under test here.
+record("PACK-INSTINCT-DOES-NOT-CRASH-A-REAL-BASIC-ATTACK-01", "with Pack Instinct learned and a living ally (satisfying its own when()), a forced-hit basic attack runs through calculateLateOutgoingMultiplier's openingReach group without throwing", () => {
+  const sb = buildSandbox(true);
+  const s = freshScoutInCombat(sb);
+  learn(s, "pack_instinct", 1);
+  s.recruitAlly("kessa");
+  const before = sb.G("activeEnemySlot")(s.combat).hp;
+  withForcedHit(sb, () => sb.G("usePlayerAction")(s, "basic_attack"));
+  const after = sb.G("activeEnemySlot")(s.combat).hp;
+  return { pass: after < before, before, after };
+});
+record("KILL-ZONE-DOES-NOT-CRASH-A-REAL-BASIC-ATTACK-01", "with Kill Zone learned, a forced-hit basic attack runs through calculateLateOutgoingMultiplier's openingReach group without throwing, even against an enemy with none of Rooted/Staggered/Slowed (when() reads ctx.state.combat before it ever checks the statuses)", () => {
+  const sb = buildSandbox(true);
+  const s = freshScoutInCombat(sb);
+  learn(s, "kill_zone", 2);
+  const before = sb.G("activeEnemySlot")(s.combat).hp;
+  withForcedHit(sb, () => sb.G("usePlayerAction")(s, "basic_attack"));
+  const after = sb.G("activeEnemySlot")(s.combat).hp;
+  return { pass: after < before, before, after };
+});
+record("KILL-ZONE-DOES-NOT-CRASH-A-REAL-RIPOSTE-COUNTERCUT-OR-SET-THE-SPEAR-01", "the same ctx.state gap reached through the three free-strike orchestrators named in the bug report, not just a basic attack", () => {
+  const sb = buildSandbox(true);
+  const s = freshScoutInCombat(sb);
+  learn(s, "kill_zone", 2);
+  const creature = sb.G("activeEnemySlot")(s.combat).creatureObj;
+  const before = sb.G("activeEnemySlot")(s.combat).hp;
+  withForcedHit(sb, () => sb.G("resolveRiposteCounterPlayer")(s, creature));
+  withForcedHit(sb, () => sb.G("resolveCountercutCounterPlayer")(s, creature, 0.5));
+  withForcedHit(sb, () => sb.G("resolveSetTheSpearCounter")(s, creature, 0.5));
+  const after = sb.G("activeEnemySlot")(s.combat).hp;
+  return { pass: after < before, before, after };
+});
+
 // ---- Relentless Tracking ----
 record("RELENTLESS-TRACKING-STACKS-A-DEFENSE-DEBUFF-ON-CRITS-VS-THE-MARKED-TARGET-ONLY-01", "a crit against the Marked enemy stacks relentless_tracking_r1 (capped at 3); a crit against an unmarked enemy does nothing", () => {
   const sb = buildSandbox(true);

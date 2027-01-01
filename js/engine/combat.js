@@ -3096,8 +3096,22 @@ function applyActiveElementRider(ctx) {
 // precedent as Executioner's own Amendment 1 gap close. `holders`
 // already covers player/ally/enemy (exactly what these two functions'
 // own callers already reached), so this is not a widening.
+// Bug fix (2 Jan 2027), Bug 41: calculateLateOutgoingMultiplier's own
+// modifiersForHook call re-evaluates EVERY "calculateDamage.outgoing"
+// entry's `when` for the player, not just entries in this function's
+// own "openingReach" group (the group filter only narrows the RESULT,
+// after every when() has already run) -- so Hunt Master's Pack
+// Instinct (`when: aliveAllies(ctx.state)...`) and Kill Zone
+// (`when: ctx.state.combat...`) both need a real ctx.state here, same
+// as every other player-role call of this function (Riposte/Countercut/
+// Set the Spear in actions.js; the ambush/borrowedSeconds groups in
+// pipeline.js). Without it, learning either node turned any hit that
+// reaches this point into a crash (ctx.state undefined) -- the ctx's
+// own `holder` field is this exact state for player role already, but
+// nothing here was named `state`, which is the only name either node's
+// own `when` reads.
 function applyOpeningReach(state, dmg) {
-  return calculateLateOutgoingMultiplier(state, "player", { holder: state, role: "player", edmg: dmg }, "openingReach").edmg;
+  return calculateLateOutgoingMultiplier(state, "player", { holder: state, role: "player", state, edmg: dmg }, "openingReach").edmg;
 }
 
 // Generalized Opening Reach, for an enemy or ally attacker -- see

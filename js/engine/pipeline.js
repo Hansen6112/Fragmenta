@@ -3109,7 +3109,11 @@ function calculateDamagePlayerActor(actor, target, action, ctx, hitInfo) {
   // in a bucket like every other damage multiplier (R3). Single
   // Math.round, same as the inline call it replaces; action.lateOutgoingGroup
   // is unset (and this a no-op) for every action except ambush.
-  if (action.lateOutgoingGroup) dmg = calculateLateOutgoingMultiplier(state, "player", { holder: state, role: "player", edmg: dmg, bucketTotals: action._bucketTotals || (action._bucketTotals = {}) }, action.lateOutgoingGroup).edmg;
+  // Bug fix (2 Jan 2027), Bug 41: see applyOpeningReach's own comment
+  // (combat.js) -- every player-role call of calculateLateOutgoingMultiplier
+  // needs a real ctx.state, not just `holder`, or Pack Instinct/Kill
+  // Zone's own `when` crashes the instant either is learned.
+  if (action.lateOutgoingGroup) dmg = calculateLateOutgoingMultiplier(state, "player", { holder: state, role: "player", state, edmg: dmg, bucketTotals: action._bucketTotals || (action._bucketTotals = {}) }, action.lateOutgoingGroup).edmg;
 
   const openingReach = action.openingReach || "none";
   if (openingReach === "physicalGated" ? physicalBranch : openingReach === "unconditional") {
@@ -3131,7 +3135,8 @@ function calculateDamagePlayerActor(actor, target, action, ctx, hitInfo) {
   // value function still reads borrowedSecondsActive(ctx.holder)
   // unchanged, so it's a no-op (factor 1, edmg unchanged) exactly when
   // the old inline condition was false, same single Math.round either way.
-  if (action.borrowedSecondsBonusInDamage) dmg = calculateLateOutgoingMultiplier(state, "player", { holder: state, role: "player", edmg: dmg, bucketTotals: action._bucketTotals || (action._bucketTotals = {}) }, "borrowedSeconds").edmg;
+  // Bug fix (2 Jan 2027), Bug 41: same ctx.state gap as just above.
+  if (action.borrowedSecondsBonusInDamage) dmg = calculateLateOutgoingMultiplier(state, "player", { holder: state, role: "player", state, edmg: dmg, bucketTotals: action._bucketTotals || (action._bucketTotals = {}) }, "borrowedSeconds").edmg;
 
   const reportPhysical = action.reportPhysical === "coreBranch" ? physicalBranch : true;
 
