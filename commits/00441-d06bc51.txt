@@ -1,0 +1,19 @@
+range: 23f1409bb493d71d0844596fcc2a0decec4ec730..d06bc5171529c08b866a9e86e62949bb96e9a3d6
+=== d06bc5171529c08b866a9e86e62949bb96e9a3d6 2027-01-01 00:38:27 +0000
+Fix bug 40: Interpose/Last Wall could take the player's last Health without downing them
+bulwarkInterpose and bulwarkLastWall (actions.js) redirect part or all
+of a hit meant for an ally onto the player via applyPlayerDamage
+directly, inside applyAndReact's ally-target branch -- but unlike
+every other source that can drop the player's Health to 0
+(applySelfHealthCost; every player-hit site in pipeline.js), nothing
+ever followed up with resolvePlayerDefeatOrDowned there. A redirect
+that took the player's last Health left them fully standing and able
+to act, instead of downed right then like any other lethal hit.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/engine/pipeline.js                 | 19 +++++++++++++++++++
+ tools/tests/warrior_bulwark_ledger.js | 26 ++++++++++++++++++++++++++
+ 2 files changed, 45 insertions(+)
