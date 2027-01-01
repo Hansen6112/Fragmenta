@@ -33,7 +33,8 @@ namespace Fragmenta.Engine
         /// player's Defense times a number, and doesn't fade: without Health it is gone.
         /// </summary>
         // JAVASCRIPT BUG, copied: it is given Accuracy and Agility as well, but under other names than
-        // what a companion's are read from (`acc` and `agi` in `createSummon`), so it has 0 of both.
+        // what a companion's are read from (`acc` and `agi` in `createSummon`), so it has 0 of both,
+        // and nothing that would change them (a status, a buff or cover) does.
         internal Companion(GameData data, SummonKind kind, string name, int maxHealth, int atk, double defense, string position)
         {
             _data = data;

@@ -158,6 +158,7 @@ namespace Fragmenta.Engine
         internal void EndCombat()
         {
             Combat = null;
+            foreach (Companion summon in Party.FindAll(c => c.Kind != null)) summon.Alive = false;
             Party.RemoveAll(c => c.Kind != null);
         }
 

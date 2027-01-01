@@ -151,7 +151,7 @@ namespace Fragmenta.Engine
             foreach (Companion summon in Summons())
             {
                 if (summon.StaysFor == null || --summon.StaysFor > 0) continue;
-                EndSummon(summon, $"{summon.Name}'s time is up, and it crumbles away.", destroyed: false, lines);
+                EndSummon(summon, $"{summon.Name}'s time is up, and it crumbles away.", lines);
             }
             if (_state.Combat == null) return;
             if (Rank("reinforced_carvings") == 0) return;
@@ -192,7 +192,7 @@ namespace Fragmenta.Engine
 
         // ---- Ending ----
 
-        private void EndSummon(Companion summon, string line, bool destroyed, List<string> lines)
+        private void EndSummon(Companion summon, string line, List<string> lines)
         {
             summon.Alive = false;
             summon.Health = 0;
@@ -224,7 +224,7 @@ namespace Fragmenta.Engine
         // player does works, and no enemy can finish them (`standingAllies` counts summons).
         private void SummonsFallWithPlayer()
         {
-            foreach (Companion summon in Summons()) EndSummon(summon, "", destroyed: false, new List<string>());
+            foreach (Companion summon in Summons()) EndSummon(summon, "", new List<string>());
         }
     }
 }

@@ -704,7 +704,8 @@ async function recordTrees(count, masterSeed, classId) {
       if (caster && (s.flags.pendingTwinAttunementChoice ? !below(3) : !below(200))) return `choose ${below(8) ? G("ELEMENTS")[pair && below(6) ? pair[1] : pick(MAGIC)].name.toLowerCase() : pick(["cheese", character.element])}`;
       if (!s.combat) {
         if (setup.length) return setup.shift();
-        while (toEquip.length) { const name = toEquip.shift(); if (canEquip(s, name)) return `equip ${name}`; }
+        // With a Necromancer's Necrotic, this ring stops the game with an error (`genericSynergy`).
+        while (toEquip.length) { const name = toEquip.shift(); if (canEquip(s, name) && !(classId === "bruise" && name === "the ouroboros loop")) return `equip ${name}`; }
         if (presents.length) return presents.shift();
         if (s.abilityPoints > 0 && tries-- > 0) { const lesson = nextLesson(s); if (lesson) return lesson; }
         if (second && !below(s.learnedNodes.twin_fury ? 2 : 12) && canEquip(s, second.toLowerCase())) return `equip ${second.toLowerCase().replace(/^the /, "")} offhand`;

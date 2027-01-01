@@ -255,7 +255,7 @@ namespace Fragmenta.Engine
         {
             if (companion.Kind != null)
             {
-                if (companion.Alive && companion.Health <= 0) EndSummon(companion, $"{companion.Name} is destroyed.", destroyed: true, lines);
+                if (companion.Alive && companion.Health <= 0) EndSummon(companion, $"{companion.Name} is destroyed.", lines);
                 return;
             }
             if (companion.Fading)
