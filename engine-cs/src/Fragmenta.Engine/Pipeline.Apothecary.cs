@@ -301,7 +301,7 @@ namespace Fragmenta.Engine
                         int damage = status.Effect.Dot == null ? 0 : AtLeastOne(MaxHealthOf(friend) * status.Effect.Dot.PctMaxHp * status.Stacks);
                         Afflict(target, status.Id, status.TurnsLeft, damage, status.Stacks, source: node.Name);
                     }
-                    // JAVASCRIPT BUG, copied: a word is missing for a companion, "Thoren nothing to cure."
+                    // JAVASCRIPT BUG, copied: for a companion it says "The Kessa Vire nothing to cure."
                     lines.Add(moved.Count > 0 ? $"{node.Name} draws the sickness from {whom} and lashes it onto {name}."
                         : $"{(friend == null ? "You have" : Text.WithThe(friend.Name, capitalize: true))} nothing to cure.");
                     Bloodletting(friend, moved.Select(s => s.Id).ToList(), lines);

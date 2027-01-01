@@ -90,8 +90,8 @@ With summons (the Mage's Summoner and the Bruise's Necromancer):
   doesn't pass on why it fell.
 - Raise Sul-Keth and Ossuary are spent even if there is no body to raise, or no
   room (`useTreeUtilityAbility` counts the use first).
-- Blight from Withering Touch and Rot does no damage each round, like the Venom
-  and Burning below.
+- Blight from Withering Touch and Rot does no damage each round
+  (`inflictStatusOnHit` gives an amount to Bleeding, Venom and Burning only).
 - Nothing is printed when summons fall with the player, not even the damage
   from Bone Burst (`resolvePlayerDefeatOrDowned` drops the lines).
 
@@ -164,20 +164,13 @@ Three stop the JavaScript with an error, and aren't copied:
 
 In the Apothecary's ability trees:
 
-- Weakened Host never does anything: it looks for statuses on the creature, but
-  they are kept beside it (`weakenedHostDirectApply`).
-- Purge does next to no damage. It uses none of the player's Magic, so its bonus
-  for each status it clears has nothing to add to.
-- The Venom from Venom Vial, Tainted Cloud and Plague Draught and the Burning
-  from Velth Charge and Valdrek Charge do no damage each round
-  (`inflictStatusOnHit` gives them no amount).
-- Elemental Reaction, Chain Reaction, Leech Draught and Black Remedy's healing
-  work but print nothing, not even when Chain Reaction kills an enemy and gives
-  gold: `rollPlayerDamageCoreForPipeline` drops what `runReactionHook` returns.
+- Weakened Host only makes free strikes, like a riposte, stronger. Every other
+  attack leaves it out (`rollPlayerDamageCoreForPipeline` never calls
+  `calculateIncomingDamage`).
+- Bitter Cure on a companion with nothing to cure prints "The Kessa Vire nothing
+  to cure."
 - A second Sleeping Draught turns Drowsy into Asleep, which is better for the
   enemy: nothing reads Asleep, and the penalties of Drowsy are gone.
-- Bitter Cure and Transfusion can't be used on a companion, although their code
-  allows for one (`matchTreeAbilityVerb`, `useTreeUtilityAbility`).
 - Elemental Ward does nothing on a companion, because an attack on one doesn't
   say what kind it is.
 - The Defense from Fortify and Elixir of the Unbroken does nothing for a
