@@ -1,0 +1,28 @@
+range: f421dacf5e8e697ba89a36af47078f594717675b..bc545a802e700bcb8225d9bf28eaf656b9ca2816
+=== bc545a802e700bcb8225d9bf28eaf656b9ca2816 2027-01-01 16:57:07 +0000
+Fix bug 78: Null Field's ward did nothing for companions
+Null Field's calculateDamage.incoming modifier declared no `source`,
+so registerClassTreeModifiers' own default stayed in place --
+{kind: "passive", id: "null_field"}. sourceActiveOn checks
+holder.passives.includes("null_field"), true for the player (who
+learned the node) but never true for a companion's own passives array,
+so modifiersForHook filtered the entry out entirely for any ally/
+companion target despite `holders` already listing "ally" -- the
+mitigation never even ran. Elemental Skin's own identical dual-holder
+entry already overrides this with source:{kind:"always"} for exactly
+this reason (confirmed still working correctly for a companion via the
+real attack path); Null Field just never got the same override. Added
+it, matching Elemental Skin's precedent exactly.
+
+Every existing Null Field test called mod.value(ctx) directly,
+bypassing the source/holders gate entirely -- added an end-to-end test
+through the real resolveEnemyAttackOnAlly, against Hadrian (the one
+real companion).
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/abilitytrees.js                     | 14 ++++++++++++
+ tools/tests/mage_kabal_inquisitor_ledger.js | 35 +++++++++++++++++++++++++++++
+ 2 files changed, 49 insertions(+)
