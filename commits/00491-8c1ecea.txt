@@ -1,0 +1,26 @@
+range: a8be9ed07dab2fcebcebaf343cda599069e785ad..8c1eceaeede4dd387521bcfe12d2b3d6454feac1
+=== 8c1eceaeede4dd387521bcfe12d2b3d6454feac1 2027-01-01 21:07:42 +0000
+Bug 87: Step Between's "on <ally>" tail never reaches the ability
+matchTreeAbilityVerb (parser.js) only lets a node's rest-of-line tail
+through when it's in the friendlyTargeted/takesRestArg list -- Step
+Between (stepBetween) was never added, even though
+useTreeUtilityAbility's own ally-resolution gate (combat.js) already
+treats it as friendly-targeted. "step between on <ally>" therefore
+never matched at all; only the bare phrase did, which always resolves
+to a null ally and "Step between whom?" with no way to actually
+answer.
+
+Added a real end-to-end test driving the actual "step between on
+<ally>" command through handleInput, alongside the existing tests that
+only ever called useTreeUtilityAbility directly with targetArg already
+split out (never exercising the broken dispatch). Toggle-verified
+against a stash of the parser.js fix: 25/26 without it, 26/26 with it
+restored.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/engine/parser.js                     |  9 ++++-
+ tools/tests/bruise_riftwalker_ledger.js | 67 ++++++++++++++++++++++++++++-----
+ 2 files changed, 66 insertions(+), 10 deletions(-)

@@ -1,0 +1,20 @@
+diff --git a/js/engine/parser.js b/js/engine/parser.js
+index 5800fc5..4765142 100644
+--- a/js/engine/parser.js
++++ b/js/engine/parser.js
+@@ -166,7 +166,14 @@ function matchTreeAbilityVerb(lower, state) {
+     // function's own takesRestArg gate below -- the "on <ally>" tail
+     // was silently dropped before useTreeUtilityAbility's own (separately
+     // gated, see that function's own fix) ally resolution ever ran.
+-    const friendlyTargeted = node.ability.healFriendly || node.ability.cleanseFriendly || node.ability.buffFriendly || node.ability.tempHealthFriendly || node.ability.elementalWardFriendly || node.ability.infuseElementFriendly || node.ability.elementalWardFriendlyChoice || node.ability.moveStatusToEnemy || node.ability.selfHealthCostThenHealFriendly;
++    // Bug fix (2 Jan 2027), Bug 87: Riftwalker's Step Between
++    // (stepBetween) has the identical gap -- useTreeUtilityAbility's own
++    // ally-resolution gate (combat.js) already lists it, but it was
++    // never added here, so "step between on <ally>" never matched
++    // takesRestArg at all; only the bare phrase did, which always
++    // resolves to a null ally and "Step between whom?" with no way to
++    // actually answer that question.
++    const friendlyTargeted = node.ability.healFriendly || node.ability.cleanseFriendly || node.ability.buffFriendly || node.ability.tempHealthFriendly || node.ability.elementalWardFriendly || node.ability.infuseElementFriendly || node.ability.elementalWardFriendlyChoice || node.ability.moveStatusToEnemy || node.ability.selfHealthCostThenHealFriendly || node.ability.stepBetween;
+     // Toxins' Reagent Flask (23 Dec): a roll-based action can ALSO take
+     // a rest tail now, for action.elementChoice's own "as <element>"
+     // (useTreeAbility, combat.js) -- same two-shape match, widened
