@@ -59,7 +59,7 @@ public sealed class Transcript
 
     private static GameData Pretending(Pretend pretend)
     {
-        string key = $"{pretend.AttackType} {pretend.WeakTo}";
+        string key = $"{pretend.AttackType} {pretend.WeakTo} {pretend.Resists} {pretend.AbilityType}";
         lock (Pretended)
         {
             if (Pretended.TryGetValue(key, out GameData? data)) return data;
@@ -68,7 +68,9 @@ public sealed class Transcript
             {
                 creature.AttackType = pretend.AttackType ?? creature.AttackType;
                 if (pretend.WeakTo != null) creature.DmgTags[pretend.WeakTo] = "weak";
+                if (pretend.Resists != null) creature.DmgTags[pretend.Resists] = "resist";
             }
+            if (pretend.AbilityType != null) foreach (EnemyAbility ability in data.Abilities.Values) ability.DamageType = pretend.AbilityType;
             return data;
         }
     }
@@ -83,6 +85,7 @@ public sealed class Transcript
         ["moment", var id] => Quietly(() => game.ReachStoryMoment(id)),
         ["trees"] => game.ShowTrees(),
         ["train", var name] => game.Train(name),
+        ["choose", var name] => game.ChooseElement(name),
         ["respec"] => game.Respec(),
         ["equip", var name] when name.EndsWith(" offhand") => game.Equip(name[..^8], inOffhand: true),
         ["equip", var name] => game.Equip(name),
@@ -117,6 +120,7 @@ public sealed class Transcript
     {
         [BuffKind.TakesLess] = "incomingDmgReductionPct", [BuffKind.TakesMore] = "incomingDmgIncreasePct", [BuffKind.Attack] = "atkPctBuff", [BuffKind.Defense] = "defPctBuff", [BuffKind.Dodge] = "dodgeChanceBuff",
         [BuffKind.Agility] = "agi", [BuffKind.Speed] = "spd", [BuffKind.LingeringSalve] = "lingeringSalveRegen", [BuffKind.BracingSalve] = "tonicActiveMarker", [BuffKind.Infused] = "infusedElement", [BuffKind.Ward] = "elementalWardPct",
+        [BuffKind.NullField] = "nullFieldReductionPct", [BuffKind.RiverLight] = "bastionBarrier",
     };
 
     private static IEnumerable<string> Shown(Buffs buffs) => buffs.All.Select(b => FormattableString.Invariant($"{BuffNames[b.Kind]} {b.Amount} {b.TurnsLeft} {b.Element} {b.Status}").TrimEnd());
@@ -149,6 +153,15 @@ public sealed class Transcript
                     concealed = c.Concealed, marked = c.Marked == null ? (int?)null : c.Enemies.IndexOf(c.Marked), turns = new[] { c.UntouchableTurns, c.ShadowTurns, c.RunDownTurns },
                     hurt = c.TookDamage, draw = c.Draw, strikeBonus = c.StrikeBonus, packBonus = c.PackBonus, secondKnife = c.SecondKnife, apexUses = c.ApexUses,
                     staggers = c.HidingStaggers, struckFromHiding = c.StruckFromHiding,
+                });
+            }
+            if (s.Class == "mage") snapshot["trees"]!["elements"] = new JArray(s.FirstElement!, s.SecondElement!, s.PendingElementChoice);
+            if (c != null && s.Class == "mage")
+            {
+                snapshot["trees"]!["mage"] = JObject.FromObject(new
+                {
+                    turns = new[] { c.HandTurns, c.EvasionTurns }, avatar = c.IsAvatar, counterspell = c.Counterspell, last = c.LastCast,
+                    warded = new[] { c.Warded }.Concat(s.Party.Select(p => p.Warded)), shields = s.Party.Select(p => p.TempHealth), eroded = c.Enemies.Select(e => e.Eroded),
                 });
             }
             if (c != null && s.Class == "apothecary")
@@ -255,7 +268,7 @@ public sealed class RecordedCharacter
 /// <summary>Changes to every creature, for what none of the ported ones can show.</summary>
 public sealed class Pretend
 {
-    public string? AttackType, WeakTo;
+    public string? AttackType, WeakTo, Resists, AbilityType;
 }
 
 public sealed class RecordedStep

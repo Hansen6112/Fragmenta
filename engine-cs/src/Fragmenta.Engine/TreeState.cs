@@ -23,6 +23,10 @@ namespace Fragmenta.Engine
         Infused,
         /// <summary>Takes this much less damage of one element.</summary>
         Ward,
+        /// <summary>Takes this much less damage that isn't physical or corrosive.</summary>
+        NullField,
+        /// <summary>Gives this part of maximum Health as Temporary Health each round.</summary>
+        RiverLight,
     }
 
     public sealed class Buff
@@ -217,6 +221,27 @@ namespace Fragmenta.Engine
         /// the ability's usual one (`pendingUtilityElementChoice`).
         /// </summary>
         public string? ChosenElement { get; set; }
+
+        // ---- The Mage ----
+
+        // Rounds left.
+        public int HandTurns { get; set; }
+        public int EvasionTurns { get; set; }
+
+        /// <summary>
+        /// JAVASCRIPT BUG, copied: it is meant to last 3 rounds, but nothing counts them
+        /// down, so it lasts until the fight ends (`elementalAvatarTurnsLeft`).
+        /// </summary>
+        public bool IsAvatar { get; set; }
+
+        /// <summary>The next ability of an enemy this round does nothing.</summary>
+        public bool Counterspell { get; set; }
+
+        /// <summary>Ward or Sanctum gave the player Temporary Health, for Retaliating Ward.</summary>
+        public bool Warded { get; set; }
+
+        /// <summary>The element of the last elemental ability.</summary>
+        public string? LastCast { get; set; }
 
         internal void PressAdvance(GameState state, bool attacking)
         {

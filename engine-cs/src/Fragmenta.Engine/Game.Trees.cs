@@ -7,7 +7,7 @@ namespace Fragmenta.Engine
     // Ability trees (js/engine/abilitytrees.js, js/data/abilitytrees.js):
     // spending points on them, and using what they teach. What an ability does
     // when it is used is in Pipeline.Trees.cs. Only the Warrior's, the
-    // Scout's and the Apothecary's are ported.
+    // Scout's, the Apothecary's and the Mage's are ported, without the Mage's Summoner.
     public sealed partial class Game
     {
         private const string RespecToken = "a respec token";
@@ -51,8 +51,10 @@ namespace Fragmenta.Engine
                 if (node == null) continue;
                 string? refusal = WhyNotLearn(tree, node);
                 if (refusal != null) return new List<string> { refusal };
-                State.Learn(node);
-                return new List<string> { $"{node.Name} advances to rank {State.Rank(node.Id)}/{node.MaxRank}. (Ability points remaining: {State.AbilityPoints})" };
+                State.Learn(tree, node);
+                var lines = new List<string> { $"{node.Name} advances to rank {State.Rank(node.Id)}/{node.MaxRank}. (Ability points remaining: {State.AbilityPoints})" };
+                if (State.PendingElementChoice) lines.Add($"Twin Attunement opens a second discipline -- choose one (type 'choose <element>'), beyond your {FirstElementName}: {AllElements}.");
+                return lines;
             }
             return new List<string> { $"No ability matches \"{name}\"." };
         }
@@ -175,6 +177,9 @@ namespace Fragmenta.Engine
                 }
             }
             combat.CritBonus = 0;
+            // JAVASCRIPT BUG, copied: this comes after everyone has acted and is gone before anyone
+            // acts again, so Flicker Step does nothing (`useTreeAbility`).
+            if (node.Id == "blade_channel" && State.Rank("flicker_step") > 0 && State.Combat != null) combat.Buffs.Give(BuffKind.Agility, 15, 1);
             return lines;
         }
 
@@ -197,7 +202,7 @@ namespace Fragmenta.Engine
             Pipeline pipeline = NewPipeline();
             var lines = new List<string>();
             int rank = State.Rank(node.Id);
-            int? cooldown = Cooldown(ability, rank);
+            int? cooldown = CooldownOf(node, rank);
             bool quick = ability.FreeOnceWith != null && State.Rank(ability.FreeOnceWith) > 0 && combat.Spent.Add(ability.FreeOnceWith);
             if (ability.FreeAction || quick)
             {
@@ -222,6 +227,8 @@ namespace Fragmenta.Engine
         }
 
         private static int? Cooldown(TreeAbility ability, int rank) => ability.Cooldowns == null ? ability.Cooldown : ability.Cooldowns[rank - 1];
+
+        private int? CooldownOf(TreeNode node, int rank) => Cooldown(node.Ability!, rank) - (node.Id == "counterspell" && State.Rank("quickened_counter") > 0 ? 1 : 0);
 
         private string? StillRecovering(string id, string name) =>
             CooldownOf(id) > 0 && !State.Equipment.HasEffect("perfect_recall") ? $"{name} is still recovering — {CooldownOf(id)} more turn(s)." : null;

@@ -150,12 +150,21 @@ namespace Fragmenta.Engine
         public List<SelfDebuff> SelfDebuffs { get; } = new List<SelfDebuff>();
 
         /// <summary>Its Defense at the moment, before its statuses. Can be below 0.</summary>
-        public int Def => Stats.Def + SelfDebuffs.Sum(d => d.Def);
+        public int Def => Stats.Def + Dispelled + SelfDebuffs.Sum(d => d.Def);
+
+        /// <summary>What Dispel took away from the list, but not from its Defense.</summary>
+        public int Dispelled { get; set; }
 
         /// <summary>What the player has given it, in the order it is listed.</summary>
         public List<EnemyStatus> Statuses { get; } = new List<EnemyStatus>();
 
-        public double Defense => Math.Max(0, Def * (1 + StatusPart(d => d.DefPct))) + StatusTotal(d => d.Def);
+        public double Defense => Math.Max(0, Def * (1 + StatusPart(d => d.DefPct))) - Eroded + StatusTotal(d => d.Def);
+
+        /// <summary>Defense it has lost to two elements that go together, for the rest of the fight.</summary>
+        public int Eroded { get; set; }
+
+        /// <summary>It has used an ability in this fight.</summary>
+        public bool UsedAbility { get; set; }
 
         /// <summary>Hits by companions since the round began, for Press the Gap.</summary>
         public int HitsByCompanions { get; set; }

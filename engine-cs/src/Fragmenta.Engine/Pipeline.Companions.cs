@@ -188,7 +188,9 @@ namespace Fragmenta.Engine
             damage = TakeTheBlow(companion, damage, saved);
             if (_state.Health <= 0) PlayerFalls(saved);
             if (companion.Kit != null) damage = SoftenForKit(companion, damage, saved);
+            int barrier = companion.TempHealth;
             damage = AbsorbFor(companion, damage, saved);
+            if (companion.Warded && barrier > 0 && companion.TempHealth == 0) companion.Warded = !LashBack(enemy, saved);
             companion.Health = Math.Max(0, companion.Health - damage);
             if (Rank("alphas_resolve") > 0 && (double)companion.Health / companion.MaxHealth < 0.3) _combat.Buffs.Give(BuffKind.Defense, 0.15, 2);
             if (damage > 0 && companion.Equipment.HasSetBonus("carapace_adaptation")) companion.CarapaceStacks = Math.Min(9, companion.CarapaceStacks + 3);

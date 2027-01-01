@@ -27,10 +27,13 @@ Street Bandit and Hired Blade.
 - the Apothecary's six (Remedies, Tonics, Toxins, Deepfire Alchemy, Plague
   Doctor, Elementist), with another 52: healing, tonics, vials and bombs, and
   passing statuses and elements around
+- six of the Mage's seven (Evocation, Warding, Kabal Discipline, Offerendi,
+  Spellblade, Kabal Inquisitor), with another 53, a second element, and what
+  two elements do after each other
 - each enemy's abilities, with Bleeding, Venomed, Disoriented, Drowsy, Asleep
   and Defense penalties
 - putting gear on and taking it off, two-handed weapons, what items and sets
-  add to stats, 46 item effects and every bonus of the 34 ordinary sets
+  add to stats, 47 item effects and every bonus of the 34 ordinary sets
 - Kessa and Hadrian fighting beside the player: stances, formation, who enemies
   attack, Hadrian's abilities, falling, injuries, dying, smelling salts, and
   giving them gear and taking it back
@@ -38,7 +41,7 @@ Street Bandit and Hired Blade.
 
 ## What doesn't yet
 
-The ability trees of the Mage and the Bruise, a second element, the 12 Divine Regalia sets, First Sword's
+The Bruise's ability trees, the Mage's Summoner, a third element (from the Ring of Endless Rivers), the 12 Divine Regalia sets, First Sword's
 Regalia at six pieces, using items, treating injuries, recruiting companions,
 what becomes of a dead one, Hadrian's quest and its rewards, enemies that attack from range or have passives, elites and bosses.
 The engine stops with an error on a class, enemy, item or data field it doesn't
@@ -57,6 +60,36 @@ pieces of one Divine Regalia and Hadrian's quest rewards are refused.
 
 It has to match the JavaScript game, so these are the same in both. Fix them in
 `js/` first, then here.
+
+In the Mage's ability trees:
+
+- The abilities from trees can be typed, but never show up in the prompt or on
+  the buttons (`availableActionNames`, `buildCombatMenu`).
+- Nothing lets the player change which of their two elements is active
+  (`switchActiveElement` is never called).
+- What an element does to an enemy always happens to the one the player faces,
+  also when the spell hit another.
+- Once Offerendi makes their magic divine, the ability of the element they
+  started with is refused.
+- Suppress and Unmaking don't delay an enemy's abilities: the rounds are added
+  to a copy of the enemy. Unmaking's extra damage never applies either
+  (`rollPlayerDamageCoreForPipeline` isn't told which ability it is).
+- Dispel makes what it removes permanent: it forgets when it ends, but leaves
+  the change to the enemy's stats (`removeEnemySelfBuff`).
+- Elemental Avatar lasts until the fight ends, not 3 rounds.
+- Flicker Step does nothing: its Agility comes after everyone has acted and is
+  gone before anyone acts again.
+- The Magic from Kabal Training only counts from the next kill, level or change
+  of gear, and stays as long after starting over.
+- Starting over before choosing a second element leaves the choice open, so the
+  element is free and stays.
+- Lightning with water, and force with lightning or spatial, are meant to stun
+  but don't (`enemyStunned`).
+- Null Field, and the ward from Elemental Skin, do nothing for companions.
+
+Two stop the JavaScript with an error, and aren't copied: Twinned Cast before a
+second element is chosen, and an elemental ability with The Ouroboros Loop,
+divine magic and a second element.
 
 In the Apothecary's ability trees:
 
@@ -104,7 +137,7 @@ game. After every command they compare the printed lines, the number of random
 numbers used, and the state of the character and every enemy.
 
 None of the enemies so far attacks with fire, and few are weak to an element. To
-check what depends on that, some of the Apothecary's fights pretend otherwise:
+check what depends on that, some of the Apothecary's and the Mage's fights pretend otherwise:
 `"pretend": {"attackType": "fire", "weakTo": "water"}`.
 
 To check many more fights than the committed ones, from the repository root:
@@ -118,7 +151,7 @@ FRAGMENTA_FIGHTS=/tmp/fights.jsonl dotnet test engine-cs
 12 item effects, and `--sets 100` 100 for each of the others and each set bonus. `--companions
 5000` records fights beside companions, and `--companion-gear 100` 100 for each
 effect and set bonus that does something for them. `--trees 40` records 40 for
-each ability of the Warrior's trees, and with `--class scout` or `--class apothecary` of theirs. `--spells 60` records 60 for
+each ability of the Warrior's trees, and with `--class scout`, `apothecary` or `mage` of theirs. `--spells 60` records 60 for
 each element and for each effect and set bonus that matters to them.
 
 ## When the JavaScript game changes

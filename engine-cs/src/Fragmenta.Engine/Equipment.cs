@@ -22,7 +22,7 @@ namespace Fragmenta.Engine
             // Only for elemental abilities.
             "elemental_focus", "conduit_ease", "surging_conduit", "spell_echo", "rivers_favor", "conduit_mastery", "brace", "patient_aim",
             "feinting_edge", "arcane_overflow", "precision_formula", "twin_rivers", "arcane_convergence", "world_walker", "trailblazer",
-            "seedbearer", "living_forge", "hourglass_reserve", "swift_passage", "eureka",
+            "seedbearer", "living_forge", "hourglass_reserve", "swift_passage", "eureka", "river_harmony",
             // Only for abilities from trees.
             "perfect_recall", "tactical_memory", "perfect_timing", "master_strategist",
         };

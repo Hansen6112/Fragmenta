@@ -40,6 +40,18 @@ namespace Fragmenta.Engine
 
         /// <summary>What a Mage or Bruise attacks with, or null.</summary>
         public string? Element { get; }
+
+        /// <summary>A second one, from Twin Attunement.</summary>
+        public string? SecondElement { get; internal set; }
+
+        /// <summary>A Mage still has to choose it.</summary>
+        public bool PendingElementChoice { get; internal set; }
+
+        /// <summary>What a tree has made of the first one, such as "divine".</summary>
+        public Attunement? Attuned { get; private set; }
+
+        /// <summary>The one whose ability the player can use, if it has one.</summary>
+        public string? FirstElement => Attuned?.Element ?? Element;
         public int Level { get; private set; }
         public int Xp { get; set; }
         public int SkillPoints { get; private set; } = 1;
@@ -67,13 +79,19 @@ namespace Fragmenta.Engine
         public HashSet<string> StoryMoments { get; } = new HashSet<string>();
         internal HashSet<string> ImmuneTo { get; } = new HashSet<string>();
         private int _healthFromTrees;
+        // JAVASCRIPT BUG, copied: it only counts from the next time the stats are worked out, such as
+        // after a kill, and stays as long after a respec (`cmdTrain`, `cmdRespec`).
+        private int _magicFromTrees;
 
         internal int Rank(string node) => Learned.TryGetValue(node, out int rank) ? rank : 0;
 
-        internal void Learn(TreeNode node)
+        internal void Learn(AbilityTree tree, TreeNode node)
         {
             AbilityPoints -= 1;
             Learned[node.Id] = Rank(node.Id) + 1;
+            if (tree.Attunement != null && Attuned == null && tree.Nodes.Sum(n => Rank(n.Id)) >= tree.TierPoints[tree.Attunement.Tier]) Attuned = tree.Attunement;
+            if (node.Id == "twin_attunement" && SecondElement == null) PendingElementChoice = true;
+            if (node.MagicBonus != null) _magicFromTrees = node.MagicBonus[Rank(node.Id) - 1];
             ImmuneTo.UnionWith(node.ImmuneTo);
             if (node.MaxHealthPctBonus == 0) return;
             int bonus = JsMath.Round(MaxHealth * node.MaxHealthPctBonus);
@@ -85,6 +103,11 @@ namespace Fragmenta.Engine
         internal int ForgetEverything()
         {
             int refund = Learned.Values.Sum();
+            // JAVASCRIPT BUG, copied: a second element still to be chosen can be chosen afterwards,
+            // and then it is free and stays (`respecAbilityTrees` leaves `pendingTwinAttunementChoice`).
+            if (Rank("twin_attunement") > 0) SecondElement = null;
+            Attuned = null;
+            _magicFromTrees = 0;
             AddMaxHealth(-_healthFromTrees);
             _healthFromTrees = 0;
             AbilityPoints += refund;
@@ -168,7 +191,7 @@ namespace Fragmenta.Engine
             Atk = Scaled(Total("atk", b.Atk, _race.AtkMod, _pointBuy.Atk, growth.Atk, cls.Atk, org.Atk));
             Def = Scaled(Total("def", b.Def, _race.DefMod, _pointBuy.Def, growth.Def, cls.Def, org.Def));
             MaxHealth = Scaled(Total("health", b.Health, _race.HealthMod, _pointBuy.Health, growth.Health, cls.Health, org.Health)) + _healthFromTrees + (Combat?.TitanHealth ?? 0);
-            Magic = Scaled(Total("magic", b.Magic, _race.MagicMod, _pointBuy.Magic, growth.Magic, cls.Magic, org.Magic));
+            Magic = Scaled(Total("magic", b.Magic, _race.MagicMod, _pointBuy.Magic, growth.Magic, cls.Magic, org.Magic) + _magicFromTrees);
             Knowledge = (int)Total("knowledge", b.Knowledge, _race.KnowledgeMod, _pointBuy.Knowledge, growth.Knowledge, cls.Knowledge, org.Knowledge);
             Speed = (int)Total("speed", b.Speed, _race.SpeedMod, _pointBuy.Speed, rate, second.Speed, org.Speed);
             Accuracy = (int)Total("accuracy", b.Accuracy, _race.AccuracyMod, _pointBuy.Accuracy, rate, second.Accuracy, org.Accuracy);

@@ -12,7 +12,7 @@ namespace Fragmenta.Engine
     {
         // ---- Before a hit ----
 
-        private int AimFromTrees => (_combat.Marked == _combat.Target ? 10 : 0) + (_combat.LastAttack == "aimed_shot" ? 15 : 0);
+        private int AimFromTrees => (_combat.Marked == _combat.Target ? 10 : 0) + (_combat.LastAttack == "aimed_shot" ? 15 : 0) + 3 * Rank("focused_mind");
 
         // The Accuracy an enemy loses. The first attack on the player in a fight loses more.
         private int HarderToHit(string delivery)

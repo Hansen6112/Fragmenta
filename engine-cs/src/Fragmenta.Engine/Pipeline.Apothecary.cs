@@ -53,7 +53,9 @@ namespace Fragmenta.Engine
         // Magic of the player's that an ability uses a part of.
         private int RollTreeSpell(Enemy enemy, Swing swing)
         {
-            int damage = RollSpellDamage(enemy, swing.DamageType!, swing.Used, swing.Magic!.Value);
+            double part = swing.Magic!.Value + Math.Floor(Math.Max(0, 1 - (double)_state.Health / _state.MaxHealth) * 10) * swing.MagicPerMissingTenth;
+            if ((double)_state.Health / _state.MaxHealth < swing.DoublesBelowHealth) part *= 2;
+            int damage = RollSpellDamage(enemy, swing.DamageType!, swing.Used, part, swing.AttackToo > 0 ? JsMath.Round(PlayerAtk * swing.AttackToo) : 0);
             AfterDamageRoll(damage);
             AfterApothecaryHit(enemy, damage, swing.DamageType);
             return damage;
@@ -233,6 +235,7 @@ namespace Fragmenta.Engine
                     }
                     return true;
                 case "field_triage":
+                case "benediction":
                     Cleanse(friend, node.Name, lines);
                     if (self > 0) lines.Add(Mends(node.Name, friend, Mend(friend, self), " also"));
                     return true;
@@ -251,9 +254,8 @@ namespace Fragmenta.Engine
                     if (ability.SelfSpeed != null && friend == null) _combat.Buffs.Give(BuffKind.Speed, At(ability.SelfSpeed, rank), turns, tonic: true);
                     return true;
                 case "bracing_salve":
-                    int shield = AtLeastOne(MaxHealthOf(friend) * self);
-                    if (friend == null) _combat.TempHealth = Math.Max(_combat.TempHealth, shield);
-                    else friend.TempHealth = Math.Max(friend.TempHealth, shield);
+                case "ward":
+                    int shield = Shield(friend, self);
                     lines.Add($"{node.Name} wraps {whom} in a shimmering ward of {shield} Temporary Health.");
                     BuffsOf(friend).Give(BuffKind.BracingSalve, 0, 3 + Rank("long_brew"), tonic: true);
                     return true;
@@ -314,7 +316,7 @@ namespace Fragmenta.Engine
                     lines.Add($"{node.Name} infuses the whole party with {Capitalized(element)}, for {turns} round(s).");
                     return true;
                 default:
-                    return false;
+                    return UseMageTactic(node, ability, rank, self, turns, friend, lines);
             }
         }
     }

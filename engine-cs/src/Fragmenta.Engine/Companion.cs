@@ -68,6 +68,9 @@ namespace Fragmenta.Engine
         /// <summary>Damage it takes before Health does, in one fight.</summary>
         public int TempHealth { get; internal set; }
 
+        /// <summary>It came from the player's Ward or Sanctum, for Retaliating Ward.</summary>
+        public bool Warded { get; internal set; }
+
         /// <summary>Front or back row and column in the current or last fight, or null if dead when it began.</summary>
         public string? Position { get; internal set; }
 

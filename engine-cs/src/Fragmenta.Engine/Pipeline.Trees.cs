@@ -25,6 +25,8 @@ namespace Fragmenta.Engine
             /// <summary>Added to that for every hit: Worldbreaker's Rage.</summary>
             public double AttackBonus;
             public double IgnoresDefense;
+            // For a spell: see TreeAttack.
+            public double MagicPerMissingTenth, DoublesBelowHealth, AttackToo;
             public bool SpendsRage;
             public double CritMultiplier;
             public double ExecutesBelow;
@@ -92,22 +94,29 @@ namespace Fragmenta.Engine
                 SpendsRage = attack.SpendsRage, CritMultiplier = attack.CritMultiplier,
                 ExecutesBelow = attack.ExecutesBelow == null ? 0 : At(attack.ExecutesBelow, rank), OnHit = OnHit(attack, rank, element),
             };
+            if (attack.Magic != null && element == null && attack.DamageType == null) swing.DamageType = DamageTypeOf(ActiveElement!);
+            if (attack.MagicPerMissingTenth != null) swing.MagicPerMissingTenth = At(attack.MagicPerMissingTenth, rank);
+            if (attack.AttackToo != null) swing.AttackToo = At(attack.AttackToo, rank);
+            swing.DoublesBelowHealth = attack.DoublesBelowHealth;
+            if (attack.Twin) return TwinSpells(attack, swing, lines);
             if (attack.Spread != null) return RandomSwings(attack, swing, At(attack.Spread, rank), lines);
 
             Enemy target = _combat.Target;
             double powder = attack.PackedPowder ? ByRank("packed_powder", 0.1, 0.15, 0.2) : 0;
             List<Enemy> others = (attack.HitsOthers || powder > 0) && (attack.OthersBelowHealth == null || (double)_state.Health / _state.MaxHealth < attack.OthersBelowHealth)
-                ? _combat.Living.Where(e => e != target && (!attack.OthersInFront || e.Position[0] == 'F') && (!attack.OthersBehind || e.Position == "B" + target.Position[1])).ToList() : new List<Enemy>();
+                ? _combat.Living.Where(e => e != target && (!attack.OthersInFront || e.Position[0] == 'F') && (!attack.OthersInRow || e.Position[0] == target.Position[0]) && (!attack.OthersBehind || e.Position == "B" + target.Position[1])).ToList() : new List<Enemy>();
+            if (attack.Bolts > 0) others = Enumerable.Range(1, attack.Bolts - 1).Select(_ => _combat.Living.ElementAt(_rng.Index(_combat.Living.Count()))).ToList();
             int hits = attack.Hits != null ? At(attack.Hits, rank) : attack.RagePerHit > 0 ? _rageSpent / attack.RagePerHit : 1;
             if (!attack.NeverMisses && !PlayerHits(target))
             {
                 lines.Add(Text.About(attack.MissLine, target));
                 return false;
             }
-            Strike(target, swing, damage => Text.About(attack.HitLine, target), lines);
+            Strike(target, swing, damage => SpellLine(attack.HitLine, target), lines);
             foreach (Enemy other in others)
             {
                 if (_state.Combat == null) return true;
+                if (other.Hp <= 0) continue;
                 Strike(other, swing.With(powder > 0 ? swing.Magic!.Value * powder : At(attack.Others!, rank)), damage => ForceCatches(other, damage), lines);
             }
             for (int i = 1; i < hits && _state.Combat != null; i++)
@@ -188,10 +197,16 @@ namespace Fragmenta.Engine
 
         private Action<Enemy, int, List<string>>? OnHit(TreeAttack attack, int rank, string? element)
         {
-            if (attack.Statuses == null && element == null && attack.Special == null) return null;
+            bool spell = attack.Magic != null && _state.Element != null;
+            if (attack.Statuses == null && element == null && attack.Special == null && !spell) return null;
             return (enemy, damage, lines) =>
             {
                 if (damage == 0) return;
+                if (attack.Statuses == null && element == null && attack.Special == null)
+                {
+                    SpellHits(attack, enemy, damage, lines);
+                    return;
+                }
                 _rng.Next(); // The chance is always 100%.
                 if (attack.Statuses != null || element != null)
                 {
@@ -206,7 +221,9 @@ namespace Fragmenta.Engine
                 {
                     if (enemy.Status("stagger") != null) Afflict(_combat.Target, "stunned", 1);
                 }
-                else throw new NotSupportedException($"{attack.Name}: {attack.Special} is not ported yet.");
+                else if (attack.Special == "raiseTargetCooldownsOnHit") Suppress(enemy, lines);
+                else if (attack.Special != "raiseTargetCooldownIfAny") throw new NotSupportedException($"{attack.Name}: {attack.Special} is not ported yet.");
+                if (spell) SpellHits(attack, enemy, damage, lines);
             };
         }
 
@@ -346,12 +363,14 @@ namespace Fragmenta.Engine
             {
                 if (buff.HealthCost > 0) PayHealth((int)Math.Ceiling(_state.MaxHealth * buff.HealthCost), lines);
                 EaseFromSalve(null, buff, lines);
+                if (buff.Kind == BuffKind.RiverLight) GainShield(JsMath.Round(_state.MaxHealth * buff.Amount));
                 _combat.Buffs.Tick(buff);
             }
             _combat.TauntTurns = Math.Max(0, _combat.TauntTurns - 1);
             _combat.SingleTauntTurns = Math.Max(0, _combat.SingleTauntTurns - 1);
             if (_combat.SingleTauntTurns == 0) _combat.SingleTaunt = null;
             _combat.OnslaughtTurns = Math.Max(0, _combat.OnslaughtTurns - 1);
+            _combat.HandTurns = Math.Max(0, _combat.HandTurns - 1);
             if (_combat.ChosenTurns > 0 && --_combat.ChosenTurns == 0) PayHealth((int)Math.Ceiling(_state.MaxHealth * 0.2), lines);
             NextScoutRound();
             if (_combat.FrenzyTurns > 0 && --_combat.FrenzyTurns == 0) _combat.Rage = 0;
@@ -412,7 +431,9 @@ namespace Fragmenta.Engine
             less += TemperedBlood(_combat.Buffs);
             if (_combat.IronMountainTurns > 0) less += 1 - 0.8;
             if (damageType == "fire") less += 1 - (1 - ByRank("skrel", 0.15, 0.3));
+            if (Rank("attunement_mastery") > 0 && damageType == DamageTypeOf(ActiveElement!)) less += 0.25;
             less += WardAgainst(damageType);
+            if (IsMagical(damageType)) less += 1 - (1 - _combat.Buffs.Of(BuffKind.NullField));
             less = Math.Min(less, Math.Max(0, _data.DamageBonusCaps.IncomingMitigation - used));
             return JsMath.Round(damage * (1 - less));
         }
