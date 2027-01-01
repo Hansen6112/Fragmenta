@@ -421,10 +421,22 @@ const PIPELINE_HOOKS = {
     // base number to add to, so Festering resolves that same default
     // itself (getStatusEffect(id).turns) before extending it.
     const festeringBaseTurns = resolvedTurns != null ? resolvedTurns : (getStatusEffect(resolvedStatusId) || {}).turns || 2;
+    // Bug fix (2 Jan 2027), Bug 46: same gap heavyMasteryOnHit's own Bug
+    // 14 fix (just above in this file's history) found for the Slashing
+    // branch's Bleed -- STATUS_EFFECTS.bleed's dot.pctMaxHp is party-only
+    // (enemystatus.js's header), so an enemy-side Bleed needs its own
+    // flat dotPerTurn or tickEnemyStatusBag's `if (entry.dotPerTurn > 0)`
+    // gate silently skips its tick every round. Predator's Way's Thoren
+    // is this hook's own first (and, today, only) "bleed" caller --
+    // inflictStatusOnHit never passed dotPerTurn at all, so Thoren's
+    // Bleed landed but dealt no damage. Same "worth 20% of the hit"
+    // convention heavyMasteryOnHit already established.
+    const dotPerTurn = resolvedStatusId === "bleed" ? Math.max(1, Math.round((h.edmg || 0) * 0.2)) : undefined;
     const result = applyEnemyStatus(slot, resolvedStatusId, {
       turns: festeringExtends ? festeringBaseTurns + 1 : resolvedTurns,
       appliedBy: "player",
       maxStacksOverride: festeringMaxStacks,
+      dotPerTurn,
     });
     const { extraStatusId, extraStatusIdMinRank, extraStatusTurnsByRank } = h.action.onHitChanceEffect;
     // Toxins' Tainted Cloud (23 Dec): extraStatusIdMinRank (optional) --

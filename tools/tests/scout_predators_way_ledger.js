@@ -167,6 +167,26 @@ record("THOREN-INFLICTS-BOTH-BLEED-AND-SLOWED-01", "inflictStatusOnHit's new ext
   const after = enemySlot.hp;
   return { pass: before - after > 0 && !!enemySlot.statuses.bleed && !!enemySlot.statuses.slowed, dealt: before - after, statuses: Object.keys(enemySlot.statuses || {}) };
 });
+// Bug fix (2 Jan 2027), Bug 46: the test above only checks that the
+// Bleed LANDS (enemySlot.statuses.bleed truthy) -- inflictStatusOnHit
+// used to apply it with no dotPerTurn at all, so it landed and then
+// silently ticked for 0 every round (tickEnemyStatusBag's own
+// `if (entry.dotPerTurn > 0)` gate, enemystatus.js). This checks the
+// bag entry's own dotPerTurn directly, and that a real tick actually
+// deals damage -- the same "worth 20% of the hit" convention
+// heavyMasteryOnHit's own Bug 14 fix already established.
+record("THOREN-BLEED-HAS-A-REAL-DOTPERTURN-AND-ACTUALLY-TICKS-01", "Thoren's own Bleed carries a nonzero dotPerTurn (20% of the hit that applied it), and a real tick deals damage from it", () => {
+  const sb = buildSandbox(true);
+  const s = freshScoutInCombat(sb);
+  learnPWNode(sb, s, "thoren", 1);
+  const enemySlot = sb.G("activeEnemySlot")(s.combat);
+  withForcedHit(sb, () => sb.G("useTreeAbility")(s, "thoren"));
+  const dotPerTurn = enemySlot.statuses.bleed && enemySlot.statuses.bleed.dotPerTurn;
+  const beforeTick = enemySlot.hp;
+  sb.G("tickEnemyStatusBag")(s, enemySlot, s.combat.enemies.indexOf(enemySlot), 0);
+  const afterTick = enemySlot.hp;
+  return { pass: dotPerTurn > 0 && afterTick < beforeTick, dotPerTurn, beforeTick, afterTick };
+});
 
 // ---- Wraelu ----
 // Dispatched directly via runReactionHook("applyAndReact.onKill", ...) --
