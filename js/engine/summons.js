@@ -310,9 +310,20 @@ function fallOwnerSummons(state, ownerRole) {
 // resolveSummonActions so an expiring summon still gets its final
 // round's own attack first). A non-timed summon (expiresInRounds null)
 // is untouched.
-function tickSummonExpiries(state, ownerRole) {
+// maxSummonOrder (Bug fix, 2 Jan 2027, Bug 98): optional -- when set,
+// skips any summon created AFTER that point (summonOrder is assigned
+// once, at creation, strictly increasing -- see nextSummonOrder above).
+// useTreeUtilityAbility's own tail (combat.js) passes its pre-ability
+// snapshot here so a summon this SAME cast just created (Summon
+// Construct/Bind Familiars/Raise Sul-Keth/Ossuary all route through
+// it) isn't immediately ticked down on its own creation action.
+// playerAttack/useElementAbility/usePlayerAction never create a
+// summon mid-call, so they never pass this -- undefined skips no one,
+// exactly today's behavior.
+function tickSummonExpiries(state, ownerRole, maxSummonOrder) {
   const lines = [];
   for (const summon of livingSummonsForOwner(state, ownerRole)) {
+    if (maxSummonOrder != null && summon.summonOrder > maxSummonOrder) continue;
     if (summon.expiresInRounds == null) continue;
     summon.expiresInRounds -= 1;
     if (summon.expiresInRounds <= 0) {
@@ -340,10 +351,14 @@ function tickSummonExpiries(state, ownerRole) {
 // calculateDamage.incoming entry, abilitytrees.js); gated on rank > 0
 // so either rank grants it. Ticked alongside the other two per-round
 // summon effects (same pipeline.js call site).
-function tickConstructRegen(state, ownerRole) {
+// maxSummonOrder: see tickSummonExpiries' own header just above --
+// same exclusion, same reason (a construct Summon Construct itself
+// just created shouldn't repair on that same cast).
+function tickConstructRegen(state, ownerRole, maxSummonOrder) {
   if (!((state.learnedNodes && state.learnedNodes.reinforced_carvings) > 0)) return [];
   const lines = [];
   for (const summon of livingSummonsForOwner(state, ownerRole)) {
+    if (maxSummonOrder != null && summon.summonOrder > maxSummonOrder) continue;
     if (summon.summonKind !== "construct") continue;
     if (summon.health >= summon.maxHealth) continue;
     const healed = Math.max(1, Math.round(summon.maxHealth * 0.05));
@@ -370,6 +385,26 @@ function tickConstructResummonTimers(state, ownerRole) {
   }
   state.combat.player.constructResummonTimers = remaining;
   return lines;
+}
+
+// Bug fix (2 Jan 2027), Bug 98: tickSummonExpiries/tickConstructResummonTimers/
+// tickConstructRegen were only ever called from ONE place -- playerAttack's
+// own end-of-turn tail (pipeline.js) -- so a timed summon (Ossuary
+// skeletons) never expired, a destroyed construct's resummon timer
+// never counted down, and a construct never repaired its flat 5%
+// Health, on any round where the player cast an element ability or a
+// tree ability instead of a plain basic attack. Factored into one
+// shared per-round upkeep call, now also invoked at the other 3 real
+// end-of-round exit points (useElementAbility/pipeline.js,
+// usePlayerAction/resolver.js, useTreeUtilityAbility/combat.js) --
+// everywhere playerAttack's own tacticsLine/checkReflectDeath tail is
+// independently duplicated. NOT called from useTreeUtilityAbility's
+// own Unbound Step short-circuit (unboundStepShortCircuitedThisCast),
+// since that branch's own header is explicit the round hasn't
+// genuinely ended there.
+function tickSummonUpkeep(state, ownerRole, maxSummonOrder) {
+  if (!state.combat) return [];
+  return [...tickSummonExpiries(state, ownerRole, maxSummonOrder), ...tickConstructResummonTimers(state, ownerRole), ...tickConstructRegen(state, ownerRole, maxSummonOrder)];
 }
 
 // §1.6 row 4: "the fight ends -- all summons removed." Silent (no

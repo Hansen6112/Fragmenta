@@ -421,6 +421,24 @@ record("OSSUARY-SKELETONS-EXPIRE-AFTER-3-ROUNDS-01", "expiresInRounds: 3, unlike
   const skeleton = s.party.find((a) => a.summon && a.summonKind === "skeleton");
   return { pass: skeleton.expiresInRounds === 3, expiresInRounds: skeleton.expiresInRounds };
 });
+// Bug fix (2 Jan 2027), Bug 98: tickSummonExpiries used to be called
+// only from playerAttack's own end-of-turn tail (pipeline.js), so a
+// timed summon's own countdown never moved on a round where the
+// player cast an element ability instead of a plain basic attack.
+// tickSummonUpkeep (summons.js) is now also called from
+// useElementAbility's own tail -- this casts "ignite" (a real element
+// ability, not "fight") and confirms the timer still ticked.
+record("OSSUARY-SKELETON-EXPIRY-STILL-TICKS-ON-A-NON-BASIC-ATTACK-ACTION-01", "casting an element ability (not playerAttack) still ticks the skeleton's own expiresInRounds countdown", () => {
+  const sb = buildSandbox(true);
+  const s = freshBruiseInCombat(sb, "fire", 20);
+  learn(s, "ossuary", 1);
+  pushFakeCorpse(s, "F1");
+  sb.G("useTreeUtilityAbility")(s, "ossuary");
+  const skeleton = s.party.find((a) => a.summon && a.summonKind === "skeleton");
+  const before = skeleton.expiresInRounds;
+  sb.G("useElementAbility")(s, "fire");
+  return { pass: before === 3 && skeleton.expiresInRounds === 2, before, after: skeleton.expiresInRounds };
+});
 record("OSSUARY-RANK2-GRANTS-MORE-HEALTH-AND-ATTACK-THAN-RANK1-01", "50%/70% power by rank", () => {
   const sb = buildSandbox(true);
   const s1 = freshBruiseInCombat(sb, "fire", 20);

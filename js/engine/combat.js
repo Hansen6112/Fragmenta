@@ -10744,6 +10744,16 @@ function useTreeUtilityAbility(holder, nodeId, targetArg) {
   const node = findAnyClassTreeNode(nodeId);
   if (!node || !node.ability || (!node.ability.taunt && !node.ability.partyBuff && !node.ability.selfTimedField && !node.ability.freeAction && !node.ability.oncePerFight && !node.ability.selfHealthCostThenNextAttackBuff && !node.ability.selfHarmChanceThenNextAttackBuff && !node.ability.nextAttackBuff && !node.ability.oathOfConviction && !node.ability.healFriendly && !node.ability.cleanseFriendly && !node.ability.buffFriendly && !node.ability.tempHealthFriendly && !node.ability.tempHealthParty && !node.ability.elementalWardFriendly && !node.ability.dispelEnemy && !node.ability.counterspellArm && !node.ability.changesRow && !node.ability.nextIncomingAttackAccDebuffByRank && !node.ability.purloinEnemy && !node.ability.inflictOnEnemy && !node.ability.inflictOnEnemyRow && !node.ability.raiseSkeletonFromCorpse && !node.ability.raiseSkeletonsFromAllCorpses && !node.ability.titansStride && !node.ability.entersConcealed && !node.ability.huntersMark && !node.ability.coordinatedStrike && !node.ability.runThemDown && !node.ability.recollectsLastElementalAbility && !node.ability.recollectsLastThreeElementalAbilities && !node.ability.stepBetween && !node.ability.unboundStep && !node.ability.moveStatusToEnemy && !node.ability.copyStatusesToOtherEnemies && !node.ability.selfHealthCostThenHealFriendly && !node.ability.infuseElementFriendly && !node.ability.elementalWardFriendlyChoice && !node.ability.infuseElementParty && !node.ability.triggersElementistReactionOnEveryMarked && !node.ability.raiseAllEnemyCooldownsByRank)) return ["Nothing to use."];
   if (!state.combat) return ["There's nothing here to use that on."];
+  // Bug fix (2 Jan 2027), Bug 98: snapshotted BEFORE this action's own
+  // effect runs (below), so tickSummonUpkeep's own call at this
+  // function's tail -- far below -- can exclude a summon this SAME
+  // cast just created (Summon Construct/Bind Familiars/Raise Sul-Keth/
+  // Ossuary all route through this function). Without this, a
+  // freshly-created timed summon would have its brand-new
+  // expiresInRounds ticked down by 1 on the very action that created
+  // it -- the OSSUARY-SKELETONS-EXPIRE-AFTER-3-ROUNDS-01 ledger test's
+  // own "still 3 right after casting" premise.
+  const summonOrderBeforeThisAction = state.combat.nextSummonOrder || 0;
   const rank = state.learnedNodes[nodeId] || 0;
   if (rank < 1) return ["You haven't learned that yet."];
   // Kar'Mhal's Rite's Oath of Conviction/Kar'Mhal's Chosen (23 Dec):
@@ -10969,6 +10979,15 @@ function useTreeUtilityAbility(holder, nodeId, targetArg) {
   if (state.health > 0) out.push(...lowHealthTriggerChecks(state));
   if (retaliation.damage === 0 && state.combat) out.push(...applyDodgeBlockNegateBonuses(state), ...applyLaughingGaleMissBonuses(state), ...applyEndlessHorizonEvasionBonuses(state));
   if ((retaliation.damage === 0 || (state.combat && state.combat.player.avatarOfWarTurns > 0)) && state.combat) out.push(...maybeRiposte(state, creature));
+  // Bug fix (2 Jan 2027), Bug 98: see tickSummonUpkeep's own header
+  // (summons.js) -- playerAttack's identical call (pipeline.js) was
+  // the only end-of-turn tail that ever ticked these. NOT added to
+  // the unboundStepShortCircuitedThisCast branch above -- that one's
+  // own header is explicit the round hasn't genuinely ended there.
+  // summonOrderBeforeThisAction (snapshotted at this function's own
+  // top, before the ability's own effect ran) excludes a summon this
+  // SAME cast just created from being ticked on its own creation action.
+  out.push(...tickSummonUpkeep(state, "player", summonOrderBeforeThisAction));
   const tl = tacticsLine(state);
   if (tl) out.push(tl);
   return checkReflectDeath(state, out);

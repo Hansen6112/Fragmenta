@@ -327,6 +327,10 @@ function usePlayerAction(holder, actionId) {
   } else if (def.followupForm === "unconditional") {
     out.push(...maybeRiposte(state, creature), ...applyDodgeBlockNegateBonuses(state), ...applyLaughingGaleMissBonuses(state), ...applyEndlessHorizonEvasionBonuses(state));
   }
+  // Bug fix (2 Jan 2027), Bug 98: see tickSummonUpkeep's own header
+  // (summons.js) -- playerAttack's identical call (pipeline.js) was
+  // the only end-of-turn tail that ever ticked these.
+  out.push(...tickSummonUpkeep(state, "player"));
   const tl = tacticsLine(state);
   if (tl) out.push(tl);
   return checkReflectDeath(state, out);

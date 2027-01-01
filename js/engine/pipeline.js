@@ -3932,13 +3932,15 @@ function playerAttack(state) {
   // §1.6 row 3: a timed summon (Ossuary skeletons) expires at the END
   // of the owner's turn -- after its own final action above, not
   // before. No-ops for a summon with no expiresInRounds set.
-  if (state.combat) out.push(...tickSummonExpiries(state, "player"));
   // Summoner's Construct path (Mage advanced, 24 Dec): the resummon-
-  // after-5-rounds timer ticks alongside the expiry check just above,
-  // same end-of-turn timing -- see tickConstructResummonTimers' own
-  // header (summons.js).
-  if (state.combat) out.push(...tickConstructResummonTimers(state, "player"));
-  if (state.combat) out.push(...tickConstructRegen(state, "player"));
+  // after-5-rounds timer ticks alongside the expiry check, same
+  // end-of-turn timing -- see tickConstructResummonTimers' own header
+  // (summons.js). Bug fix (2 Jan 2027), Bug 98: tickSummonUpkeep
+  // (summons.js) -- same 3 ticks, now a shared helper so the other
+  // player-action end-of-turn tails (useElementAbility/this file,
+  // usePlayerAction/resolver.js, useTreeUtilityAbility/combat.js) get
+  // them too, not just a basic attack.
+  out.push(...tickSummonUpkeep(state, "player"));
   return checkReflectDeath(state, out);
 }
 
@@ -4253,6 +4255,10 @@ function useElementAbility(holder, elementKey) {
   if (state.health > 0) out.push(...lowHealthTriggerChecks(state));
   if (retaliation.damage === 0 && state.combat) out.push(...applyDodgeBlockNegateBonuses(state), ...applyLaughingGaleMissBonuses(state), ...applyEndlessHorizonEvasionBonuses(state));
   if ((retaliation.damage === 0 || (state.combat && state.combat.player.avatarOfWarTurns > 0)) && state.combat) out.push(...maybeRiposte(state, creature));
+  // Bug fix (2 Jan 2027), Bug 98: see tickSummonUpkeep's own header
+  // (summons.js) -- playerAttack's identical call (this file, above)
+  // was the only end-of-turn tail that ever ticked these.
+  out.push(...tickSummonUpkeep(state, "player"));
   const tl = tacticsLine(state);
   if (tl) out.push(tl);
   return checkReflectDeath(state, out);

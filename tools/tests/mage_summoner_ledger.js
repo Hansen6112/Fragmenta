@@ -104,6 +104,10 @@ function withForcedHit(sb, fn) {
   sb.G("__savedAttackConnects = attackConnects; attackConnects = () => true;");
   try { return fn(); } finally { sb.G("attackConnects = __savedAttackConnects;"); }
 }
+function withForcedMiss(sb, fn) {
+  sb.G("__savedAttackConnects = attackConnects; attackConnects = () => false;");
+  try { return fn(); } finally { sb.G("attackConnects = __savedAttackConnects;"); }
+}
 function spendPointsInTree(sb, s, treeId, amount) {
   const tree = sb.G("getTreeById")("mage", treeId);
   let spent = 0;
@@ -414,6 +418,24 @@ record("REINFORCED-CARVINGS-REPAIRS-5PCT-HEALTH-EACH-ROUND-FLAT-REGARDLESS-OF-RA
   construct.health = Math.round(construct.maxHealth * 0.5);
   const before = construct.health;
   sb.G("tickConstructRegen")(s, "player");
+  const expected = before + Math.max(1, Math.round(construct.maxHealth * 0.05));
+  return { pass: construct.health === expected, before, after: construct.health, expected };
+});
+// Bug fix (2 Jan 2027), Bug 98: tickConstructRegen used to be called
+// only from playerAttack's own end-of-turn tail (pipeline.js), so a
+// construct never repaired on a round where the player cast an
+// element ability instead of a plain basic attack. tickSummonUpkeep
+// (summons.js) is now also called from useElementAbility's own tail.
+record("REINFORCED-CARVINGS-REGEN-STILL-TICKS-ON-A-NON-BASIC-ATTACK-ACTION-01", "casting an element ability (not playerAttack) still repairs the construct's flat 5% Health", () => {
+  const sb = buildSandbox(true);
+  const s = freshMageInCombat(sb, "fire", 20);
+  learn(s, "summon_construct", 1);
+  learn(s, "reinforced_carvings", 1);
+  sb.G("useTreeUtilityAbility")(s, "summon_construct");
+  const construct = s.party.find((a) => a.summon && a.summonKind === "construct");
+  construct.health = Math.round(construct.maxHealth * 0.5);
+  const before = construct.health;
+  withForcedMiss(sb, () => sb.G("useElementAbility")(s, "fire"));
   const expected = before + Math.max(1, Math.round(construct.maxHealth * 0.05));
   return { pass: construct.health === expected, before, after: construct.health, expected };
 });
