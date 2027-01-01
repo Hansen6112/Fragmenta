@@ -105,6 +105,33 @@ const { seedPageRandom } = require('./seed_rng');
       } finally { COMBAT_UNIFY.R1 = origR1; }
     });
 
+    // Bug fix (1 Jan 2027), Bug 38: bleedExploitationMultiplier used to
+    // check activeEnemySlot(state.combat) unconditionally -- "whoever is
+    // currently faced" -- instead of the actual creature this specific
+    // hit is against (ctx.creature, already available on this exact
+    // hook -- see Dragonslayer's own sibling entry just above, which
+    // reads it correctly). A splash/multi-target hit (Cleave, Storm of
+    // Steel, a Hadrian packSplash active) can land on some OTHER enemy
+    // while activeIndex stays pointed at the one being faced, so this
+    // proves the bonus now tracks the REAL target -- bleeding, even
+    // though the one being faced (enemies[0]) is not -- rather than the
+    // one merely being faced.
+    record('R1B-BONECALLER-R1ON-CHECKS-THE-REAL-TARGET-NOT-WHOEVER-IS-BEING-FACED', "With COMBAT_UNIFY.R1 on, Bonecaller:6 grants its +20% against a SPLASH target that's bleeding, even though the enemy being faced (not bleeding) is a different creature entirely", () => {
+      const origR1 = COMBAT_UNIFY.R1;
+      COMBAT_UNIFY.R1 = true;
+      try {
+        const { s, kessa } = freshPartyVsStoneback();
+        const template = BESTIARY.stoneback_beetle;
+        const splashCreature = buildFightCreature(template, 25, template.dangerClass, 'stoneback_beetle');
+        const splashRecord = buildSummonedEnemyRecord('stoneback_beetle', splashCreature, 'test', false, null, true);
+        s.combat.enemies.push(splashRecord);
+        splashRecord.statuses.bleed = { turnsLeft: 3, stacks: 1, dotPerTurn: 1, appliedBy: 'player' };
+        // enemies[0] (the one being faced, activeIndex === 0) is deliberately left NOT bleeding.
+        const outgoing = withSetTier('Bonecaller', 6, () => calculateOutgoingMultiplier(kessa, 'ally', { holder: kessa, role: 'ally', state: s, creature: splashCreature, defenderHp: splashRecord.hp, defenderMaxHp: splashRecord.maxHp, isSpell: false }));
+        return { pass: Math.abs(outgoing.total - 1.2) < 1e-9, outgoingTotal: outgoing.total, activeIndex: s.combat.activeIndex, activeBleeding: !!s.combat.enemies[0].statuses.bleed };
+      } finally { COMBAT_UNIFY.R1 = origR1; }
+    });
+
     // ---- Faithful Heart / Heartward Bond (applyAndReact.onStatusApplied) ----
     record('R1B-HEARTWARDBOND-R1OFF-INERT', 'With COMBAT_UNIFY.R1 off, an ally wearing Heartward Bond (Eternal Heart:4) gets no Attack/Defense buff when a beneficial effect is self-granted', () => {
       const origR1 = COMBAT_UNIFY.R1;

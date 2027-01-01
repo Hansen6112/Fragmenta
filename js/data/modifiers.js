@@ -1936,9 +1936,9 @@ registerModifier("set:Drake Hunter:6", {
 registerModifier("set:Bonecaller:6", {
   source: { kind: "set", id: "Bonecaller:6", setName: "Bonecaller", tier: 6 },
   hook: "calculateDamage.outgoing", order: 30, bucket: "conditional",
-  value: (ctx) => bleedExploitationMultiplier(ctx.state) - 1, behavior: null,
+  value: (ctx) => bleedExploitationMultiplier(ctx.state, ctx.creature) - 1, behavior: null,
   when: (ctx) => ctx.role === "player" || (ctx.role === "ally" && COMBAT_UNIFY.R1) || (ctx.role === "enemy" && COMBAT_UNIFY.R2), holders: ["player", "ally", "enemy"], state: null,
-  notes: "Bleed Exploitation. Value delegates to bleedExploitationMultiplier(state) unchanged. R1b (28 Nov): holders widened to ally structurally, gated behind COMBAT_UNIFY.R1 -- fixed the ally outgoing call site (actions.js's allyPlain formula) to pass `state` in its ctx, which this entry's own `ctx.state` read needs; reads the shared activeEnemySlot(state.combat).bleed, so an ally benefits from bleed the player's own Deep Cut inflicted, same as any other shared enemy-side status.",
+  notes: "Bleed Exploitation. Value delegates to bleedExploitationMultiplier(state, creature). R1b (28 Nov): holders widened to ally structurally, gated behind COMBAT_UNIFY.R1 -- fixed the ally outgoing call site (actions.js's allyPlain formula) to pass `state` in its ctx, which this entry's own `ctx.state` read needs. Bug fix (1 Jan 2027), Bug 38: also now passes ctx.creature (already populated on this exact hook -- see set:Drake Hunter:6's own dragonslayerMultiplier(holder, creature) call just above), so a splash/multi-target hit checks the real target's own bleed status instead of always activeEnemySlot.",
 });
 registerModifier("effect:kingslayer", {
   source: { kind: "effect", id: "kingslayer" },
