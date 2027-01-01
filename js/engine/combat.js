@@ -10658,6 +10658,15 @@ function applyTreeUtilityAbilityEffect(state, node, rank, creature, ally) {
       : Math.random() < a.entersConcealed.chancePctByRank[Math.min(rank, a.entersConcealed.chancePctByRank.length) - 1];
     if (entered) {
       state.combat.player.concealed = true;
+      // Bug fix (2 Jan 2027), Bug 50, per Tyler: Shadow Step and
+      // Vanishing Act both declare alsoQueuesStaggerOnNextHit --
+      // queues a one-shot flag consumed by rollPlayerDamageCoreForPipeline
+      // (pipeline.js) the moment the next hit from this Concealment
+      // actually lands, Staggering whatever it hits. Gives Exploit the
+      // Gap's own "needs a Staggered enemy" precondition a real Scout-
+      // side source, where before only a Warrior ally's Shield Slam/
+      // Skullsplitter ever applied Stagger.
+      if (a.alsoQueuesStaggerOnNextHit) state.combat.player.pendingConcealedStagger = true;
       lines.push(`${node.name} -- you slip from sight, vanishing into Concealment.`);
     } else {
       lines.push(`${node.name} fails to find the shadows this time.`);

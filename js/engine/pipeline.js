@@ -2551,6 +2551,19 @@ function rollPlayerDamageCoreForPipeline(actor, target, ctx, activeElement, acti
   state.combat.player.wasConcealedThisAttack = wasConcealedForThisAttack;
   const enemySlot = target.store;
   const creature = enemySlot.creatureObj;
+  // Bug fix (2 Jan 2027), Bug 50, per Tyler: Shadow Step/Vanishing
+  // Act's own alsoQueuesStaggerOnNextHit (combat.js) stashes
+  // pendingConcealedStagger the moment Concealment is entered --
+  // consumed right here, on the first hit actually landed while still
+  // Concealed (this function only ever runs on a confirmed hit), the
+  // same "next hit from Concealment" moment Twice the Knife's own
+  // follow-up is keyed off. Cleared unconditionally so a later,
+  // unrelated hit after Concealment breaks can never pick up a stale
+  // queued Stagger.
+  if (wasConcealedForThisAttack && state.combat.player.pendingConcealedStagger) {
+    state.combat.player.pendingConcealedStagger = false;
+    applyEnemyStatus(enemySlot, "stagger", { turns: 2, appliedBy: "player" });
+  }
   // Formation spec v0.1 step 3 (18 Dec), §1.4: folded into the SAME
   // inline `1 - dmgReduction` ratio below (both branches) via
   // enemyCombinedDmgReductionRatio -- this function's own dmg math has

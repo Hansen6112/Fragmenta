@@ -1872,7 +1872,22 @@ const CLASS_TREES = {
       // root node's own rank just to hit the shared default.
       tierGates: { 2: 2, 3: 7, 4: 8 },
       nodes: [
-        makeNode({ id: "shadow_step", name: "Shadow Step", tier: 1, maxRank: 1, ability: { cooldown: 3, entersConcealed: true } }),
+        // Bug fix (2 Jan 2027), Bug 50, per Tyler: Exploit the Gap's own
+        // precondition (a Staggered enemy) was unreachable through any
+        // Scout ability -- only a Warrior's Shield Slam/Skullsplitter
+        // ever applied Stagger. Tyler's call: entering Concealment
+        // through Shadow Step or Vanishing Act also queues a Stagger
+        // for whatever the next hit made from that Concealment lands
+        // on (alsoQueuesStaggerOnNextHit, applyTreeUtilityAbilityEffect,
+        // combat.js -- sets pendingConcealedStagger, consumed by
+        // rollPlayerDamageCoreForPipeline, pipeline.js, on the same hit
+        // maybeBreakNightbladeConcealmentOnAttack would break
+        // Concealment for). Flat 2-round Stagger, matching Shield
+        // Slam/Skullsplitter rank 1's own duration -- neither node has
+        // an existing rank axis that maps onto a stagger-duration
+        // scale (Vanishing Act's own ranks scale its ENTRY chance, not
+        // anything about the hit that follows).
+        makeNode({ id: "shadow_step", name: "Shadow Step", tier: 1, maxRank: 1, ability: { cooldown: 3, entersConcealed: true, alsoQueuesStaggerOnNextHit: true } }),
         // Silent Reload: see this tree's own header, ambiguity 3 -- bare
         // marker, no reload mechanic exists in this engine to hook.
         makeNode({ id: "silent_reload", name: "Silent Reload", tier: 1, maxRank: 1 }),
@@ -1891,7 +1906,7 @@ const CLASS_TREES = {
         makeNode({
           id: "vanishing_act", name: "Vanishing Act", tier: 2, maxRank: 2, prereq: "shadow_step",
           crossTreePrereq: { treeId: "skirmisher", points: 8 },
-          ability: { cooldown: 5, entersConcealed: { chancePctByRank: [0.5, 0.75] } },
+          ability: { cooldown: 5, entersConcealed: { chancePctByRank: [0.5, 0.75] }, alsoQueuesStaggerOnNextHit: true },
         }),
         // Exploit the Gap: see this tree's own header, ambiguity 1 --
         // same inline node.modifiers convention Weight of Iron (Bulwark)

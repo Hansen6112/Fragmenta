@@ -124,6 +124,35 @@ record("SHADOW-STEP-HAS-A-3-ROUND-COOLDOWN-01", "cooldown is set to 3 immediatel
   sb.G("useTreeAbility")(s, "shadow_step");
   return { pass: s.combat.cooldowns.shadow_step === 3, cooldown: s.combat.cooldowns.shadow_step };
 });
+// Bug fix (2 Jan 2027), Bug 50, per Tyler: Exploit the Gap's own
+// precondition (a Staggered enemy) had no Scout-side source at all --
+// only a Warrior ally's Shield Slam/Skullsplitter ever applied Stagger.
+// Tyler's call: Shadow Step/Vanishing Act now also queue a Stagger for
+// the next hit landed from that Concealment (pendingConcealedStagger,
+// consumed by rollPlayerDamageCoreForPipeline, pipeline.js).
+record("SHADOW-STEP-QUEUES-A-STAGGER-THAT-LANDS-ON-THE-NEXT-HIT-01", "casting Shadow Step, then landing a hit while still Concealed, Staggers the target for 2 rounds", () => {
+  const sb = buildSandbox(true);
+  const s = freshScoutInCombat(sb);
+  learn(s, "shadow_step", 1);
+  sb.G("useTreeAbility")(s, "shadow_step");
+  const queued = s.combat.player.pendingConcealedStagger;
+  const slot = sb.G("activeEnemySlot")(s.combat);
+  withForcedHit(sb, () => sb.G("playerAttack")(s));
+  return {
+    pass: queued === true && sb.G("enemyHasStatus")(slot, "stagger") === true && s.combat.player.pendingConcealedStagger === false,
+    queued, hasStagger: sb.G("enemyHasStatus")(slot, "stagger"), stillQueued: s.combat.player.pendingConcealedStagger,
+  };
+});
+record("SHADOW-STEPS-QUEUED-STAGGER-DOES-NOT-LEAK-INTO-A-LATER-UNCONCEALED-HIT-01", "if Concealment is gone by the time the next hit lands, the queued Stagger is dropped, not held for a future attack", () => {
+  const sb = buildSandbox(true);
+  const s = freshScoutInCombat(sb);
+  learn(s, "shadow_step", 1);
+  sb.G("useTreeAbility")(s, "shadow_step");
+  s.combat.player.concealed = false; // Concealment broke some other way before the next hit
+  const slot = sb.G("activeEnemySlot")(s.combat);
+  withForcedHit(sb, () => sb.G("playerAttack")(s));
+  return { pass: sb.G("enemyHasStatus")(slot, "stagger") === false, hasStagger: sb.G("enemyHasStatus")(slot, "stagger") };
+});
 record("SILENT-RELOAD-IS-A-LEARNABLE-BARE-PASSIVE-01", "no reload mechanic exists in this engine to hook -- learning it is a safe no-op today", () => {
   const sb = buildSandbox(true);
   const s = freshScoutInCombat(sb);
@@ -167,6 +196,15 @@ record("VANISHING-ACT-ENTERS-CONCEALED-ON-A-SUCCESSFUL-ROLL-01", "a roll under t
   withForcedChance(sb, 0.1, () => sb.G("useTreeAbility")(s, "vanishing_act"));
   return { pass: s.combat.player.concealed === true, concealed: s.combat.player.concealed };
 });
+record("VANISHING-ACT-ALSO-QUEUES-A-STAGGER-THAT-LANDS-ON-THE-NEXT-HIT-01", "a successful Vanishing Act roll queues the same Stagger-on-next-hit Shadow Step does", () => {
+  const sb = buildSandbox(true);
+  const s = freshScoutInCombat(sb);
+  learn(s, "vanishing_act", 1);
+  withForcedChance(sb, 0.1, () => sb.G("useTreeAbility")(s, "vanishing_act"));
+  const slot = sb.G("activeEnemySlot")(s.combat);
+  withForcedHit(sb, () => sb.G("playerAttack")(s));
+  return { pass: sb.G("enemyHasStatus")(slot, "stagger") === true, hasStagger: sb.G("enemyHasStatus")(slot, "stagger") };
+});
 record("VANISHING-ACT-FAILS-THE-ROLL-ABOVE-ITS-OWN-CHANCE-01", "a roll over the rank's own chance does not enter Concealed", () => {
   const sb = buildSandbox(true);
   const s = freshScoutInCombat(sb);
@@ -196,6 +234,21 @@ record("EXPLOIT-THE-GAP-IGNORES-DEFENSE-AGAINST-A-STAGGERED-ENEMY-BY-RANK-01", "
   learn(s, "exploit_the_gap", 2);
   const ignore2 = sb.G("calculateDefenseIgnoreMultiplier")(s, "player", { ...ctx1, isSpell: false });
   return { pass: ignore2.total < ignore1.total && ignore1.total < 1, ignore1: ignore1.total, ignore2: ignore2.total };
+});
+// Bug fix (2 Jan 2027), Bug 50, per Tyler: closes the loop end-to-end --
+// a Shadow Step-Staggered enemy is a real Staggered enemy, so Exploit
+// the Gap engages off a purely Scout-side setup, no Warrior ally
+// needed.
+record("EXPLOIT-THE-GAP-ENGAGES-OFF-A-SHADOW-STEP-QUEUED-STAGGER-01", "Shadow Step into a hit that lands Stagger, then Exploit the Gap's own Defense-ignore reads that same Stagger", () => {
+  const sb = buildSandbox(true);
+  const s = freshScoutInCombat(sb);
+  learn(s, "shadow_step", 1);
+  learn(s, "exploit_the_gap", 1);
+  sb.G("useTreeAbility")(s, "shadow_step");
+  const slot = sb.G("activeEnemySlot")(s.combat);
+  withForcedHit(sb, () => sb.G("playerAttack")(s));
+  const ignore = sb.G("calculateDefenseIgnoreMultiplier")(s, "player", { holder: s, creature: slot.creatureObj, role: "player", isSpell: false });
+  return { pass: sb.G("enemyHasStatus")(slot, "stagger") === true && ignore.total < 1, hasStagger: sb.G("enemyHasStatus")(slot, "stagger"), ignore: ignore.total };
 });
 record("EXPLOIT-THE-GAP-DOES-NOTHING-AGAINST-A-NON-STAGGERED-ENEMY-01", "no Stagger on the target means no Defense ignore from this node", () => {
   const sb = buildSandbox(true);
