@@ -24,7 +24,7 @@ namespace Fragmenta.Engine
             "feinting_edge", "arcane_overflow", "precision_formula", "twin_rivers", "arcane_convergence", "world_walker", "trailblazer",
             "seedbearer", "living_forge", "hourglass_reserve", "swift_passage", "eureka", "river_harmony",
             // Only for abilities from trees.
-            "perfect_recall", "tactical_memory", "perfect_timing", "master_strategist",
+            "perfect_recall", "tactical_memory", "perfect_timing", "master_strategist", "evasive_guard",
         };
 
         // Must match COMPANION_PORTED_EFFECTS there.

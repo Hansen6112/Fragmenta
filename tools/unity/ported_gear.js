@@ -18,7 +18,7 @@ const SPELL_EFFECTS = [
   "seedbearer", "living_forge", "hourglass_reserve", "swift_passage", "eureka", "river_harmony",
 ];
 // The same, for those that only matter to abilities from trees.
-const TREE_EFFECTS = ["perfect_recall", "tactical_memory", "perfect_timing", "master_strategist"];
+const TREE_EFFECTS = ["perfect_recall", "tactical_memory", "perfect_timing", "master_strategist", "evasive_guard"];
 // These change nothing in the fights ported so far: they are about travel,
 // shops, or abilities, enemies and statuses that aren't ported.
 // Move one to the list above when what it affects is ported.
@@ -26,7 +26,7 @@ const INERT_EFFECTS = [
   "trailwise", "merchants_eye", "stalwart", "heatproof", "spell_ward", "ambush_sense", "surefooted",
   "coldproof", "ambush_mastery", "iron_will", "concussion_guard", "overwhelming_force", "second_wind",
   // Only against elites and bosses, or only for actions other than attacking.
-  "kingslayer", "evasive_guard", "evasive_release",
+  "kingslayer", "evasive_release",
   // A third element, which isn't ported, or enemies that use magic.
   "conduit_ascendant", "adaptive_ward", "mirror_soul",
   // Nothing in js/ reads these.

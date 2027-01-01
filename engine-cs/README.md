@@ -30,6 +30,9 @@ Street Bandit and Hired Blade.
 - six of the Mage's seven (Evocation, Warding, Kabal Discipline, Offerendi,
   Spellblade, Kabal Inquisitor), with another 53, a second element, and what
   two elements do after each other
+- five of the Bruise's six (Wildcasting, Slipstream, Hedgecraft, Old Magic,
+  Riftwalker), with another 45: Strain and Exhaustion, changing rows, and
+  spells that echo
 - each enemy's abilities, with Bleeding, Venomed, Disoriented, Drowsy, Asleep
   and Defense penalties
 - putting gear on and taking it off, two-handed weapons, what items and sets
@@ -41,7 +44,8 @@ Street Bandit and Hired Blade.
 
 ## What doesn't yet
 
-The Bruise's ability trees, the Mage's Summoner, a third element (from the Ring of Endless Rivers), the 12 Divine Regalia sets, First Sword's
+Summons, and so the Mage's Summoner and the Bruise's Necromancer. A third
+element (from the Ring of Endless Rivers), the 12 Divine Regalia sets, First Sword's
 Regalia at six pieces, using items, treating injuries, recruiting companions,
 what becomes of a dead one, Hadrian's quest and its rewards, enemies that attack from range or have passives, elites and bosses.
 The engine stops with an error on a class, enemy, item or data field it doesn't
@@ -60,6 +64,39 @@ pieces of one Divine Regalia and Hadrian's quest rewards are refused.
 
 It has to match the JavaScript game, so these are the same in both. Fix them in
 `js/` first, then here.
+
+In the Bruise's ability trees:
+
+- Every attack of a Bruise's is a spell, so Improvised Rune, Rift Strike and
+  Severing Cut use their Magic instead of their Attack, and a higher rank does
+  no more damage. Scrapper never applies (`isSpell` in
+  `rollPlayerDamageCoreForPipeline`).
+- Unified Theory, meant for attacks with a weapon, adds its damage to every
+  spell (`calculateDamage.outgoingFlatBonus` isn't told what is a spell).
+- Strain also goes down in the round it is gained, so 1 from Raw Bolt or
+  Scattershot only makes up for that round. From none, it is gone before
+  Untamed counts it. Without Waste Not, being Exhausted by it takes 13 rounds
+  of nothing but these attacks and Wild Surge (`currentWildcastingStrain`).
+- Hard Lessons helps in the round that ends in Exhaustion, but not in the one
+  that is lost to it (`mustSkipNextAction` is cleared first).
+- Patchwork Casting never applies, because nothing changes the active element.
+- Blur does nothing for Passing Strike or `shift`: the next round starts, and
+  ends it, before anyone attacks (`performPlayerRowChange`).
+- Step Between can't be used: the game doesn't understand it with a name after
+  it, and without one it asks for a name (`matchTreeAbilityVerb`).
+- Unbound Step doesn't let the player act twice. Everyone still acts after it,
+  and only nobody goes first in the next round. A companion who went first in
+  the round it is used doesn't act in the next (`resolveSpeedInitiative`).
+- Rend the Veil only helps companions, and Grounding Rift nobody: both are about
+  a weapon's hit and rows, and a Bruise's spells ignore those.
+- The second element from Borrowed Element stays after starting over
+  (`respecAbilityTrees` only knows Twin Attunement), and the Speed from
+  Quickstep has the same delay as Kabal Training below.
+- Severing Cut makes what it removes permanent, like Dispel below.
+- An enemy that dies of Twin Casting, a Flicker of the Old Ways, Improvised Rune
+  or a Recollection still acts, and falls when the next round starts
+  (`deferKillCheck` in `resolveOldMagicElementalProc`).
+- What the Mage's list says about the prompt goes for the Bruise too.
 
 In the Mage's ability trees:
 
@@ -137,7 +174,8 @@ game. After every command they compare the printed lines, the number of random
 numbers used, and the state of the character and every enemy.
 
 None of the enemies so far attacks with fire, and few are weak to an element. To
-check what depends on that, some of the Apothecary's and the Mage's fights pretend otherwise:
+check what depends on that, some of the Apothecary's, the Mage's and the Bruise's
+fights pretend otherwise:
 `"pretend": {"attackType": "fire", "weakTo": "water"}`.
 
 To check many more fights than the committed ones, from the repository root:
@@ -151,7 +189,7 @@ FRAGMENTA_FIGHTS=/tmp/fights.jsonl dotnet test engine-cs
 12 item effects, and `--sets 100` 100 for each of the others and each set bonus. `--companions
 5000` records fights beside companions, and `--companion-gear 100` 100 for each
 effect and set bonus that does something for them. `--trees 40` records 40 for
-each ability of the Warrior's trees, and with `--class scout`, `apothecary` or `mage` of theirs. `--spells 60` records 60 for
+each ability of the Warrior's trees, and with `--class scout`, `apothecary`, `mage` or `bruise` of theirs. `--spells 60` records 60 for
 each element and for each effect and set bonus that matters to them.
 
 ## When the JavaScript game changes

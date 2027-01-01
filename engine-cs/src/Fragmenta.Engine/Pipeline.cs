@@ -316,7 +316,11 @@ namespace Fragmenta.Engine
                 return Missed("Guardian Spirit turns the first blow aside completely.");
             }
             if (Rank("momentary_absence") > 0 && _rng.Next() < ByRank("momentary_absence", 0.2, 0.35)) return Missed("You blink a half-step out of the attack's way entirely.");
-            if (_combat.EvasionTurns > 0 && _rng.Next() < 0.5) return Missed($"You slip past {Text.WithThe(enemy.Template.Name)}'s counter entirely.");
+            if (_combat.EvasionTurns > 0 && _rng.Next() < 0.5)
+            {
+                if (Has("evasive_guard")) _combat.EvasiveGuard = Math.Min(3, _combat.EvasiveGuard + 1);
+                return Missed($"You slip past {Text.WithThe(enemy.Template.Name)}'s counter entirely.");
+            }
 
             string damageType = DamageTypeOf(enemy, ability);
             int damage = AtLeastOne(Mitigate(ability != null ? AbilityPower(EnemyAtk(enemy), ability, null) : BasicPower(EnemyAtk(enemy), 2), PlayerResistance(damageType, extraDefense)));

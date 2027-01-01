@@ -17,9 +17,9 @@ namespace Fragmenta.Engine
         // ---- Strain ----
 
         // It goes down by 1 for every round since the last time it was looked at.
-        // JAVASCRIPT BUG, copied: that counts the round an attack is used in, so Raw Bolt and
-        // Scattershot's 1 is gone before it strengthens anything, and without Waste Not only
-        // Wild Surge ever builds any up (`currentWildcastingStrain`).
+        // JAVASCRIPT BUG, copied: that counts the round an attack is used in, so the 1 from Raw Bolt or
+        // Scattershot only makes up for that round, and is gone before it strengthens anything
+        // (`currentWildcastingStrain`).
         private double StrainNow()
         {
             int rounds = _combat.Round - _combat.StrainRound;

@@ -53,12 +53,15 @@ namespace Fragmenta.Engine
         public int AtkStacks => LastStand + LivingSteel + VanguardMomentum;
 
         /// <summary>Defense gained so far in this fight, before it is scaled.</summary>
-        public int DefStacks => ForestGuardian + CarapaceStacks + RiposteStacks + LivingSteel;
+        public int DefStacks => ForestGuardian + CarapaceStacks + RiposteStacks + LivingSteel + EvasiveGuard;
 
         public int LastStand { get; set; }
         public int ForestGuardian { get; set; }
         public int CarapaceStacks { get; set; }
         public int RiposteStacks { get; set; }
+
+        /// <summary>Attacks slipped past while Evasive Guard is worn, up to 3.</summary>
+        public int EvasiveGuard { get; set; }
         public int LivingSteel { get; set; }
         public int VanguardMomentum { get; set; }
 

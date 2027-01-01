@@ -10,7 +10,7 @@
  *   node tools/unity/record_fights.js --effects 500 --seed 5 --out /tmp/f.jsonl
  *                                               the same for item effects, 500 for each
  *   --sets, --companions, --companion-gear, --spells and --trees work the same way
- *   --trees 40 --class scout                    for a class other than the Warrior (or apothecary)
+ *   --trees 40 --class scout                    for a class other than the Warrior (or apothecary, mage or bruise)
  *
  * A transcript is a character, a seed, and a list of steps. After each command
  * it keeps the printed lines, how many random numbers the fight has used so
@@ -554,7 +554,7 @@ const USED_TOGETHER = {
   scattershot: ["scattershot", "wild_surge"], unbound: ["unbound", "wild_surge", "raw_bolt"], slip: ["slip"], passing_strike: ["passing_strike"], blur: ["slip", "passing_strike"], gone_in_the_mist: ["gone_in_the_mist"],
   flash: ["flash"], borrowed_element: ["raw_bolt"], old_tricks: ["wild_surge"], turn_the_tables: ["turn_the_tables"], latent_reservoir: ["wild_surge"], waste_not: ["wild_surge", "raw_bolt"],
   recollection: ["recollection", "raw_bolt", "scattershot"], twin_casting: ["raw_bolt", "scattershot"], arcane_bleed: ["raw_bolt", "scattershot", "wild_surge"], grand_recollection: ["grand_recollection", "raw_bolt", "scattershot"],
-  battle_scholar: ["raw_bolt", "wild_surge"], improvised_rune: ["improvised_rune"], step_between: ["step_between"], rift_strike: ["rift_strike"], parting_shot: ["slip", "passing_strike", "step_between"], unbound_step: ["unbound_step"],
+  battle_scholar: ["passing_strike", "wild_surge"], rend_the_veil: ["rend_the_veil", "slip"], improvised_rune: ["improvised_rune"], step_between: ["step_between"], rift_strike: ["rift_strike"], parting_shot: ["slip", "passing_strike", "step_between"], unbound_step: ["unbound_step"],
   severing_cut: ["severing_cut"], momentary_absence: ["slip"], untouchable_footing: ["slip"],
   run_them_down: ["hunters_mark", "volley", "set_the_spear"],
 };
@@ -572,7 +572,7 @@ async function recordTrees(count, masterSeed, classId) {
   const trees = G("getClassTrees")(classId).filter((tree) => !["summoner", "necromancer"].includes(tree.id)), all = trees.flatMap((tree) => tree.nodes.map((node) => ({ tree, node })));
   for (const focus of all) for (let i = 0; i < count; i++) {
     const { tree } = focus;
-    const others = tree.kind === "advanced" ? tree.unlock.baseTrees : below(3) ? [] : [pick(trees).id];
+    const others = tree.kind === "advanced" ? [...tree.unlock.baseTrees] : below(3) ? [] : [pick(trees).id];
     const together = i % 2 ? USED_TOGETHER[focus.node.id] || [] : [];
     if (together.length) others.push(...trees.filter((t) => t.nodes.some((n) => together.includes(n.id))).map((t) => t.id));
     const gear = [], full = {};
@@ -591,6 +591,7 @@ async function recordTrees(count, masterSeed, classId) {
     if (together.includes("purge") || together.includes("set_the_spear")) wear(having((d) => (d.effects || []).includes("riposte")));
     if (tree.id === "kabal_discipline" && !below(4)) wear(having((d) => (d.effects || []).includes("river_harmony")));
     if (tree.id === "kabal_discipline" && !below(5)) for (let n = 30; n > 0; n--) wear(having((d) => d.set === SYNERGY_SET));
+    if (classId === "bruise" && focus.node.id === "borrowed_element" && !below(2)) wear(having((d) => (d.effects || []).includes("evasive_guard")));
     if (focus.node.id === "twin_attunement" && !below(3)) wear(having((d) => (d.effects || []).includes("twin_rivers")));
     // Strain only builds up with Wild Surge, so it needs an item that makes abilities ready at once.
     const strains = classId === "bruise" && i % 4 === 1 && (together.includes("wild_surge") || tree.id === "wildcasting");
@@ -606,7 +607,7 @@ async function recordTrees(count, masterSeed, classId) {
     if (below(2)) wear(having((d) => d.armorWeight)); // for Iron Hide and Sidestep
     // Twin Fury lets a mainhand weapon be used in the other hand.
     const second = focus.node.fork === "reckless" && below(4) ? pick(having((d) => d.slot === "mainhand" && (!below(6) || !G("TWO_HANDED_WEAPON_CATEGORIES").includes(d.weaponCategory))))[0] : null;
-    const companions = below(["interpose", "the_last_wall", "press_the_gap", "hold_fast", "challenge", "war_chant"].includes(focus.node.id) || ["hunt_master", "nightblade"].includes(tree.id) || classId === "apothecary" || /^(sanctum|ward|elemental_skin|benediction|retaliating_ward|null_field)$/.test(focus.node.id) ? 8 : 3) ? pick([["kessa"], ["hadrian"], ["kessa", "hadrian"]]) : undefined;
+    const companions = below(["interpose", "the_last_wall", "press_the_gap", "hold_fast", "challenge", "war_chant"].includes(focus.node.id) || ["hunt_master", "nightblade"].includes(tree.id) || classId === "apothecary" || /^(sanctum|ward|elemental_skin|benediction|retaliating_ward|null_field|rend_the_veil|unbound_step)$/.test(focus.node.id) ? 8 : 3) ? pick([["kessa"], ["hadrian"], ["kessa", "hadrian"]]) : undefined;
     const alone = !companions || !below(3) || !["interpose", "the_last_wall", "press_the_gap", "hold_fast"].includes(focus.node.id);
     const level = below(3) ? 8 + below(17) : 1 + below(8);
     const character = {
