@@ -1,0 +1,27 @@
+range: acb8fd141dd3be100e0ede3924024b4dbae7d5e6..795a7673385617c133208e9707578e92ab872cb8
+=== 795a7673385617c133208e9707578e92ab872cb8 2027-01-01 00:21:54 +0000
+Fix bug 37: Cleave/Storm of Steel splash hits applied Deep Cut/Hamstring to the wrong enemy
+deepCutApply and hamstringApply (modifiers.js) both wrote their status
+onto activeEnemySlot(ctx.holder.combat) -- "whoever the player is
+currently facing" -- unconditionally, even though
+applyPhysicalOnHitEffects already passes the real target's own
+creature as ctx.creature (already used correctly in each one's own
+flavor line, just not for the actual status write). Cleave's splash
+tail and Storm of Steel's random bolts can both land a physical hit on
+some OTHER living enemy while combat.activeIndex stays pointed at the
+primary target the whole time, so a splash/bolt hit's own Deep Cut
+bleed or Hamstring debuff landed on the primary instead of whichever
+enemy that hit actually connected with. Resolved via
+enemySlotForCreature(holder, creature) -- the same creature->slot
+lookup effectiveEnemyDefense/Weight of Iron already use for this exact
+reason -- falling back to activeEnemySlot only if the creature's own
+slot can't be found, so every ordinary non-splash hit (where
+ctx.creature IS the active enemy) stays byte-identical.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/modifiers.js                  | 25 +++++++++++++++++++--
+ tools/tests/warrior_breaker_ledger.js | 42 +++++++++++++++++++++++++++++++++++
+ 2 files changed, 65 insertions(+), 2 deletions(-)
