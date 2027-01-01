@@ -1,0 +1,23 @@
+diff --git a/js/engine/abilitytrees.js b/js/engine/abilitytrees.js
+index 37f5554..0c810bb 100644
+--- a/js/engine/abilitytrees.js
++++ b/js/engine/abilitytrees.js
+@@ -101,7 +101,17 @@ function respecAbilityTrees(state) {
+   // choice it replaces) -- a respec un-learns it too, same wholesale
+   // treatment as statusImmune below. Checked BEFORE learnedNodes is
+   // wiped so this never touches a secondaryElement set any other way.
+-  if (state.learnedNodes.twin_attunement > 0) state.secondaryElement = null;
++  if (state.learnedNodes.twin_attunement > 0) {
++    state.secondaryElement = null;
++    // Bug fix (2 Jan 2027), Bug 76: a respec BEFORE the player ever
++    // ran "choose <element>" left pendingTwinAttunementChoice true
++    // here untouched -- cmdChoose's own Twin Attunement branch (parser.js)
++    // only ever checks this flag, never re-checking learnedNodes.
++    // twin_attunement itself, so the flag outliving the respec let a
++    // later "choose" grant a second element for free, with no points
++    // ever spent in Twin Attunement again.
++    state.flags.pendingTwinAttunementChoice = false;
++  }
+   // Offerendi (24 Dec): same wholesale treatment, same reasoning --
+   // the tier-3 Divine attunement swap (learnNode's own
+   // tree.attunementAtTier branch above) is reachable/undoable state,

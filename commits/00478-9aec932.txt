@@ -1,0 +1,20 @@
+range: 6a6efdcd763d66053f8e05ab6bc56532ec7d6f1d..9aec932d67b3675c093cc75bf4522ac86c58ffc1
+=== 9aec932d67b3675c093cc75bf4522ac86c58ffc1 2027-01-01 16:42:00 +0000
+Fix bug 76: respeccing before choosing Twin Attunement's element left the choice free forever
+respecAbilityTrees cleared secondaryElement on a Twin Attunement respec
+but never touched flags.pendingTwinAttunementChoice. If the player
+respecced before ever running "choose <element>" (the flag still true,
+secondaryElement still null), the flag survived the respec -- and
+cmdChoose's own Twin Attunement branch only checks that flag, never
+re-checking whether twin_attunement is still actually learned. A later
+"choose" would grant a full second element for free, with no points
+ever spent in Twin Attunement again. Now the respec closes the pending
+choice too, same wholesale treatment as secondaryElement/statusImmune.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/engine/abilitytrees.js                   | 12 +++++++++++-
+ tools/tests/mage_kabal_discipline_ledger.js | 16 ++++++++++++++++
+ 2 files changed, 27 insertions(+), 1 deletion(-)
