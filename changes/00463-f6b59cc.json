@@ -1,0 +1,13 @@
+[
+ {
+  "reg": "STATUS_EFFECTS",
+  "id": "asleep",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "consumedByAction",
+    "new": true
+   }
+  ]
+ }
+]

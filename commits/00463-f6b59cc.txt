@@ -1,0 +1,30 @@
+range: b35e536174021baf75aac5f55698e7de01d1e4d1..f6b59cc3fc22dda270d64858ef0dc176b19f9187
+=== f6b59cc3fc22dda270d64858ef0dc176b19f9187 2027-01-01 14:12:13 +0000
+Fix bug 58: a second Sleeping Draught turned Drowsy into a strictly better Asleep
+Asleep's own STATUS_EFFECTS entry carried debuff:{} and no engine hook read
+it, so escalating a Drowsy enemy into Asleep (the existing escalatesAt/
+escalatesTo mechanism already did this part correctly) just erased Drowsy's
+real spd/acc penalty and replaced it with nothing -- the opposite of what a
+"sleep" status should do.
+
+No doc text in this repo gives Asleep's exact numbers, so per Tyler's own
+call (AskUserQuestion, "reasonable default, your call"), this is a judgment
+call, not a confirmed spec: Asleep now skips the enemy's entire next action
+(consumeEnemySleepCharge, enemystatus.js, wired into resolveEnemyAction the
+same way Stunned's consumeEnemyStunCharge already is -- consumedByAction
+added to asleep's own entry so the normal turns-based tick doesn't also try
+to expire it) and guarantees a crit against it (critMultiplier/
+peekPlayerCritChance, combat.js, same targetIndex-gated shape Run Them
+Down's own guaranteed-crit branch already uses). Getting hit does not wake
+it early -- nothing outside the skip check itself ever consumes the status,
+and Asleep's own 1-round duration already bounds it.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/enemyabilities.js               | 20 ++++++++++----
+ js/engine/combat.js                     | 26 +++++++++++++++++
+ js/engine/enemystatus.js                | 21 ++++++++++++++
+ tools/tests/apothecary_toxins_ledger.js | 49 +++++++++++++++++++++++++++++++--
+ 4 files changed, 107 insertions(+), 9 deletions(-)
