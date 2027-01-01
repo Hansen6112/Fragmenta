@@ -270,6 +270,48 @@ record("CLEAVE-SPLASH-KILL-MARKS-THE-SPLASH-TARGET-DEAD-NOT-THE-PRIMARY-01", "wh
     primaryAlive: primary.alive, primaryHp: primary.hp, splashVictimAlive: splashVictim.alive, splashVictimHp: splashVictim.hp,
   };
 });
+// Bug fix (1 Jan 2027), Bug 37: deepCutApply/hamstringApply (modifiers.js)
+// used to write their status onto activeEnemySlot(ctx.holder.combat) --
+// "whoever the player is currently facing" -- unconditionally, even
+// though applyPhysicalOnHitEffects already passes the REAL target's own
+// creature as ctx.creature (used correctly in the flavor line, just not
+// for the actual status write). Cleave's splash hits land on every OTHER
+// living enemy while combat.activeIndex stays pointed at the primary the
+// whole time, so a splash hit's own Deep Cut/Hamstring proc landed on
+// the primary instead of the enemy that was actually hit.
+record("CLEAVE-SPLASH-HITS-DEEP-CUT-LANDS-ON-THE-ENEMY-ACTUALLY-HIT-NOT-THE-PRIMARY-01", "with Deep Cut equipped and its roll forced to always succeed, both the primary AND Cleave's splash target end up bled -- not just the primary (who the old code always wrote to, even for the splash hit's own proc)", () => {
+  const sb = buildSandbox(true);
+  const s = freshWarriorInCombat(sb, 20);
+  learnBreakerNode(sb, s, "cleave", 1);
+  s.equipment.mainhand = "a Sahrimori serpent-blade";
+  s.recomputeStats(false);
+  const primary = sb.G("activeEnemySlot")(s.combat);
+  const splashVictim = addSecondEnemy(sb, s);
+  sb.G("__savedDeepCutChance = deepCutChance; deepCutChance = () => 1;");
+  try {
+    withForcedHit(sb, () => sb.G("useTreeAbility")(s, "cleave"));
+  } finally {
+    sb.G("deepCutChance = __savedDeepCutChance;");
+  }
+  return {
+    pass: !!(primary.statuses && primary.statuses.bleed) && !!(splashVictim.statuses && splashVictim.statuses.bleed),
+    primaryBleed: primary.statuses && primary.statuses.bleed, splashVictimBleed: splashVictim.statuses && splashVictim.statuses.bleed,
+  };
+});
+record("CLEAVE-SPLASH-HITS-HAMSTRING-LANDS-ON-THE-ENEMY-ACTUALLY-HIT-NOT-THE-PRIMARY-01", "with Hamstring equipped, both the primary AND Cleave's splash target end up hamstrung -- not just the primary (who the old code always wrote to, even for the splash hit's own proc)", () => {
+  const sb = buildSandbox(true);
+  const s = freshWarriorInCombat(sb, 20);
+  learnBreakerNode(sb, s, "cleave", 1);
+  s.equipment.mainhand = "a swamp-forged bone billhook";
+  s.recomputeStats(false);
+  const primary = sb.G("activeEnemySlot")(s.combat);
+  const splashVictim = addSecondEnemy(sb, s);
+  withForcedHit(sb, () => sb.G("useTreeAbility")(s, "cleave"));
+  return {
+    pass: sb.G("enemyHasStatus")(primary, "hamstrung") && sb.G("enemyHasStatus")(splashVictim, "hamstrung"),
+    primaryHamstrung: primary.statuses && primary.statuses.hamstrung, splashVictimHamstrung: splashVictim.statuses && splashVictim.statuses.hamstrung,
+  };
+});
 
 // ---- Heavy Mastery (passive, by weapon damage type) ----
 record("HEAVY-MASTERY-DOES-NOTHING-WHEN-NOT-LEARNED-01", "heavyMasteryOnHit is a safe no-op while the node isn't learned", () => {

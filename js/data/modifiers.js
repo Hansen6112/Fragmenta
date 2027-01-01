@@ -3773,6 +3773,22 @@ registerModifier("effect:adaptive_ward", {
 // byte-identical.
 registerBehavior("deepCutApply", (ctx) => {
   if (Math.random() >= deepCutChance(ctx.holder)) return undefined;
+  // Bug fix (1 Jan 2027), Bug 37: activeEnemySlot is "whichever enemy
+  // you're currently facing," NOT necessarily whoever this physical hit
+  // actually landed on -- Cleave/Storm of Steel (both physical, both
+  // able to land a hit on a splash/random OTHER enemy) call
+  // applyPhysicalOnHitEffects with THAT real target's own creature
+  // (ctx.creature, already correct -- it names the right enemy in the
+  // flavor line below), but the status write itself used activeEnemySlot
+  // unconditionally, so Deep Cut's bleed landed on the wrong enemy
+  // whenever the hit wasn't on the one currently faced. Same
+  // creature->slot lookup effectiveEnemyDefense/Weight of Iron already
+  // use for this identical reason (enemySlotForCreature, combat.js);
+  // falls back to activeEnemySlot only if the creature's own slot can't
+  // be found (shouldn't happen for a living target, but keeps this
+  // byte-identical to before for every ordinary, non-splash hit, where
+  // ctx.creature IS the active enemy).
+  const slot = enemySlotForCreature(ctx.holder, ctx.creature) || activeEnemySlot(ctx.holder.combat);
   // Enemy status system spec v0.2 step 2: bleed now lives in the status
   // bag -- a direct write (not applyEnemyStatus), same unconditional
   // overwrite-not-stack shape the old e.bleed field had (today's own
@@ -3783,7 +3799,7 @@ registerBehavior("deepCutApply", (ctx) => {
   // for Deep Cut before this -- wiring that up now would be an
   // undisclosed behavior change, out of step 2's own "no behaviour
   // change" scope).
-  activeEnemySlot(ctx.holder.combat).statuses.bleed = { turnsLeft: 3, stacks: 1, dotPerTurn: Math.max(1, Math.round(ctx.holder.atk / 6)), appliedBy: "player" };
+  slot.statuses.bleed = { turnsLeft: 3, stacks: 1, dotPerTurn: Math.max(1, Math.round(ctx.holder.atk / 6)), appliedBy: "player" };
   return `${withThe(ctx.creature.name, true)} is left bleeding.`;
 });
 registerModifier("effect:deep_cut", {
@@ -3793,7 +3809,12 @@ registerModifier("effect:deep_cut", {
   notes: "Deep Cut: on a physical hit, deepCutChance's own roll (20%, or 35% under Bonecaller:4 -- see set:Bonecaller:4 below) inflicts a 3-round bleed.",
 });
 registerBehavior("hamstringApply", (ctx) => {
-  const enemySlot = activeEnemySlot(ctx.holder.combat);
+  // Bug fix (1 Jan 2027), Bug 37: same root cause as deepCutApply's own
+  // fix just above -- activeEnemySlot is the enemy you're currently
+  // facing, not necessarily who this physical hit actually landed on
+  // (Cleave/Storm of Steel can both hit a splash/random OTHER enemy).
+  // Resolved by the real target's own creature (ctx.creature) instead.
+  const enemySlot = enemySlotForCreature(ctx.holder, ctx.creature) || activeEnemySlot(ctx.holder.combat);
   // Enemy status system spec v0.2 step 3 (LIVE, Tyler 22 Dec): Hamstring
   // is no longer a permanent once-per-fight lock -- blocked only while
   // "hamstrung" is currently active, reapplying once it expires refreshes
