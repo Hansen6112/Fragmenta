@@ -429,6 +429,55 @@ record("APEX-PREDATOR-RANK-2-ALLOWS-A-SECOND-SAVE-THIS-FIGHT-01", "rank 2 raises
   withForcedHit(sb, () => sb.G("usePlayerAction")(s, "basic_attack"));
   return { pass: slot.hp === 200 && s.combat.player.apexPredatorUsedThisFight === 2, hp: slot.hp, uses: s.combat.player.apexPredatorUsedThisFight };
 });
+// Bug fix (2 Jan 2027), Bug 51: this used to gate on
+// state.combat.activeIndex === huntersMarkTargetIndex and then read
+// activeEnemySlot for the floor -- correct for a single-target hit,
+// but Volley/Sweep/Impaler (packSplash actions) call
+// rollPlayerDamageCoreForPipeline once per enemy actually hit, each
+// against its OWN real target, while activeIndex stays pinned to
+// whichever enemy the player happens to be facing throughout the
+// whole splash. Marks a SECOND enemy (not the one faced) then throws
+// Volley while still facing the first -- the floor-save must follow
+// the real per-hit target, landing on the Marked enemy specifically,
+// not on whichever enemy is merely faced.
+record("APEX-PREDATOR-FLOORS-THE-REAL-MARKED-ENEMY-IN-A-VOLLEY-SPLASH-EVEN-WHEN-ITS-NOT-THE-FACED-ONE-01", "Volley hits two enemies; the Marked one (not the faced one) floors at 20%, the faced-but-unmarked one takes the same splash hit with no floor", () => {
+  const sb = buildSandbox(true);
+  const s = freshScoutInCombat(sb);
+  s.atk = 100000; // force overkill-sized splash damage relative to the small maxHp below
+  const template = sb.G("BESTIARY").stoneback_beetle;
+  const creature2 = sb.G("buildFightCreature")(template, 20, template.dangerClass, "stoneback_beetle");
+  const record2 = sb.G("buildSummonedEnemyRecord")("stoneback_beetle", creature2, "test", false, null, true);
+  s.combat.enemies.push(record2);
+  // freshScoutInCombat's own stoneback_beetle encounter is already a
+  // multi-enemy pack (startCombat, combat.js) -- record2 lands at
+  // whatever the NEXT free index actually is, not index 1 (a prior
+  // draft of this test assumed a 1-enemy fight and wrongly marked one
+  // of the pack's own other members instead of record2). combat.enemies
+  // .indexOf(record2) is the real index, the same one Volley's own
+  // splash dispatch (chooseTargets, pipeline.js) hands to
+  // makeEnemyCombatant for this exact object.
+  const markedIdx = s.combat.enemies.indexOf(record2);
+  const facedSlot = s.combat.enemies[0];
+  // Small maxHp (not 1000) so even Volley's own real, unmitigated
+  // splash roll against a level-20 stoneback_beetle -- tens of damage,
+  // nowhere near s.atk's own 100000 -- still lands well below the 20%
+  // floor; a too-large maxHp here would never dip under the floor at
+  // all and this test would pass for the wrong reason (no floor ever
+  // attempted) on a splash-damage formula this bug isn't about.
+  facedSlot.hp = 25; facedSlot.maxHp = 50;
+  record2.hp = 25; record2.maxHp = 50;
+  learn(s, "hunters_mark", 1);
+  learn(s, "apex_predator", 1);
+  learn(s, "volley", 1);
+  s.combat.activeIndex = markedIdx; // face record2 while marking it
+  sb.G("useTreeAbility")(s, "hunters_mark"); // huntersMarkTargetIndex = markedIdx
+  s.combat.activeIndex = 0; // now facing the FIRST (unmarked) enemy when Volley is thrown
+  withForcedHit(sb, () => sb.G("useTreeAbility")(s, "volley"));
+  return {
+    pass: record2.hp === 10 && facedSlot.hp < 10,
+    markedEnemyHp: record2.hp, facedUnmarkedEnemyHp: facedSlot.hp,
+  };
+});
 
 // ---- Pre-Planned Strike ----
 record("COORDINATED-STRIKE-STASHES-A-BONUS-SIZED-OFF-THE-FIRST-ALLYS-ATTACK-01", "rank 1 (50%) stashes half the chosen ally's own Attack stat; the stash is read once then cleared", () => {
