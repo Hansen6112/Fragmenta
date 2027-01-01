@@ -1,0 +1,37 @@
+diff --git a/js/engine/combat.js b/js/engine/combat.js
+index 984d107..88f646a 100644
+--- a/js/engine/combat.js
++++ b/js/engine/combat.js
+@@ -7149,16 +7149,32 @@ function isBossKitAbilityProtected(creature) {
+ // special-cases a boss. filterFn picks which one for a single removal
+ // (the caller's own choice of "which"); omit it to remove the most
+ // recently applied.
++// Bug fix (2 Jan 2027), Bug 72: applyEnemySelfModifier adds `amount`
++// straight onto creature[stat] the instant a self-buff is granted, and
++// only tickEnemyPassives's own natural-expiry branch ever subtracted it
++// back off. Splicing an entry out of selfBuffs here (Dispel/Purloin/
++// Severing Cut, every caller of these two functions) removed the
++// TRACKING of the buff without ever reversing the stat change itself --
++// the creature kept the stat bonus permanently, with no selfBuffs entry
++// left for a later natural-expiry tick to ever catch. Same reversal
++// tickEnemyPassives already does on expiry, just triggered by early
++// removal instead of the clock running out.
++function reverseEnemySelfBuffStat(enemy, buff) {
++  const creature = enemy.creatureObj;
++  if (creature) creature[buff.stat] = (creature[buff.stat] || 0) - buff.amount;
++}
+ function removeEnemySelfBuff(enemy, filterFn) {
+   const buffs = enemy.selfBuffs || [];
+   const idx = filterFn ? buffs.findIndex(filterFn) : buffs.length - 1;
+   if (idx < 0 || idx >= buffs.length) return null;
+   const [removed] = buffs.splice(idx, 1);
++  reverseEnemySelfBuffStat(enemy, removed);
+   return removed;
+ }
+ function removeAllEnemySelfBuffs(enemy) {
+   const buffs = enemy.selfBuffs || [];
+   const removed = buffs.slice();
++  for (const buff of removed) reverseEnemySelfBuffStat(enemy, buff);
+   enemy.selfBuffs = [];
+   return removed;
+ }

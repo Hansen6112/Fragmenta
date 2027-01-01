@@ -1,0 +1,20 @@
+range: 48a12f5793c9356ed54b0eace78d8208a031f502..10f1989a7d94d9b9638f6c0b948d05bb6011c639
+=== 10f1989a7d94d9b9638f6c0b948d05bb6011c639 2027-01-01 16:19:23 +0000
+Fix bug 72: Dispel (and Purloin/Severing Cut) left the dispelled stat bonus permanent
+removeEnemySelfBuff/removeAllEnemySelfBuffs only ever spliced the
+tracking entry out of enemy.selfBuffs. The stat bump applyEnemySelfModifier
+applies the instant a self-buff is granted was only ever reversed by
+tickEnemyPassives's own natural-expiry branch -- removing the entry early
+(Dispel, Hedgecraft's Purloin, Riftwalker's Severing Cut, every caller of
+these two functions) deleted the tracking without ever subtracting the
+stat bonus back off, so it stuck on the creature permanently with no
+selfBuffs entry left for a later tick to catch. Added the same reversal
+tickEnemyPassives already does on natural expiry.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/engine/combat.js                | 16 ++++++++++++++++
+ tools/tests/mage_warding_ledger.js | 22 ++++++++++++++++++++++
+ 2 files changed, 38 insertions(+)
