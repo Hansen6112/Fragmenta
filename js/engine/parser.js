@@ -207,18 +207,32 @@ async function handleInput(rawInput, state) {
     }
     // Wildcasting's Exhaustion (24 Dec): the SAME "no verb below is the
     // player's to use" shape as playerDowned just above, for a single
-    // CONSUMED effect instead of an ongoing state -- cleared here,
-    // before dispatch, so a later action in the same fight isn't
-    // skipped twice. Tier 2 item 6's own header flagged this as a
-    // future shared primitive ("the lose-next-action effect built for
-    // the Juggernaut's Bull Rush"); Juggernaut hasn't been built yet,
-    // so this is mustSkipNextAction's first real setter.
+    // CONSUMED effect instead of an ongoing state -- cleared only AFTER
+    // resolveSkippedPlayerAction returns, not before calling it. Tier 2
+    // item 6's own header flagged this as a future shared primitive
+    // ("the lose-next-action effect built for the Juggernaut's Bull
+    // Rush"); Juggernaut hasn't been built yet, so this is
+    // mustSkipNextAction's first real setter.
+    //
+    // Bug fix (2 Jan 2027), Bug 84: clearing it BEFORE the call (as
+    // this used to) flipped Hard Lessons' own mustSkipNextAction gate
+    // (abilitytrees.js) off before resolveSkippedPlayerAction's own
+    // beginTurn/retaliation resolved the enemy's attack for THIS round
+    // -- the one round the player is actually unable to act and Hard
+    // Lessons' mitigation is supposed to matter. That left the flag
+    // live only for the round the exhausting cast itself happened in
+    // (the round BEFORE the skip, when the player wasn't vulnerable at
+    // all yet). Clearing here, after the call, still prevents a LATER
+    // separate action from being skipped twice -- resolveSkippedPlayerAction
+    // never re-enters this dispatch itself, so there's no risk of the
+    // same skip firing again before the clear below runs.
     if (
       state.combat.player.mustSkipNextAction &&
       verb !== "status" && verb !== "look" && verb !== "inventory" && verb !== "equipment" && verb !== "skills" && verb !== "choose" && verb !== "party" && verb !== "stance" && verb !== "formation"
     ) {
-      state.combat.player.mustSkipNextAction = false;
-      return resolveSkippedPlayerAction(state, `You're Exhausted — your body won't answer this round.`);
+      const out = resolveSkippedPlayerAction(state, `You're Exhausted — your body won't answer this round.`);
+      if (state.combat) state.combat.player.mustSkipNextAction = false;
+      return out;
     }
     // Berserker's Frenzy (24 Dec): "no items, no abilities from other
     // trees" (an absolute lock) and "each turn a 30% chance you attack
