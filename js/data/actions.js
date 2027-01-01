@@ -723,6 +723,22 @@ function equipmentWeaponDamageType(holder) {
   return (weaponDef && weaponDef.damageType) || null;
 }
 
+// Bug fix (2 Jan 2027), Bug 62: Infuse Weapon/Elemental Communion's
+// infusedElement bag entry (combat.js) was written correctly but never
+// read on the OUTGOING side -- every weapon-damage-type resolution
+// below went straight to equipmentWeaponDamageType's own raw type, so
+// an infused weapon never actually changed what kind of damage landed
+// (weaknesses, Resonance, dmgTagMultiplier were all blind to it).
+// Slotted in as resolveDamageType's own "weaponDamageType" argument --
+// an action's own explicit (non-"inherit") damageType still wins,
+// unaffected, same priority Infuse Weapon's own doc never claims to
+// beat.
+function infusedWeaponDamageType(holder, holderRole, weaponDamageType) {
+  const bag = holderRole === "ally" ? (holder.buffs || {}) : ((holder.combat && holder.combat.player.playerBuffs) || {});
+  const entry = bag.infusedElement;
+  return entry ? entry.damageType : weaponDamageType;
+}
+
 // ---- formula table: today's formulas only, no new math. Resolved by
 // NAME (a string on the definition), never by action identity. ----
 const PIPELINE_FORMULAS = {
@@ -773,7 +789,7 @@ const PIPELINE_FORMULAS = {
     // Damage Types v2 (off by default) — same mechanism as enemyCore's
     // own branches: resist-by-family defense value, then the enemy
     // target's own tag multiplier.
-    const dType = DAMAGE_TYPES_V2 ? resolveDamageType(action, equipmentWeaponDamageType(ally), ally.attackType) : null;
+    const dType = DAMAGE_TYPES_V2 ? resolveDamageType(action, infusedWeaponDamageType(ally, "ally", equipmentWeaponDamageType(ally)), ally.attackType) : null;
     const mitigateDef = DAMAGE_TYPES_V2 ? resistingDefenseValue(dType, effectiveDef, creature.magic) : effectiveDef;
     // Formation spec v0.1 step 3 (18 Dec), §1.4: see enemyCombinedDmgReductionRatio's own header (combat.js).
     const coverMit = coverIncomingMitigation(action.delivery, "enemy", enemySlot.position, state);
@@ -790,7 +806,7 @@ const PIPELINE_FORMULAS = {
     // activeEnemySlot(state.combat).bleed (the target's bleed status is
     // global, not tied to who inflicted it, so an ally benefits from the
     // SAME bleed the player's own Deep Cut already applied).
-    const allyOutgoing = calculateOutgoingMultiplier(ally, "ally", { holder: ally, role: "ally", state, creature, defenderHp: enemySlot.hp, defenderMaxHp: enemySlot.maxHp, isSpell: false });
+    const allyOutgoing = calculateOutgoingMultiplier(ally, "ally", { holder: ally, role: "ally", state, creature, defenderHp: enemySlot.hp, defenderMaxHp: enemySlot.maxHp, isSpell: false, damageType: dType });
     edmg = Math.round(edmg * allyOutgoing.total);
     if (DAMAGE_TYPES_V2) edmg = Math.round(edmg * dmgTagMultiplier(creature, dType));
     // R1b (28 Nov, slice 10): Threads of Consequence's own reset-after-
@@ -839,7 +855,7 @@ const PIPELINE_FORMULAS = {
     // so the buff silently never reached Hadrian.
     const atk = calculateStatMultiplier(ally, "ally", "atk", { holder: ally, role: "ally" }, ally.atk + atkBonus + peekSiegeCorpsAtkCharge(ally, "ally"));
     const basicDef = stat(state, target, "def") + bankedDefKit;
-    const basicDType = DAMAGE_TYPES_V2 ? resolveDamageType(action, equipmentWeaponDamageType(ally), ally.attackType) : null;
+    const basicDType = DAMAGE_TYPES_V2 ? resolveDamageType(action, infusedWeaponDamageType(ally, "ally", equipmentWeaponDamageType(ally)), ally.attackType) : null;
     const basicMitigateDef = DAMAGE_TYPES_V2 ? resistingDefenseValue(basicDType, basicDef, creature.magic) : basicDef;
     // Formation spec v0.1 step 3, queued fix (Tyler, after step 6): this
     // formula used to ignore the enemy's own creature.dmgReduction and
@@ -854,7 +870,7 @@ const PIPELINE_FORMULAS = {
     // any gear effect registered on calculateOutgoingMultiplier for
     // holders including "ally" (executioner today) never applied to a
     // kit-bearing ally's basic swing.
-    const basicOutgoing = calculateOutgoingMultiplier(ally, "ally", { holder: ally, role: "ally", state, creature, defenderHp: enemySlot.hp, defenderMaxHp: enemySlot.maxHp, isSpell: false });
+    const basicOutgoing = calculateOutgoingMultiplier(ally, "ally", { holder: ally, role: "ally", state, creature, defenderHp: enemySlot.hp, defenderMaxHp: enemySlot.maxHp, isSpell: false, damageType: basicDType });
     edmg = Math.round(edmg * basicOutgoing.total);
     if (DAMAGE_TYPES_V2) edmg = Math.round(edmg * dmgTagMultiplier(creature, basicDType));
     return { edmg, extra: { bankedDefKit } };
@@ -892,7 +908,7 @@ const PIPELINE_FORMULAS = {
     const defIgnore = (ability.defIgnorePct || 0) + (action.ascended ? (ability.ascendedDefIgnoreBonus || 0) : 0);
     const splashAtkMult = ability.splashAtkMult != null ? ability.splashAtkMult + (action.ascended ? 0.15 : 0) : 0;
     const abilityDef = (stat(state, target, "def") + bankedDefKit) * (1 - defIgnore);
-    const abilityDType = DAMAGE_TYPES_V2 ? resolveDamageType(action, equipmentWeaponDamageType(ally), ally.attackType) : null;
+    const abilityDType = DAMAGE_TYPES_V2 ? resolveDamageType(action, infusedWeaponDamageType(ally, "ally", equipmentWeaponDamageType(ally)), ally.attackType) : null;
     const abilityMitigateDef = DAMAGE_TYPES_V2 ? resistingDefenseValue(abilityDType, abilityDef, creature.magic) : abilityDef;
     // Formation spec v0.1 step 3, queued fix (Tyler, after step 6): same
     // gap as kitAllyBasic above -- Crushing Blow/Groundbreaker's primary
@@ -903,7 +919,7 @@ const PIPELINE_FORMULAS = {
     let edmg = Math.max(1, Math.round(mitigate(baseAtk * ability.atkMult, abilityMitigateDef) * abilityReduction * sangMitKit));
     // Bug fix (31 Dec 2026), Bug 22: same calculateOutgoingMultiplier gap
     // as kitAllyBasic above.
-    const abilityOutgoing = calculateOutgoingMultiplier(ally, "ally", { holder: ally, role: "ally", state, creature, defenderHp: enemySlot.hp, defenderMaxHp: enemySlot.maxHp, isSpell: false });
+    const abilityOutgoing = calculateOutgoingMultiplier(ally, "ally", { holder: ally, role: "ally", state, creature, defenderHp: enemySlot.hp, defenderMaxHp: enemySlot.maxHp, isSpell: false, damageType: abilityDType });
     edmg = Math.round(edmg * abilityOutgoing.total);
     if (DAMAGE_TYPES_V2) edmg = Math.round(edmg * dmgTagMultiplier(creature, abilityDType));
     return { edmg, extra: { baseAtk, splashAtkMult, bankedDefKit } };
@@ -924,7 +940,7 @@ const PIPELINE_FORMULAS = {
     const enemySlot = target.store;
     const creature = enemySlot.creatureObj;
     const splashDef = stat(state, target, "def");
-    const splashDType = DAMAGE_TYPES_V2 ? resolveDamageType(action, equipmentWeaponDamageType(ally), ally.attackType) : null;
+    const splashDType = DAMAGE_TYPES_V2 ? resolveDamageType(action, infusedWeaponDamageType(ally, "ally", equipmentWeaponDamageType(ally)), ally.attackType) : null;
     const splashMitigateDef = DAMAGE_TYPES_V2 ? resistingDefenseValue(splashDType, splashDef, creature.magic) : splashDef;
     // Tyler, 18 Dec: same gap as kitAllyBasic/kitAllyAbility -- routed
     // through the same incoming-damage path allyPlain uses. delivery
