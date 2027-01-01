@@ -1,0 +1,18 @@
+range: 10f1989a7d94d9b9638f6c0b948d05bb6011c639..57ab470df2c059112047558b2c684b5decc2d2d1
+=== 57ab470df2c059112047558b2c684b5decc2d2d1 2027-01-01 16:24:07 +0000
+Fix bug 73: Elemental Avatar's window never expired
+elementalAvatarTurnsLeft was set to 3 on cast (Spellblade's Elemental
+Avatar, selfTimedField) but never added to the per-round decrement list
+(resolveEnemyAttackOnPlayer, combat.js) every other selfTimedField window
+is ticked down from. With no tick, both of its effects -- the guaranteed
+rider and the +20/30% basic-attack damage bonus -- lasted for the rest
+of the fight instead of 3 rounds. Added the same plain decrement every
+sibling window (handOfTheKabalTurnsLeft, untouchableTurnsLeft, ...) uses.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/engine/combat.js                   | 11 +++++++++++
+ tools/tests/mage_spellblade_ledger.js | 35 +++++++++++++++++++++++++++++++++++
+ 2 files changed, 46 insertions(+)
