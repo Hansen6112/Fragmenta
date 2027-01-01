@@ -109,9 +109,10 @@ namespace Fragmenta.Engine
         // Before what each kind of free strike makes of it.
         private int FreeStrike(Enemy enemy)
         {
-            int damage = AtLeastOne(RollPlayerDamage(enemy, new Swing { IsFree = true }, WeaponDamageType, out bool critical) * (1 - CoverReduction(enemy)));
+            int damage = AtLeastOne(Weakened(enemy, RollPlayerDamage(enemy, new Swing { IsFree = true }, WeaponDamageType, out bool critical)) * (1 - CoverReduction(enemy)));
             AfterDamageRoll(damage);
             AfterHitFromTrees(enemy, damage, null, critical);
+            _afterHit.Clear(); // Nothing is said about it.
             return damage + AddedToHit();
         }
 
@@ -226,7 +227,6 @@ namespace Fragmenta.Engine
             if (Rank("first_move") > 1 && _combat.Round == 1) Add(conditional, 0.1);
             if (_state.AttacksFromAfar) Add(conditional, ByRank("bow_training", 0.05, 0.1, 0.15));
             if (Rank("elemental_reaction") > 0 && ReactsTo(faced, damageType) != null) Add(conditional, ByRank("elemental_reaction", 0.2, 0.3));
-            if (_combat.LastAttack == "purge") Add(burst, _combat.PurgeBonus);
             if (_state.Element != null) AddMageBonuses(enemy, isSpell, damageType, amount => Add(conditional, amount));
             if (_combat.Aimed) Add(stacking, 0.1);
             _combat.Aimed = false;

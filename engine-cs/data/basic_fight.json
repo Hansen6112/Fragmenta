@@ -3958,6 +3958,7 @@
       "maxRank": 2,
       "ability": {
        "cooldown": 3,
+       "onFriend": true,
        "self": [
         1,
         2
@@ -4064,6 +4065,7 @@
       "fork": "leechcraft",
       "ability": {
        "cooldown": 4,
+       "onFriend": true,
        "self": [
         0.2,
         0.3

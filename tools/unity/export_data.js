@@ -74,10 +74,8 @@ function abilityData(node) {
   const unknown = [...Object.keys(a).filter((k) => !KNOWN_ABILITY_FIELDS.includes(k)), ...Object.keys(act).filter((k) => !KNOWN_ATTACK_FIELDS.includes(k))];
   if (unknown.length) throw new Error(`${node.id}: ${unknown.join(", ")} isn't ported`);
   // What an Apothecary does for one person, and for the party or the enemies.
-  const friendly = a.healFriendly || a.cleanseFriendly || a.buffFriendly || a.tempHealthFriendly || a.infuseElementFriendly || a.elementalWardFriendlyChoice;
-  // JAVASCRIPT BUG, copied: Bitter Cure and Transfusion can't be used on a companion, although
-  // their code allows for one (`matchTreeAbilityVerb`, `useTreeUtilityAbility`).
-  const other = friendly || a.moveStatusToEnemy || a.selfHealthCostThenHealFriendly || a.infuseElementParty || a.copyStatusesToOtherEnemies || a.triggersElementistReactionOnEveryMarked || {};
+  const friendly = a.healFriendly || a.cleanseFriendly || a.buffFriendly || a.tempHealthFriendly || a.infuseElementFriendly || a.elementalWardFriendlyChoice || a.moveStatusToEnemy || a.selfHealthCostThenHealFriendly;
+  const other = friendly || a.infuseElementParty || a.copyStatusesToOtherEnemies || a.triggersElementistReactionOnEveryMarked || {};
   // Each element with the status it gives, if any. Its damage always has the same name.
   const elements = (c) => c && Object.fromEntries((Array.isArray(c.vocabulary) ? c.vocabulary.map((e) => [e, null]) : Object.entries(c.vocabulary)).map(([e, v]) => {
     if (v && v.damageType && v.damageType !== e) throw new Error(`${node.id}: ${e} does ${v.damageType} damage`);

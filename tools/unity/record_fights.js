@@ -672,7 +672,7 @@ async function recordTrees(count, masterSeed, classId) {
     const withChoices = (s, node) => {
       if (node.id === "twinned_cast" && !s.secondaryElement) return "attack"; // It stops the game with an error.
       const a = node.ability, phrase = node.name.toLowerCase();
-      const friendly = a.healFriendly || a.cleanseFriendly || a.buffFriendly || a.tempHealthFriendly || a.infuseElementFriendly || a.elementalWardFriendlyChoice;
+      const friendly = a.healFriendly || a.cleanseFriendly || a.buffFriendly || a.tempHealthFriendly || a.infuseElementFriendly || a.elementalWardFriendlyChoice || a.moveStatusToEnemy || a.selfHealthCostThenHealFriendly;
       // Water, then frost or lightning: what the Elementist's trees are about.
       if (together === REACTIVE && below(3) && a.action && a.action.elementChoice) return `${phrase} as ${node.id === "catalyst_vial" ? "water" : pick(["frost", "frost", "lightning"])}`;
       if (resonates && ((a.action && a.action.elementChoice) || a.infuseElementFriendly) && below(8)) return `${phrase} as ${favorite}`;

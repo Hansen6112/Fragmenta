@@ -99,6 +99,7 @@ namespace Fragmenta.Engine
             damage = JsMath.Round(damage * element.DamageMult * (twin * focus * surge));
             Hurt(target, damage, id);
             ElementHits(id, target, $"{Text.About(element.Verb, target)} for {damage} damage", damage, lines);
+            TellAfterHit(lines);
             if (other != null) Together(id, other, target, lines);
             if (Has("spell_echo") && target.Hp > 0 && _rng.Next() < 0.2)
             {
