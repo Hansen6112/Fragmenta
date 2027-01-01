@@ -3509,7 +3509,19 @@ function playerAttack(state) {
   // took the no-cover branch for a plain basic attack, letting it hit a
   // covered back-row enemy at full damage.
   const enemySlot = {
-    creatureObj: creature,
+    // Bug fix (31 Dec 2026), Bug 11 follow-up: this shim had the exact
+    // same frozen-creatureObj gap usePlayerAction's own identical shim
+    // (resolver.js) was fixed for -- a basic attack's own follow-up
+    // hits (Dual-Wield Training, Unending Onslaught, both below, which
+    // reuse this one shim via resolvePlayerExtraHits) can run after the
+    // primary hit already killed this target and resolveKill moved
+    // activeIndex to a survivor; .hp/.maxHp/etc already tracked that
+    // survivor live, but creatureObj stayed pinned to the dead enemy,
+    // so a follow-up hit's mitigation (effectiveEnemyDefense, combat.js,
+    // which looks a slot up by creatureObj identity) kept reading the
+    // dead enemy's own Defense/status/dangerClass. Live getter, same
+    // convention as every other field here.
+    get creatureObj() { return activeEnemySlot(state.combat).creatureObj; },
     get hp() { return activeEnemySlot(state.combat).hp; },
     set hp(v) { activeEnemySlot(state.combat).hp = v; },
     get maxHp() { return activeEnemySlot(state.combat).maxHp; },

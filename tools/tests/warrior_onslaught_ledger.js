@@ -309,6 +309,51 @@ record("DUAL-WIELD-TRAINING-DOES-NOTHING-WITHOUT-AN-OFFHAND-WEAPON-01", "with no
   const { count } = withPlayerHitCounter(sb, () => withForcedHit(sb, () => sb.G("playerAttack")(s)));
   return { pass: count === 1, count };
 });
+// Bug fix (31 Dec 2026), Bug 11 follow-up: playerAttack (pipeline.js)
+// has its own dedicated enemySlot shim, separate from usePlayerAction's
+// (resolver.js, already fixed for Bug 11) -- it had the exact same
+// frozen-creatureObj gap. Dual-Wield Training's own follow-up hit
+// (resolvePlayerExtraHits, called from playerAttack directly, not
+// through usePlayerAction) reuses this one shim across both hits, so
+// if the primary hit kills `first` and activeIndex moves to the
+// survivor `second`, the follow-up's damage landed on `second` (the
+// shim's live .hp) but was mitigated against `first`'s own dead
+// Defense -- the stale, frozen creatureObj effectiveEnemyDefense
+// (combat.js) looks a slot up by.
+record("DUAL-WIELD-TRAINING-FOLLOWUP-USES-THE-SURVIVORS-OWN-DEFENSE-NOT-THE-DEAD-ENEMYS-01", "a basic attack's follow-up real (unforced) damage reflects second's near-zero Defense, not first's sky-high Defense, even though first is who the primary hit actually killed", () => {
+  const sb = buildSandbox(true);
+  const s = freshWarriorInCombat(sb, 20);
+  equipOffhandWeapon(sb, s);
+  s.combat.enemies.length = 1;
+  s.combat.activeIndex = 0;
+  learnOnslaughtNode(sb, s, "dual_wield_training", 1);
+  const first = sb.G("activeEnemySlot")(s.combat);
+  first.position = "F1";
+  first.creatureObj.def = 500; // if the follow-up mistakenly reads this (the bug), its damage is crushed near 0
+  const second = addSecondEnemy(sb, s);
+  second.position = "F2";
+  second.creatureObj.def = 0; // the follow-up SHOULD mitigate against this instead
+  first.hp = 10; // dies to the primary hit (forced to exactly 10 below)
+  sb.G(`__savedCalcDmgDW = calculateDamage; __dwFollowupDmg = null; calculateDamage = function(actor, target, action, ctx, hitInfo) {
+    const info = __savedCalcDmgDW(actor, target, action, ctx, hitInfo);
+    if (actor && actor.kind === "player") {
+      if (__dwFollowupDmg === null) { info.edmg = 10; __dwFollowupDmg = -1; }
+      else __dwFollowupDmg = info.edmg;
+    }
+    return info;
+  };`);
+  try {
+    // Fixed (not just forced-hit) so the +-2 base-roll variance doesn't
+    // blur the crushed-vs-normal distinction: confirmed directly at this
+    // same fixed value that the bug (stale def:500) produces 1, the real
+    // fix (live def:0) produces 8 -- a threshold of 5 cleanly separates them.
+    withFixedRandom(sb, 0.5, () => withForcedHit(sb, () => sb.G("playerAttack")(s)));
+  } finally {
+    sb.G("calculateDamage = __savedCalcDmgDW;");
+  }
+  const followupDmg = sb.G("__dwFollowupDmg");
+  return { pass: first.alive === false && second.alive === true && followupDmg >= 5, followupDmg, firstAlive: first.alive, secondAlive: second.alive };
+});
 
 // ---- Press the Gap (active) ----
 record("PRESS-THE-GAP-BONUS-ONLY-WITH-AN-ALLY-HIT-THIS-ROUND-01", "the registered when only passes once an ally has hit this same target this round", () => {
