@@ -1,0 +1,20 @@
+range: a654c279a64ea58ac55cbedbbb35369671eaf954..7bbb0ba5dea4cd9fce3837dcc1337c98a62d01ff
+=== 7bbb0ba5dea4cd9fce3837dcc1337c98a62d01ff 2027-01-01 01:54:18 +0000
+Fix bug 44: Concealment's -25 Accuracy penalty never reached the real hit roll
+pickEnemyAttackTarget's own Concealed-alone exclusion (Tier 2 item 2)
+already computed concealedAccuracyPenalty, but resolveEnemyAction
+(combat.js) just discarded it instead of passing it to
+resolveEnemyAttackOnPlayer/resolveEnemyAttackOnAlly -- so hiding never
+actually made an enemy's attack less accurate. Threaded the value
+through both resolvers into a new action.concealedAccuracyPenalty
+field, which rollToHit now subtracts from accBonus on both the
+player-target and ally-target branches.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/engine/combat.js                               |  8 +++--
+ js/engine/pipeline.js                             | 26 ++++++++++----
+ tools/tests/tier2_item2_concealed_state_ledger.js | 42 +++++++++++++++++++++++
+ 3 files changed, 68 insertions(+), 8 deletions(-)
