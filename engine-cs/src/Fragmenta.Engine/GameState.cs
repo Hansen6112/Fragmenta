@@ -146,7 +146,7 @@ namespace Fragmenta.Engine
             return companion;
         }
 
-        internal bool AttacksFromAfar => Equipment.Mainhand?.WeaponCategory == "bow";
+        internal bool AttacksFromAfar => Equipment.Wields("bow");
 
         public double StealthMod => _class.StealthMod;
 

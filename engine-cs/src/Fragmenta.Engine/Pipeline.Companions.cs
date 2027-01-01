@@ -120,7 +120,9 @@ namespace Fragmenta.Engine
             foreach (Companion c in companions) if (c.Fading) weight += c.Template.FadingTargetWeight;
             double companionsWeight = 0;
             foreach (Companion c in companions) companionsWeight += TargetWeight(c, delivery);
-            if (_state.Downed) return CompanionAt(companions, _rng.Next() * companionsWeight, delivery);
+            // JAVASCRIPT BUG, copied: hiding does nothing without a companion. It should cost
+            // enemies 25 Accuracy then (`concealedAccuracyPenalty`), but nothing reads that.
+            if (_state.Downed || _combat.Concealed) return CompanionAt(companions, _rng.Next() * companionsWeight, delivery);
 
             double share = Math.Max(_data.Formation.PlayerTargetShareFloor, _data.Formation.PlayerTargetShareWeight / (weight + 1));
             if (share >= 1) return null;
@@ -183,6 +185,7 @@ namespace Fragmenta.Engine
             damage = TakeTheBlow(companion, damage, saved);
             if (companion.Kit != null) damage = SoftenForKit(companion, damage, saved);
             companion.Health = Math.Max(0, companion.Health - damage);
+            if (Rank("alphas_resolve") > 0 && (double)companion.Health / companion.MaxHealth < 0.3) _combat.Buffs.Give(BuffKind.Defense, 0.15, 2);
             if (damage > 0 && companion.Equipment.HasSetBonus("carapace_adaptation")) companion.CarapaceStacks = Math.Min(9, companion.CarapaceStacks + 3);
             lines.Add($"{name} {(ability != null ? $"uses {ability.Name} on" : "strikes")} {companion.Name} for {damage} damage.");
             lines.AddRange(saved);

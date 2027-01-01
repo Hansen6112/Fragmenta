@@ -11,6 +11,8 @@ namespace Fragmenta.Engine
         TakesMore,
         Attack,
         Defense,
+        /// <summary>A chance to avoid any attack.</summary>
+        Dodge,
     }
 
     public sealed class Buff
@@ -87,8 +89,11 @@ namespace Fragmenta.Engine
         /// <summary>The one enemy that has to attack the player.</summary>
         public Enemy? SingleTaunt { get; set; }
 
-        /// <summary>Red Tithe: how much more the next attack does, and that it burns.</summary>
+        /// <summary>How much more the next attack does, from Red Tithe, Feint or Aunel.</summary>
         public double? NextAttack { get; set; }
+
+        /// <summary>And that it burns, from Red Tithe.</summary>
+        public bool NextAttackBurns { get; set; }
 
         /// <summary>
         /// The last attack or elemental ability, for Press the Gap and Breaking Point.
@@ -118,6 +123,51 @@ namespace Fragmenta.Engine
         // Once a round.
         public bool InterposeUsed { get; set; }
         public bool BloodiedResolveUsed { get; set; }
+
+        // ---- The Scout ----
+
+        /// <summary>Hidden. Enemies attack someone else if they can.</summary>
+        public bool Concealed { get; set; }
+
+        /// <summary>The enemy under Hunter's Mark.</summary>
+        public Enemy? Marked { get; set; }
+
+        // Rounds left.
+        public int UntouchableTurns { get; set; }
+        public int ShadowTurns { get; set; }
+        public int RunDownTurns { get; set; }
+
+        /// <summary>Hurt since the last round began, so Patient Draw gains nothing.</summary>
+        public bool TookDamage { get; set; }
+
+        /// <summary>Rounds without being hurt, up to 3, for Patient Draw.</summary>
+        public int Draw { get; set; }
+
+        /// <summary>Weak Point decides early whether a hit is critical. Null when it hasn't.</summary>
+        public bool? WeakPointCrit { get; set; }
+
+        /// <summary>What the chance of a critical hit is multiplied by, until one is rolled for.</summary>
+        public double CritMultiplier { get; set; } = 1;
+
+        /// <summary>An enemy has attacked the player in this fight, hit or miss.</summary>
+        public bool Attacked { get; set; }
+
+        /// <summary>Added to the next hit by Pre-Planned Strike.</summary>
+        public int StrikeBonus { get; set; }
+
+        /// <summary>What Seize the Opening has added to Pack Instinct in this fight.</summary>
+        public double PackBonus { get; set; }
+
+        /// <summary>Twice the Knife strengthens the next hit.</summary>
+        public bool SecondKnife { get; set; }
+
+        public bool OpeningActUsed { get; set; }
+        public int ApexUses { get; set; }
+
+        /// <summary>Once a round.</summary>
+
+        /// <summary>The player faces the enemy they run down: every attack hits, and is critical.</summary>
+        internal bool RunsDownTarget => RunDownTurns > 0 && Target == Marked;
 
         internal void PressAdvance(GameState state, bool attacking)
         {

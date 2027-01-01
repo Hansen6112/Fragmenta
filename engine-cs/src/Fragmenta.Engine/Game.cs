@@ -76,6 +76,7 @@ namespace Fragmenta.Engine
                 // JavaScript game still rolls for it.
                 _rng.Next();
             }
+            if (State.Combat != null) NewPipeline().ThaunsShadow(lines);
             if (State.Combat != null) lines.Add(Prompt());
             return lines;
         }
@@ -208,14 +209,17 @@ namespace Fragmenta.Engine
         /// Defense until then. Only an attack always prints the prompt: after
         /// anything else, there has to be more to choose than "fight / flee".
         /// </summary>
-        private void FinishRound(Pipeline pipeline, Enemy target, int guard, List<string> lines, bool afterAttack, bool holdsTheLine = true)
+        private void FinishRound(Pipeline pipeline, Enemy target, int guard, List<string> lines, bool afterAttack, bool holdsTheLine = true, Enemy? decoyed = null)
         {
             CombatState combat = State.Combat!;
-            bool targetMissed = ActAfterPlayer(pipeline, lines, guard);
+            var after = new List<string>();
+            bool targetMissed = ActAfterPlayer(pipeline, after, guard, decoyed);
+            if (decoyed != null && State.Combat != null && decoyed.Alive) lines.Add($"{Text.WithThe(decoyed.Template.Name, capitalize: true)} wastes its attack on the decoy -- you take no damage from it this turn.");
+            lines.AddRange(after);
             if (holdsTheLine) pipeline.HoldTheLine(lines);
-            if (targetMissed && State.Combat != null && combat.Target.Hp > 0 && State.Equipment.HasEffect("riposte"))
+            if (targetMissed && State.Combat != null && combat.Target.Hp > 0)
             {
-                pipeline.Riposte(target, lines);
+                pipeline.StrikeBack(target, lines);
                 if (target.Alive && target.Hp <= 0) Kill(target, lines);
             }
 
@@ -254,6 +258,7 @@ namespace Fragmenta.Engine
         private void ActBeforePlayer(Pipeline pipeline, List<string> lines)
         {
             CombatState combat = State.Combat!;
+            pipeline.DrawPatiently();
             combat.InterposeUsed = false;
             combat.BloodiedResolveUsed = false;
             foreach (Enemy enemy in combat.Enemies)
@@ -284,8 +289,8 @@ namespace Fragmenta.Engine
             }
         }
 
-        // Everyone who hasn't acted yet. Returns whether the target attacked the player and missed.
-        private bool ActAfterPlayer(Pipeline pipeline, List<string> lines, int guard)
+        // Everyone who hasn't acted yet, except an enemy with a decoy. Returns whether the target attacked the player and missed.
+        private bool ActAfterPlayer(Pipeline pipeline, List<string> lines, int guard, Enemy? decoyed = null)
         {
             Enemy target = State.Combat!.Target;
             bool targetMissed = false;
@@ -296,7 +301,7 @@ namespace Fragmenta.Engine
                 {
                     if (companion.Alive && !companion.ActedEarly) pipeline.CompanionTurn(companion, lines);
                 }
-                else if (next is Enemy enemy && enemy.Alive)
+                else if (next is Enemy enemy && enemy.Alive && enemy != decoyed)
                 {
                     int? damage = null;
                     if (enemy.ActedEarly) lines.Add($"{Text.WithThe(enemy.Template.Name, capitalize: true)} already acted first this round and doesn't get a follow-up strike.");
@@ -474,6 +479,7 @@ namespace Fragmenta.Engine
                     if (damage > 0)
                     {
                         NewPipeline().LoseHealth(damage);
+                        combat.TookDamage = true;
                         lines.Add($"{status.Effect.Name} saps {damage} health.");
                         combat.LastHitType = status.Effect.DamageType;
                     }
@@ -526,6 +532,7 @@ namespace Fragmenta.Engine
             if (State.Equipment.HasEffect("blood_debt") && State.Health < State.MaxHealth)
                 lines.Add($"Blood Debt repaid — you're mended for {State.Heal((int)Math.Ceiling(State.MaxHealth * 0.2))} health.");
             if (State.Equipment.HasEffect("swift_passage")) State.SwiftPassageReady = true;
+            NewPipeline().AfterKill(enemy, lines);
             GainVanguardMomentum(combat, lines);
             dead.Alive = false;
             int remaining = combat.Living.Count();

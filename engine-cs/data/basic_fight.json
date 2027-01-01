@@ -1132,7 +1132,8 @@
    "name": "Chitin Charge",
    "type": "active",
    "cooldown": 3,
-   "dmgMult": 1.5
+   "dmgMult": 1.5,
+   "chargeOrPounce": true
   },
   "gnaw": {
    "damageType": "piercing",
@@ -1205,7 +1206,8 @@
    "name": "Pounce",
    "type": "active",
    "cooldown": 3,
-   "dmgMult": 1.4
+   "dmgMult": 1.4,
+   "chargeOrPounce": true
   },
   "rend": {
    "damageType": "slashing",
@@ -1501,6 +1503,119 @@
    "maxStacks": 1,
    "debuff": {
     "defPct": -0.25
+   }
+  },
+  "pinned": {
+   "id": "pinned",
+   "name": "Pinned",
+   "turns": 2,
+   "maxStacks": 1,
+   "debuff": {
+    "spd": -20,
+    "agi": -15,
+    "acc": -10
+   }
+  },
+  "slowed": {
+   "id": "slowed",
+   "name": "Slowed",
+   "turns": 2,
+   "maxStacks": 1,
+   "debuff": {}
+  },
+  "rooted": {
+   "id": "rooted",
+   "name": "Rooted",
+   "turns": 2,
+   "maxStacks": 1,
+   "debuff": {
+    "agi": -20,
+    "spd": -10
+   }
+  },
+  "fear": {
+   "id": "fear",
+   "name": "Feared",
+   "turns": 2,
+   "maxStacks": 1,
+   "debuff": {
+    "atkPct": -0.15,
+    "acc": -10
+   }
+  },
+  "intimidated": {
+   "id": "intimidated",
+   "name": "Intimidated",
+   "turns": 2,
+   "maxStacks": 1,
+   "debuff": {
+    "atkPct": -0.1,
+    "acc": -8,
+    "spd": -5
+   }
+  },
+  "off_balance": {
+   "id": "off_balance",
+   "name": "Off Balance",
+   "turns": 2,
+   "maxStacks": 1,
+   "debuff": {
+    "def": -5,
+    "agi": -5
+   }
+  },
+  "creeping_dread": {
+   "id": "creeping_dread",
+   "name": "Creeping Dread",
+   "turns": 2,
+   "maxStacks": 20,
+   "debuff": {
+    "acc": -5
+   }
+  },
+  "creeping_dread_2": {
+   "id": "creeping_dread_2",
+   "name": "Creeping Dread",
+   "turns": 2,
+   "maxStacks": 20,
+   "debuff": {
+    "acc": -8
+   }
+  },
+  "relentless_tracking_r1": {
+   "id": "relentless_tracking_r1",
+   "name": "Relentless Tracking",
+   "turns": 99,
+   "maxStacks": 3,
+   "debuff": {
+    "defPct": -0.05
+   }
+  },
+  "relentless_tracking_r2": {
+   "id": "relentless_tracking_r2",
+   "name": "Relentless Tracking",
+   "turns": 99,
+   "maxStacks": 3,
+   "debuff": {
+    "defPct": -0.08
+   }
+  },
+  "lancer_disarm_r1": {
+   "id": "lancer_disarm_r1",
+   "name": "Disarmed",
+   "turns": 2,
+   "maxStacks": 1,
+   "debuff": {
+    "atkPct": -0.2
+   }
+  },
+  "lancer_disarm_r2": {
+   "id": "lancer_disarm_r2",
+   "name": "Disarmed",
+   "turns": 2,
+   "maxStacks": 1,
+   "debuff": {
+    "atkPct": -0.3
    }
   }
  },
@@ -1803,6 +1918,7 @@
          0.65,
          0.75
         ],
+        "followUps": 1,
         "holdsTheLine": true
        }
       }
@@ -2322,6 +2438,784 @@
        "self": [
         0.2,
         0.3
+       ]
+      }
+     }
+    ]
+   }
+  ],
+  "scout": [
+   {
+    "id": "marksman",
+    "name": "Marksman",
+    "kind": "visible",
+    "tierPoints": {
+     "1": 0,
+     "2": 3,
+     "3": 8,
+     "4": 14
+    },
+    "nodes": [
+     {
+      "id": "bow_training",
+      "name": "Bow Training",
+      "tier": 1,
+      "maxRank": 3
+     },
+     {
+      "id": "aimed_shot",
+      "name": "Aimed Shot",
+      "tier": 1,
+      "maxRank": 2,
+      "ability": {
+       "cooldown": 2,
+       "attack": {
+        "name": "Aimed Shot",
+        "missLine": "Your aimed shot goes wide -- the {target} isn't where you expected.",
+        "hitLine": "You draw a slow, steady bead and loose a carefully aimed shot at the {target}.",
+        "damage": [
+         1.5,
+         1.75
+        ],
+        "holdsTheLine": true
+       }
+      }
+     },
+     {
+      "id": "patient_draw",
+      "name": "Patient Draw",
+      "tier": 2,
+      "maxRank": 3
+     },
+     {
+      "id": "pinning_shot",
+      "name": "Pinning Shot",
+      "tier": 2,
+      "maxRank": 2,
+      "prereq": "aimed_shot",
+      "ability": {
+       "cooldown": 4,
+       "attack": {
+        "name": "Pinning Shot",
+        "missLine": "Your shot goes wide -- the {target} isn't where you expected.",
+        "hitLine": "You put an arrow through the {target}'s leg, pinning it in place.",
+        "damage": [
+         1,
+         1
+        ],
+        "statuses": [
+         "pinned",
+         "pinned"
+        ],
+        "statusTurns": [
+         1,
+         2
+        ],
+        "holdsTheLine": true
+       }
+      }
+     },
+     {
+      "id": "weak_point",
+      "name": "Weak Point",
+      "tier": 3,
+      "maxRank": 3,
+      "prereq": "patient_draw"
+     },
+     {
+      "id": "volley",
+      "name": "Volley",
+      "tier": 3,
+      "maxRank": 2,
+      "prereq": "pinning_shot",
+      "ability": {
+       "cooldown": 5,
+       "attack": {
+        "name": "Volley",
+        "missLine": "Your volley goes wide -- the {target} isn't where you expected.",
+        "hitLine": "You loose a volley of arrows, raining them down across the enemy line.",
+        "damage": [
+         0.6,
+         0.75
+        ],
+        "others": [
+         0.6,
+         0.75
+        ],
+        "hitsOthers": true,
+        "holdsTheLine": true
+       }
+      }
+     },
+     {
+      "id": "hawks_eye",
+      "name": "Hawk's Eye",
+      "tier": 3,
+      "maxRank": 1,
+      "prereq": "weak_point",
+      "immuneTo": [
+       "obscured",
+       "disoriented"
+      ]
+     },
+     {
+      "id": "deadeye",
+      "name": "Deadeye",
+      "tier": 4,
+      "maxRank": 2,
+      "prereq": "volley",
+      "ability": {
+       "cooldown": 6,
+       "attack": {
+        "name": "Deadeye",
+        "neverMisses": true,
+        "hitLine": "You draw a breath, go utterly still, and loose a shot that cannot miss at the {target}.",
+        "damage": [
+         2.2,
+         2.6
+        ],
+        "holdsTheLine": true,
+        "critMultiplier": 2
+       }
+      }
+     }
+    ]
+   },
+   {
+    "id": "skirmisher",
+    "name": "Skirmisher",
+    "kind": "visible",
+    "tierPoints": {
+     "1": 0,
+     "2": 3,
+     "3": 8,
+     "4": 14
+    },
+    "nodes": [
+     {
+      "id": "light_step",
+      "name": "Light Step",
+      "tier": 1,
+      "maxRank": 3
+     },
+     {
+      "id": "feint",
+      "name": "Feint",
+      "tier": 1,
+      "maxRank": 2,
+      "ability": {
+       "cooldown": 2,
+       "self": [
+        0.6,
+        0.75
+       ]
+      }
+     },
+     {
+      "id": "decoy",
+      "name": "Decoy",
+      "tier": 2,
+      "maxRank": 2,
+      "prereq": "feint",
+      "ability": {
+       "cooldowns": [
+        3,
+        2
+       ],
+       "attack": {
+        "name": "Decoy",
+        "missLine": "Your decoy doesn't hold the {target}'s attention -- the attack still goes wide.",
+        "hitLine": "You plant a decoy and strike at the {target} while its attention is elsewhere.",
+        "damage": [
+         1,
+         1
+        ],
+        "holdsTheLine": true,
+        "decoys": true
+       }
+      }
+     },
+     {
+      "id": "sidestep",
+      "name": "Sidestep",
+      "tier": 2,
+      "maxRank": 3
+     },
+     {
+      "id": "countercut",
+      "name": "Countercut",
+      "tier": 3,
+      "maxRank": 3,
+      "prereq": "sidestep"
+     },
+     {
+      "id": "unseen_opening",
+      "name": "Unseen Opening",
+      "tier": 3,
+      "maxRank": 1,
+      "prereq": "countercut"
+     },
+     {
+      "id": "blade_dance",
+      "name": "Blade Dance",
+      "tier": 3,
+      "maxRank": 2,
+      "prereq": "decoy",
+      "ability": {
+       "cooldown": 4,
+       "attack": {
+        "name": "Blade Dance",
+        "missLine": "Your blade dance falters -- the {target} isn't where you expected.",
+        "hitLine": "You weave into a blade dance, striking at the {target} again and again.",
+        "damage": [
+         0.6,
+         0.7
+        ],
+        "followUp": [
+         0.6,
+         0.7
+        ],
+        "followUps": 2,
+        "dodge": 0.1,
+        "holdsTheLine": true
+       }
+      }
+     },
+     {
+      "id": "untouchable",
+      "name": "Untouchable",
+      "tier": 4,
+      "maxRank": 2,
+      "prereq": "blade_dance",
+      "ability": {
+       "cooldown": 6,
+       "turnsByRank": [
+        2,
+        3
+       ],
+       "self": [
+        0.4,
+        0.4
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "id": "lancer",
+    "name": "Lancer",
+    "kind": "visible",
+    "tierPoints": {
+     "1": 0,
+     "2": 3,
+     "3": 8,
+     "4": 14
+    },
+    "nodes": [
+     {
+      "id": "balanced_grip",
+      "name": "Balanced Grip",
+      "tier": 1,
+      "maxRank": 3
+     },
+     {
+      "id": "lunge",
+      "name": "Lunge",
+      "tier": 1,
+      "maxRank": 2,
+      "ability": {
+       "cooldown": 2,
+       "attack": {
+        "name": "Lunge",
+        "missLine": "Your lunge goes wide -- the {target} isn't where you expected.",
+        "hitLine": "You close the distance in a single lunging stride and drive your spear at the {target}.",
+        "damage": [
+         1.3,
+         1.5
+        ],
+        "holdsTheLine": true
+       }
+      }
+     },
+     {
+      "id": "disarm",
+      "name": "Disarm",
+      "tier": 2,
+      "maxRank": 2,
+      "prereq": "lunge",
+      "ability": {
+       "cooldown": 4,
+       "attack": {
+        "name": "Disarm",
+        "missLine": "Your disarming strike goes wide -- the {target} isn't where you expected.",
+        "hitLine": "You jab at the {target}'s grip, trying to wrench its weapon loose.",
+        "damage": [
+         0.7,
+         0.7
+        ],
+        "statuses": [
+         "lancer_disarm_r1",
+         "lancer_disarm_r2"
+        ],
+        "holdsTheLine": true
+       }
+      }
+     },
+     {
+      "id": "keep_away",
+      "name": "Keep Away",
+      "tier": 2,
+      "maxRank": 3,
+      "prereq": "balanced_grip"
+     },
+     {
+      "id": "sweep",
+      "name": "Sweep",
+      "tier": 3,
+      "maxRank": 2,
+      "prereq": "disarm",
+      "ability": {
+       "cooldown": 4,
+       "attack": {
+        "name": "Sweep",
+        "missLine": "Your sweeping strike goes wide -- the {target} isn't where you expected.",
+        "hitLine": "You sweep your spear low in a wide arc across the enemy line.",
+        "damage": [
+         0.8,
+         1
+        ],
+        "others": [
+         0.8,
+         1
+        ],
+        "hitsOthers": true,
+        "othersInFront": true,
+        "statuses": [
+         "off_balance",
+         "off_balance"
+        ],
+        "holdsTheLine": true
+       }
+      }
+     },
+     {
+      "id": "set_the_spear",
+      "name": "Set the Spear",
+      "tier": 3,
+      "maxRank": 3,
+      "prereq": "keep_away"
+     },
+     {
+      "id": "long_reach",
+      "name": "Long Reach",
+      "tier": 3,
+      "maxRank": 1,
+      "prereq": "sweep"
+     },
+     {
+      "id": "impaler",
+      "name": "Impaler",
+      "tier": 4,
+      "maxRank": 2,
+      "prereq": "long_reach",
+      "ability": {
+       "cooldown": 6,
+       "attack": {
+        "name": "Impaler",
+        "missLine": "Your impaling thrust goes wide -- the {target} isn't where you expected.",
+        "hitLine": "You drive your spear forward with your whole weight behind it, aiming to run the {target} through.",
+        "damageType": "piercing",
+        "damage": [
+         2,
+         2.4
+        ],
+        "others": [
+         0.5,
+         0.5
+        ],
+        "hitsOthers": true,
+        "othersBehind": true,
+        "statuses": [
+         "pinned",
+         "pinned"
+        ],
+        "holdsTheLine": true
+       }
+      }
+     }
+    ]
+   },
+   {
+    "id": "predators_way",
+    "name": "The Predator's Way",
+    "kind": "secret",
+    "tierPoints": {
+     "1": 0,
+     "2": 3,
+     "3": 8,
+     "4": 14
+    },
+    "nodes": [
+     {
+      "id": "thauns_shadow",
+      "name": "Thaun's Shadow",
+      "tier": 1,
+      "maxRank": 3
+     },
+     {
+      "id": "thoren",
+      "name": "Thoren",
+      "tier": 1,
+      "maxRank": 2,
+      "ability": {
+       "cooldown": 2,
+       "attack": {
+        "name": "Thoren",
+        "missLine": "Your strike goes wide -- the {target} slips free.",
+        "hitLine": "You open the {target} with a vicious cut, the wound already slowing its step.",
+        "damageType": "slashing",
+        "damage": [
+         1.1,
+         1.3
+        ],
+        "statuses": [
+         "bleed",
+         "bleed"
+        ],
+        "alsoStatus": "slowed",
+        "holdsTheLine": true
+       }
+      }
+     },
+     {
+      "id": "wraelu",
+      "name": "Wraelu",
+      "tier": 2,
+      "maxRank": 3,
+      "prereq": "thoren"
+     },
+     {
+      "id": "aunel",
+      "name": "Aunel",
+      "tier": 2,
+      "maxRank": 2,
+      "prereq": "thauns_shadow"
+     },
+     {
+      "id": "kaeven_breaker",
+      "name": "Kaeven Breaker",
+      "tier": 3,
+      "maxRank": 2,
+      "prereq": "aunel"
+     },
+     {
+      "id": "stalkers_patience",
+      "name": "Stalker's Patience",
+      "tier": 3,
+      "maxRank": 3,
+      "prereq": "wraelu"
+     },
+     {
+      "id": "scent_of_blood",
+      "name": "Scent of Blood",
+      "tier": 3,
+      "maxRank": 1,
+      "prereq": "wraelu"
+     },
+     {
+      "id": "rau_mael",
+      "name": "Rau-Mael",
+      "tier": 4,
+      "maxRank": 2,
+      "prereq": "kaeven_breaker",
+      "ability": {
+       "cooldown": 6,
+       "attack": {
+        "name": "Rau-Mael",
+        "missLine": "Your killing stroke misses its mark -- the {target} is still standing.",
+        "hitLine": "You drive for the kill with everything you have.",
+        "damageType": "piercing",
+        "damage": [
+         2.5,
+         2.5
+        ],
+        "holdsTheLine": true,
+        "executesBelow": [
+         0.25,
+         0.3
+        ]
+       }
+      }
+     }
+    ]
+   },
+   {
+    "id": "hunt_master",
+    "name": "Hunt Master",
+    "kind": "advanced",
+    "storyFlag": "hunt_master_awakening",
+    "baseTrees": [
+     "marksman",
+     "lancer"
+    ],
+    "basePoints": 8,
+    "tierPoints": {
+     "1": 0,
+     "2": 2,
+     "3": 5,
+     "4": 7
+    },
+    "nodes": [
+     {
+      "id": "hunters_mark",
+      "name": "Hunter's Mark",
+      "tier": 1,
+      "maxRank": 1,
+      "ability": {
+       "cooldown": 3
+      }
+     },
+     {
+      "id": "pack_instinct",
+      "name": "Pack Instinct",
+      "tier": 1,
+      "maxRank": 1
+     },
+     {
+      "id": "snare_shot",
+      "name": "Snare Shot",
+      "tier": 2,
+      "maxRank": 1,
+      "prereq": "hunters_mark",
+      "crossTreePrereq": {
+       "treeId": "marksman",
+       "points": 8
+      },
+      "ability": {
+       "cooldown": 4,
+       "attack": {
+        "name": "Snare Shot",
+        "missLine": "Your snare-shot kicks up dust -- the {target} was never where you aimed.",
+        "hitLine": "You put a weighted bolt down and under the {target}'s feet -- the line snaps taut, and it's Rooted.",
+        "damageType": "piercing",
+        "damage": [
+         1
+        ],
+        "statuses": [
+         "rooted"
+        ],
+        "statusTurns": [
+         2
+        ],
+        "holdsTheLine": true
+       }
+      }
+     },
+     {
+      "id": "kill_zone",
+      "name": "Kill Zone",
+      "tier": 2,
+      "maxRank": 2,
+      "prereq": "snare_shot",
+      "crossTreePrereq": {
+       "treeId": "marksman",
+       "points": 8
+      }
+     },
+     {
+      "id": "relentless_tracking",
+      "name": "Relentless Tracking",
+      "tier": 3,
+      "maxRank": 2,
+      "prereq": "kill_zone",
+      "crossTreePrereq": {
+       "treeId": "marksman",
+       "points": 8
+      }
+     },
+     {
+      "id": "apex_predator",
+      "name": "Apex Hunter",
+      "tier": 4,
+      "maxRank": 2,
+      "prereq": "relentless_tracking",
+      "crossTreePrereq": {
+       "treeId": "marksman",
+       "points": 8
+      }
+     },
+     {
+      "id": "coordinated_strike",
+      "name": "Pre-Planned Strike",
+      "tier": 2,
+      "maxRank": 2,
+      "prereq": "pack_instinct",
+      "crossTreePrereq": {
+       "treeId": "lancer",
+       "points": 8
+      },
+      "ability": {
+       "cooldown": 4,
+       "self": [
+        0.5,
+        0.75
+       ]
+      }
+     },
+     {
+      "id": "alphas_resolve",
+      "name": "Alpha's Resolve",
+      "tier": 2,
+      "maxRank": 1,
+      "prereq": "coordinated_strike",
+      "crossTreePrereq": {
+       "treeId": "lancer",
+       "points": 8
+      }
+     },
+     {
+      "id": "press_the_advantage",
+      "name": "Seize the Opening",
+      "tier": 3,
+      "maxRank": 2,
+      "prereq": "alphas_resolve",
+      "crossTreePrereq": {
+       "treeId": "lancer",
+       "points": 8
+      }
+     },
+     {
+      "id": "run_them_down",
+      "name": "Run Them Down",
+      "tier": 4,
+      "maxRank": 1,
+      "prereq": "press_the_advantage",
+      "crossTreePrereq": {
+       "treeId": "lancer",
+       "points": 8
+      },
+      "ability": {
+       "cooldown": 6,
+       "turns": 3
+      }
+     }
+    ]
+   },
+   {
+    "id": "nightblade",
+    "name": "Nightblade",
+    "kind": "advanced",
+    "storyFlag": "nightblade_awakening",
+    "baseTrees": [
+     "skirmisher",
+     "predators_way"
+    ],
+    "basePoints": 8,
+    "tierPoints": {
+     "1": 0,
+     "2": 2,
+     "3": 7,
+     "4": 8
+    },
+    "nodes": [
+     {
+      "id": "shadow_step",
+      "name": "Shadow Step",
+      "tier": 1,
+      "maxRank": 1,
+      "ability": {
+       "cooldown": 3
+      }
+     },
+     {
+      "id": "silent_reload",
+      "name": "Silent Reload",
+      "tier": 1,
+      "maxRank": 1
+     },
+     {
+      "id": "opening_act",
+      "name": "Opening Act",
+      "tier": 2,
+      "maxRank": 2,
+      "prereq": "shadow_step",
+      "crossTreePrereq": {
+       "treeId": "skirmisher",
+       "points": 8
+      }
+     },
+     {
+      "id": "vanishing_act",
+      "name": "Vanishing Act",
+      "tier": 2,
+      "maxRank": 2,
+      "prereq": "shadow_step",
+      "crossTreePrereq": {
+       "treeId": "skirmisher",
+       "points": 8
+      },
+      "ability": {
+       "cooldown": 5,
+       "self": [
+        0.5,
+        0.75
+       ]
+      }
+     },
+     {
+      "id": "exploit_the_gap",
+      "name": "Exploit the Gap",
+      "tier": 3,
+      "maxRank": 2,
+      "prereq": "opening_act"
+     },
+     {
+      "id": "twice_the_knife",
+      "name": "Twice the Knife",
+      "tier": 4,
+      "maxRank": 1,
+      "prereq": "exploit_the_gap"
+     },
+     {
+      "id": "creeping_dread",
+      "name": "Creeping Dread",
+      "tier": 2,
+      "maxRank": 2,
+      "prereq": "shadow_step",
+      "crossTreePrereq": {
+       "treeId": "predators_way",
+       "points": 8
+      }
+     },
+     {
+      "id": "shrouded_execution",
+      "name": "Shrouded Execution",
+      "tier": 2,
+      "maxRank": 2,
+      "prereq": "shadow_step",
+      "crossTreePrereq": {
+       "treeId": "predators_way",
+       "points": 8
+      }
+     },
+     {
+      "id": "grim_harvest",
+      "name": "Grim Harvest",
+      "tier": 3,
+      "maxRank": 1,
+      "prereq": "creeping_dread"
+     },
+     {
+      "id": "master_of_shadows",
+      "name": "Master of Shadows",
+      "tier": 4,
+      "maxRank": 2,
+      "prereq": "grim_harvest",
+      "ability": {
+       "cooldown": 6,
+       "turnsByRank": [
+        3,
+        3
        ]
       }
      }

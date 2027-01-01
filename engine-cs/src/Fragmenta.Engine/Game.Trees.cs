@@ -6,7 +6,7 @@ namespace Fragmenta.Engine
 {
     // Ability trees (js/engine/abilitytrees.js, js/data/abilitytrees.js):
     // spending points on them, and using what they teach. What an ability does
-    // when it is used is in Pipeline.Trees.cs. Only the Warrior's are ported.
+    // when it is used is in Pipeline.Trees.cs. Only the Warrior's and the Scout's are ported.
     public sealed partial class Game
     {
         private const string RespecToken = "a respec token";
@@ -155,14 +155,16 @@ namespace Fragmenta.Engine
             if (ReachPlayersTurn(pipeline, lines))
             {
                 combat.PressAdvance(State, attacking: true);
-                combat.Cooldowns[node.Id] = CooldownAfterAttack(node.Id, attack.Name, ability.Cooldown!.Value, lines);
+                combat.Cooldowns[node.Id] = CooldownAfterAttack(node.Id, attack.Name, Cooldown(ability, rank)!.Value, lines);
                 if (attack.TakesMore > 0) combat.Buffs.Give(BuffKind.TakesMore, attack.TakesMore, 1);
+                if (attack.Dodge > 0) combat.Buffs.Give(BuffKind.Dodge, attack.Dodge, 1);
                 Enemy target = combat.Target;
+                Enemy? decoyed = attack.Decoys ? target : null;
                 bool hit = pipeline.AbilityAttack(attack, rank, lines, out bool killed);
                 if (State.Combat != null)
                 {
                     if (killed) target = combat.Target;
-                    FinishRound(pipeline, target, GuardAfter(hit), lines, afterAttack: false, attack.HoldsTheLine);
+                    FinishRound(pipeline, target, GuardAfter(hit), lines, afterAttack: false, attack.HoldsTheLine, decoyed);
                 }
             }
             combat.CritBonus = 0;
@@ -192,7 +194,8 @@ namespace Fragmenta.Engine
             int guard = pipeline.BraceForCounter(lines);
             pipeline.TakeAim();
             combat.TrailblazerUsed = true;
-            if (ability.Cooldown != null) combat.Cooldowns[node.Id] = Feint(node.Id, ability.Cooldown.Value);
+            int? cooldown = Cooldown(ability, rank);
+            if (cooldown != null) combat.Cooldowns[node.Id] = Feint(node.Id, cooldown.Value);
             if (ability.OncePerFight) combat.Spent.Add(node.Id);
             Enemy target = combat.Target;
             pipeline.UseTactic(node, ability, rank, lines);
@@ -200,6 +203,8 @@ namespace Fragmenta.Engine
             FinishRound(pipeline, target, guard, lines, afterAttack: false);
             return lines;
         }
+
+        private static int? Cooldown(TreeAbility ability, int rank) => ability.Cooldowns == null ? ability.Cooldown : ability.Cooldowns[rank - 1];
 
         private string? StillRecovering(string id, string name) =>
             CooldownOf(id) > 0 && !State.Equipment.HasEffect("perfect_recall") ? $"{name} is still recovering — {CooldownOf(id)} more turn(s)." : null;

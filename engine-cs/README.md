@@ -22,6 +22,8 @@ Street Bandit and Hired Blade.
 - the Warrior's six ability trees (Bulwark, Breaker, Onslaught, Kar'Mhal's Rite,
   Berserker, Juggernaut): finding a tree, points, learning, forks, starting
   over, and all 52 abilities in a fight
+- the Scout's six (Marksman, Skirmisher, Lancer, The Predator's Way, Hunt
+  Master, Nightblade), also with 52 abilities
 - each enemy's abilities, with Bleeding, Venomed, Disoriented, Drowsy, Asleep
   and Defense penalties
 - putting gear on and taking it off, two-handed weapons, what items and sets
@@ -33,7 +35,7 @@ Street Bandit and Hired Blade.
 
 ## What doesn't yet
 
-The ability trees of the other four classes, a second element, the 12 Divine Regalia sets, First Sword's
+The ability trees of the other three classes, a second element, the 12 Divine Regalia sets, First Sword's
 Regalia at six pieces, using items, treating injuries, recruiting companions,
 what becomes of a dead one, Hadrian's quest and its rewards, enemies that attack from range or have passives, elites and bosses.
 The engine stops with an error on a class, enemy, item or data field it doesn't
@@ -59,6 +61,40 @@ It has to match the JavaScript game, so these are the same in both. Fix them in
   `actionCounter` and `holdTheLineUsed` for them).
 - The bonus against bleeding enemies counts for Hadrian when the enemy the player
   faces is bleeding, not the one he hits (`bleedExploitationMultiplier`).
+
+In the Scout's ability trees:
+
+- With Pack Instinct or Kill Zone, a basic attack or a free strike (Riposte,
+  Countercut, Set the Spear) that hits stops the game with an error:
+  `applyOpeningReach` and the others leave `state` out of what they pass to
+  `calculateLateOutgoingMultiplier`. This is the one thing the C# doesn't copy.
+  Recordings end just before it.
+- Pack Instinct and Kill Zone double the damage instead of adding 10% and 15% or
+  25%. Their values are 1.1 and 1.15 where 0.1 and 0.15 belong.
+- Balanced Grip and Light Step do nothing, because nothing reads the Agility and
+  Speed they give (`effectivePlayerAgility`). Sidestep and Light Step also need
+  light armor, which no item is.
+- Hiding does nothing without a companion. Enemies should lose 25 Accuracy, but
+  nothing reads `concealedAccuracyPenalty`.
+- Shrouded Execution only works during Master of Shadows, because attacking has
+  already ended hiding when it looks. So does Grim Harvest, except that with
+  Aunel, which hides the player after a kill, it always works.
+- An attack strengthened by Feint or Aunel ends hiding before the Nightblade's
+  own rule does, so Twice the Knife gets nothing, and Master of Shadows ends
+  early.
+- Exploit the Gap needs a Staggered enemy, but nothing the Scout has Staggers
+  one. Only Concuss, from an item with Trailblazer, does.
+- Relentless Tracking counts up to three stacks, but only one lowers Defense
+  (`enemyStatusStatTotalImpl`).
+- Slowed doesn't slow enemies: nothing reads `spdPct` and `agiPct` for them.
+- The Bleed from Thoren does no damage (`inflictStatusOnHit` gives it no
+  amount).
+- When Volley, Sweep or Impaler hits several enemies, Apex Hunter limits the
+  damage to all of them by the Health of the one the player faces.
+- Aimed Shot's Accuracy also counts for Riposte, Countercut and Set the Spear
+  until the next attack.
+- Master of Shadows prints the line of Unending Onslaught: its own is outside
+  `selfTimedField`.
 
 In the Warrior's ability trees:
 
@@ -99,7 +135,7 @@ FRAGMENTA_FIGHTS=/tmp/fights.jsonl dotnet test engine-cs
 12 item effects, and `--sets 100` 100 for each of the others and each set bonus. `--companions
 5000` records fights beside companions, and `--companion-gear 100` 100 for each
 effect and set bonus that does something for them. `--trees 40` records 40 for
-each ability of the Warrior's trees. `--spells 60` records 60 for
+each ability of the Warrior's trees, and with `--class scout` of the Scout's. `--spells 60` records 60 for
 each element and for each effect and set bonus that matters to them.
 
 ## When the JavaScript game changes

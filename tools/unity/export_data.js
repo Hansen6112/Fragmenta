@@ -27,9 +27,11 @@ const CLASS_IDS = ["warrior", "scout", "apothecary", "mage", "bruise"];
 const ENEMY_STATUS_IDS = [
   "burning", "bleed", "hamstrung", "shocked", "corrosion", "stagger", "chilled", "frozen", "stunned",
   "sunder_armor_r1", "sunder_armor_r2", "heavy_mastery_sunder",
+  "pinned", "slowed", "rooted", "fear", "intimidated", "off_balance", "creeping_dread", "creeping_dread_2",
+  "relentless_tracking_r1", "relentless_tracking_r2", "lancer_disarm_r1", "lancer_disarm_r2",
 ];
 // Classes whose ability trees are ported.
-const TREE_CLASS_IDS = ["warrior"];
+const TREE_CLASS_IDS = ["warrior", "scout"];
 // Every field of an ability in a ported tree that the C# has, or that says
 // what every ported attack does. Anything else stops the export.
 const KNOWN_ATTACK_FIELDS = [
@@ -37,10 +39,13 @@ const KNOWN_ATTACK_FIELDS = [
   "followupForm", "repeatSameTarget", "requiresShield", "atkPctByRank", "splashAtkPctByRank", "splashConditionBelowHealthPct", "defIgnorePctByRank", "onHitChanceEffect",
   "runsLowHealthChecks", "selfDebuffOnCast", "extraHits", "randomSpreadHits", "hitCountByRank", "perHitAtkPctRange", "costsRage", "spendsRage", "addsStashedAtkPctBonus",
   "spendsAllRage", "spendsAllRageForHits", "perHitCritChanceBonus", "staggerAllEnemiesOnCast",
+  "critChanceMultiplierByRank", "excludesTargetFromRetaliation", "splashFrontRowOnly", "piercesToColumnBehind", "executeFallback",
+  "ignoresCover", // Every ability does, because none has a delivery.
 ];
 const KNOWN_ABILITY_FIELDS = [
   "cooldown", "action", "requiresShield", "requiresRage", "freeAction", "oncePerFight", "taunt", "partyBuff", "selfTimedField", "atkBuffPctByRank", "defBuffPctByRank",
   "incomingDmgIncreasePctByRank", "message", "selfHealthCostThenNextAttackBuff", "oathOfConviction", "titansStride",
+  "cooldownByRank", "nextAttackBuff", "dodgeChanceBuffPctByRank", "alsoSetsTrueField", "entersConcealed", "huntersMark", "coordinatedStrike", "runThemDown",
 ];
 
 // The text comes from functions that take a creature. This name keeps its
@@ -53,27 +58,31 @@ function abilityData(node) {
   const a = node.ability, act = a.action || {};
   const unknown = [...Object.keys(a).filter((k) => !KNOWN_ABILITY_FIELDS.includes(k)), ...Object.keys(act).filter((k) => !KNOWN_ATTACK_FIELDS.includes(k))];
   if (unknown.length) throw new Error(`${node.id}: ${unknown.join(", ")} isn't ported`);
-  const rounds = a.taunt || a.partyBuff || a.selfTimedField || a.titansStride || {};
+  const rounds = a.taunt || a.partyBuff || a.selfTimedField || a.titansStride || a.runThemDown || {};
   const present = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v != null));
-  const hit = act.onHitChanceEffect || {};
+  const hit = act.onHitChanceEffect || {}, onCast = act.selfDebuffOnCast || {};
+  if (onCast.key && !["incomingDmgIncreasePct", "dodgeChanceBuff"].includes(onCast.key)) throw new Error(`${node.id}: ${onCast.key} isn't ported`);
+  const perRank = Array(node.maxRank).fill(0);
   return present({
-    cooldown: a.cooldown, needsShield: a.requiresShield || act.requiresShield, needsRage: a.requiresRage, freeAction: a.freeAction, oncePerFight: a.oncePerFight,
-    turns: rounds.turns, bonusTurnsFrom: rounds.bonusTurnsFromNode && rounds.bonusTurnsFromNode.node,
+    cooldown: a.cooldown, cooldowns: a.cooldownByRank, needsShield: a.requiresShield || act.requiresShield, needsRage: a.requiresRage, freeAction: a.freeAction, oncePerFight: a.oncePerFight,
+    turns: rounds.turns, turnsByRank: rounds.turnsByRank, bonusTurnsFrom: rounds.bonusTurnsFromNode && rounds.bonusTurnsFromNode.node,
     tauntsAll: a.taunt && a.taunt.scopeByRank.map((scope) => scope === "all"),
-    self: rounds.selfPctByRank || rounds.maxHealthPctByRank || a.atkBuffPctByRank || a.defBuffPctByRank || (a.selfHealthCostThenNextAttackBuff || {}).pctByRank,
+    self: rounds.selfPctByRank || rounds.maxHealthPctByRank || a.atkBuffPctByRank || a.defBuffPctByRank || (a.selfHealthCostThenNextAttackBuff || a.nextAttackBuff || a.coordinatedStrike || {}).pctByRank
+      || a.dodgeChanceBuffPctByRank || (a.entersConcealed || {}).chancePctByRank,
     healthCost: (a.selfHealthCostThenNextAttackBuff || {}).costPct || rounds.selfDrainMaxHpPctPerTurn,
     allies: rounds.allyPctByRank, takesMore: (a.incomingDmgIncreasePctByRank || [])[0],
     attack: a.action && present({
-      name: act.name, missLine: act.missLine(null, { name: target })[0], hitLine: act.flavorLine(null, { name: target })[0],
-      damageType: act.damageType, damage: act.atkPctByRank, damageRange: act.perHitAtkPctRange, ignoresDefense: act.defIgnorePctByRank,
-      others: act.splashAtkPctByRank, hitsOthers: act.targeting === "packSplash" || null, othersBelowHealth: act.splashConditionBelowHealthPct,
-      followUp: act.extraHits && act.extraHits[0].atkPctByRank, spread: act.randomSpreadHits && act.randomSpreadHits.countByRank, spreadDamage: act.randomSpreadHits && act.randomSpreadHits.atkPct,
+      name: act.name, missLine: act.missLine && act.missLine(null, { name: target })[0], neverMisses: act.toHit === "none" || null, hitLine: act.flavorLine(null, { name: target })[0],
+      damageType: act.damageType === "inherit" ? null : act.damageType, damage: act.atkPctByRank, damageRange: act.perHitAtkPctRange, ignoresDefense: act.defIgnorePctByRank,
+      others: act.splashAtkPctByRank, hitsOthers: act.targeting === "packSplash" || act.piercesToColumnBehind || null, othersInFront: act.splashFrontRowOnly, othersBehind: act.piercesToColumnBehind, othersBelowHealth: act.splashConditionBelowHealthPct,
+      followUp: act.extraHits && act.extraHits[0].atkPctByRank, followUps: act.extraHits && act.extraHits.length, spread: act.randomSpreadHits && act.randomSpreadHits.countByRank, spreadDamage: act.randomSpreadHits && act.randomSpreadHits.atkPct,
       hits: act.hitCountByRank,
-      statuses: hit.statusIdByRank || (hit.statusId && node.ability.action.onHitChanceEffect.turnsByRank.map(() => hit.statusId)), statusTurns: hit.turnsByRank || (hit.turns && [hit.turns, hit.turns]),
+      statuses: hit.statusIdByRank || (hit.statusId && perRank.map(() => hit.statusId)), alsoStatus: hit.extraStatusId, statusTurns: hit.turnsByRank || (hit.turns && [hit.turns, hit.turns]),
       special: hit.hookName && hit.hookName !== "inflictStatusOnHit" ? hit.hookName : null,
-      takesMore: act.selfDebuffOnCast && act.selfDebuffOnCast.amount, holdsTheLine: act.runsLowHealthChecks,
+      takesMore: onCast.key === "incomingDmgIncreasePct" ? onCast.amount : null, dodge: onCast.key === "dodgeChanceBuff" ? onCast.amountByRank[0] : null, holdsTheLine: act.runsLowHealthChecks,
       spendsRage: act.spendsRage, rageCost: act.costsRage, damagePerRage: act.spendsAllRage && act.spendsAllRage.pctPerPointByRank, leastRage: act.spendsAllRage && act.spendsAllRage.minimum,
-      ragePerHit: act.spendsAllRageForHits && act.spendsAllRageForHits.hitsPerPoints, critChance: act.perHitCritChanceBonus,
+      ragePerHit: act.spendsAllRageForHits && act.spendsAllRageForHits.hitsPerPoints, critChance: act.perHitCritChanceBonus, critMultiplier: (act.critChanceMultiplierByRank || [])[0],
+      decoys: act.excludesTargetFromRetaliation, executesBelow: act.executeFallback && act.executeFallback.thresholdPctByRank,
       staggersAll: act.staggerAllEnemiesOnCast && act.staggerAllEnemiesOnCast.turns,
     }),
   });
@@ -114,7 +123,9 @@ function buildData(G) {
   const enemyStatuses = Object.fromEntries(ENEMY_STATUS_IDS.map((id) => {
     const s = G("getStatusEffect")(id);
     return [id, {
-      id, name: s.name, ...(s.damageType ? { damageType: s.damageType } : {}), turns: s.turns, maxStacks: s.stackable ? s.maxStacks : 1, debuff: s.debuff || {},
+      id, name: s.name, ...(s.damageType ? { damageType: s.damageType } : {}), turns: s.turns, maxStacks: s.stackable ? s.maxStacks : 1,
+      // JAVASCRIPT BUG, copied: nothing reads the Speed and Agility that Slowed takes from an enemy.
+      debuff: without(s.debuff || {}, ["spdPct", "agiPct"]),
       ...(s.consumedByAction ? { skipsTurn: true } : {}),
     }];
   }));
@@ -145,6 +156,8 @@ function buildData(G) {
     lootPools[tier] = G("COMBAT_LOOT_POOL")[tier];
   }
   // Bonuses are a list because the order they print in matters.
+  const weighted = Object.keys(ITEM_DEFS).find((name) => ITEM_DEFS[name].armorWeight);
+  if (weighted) throw new Error(`${weighted} has an armorWeight now: port Sidestep, Light Step and Iron Hide's bonus for heavy armor`);
   const items = Object.fromEntries(Object.entries(ITEM_DEFS).map(([name, d]) => [name, {
     ...without(d, ["source", "region", "dismantle", "useEffect", "revives", "teachesRecipe", "teachesSchematic", "respecToken"]),
     bonuses: Object.entries(d.bonuses || {}).map(([stat, amount]) => ({ stat, amount })),
@@ -197,9 +210,8 @@ function buildData(G) {
     },
     creatures: Object.fromEntries(Object.entries(creatures).map(([id, c]) => [id, without(c, ["native", "tags"])])),
     packmates,
-    // chargeOrPounce only matters to one ability-tree node, and nothing reads
-    // selfBuffOnKill yet.
-    abilities: Object.fromEntries(abilityIds.map((id) => [id, without(ENEMY_ABILITIES[id], ["chargeOrPounce", "selfBuffOnKill"])])),
+    // Nothing reads selfBuffOnKill yet.
+    abilities: Object.fromEntries(abilityIds.map((id) => [id, without(ENEMY_ABILITIES[id], ["selfBuffOnKill"])])),
     // The player's statuses escalate on the first reapply: escalatesAt is for enemies only.
     statuses: Object.fromEntries([...allStatusIds].map((id) => [id, without(G("getStatusEffect")(id), ["v2", "escalatesAt"])])),
     elements, enemyStatuses, trees,
