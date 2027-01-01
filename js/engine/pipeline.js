@@ -559,7 +559,11 @@ function rollToHit(actor, target, action, ctx) {
     // Formation spec v0.1 step 3 (18 Dec), §1.4: a covered enemy's own
     // attacks get +10 Accuracy too, same rule, same formula, every role.
     const enemyCoverAcc = coverAccuracyBonus("enemy", actor.ref.position, state);
-    const accBonus = baseAccBonus + markedTargetBonusAlly + attackerBonusAlly + bankedPrepBonusAlly + enemyCoverAcc;
+    // Bug fix (2 Jan 2027), Bug 44: action.concealedAccuracyPenalty
+    // (threaded through from pickEnemyAttackTarget's own result,
+    // combat.js) used to be computed and dropped -- subtracted here,
+    // same additive-bonus shape as every other term in this sum.
+    const accBonus = baseAccBonus + markedTargetBonusAlly + attackerBonusAlly + bankedPrepBonusAlly + enemyCoverAcc - (action.concealedAccuracyPenalty || 0);
     // Ability-tree engine rules, item 3 (18 Dec): dodgeChance applies
     // to the ally (and, once one exists, a summon -- item 2 -- since
     // both are just holder.kind "ally" with/without summon:true, so
@@ -642,7 +646,9 @@ function rollToHit(actor, target, action, ctx) {
   // Formation spec v0.1 step 3 (18 Dec), §1.4: see the ally-target
   // branch's own identical line, above.
   const enemyCoverAcc = coverAccuracyBonus("enemy", actor.ref.position, state);
-  const accBonus = baseAccBonus + markedTargetBonus + attackerBonus + bankedPrepBonus + enemyCoverAcc;
+  // Bug fix (2 Jan 2027), Bug 44: same concealedAccuracyPenalty subtraction
+  // as the ally-target branch above.
+  const accBonus = baseAccBonus + markedTargetBonus + attackerBonus + bankedPrepBonus + enemyCoverAcc - (action.concealedAccuracyPenalty || 0);
 
   // Ability-tree engine rules, item 3 (18 Dec): dodgeChance applies to
   // the player. No source registers it yet, so effectiveDodgeChance is
@@ -1104,14 +1110,20 @@ function applyAndReact(actor, target, dmgInfo, ctx, action) {
 // unchanged. Kept as its own small function (not inlined into
 // resolveEnemyRetaliation's old body) so the parity harness can call the
 // pipeline and the pre-migration snapshot side by side under forced RNG.
-function resolveEnemyAttackOnPlayer(state, creature, atkSpread, extraDef, abilityCtx, basicFirstBonus) {
+function resolveEnemyAttackOnPlayer(state, creature, atkSpread, extraDef, abilityCtx, basicFirstBonus, concealedAccuracyPenalty) {
   const actor = findEnemyCombatant(state, creature);
   const target = makePlayerCombatant(state);
   // Formation spec v0.1 step 3 (18 Dec), §1.4-1.6: this attack's own
   // resolved delivery -- read by enemyCore's own cover-mitigation/back-
   // row-penalty math (actions.js) and by pickEnemyAttackTarget's own
   // position-factor weighting (combat.js), both via this one field.
-  const action = { atkSpread, extraDef, abilityCtx, basicFirstBonus, formula: (abilityCtx && abilityCtx.formula) || ENEMY_BASIC_ATTACK_DEF.formula, damageType: abilityCtx && abilityCtx.damageType, delivery: enemyAttackDelivery(creature, abilityCtx) };
+  // Bug fix (2 Jan 2027), Bug 44: concealedAccuracyPenalty (pickEnemyAttackTarget's
+  // own result, combat.js -- "25 while the player is Concealed and has
+  // no living ally to split the enemy's attention with") used to be
+  // computed and then simply dropped on the floor at this function's own
+  // call site; threaded through as a real action field so rollToHit's
+  // accBonus below can actually subtract it.
+  const action = { atkSpread, extraDef, abilityCtx, basicFirstBonus, concealedAccuracyPenalty: concealedAccuracyPenalty || 0, formula: (abilityCtx && abilityCtx.formula) || ENEMY_BASIC_ATTACK_DEF.formula, damageType: abilityCtx && abilityCtx.damageType, delivery: enemyAttackDelivery(creature, abilityCtx) };
   const ctx = { state, pendingAction: action, target };
 
   // Summons and traps spec v0.2 (22 Dec), §2.1: a melee attack (basic or
@@ -1181,10 +1193,12 @@ function resolveEnemyAttackOnPlayer(state, creature, atkSpread, extraDef, abilit
 // nothing needed to change there, since this function keeps the name
 // every call site already uses; only the OLD definition had to be
 // renamed so both can exist side by side for the parity harness.
-function resolveEnemyAttackOnAlly(state, creature, ally, abilityCtx, basicFirstBonus) {
+function resolveEnemyAttackOnAlly(state, creature, ally, abilityCtx, basicFirstBonus, concealedAccuracyPenalty) {
   const actor = findEnemyCombatant(state, creature);
   const target = makeAllyCombatant(ally);
-  const action = { abilityCtx, basicFirstBonus, formula: (abilityCtx && abilityCtx.formula) || ENEMY_BASIC_ATTACK_DEF.formula, damageType: abilityCtx && abilityCtx.damageType, delivery: enemyAttackDelivery(creature, abilityCtx) };
+  // Bug fix (2 Jan 2027), Bug 44: same concealedAccuracyPenalty thread as
+  // resolveEnemyAttackOnPlayer's own copy just above.
+  const action = { abilityCtx, basicFirstBonus, concealedAccuracyPenalty: concealedAccuracyPenalty || 0, formula: (abilityCtx && abilityCtx.formula) || ENEMY_BASIC_ATTACK_DEF.formula, damageType: abilityCtx && abilityCtx.damageType, delivery: enemyAttackDelivery(creature, abilityCtx) };
   const ctx = { state, pendingAction: action, target };
 
   // Summons and traps spec v0.2 (22 Dec), §2.1: same row-trap trigger as

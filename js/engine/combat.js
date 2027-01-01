@@ -3761,9 +3761,13 @@ function resolveEnemySingleTargetAttempt(state, creatureObj, atkSpread, extraDef
     }
   }
   const target = pickEnemyAttackTarget(state, enemyAttackDelivery(creatureObj, abilityCtx), creatureObj);
+  // Bug fix (2 Jan 2027), Bug 44: target.concealedAccuracyPenalty used to
+  // be computed by pickEnemyAttackTarget (Tier 2 item 2's own Concealed
+  // exclusion) and then dropped right here -- threaded through to both
+  // resolvers now, which plumb it into rollToHit's own accBonus.
   const result = target.kind === "ally"
-    ? resolveEnemyAttackOnAlly(state, creatureObj, target.ally, abilityCtx, basicFirstBonus)
-    : resolveEnemyAttackOnPlayer(state, creatureObj, atkSpread, extraDef, abilityCtx, basicFirstBonus);
+    ? resolveEnemyAttackOnAlly(state, creatureObj, target.ally, abilityCtx, basicFirstBonus, target.concealedAccuracyPenalty)
+    : resolveEnemyAttackOnPlayer(state, creatureObj, atkSpread, extraDef, abilityCtx, basicFirstBonus, target.concealedAccuracyPenalty);
   runReactionHook("attempt.end", creatureObj, "enemy", { state, holder: creatureObj, role: "enemy", creature: creatureObj, result });
   return result;
 }

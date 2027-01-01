@@ -104,6 +104,48 @@ record("T2I2-CONCEALED-PLAYER-ALONE-IS-TARGETED-WITH-PENALTY-01", "a Concealed p
   return { pass: result.kind === "player" && result.concealedAccuracyPenalty === 25, result };
 });
 
+// Bug fix (2 Jan 2027), Bug 44: the two tests just above only prove
+// pickEnemyAttackTarget computes and RETURNS concealedAccuracyPenalty --
+// they never check that anything downstream actually reads it.
+// resolveEnemyAttackOnPlayer/resolveEnemyAttackOnAlly (pipeline.js) used
+// to drop the field on the floor at their own call site (combat.js's
+// resolveEnemySingleTargetAttempt), so the real hit roll never saw it:
+// "hiding does nothing." hitChance (combat.js) shifts 3%/point of
+// Accuracy-vs-Agility difference, clamped to [10%, 90%] -- equalizing
+// Accuracy and Agility puts the unpenalized roll at the 50% baseline, so
+// a flat -25 Accuracy (0.75 swing) drives it all the way to the 10%
+// floor. A fixed Math.random() of 0.3 sits strictly between those two
+// (0.3 < 0.50 hits, 0.3 < 0.10 doesn't), so one fixed roll tells the two
+// cases apart with certainty, no statistics needed.
+function withFixedRandomT2I2(sb, value, fn) {
+  sb.G(`__savedRandomT2I2 = Math.random; Math.random = () => ${value};`);
+  try { return fn(); } finally { sb.G("Math.random = __savedRandomT2I2;"); }
+}
+function missedPlayerAttack(result) {
+  return /not where it expected/i.test(result.lines.join(" "));
+}
+record("T2I2-CONCEALED-ALONE-PENALTY-REACHES-THE-REAL-HIT-ROLL-01", "resolveEnemyAttackOnPlayer actually applies the -25 Accuracy penalty to the real hit roll, not just pickEnemyAttackTarget's own flagged return value", () => {
+  const sbWithout = buildSandbox(true);
+  const sWithout = sbWithout.makePlayer("scout", 20);
+  sbWithout.G("startCombat")(sWithout, "stoneback_beetle", 20);
+  const enemySlotWithout = sWithout.combat.enemies[sWithout.combat.activeIndex];
+  sWithout.agility = sbWithout.G("effectiveEnemyAccuracy")(enemySlotWithout);
+  const resultWithoutPenalty = withFixedRandomT2I2(sbWithout, 0.3, () =>
+    sbWithout.G("resolveEnemyAttackOnPlayer")(sWithout, enemySlotWithout.creatureObj, 2, 0, null, null, 0));
+
+  const sbWith = buildSandbox(true);
+  const sWith = sbWith.makePlayer("scout", 20);
+  sbWith.G("startCombat")(sWith, "stoneback_beetle", 20);
+  const enemySlotWith = sWith.combat.enemies[sWith.combat.activeIndex];
+  sWith.agility = sbWith.G("effectiveEnemyAccuracy")(enemySlotWith);
+  const resultWithPenalty = withFixedRandomT2I2(sbWith, 0.3, () =>
+    sbWith.G("resolveEnemyAttackOnPlayer")(sWith, enemySlotWith.creatureObj, 2, 0, null, null, 25));
+
+  const hitWithoutPenalty = !missedPlayerAttack(resultWithoutPenalty);
+  const missedWithPenalty = missedPlayerAttack(resultWithPenalty);
+  return { pass: hitWithoutPenalty && missedWithPenalty, resultWithoutPenalty, resultWithPenalty };
+});
+
 record("T2I2-CONCEALED-ALLY-ALONE-WHILE-PLAYER-DOWNED-IS-TARGETED-WITH-PENALTY-01", "a Concealed ally is the only living friendly once the player is downed -- targeted anyway, flagged", () => {
   const sb = buildSandbox(true);
   const s = sb.makePlayer("scout", 20);
