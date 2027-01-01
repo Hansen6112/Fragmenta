@@ -1,0 +1,20 @@
+diff --git a/js/engine/pipeline.js b/js/engine/pipeline.js
+index 6103b43..67f7e96 100644
+--- a/js/engine/pipeline.js
++++ b/js/engine/pipeline.js
+@@ -3122,6 +3122,15 @@ function rollPlayerDamageCoreForPipeline(actor, target, ctx, activeElement, acti
+   // cover mitigation above, which is about the DEFENDER. A spell-
+   // delivery attack never reaches this (backRowMeleeOutgoingMultiplier
+   // returns 1 unless action.delivery === "melee").
++  // Bug fix (2 Jan 2027), Bug 89: Bruise's own tree-ability actions
++  // (Raw Bolt, etc.) now declare delivery: "melee" (abilitytrees.js,
++  // see raw_bolt's own comment) -- Tyler's own ruling that Bruise is a
++  // melee-channeled hybrid caster, unlike Mage's true ranged spells
++  // (delivery: "spell", still exempt here) -- so this line, and
++  // coverIncomingMitigation's identical gate a few lines above, both
++  // start doing real work for Bruise's own spells too, which is what
++  // lets Rend the Veil's bypass and Grounding Rift's reduction
++  // actually affect them.
+   dmg = Math.max(1, Math.round(dmg * backRowMeleeOutgoingMultiplier(action && action.delivery, "player", state.combat.player.position, state)));
+   // M2 close-out (30 Nov): same by-key dispatch as combat.js's own
+   // identical block (rollPlayerDamage) -- see that block's own comment.

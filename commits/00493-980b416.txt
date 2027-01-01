@@ -1,0 +1,22 @@
+range: 873ca6065b4a7359a81e806d6406eb68bf2c7638..980b416674709a535dd5d3f8b1be034893148160
+=== 980b416674709a535dd5d3f8b1be034893148160 2027-01-01 22:04:27 +0000
+Bug 89: Rend the Veil/Grounding Rift ignore Bruise spells
+No tree-ability action anywhere declared a delivery field, so every
+Bruise elemental spell fell through the === "melee" gate shared by
+backRowMeleeOutgoingMultiplier and coverIncomingMitigation
+(formation.js) -- the one check Rend the Veil's bypass and Grounding
+Rift's reduction both key off. Per Tyler's ruling (Bruise is a melee-
+channeled hybrid caster, unlike Mage's true ranged spells), tag all 10
+of Bruise's own damage-dealing tree-ability actions across Wildcasting,
+Hedgecraft, and Old Magic with delivery: "melee", so they participate
+in those mechanics like any other attack. Mage's own spells and every
+other class's tree abilities are untouched.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/abilitytrees.js                 | 22 ++++++++++++++
+ js/engine/pipeline.js                   |  9 ++++++
+ tools/tests/bruise_riftwalker_ledger.js | 52 +++++++++++++++++++++++++++++++++
+ 3 files changed, 83 insertions(+)

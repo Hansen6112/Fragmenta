@@ -1,0 +1,2999 @@
+[
+ {
+  "reg": "CLASS_TREES",
+  "id": "bruise",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "0",
+    "old": {
+     "id": "wildcasting",
+     "name": "Wildcasting",
+     "classId": "bruise",
+     "kind": "visible",
+     "unlock": null,
+     "nodes": [
+      {
+       "id": "raw_bolt",
+       "name": "Raw Bolt",
+       "tier": 1,
+       "maxRank": 3,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 2,
+        "action": {
+         "name": "Raw Bolt",
+         "actorKinds": [
+          "player"
+         ],
+         "actionType": "attack",
+         "targeting": "singleEnemy",
+         "toHit": "roll",
+         "formula": "playerCore",
+         "damageType": "fromActiveElement",
+         "magicPctByRank": [
+          1.2,
+          1.3,
+          1.4
+         ],
+         "appliesRiderChance": 1,
+         "addsWildcastingStrain": 1,
+         "missLine": "[fn]",
+         "missProvokesRiposte": true,
+         "flavorLine": "[fn]",
+         "onHitEffectsForm": "gated",
+         "arenaRiposte": true,
+         "runsLowHealthChecks": true,
+         "followupForm": "gated"
+        }
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "untamed",
+       "name": "Untamed",
+       "tier": 1,
+       "maxRank": 3,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": [
+        {
+         "hook": "calculateDamage.outgoing",
+         "order": 46,
+         "bucket": "stacking",
+         "holders": [
+          "player"
+         ],
+         "value": "[fn]",
+         "notes": "Untamed: each point of current Strain adds +4/6/8% spell damage, by rank (the doc's own '+20/30/40% at 5' is the illustrative value at Strain's default cap -- read live and uncapped by this node itself, so Ragged Conduit's own raised cap naturally scales it further; a judgment call, not an ambiguity worth escalating, same category as Volatility's own per-stack reading). Same stacking-bucket shape as Volatility's own live-counter-scaling entry above, mirrored deliberately."
+        }
+       ],
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "wild_surge",
+       "name": "Wild Surge",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "raw_bolt",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 4,
+        "action": {
+         "name": "Wild Surge",
+         "actorKinds": [
+          "player"
+         ],
+         "actionType": "attack",
+         "targeting": "packSplash",
+         "splashSameRowOnly": true,
+         "toHit": "roll",
+         "formula": "playerCore",
+         "damageType": "fromActiveElement",
+         "magicPctByRank": [
+          0.7,
+          0.85
+         ],
+         "splashMagicPctByRank": [
+          0.7,
+          0.85
+         ],
+         "appliesRiderChance": 1,
+         "addsWildcastingStrain": 2,
+         "missLine": "[fn]",
+         "missProvokesRiposte": true,
+         "flavorLine": "[fn]",
+         "onHitEffectsForm": "gated",
+         "arenaRiposte": true,
+         "runsLowHealthChecks": true,
+         "followupForm": "gated"
+        }
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "hard_lessons",
+       "name": "Hard Lessons",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "untamed",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": [
+        {
+         "hook": "calculateDamage.incoming",
+         "order": 57,
+         "bucket": "incomingMitigation",
+         "holders": [
+          "player"
+         ],
+         "value": "[fn]",
+         "notes": "Hard Lessons: while Exhausted (mustSkipNextAction true -- the same flag Exhaustion's own skip-next-action primitive sets, not a second redundant 'isExhausted' field), take 15/30% less damage, by rank. calculateDamage.incoming entries return a multiplier directly (1 = no change), same convention as Attunement Mastery's own entry."
+        }
+       ],
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "overflow",
+       "name": "Overflow",
+       "tier": 3,
+       "maxRank": 2,
+       "prereq": "wild_surge",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 5,
+        "action": {
+         "name": "Overflow",
+         "actorKinds": [
+          "player"
+         ],
+         "actionType": "attack",
+         "targeting": "singleEnemy",
+         "toHit": "roll",
+         "formula": "playerCore",
+         "damageType": "fromActiveElement",
+         "magicPctByRank": [
+          0.6,
+          0.6
+         ],
+         "addsStashedMagicPctBonus": "pendingOverflowMagicPctBonus",
+         "spendsWildcastingStrain": true,
+         "appliesRiderChance": 1,
+         "missLine": "[fn]",
+         "missProvokesRiposte": true,
+         "flavorLine": "[fn]",
+         "onHitEffectsForm": "gated",
+         "arenaRiposte": true,
+         "runsLowHealthChecks": true,
+         "followupForm": "gated"
+        }
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "ragged_conduit",
+       "name": "Ragged Conduit",
+       "tier": 3,
+       "maxRank": 2,
+       "prereq": "hard_lessons",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "scattershot",
+       "name": "Scattershot",
+       "tier": 3,
+       "maxRank": 2,
+       "prereq": "wild_surge",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 4,
+        "action": {
+         "name": "Scattershot",
+         "actorKinds": [
+          "player"
+         ],
+         "actionType": "attack",
+         "targeting": "randomBolts",
+         "boltCountRange": [
+          3,
+          5
+         ],
+         "toHit": "roll",
+         "formula": "playerCore",
+         "damageType": "fromActiveElement",
+         "magicPctByRank": [
+          0.4,
+          0.5
+         ],
+         "splashMagicPctByRank": [
+          0.4,
+          0.5
+         ],
+         "appliesRiderChance": 0.25,
+         "addsWildcastingStrain": 1,
+         "missLine": "[fn]",
+         "missProvokesRiposte": true,
+         "flavorLine": "[fn]",
+         "onHitEffectsForm": "gated",
+         "arenaRiposte": true,
+         "runsLowHealthChecks": true,
+         "followupForm": "gated"
+        }
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "unbound",
+       "name": "Unbound",
+       "tier": 4,
+       "maxRank": 2,
+       "prereq": "overflow",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 6,
+        "selfTimedField": {
+         "field": "unboundTurnsLeft",
+         "turnsByRank": [
+          2,
+          3
+         ],
+         "message": "[fn]"
+        }
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      }
+     ],
+     "tierGates": null,
+     "attunementAtTier": null
+    },
+    "new": {
+     "id": "wildcasting",
+     "name": "Wildcasting",
+     "classId": "bruise",
+     "kind": "visible",
+     "unlock": null,
+     "nodes": [
+      {
+       "id": "raw_bolt",
+       "name": "Raw Bolt",
+       "tier": 1,
+       "maxRank": 3,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 2,
+        "action": {
+         "name": "Raw Bolt",
+         "actorKinds": [
+          "player"
+         ],
+         "actionType": "attack",
+         "targeting": "singleEnemy",
+         "delivery": "melee",
+         "toHit": "roll",
+         "formula": "playerCore",
+         "damageType": "fromActiveElement",
+         "magicPctByRank": [
+          1.2,
+          1.3,
+          1.4
+         ],
+         "appliesRiderChance": 1,
+         "addsWildcastingStrain": 1,
+         "missLine": "[fn]",
+         "missProvokesRiposte": true,
+         "flavorLine": "[fn]",
+         "onHitEffectsForm": "gated",
+         "arenaRiposte": true,
+         "runsLowHealthChecks": true,
+         "followupForm": "gated"
+        }
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "untamed",
+       "name": "Untamed",
+       "tier": 1,
+       "maxRank": 3,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": [
+        {
+         "hook": "calculateDamage.outgoing",
+         "order": 46,
+         "bucket": "stacking",
+         "holders": [
+          "player"
+         ],
+         "value": "[fn]",
+         "notes": "Untamed: each point of current Strain adds +4/6/8% spell damage, by rank (the doc's own '+20/30/40% at 5' is the illustrative value at Strain's default cap -- read live and uncapped by this node itself, so Ragged Conduit's own raised cap naturally scales it further; a judgment call, not an ambiguity worth escalating, same category as Volatility's own per-stack reading). Same stacking-bucket shape as Volatility's own live-counter-scaling entry above, mirrored deliberately."
+        }
+       ],
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "wild_surge",
+       "name": "Wild Surge",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "raw_bolt",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 4,
+        "action": {
+         "name": "Wild Surge",
+         "actorKinds": [
+          "player"
+         ],
+         "actionType": "attack",
+         "targeting": "packSplash",
+         "splashSameRowOnly": true,
+         "delivery": "melee",
+         "toHit": "roll",
+         "formula": "playerCore",
+         "damageType": "fromActiveElement",
+         "magicPctByRank": [
+          0.7,
+          0.85
+         ],
+         "splashMagicPctByRank": [
+          0.7,
+          0.85
+         ],
+         "appliesRiderChance": 1,
+         "addsWildcastingStrain": 2,
+         "missLine": "[fn]",
+         "missProvokesRiposte": true,
+         "flavorLine": "[fn]",
+         "onHitEffectsForm": "gated",
+         "arenaRiposte": true,
+         "runsLowHealthChecks": true,
+         "followupForm": "gated"
+        }
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "hard_lessons",
+       "name": "Hard Lessons",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "untamed",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": [
+        {
+         "hook": "calculateDamage.incoming",
+         "order": 57,
+         "bucket": "incomingMitigation",
+         "holders": [
+          "player"
+         ],
+         "value": "[fn]",
+         "notes": "Hard Lessons: while Exhausted (mustSkipNextAction true -- the same flag Exhaustion's own skip-next-action primitive sets, not a second redundant 'isExhausted' field), take 15/30% less damage, by rank. calculateDamage.incoming entries return a multiplier directly (1 = no change), same convention as Attunement Mastery's own entry."
+        }
+       ],
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "overflow",
+       "name": "Overflow",
+       "tier": 3,
+       "maxRank": 2,
+       "prereq": "wild_surge",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 5,
+        "action": {
+         "name": "Overflow",
+         "actorKinds": [
+          "player"
+         ],
+         "actionType": "attack",
+         "targeting": "singleEnemy",
+         "delivery": "melee",
+         "toHit": "roll",
+         "formula": "playerCore",
+         "damageType": "fromActiveElement",
+         "magicPctByRank": [
+          0.6,
+          0.6
+         ],
+         "addsStashedMagicPctBonus": "pendingOverflowMagicPctBonus",
+         "spendsWildcastingStrain": true,
+         "appliesRiderChance": 1,
+         "missLine": "[fn]",
+         "missProvokesRiposte": true,
+         "flavorLine": "[fn]",
+         "onHitEffectsForm": "gated",
+         "arenaRiposte": true,
+         "runsLowHealthChecks": true,
+         "followupForm": "gated"
+        }
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "ragged_conduit",
+       "name": "Ragged Conduit",
+       "tier": 3,
+       "maxRank": 2,
+       "prereq": "hard_lessons",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "scattershot",
+       "name": "Scattershot",
+       "tier": 3,
+       "maxRank": 2,
+       "prereq": "wild_surge",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 4,
+        "action": {
+         "name": "Scattershot",
+         "actorKinds": [
+          "player"
+         ],
+         "actionType": "attack",
+         "targeting": "randomBolts",
+         "boltCountRange": [
+          3,
+          5
+         ],
+         "delivery": "melee",
+         "toHit": "roll",
+         "formula": "playerCore",
+         "damageType": "fromActiveElement",
+         "magicPctByRank": [
+          0.4,
+          0.5
+         ],
+         "splashMagicPctByRank": [
+          0.4,
+          0.5
+         ],
+         "appliesRiderChance": 0.25,
+         "addsWildcastingStrain": 1,
+         "missLine": "[fn]",
+         "missProvokesRiposte": true,
+         "flavorLine": "[fn]",
+         "onHitEffectsForm": "gated",
+         "arenaRiposte": true,
+         "runsLowHealthChecks": true,
+         "followupForm": "gated"
+        }
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "unbound",
+       "name": "Unbound",
+       "tier": 4,
+       "maxRank": 2,
+       "prereq": "overflow",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 6,
+        "selfTimedField": {
+         "field": "unboundTurnsLeft",
+         "turnsByRank": [
+          2,
+          3
+         ],
+         "message": "[fn]"
+        }
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      }
+     ],
+     "tierGates": null,
+     "attunementAtTier": null
+    }
+   },
+   {
+    "f": "1",
+    "old": {
+     "id": "slipstream",
+     "name": "Slipstream",
+     "classId": "bruise",
+     "kind": "visible",
+     "unlock": null,
+     "nodes": [
+      {
+       "id": "quickstep",
+       "name": "Quickstep",
+       "tier": 1,
+       "maxRank": 3,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": {
+        "stat": "speed",
+        "amountByRank": [
+         2,
+         4,
+         6
+        ]
+       },
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "slip",
+       "name": "Slip",
+       "tier": 1,
+       "maxRank": 2,
+       "prereq": "quickstep",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 2,
+        "changesRow": true,
+        "nextIncomingAttackAccDebuffByRank": [
+         25,
+         35
+        ]
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "fleetfoot_escape",
+       "name": "Fleetfoot Escape",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "slip",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "passing_strike",
+       "name": "Passing Strike",
+       "tier": 2,
+       "maxRank": 3,
+       "prereq": "slip",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 3,
+        "action": {
+         "name": "Passing Strike",
+         "actorKinds": [
+          "player"
+         ],
+         "actionType": "attack",
+         "targeting": "singleEnemy",
+         "toHit": "roll",
+         "formula": "playerCore",
+         "damageType": "fromActiveElement",
+         "magicPctByRank": [
+          0.9,
+          1,
+          1.1
+         ],
+         "appliesRiderChance": 1,
+         "changesRow": true,
+         "missLine": "[fn]",
+         "missProvokesRiposte": true,
+         "flavorLine": "[fn]",
+         "onHitEffectsForm": "gated",
+         "arenaRiposte": true,
+         "runsLowHealthChecks": true,
+         "followupForm": "gated"
+        }
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "first_move",
+       "name": "First Move",
+       "tier": 3,
+       "maxRank": 2,
+       "prereq": "fleetfoot_escape",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": [
+        {
+         "hook": "calculateDamage.outgoing",
+         "order": 49,
+         "bucket": "conditional",
+         "holders": [
+          "player"
+         ],
+         "value": "[fn]",
+         "notes": "First Move rank 2: +10% damage in round 1 only (actionCounter === 1, the same idiom buildInitiativeOrder's own firstMoveActsFirst check uses) -- independent of whether this specific cast is the one that actually acted first; the doc ties the bonus to the ROUND, not to the act-first effect's own trigger."
+        }
+       ],
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "hard_to_pin",
+       "name": "Hard to Pin",
+       "tier": 3,
+       "maxRank": 1,
+       "prereq": "passing_strike",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": [
+        "rooted",
+        "slowed",
+        "pinned"
+       ],
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "blur",
+       "name": "Blur",
+       "tier": 3,
+       "maxRank": 3,
+       "prereq": "first_move",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "gone_in_the_mist",
+       "name": "Gone in the Mist",
+       "tier": 4,
+       "maxRank": 2,
+       "prereq": "blur",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 6,
+        "selfTimedField": {
+         "field": "goneInTheMistTurnsLeft",
+         "turnsByRank": [
+          1,
+          2
+         ],
+         "message": "[fn]"
+        },
+        "alsoSetsTrueField": "concealed"
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      }
+     ],
+     "tierGates": null,
+     "attunementAtTier": null
+    },
+    "new": {
+     "id": "slipstream",
+     "name": "Slipstream",
+     "classId": "bruise",
+     "kind": "visible",
+     "unlock": null,
+     "nodes": [
+      {
+       "id": "quickstep",
+       "name": "Quickstep",
+       "tier": 1,
+       "maxRank": 3,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": {
+        "stat": "speed",
+        "amountByRank": [
+         2,
+         4,
+         6
+        ]
+       },
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "slip",
+       "name": "Slip",
+       "tier": 1,
+       "maxRank": 2,
+       "prereq": "quickstep",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 2,
+        "changesRow": true,
+        "nextIncomingAttackAccDebuffByRank": [
+         25,
+         35
+        ]
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "fleetfoot_escape",
+       "name": "Fleetfoot Escape",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "slip",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "passing_strike",
+       "name": "Passing Strike",
+       "tier": 2,
+       "maxRank": 3,
+       "prereq": "slip",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 3,
+        "action": {
+         "name": "Passing Strike",
+         "actorKinds": [
+          "player"
+         ],
+         "actionType": "attack",
+         "targeting": "singleEnemy",
+         "delivery": "melee",
+         "toHit": "roll",
+         "formula": "playerCore",
+         "damageType": "fromActiveElement",
+         "magicPctByRank": [
+          0.9,
+          1,
+          1.1
+         ],
+         "appliesRiderChance": 1,
+         "changesRow": true,
+         "missLine": "[fn]",
+         "missProvokesRiposte": true,
+         "flavorLine": "[fn]",
+         "onHitEffectsForm": "gated",
+         "arenaRiposte": true,
+         "runsLowHealthChecks": true,
+         "followupForm": "gated"
+        }
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "first_move",
+       "name": "First Move",
+       "tier": 3,
+       "maxRank": 2,
+       "prereq": "fleetfoot_escape",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": [
+        {
+         "hook": "calculateDamage.outgoing",
+         "order": 49,
+         "bucket": "conditional",
+         "holders": [
+          "player"
+         ],
+         "value": "[fn]",
+         "notes": "First Move rank 2: +10% damage in round 1 only (actionCounter === 1, the same idiom buildInitiativeOrder's own firstMoveActsFirst check uses) -- independent of whether this specific cast is the one that actually acted first; the doc ties the bonus to the ROUND, not to the act-first effect's own trigger."
+        }
+       ],
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "hard_to_pin",
+       "name": "Hard to Pin",
+       "tier": 3,
+       "maxRank": 1,
+       "prereq": "passing_strike",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": [
+        "rooted",
+        "slowed",
+        "pinned"
+       ],
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "blur",
+       "name": "Blur",
+       "tier": 3,
+       "maxRank": 3,
+       "prereq": "first_move",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "gone_in_the_mist",
+       "name": "Gone in the Mist",
+       "tier": 4,
+       "maxRank": 2,
+       "prereq": "blur",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 6,
+        "selfTimedField": {
+         "field": "goneInTheMistTurnsLeft",
+         "turnsByRank": [
+          1,
+          2
+         ],
+         "message": "[fn]"
+        },
+        "alsoSetsTrueField": "concealed"
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      }
+     ],
+     "tierGates": null,
+     "attunementAtTier": null
+    }
+   },
+   {
+    "f": "2",
+    "old": {
+     "id": "hedgecraft",
+     "name": "Hedgecraft",
+     "classId": "bruise",
+     "kind": "visible",
+     "unlock": null,
+     "nodes": [
+      {
+       "id": "hedge_mending",
+       "name": "Hedge Mending",
+       "tier": 1,
+       "maxRank": 2,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 3,
+        "selfOnly": true,
+        "healFriendly": {
+         "pctByRank": [
+          0.12,
+          0.18
+         ]
+        }
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "flash",
+       "name": "Flash",
+       "tier": 1,
+       "maxRank": 2,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 3,
+        "inflictOnEnemy": {
+         "status": "disoriented",
+         "turnsByRank": [
+          1,
+          2
+         ]
+        }
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "purloin",
+       "name": "Purloin",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "flash",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 4,
+        "purloinEnemy": {
+         "countByRank": [
+          1,
+          2
+         ]
+        }
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "jury_rigged_ward",
+       "name": "Jury-Rigged Ward",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "hedge_mending",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 4,
+        "selfOnly": true,
+        "tempHealthFriendly": {
+         "pctByRank": [
+          0.1,
+          0.15
+         ]
+        }
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "scrapper",
+       "name": "Scrapper",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "hedge_mending",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": [
+        {
+         "hook": "calculateDamage.outgoing",
+         "order": 46,
+         "bucket": "stacking",
+         "holders": [
+          "player"
+         ],
+         "value": "[fn]",
+         "notes": "Scrapper: +10/20% basic attack damage only, read off ctx.action.id === 'basic_attack' (new, threaded through pipeline.js's own non-spell outgoing-multiplier ctx). stacking bucket, same convention every other flat outgoing-damage-pct passive in this engagement uses."
+        }
+       ],
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "borrowed_element",
+       "name": "Borrowed Element",
+       "tier": 3,
+       "maxRank": 1,
+       "prereq": "scrapper",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": true,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "old_tricks",
+       "name": "Old Tricks",
+       "tier": 3,
+       "maxRank": 2,
+       "prereq": "purloin",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "patchwork_casting",
+       "name": "Patchwork Casting",
+       "tier": 3,
+       "maxRank": 3,
+       "prereq": "jury_rigged_ward",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": [
+        {
+         "hook": "calculateDamage.outgoing",
+         "order": 47,
+         "bucket": "stacking",
+         "holders": [
+          "player"
+         ],
+         "value": "[fn]",
+         "notes": "Patchwork Casting: +10/15/20% on the first spell cast after switching active element, read off lastElementSwitchRound === actionCounter (switchActiveElement's own pre-built signal, combat.js). stacking bucket, same convention as Untamed/Scrapper."
+        }
+       ],
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "turn_the_tables",
+       "name": "Turn the Tables",
+       "tier": 4,
+       "maxRank": 2,
+       "prereq": "patchwork_casting",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 6,
+        "action": {
+         "name": "Turn the Tables",
+         "actorKinds": [
+          "player"
+         ],
+         "actionType": "attack",
+         "targeting": "singleEnemy",
+         "toHit": "roll",
+         "formula": "playerCore",
+         "damageType": "fromLastTurnedAbility",
+         "magicPctByRank": [
+          0,
+          0
+         ],
+         "addsStashedMagicPctBonus": "pendingTurnTheTablesMagicPctBonus",
+         "turnsTheTables": {
+          "magicPctByRank": [
+           0.6,
+           0.8
+          ]
+         },
+         "missLine": "[fn]",
+         "flavorLine": "[fn]",
+         "onHitEffectsForm": "gated",
+         "runsLowHealthChecks": true,
+         "followupForm": "gated"
+        }
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      }
+     ],
+     "tierGates": null,
+     "attunementAtTier": null
+    },
+    "new": {
+     "id": "hedgecraft",
+     "name": "Hedgecraft",
+     "classId": "bruise",
+     "kind": "visible",
+     "unlock": null,
+     "nodes": [
+      {
+       "id": "hedge_mending",
+       "name": "Hedge Mending",
+       "tier": 1,
+       "maxRank": 2,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 3,
+        "selfOnly": true,
+        "healFriendly": {
+         "pctByRank": [
+          0.12,
+          0.18
+         ]
+        }
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "flash",
+       "name": "Flash",
+       "tier": 1,
+       "maxRank": 2,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 3,
+        "inflictOnEnemy": {
+         "status": "disoriented",
+         "turnsByRank": [
+          1,
+          2
+         ]
+        }
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "purloin",
+       "name": "Purloin",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "flash",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 4,
+        "purloinEnemy": {
+         "countByRank": [
+          1,
+          2
+         ]
+        }
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "jury_rigged_ward",
+       "name": "Jury-Rigged Ward",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "hedge_mending",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 4,
+        "selfOnly": true,
+        "tempHealthFriendly": {
+         "pctByRank": [
+          0.1,
+          0.15
+         ]
+        }
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "scrapper",
+       "name": "Scrapper",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "hedge_mending",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": [
+        {
+         "hook": "calculateDamage.outgoing",
+         "order": 46,
+         "bucket": "stacking",
+         "holders": [
+          "player"
+         ],
+         "value": "[fn]",
+         "notes": "Scrapper: +10/20% basic attack damage only, read off ctx.action.id === 'basic_attack' (new, threaded through pipeline.js's own non-spell outgoing-multiplier ctx). stacking bucket, same convention every other flat outgoing-damage-pct passive in this engagement uses."
+        }
+       ],
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "borrowed_element",
+       "name": "Borrowed Element",
+       "tier": 3,
+       "maxRank": 1,
+       "prereq": "scrapper",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": true,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "old_tricks",
+       "name": "Old Tricks",
+       "tier": 3,
+       "maxRank": 2,
+       "prereq": "purloin",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "patchwork_casting",
+       "name": "Patchwork Casting",
+       "tier": 3,
+       "maxRank": 3,
+       "prereq": "jury_rigged_ward",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": [
+        {
+         "hook": "calculateDamage.outgoing",
+         "order": 47,
+         "bucket": "stacking",
+         "holders": [
+          "player"
+         ],
+         "value": "[fn]",
+         "notes": "Patchwork Casting: +10/15/20% on the first spell cast after switching active element, read off lastElementSwitchRound === actionCounter (switchActiveElement's own pre-built signal, combat.js). stacking bucket, same convention as Untamed/Scrapper."
+        }
+       ],
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "turn_the_tables",
+       "name": "Turn the Tables",
+       "tier": 4,
+       "maxRank": 2,
+       "prereq": "patchwork_casting",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 6,
+        "action": {
+         "name": "Turn the Tables",
+         "actorKinds": [
+          "player"
+         ],
+         "actionType": "attack",
+         "targeting": "singleEnemy",
+         "delivery": "melee",
+         "toHit": "roll",
+         "formula": "playerCore",
+         "damageType": "fromLastTurnedAbility",
+         "magicPctByRank": [
+          0,
+          0
+         ],
+         "addsStashedMagicPctBonus": "pendingTurnTheTablesMagicPctBonus",
+         "turnsTheTables": {
+          "magicPctByRank": [
+           0.6,
+           0.8
+          ]
+         },
+         "missLine": "[fn]",
+         "flavorLine": "[fn]",
+         "onHitEffectsForm": "gated",
+         "runsLowHealthChecks": true,
+         "followupForm": "gated"
+        }
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      }
+     ],
+     "tierGates": null,
+     "attunementAtTier": null
+    }
+   },
+   {
+    "f": "3",
+    "old": {
+     "id": "necromancer",
+     "name": "Necromancer",
+     "classId": "bruise",
+     "kind": "secret",
+     "unlock": {
+      "type": "discovery"
+     },
+     "nodes": [
+      {
+       "id": "withering_touch",
+       "name": "Withering Touch",
+       "tier": 1,
+       "maxRank": 2,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 2,
+        "action": {
+         "name": "Withering Touch",
+         "actorKinds": [
+          "player"
+         ],
+         "actionType": "attack",
+         "targeting": "singleEnemy",
+         "toHit": "roll",
+         "formula": "playerCore",
+         "damageType": "necrotic",
+         "magicPctByRank": [
+          1.1,
+          1.3
+         ],
+         "onHitChanceEffect": {
+          "chance": 1,
+          "hookName": "inflictStatusOnHit",
+          "statusId": "blight"
+         },
+         "missLine": "[fn]",
+         "missProvokesRiposte": true,
+         "flavorLine": "[fn]",
+         "onHitEffectsForm": "gated",
+         "arenaRiposte": true,
+         "runsLowHealthChecks": true,
+         "followupForm": "gated"
+        }
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "grave_learning",
+       "name": "Grave Learning",
+       "tier": 1,
+       "maxRank": 3,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": [
+        {
+         "hook": "calculateDamage.outgoing",
+         "order": 46,
+         "bucket": "conditional",
+         "holders": [
+          "player"
+         ],
+         "value": "[fn]",
+         "notes": "Grave Learning: +5/10/15% Necrotic damage, gated on ctx.damageType (the hit's resolved damage type, same field tagValueOverride/dmgTagMultiplierForAttacker already read) rather than any action id list -- applies to Withering Touch and Rot alike, and to anything else Necrotic a future tree touch might add."
+        }
+       ],
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "raise_sul_keth",
+       "name": "Raise Sul-Keth",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "withering_touch",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "oncePerFight": true,
+        "raiseSkeletonFromCorpse": {
+         "healthPctByRank": [
+          0.4,
+          0.55
+         ],
+         "atkPctByRank": [
+          0.3,
+          0.4
+         ]
+        }
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "old_ways",
+       "name": "Old Ways",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "grave_learning",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": [
+        {
+         "hook": "calculateDamage.tags",
+         "order": 51,
+         "bucket": "conditional",
+         "holders": [
+          "player"
+         ],
+         "value": "[fn]",
+         "notes": "Old Ways: your Necrotic damage ignores 20/40% of Necrotic resistance -- Trained Penetration's own exact mechanism (Kabal Discipline), scoped to ctx.damageType === \"necrotic\" instead of \"your element\" (necrotic is never state.activeElement-derived, so this can't reuse that node's own 'whatever element I'm casting' framing). order 51 (one past Trained Penetration's own 50) since calculateDamage.tags' dispatcher reads the FIRST matching numeric entry -- both are damageType-exclusive so order between them never actually matters, but keeping each tree's own tags entries monotonic avoids surprising a future reader."
+        }
+       ],
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "sigil_bone",
+       "name": "Sigil Bone",
+       "tier": 3,
+       "maxRank": 2,
+       "prereq": "raise_sul_keth",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": [
+        {
+         "hook": "calculateDamage.incoming",
+         "order": 58,
+         "bucket": "incomingMitigation",
+         "holders": [
+          "ally"
+         ],
+         "value": "[fn]",
+         "notes": "Sigil Bone: your skeletons take 15/25% less damage. holders:[\"ally\"] only (a skeleton is a state.party entry, never the player) -- Elemental Skin's own dual-holder incoming-mitigation entry is the precedent for ctx.holder being the raw ally/summon record here, with ctx.state.learnedNodes read directly since a summon has no learnedNodes of its own."
+        }
+       ],
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "rot",
+       "name": "Rot",
+       "tier": 3,
+       "maxRank": 2,
+       "prereq": "old_ways",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 4,
+        "inflictOnEnemyRow": {
+         "statusesByRank": [
+          [
+           "blight"
+          ],
+          [
+           "blight",
+           "corpse_rot"
+          ]
+         ]
+        }
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "bone_burst",
+       "name": "Bone Burst",
+       "tier": 3,
+       "maxRank": 1,
+       "prereq": "sigil_bone",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "ossuary",
+       "name": "Ossuary",
+       "tier": 4,
+       "maxRank": 2,
+       "prereq": "bone_burst",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 6,
+        "raiseSkeletonsFromAllCorpses": {
+         "maxCount": 3,
+         "expiresInRounds": 3,
+         "healthPctByRank": [
+          0.5,
+          0.7
+         ],
+         "atkPctByRank": [
+          0.5,
+          0.7
+         ]
+        }
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      }
+     ],
+     "tierGates": null,
+     "attunementAtTier": {
+      "tier": 3,
+      "element": "necrotic"
+     }
+    },
+    "new": {
+     "id": "necromancer",
+     "name": "Necromancer",
+     "classId": "bruise",
+     "kind": "secret",
+     "unlock": {
+      "type": "discovery"
+     },
+     "nodes": [
+      {
+       "id": "withering_touch",
+       "name": "Withering Touch",
+       "tier": 1,
+       "maxRank": 2,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 2,
+        "action": {
+         "name": "Withering Touch",
+         "actorKinds": [
+          "player"
+         ],
+         "actionType": "attack",
+         "targeting": "singleEnemy",
+         "delivery": "melee",
+         "toHit": "roll",
+         "formula": "playerCore",
+         "damageType": "necrotic",
+         "magicPctByRank": [
+          1.1,
+          1.3
+         ],
+         "onHitChanceEffect": {
+          "chance": 1,
+          "hookName": "inflictStatusOnHit",
+          "statusId": "blight"
+         },
+         "missLine": "[fn]",
+         "missProvokesRiposte": true,
+         "flavorLine": "[fn]",
+         "onHitEffectsForm": "gated",
+         "arenaRiposte": true,
+         "runsLowHealthChecks": true,
+         "followupForm": "gated"
+        }
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "grave_learning",
+       "name": "Grave Learning",
+       "tier": 1,
+       "maxRank": 3,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": [
+        {
+         "hook": "calculateDamage.outgoing",
+         "order": 46,
+         "bucket": "conditional",
+         "holders": [
+          "player"
+         ],
+         "value": "[fn]",
+         "notes": "Grave Learning: +5/10/15% Necrotic damage, gated on ctx.damageType (the hit's resolved damage type, same field tagValueOverride/dmgTagMultiplierForAttacker already read) rather than any action id list -- applies to Withering Touch and Rot alike, and to anything else Necrotic a future tree touch might add."
+        }
+       ],
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "raise_sul_keth",
+       "name": "Raise Sul-Keth",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "withering_touch",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "oncePerFight": true,
+        "raiseSkeletonFromCorpse": {
+         "healthPctByRank": [
+          0.4,
+          0.55
+         ],
+         "atkPctByRank": [
+          0.3,
+          0.4
+         ]
+        }
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "old_ways",
+       "name": "Old Ways",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "grave_learning",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": [
+        {
+         "hook": "calculateDamage.tags",
+         "order": 51,
+         "bucket": "conditional",
+         "holders": [
+          "player"
+         ],
+         "value": "[fn]",
+         "notes": "Old Ways: your Necrotic damage ignores 20/40% of Necrotic resistance -- Trained Penetration's own exact mechanism (Kabal Discipline), scoped to ctx.damageType === \"necrotic\" instead of \"your element\" (necrotic is never state.activeElement-derived, so this can't reuse that node's own 'whatever element I'm casting' framing). order 51 (one past Trained Penetration's own 50) since calculateDamage.tags' dispatcher reads the FIRST matching numeric entry -- both are damageType-exclusive so order between them never actually matters, but keeping each tree's own tags entries monotonic avoids surprising a future reader."
+        }
+       ],
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "sigil_bone",
+       "name": "Sigil Bone",
+       "tier": 3,
+       "maxRank": 2,
+       "prereq": "raise_sul_keth",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": [
+        {
+         "hook": "calculateDamage.incoming",
+         "order": 58,
+         "bucket": "incomingMitigation",
+         "holders": [
+          "ally"
+         ],
+         "value": "[fn]",
+         "notes": "Sigil Bone: your skeletons take 15/25% less damage. holders:[\"ally\"] only (a skeleton is a state.party entry, never the player) -- Elemental Skin's own dual-holder incoming-mitigation entry is the precedent for ctx.holder being the raw ally/summon record here, with ctx.state.learnedNodes read directly since a summon has no learnedNodes of its own."
+        }
+       ],
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "rot",
+       "name": "Rot",
+       "tier": 3,
+       "maxRank": 2,
+       "prereq": "old_ways",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 4,
+        "inflictOnEnemyRow": {
+         "statusesByRank": [
+          [
+           "blight"
+          ],
+          [
+           "blight",
+           "corpse_rot"
+          ]
+         ]
+        }
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "bone_burst",
+       "name": "Bone Burst",
+       "tier": 3,
+       "maxRank": 1,
+       "prereq": "sigil_bone",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "ossuary",
+       "name": "Ossuary",
+       "tier": 4,
+       "maxRank": 2,
+       "prereq": "bone_burst",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 6,
+        "raiseSkeletonsFromAllCorpses": {
+         "maxCount": 3,
+         "expiresInRounds": 3,
+         "healthPctByRank": [
+          0.5,
+          0.7
+         ],
+         "atkPctByRank": [
+          0.5,
+          0.7
+         ]
+        }
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      }
+     ],
+     "tierGates": null,
+     "attunementAtTier": {
+      "tier": 3,
+      "element": "necrotic"
+     }
+    }
+   },
+   {
+    "f": "4",
+    "old": {
+     "id": "old_magic",
+     "name": "Old Magic",
+     "classId": "bruise",
+     "kind": "advanced",
+     "unlock": {
+      "type": "advanced",
+      "storyFlag": "old_magic_awakening",
+      "baseTrees": [
+       "wildcasting",
+       "hedgecraft"
+      ],
+      "basePoints": 8
+     },
+     "nodes": [
+      {
+       "id": "flicker_of_the_old_ways",
+       "name": "Flicker of the Old Ways",
+       "tier": 1,
+       "maxRank": 1,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "latent_reservoir",
+       "name": "Latent Reservoir",
+       "tier": 1,
+       "maxRank": 2,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "recollection",
+       "name": "Recollection",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "flicker_of_the_old_ways",
+       "exclusiveWith": null,
+       "fork": "echoes",
+       "modifiers": null,
+       "ability": {
+        "cooldown": 4,
+        "recollectsLastElementalAbility": {
+         "pctByRank": [
+          0.6,
+          0.75
+         ]
+        }
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": {
+        "treeId": "wildcasting",
+        "points": 8
+       },
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "twin_casting",
+       "name": "Twin Casting",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "flicker_of_the_old_ways",
+       "exclusiveWith": null,
+       "fork": "echoes",
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": {
+        "treeId": "wildcasting",
+        "points": 8
+       },
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "arcane_bleed",
+       "name": "Arcane Bleed",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "flicker_of_the_old_ways",
+       "exclusiveWith": null,
+       "fork": "echoes",
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": {
+        "treeId": "wildcasting",
+        "points": 8
+       },
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "grand_recollection",
+       "name": "Grand Recollection",
+       "tier": 4,
+       "maxRank": 1,
+       "prereq": "recollection",
+       "exclusiveWith": null,
+       "fork": "echoes",
+       "modifiers": null,
+       "ability": {
+        "cooldown": 6,
+        "recollectsLastThreeElementalAbilities": {
+         "pct": 0.5
+        }
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "battle_scholar",
+       "name": "Battle Scholar",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "latent_reservoir",
+       "exclusiveWith": null,
+       "fork": "scholars_grip",
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": {
+        "treeId": "hedgecraft",
+        "points": 8
+       },
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "improvised_rune",
+       "name": "Improvised Rune",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "latent_reservoir",
+       "exclusiveWith": null,
+       "fork": "scholars_grip",
+       "modifiers": null,
+       "ability": {
+        "cooldown": 3,
+        "action": {
+         "name": "Improvised Rune",
+         "actorKinds": [
+          "player"
+         ],
+         "actionType": "attack",
+         "targeting": "singleEnemy",
+         "toHit": "roll",
+         "formula": "playerCore",
+         "damageType": "physical",
+         "atkPctByRank": [
+          1,
+          1
+         ],
+         "oldMagicRunePctByRank": [
+          0.5,
+          0.7
+         ],
+         "missLine": "[fn]",
+         "missProvokesRiposte": true,
+         "flavorLine": "[fn]",
+         "onHitEffectsForm": "gated",
+         "arenaRiposte": true,
+         "runsLowHealthChecks": true,
+         "followupForm": "gated"
+        }
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": {
+        "treeId": "hedgecraft",
+        "points": 8
+       },
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "waste_not",
+       "name": "Waste Not",
+       "tier": 3,
+       "maxRank": 2,
+       "prereq": "improvised_rune",
+       "exclusiveWith": null,
+       "fork": "scholars_grip",
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "unified_theory",
+       "name": "Unified Theory",
+       "tier": 4,
+       "maxRank": 2,
+       "prereq": "waste_not",
+       "exclusiveWith": null,
+       "fork": "scholars_grip",
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      }
+     ],
+     "tierGates": {
+      "3": 7,
+      "4": 8
+     },
+     "attunementAtTier": null
+    },
+    "new": {
+     "id": "old_magic",
+     "name": "Old Magic",
+     "classId": "bruise",
+     "kind": "advanced",
+     "unlock": {
+      "type": "advanced",
+      "storyFlag": "old_magic_awakening",
+      "baseTrees": [
+       "wildcasting",
+       "hedgecraft"
+      ],
+      "basePoints": 8
+     },
+     "nodes": [
+      {
+       "id": "flicker_of_the_old_ways",
+       "name": "Flicker of the Old Ways",
+       "tier": 1,
+       "maxRank": 1,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "latent_reservoir",
+       "name": "Latent Reservoir",
+       "tier": 1,
+       "maxRank": 2,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "recollection",
+       "name": "Recollection",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "flicker_of_the_old_ways",
+       "exclusiveWith": null,
+       "fork": "echoes",
+       "modifiers": null,
+       "ability": {
+        "cooldown": 4,
+        "recollectsLastElementalAbility": {
+         "pctByRank": [
+          0.6,
+          0.75
+         ]
+        }
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": {
+        "treeId": "wildcasting",
+        "points": 8
+       },
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "twin_casting",
+       "name": "Twin Casting",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "flicker_of_the_old_ways",
+       "exclusiveWith": null,
+       "fork": "echoes",
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": {
+        "treeId": "wildcasting",
+        "points": 8
+       },
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "arcane_bleed",
+       "name": "Arcane Bleed",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "flicker_of_the_old_ways",
+       "exclusiveWith": null,
+       "fork": "echoes",
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": {
+        "treeId": "wildcasting",
+        "points": 8
+       },
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "grand_recollection",
+       "name": "Grand Recollection",
+       "tier": 4,
+       "maxRank": 1,
+       "prereq": "recollection",
+       "exclusiveWith": null,
+       "fork": "echoes",
+       "modifiers": null,
+       "ability": {
+        "cooldown": 6,
+        "recollectsLastThreeElementalAbilities": {
+         "pct": 0.5
+        }
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "battle_scholar",
+       "name": "Battle Scholar",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "latent_reservoir",
+       "exclusiveWith": null,
+       "fork": "scholars_grip",
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": {
+        "treeId": "hedgecraft",
+        "points": 8
+       },
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "improvised_rune",
+       "name": "Improvised Rune",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "latent_reservoir",
+       "exclusiveWith": null,
+       "fork": "scholars_grip",
+       "modifiers": null,
+       "ability": {
+        "cooldown": 3,
+        "action": {
+         "name": "Improvised Rune",
+         "actorKinds": [
+          "player"
+         ],
+         "actionType": "attack",
+         "targeting": "singleEnemy",
+         "delivery": "melee",
+         "toHit": "roll",
+         "formula": "playerCore",
+         "damageType": "physical",
+         "atkPctByRank": [
+          1,
+          1
+         ],
+         "oldMagicRunePctByRank": [
+          0.5,
+          0.7
+         ],
+         "missLine": "[fn]",
+         "missProvokesRiposte": true,
+         "flavorLine": "[fn]",
+         "onHitEffectsForm": "gated",
+         "arenaRiposte": true,
+         "runsLowHealthChecks": true,
+         "followupForm": "gated"
+        }
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": {
+        "treeId": "hedgecraft",
+        "points": 8
+       },
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "waste_not",
+       "name": "Waste Not",
+       "tier": 3,
+       "maxRank": 2,
+       "prereq": "improvised_rune",
+       "exclusiveWith": null,
+       "fork": "scholars_grip",
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "unified_theory",
+       "name": "Unified Theory",
+       "tier": 4,
+       "maxRank": 2,
+       "prereq": "waste_not",
+       "exclusiveWith": null,
+       "fork": "scholars_grip",
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      }
+     ],
+     "tierGates": {
+      "3": 7,
+      "4": 8
+     },
+     "attunementAtTier": null
+    }
+   },
+   {
+    "f": "5",
+    "old": {
+     "id": "riftwalker",
+     "name": "Riftwalker",
+     "classId": "bruise",
+     "kind": "advanced",
+     "unlock": {
+      "type": "advanced",
+      "storyFlag": "riftwalker_awakening",
+      "baseTrees": [
+       "slipstream",
+       "hedgecraft"
+      ],
+      "basePoints": 8
+     },
+     "nodes": [
+      {
+       "id": "step_between",
+       "name": "Step Between",
+       "tier": 1,
+       "maxRank": 1,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 2,
+        "freeAction": true,
+        "stepBetween": true
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "untouchable_footing",
+       "name": "Untouchable Footing",
+       "tier": 1,
+       "maxRank": 1,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "rift_strike",
+       "name": "Rift Strike",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "step_between",
+       "exclusiveWith": null,
+       "fork": "severance",
+       "modifiers": null,
+       "ability": {
+        "cooldown": 4,
+        "action": {
+         "name": "Rift Strike",
+         "actorKinds": [
+          "player"
+         ],
+         "actionType": "attack",
+         "targeting": "singleEnemy",
+         "toHit": "roll",
+         "formula": "playerCore",
+         "damageType": "physical",
+         "atkPctByRank": [
+          1.5,
+          1.75
+         ],
+         "cannotBeCountered": true,
+         "missLine": "[fn]",
+         "missProvokesRiposte": true,
+         "flavorLine": "[fn]",
+         "onHitEffectsForm": "gated",
+         "arenaRiposte": true,
+         "runsLowHealthChecks": true,
+         "followupForm": "gated"
+        }
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": {
+        "treeId": "slipstream",
+        "points": 8
+       },
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "momentary_absence",
+       "name": "Momentary Absence",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "step_between",
+       "exclusiveWith": null,
+       "fork": "severance",
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": {
+        "treeId": "slipstream",
+        "points": 8
+       },
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "parting_shot",
+       "name": "Parting Shot",
+       "tier": 3,
+       "maxRank": 2,
+       "prereq": "rift_strike",
+       "exclusiveWith": null,
+       "fork": "severance",
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "unbound_step",
+       "name": "Unbound Step",
+       "tier": 4,
+       "maxRank": 2,
+       "prereq": "parting_shot",
+       "exclusiveWith": null,
+       "fork": "severance",
+       "modifiers": null,
+       "ability": {
+        "cooldown": 5,
+        "unboundStep": true
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "severing_cut",
+       "name": "Severing Cut",
+       "tier": 2,
+       "maxRank": 1,
+       "prereq": "untouchable_footing",
+       "exclusiveWith": null,
+       "fork": "anchor_breaker",
+       "modifiers": null,
+       "ability": {
+        "action": {
+         "name": "Severing Cut",
+         "actorKinds": [
+          "player"
+         ],
+         "actionType": "attack",
+         "targeting": "singleEnemy",
+         "toHit": "roll",
+         "formula": "playerCore",
+         "damageType": "physical",
+         "atkPctByRank": [
+          1,
+          1
+         ],
+         "onHitChanceEffect": {
+          "chance": 1,
+          "hookName": "riftwalkerSeveringCut"
+         },
+         "missLine": "[fn]",
+         "missProvokesRiposte": true,
+         "flavorLine": "[fn]",
+         "onHitEffectsForm": "gated",
+         "arenaRiposte": true,
+         "runsLowHealthChecks": true,
+         "followupForm": "gated"
+        }
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": {
+        "treeId": "hedgecraft",
+        "points": 8
+       },
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "grounding_rift",
+       "name": "Grounding Rift",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "untouchable_footing",
+       "exclusiveWith": null,
+       "fork": "anchor_breaker",
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": {
+        "treeId": "hedgecraft",
+        "points": 8
+       },
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "echo_of_elsewhere",
+       "name": "Echo of Elsewhere",
+       "tier": 3,
+       "maxRank": 1,
+       "prereq": "grounding_rift",
+       "exclusiveWith": null,
+       "fork": "anchor_breaker",
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "rend_the_veil",
+       "name": "Rend the Veil",
+       "tier": 4,
+       "maxRank": 1,
+       "prereq": "echo_of_elsewhere",
+       "exclusiveWith": null,
+       "fork": "anchor_breaker",
+       "modifiers": null,
+       "ability": {
+        "cooldown": 6,
+        "selfTimedField": {
+         "field": "rendTheVeilTurns",
+         "turns": 3,
+         "message": "[fn]"
+        }
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      }
+     ],
+     "tierGates": {
+      "2": 2,
+      "3": 5,
+      "4": 6
+     },
+     "attunementAtTier": null
+    },
+    "new": {
+     "id": "riftwalker",
+     "name": "Riftwalker",
+     "classId": "bruise",
+     "kind": "advanced",
+     "unlock": {
+      "type": "advanced",
+      "storyFlag": "riftwalker_awakening",
+      "baseTrees": [
+       "slipstream",
+       "hedgecraft"
+      ],
+      "basePoints": 8
+     },
+     "nodes": [
+      {
+       "id": "step_between",
+       "name": "Step Between",
+       "tier": 1,
+       "maxRank": 1,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 2,
+        "freeAction": true,
+        "stepBetween": true
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "untouchable_footing",
+       "name": "Untouchable Footing",
+       "tier": 1,
+       "maxRank": 1,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "rift_strike",
+       "name": "Rift Strike",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "step_between",
+       "exclusiveWith": null,
+       "fork": "severance",
+       "modifiers": null,
+       "ability": {
+        "cooldown": 4,
+        "action": {
+         "name": "Rift Strike",
+         "actorKinds": [
+          "player"
+         ],
+         "actionType": "attack",
+         "targeting": "singleEnemy",
+         "delivery": "melee",
+         "toHit": "roll",
+         "formula": "playerCore",
+         "damageType": "physical",
+         "atkPctByRank": [
+          1.5,
+          1.75
+         ],
+         "cannotBeCountered": true,
+         "missLine": "[fn]",
+         "missProvokesRiposte": true,
+         "flavorLine": "[fn]",
+         "onHitEffectsForm": "gated",
+         "arenaRiposte": true,
+         "runsLowHealthChecks": true,
+         "followupForm": "gated"
+        }
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": {
+        "treeId": "slipstream",
+        "points": 8
+       },
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "momentary_absence",
+       "name": "Momentary Absence",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "step_between",
+       "exclusiveWith": null,
+       "fork": "severance",
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": {
+        "treeId": "slipstream",
+        "points": 8
+       },
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "parting_shot",
+       "name": "Parting Shot",
+       "tier": 3,
+       "maxRank": 2,
+       "prereq": "rift_strike",
+       "exclusiveWith": null,
+       "fork": "severance",
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "unbound_step",
+       "name": "Unbound Step",
+       "tier": 4,
+       "maxRank": 2,
+       "prereq": "parting_shot",
+       "exclusiveWith": null,
+       "fork": "severance",
+       "modifiers": null,
+       "ability": {
+        "cooldown": 5,
+        "unboundStep": true
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "severing_cut",
+       "name": "Severing Cut",
+       "tier": 2,
+       "maxRank": 1,
+       "prereq": "untouchable_footing",
+       "exclusiveWith": null,
+       "fork": "anchor_breaker",
+       "modifiers": null,
+       "ability": {
+        "action": {
+         "name": "Severing Cut",
+         "actorKinds": [
+          "player"
+         ],
+         "actionType": "attack",
+         "targeting": "singleEnemy",
+         "delivery": "melee",
+         "toHit": "roll",
+         "formula": "playerCore",
+         "damageType": "physical",
+         "atkPctByRank": [
+          1,
+          1
+         ],
+         "onHitChanceEffect": {
+          "chance": 1,
+          "hookName": "riftwalkerSeveringCut"
+         },
+         "missLine": "[fn]",
+         "missProvokesRiposte": true,
+         "flavorLine": "[fn]",
+         "onHitEffectsForm": "gated",
+         "arenaRiposte": true,
+         "runsLowHealthChecks": true,
+         "followupForm": "gated"
+        }
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": {
+        "treeId": "hedgecraft",
+        "points": 8
+       },
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "grounding_rift",
+       "name": "Grounding Rift",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "untouchable_footing",
+       "exclusiveWith": null,
+       "fork": "anchor_breaker",
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": {
+        "treeId": "hedgecraft",
+        "points": 8
+       },
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "echo_of_elsewhere",
+       "name": "Echo of Elsewhere",
+       "tier": 3,
+       "maxRank": 1,
+       "prereq": "grounding_rift",
+       "exclusiveWith": null,
+       "fork": "anchor_breaker",
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "rend_the_veil",
+       "name": "Rend the Veil",
+       "tier": 4,
+       "maxRank": 1,
+       "prereq": "echo_of_elsewhere",
+       "exclusiveWith": null,
+       "fork": "anchor_breaker",
+       "modifiers": null,
+       "ability": {
+        "cooldown": 6,
+        "selfTimedField": {
+         "field": "rendTheVeilTurns",
+         "turns": 3,
+         "message": "[fn]"
+        }
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      }
+     ],
+     "tierGates": {
+      "2": 2,
+      "3": 5,
+      "4": 6
+     },
+     "attunementAtTier": null
+    }
+   }
+  ]
+ }
+]
