@@ -1,0 +1,21 @@
+range: 167032068059f6864fe34c94c18426a6d1eb4f2d..b35e536174021baf75aac5f55698e7de01d1e4d1
+=== b35e536174021baf75aac5f55698e7de01d1e4d1 2027-01-01 03:38:56 +0000
+Fix bug 59: Bitter Cure and Transfusion couldn't target a companion
+Both moveStatusToEnemy (Bitter Cure) and selfHealthCostThenHealFriendly
+(Transfusion) already resolve a real `ally` target downstream, in
+applyTreeUtilityAbilityEffect -- but neither field was ever added to
+matchTreeAbilityVerb's own friendlyTargeted list (parser.js) or
+useTreeUtilityAbility's own ally-resolution gate (combat.js), so "on
+<ally>" was silently dropped before it ever reached that code, and both
+abilities always landed on the caster.
+
+Added both fields to both gates.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/engine/combat.js                            |  8 ++++-
+ js/engine/parser.js                            | 12 ++++++-
+ tools/tests/apothecary_plague_doctor_ledger.js | 49 ++++++++++++++++++++++++++
+ 3 files changed, 67 insertions(+), 2 deletions(-)
