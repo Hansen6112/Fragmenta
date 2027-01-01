@@ -1,0 +1,38 @@
+diff --git a/js/engine/companion.js b/js/engine/companion.js
+index a4a1b17..58e780d 100644
+--- a/js/engine/companion.js
++++ b/js/engine/companion.js
+@@ -295,21 +295,27 @@ function hadrianFlatAtkBonus(ally) {
+ // effectiveAllyAtk above), so flatStat() wraps them here, not at grant
+ // time.
+ function effectiveAllyDef(ally) {
+-  const base = (ally.def || 0) +
++  const additiveBase = (ally.def || 0) +
+     // v0.11: flat companion bonuses scale with PLAYER_STAT_SCALE, like ally.def itself
+     flatStat((ally.bonusDefAmount || 0) + (ally.reactiveDefBonus || 0) + (ally.ascendedSetDefBonus || 0) + (ally.noNameForgottenDefBonus || 0) + (ally.queenCarapaceBonus || 0) + (ally.wallsEndureDefStacks || 0)) +
+     allyBuffStatTotal(ally, "def");
++  // Bug fix (2 Jan 2027), Bug 61: tree:tonics:def_pct_buff (Fortify/
++  // Elixir of the Unbroken, modifiers.js) has carried holders: ["player",
++  // "ally"] and its own ctx.role === "ally" branch since 23 Dec, but
++  // nothing here ever actually dispatched the "stat.def" statMultiplier
++  // hook for an ally -- effectivePlayerDef's own identical
++  // calculateStatMultiplier(state, "player", "def", ..., additiveBase)
++  // call (combat.js) is mirrored here for the first time, same position
++  // in the order (multiply BEFORE the status penalty below, not after).
++  const base = calculateStatMultiplier(ally, "ally", "def", { holder: ally, role: "ally" }, additiveBase);
+   // allyStatusStatTotal (engine/combat.js): a Defense-reducing status an
+   // enemy ability just inflicted on this ally (Shield Crush-style
+   // inflict.custom, or a named STATUS_EFFECTS entry like Off Balance) —
+   // same already-signed-delta convention playerStatusStatTotal uses.
+   const penalty = allyStatusStatTotal(ally, "def");
++  if (penalty >= 0) return base;
+   const reduced = base + penalty;
+-  // Amendment 1 (Phase 2 step 2b rework): dispatched through the same
+-  // stat.def registry hook Bedrock (effectivePlayerDef, combat.js) uses
+-  // -- holders is ["player"] only today, so this always falls through to
+-  // `reduced` unchanged; wired for R1, not yet live.
+-  return penalty >= 0 ? reduced : applyStatDefFloor(ally, "ally", base, reduced);
++  return applyStatDefFloor(ally, "ally", base, reduced);
+ }
+ 
+ // Extracted from resolveEnemyAttackOnAlly's own inline calc (Combat

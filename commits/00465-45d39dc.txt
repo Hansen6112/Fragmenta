@@ -1,0 +1,23 @@
+range: 04e30c85e2adb4c08691d52ca100abbe1e63afa0..45d39dc886e4e39e5bd4d8f182961815cacad5cc
+=== 45d39dc886e4e39e5bd4d8f182961815cacad5cc 2027-01-01 14:41:16 +0000
+Fix bug 61: Fortify/Elixir of the Unbroken's Defense did nothing for a companion
+tree:tonics:def_pct_buff (modifiers.js) has read ctx.role === "ally" off
+the defPctBuff key since the buff was added, with holders: ["player",
+"ally"] -- but effectiveAllyDef (companion.js) never actually dispatched
+the "stat.def" statMultiplier hook at all, for any holder. Only
+effectivePlayerDef (combat.js) did, via its own
+calculateStatMultiplier(state, "player", "def", ..., additiveBase) call.
+So Fortify and Elixir of the Unbroken's +Defense% buff had no reader on
+the ally side and did nothing for a companion.
+
+Mirrored effectivePlayerDef's own call and its exact ordering (multiply
+the additive base, THEN apply the enemy-inflicted Defense-reducing status
+penalty and Bedrock-style floor) in effectiveAllyDef.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/engine/companion.js                  | 18 ++++++++++++------
+ tools/tests/apothecary_tonics_ledger.js | 18 ++++++++++++++++++
+ 2 files changed, 30 insertions(+), 6 deletions(-)
