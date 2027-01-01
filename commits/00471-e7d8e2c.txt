@@ -1,0 +1,39 @@
+range: a70d7615d2f8cb4e6710f2b364be252fe3cf8268..e7d8e2c132e57ba9ca6e6e6912568c8d37f633d6
+=== e7d8e2c132e57ba9ca6e6e6912568c8d37f633d6 2027-01-01 15:59:24 +0000
+Fix bugs 67-69: active element switching, rider mistargeting, Offerendi lockout
+Bug 67: cmdChoose's final fallback hard-gated on pendingTwinAttunementChoice
+and always returned "nothing to choose", even though switchActiveElement
+(combat.js) was a complete, working function with no call site anywhere in
+the game, and the game's own help text promises ongoing element switching
+through this same verb. Falls through to a real switch attempt when the
+arg resolves to a known element, once the one-time Twin Attunement pick is
+already resolved.
+
+Bug 68: fireOnHit/lightningOnHit/acidOnHit/forceOnHit/earthOnHit/frostOnHit
+(actions.js) applied their enemy-side status to activeEnemySlot(combat) --
+whichever enemy is merely FACED -- instead of h.enemySlot, the enemy this
+hit actually struck, which every real call site already threads through.
+An attack landing on an enemy other than the faced one put burning/
+shocked/corrosion/stagger/crushed/chilled on the wrong target.
+
+Bug 69: useElementAbility's gate (pipeline.js) and the menu/action-list
+builders (availableActionNames/buildCombatMenu, combat.js) only checked
+an element against primaryElement/secondaryElement/tertiaryElement.
+Offerendi's tier-3 attunement swap overwrites primaryElement with
+"divine" (stashing the real original element at attunementOverride.
+originalElement), so the player's actual starting element no longer
+matched any of the three and its own signature ability was refused and
+dropped from the menu, even though the player never lost it.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/actions.js                                 | 25 ++++++++++++----
+ js/engine/combat.js                                | 17 +++++++++--
+ js/engine/parser.js                                | 14 +++++++++
+ js/engine/pipeline.js                              | 13 ++++++++-
+ tools/tests/mage_kabal_discipline_ledger.js        | 33 ++++++++++++++++++++++
+ tools/tests/mage_offerendi_ledger.js               | 26 +++++++++++++++++
+ .../playerabilities_item4_element_riders_ledger.js | 30 +++++++++++++++++++-
+ 7 files changed, 148 insertions(+), 10 deletions(-)

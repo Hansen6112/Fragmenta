@@ -1,0 +1,84 @@
+diff --git a/js/engine/combat.js b/js/engine/combat.js
+index 9af72aa..984d107 100644
+--- a/js/engine/combat.js
++++ b/js/engine/combat.js
+@@ -7855,7 +7855,17 @@ function availableActionNames(state) {
+   // through this list in the first place (matchTreeAbilityVerb), which
+   // is why they always worked regardless.
+   if (state.flags.isMage) {
+-    const elementNames = [state.primaryElement, state.secondaryElement]
++    // Bug fix (2 Jan 2027), Bug 69: tree.attunementAtTier (Offerendi,
++    // then Necromancer) overwrites state.primaryElement with a non-
++    // castable attunement key once its own tier gate is crossed -- the
++    // player's real starting element, stashed at state.flags.
++    // attunementOverride.originalElement (same stash pickElement and
++    // useElementAbility's own gate already read), was dropped from this
++    // list entirely the instant that happened, so its ability vanished
++    // from the menu/action list even though useElementAbility's own
++    // gate (now fixed the same way) still let it be cast by typed name.
++    const originalElement = state.flags.attunementOverride && state.flags.attunementOverride.originalElement;
++    const elementNames = [originalElement, state.primaryElement, state.secondaryElement]
+       .filter(Boolean)
+       .filter((el) => elementAbilityAvailable(state, el))
+       .map((el) => ELEMENT_ABILITIES[el].name.toLowerCase());
+@@ -8475,7 +8485,10 @@ function buildCombatMenu(state, stage) {
+     // element key itself; a tree active's typed verb is likewise just
+     // its own name (matchTreeAbilityVerb).
+     if (state.flags.isMage) {
+-      [state.primaryElement, state.secondaryElement]
++      // Bug fix (2 Jan 2027), Bug 69: see availableActionNames' own
++      // identical comment above -- same gap, same fix.
++      const originalElement = state.flags.attunementOverride && state.flags.attunementOverride.originalElement;
++      [originalElement, state.primaryElement, state.secondaryElement]
+         .filter(Boolean)
+         .filter((el) => elementAbilityAvailable(state, el))
+         .forEach((el) => {
+diff --git a/js/engine/parser.js b/js/engine/parser.js
+index 3479746..f1e2d70 100644
+--- a/js/engine/parser.js
++++ b/js/engine/parser.js
+@@ -2223,6 +2223,20 @@ function cmdChoose(arg, state) {
+   // pick, not a level-up choice. "Boost" is gone entirely (Kabal
+   // Training's own +Magic ranks replace it).
+   if (!state.flags.pendingTwinAttunementChoice) {
++    // Bug fix (2 Jan 2027), Bug 67: switchActiveElement (combat.js) was a
++    // complete, working function with no call site anywhere in the game
++    // -- "choose <element>" only ever handled the ONE-TIME Twin
++    // Attunement pick below, and returned this same "nothing to choose"
++    // message forever after, even though the help text's own line right
++    // after describing that one-time pick promises "switching your
++    // active element between them is always a free action" through this
++    // SAME verb ("attune"/"focus" are its aliases, parser.js's own VERBS
++    // table). Falls through to a real switch once the one-time choice is
++    // already made; anything that isn't a known element name keeps the
++    // original message, so this stays a no-op for every other "choose"
++    // typo or unrelated argument.
++    const switchKey = findElement((arg || "").toLowerCase().trim());
++    if (switchKey) return switchActiveElement(state, switchKey).lines;
+     return ["There's nothing to choose right now."];
+   }
+   const key = findElement((arg || "").toLowerCase().trim());
+diff --git a/js/engine/pipeline.js b/js/engine/pipeline.js
+index b7acd23..6b40632 100644
+--- a/js/engine/pipeline.js
++++ b/js/engine/pipeline.js
+@@ -3946,7 +3946,18 @@ function useElementAbility(holder, elementKey) {
+   // sourceActiveOn, same primitive.
+   const worldWalkerBypass = elementKey === "transportation" && sourceActiveOn(holder, { kind: "effect", id: "world_walker" });
+   const elementalBypass = activationRestrictionsBypassed(state);
+-  if (!worldWalkerBypass && !elementalBypass && elementKey !== state.primaryElement && elementKey !== state.secondaryElement && elementKey !== state.tertiaryElement) {
++  // Bug fix (2 Jan 2027), Bug 69: tree.attunementAtTier (Offerendi, then
++  // Necromancer) overwrites state.primaryElement with a non-castable
++  // attunement key (divine/necrotic) once its own tier gate is crossed,
++  // stashing the real original element at state.flags.attunementOverride.
++  // originalElement -- pickElement's own comment (combat.js) documents
++  // this as "the active element is unchanged," i.e. the player never
++  // actually loses their starting element. This gate never knew about
++  // that stash, so casting the real starting element's own signature
++  // ability (e.g. "fire") after the swap hit the same refusal as an
++  // element never opened at all.
++  const originalElement = state.flags.attunementOverride && state.flags.attunementOverride.originalElement;
++  if (!worldWalkerBypass && !elementalBypass && elementKey !== state.primaryElement && elementKey !== state.secondaryElement && elementKey !== state.tertiaryElement && elementKey !== originalElement) {
+     return [`You haven't opened yourself to ${ELEMENTS[elementKey].name}.`];
+   }
+   if (state.knowledge < a.knowledgeReq && !elementalBypass) return [`You don't have the Knowledge for that yet. (needs Knowledge ${a.knowledgeReq}+)`];
