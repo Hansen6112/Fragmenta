@@ -111,7 +111,7 @@ namespace Fragmenta.Engine
                 lines.Add($"{companion.Name} lunges at {name} and misses.");
                 return;
             }
-            int damage = WithBonuses(companion, target, CompanionDamage(companion, target));
+            int damage = WithBonuses(companion, target, CompanionDamage(companion, target, companion.Atk));
             KitStrike(companion, target, damage, $"{companion.Name} strikes {name} for {damage} damage.", lines);
         }
 

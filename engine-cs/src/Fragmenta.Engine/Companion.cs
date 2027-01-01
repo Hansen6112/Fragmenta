@@ -79,8 +79,6 @@ namespace Fragmenta.Engine
 
         // ---- What their gear keeps track of ----
 
-        // JAVASCRIPT BUG, copied: startCombat resets these for the player but not
-        // for companions, so what should happen once a fight happens once ever.
         internal int RoundsFought { get; set; }
         internal bool FirstHitLanded { get; set; }
         internal bool HoldTheLineUsed { get; set; }
@@ -91,7 +89,7 @@ namespace Fragmenta.Engine
         internal int Brace { get; set; }
         internal int Formation { get; set; }
 
-        // These do start over with each fight, and the first one with each round.
+        // The first of these starts over with each round too.
         internal bool RiposteReady { get; set; }
         internal int CarapaceStacks { get; set; }
         internal HashSet<string> Feinted { get; } = new HashSet<string>();
@@ -104,6 +102,9 @@ namespace Fragmenta.Engine
 
         internal void StartFight(string? position)
         {
+            RoundsFought = 0;
+            FirstHitLanded = false;
+            HoldTheLineUsed = false;
             RiposteReady = true;
             Ripostes = 0;
             TacticalMemoryUsed = false;

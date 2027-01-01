@@ -55,7 +55,7 @@ namespace Fragmenta.Engine
             }
             var swing = new Swing { Delivery = _state.AttacksFromAfar ? "ranged" : "melee" };
             Strike(target, swing, damage => $"You strike {name} for {damage} damage.", lines);
-            AfterBasicHit(target, swing, lines);
+            AfterBasicHit(swing, lines);
             return true;
         }
 
@@ -66,21 +66,18 @@ namespace Fragmenta.Engine
             return first && Has("opening_reach") ? JsMath.Round(damage * (1 + ((HasSet("norrvael_silent_hunter") ? 1.3 : 1.15) - 1))) : damage;
         }
 
-        // What gear adds to a weapon's hit. JAVASCRIPT BUG, copied: `hurt` is
-        // only named here, and whoever the player faces gets it.
-        private void WeaponEffects(Enemy hurt, List<string> lines)
+        // What gear adds to a weapon's hit.
+        private void WeaponEffects(Enemy target, List<string> lines)
         {
-            Enemy target = _combat.Target;
-            string name = Text.WithThe(hurt.Template.Name);
             if (Has("deep_cut") && _rng.Next() < (HasSet("bonecaller_deepcut_35") ? 0.35 : 0.2))
             {
                 target.Give(new EnemyStatus(_data.EnemyStatuses["bleed"], 3) { Damage = Math.Max(1, JsMath.Round(_state.Atk / 6.0)) });
-                lines.Add($"{Text.WithThe(hurt.Template.Name, capitalize: true)} is left bleeding.");
+                lines.Add($"{Text.WithThe(target.Template.Name, capitalize: true)} is left bleeding.");
             }
             if (Has("hamstring") && target.Status("hamstrung") == null)
             {
                 target.Give(new EnemyStatus(_data.EnemyStatuses["hamstrung"], 3) { Fresh = true });
-                lines.Add($"Your strike catches the tendon — {name}'s attacks are weaker for a while.");
+                lines.Add($"Your strike catches the tendon — {Text.WithThe(target.Template.Name)}'s attacks are weaker for a while.");
             }
         }
 
@@ -206,7 +203,7 @@ namespace Fragmenta.Engine
             Enemy faced = _combat.Target;
             if (Has("crushing_impact") && defenseIsHigher) Add(conditional, (HasSet("ashforged_crushing_140") ? 1.4 : HasSet("thraekor_forgeborn") || HasSet("vanguard_crushing_135") ? 1.35 : 1.2) - 1);
             if (Has("executioner")) Add(conditional, faced.Hp <= faced.Stats.Hp * ExecutionerThreshold ? 0.2 : 0);
-            if (HasSet("bleed_exploitation")) Add(conditional, faced.Status("bleed") != null ? 1.2 - 1 : 0);
+            if (HasSet("bleed_exploitation")) Add(conditional, enemy.Status("bleed") != null ? 1.2 - 1 : 0);
             // Added even when it is nothing, because the kinds have an order.
             Add(stacking, Math.Floor(Math.Max(0, 1 - (double)_state.Health / _state.MaxHealth) * 10) * ByRank("the_blooding", 0.02, 0.03, 0.04));
             if (Rank("punishing_block") > 0)
