@@ -1449,6 +1449,22 @@ function maybeApplyAllyInfusedStatus(ally, enemySlot, edmg) {
   const label = (getStatusEffect(entry.statusId) || {}).name || entry.statusId;
   return [`${ally.name}'s infused strike leaves ${withThe(enemySlot.creatureObj.name, false)} ${label}.`];
 }
+// Bug fix (2 Jan 2027), Bug 62: the player's OWN hits had no equivalent
+// of maybeApplyAllyInfusedStatus above, so Elemental Communion's "and
+// their hits apply that element's status" only ever happened for a
+// companion, never the caster -- despite Communion infusing the player
+// too (state.combat.player.playerBuffs.infusedElement, combat.js).
+// enemySlot here is applyAndReactPlayerActor's own stale-creature shim
+// (no .alive of its own, per that function's header) -- hp > 0 post-
+// decrement is its equivalent liveness check.
+function maybeApplyPlayerInfusedStatus(state, enemySlot, edmg) {
+  const entry = state.combat.player.playerBuffs.infusedElement;
+  if (!entry || !entry.appliesStatusOnHit || !entry.statusId || edmg <= 0 || enemySlot.hp <= 0) return [];
+  const result = applyEnemyStatus(enemySlot, entry.statusId, { turns: 1, appliedBy: "player" });
+  if (!result.applied) return [];
+  const label = (getStatusEffect(entry.statusId) || {}).name || entry.statusId;
+  return [`Your infused strike leaves ${withThe(enemySlot.creatureObj.name, false)} ${label}.`];
+}
 function applyAndReactAllyActor(actor, target, dmgInfo, ctx, action) {
   const state = ctx.state;
   const ally = actor.ref;
@@ -2938,7 +2954,13 @@ function rollPlayerDamageCoreForPipeline(actor, target, ctx, activeElement, acti
     // action that already declares its own damageType (none in
     // Warrior's kit today) would still be forced to Fire while the
     // pending buff is live.
-    const weaponDType = DAMAGE_TYPES_V2 ? (pendingNextAttackBuff && pendingNextAttackBuff.forceDamageType ? pendingNextAttackBuff.forceDamageType : resolveDamageType(action, equipmentWeaponDamageType(state), null)) : null;
+    // Bug fix (2 Jan 2027), Bug 62: Elementist's infusedElement (Infuse
+    // Weapon/Elemental Communion, combat.js) was never read on the
+    // player's own weapon-type resolution either -- infusedWeaponDamageType
+    // (actions.js) below Red Tithe's own unconditional override (weaker,
+    // standing) but above the raw equipment fallback, same priority
+    // allyPlain's own identical fix uses.
+    const weaponDType = DAMAGE_TYPES_V2 ? (pendingNextAttackBuff && pendingNextAttackBuff.forceDamageType ? pendingNextAttackBuff.forceDamageType : resolveDamageType(action, infusedWeaponDamageType(state, "player", equipmentWeaponDamageType(state)), null)) : null;
     const weaponMitigateDef = DAMAGE_TYPES_V2 ? resistingDefenseValue(weaponDType, effDef, creature.magic) : effDef;
     // atk: peeked via stat() (pure) -- see this section's header on the
     // Siege Corps purity fix. Produces the identical number as
@@ -3068,7 +3090,23 @@ function rollPlayerDamageCoreForPipeline(actor, target, ctx, activeElement, acti
   // the SAME outgoing.byKey[CRIT_MODIFIER_KEY] check this function's
   // own avatarOfChaos block just above already computed -- every
   // pre-existing entry on this hook ignores it too.
-  runReactionHook("applyAndReact.onHitDealt", state, "player", { state, holder: state, role: "player", edmg: dmg, creature, damageType: resolvedDamageType, isCrit: (outgoing.byKey[CRIT_MODIFIER_KEY] || 1) > 1 });
+  // Bug fix (2 Jan 2027), Bug 57: this call's own return used to be
+  // discarded outright ("this function's return is never destructured
+  // at either call site", this function's own prior comment, no longer
+  // true) -- Elemental Reaction/Chain Reaction (elementalReactionConsume),
+  // Leech Draught (leechDraughtHeal) and Black Remedy
+  // (blackRemedyHealSplit) all register on this exact hook and all
+  // return real flavor lines (a reaction arcing to a second enemy, a
+  // heal, a kill's own gold line via a killed enemy further down this
+  // function) -- silently dropping them meant the state changes (the
+  // heal, the splash damage, the kill) happened for real but nothing
+  // ever printed. Captured here and threaded out through this
+  // function's own return (onHitDealtLines, below) -- combat.js's
+  // byte-identical sibling (rollPlayerDamage) is NOT touched: its own
+  // 3 call sites (Riposte/Countercut/Set the Spear, js/data/actions.js)
+  // all consume a bare number, not a {dmg, lines} shape, and the bug
+  // report names only this function.
+  const onHitDealtLines = runReactionHook("applyAndReact.onHitDealt", state, "player", { state, holder: state, role: "player", edmg: dmg, creature, damageType: resolvedDamageType, isCrit: (outgoing.byKey[CRIT_MODIFIER_KEY] || 1) > 1 });
   if (state.combat && creature.passives && creature.passives.length) {
     // applyEnemyFlatDamageReduction is passive armor (Crystal Hide's
     // own -15%, etc.) -- applies regardless of delivery, same as any
@@ -3184,7 +3222,7 @@ function rollPlayerDamageCoreForPipeline(actor, target, ctx, activeElement, acti
       }
     }
   }
-  return { dmg, physicalBranch: !isSpell };
+  return { dmg, physicalBranch: !isSpell, onHitDealtLines };
 }
 
 // Step 1e completion handoff: reads only the action definition's own
@@ -3215,6 +3253,10 @@ function calculateDamagePlayerActor(actor, target, action, ctx, hitInfo) {
   const core = rollPlayerDamageCoreForPipeline(actor, target, ctx, activeElement, action);
   let dmg = core.dmg;
   const physicalBranch = core.physicalBranch;
+  // Bug fix (2 Jan 2027), Bug 57: threaded out to this function's own
+  // return (onHitDealtLines), then on to applyAndReactPlayerActor --
+  // see rollPlayerDamageCoreForPipeline's own comment on this field.
+  const onHitDealtLines = core.onHitDealtLines;
 
   // Disarm's own original order is multiply-by-0.7 THEN openingReach
   // (not the other way around) -- since Math.round happens at each step,
@@ -3262,7 +3304,7 @@ function calculateDamagePlayerActor(actor, target, action, ctx, hitInfo) {
 
   const reportPhysical = action.reportPhysical === "coreBranch" ? physicalBranch : true;
 
-  return { shortCircuit: false, edmg: dmg, kind: "enemy", isPhysical: physicalBranch, reportPhysical, activeElement };
+  return { shortCircuit: false, edmg: dmg, kind: "enemy", isPhysical: physicalBranch, reportPhysical, activeElement, onHitDealtLines };
 }
 
 function applyAndReactPlayerActor(actor, target, dmgInfo, ctx, action) {
@@ -3301,7 +3343,11 @@ function applyAndReactPlayerActor(actor, target, dmgInfo, ctx, action) {
     enemySlot.lastDamageType = action.id;
     enemySlot.hp -= edmg;
     const hookResult = PIPELINE_HOOKS[action.elementOnHit]({ state, actor, target, enemySlot, creature, edmg, action, dmgInfo, pipelineCtx: ctx });
-    return { lines: hookResult.lines, damage: edmg, killed: false, isPhysicalHit: isPhysical, castDamageDealt: hookResult.castDamageDealt };
+    // Bug fix (2 Jan 2027), Bug 57: onHitDealtLines (dmgInfo, from
+    // rollPlayerDamageCoreForPipeline) applies here too -- the hook
+    // that computed them doesn't care whether this action turns out to
+    // be an elementOnHit one.
+    return { lines: [...hookResult.lines, ...(dmgInfo.onHitDealtLines || [])], damage: edmg, killed: false, isPhysicalHit: isPhysical, castDamageDealt: hookResult.castDamageDealt };
   }
 
   // reportPhysical: what gets REPORTED (lastDamageType, whether
@@ -3324,8 +3370,22 @@ function applyAndReactPlayerActor(actor, target, dmgInfo, ctx, action) {
   // null` by design per that entry's own notes; a generic dispatch here
   // would fire it a second time.)
   const zeroDamageLinesPlayer = COMBAT_UNIFY.R2 && edmg === 0 ? runReactionHook("applyAndReact.onZeroDamage", creature, "enemy", { state, holder: creature, role: "enemy" }) : [];
+  // Bug fix (2 Jan 2027), Bug 62: see maybeApplyPlayerInfusedStatus's own
+  // header -- the ally-side twin of this call already sits in the
+  // equivalent spot in applyAndReactAllyActor, right after that hit's own
+  // lastDamageType write.
+  const infusedLinesPlayer = maybeApplyPlayerInfusedStatus(state, enemySlot, edmg);
   const lines = action.flavorLine(state, creature, edmg, dmgInfo);
+  // Bug fix (2 Jan 2027), Bug 57: onHitDealtLines (dmgInfo, threaded
+  // from rollPlayerDamageCoreForPipeline's own applyAndReact.onHitDealt
+  // dispatch) -- see that function's own comment for what this
+  // recovers (Elemental Reaction/Chain Reaction, Leech Draught, Black
+  // Remedy). After the attack's own flavor line, before onZeroDamage
+  // (onHitDealt already fired, and only makes sense, well before a
+  // zero-damage hit would be known).
+  lines.push(...(dmgInfo.onHitDealtLines || []));
   lines.push(...zeroDamageLinesPlayer);
+  lines.push(...infusedLinesPlayer);
 
   // No "&& enemySlot.alive" guard here, unlike the ally-actor branches
   // above -- playerAttackLegacy's own kill check is the bare

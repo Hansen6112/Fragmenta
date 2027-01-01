@@ -120,6 +120,24 @@ record("VENOM-VIAL-APPLIES-VENOM-STATUS-TO-THE-ENEMY-01", "the inflictStatusOnHi
   const enemy = sb.G("activeEnemySlot")(s.combat);
   return { pass: !!(enemy.statuses && enemy.statuses.venom), statuses: enemy.statuses };
 });
+// Bug fix (2 Jan 2027), Bug 56: the test above only checks that Venom
+// LANDS -- inflictStatusOnHit used to apply it with no dotPerTurn at
+// all (same gap Bug 46 already found and fixed for Thoren's own Bleed,
+// scout_predators_way_ledger.js), so it landed and then silently ticked
+// for 0 every round. This checks the bag entry's own dotPerTurn
+// directly, and that a real tick actually deals damage.
+record("VENOM-VIAL-VENOM-HAS-A-REAL-DOTPERTURN-AND-ACTUALLY-TICKS-01", "Venom Vial's own Venom carries a nonzero dotPerTurn (20% of the hit that applied it), and a real tick deals damage from it", () => {
+  const sb = buildSandbox(true);
+  const s = freshApothecaryInCombat(sb, 20);
+  s.learnedNodes.venom_vial = 1;
+  withForcedHit(sb, () => sb.G("useTreeAbility")(s, "venom_vial"));
+  const enemySlot = sb.G("activeEnemySlot")(s.combat);
+  const dotPerTurn = enemySlot.statuses.venom && enemySlot.statuses.venom.dotPerTurn;
+  const beforeTick = enemySlot.hp;
+  sb.G("tickEnemyStatusBag")(s, enemySlot, s.combat.enemies.indexOf(enemySlot), 0);
+  const afterTick = enemySlot.hp;
+  return { pass: dotPerTurn > 0 && afterTick < beforeTick, dotPerTurn, beforeTick, afterTick };
+});
 
 // ---- Strong Brew (passive) ----
 record("STRONG-BREW-BOOSTS-ONLY-TOXINS-VIAL-ACTIONS-BY-RANK-01", "+5/10/15% damage when actionIdInFlight is a Toxins vial action, zero on basic_attack or with no action in flight", () => {
@@ -210,15 +228,58 @@ record("SLEEPING-DRAUGHT-APPLIES-DROWSY-01", "a fresh cast applies the real \"dr
   const enemy = sb.G("activeEnemySlot")(s.combat);
   return { pass: !!(enemy.statuses && enemy.statuses.drowsy), statuses: enemy.statuses };
 });
-record("SLEEPING-DRAUGHT-ALREADY-DROWSY-ESCALATES-TO-ASLEEP-01", "casting it again on an already-Drowsy enemy escalates to Asleep, via the pre-existing escalatesAt/escalatesTo mechanism -- no new code needed for this half", () => {
+// Bug fix (2 Jan 2027), Bug 58: this used to check enemy.statuses.asleep
+// is truthy right after the second cast's whole round resolves -- true
+// before this bug's fix (Asleep did nothing, so it just sat there), but
+// FALSE now that Asleep has real teeth: the SAME round's own enemy-turn
+// resolution (later in this exact useTreeAbility call, after the cast
+// that escalated it) finds the enemy Asleep, skips its action, and
+// consumeEnemySleepCharge deletes the status as part of that skip --
+// so by the time this line reads enemy.statuses, Asleep has already
+// been spent. That's the fix working, not a regression: checked here
+// via the skip's own printed line instead, which only appears if the
+// escalation (Drowsy -> Asleep) and the new skip-and-consume mechanic
+// both actually fired.
+record("SLEEPING-DRAUGHT-ALREADY-DROWSY-ESCALATES-TO-ASLEEP-01", "casting it again on an already-Drowsy enemy escalates to Asleep, via the pre-existing escalatesAt/escalatesTo mechanism -- no new code needed for the escalation itself -- and that Asleep then skips the enemy's own turn later the SAME round, consuming it", () => {
   const sb = buildSandbox(true);
   const s = freshApothecaryInCombat(sb, 20);
   s.learnedNodes.sleeping_draught = 1;
   withForcedHit(sb, () => sb.G("useTreeAbility")(s, "sleeping_draught"));
   s.combat.cooldowns = {}; // clear the 5-round cooldown so the SAME-round recast actually fires, isolating the escalation itself
-  withForcedHit(sb, () => sb.G("useTreeAbility")(s, "sleeping_draught"));
+  const lines = withForcedHit(sb, () => sb.G("useTreeAbility")(s, "sleeping_draught"));
   const enemy = sb.G("activeEnemySlot")(s.combat);
-  return { pass: !!(enemy.statuses && enemy.statuses.asleep) && !enemy.statuses.drowsy, statuses: enemy.statuses };
+  return { pass: /fast asleep/.test(lines.join(" ")) && !enemy.statuses.drowsy && !enemy.statuses.asleep, lines, statusesAfter: enemy.statuses };
+});
+// Bug fix (2 Jan 2027), Bug 58: the escalation above only proves the
+// STATUS SWAP happens -- Asleep itself used to carry no real effect
+// (debuff: {}), so the swap alone made the enemy strictly better off
+// (Drowsy's own spd/acc penalty simply vanished). These two prove
+// Asleep now actually does something: skips the enemy's whole next
+// action (consumeEnemySleepCharge, enemystatus.js, wired into
+// resolveEnemyAction the same way Stunned already is) and guarantees a
+// crit against it (critMultiplier/peekPlayerCritChance, combat.js).
+record("ASLEEP-SKIPS-THE-ENEMYS-WHOLE-NEXT-ACTION-01", "an enemy with the real \"asleep\" status does not attack at all, and the status is consumed by that one skipped action", () => {
+  const sb = buildSandbox(true);
+  const s = freshApothecaryInCombat(sb, 20);
+  const enemySlot = sb.G("activeEnemySlot")(s.combat);
+  const creature = enemySlot.creatureObj;
+  enemySlot.statuses.asleep = { turnsLeft: 1, stacks: 1, appliedBy: "player" };
+  const result = sb.G("resolveEnemyAction")(s, creature, 2, 0);
+  return {
+    pass: result.damage === 0 && !enemySlot.statuses.asleep && /fast asleep/.test(result.lines.join(" ")),
+    result, statusesAfter: enemySlot.statuses,
+  };
+});
+record("ASLEEP-GUARANTEES-A-CRIT-AGAINST-THAT-ENEMY-01", "both critMultiplier and peekPlayerCritChance treat an Asleep real target as a guaranteed crit, the same guaranteed-crit shape Run Them Down already uses", () => {
+  const sb = buildSandbox(true);
+  const s = freshApothecaryInCombat(sb, 20);
+  const enemySlot = sb.G("activeEnemySlot")(s.combat);
+  enemySlot.statuses.asleep = { turnsLeft: 1, stacks: 1, appliedBy: "player" };
+  const mult = sb.G("critMultiplier")(s, false, 0);
+  const chance = sb.G("peekPlayerCritChance")(s, false, 0);
+  delete enemySlot.statuses.asleep;
+  const multAwake = sb.G("critMultiplier")(s, false, 0);
+  return { pass: mult > 1 && chance === 1 && multAwake === 1, mult, chance, multAwake };
 });
 record("SLEEPING-DRAUGHT-RANK-1-DOES-NOT-APPLY-DISORIENTED-01", "extraStatusIdMinRank:2 keeps the extra -10 Accuracy effect off at rank 1", () => {
   const sb = buildSandbox(true);

@@ -156,7 +156,17 @@ function matchTreeAbilityVerb(lower, state) {
     // list so "on <ally>"'s rest tail is carried through for them too
     // (useTreeUtilityAbility's own widened onMatch regex, combat.js,
     // is what actually splits the ally name from the trailing element).
-    const friendlyTargeted = node.ability.healFriendly || node.ability.cleanseFriendly || node.ability.buffFriendly || node.ability.tempHealthFriendly || node.ability.elementalWardFriendly || node.ability.infuseElementFriendly || node.ability.elementalWardFriendlyChoice;
+    // Bug fix (2 Jan 2027), Bug 59: Plague Doctor's Bitter Cure
+    // (moveStatusToEnemy) and Transfusion (selfHealthCostThenHealFriendly)
+    // both resolve a real `ally` target downstream
+    // (applyTreeUtilityAbilityEffect, combat.js -- "ally ? ally.statuses
+    // ..." / "healTarget = ally || state", both already written for
+    // one), but neither field was ever added to this list, so "bitter
+    // cure on Kessa"/"transfusion on Kessa" never even matched this
+    // function's own takesRestArg gate below -- the "on <ally>" tail
+    // was silently dropped before useTreeUtilityAbility's own (separately
+    // gated, see that function's own fix) ally resolution ever ran.
+    const friendlyTargeted = node.ability.healFriendly || node.ability.cleanseFriendly || node.ability.buffFriendly || node.ability.tempHealthFriendly || node.ability.elementalWardFriendly || node.ability.infuseElementFriendly || node.ability.elementalWardFriendlyChoice || node.ability.moveStatusToEnemy || node.ability.selfHealthCostThenHealFriendly;
     // Toxins' Reagent Flask (23 Dec): a roll-based action can ALSO take
     // a rest tail now, for action.elementChoice's own "as <element>"
     // (useTreeAbility, combat.js) -- same two-shape match, widened

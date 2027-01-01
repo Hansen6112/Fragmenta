@@ -186,6 +186,24 @@ record("VELTH-CHARGE-APPLIES-BURNING-01", "the inflictStatusOnHit hook puts the 
   const enemy = sb.G("activeEnemySlot")(s.combat);
   return { pass: !!(enemy.statuses && enemy.statuses.burning), statuses: enemy.statuses };
 });
+// Bug fix (2 Jan 2027), Bug 56: the test above only checks that Burning
+// LANDS -- inflictStatusOnHit used to apply it with no dotPerTurn at
+// all (same gap Bug 46 already found and fixed for Thoren's own Bleed,
+// scout_predators_way_ledger.js), so it landed and then silently ticked
+// for 0 every round. This checks the bag entry's own dotPerTurn
+// directly, and that a real tick actually deals damage.
+record("VELTH-CHARGE-BURNING-HAS-A-REAL-DOTPERTURN-AND-ACTUALLY-TICKS-01", "Velth Charge's own Burning carries a nonzero dotPerTurn (20% of the hit that applied it), and a real tick deals damage from it", () => {
+  const sb = plainSandbox();
+  const s = freshApothecaryInCombat(sb, 20);
+  learn(sb, s, "velth_charge", 1);
+  withForcedHit(sb, () => sb.G("useTreeAbility")(s, "velth_charge"));
+  const enemySlot = sb.G("activeEnemySlot")(s.combat);
+  const dotPerTurn = enemySlot.statuses.burning && enemySlot.statuses.burning.dotPerTurn;
+  const beforeTick = enemySlot.hp;
+  sb.G("tickEnemyStatusBag")(s, enemySlot, s.combat.enemies.indexOf(enemySlot), 0);
+  const afterTick = enemySlot.hp;
+  return { pass: dotPerTurn > 0 && afterTick < beforeTick, dotPerTurn, beforeTick, afterTick };
+});
 record("VELTH-CHARGE-WITHOUT-VOLATILITY-LEARNED-GAINS-NO-STACK-01", "a bomb cast with Volatility at rank 0 never touches deepfireVolatilityStacks", () => {
   const sb = plainSandbox();
   const s = freshApothecaryInCombat(sb, 20);
