@@ -243,6 +243,27 @@ record("SUPPRESS-DEALS-DAMAGE-THROUGH-THE-NORMAL-ATTACK-PIPELINE-01", "cast end-
   withForcedHit(sb, () => sb.G("useTreeAbility")(s, "suppress"));
   return { pass: slot.hp < hpBefore, hpBefore, hpAfter: slot.hp };
 });
+// Bug fix (2 Jan 2027), Bug 70: useTreeAbility casts an "attack" tree
+// action through resolver.js's own enemySlot shim (usePlayerAction),
+// never through activeEnemySlot(state.combat) directly -- unlike the two
+// tests just above, which call raiseTargetCooldownsOnHit directly with
+// the REAL slot and so never exercised the shim at all. That shim used
+// to leave abilityCooldowns/bossState unproxied, so
+// raiseEnemyAbilityCooldown's read-modify-write landed on a plain
+// property of the shim object itself, which is discarded the instant
+// the cast resolves -- the real per-enemy record (read here via
+// activeEnemySlot) never actually moved.
+record("SUPPRESS-END-TO-END-ACTUALLY-RAISES-THE-REAL-PER-ENEMY-COOLDOWN-01", "casting Suppress through useTreeAbility (the resolver.js enemySlot shim, not a synthetic ctx) still raises the cooldown on the real, persistent per-enemy record", () => {
+  const sb = buildSandbox(true);
+  const s = freshMageInCombat(sb, "fire");
+  learn(s, "suppress", 1);
+  const slot = sb.G("activeEnemySlot")(s.combat);
+  slot.creatureObj.actives = ["ability_one"];
+  slot.abilityCooldowns = { ability_one: 0 };
+  withForcedHit(sb, () => sb.G("useTreeAbility")(s, "suppress"));
+  const after = sb.G("activeEnemySlot")(s.combat).abilityCooldowns.ability_one;
+  return { pass: after === 1, after };
+});
 
 // ---- Kabal Writ: +10% vs an enemy that has used an ability this fight ----
 record("KABAL-WRIT-ADDS-10-PCT-AGAINST-AN-ENEMY-THAT-HAS-USED-AN-ABILITY-01", "priorAbilityUseFlags non-empty -> the conditional modifier returns 0.10", () => {
@@ -478,6 +499,29 @@ record("UNMAKING-COOLDOWN-RAISE-IS-A-SAFE-NO-OP-WITH-NOTHING-ON-COOLDOWN-01", "e
   slot.abilityCooldowns = { a1: 0 };
   const lines = sb.G("PIPELINE_HOOKS").raiseTargetCooldownIfAny({ state: s, enemySlot: slot, creature: slot.creatureObj });
   return { pass: slot.abilityCooldowns.a1 === 0 && lines.length === 0, cooldowns: slot.abilityCooldowns };
+});
+// Bug fix (2 Jan 2027), Bug 70: same end-to-end gap as Suppress's own
+// identical test above -- the two tests just above call
+// raiseTargetCooldownIfAny directly with the real slot, never exercising
+// resolver.js's enemySlot shim (usePlayerAction) that a real useTreeAbility
+// cast goes through.
+record("UNMAKING-END-TO-END-ACTUALLY-RAISES-THE-REAL-PER-ENEMY-COOLDOWN-01", "casting Unmaking through useTreeAbility (the resolver.js enemySlot shim, not a synthetic ctx) still raises the cooldown on the real, persistent per-enemy record", () => {
+  const sb = buildSandbox(true);
+  const s = freshMageInCombat(sb, "fire");
+  learn(s, "unmaking", 1);
+  const slot = sb.G("activeEnemySlot")(s.combat);
+  slot.creatureObj.actives = ["a1"];
+  // Started at 2, not 1: beginTurn's own per-round tick (tickEnemyPassives)
+  // runs once before the attack resolves and decrements every positive
+  // cooldown by 1 first -- raiseTargetCooldownIfAny only raises an active
+  // that's STILL on cooldown (> 0) by the time the hit lands, matching
+  // Unmaking's own doc wording ("if the target HAS an ability on
+  // cooldown"), so starting at 1 would tick to 0 before the hook ever ran
+  // and this would wrongly look like a no-op either way.
+  slot.abilityCooldowns = { a1: 2 };
+  withForcedHit(sb, () => sb.G("useTreeAbility")(s, "unmaking"));
+  const after = sb.G("activeEnemySlot")(s.combat).abilityCooldowns.a1;
+  return { pass: after === 3, after };
 });
 
 const pass = ledger.filter((e) => e.pass).length;

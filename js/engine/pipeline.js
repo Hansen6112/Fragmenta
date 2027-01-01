@@ -3799,6 +3799,12 @@ function playerAttack(state) {
     // applyEnemyStatus and frostOnHit's own direct bag writes both go
     // through activeEnemySlot(state.combat) directly, never this local).
     get statuses() { return activeEnemySlot(state.combat).statuses; },
+    // Bug fix (2 Jan 2027), Bug 70: same missing-forward gap as every
+    // other field above -- see resolver.js's own identical shim/comment
+    // for the full explanation (raiseEnemyAbilityCooldown, combat.js).
+    get abilityCooldowns() { return activeEnemySlot(state.combat).abilityCooldowns; },
+    set abilityCooldowns(v) { activeEnemySlot(state.combat).abilityCooldowns = v; },
+    get bossState() { return activeEnemySlot(state.combat).bossState; },
   };
   const actor = makePlayerCombatant(state);
   const target = makeEnemyCombatant(state, enemySlot, state.combat.activeIndex);
@@ -4161,6 +4167,13 @@ function useElementAbility(holder, elementKey) {
       // element cast's own hit roll (against an enemy already Chilled/
       // Frozen from an earlier hit) never saw that debuff either.
       get statuses() { return activeEnemySlot(state.combat).statuses; },
+      // Bug fix (2 Jan 2027), Bug 70: same missing-forward gap as every
+      // other field above -- see resolver.js's own identical shim/
+      // comment for the full explanation (raiseEnemyAbilityCooldown,
+      // combat.js).
+      get abilityCooldowns() { return activeEnemySlot(state.combat).abilityCooldowns; },
+      set abilityCooldowns(v) { activeEnemySlot(state.combat).abilityCooldowns = v; },
+      get bossState() { return activeEnemySlot(state.combat).bossState; },
     };
     const actor = makePlayerCombatant(state);
     const target = makeEnemyCombatant(state, enemySlot, state.combat.activeIndex);
