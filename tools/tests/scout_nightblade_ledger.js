@@ -487,6 +487,17 @@ record("MASTER-OF-SHADOWS-RANK-2-SAME-3-ROUND-WINDOW-01", "both ranks share the 
   withForcedHit(sb, () => sb.G("useTreeAbility")(s, "master_of_shadows"));
   return { pass: s.combat.player.masterOfShadowsTurnsLeft === 3, turns: s.combat.player.masterOfShadowsTurnsLeft };
 });
+record("MASTER-OF-SHADOWS-PRINTS-ITS-OWN-MESSAGE-NOT-UNENDING-ONSLAUGHTS-01", "useTreeAbility's generic selfTimedField dispatch (combat.js) only reads a message nested inside selfTimedField itself -- Master of Shadows' own line has to live there, not as a sibling of selfTimedField, or it falls through to Unending Onslaught's hardcoded fallback text (\"every attack strikes twice\")", () => {
+  const sb = buildSandbox(true);
+  const s = freshScoutInCombat(sb);
+  learn(s, "master_of_shadows", 1);
+  const lines = withForcedHit(sb, () => sb.G("useTreeAbility")(s, "master_of_shadows"));
+  const text = lines.join(" ");
+  return {
+    pass: text.includes("comes from the dark") && !text.includes("strikes twice"),
+    text,
+  };
+});
 
 const passed = ledger.filter((l) => l.pass).length;
 console.log(ledger.map((l) => `${l.pass ? "PASS" : "FAIL"} ${l.code}: ${l.description}${l.pass ? "" : ` -- ${JSON.stringify(l.detail)}`}`).join("\n"));

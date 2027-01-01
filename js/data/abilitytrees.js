@@ -1961,9 +1961,23 @@ const CLASS_TREES = {
           id: "master_of_shadows", name: "Master of Shadows", tier: 4, maxRank: 2, prereq: "grim_harvest",
           ability: {
             cooldown: 6,
-            selfTimedField: { field: "masterOfShadowsTurnsLeft", turnsByRank: [3, 3] },
+            // Bug fix (2 Jan 2027), Bug 53: useTreeAbility's own generic
+            // selfTimedField message dispatch (combat.js) reads
+            // a.selfTimedField.message, not a sibling a.message -- this
+            // was declared one level too shallow (a typo against Brace
+            // for Impact/Rend the Veil's own selfTimedField.message
+            // precedent, the only other two nodes that override the
+            // generic fallback), so it was never found and every cast
+            // fell through to that fallback's own hardcoded text, which
+            // is Unending Onslaught's own flavor line ("every attack
+            // strikes twice") -- true for Unending Onslaught (which
+            // declares no message of its own at all) but meaningless
+            // for Master of Shadows.
+            selfTimedField: {
+              field: "masterOfShadowsTurnsLeft", turnsByRank: [3, 3],
+              message: (turns) => `Master of Shadows falls over you -- for ${turns} round(s), every strike comes from the dark, and the dark will not let you go.`,
+            },
             alsoSetsTrueField: "concealed",
-            message: (turns) => `Master of Shadows falls over you -- for ${turns} round(s), every strike comes from the dark, and the dark will not let you go.`,
           },
         }),
       ],
