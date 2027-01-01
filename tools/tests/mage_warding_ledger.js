@@ -395,6 +395,28 @@ record("DISPEL-RANK2-REMOVES-EVERY-SELF-BUFF-01", "rank 2 ('every') clears the w
   withForcedMiss(sb, () => sb.G("useTreeAbility")(s, "dispel"));
   return { pass: slot.selfBuffs.length === 0, remaining: slot.selfBuffs };
 });
+// Bug fix (2 Jan 2027), Bug 72: removeEnemySelfBuff/removeAllEnemySelfBuffs
+// only ever spliced the tracking entry out of selfBuffs -- the stat bump
+// applyEnemySelfModifier applies the instant a self-buff is granted was
+// never reversed on early removal (only tickEnemyPassives's own natural-
+// expiry branch did that), so a dispelled buff's stat bonus stuck around
+// on the creature forever. The two tests above set slot.selfBuffs
+// directly, bypassing applyEnemySelfModifier entirely, so they never
+// touched creature.atk/def and couldn't have caught this -- this test
+// grants the buff for real, through the same function every enemy
+// active/passive actually uses to buff itself.
+record("DISPEL-ALSO-REVERSES-THE-REAL-STAT-BONUS-THE-BUFF-GRANTED-01", "dispelling a self-buff that was granted through applyEnemySelfModifier also subtracts its stat bonus back off the creature, not just the selfBuffs tracking entry", () => {
+  const sb = buildSandbox(true);
+  const s = freshMageInCombat(sb, "fire", 20);
+  learn(s, "dispel", 1);
+  const slot = sb.G("activeEnemySlot")(s.combat);
+  const creature = slot.creatureObj;
+  const atkBefore = creature.atk || 0;
+  sb.G("applyEnemySelfModifier")(s.combat, creature, { atk: 5, turns: 3 });
+  const atkBuffed = creature.atk;
+  withForcedMiss(sb, () => sb.G("useTreeAbility")(s, "dispel"));
+  return { pass: atkBuffed === atkBefore + 5 && creature.atk === atkBefore && slot.selfBuffs.length === 0, atkBefore, atkBuffed, atkAfterDispel: creature.atk };
+});
 record("DISPEL-WITH-NO-TARGETS-STILL-RESOLVES-CLEANLY-01", "an enemy with no self-buffs produces a real line, not an error, and costs the turn/cooldown normally", () => {
   const sb = buildSandbox(true);
   const s = freshMageInCombat(sb, "fire", 20);
