@@ -7,7 +7,7 @@ namespace Fragmenta.Engine
     /// <summary>
     /// The player's character (js/engine/state.js).
     /// </summary>
-    public sealed class GameState
+    public sealed partial class GameState
     {
         private readonly GameData _data;
         private readonly Race _race;
@@ -201,11 +201,11 @@ namespace Fragmenta.Engine
             double Total(string stat, double? start, int race, double? bought, double? growthRate, double? classMult, double? originMult) =>
                 start!.Value + race + (bought ?? 0) + JsMath.Round(growthRate!.Value * classMult!.Value * (originMult ?? 1) * n) + Equipment.Bonus(stat);
 
-            Atk = Scaled(Total("atk", b.Atk, _race.AtkMod, _pointBuy.Atk, growth.Atk, cls.Atk, org.Atk));
-            Def = Scaled(Total("def", b.Def, _race.DefMod, _pointBuy.Def, growth.Def, cls.Def, org.Def));
-            MaxHealth = Scaled(Total("health", b.Health, _race.HealthMod, _pointBuy.Health, growth.Health, cls.Health, org.Health)) + _healthFromTrees + (Combat?.TitanHealth ?? 0);
-            Magic = Scaled(Total("magic", b.Magic, _race.MagicMod, _pointBuy.Magic, growth.Magic, cls.Magic, org.Magic) + _magicFromTrees);
-            Knowledge = (int)Total("knowledge", b.Knowledge, _race.KnowledgeMod, _pointBuy.Knowledge, growth.Knowledge, cls.Knowledge, org.Knowledge);
+            Atk = Scaled(Total("atk", b.Atk, _race.AtkMod, _pointBuy.Atk, growth.Atk, cls.Atk, org.Atk) + VictorsMomentum);
+            Def = Scaled(Total("def", b.Def, _race.DefMod, _pointBuy.Def, growth.Def, cls.Def, org.Def) + DefenseFromSouls);
+            MaxHealth = Scaled(Total("health", b.Health, _race.HealthMod, _pointBuy.Health, growth.Health, cls.Health, org.Health) + HealthFromSouls) + _healthFromTrees + (Combat?.TitanHealth ?? 0);
+            Magic = Scaled(Total("magic", b.Magic, _race.MagicMod, _pointBuy.Magic, growth.Magic, cls.Magic, org.Magic) + _magicFromTrees + PassingWhisper + MagicFromSouls);
+            Knowledge = (int)Total("knowledge", b.Knowledge, _race.KnowledgeMod, _pointBuy.Knowledge, growth.Knowledge, cls.Knowledge, org.Knowledge) + SpeciesRecorded.Count;
             Speed = (int)Total("speed", b.Speed, _race.SpeedMod, _pointBuy.Speed, rate, second.Speed, org.Speed) + _speedFromTrees;
             Accuracy = (int)Total("accuracy", b.Accuracy, _race.AccuracyMod, _pointBuy.Accuracy, rate, second.Accuracy, org.Accuracy);
             Agility = (int)Total("agility", b.Agility, _race.AgilityMod, _pointBuy.Agility, rate, second.Agility, org.Agility);
@@ -231,15 +231,6 @@ namespace Fragmenta.Engine
             MaxHealth = Injury.Reduce(_data, Injuries, "maxHealth", MaxHealth);
 
             Health = Math.Min(Health + Math.Max(0, MaxHealth - oldMaxHealth), MaxHealth);
-        }
-
-        /// <summary>Heals up to the maximum. Returns how much Health that was, which is 0 while down.</summary>
-        internal int Heal(int amount)
-        {
-            if (Downed) return 0;
-            int healed = Math.Min(amount, MaxHealth - Health);
-            Health += healed;
-            return healed;
         }
 
         /// <summary>Adds XP and any levels it earns. Returns the lines to print.</summary>

@@ -6971,75 +6971,170 @@
    "companionFirstUnportedTier": null
   },
   "Regalia of the First Bloom": {
-   "bonuses": {},
-   "specials": {},
-   "firstUnportedTier": 2,
+   "bonuses": {
+    "2": {},
+    "4": {},
+    "6": {}
+   },
+   "specials": {
+    "blessing_of_renewal": 2,
+    "overflowing_life": 4,
+    "avatar_of_bloom": 6
+   },
+   "firstUnportedTier": null,
    "companionFirstUnportedTier": 2
   },
   "Regalia of the Final Veil": {
-   "bonuses": {},
-   "specials": {},
-   "firstUnportedTier": 2,
+   "bonuses": {
+    "2": {},
+    "4": {},
+    "6": {}
+   },
+   "specials": {
+    "blessing_of_acceptance": 2,
+    "mercy_of_the_veil": 4,
+    "avatar_of_passing": 6
+   },
+   "firstUnportedTier": null,
    "companionFirstUnportedTier": 2
   },
   "Regalia of the Woven Thread": {
-   "bonuses": {},
-   "specials": {},
-   "firstUnportedTier": 2,
+   "bonuses": {
+    "2": {},
+    "4": {},
+    "6": {}
+   },
+   "specials": {
+    "blessing_of_guidance": 2,
+    "threads_of_consequence": 4,
+    "avatar_of_fate": 6
+   },
+   "firstUnportedTier": null,
    "companionFirstUnportedTier": 2
   },
   "Regalia of the Crimson Vanguard": {
-   "bonuses": {},
-   "specials": {},
-   "firstUnportedTier": 2,
+   "bonuses": {
+    "2": {},
+    "4": {},
+    "6": {}
+   },
+   "specials": {
+    "blessing_of_valor": 2,
+    "commanding_presence": 4,
+    "avatar_of_war": 6
+   },
+   "firstUnportedTier": null,
    "companionFirstUnportedTier": 2
   },
   "Regalia of the Endless Archive": {
-   "bonuses": {},
-   "specials": {},
-   "firstUnportedTier": 2,
+   "bonuses": {
+    "2": {},
+    "4": {},
+    "6": {}
+   },
+   "specials": {
+    "blessing_of_insight": 2,
+    "universal_understanding": 4,
+    "avatar_of_knowledge": 6
+   },
+   "firstUnportedTier": null,
    "companionFirstUnportedTier": 2
   },
   "Regalia of the Eternal Heart": {
-   "bonuses": {},
-   "specials": {},
-   "firstUnportedTier": 2,
+   "bonuses": {
+    "2": {},
+    "4": {},
+    "6": {}
+   },
+   "specials": {
+    "blessing_of_compassion": 2,
+    "heartward_bond": 4,
+    "avatar_of_devotion": 6
+   },
+   "firstUnportedTier": null,
    "companionFirstUnportedTier": 2
   },
   "Regalia of the Laughing Gale": {
-   "bonuses": {},
-   "specials": {},
-   "firstUnportedTier": 2,
+   "bonuses": {
+    "2": {},
+    "4": {},
+    "6": {}
+   },
+   "specials": {
+    "blessing_of_fortune": 2,
+    "twist_of_fate": 4,
+    "avatar_of_chaos": 6
+   },
+   "firstUnportedTier": null,
    "companionFirstUnportedTier": 2
   },
   "Regalia of the Eternal Bastion": {
-   "bonuses": {},
-   "specials": {},
-   "firstUnportedTier": 2,
+   "bonuses": {
+    "2": {},
+    "4": {},
+    "6": {}
+   },
+   "specials": {
+    "blessing_of_stone": 2,
+    "walls_endure": 4,
+    "avatar_of_endurance": 6
+   },
+   "firstUnportedTier": null,
    "companionFirstUnportedTier": 2
   },
   "Regalia of the Endless Horizon": {
-   "bonuses": {},
-   "specials": {},
-   "firstUnportedTier": 2,
+   "bonuses": {
+    "2": {},
+    "4": {},
+    "6": {}
+   },
+   "specials": {
+    "blessing_of_freedom": 2,
+    "ever_forward": 4,
+    "avatar_of_freedom": 6
+   },
+   "firstUnportedTier": null,
    "companionFirstUnportedTier": 2
   },
   "Regalia of the Eternal Forge": {
-   "bonuses": {},
-   "specials": {},
-   "firstUnportedTier": 2,
+   "bonuses": {
+    "2": {},
+    "4": {},
+    "6": {}
+   },
+   "specials": {
+    "blessing_of_creation": 2,
+    "avatar_of_creation": 6
+   },
+   "firstUnportedTier": null,
    "companionFirstUnportedTier": 2
   },
   "Regalia of the Endless Tide": {
-   "bonuses": {},
-   "specials": {},
-   "firstUnportedTier": 2,
+   "bonuses": {
+    "2": {},
+    "4": {},
+    "6": {}
+   },
+   "specials": {
+    "blessing_of_the_tide": 2,
+    "endless_current": 4,
+    "avatar_of_renewal": 6
+   },
+   "firstUnportedTier": null,
    "companionFirstUnportedTier": 2
   },
   "Regalia of the Eternal Hour": {
-   "bonuses": {},
-   "specials": {},
-   "firstUnportedTier": 2,
+   "bonuses": {
+    "2": {},
+    "4": {},
+    "6": {}
+   },
+   "specials": {
+    "blessing_of_the_hour": 2,
+    "keeper_of_history": 4,
+    "avatar_of_time": 6
+   },
+   "firstUnportedTier": null,
    "companionFirstUnportedTier": 2
   },
   "First Sword's Regalia": {

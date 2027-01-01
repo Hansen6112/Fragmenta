@@ -180,6 +180,7 @@ namespace Fragmenta.Engine
         {
             int damage = swing.Magic != null ? RollTreeSpell(target, swing) : RollWeapon(target, swing);
             if (swing.Delivery != null) damage = OpeningReach(damage);
+            damage = WithBorrowedSeconds(damage, swing.Used);
             Hurt(target, damage, "physical");
             lines.Add(line(damage));
             TellAfterHit(lines);
@@ -266,12 +267,12 @@ namespace Fragmenta.Engine
         // Unending Onslaught: an off-hand weapon adds half its Attack again, or three quarters.
         private double PairedSteel => _state.Equipment.HasOffhandWeapon ? ByRank("unending_onslaught", 0.5, 0.75) * _state.Equipment.Offhand!.Bonuses.Where(b => b.Stat == "atk").Sum(b => b.Amount) : 0;
 
-        private double CritChance() => Math.Min(0.5, ((_combat.Marked == _combat.Target ? 0.1 : 0) + _combat.PartingShot + (_state.AttacksFromAfar ? ByRank("weak_point", 0.05, 0.1, 0.15) : 0) + ByRank("throw_caution", 0.15, 0.25) + _combat.CritBonus) * _combat.CritMultiplier);
+        private double CritChance(bool isSpell = false) => Math.Min(0.5, ((HasSet("blessing_of_guidance") && _combat.Round == 1 ? 0.25 : 0) + _combat.PartingShot + (_combat.Marked == _combat.Target ? 0.1 : 0)
+            + (isSpell && HasSet("blessing_of_insight") ? 0.2 : 0) + (HasSet("blessing_of_fortune") ? _combat.Fortune * 0.05 : 0) + (_state.AttacksFromAfar ? ByRank("weak_point", 0.05, 0.1, 0.15) : 0) + ByRank("throw_caution", 0.15, 0.25) + _combat.CritBonus) * (_combat.Is(DivineAvatar.Chaos) ? 2 : 1) * _combat.CritMultiplier);
 
         // After every damage roll of the player's. `damageType` is null for a riposte.
         private void AfterHitFromTrees(Enemy enemy, int damage, string? damageType, bool critical)
         {
-            AfterApothecaryHit(enemy, damage, damageType);
             if (damageType == "fire" && Rank("ash_and_ember") > 0 && _rng.Next() < 0.2)
             {
                 Afflict(enemy, "burning", 2, AtLeastOne(damage * 0.2));
@@ -281,7 +282,7 @@ namespace Fragmenta.Engine
             if (critical && Rank("bloodlust") > 0) _combat.GainRage(10);
             if (critical && Rank("relentless_tracking") > 0 && _combat.Marked == _combat.Target) Afflict(_combat.Target, Rank("relentless_tracking") == 1 ? "relentless_tracking_r1" : "relentless_tracking_r2");
             if (IsHeld(_combat.Target)) _combat.PackBonus += ByRank("press_the_advantage", 0.05, 0.08);
-            if (_combat.Advance >= 5 && Rank("battle_rhythm") > 0) _state.Heal(JsMath.Round(_state.MaxHealth * ByRank("battle_rhythm", 0.02, 0.03, 0.04)));
+            if (_combat.Advance >= 5 && Rank("battle_rhythm") > 0) _state.Heal(JsMath.Round(_state.MaxHealth * ByRank("battle_rhythm", 0.02, 0.03, 0.04)), _afterHit);
         }
 
         private int MountainsWeight => JsMath.Round(_state.MaxHealth * (ByRank("mountains_weight", 0.03, 0.05) * (_combat.TitanTurns > 0 ? 2 : 1)));
@@ -417,10 +418,11 @@ namespace Fragmenta.Engine
                 lines.Add($"Your Temporary Health absorbs {absorbed} of it.");
             }
             _state.Health -= damage - absorbed;
+            GrowFromDamage();
             if (Rank("bloodied_resolve") > 0 && !_combat.BloodiedResolveUsed && (double)_state.Health / _state.MaxHealth < 0.3)
             {
                 _combat.BloodiedResolveUsed = true;
-                _state.Heal(JsMath.Round(_state.MaxHealth * ByRank("bloodied_resolve", 0.03, 0.04, 0.05)));
+                _state.Heal(JsMath.Round(_state.MaxHealth * ByRank("bloodied_resolve", 0.03, 0.04, 0.05)), lines);
             }
             return lines;
         }
@@ -436,8 +438,9 @@ namespace Fragmenta.Engine
         private int Soften(int damage, double cover, double used, string? damageType = null)
         {
             if (HasSet("legion_shield_wall")) damage = JsMath.Round(damage * 0.9);
+            damage = HoldUnbroken(damage);
             if (Rank("punishing_block") > 0 && damage > 0 && (_combat.TauntTurns > 0 || _combat.SingleTauntTurns > 0)) _combat.Blocks = Math.Min(3, _combat.Blocks + 1);
-            double less = cover;
+            double less = cover + PreparedFor();
             double pct = _combat.Buffs.Of(BuffKind.TakesLess);
             if (pct > 0) less += 1 - (1 - pct);
             less += 1 - (1 + _combat.Buffs.Of(BuffKind.TakesMore));
@@ -448,6 +451,7 @@ namespace Fragmenta.Engine
             if (Rank("attunement_mastery") > 0 && damageType == DamageTypeOf(ActiveElement!)) less += 0.25;
             less += WardAgainst(_combat.Buffs, damageType);
             if (IsMagical(damageType)) less += 1 - (1 - _combat.Buffs.Of(BuffKind.NullField));
+            less += ShieldedBy(damage);
             less = Math.Min(less, Math.Max(0, _data.DamageBonusCaps.IncomingMitigation - used));
             return JsMath.Round(damage * (1 - less));
         }

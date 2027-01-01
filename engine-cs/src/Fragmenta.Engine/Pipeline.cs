@@ -92,14 +92,15 @@ namespace Fragmenta.Engine
             if (_state.Element != null)
             {
                 full = RollSpellDamage(enemy, null, new BonusesUsed(), isFree: true);
-                AfterDamageRoll(full);
+                AfterDamageRoll(enemy, full, null);
+                _afterHit.Clear(); // Nothing is said about it.
                 full += FromUnifiedTheory;
             }
             else
             {
                 full = FreeStrike(enemy);
             }
-            int damage = JsMath.Round(full * RipostePart);
+            int damage = JsMath.Round(full * RipostePart * (Has("clash_of_steel") ? 1.5 : 1));
             if (HasSet("whitewatch_riposte_def")) _combat.RiposteStacks += 2;
             Hurt(enemy, damage, "physical");
             lines.Add($"You seize the opening — a free riposte for {damage} damage.");
@@ -111,7 +112,7 @@ namespace Fragmenta.Engine
         private int FreeStrike(Enemy enemy)
         {
             int damage = AtLeastOne(Weakened(enemy, RollPlayerDamage(enemy, new Swing(), WeaponDamageType, out bool critical)) * (1 - CoverReduction(enemy)));
-            AfterDamageRoll(damage);
+            AfterDamageRoll(enemy, damage, null);
             AfterHitFromTrees(enemy, damage, null, critical);
             _afterHit.Clear(); // Nothing is said about it.
             return damage + AddedToHit();
@@ -146,7 +147,7 @@ namespace Fragmenta.Engine
             }
             damage = FromTheDark(damage, opening);
             if (melee && !(Rank("long_reach") > 0 && _state.Equipment.Wields("polearm")) && _combat.IsCovered(_combat.PlayerPosition)) damage = AtLeastOne(damage * (1 - _data.Formation.BackRowMeleePenalty));
-            AfterDamageRoll(damage);
+            AfterDamageRoll(enemy, damage, damageType);
             AfterHitFromTrees(enemy, damage, damageType, critical);
             return Finish(enemy, damage + AddedToHit(), swing);
         }
@@ -158,13 +159,13 @@ namespace Fragmenta.Engine
             double part = (swing.AttackRange == null ? swing.Attack : swing.AttackRange[0] + _rng.Next() * (swing.AttackRange[1] - swing.AttackRange[0])) + swing.AttackBonus;
             int attack = JsMath.Round(PlayerAtk * part);
             _combat.SiegeCharge = false;
-            double defense = Math.Max(0, enemy.Defense - (Has("armor_crack") ? HasSet("siegecorps_armorcrack_4") ? 4 : 2 : 0)) * (1 - swing.IgnoresDefense) * (1 - (IgnoredByScout(enemy) + (swing.SpendsRage ? ByRank("bonebreaker", 0.15, 0.25) : 0)));
+            double defense = Math.Max(0, enemy.Defense - (Has("armor_crack") ? HasSet("siegecorps_armorcrack_4") ? 4 : 2 : 0)) * (1 - swing.IgnoresDefense) * (1 - Math.Min(1, IgnoredByRegalia + IgnoredByScout(enemy) + (swing.SpendsRage ? ByRank("bonebreaker", 0.15, 0.25) : 0)));
             double dealt = Mitigate(_rng.Int(Math.Max(1, attack - 2), attack + 2), EnemyResistance(enemy, damageType, defense));
-            return dealt * DamageBonuses(enemy, swing.Used, defense > attack, isSpell: false, damageType, out critical);
+            return dealt * DamageBonuses(enemy, swing.Used, attack, defense, damageType, out critical);
         }
 
         private int PlayerAtk =>
-            Math.Max(1, JsMath.Round((_state.Atk + _state.Scaled(BalanceStacks + _combat.AtkStacks + PairedSteel + (_combat.SiegeCharge ? 2 : 0))) * (1 + _combat.Buffs.Of(BuffKind.Attack))));
+            Math.Max(1, JsMath.Round((_state.Atk + (_combat.AttackBuffTurns > 0 ? _combat.AttackBuff : 0) + _state.Scaled(BalanceStacks + _combat.AtkStacks + PairedSteel + (_combat.SiegeCharge ? 2 : 0))) * (1 + _combat.Buffs.Of(BuffKind.Attack))));
 
         private enum BonusKind
         {
@@ -190,8 +191,13 @@ namespace Fragmenta.Engine
             }
         }
 
-        private double DamageBonuses(Enemy enemy, BonusesUsed used, bool defenseIsHigher, bool isSpell, string? damageType, out bool critical)
+        // The kind of roll that DamageBonuses was last used for, for AfterDamageRoll.
+        private bool _wasSpell, _wasCritical;
+
+        // `attack` is null for a spell.
+        private double DamageBonuses(Enemy enemy, BonusesUsed used, int? attack, double defense, string? damageType, out bool critical)
         {
+            bool isSpell = attack == null;
             // Bonuses of one kind add up, and the kinds multiply each other.
             // Written as 1.2 - 1 because 0.2 rounds differently.
             // The kinds are multiplied in the order they first come up, which
@@ -205,7 +211,7 @@ namespace Fragmenta.Engine
             }
             const BonusKind conditional = BonusKind.Conditional, stacking = BonusKind.Stacking, burst = BonusKind.Burst;
             Enemy faced = _combat.Target;
-            if (Has("crushing_impact") && defenseIsHigher) Add(conditional, (HasSet("ashforged_crushing_140") ? 1.4 : HasSet("thraekor_forgeborn") || HasSet("vanguard_crushing_135") ? 1.35 : 1.2) - 1);
+            if (Has("crushing_impact") && defense > attack) Add(conditional, (HasSet("ashforged_crushing_140") ? 1.4 : HasSet("thraekor_forgeborn") || HasSet("vanguard_crushing_135") || HasSet("commanding_presence") ? 1.35 : 1.2) - 1);
             if (Has("executioner")) Add(conditional, faced.Hp <= faced.Stats.Hp * ExecutionerThreshold ? 0.2 : 0);
             if (HasSet("bleed_exploitation")) Add(conditional, enemy.Status("bleed") != null ? 1.2 - 1 : 0);
             // Added even when it is nothing, because the kinds have an order.
@@ -256,24 +262,36 @@ namespace Fragmenta.Engine
             if (Has("execution_protocol")) Add(burst, faced.Hp <= faced.Stats.Hp * 0.2 ? 1 : 0);
             if (Has("temporal_echo")) Add(burst, _combat.Round > 0 && _combat.Round % 5 == 0 ? 1 : 0);
             if (Has("arcane_overflow") && isSpell) Add(burst, 1.5 - 1);
+            if (HasSet("threads_of_consequence")) Add(burst, _combat.ThreadsPulled ? 1.4 - 1 : 0);
+            if (Has("worthy_challenge")) Add(stacking, 1 + _combat.WorthyChallenge * 0.05 - 1);
+            if (HasSet("blessing_of_valor")) Add(conditional, _combat.Round == 1 ? 1.3 - 1 : 0);
+            if (Has("momentum_unbound")) Add(stacking, 1 + _combat.MomentumUnbound * 0.05 - 1);
+            if (Has("tempered_steel")) Add(stacking, 1 + _combat.TemperedSteel * 0.02 - 1);
+            if (Has("master_craftsman") && attack != null) Add(conditional, attack - enemy.Def >= _state.Scaled(10) ? 1.2 - 1 : 0);
+            if (HasSet("avatar_of_time")) Add(burst, _combat.Is(DivineAvatar.Time) ? 1.25 - 1 : 0);
+            if (Has("stones_patience")) Add(conditional, _combat.EnemyActedFirst ? 1.3 - 1 : 0);
             double multiplier = 1;
-            critical = RollCrit(enemy);
-            if (critical) multiplier *= 1.5;
+            critical = RollCrit(enemy, isSpell);
+            if (critical) multiplier *= _combat.Is(DivineAvatar.Fate) ? 2 : 1.5;
+            multiplier *= Luck();
+            (_wasSpell, _wasCritical) = (isSpell, critical);
             foreach (BonusKind kind in kinds) multiplier *= 1 + used.Take(kind, sums[(int)kind], _data.DamageBonusCaps);
             return multiplier;
         }
 
         private double ExecutionerThreshold =>
-            HasSet("vanguard_executioner_40") || HasSet("contracthunter_executioner_40") || HasSet("drakehunter_executioner_40") ? 0.4 : 0.3;
+            HasSet("vanguard_executioner_40") || HasSet("contracthunter_executioner_40") || HasSet("drakehunter_executioner_40") || HasSet("avatar_of_war") ? 0.4 : 0.3;
 
-        private void AfterDamageRoll(int damage)
+        // `damageType` is null for a free strike. Healing isn't mentioned, only what doesn't fit.
+        private void AfterDamageRoll(Enemy enemy, int damage, string? damageType)
         {
             _combat.MomentumStacks = Math.Min(5, _combat.MomentumStacks + 1);
-            if (_combat.ChosenTurns > 0)
-            {
-                _state.Heal(JsMath.Round(damage * 0.25));
-            }
-            if (Has("soul_leech")) _state.Heal(JsMath.Round(damage * 0.1));
+            GrowFromHit(_wasSpell, _wasCritical);
+            if (_combat.Is(DivineAvatar.War)) _state.Heal(JsMath.Round(damage * 0.1), _afterHit);
+            if (_combat.ChosenTurns > 0) _state.Heal(JsMath.Round(damage * 0.25), _afterHit);
+            if (Has("soul_leech") && _state.Health < _state.MaxHealth) _state.Heal(JsMath.Round(damage * 0.1), _afterHit);
+            AfterApothecaryHit(enemy, damage, damageType);
+            if (_combat.Is(DivineAvatar.Passing)) _state.Heal(JsMath.Round(damage * 0.3), _afterHit);
         }
 
         // ---- The enemy attacks ----
@@ -313,22 +331,28 @@ namespace Fragmenta.Engine
                 AttackCompanion(enemy, ability, companion, lines);
                 return null;
             }
+            CountAttack(enemy);
 
             if (ability != null && ability.ChargeOrPounce && Rank("set_the_spear") > 0 && SetTheSpear(enemy, lines)) return 0;
             bool covered = _combat.IsCovered(enemy);
             int accuracyBonus = (ability?.AccBonus ?? 0) - HarderToHit(delivery) - HiddenFrom - _combat.Slipped + (covered ? _data.Formation.CoverAccuracyBonus : 0);
             _combat.Slipped = 0;
             if (!RollToHit(enemy.Accuracy + accuracyBonus, PlayerAgility, -ChanceToDodge)) return Missed($"{name} attacks, but you're not where it expected you to be.");
+            if (TimelesslyGuarded()) return Missed("Timeless Guard — for a moment, time itself refuses to let the blow land.");
             if (Has("guardian_spirit") && !_combat.FirstBlowBlocked)
             {
                 _combat.FirstBlowBlocked = true;
                 return Missed("Guardian Spirit turns the first blow aside completely.");
             }
+            if (OnceWith(Has("guided_footsteps"), "guided_footsteps") && _rng.Next() < 0.75) return Missed("Guided Footsteps — you're already a step from where it lands.");
+            if (Has("never_where_expected") && _rng.Next() < 0.15) return Missed("Never Where Expected — it swings, and finds nothing there.");
+            if (HasSet("blessing_of_freedom") && _rng.Next() < 0.15) return Missed("Blessing of Freedom carries you clear of the blow.", evaded: true);
             if (Rank("momentary_absence") > 0 && _rng.Next() < ByRank("momentary_absence", 0.2, 0.35)) return Missed("You blink a half-step out of the attack's way entirely.");
+            if (_combat.Is(DivineAvatar.Freedom) && _rng.Next() < 0.5) return Missed("Avatar of Freedom carries you beyond its reach entirely.", evaded: true);
             if (_combat.EvasionTurns > 0 && _rng.Next() < 0.5)
             {
                 if (Has("evasive_guard")) _combat.EvasiveGuard = Math.Min(3, _combat.EvasiveGuard + 1);
-                return Missed($"You slip past {Text.WithThe(enemy.Template.Name)}'s counter entirely.");
+                return Missed($"You slip past {Text.WithThe(enemy.Template.Name)}'s counter entirely.", evaded: true);
             }
 
             string damageType = DamageTypeOf(enemy, ability);
@@ -342,15 +366,16 @@ namespace Fragmenta.Engine
             damage = HitPlayer(damage, delivery, damageType, softened, absorbed);
             if (_combat.Warded && plating > 0 && _combat.TempHealth == 0) _combat.Warded = !LashBack(enemy, absorbed);
             PlatingAnswers(enemy, plating, delivery, absorbed);
-            lines.Add(ability != null ? $"{name} uses {ability.Name} on you for {damage} damage." : $"{name} hits back for {damage} damage.");
+            lines.Add(damage == 0 ? "You take no damage from its counter." : ability != null ? $"{name} uses {ability.Name} on you for {damage} damage." : $"{name} hits back for {damage} damage.");
             lines.AddRange(absorbed);
             if (ability?.Inflict != null) TryInflict(ability.Inflict, enemy, lines);
             if (_state.Health <= 0) PlayerFalls(lines);
             return damage;
 
-            int Missed(string line)
+            int Missed(string line, bool evaded = false)
             {
                 lines.Add(line);
+                if (evaded) Evaded(lines);
                 if (Rank("echo_of_elsewhere") > 0) EchoStrikes(enemy, lines);
                 return 0;
             }
@@ -376,7 +401,7 @@ namespace Fragmenta.Engine
             lines.Add($"You fail to get clear. {Text.WithThe(enemy.Template.Name, capitalize: true)} catches you for {damage} damage as you turn.");
             lines.AddRange(absorbed);
             if (_state.Health <= 0) PlayerFalls(lines);
-            else HoldTheLine(lines);
+            else AnswerLowHealth(lines);
         }
 
         // Stonewarden: the first hit of a fight does a quarter less.
@@ -393,6 +418,7 @@ namespace Fragmenta.Engine
         private int HitPlayer(int damage, string delivery, string damageType, double softened, List<string> lines)
         {
             damage = Soften(damage, delivery == "melee" && _combat.IsCovered(_combat.PlayerPosition) ? _data.Formation.CoverDamageReduction : 0, softened, damageType);
+            damage = StopAtWall(damage);
             if (Rank("immovable") > 0) damage = Math.Min(damage, JsMath.Round(_state.MaxHealth * 0.25));
             _combat.TookDamage = true;
             if (damage > 0) _combat.LastHitType = damageType;
@@ -411,29 +437,12 @@ namespace Fragmenta.Engine
         {
             // A shattered ward can have won the fight first. Then Game.FinishRound has the last word.
             if (_state.Combat == null) return;
-            if (!_combat.SavedFromDeath && HasSet("elderbark_survive_1hp"))
+            if (SavedFromDeath() is string saved)
             {
-                _combat.SavedFromDeath = true;
-                _state.Health = 1;
-                lines.Add("The oldest wood remembers you yet — you survive this at 1 Health.");
+                lines.Add(saved);
                 return;
             }
-            if (!_combat.SavedFromDeath && Has("last_stand"))
-            {
-                _combat.SavedFromDeath = true;
-                _state.Health = 1;
-                _combat.LastStand = 5;
-                lines.Add($"Last Stand — you refuse to fall. 1 Health, and +{_state.Scaled(5)} Attack for what's left of this fight.");
-                return;
-            }
-            if (!_combat.SavedFromDeath && Rank("martyrs_resolve") > 0)
-            {
-                _combat.SavedFromDeath = true;
-                _state.Health = 1;
-                lines.Add("Martyr's Resolve — your faith refuses to let this be the end. 1 Health.");
-                return;
-            }
-            if (_state.Downed) return;
+            if (_state.Health > 0 || _state.Downed) return;
             if (Injury.Load(_state.Injuries) + _combat.Downs.Count >= _data.Injuries.MaxLoad) lines.Add(Text.InjuriesKill);
             else if (_state.Party.Exists(c => c.Standing && c.Kind == null))
             {
@@ -445,13 +454,47 @@ namespace Fragmenta.Engine
             else lines.Add(Text.PlayerFalls);
         }
 
-        /// <summary>Legion: extra Defense for 2 rounds, the first time Health is under 30%.</summary>
-        public void HoldTheLine(List<string> lines)
+        // Once a fight. Null if nothing does.
+        private string? SavedFromDeath()
         {
-            if (_combat.HoldTheLineUsed || !HasSet("hold_the_line") || _state.Health <= 0 || _state.Health >= _state.MaxHealth * 0.3) return;
+            if (_combat.SavedFromDeath) return null;
+            string saved;
+            if (HasSet("elderbark_survive_1hp")) saved = "The oldest wood remembers you yet — you survive this at 1 Health.";
+            else if (Has("last_stand"))
+            {
+                _combat.LastStand = 5;
+                saved = $"Last Stand — you refuse to fall. 1 Health, and +{_state.Scaled(5)} Attack for what's left of this fight.";
+            }
+            else if (Has("between_worlds")) saved = "Between Worlds — the Ferryman's veil catches you at the threshold. 1 Health, nothing more.";
+            else if (_combat.Is(DivineAvatar.Fate)) saved = "Avatar of Fate — fate itself refuses to let you fall. 1 Health.";
+            else if (Rank("martyrs_resolve") > 0) saved = "Martyr's Resolve — your faith refuses to let this be the end. 1 Health.";
+            else
+            {
+                // JAVASCRIPT BUG, copied: this heal is for whoever something else saved, but it also comes
+                // without that, and then nothing says so (`checkDeathPrevention`).
+                DevotionAnswers(new List<string>());
+                return null;
+            }
+            _combat.SavedFromDeath = true;
+            _state.Health = 1;
+            var also = new List<string>();
+            DevotionAnswers(also);
+            return string.Join(" ", also.Prepend(saved));
+        }
+
+        // Once a fight.
+        private void DevotionAnswers(List<string> lines)
+        {
+            if (!OnceWith(_combat.Is(DivineAvatar.Devotion), "devotion_answers")) return;
+            Tend((int)Math.Ceiling(_state.MaxHealth * 0.2), lines, amount => $"Avatar of Devotion answers in turn — mended for {amount} health.");
+        }
+
+        // Legion: extra Defense for 2 rounds, the first time Health is under 30%.
+        private void HoldTheLine(List<string> lines)
+        {
+            if (_combat.HoldTheLineUsed || !HasSet("hold_the_line") || !IsUnder(0.3)) return;
             _combat.HoldTheLineUsed = true;
-            _combat.DefenseBuffTurns = Math.Max(_combat.DefenseBuffTurns, 2);
-            _combat.DefenseBuff = Math.Max(_combat.DefenseBuff, _state.Scaled(6));
+            _combat.Strengthen(_state.LastsFor(2), defense: _state.Strengthened(_state.Scaled(6)));
             lines.Add($"Hold the Line — your training snaps into place as your Health falls; +{_state.Scaled(6)} Defense for 2 turns.");
         }
 
@@ -477,6 +520,7 @@ namespace Fragmenta.Engine
                 lines.Add($"You're immune to {effect.Name}.");
                 return;
             }
+            if (TurnsAside(effect, lines)) return;
             if (effect.Debuff?.Def < 0 && Has("unbreakable") && !_combat.UnbreakableUsed)
             {
                 _combat.UnbreakableUsed = true;
@@ -505,6 +549,9 @@ namespace Fragmenta.Engine
             return _rng.Next() < inflict.Chance;
         }
 
+        // JAVASCRIPT BUG, copied: two bonuses of the Regalia of the Final Veil do nothing, because the game
+        // looks for them on a single item: Blessing of Acceptance (statuses end a turn sooner,
+        // `applyPlayerStatus`) and Mercy of the Veil (low Health removes them, `checkMercyOfTheVeil`).
         // `onWhom` is empty for the player.
         private void AddStatus(List<ActiveStatus> statuses, string id, StatusEffect effect, string enemyName, string onWhom, List<string> lines)
         {
@@ -543,8 +590,15 @@ namespace Fragmenta.Engine
         // Perfect Balance: more Attack and Defense while the two are close.
         private int BalanceStacks => Has("perfect_balance") && Math.Abs(_state.Atk - _state.Def) <= 2 * _data.Player.StatScale ? 2 : 0;
 
-        private double PlayerDefense =>
-            _state.WithDefenseTraining(_state.Def + (_combat.DefenseBuffTurns > 0 ? _combat.DefenseBuff : 0) + _state.Scaled(BalanceStacks + _combat.DefStacks)) + StatusTotal(d => d.Def);
+        private double PlayerDefense
+        {
+            get
+            {
+                int defense = _state.WithDefenseTraining(_state.Def + (_combat.DefenseBuffTurns > 0 ? _combat.DefenseBuff : 0) + _state.Scaled(BalanceStacks + _combat.DefStacks));
+                int lost = StatusTotal(d => d.Def);
+                return lost < 0 && Has("bedrock") ? Math.Max(defense + lost, JsMath.Round(defense * 0.75)) : defense + lost;
+            }
+        }
 
         private double PlayerResistance(string damageType, int extraDefense) => Resistance(damageType, PlayerDefense + extraDefense, _state.Magic);
 

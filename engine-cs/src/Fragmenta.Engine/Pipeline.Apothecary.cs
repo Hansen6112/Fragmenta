@@ -52,8 +52,7 @@ namespace Fragmenta.Engine
             if ((double)_state.Health / _state.MaxHealth < swing.DoublesBelowHealth) part *= 2;
             if (_combat.LastAttack == "purge") part += _combat.PurgeBonus;
             int damage = RollSpellDamage(enemy, swing.DamageType!, swing.Used, part, swing.AttackToo > 0 ? JsMath.Round(PlayerAtk * swing.AttackToo) : 0);
-            AfterDamageRoll(damage);
-            AfterApothecaryHit(enemy, damage, swing.DamageType);
+            AfterDamageRoll(enemy, damage, swing.DamageType);
             return swing.IsSpell ? damage : damage + FromUnifiedTheory;
         }
 
@@ -77,16 +76,11 @@ namespace Fragmenta.Engine
             if (Rank("leech_draught") > 0 && LastUsed(Vials))
             {
                 Companion? worst = MostHurt();
-                int healed = Heal(worst, AtLeastOne(damage * ByRank("leech_draught", 0.15, 0.25)));
-                if (healed > 0) _afterHit.Add($"Leech Draught siphons {healed} Health to {worst?.Name ?? "you"}.");
+                Heal(worst, AtLeastOne(damage * ByRank("leech_draught", 0.15, 0.25)), _afterHit, healed => $"Leech Draught siphons {healed} Health to {worst?.Name ?? "you"}.");
             }
             if (_combat.LastAttack != "black_remedy") return;
             int share = AtLeastOne((double)damage / (1 + _state.Party.Count(c => c.Alive)));
-            foreach (Companion? friend in Everyone())
-            {
-                int healed = Heal(friend, share);
-                if (healed > 0) _afterHit.Add(Mends("Black Remedy", friend, healed));
-            }
+            foreach (Companion? friend in Everyone()) Heal(friend, share, _afterHit, healed => Mends("Black Remedy", friend, healed));
         }
 
         // Weakened Host: an enemy with two of the player's statuses takes more damage.
@@ -145,7 +139,14 @@ namespace Fragmenta.Engine
 
         private IEnumerable<Companion?> Everyone() => new Companion?[] { null }.Concat(_state.Party.Where(c => c.Alive)).ToList();
 
-        private int Heal(Companion? friend, int amount) => friend == null ? _state.Heal(amount) : friend.Heal(amount);
+        // See GameState.Heal. Nothing makes a companion's healing stronger.
+        private int Heal(Companion? friend, int amount, List<string> lines, Func<int, string>? line, bool always = false)
+        {
+            if (friend == null) return _state.Heal(amount, lines, line, always);
+            int healed = friend.Heal(amount);
+            if (line != null && (healed > 0 || always)) lines.Add(line(healed));
+            return healed;
+        }
 
         private double HealthLeft(Companion? friend) => friend == null ? (double)_state.Health / _state.MaxHealth : (double)friend.Health / friend.MaxHealth;
 
@@ -161,13 +162,13 @@ namespace Fragmenta.Engine
             return worst;
         }
 
-        private int Mend(Companion? friend, double part)
+        private int Mend(Companion? friend, double part, List<string> lines, Func<int, string> line)
         {
             double critical = HealthLeft(friend) < 0.35 ? ByRank("critical_care", 0.15, 0.25, 0.35) : 0;
             int amount = JsMath.Round(AtLeastOne(MaxHealthOf(friend) * part) * (1 + 0.05 * Rank("steady_hands")));
             amount = JsMath.Round(amount * (1 + critical));
             if (Rank(friend == null ? "self_reliant" : "attendants_instinct") > 0) amount = JsMath.Round(amount * 1.2);
-            return Heal(friend, amount);
+            return Heal(friend, amount, lines, line, always: true);
         }
 
         private static string Mends(string name, Companion? friend, int healed, string also = "") =>
@@ -186,16 +187,16 @@ namespace Fragmenta.Engine
         private void Bloodletting(Companion? friend, List<string> removed, List<string> lines)
         {
             if (Rank("bloodletting") == 0 || !(removed.Contains("bleed") || removed.Contains("venom"))) return;
-            int healed = Heal(friend, AtLeastOne(MaxHealthOf(friend) * 0.1));
-            if (healed > 0) lines.Add($"Bloodletting mends {friend?.Name ?? "you"} for {healed} Health as the sickness leaves.");
+            Heal(friend, AtLeastOne(MaxHealthOf(friend) * 0.1), lines, healed => $"Bloodletting mends {friend?.Name ?? "you"} for {healed} Health as the sickness leaves.");
         }
 
         // Lingering Salve, at the start of a round. Only a companion's is printed.
         private void EaseFromSalve(Companion? friend, Buff buff, List<string> lines)
         {
             if (buff.Kind != BuffKind.LingeringSalve || (friend == null && _state.Downed)) return;
-            int healed = Heal(friend, AtLeastOne(MaxHealthOf(friend) * buff.Amount));
-            if (friend != null && healed > 0) lines.Add($"{friend.Name} eases from the lingering salve, recovering {healed} Health.");
+            Func<int, string>? line = null;
+            if (friend != null) line = healed => $"{friend.Name} eases from the lingering salve, recovering {healed} Health.";
+            Heal(friend, AtLeastOne(MaxHealthOf(friend) * buff.Amount), lines, line);
         }
 
         // ---- Being attacked ----
@@ -260,8 +261,7 @@ namespace Fragmenta.Engine
                 case "panacea":
                     foreach (Companion? each in node.Id == "panacea" ? Everyone() : new[] { friend })
                     {
-                        int mended = Mend(each, self);
-                        lines.Add(Mends(node.Name, each, mended));
+                        int mended = Mend(each, self, lines, healed => Mends(node.Name, each, healed));
                         if (node.Id == "panacea") Cleanse(each, node.Name, lines);
                         if (mended > 0 && Rank("lingering_salve") > 0) BuffsOf(each).Give(BuffKind.LingeringSalve, ByRank("lingering_salve", 0.03, 0.04, 0.05), 2);
                     }
@@ -269,7 +269,7 @@ namespace Fragmenta.Engine
                 case "field_triage":
                 case "benediction":
                     Cleanse(friend, node.Name, lines);
-                    if (self > 0) lines.Add(Mends(node.Name, friend, Mend(friend, self), " also"));
+                    if (self > 0) Mend(friend, self, lines, healed => Mends(node.Name, friend, healed, " also"));
                     return true;
                 case "rousing_tonic":
                 case "fortify":
@@ -318,7 +318,7 @@ namespace Fragmenta.Engine
                 case "transfusion":
                     PayHealth(AtLeastOne(_state.MaxHealth * ability.HealthCost), lines);
                     // What makes the player's other healing stronger doesn't count here.
-                    if (_state.Health > 0) lines.Add(Mends(node.Name, friend, Heal(friend, AtLeastOne(MaxHealthOf(friend) * self))));
+                    if (_state.Health > 0) Heal(friend, AtLeastOne(MaxHealthOf(friend) * self), lines, healed => Mends(node.Name, friend, healed), always: true);
                     return true;
                 case "cataclysm":
                     List<Enemy> marked = _combat.Living.Where(e => e.Statuses.Exists(s => Array.IndexOf(Reactive, s.Effect.DamageType) >= 0)).ToList();
@@ -326,7 +326,7 @@ namespace Fragmenta.Engine
                     {
                         EnemyStatus primed = enemy.Statuses.Find(s => Array.IndexOf(Reactive, s.Effect.DamageType) >= 0)!;
                         enemy.Statuses.Remove(primed);
-                        Detonate(enemy, AtLeastOne(_state.Magic * self), damage => $"{Text.WithThe(enemy.Template.Name, capitalize: true)}'s {primed.Effect.Name} detonates for {damage} damage.", lines);
+                        Detonate(enemy, AtLeastOne(SpellMagic * self), damage => $"{Text.WithThe(enemy.Template.Name, capitalize: true)}'s {primed.Effect.Name} detonates for {damage} damage.", lines);
                     }
                     if (marked.Count == 0) lines.Add("Nothing out there is primed to react.");
                     return true;

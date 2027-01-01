@@ -69,7 +69,7 @@ namespace Fragmenta.Engine
                 if (part < lowest) (worst, lowest) = (other, part);
             }
             if (lowest >= 1) lines.Add($"{companion.Name} keeps watch — no one needs mending.");
-            else if (worst == null) lines.Add($"{companion.Name} tends to your wounds, mending {_state.Heal((int)Math.Ceiling(_state.MaxHealth * 0.15))} health.");
+            else if (worst == null) Tend((int)Math.Ceiling(_state.MaxHealth * 0.15), lines, healed => $"{companion.Name} tends to your wounds, mending {healed} health.", always: true);
             else lines.Add($"{companion.Name} tends to {worst.Name}'s wounds, mending {worst.Heal((int)Math.Ceiling(worst.MaxHealth * 0.15))} health.");
         }
 

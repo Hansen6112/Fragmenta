@@ -45,12 +45,19 @@ namespace Fragmenta.Engine
         // loses its turn, which comes first (`consumeEnemySleepCharge`).
         private bool CertainlyCritical(Enemy enemy) => _combat.RunsDown(enemy) || enemy.Status("asleep") != null;
 
-        private bool RollCrit(Enemy enemy)
+        private bool RollCrit(Enemy enemy, bool isSpell)
         {
+            if (_combat.CertainCrit)
+            {
+                _combat.CertainCrit = false;
+                _combat.WeakPointCrit = null;
+                _combat.CritMultiplier = 1;
+                return true;
+            }
             // What Weak Point and Deadeye decided stays for the next hit.
             if (CertainlyCritical(enemy)) return true;
             bool? decided = _combat.WeakPointCrit;
-            double chance = CritChance();
+            double chance = CritChance(isSpell);
             _combat.WeakPointCrit = null;
             _combat.CritMultiplier = 1;
             _combat.PartingShot = 0;
@@ -115,8 +122,7 @@ namespace Fragmenta.Engine
         /// <summary>What a kill gives. `named` is who the kill is put down to: see Game.Kill.</summary>
         public void AfterKill(Enemy named, List<string> lines)
         {
-            int healed = _state.Heal((int)Math.Ceiling(_state.MaxHealth * ByRank("wraelu", 0.05, 0.08, 0.1)));
-            if (healed > 0) lines.Add($"Wraelu answers the kill -- you're mended for {healed} health.");
+            if (Rank("wraelu") > 0) HealPart(ByRank("wraelu", 0.05, 0.08, 0.1), lines, healed => $"Wraelu answers the kill -- you're mended for {healed} health.");
             if (Rank("aunel") > 0)
             {
                 _combat.NextAttack = ByRank("aunel", 0.4, 0.6);

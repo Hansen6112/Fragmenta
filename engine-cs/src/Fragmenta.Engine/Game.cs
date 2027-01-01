@@ -52,8 +52,10 @@ namespace Fragmenta.Engine
                 lines.Add($"It isn't alone — {others} {(enemies.Count == 2 ? "stands" : "stand")} with it.");
             }
             Enemy first = State.Combat.Target;
+            NewPipeline().BlessingOfTheTide(lines);
             if (State.Equipment.HasEffect("weavers_insight"))
                 lines.Add($"Weaver's Insight unravels the moment: {Text.WithThe(template.Name)} has {first.Stats.Hp} Health, {first.Stats.Def} Defense, {first.Stats.Atk} Attack.");
+            NewPipeline().StartToBloom();
             if (State.Equipment.HasEffect("unsettling") && _rng.Next() < 0.2)
             {
                 first.Disrupted += 2;
@@ -178,7 +180,7 @@ namespace Fragmenta.Engine
             combat.LastAttack = "basic_attack";
             if (!ReachPlayersTurn(pipeline, lines)) return lines;
 
-            combat.PressAdvance(State, attacking: true);
+            pipeline.Acts("attack", "attack", lines);
             Enemy target = combat.Target;
             bool hit = pipeline.PlayerAttack(lines);
             if (hit && State.Element != null)
@@ -228,8 +230,9 @@ namespace Fragmenta.Engine
             bool targetMissed = ActAfterPlayer(pipeline, after, guard, decoyed);
             if (decoyed != null && State.Combat != null && decoyed.Alive) lines.Add($"{Text.WithThe(decoyed.Template.Name, capitalize: true)} wastes its attack on the decoy -- you take no damage from it this turn.");
             lines.AddRange(after);
-            if (holdsTheLine) pipeline.HoldTheLine(lines);
-            if (targetMissed && State.Combat != null && combat.Target.Hp > 0)
+            if (holdsTheLine) pipeline.AnswerLowHealth(lines);
+            if (targetMissed && State.Combat != null) pipeline.AnswerMiss(lines);
+            if ((targetMissed || combat.Is(DivineAvatar.War)) && State.Combat != null && combat.Target.Hp > 0)
             {
                 pipeline.StrikeBack(target, lines);
                 if (target.Alive && target.Hp <= 0) Kill(target, lines);
@@ -283,6 +286,7 @@ namespace Fragmenta.Engine
                 combat.StepsUnbound = false;
                 return;
             }
+            combat.EnemyActedFirst = false;
             pipeline.DrawPatiently();
             combat.InterposeUsed = false;
             combat.BloodiedResolveUsed = false;
@@ -307,7 +311,7 @@ namespace Fragmenta.Engine
                 }
                 else if (next is Enemy enemy && enemy.Alive)
                 {
-                    enemy.ActedEarly = true;
+                    enemy.ActedEarly = combat.EnemyActedFirst = true;
                     lines.Add($"{Text.WithThe(enemy.Template.Name, capitalize: true)} is faster than you and acts first this round!");
                     EnemyTurn(pipeline, enemy, lines, 0);
                 }
@@ -356,7 +360,7 @@ namespace Fragmenta.Engine
             foreach (Companion c in State.Party) if (c.Standing) turns.Add((c, Pipeline.CompanionSpeed(c), false));
             turns.Add((null, NewPipeline().PlayerSpeed, false));
             foreach (Enemy e in State.Combat!.Living) turns.Add((e, e.Speed, true));
-            bool first = State.Combat.Round == 1 && State.Rank("first_move") > 0;
+            bool first = (State.Combat.Round == 1 && State.Rank("first_move") > 0) || State.Equipment.HasEffect("unhurried_step");
             return turns.OrderByDescending(t => first && t.Who == null).ThenByDescending(t => t.Speed).ThenBy(t => t.IsEnemy).Select(t => t.Who).ToList();
         }
 
@@ -484,7 +488,7 @@ namespace Fragmenta.Engine
             combat.Counterspell = false;
             CoolDown(combat, lines);
             combat.EvasionTurns = Math.Max(0, combat.EvasionTurns - 1);
-            if (combat.DefenseBuffTurns > 0) combat.DefenseBuffTurns -= 1;
+            NewPipeline().StartRegaliaRound(lines);
             foreach (Enemy enemy in combat.Enemies)
             {
                 if (!enemy.Alive) continue;
@@ -524,15 +528,19 @@ namespace Fragmenta.Engine
             foreach (Companion companion in State.Party.ToArray()) if (companion.Alive) pipeline.StartCompanionRound(companion, lines);
             if (!FightGoesOn) return;
             pipeline.NextKitRound();
+            pipeline.HealAsRoundStarts(lines);
 
             combat.Round += 1;
-            if (combat.Round % 3 != 0) return;
-            if (State.Equipment.HasSetBonus("heartwood_vitality")) lines.Add($"Heartwood Vitality mends you for {State.Heal((int)Math.Ceiling(State.MaxHealth * 0.02))} health.");
-            if (State.Equipment.HasEffect("living_steel") && combat.LivingSteel < 5)
+            if (combat.Round % 3 == 0)
             {
-                combat.LivingSteel += 1;
-                lines.Add($"Living Steel hardens further — +{State.Scaled(1)} Attack, +{State.Scaled(1)} Defense (now +{State.Scaled(combat.LivingSteel)}/+{State.Scaled(combat.LivingSteel)}).");
+                if (State.Equipment.HasSetBonus("heartwood_vitality")) State.Heal((int)Math.Ceiling(State.MaxHealth * 0.02), lines, healed => $"Heartwood Vitality mends you for {healed} health.", always: true);
+                if (State.Equipment.HasEffect("living_steel") && combat.LivingSteel < 5)
+                {
+                    combat.LivingSteel += 1;
+                    lines.Add($"Living Steel hardens further — +{State.Scaled(1)} Attack, +{State.Scaled(1)} Defense (now +{State.Scaled(combat.LivingSteel)}/+{State.Scaled(combat.LivingSteel)}).");
+                }
             }
+            pipeline.FinishStartingRound(lines);
         }
 
         // The current target dies. `enemy` is who is named and paid for: see
@@ -559,11 +567,14 @@ namespace Fragmenta.Engine
                 lines.Add($"It was also carrying {Text.ItemLine(_data, loot)}.");
             }
 
-            if (State.Equipment.HasEffect("blood_debt") && State.Health < State.MaxHealth)
-                lines.Add($"Blood Debt repaid — you're mended for {State.Heal((int)Math.Ceiling(State.MaxHealth * 0.2))} health.");
+            bool wasHurt = State.Health < State.MaxHealth;
+            if (State.Equipment.HasEffect("blood_debt") && wasHurt) State.Heal((int)Math.Ceiling(State.MaxHealth * 0.2), lines, healed => $"Blood Debt repaid — you're mended for {healed} health.", always: true);
+            NewPipeline().AnswerKill(dead, wasHurt, lines);
             if (State.Equipment.HasEffect("swift_passage")) State.SwiftPassageReady = true;
             NewPipeline().AfterKill(enemy, lines);
+            NewPipeline().CountSoul(lines);
             GainVanguardMomentum(combat, lines);
+            HearPassingWhisper(lines);
             dead.Alive = false;
             int remaining = combat.Living.Count();
             if (remaining > 0)
@@ -585,6 +596,9 @@ namespace Fragmenta.Engine
                 Regrow(lines);
             }
             State.RecomputeStats();
+            // JAVASCRIPT BUG, copied: Soul Ledger counts every kill twice (`resolveKill`: once with
+            // everything else that answers a kill, then once more by name).
+            NewPipeline().CountSoul(lines);
             lines.AddRange(State.GainXp(JsMath.Round(enemy.Level * 3 * danger * enemy.Stats.RewardMult)));
         }
 
@@ -608,7 +622,7 @@ namespace Fragmenta.Engine
             if (!State.Equipment.HasEffect("regrowth")) return;
             Equipment worn = State.Equipment;
             double part = worn.HasSetBonus("vaeloris_natures_grace") || worn.HasSetBonus("heartwood_regrowth_10") || worn.HasSetBonus("elderbark_regrowth_10") ? 0.1 : 0.05;
-            lines.Add($"Regrowth mends you for {State.Heal((int)Math.Ceiling(State.MaxHealth * part))} health.");
+            State.Heal((int)Math.Ceiling(State.MaxHealth * part), lines, healed => $"Regrowth mends you for {healed} health.", always: true);
             if (worn.HasSetBonus("vaeloris_forest_guardian")) State.ForestGuardianReady = true;
         }
 
@@ -619,6 +633,18 @@ namespace Fragmenta.Engine
             combat.VanguardMomentum += 1;
             lines.Add($"Vanguard Momentum — the fight sharpens you; +{State.Scaled(1)} Attack ({combat.VanguardMomentum}/5 this streak).");
         }
+
+        private void HearPassingWhisper(List<string> lines)
+        {
+            if (!State.Equipment.HasEffect("passing_whisper") || State.PassingWhisper >= 15) return;
+            State.PassingWhisper += 1;
+            State.RecomputeStats();
+            lines.Add($"Passing Whisper — a departing breath lends you strength; +{State.Scaled(1)} Magic ({State.PassingWhisper}/15 this streak).");
+        }
+
+        /// <summary>Soul Ledger's gift for a hundred kills: "health", "magic" or "defense".</summary>
+        public List<string> ChooseGift(string gift) =>
+            new List<string> { State.PendingSoulChoice ? State.TakeSoulGift(gift) : "There's nothing to choose right now." };
 
         private string? RollLoot(CreatureTemplate template, double danger)
         {

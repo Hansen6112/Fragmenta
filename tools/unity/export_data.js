@@ -14,7 +14,7 @@
 const fs = require("fs");
 const path = require("path");
 const { buildSandbox } = require("../sim/sim_common.js");
-const { INERT_EFFECTS, companionInertEffects, companionFirstUnportedTier, PORTED_SET_BONUSES, SPELL_SET_BONUSES, TREE_SET_BONUSES, setBonuses, firstUnportedTier } = require("./ported_gear.js");
+const { INERT_EFFECTS, companionInertEffects, companionFirstUnportedTier, PORTED_SET_BONUSES, SPELL_SET_BONUSES, TREE_SET_BONUSES, REGALIA_SET_BONUSES, setBonuses, firstUnportedTier } = require("./ported_gear.js");
 
 const DIR = path.join(__dirname, "..", "..", "engine-cs", "data");
 // Every normal creature that can join one of these in a group must be here too.
@@ -213,7 +213,7 @@ function buildData(G) {
   const sets = Object.fromEntries(Object.entries(G("SETS")).map(([name, set]) => {
     const stop = firstUnportedTier(set);
     const tiers = Object.entries(set.bonuses).filter(([tier]) => stop == null || Number(tier) < stop);
-    const specials = Object.fromEntries(tiers.flatMap(([tier, b]) => setBonuses(b).filter((id) => [...PORTED_SET_BONUSES, ...SPELL_SET_BONUSES, ...TREE_SET_BONUSES].includes(id)).map((id) => [id, Number(tier)])));
+    const specials = Object.fromEntries(tiers.flatMap(([tier, b]) => setBonuses(b).filter((id) => [...PORTED_SET_BONUSES, ...SPELL_SET_BONUSES, ...TREE_SET_BONUSES, ...REGALIA_SET_BONUSES].includes(id)).map((id) => [id, Number(tier)])));
     return [name, { bonuses: Object.fromEntries(tiers.map(([tier, b]) => [tier, b.bonuses || {}])), specials, firstUnportedTier: stop, companionFirstUnportedTier: companionFirstUnportedTier(set) }];
   }));
 

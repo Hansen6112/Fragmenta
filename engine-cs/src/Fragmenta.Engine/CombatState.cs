@@ -50,10 +50,10 @@ namespace Fragmenta.Engine
         public bool FirstHitLanded { get; set; }
 
         /// <summary>Attack gained so far in this fight, before it is scaled.</summary>
-        public int AtkStacks => LastStand + LivingSteel + VanguardMomentum;
+        public int AtkStacks => LastStand + LivingSteel + VanguardMomentum + AtkFromRegalia;
 
         /// <summary>Defense gained so far in this fight, before it is scaled.</summary>
-        public int DefStacks => ForestGuardian + CarapaceStacks + RiposteStacks + LivingSteel + EvasiveGuard;
+        public int DefStacks => ForestGuardian + CarapaceStacks + RiposteStacks + LivingSteel + EvasiveGuard + DefFromRegalia;
 
         public int LastStand { get; set; }
         public int ForestGuardian { get; set; }
@@ -165,6 +165,9 @@ namespace Fragmenta.Engine
 
         /// <summary>It has used an ability in this fight.</summary>
         public bool UsedAbility { get; set; }
+
+        /// <summary>Attacks on the player, for Reinforced.</summary>
+        public int AttacksOnPlayer { get; set; }
 
         /// <summary>Hits by companions since the round began, for Press the Gap.</summary>
         public int HitsByCompanions { get; set; }

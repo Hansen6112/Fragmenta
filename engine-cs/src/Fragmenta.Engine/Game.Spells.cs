@@ -19,7 +19,8 @@ namespace Fragmenta.Engine
             CombatState? combat = State.Combat;
             if (combat == null) return new List<string> { $"Nothing to {element.Ability.ToLowerInvariant()} outside a fight. Try 'explore' if you're looking for one." };
             if (LosesTurn) return LostTurn();
-            bool known = id == State.Element || id == State.SecondElement || Trailblazing || (id == "transportation" && State.Equipment.HasEffect("world_walker"));
+            bool free = combat.Is(DivineAvatar.Freedom);
+            bool known = free || id == State.Element || id == State.SecondElement || Trailblazing || (id == "transportation" && State.Equipment.HasEffect("world_walker"));
             if (!known) return new List<string> { $"You haven't opened yourself to {element.Name}." };
             if (!KnowsEnough(element)) return new List<string> { $"You don't have the Knowledge for that yet. (needs Knowledge {element.KnowledgeRequired}+)" };
             if (CooldownOf(id) > 0) return new List<string> { $"{element.Ability} is still recovering — {CooldownOf(id)} more turn(s)." };
@@ -29,15 +30,18 @@ namespace Fragmenta.Engine
             combat.LastAttack = id;
             if (!ReachPlayersTurn(pipeline, lines)) return lines;
 
-            combat.PressAdvance(State, attacking: false);
             combat.Casts += 1;
             if (combat.Casts % 3 == 0 && State.Equipment.HasEffect("seedbearer"))
             {
-                int healed = State.Heal((int)Math.Ceiling(State.MaxHealth * 0.1));
-                if (healed > 0) lines.Add($"Seedbearer blooms — you're mended for {healed} health.");
+                var mended = new List<string>();
+                if (pipeline.Tend((int)Math.Ceiling(State.MaxHealth * 0.1), mended, healed => $"Seedbearer blooms — you're mended for {healed} health.") > 0) lines.AddRange(mended);
             }
+            pipeline.CastsWithoutName(lines);
+            pipeline.Acts(id, "elemental", lines);
+            pipeline.Memorize(id, lines);
             combat.TrailblazerUsed = true;
             combat.Cooldowns[id] = CooldownFor(id, element, lines);
+            pipeline.EaseOtherElement(id, lines);
 
             Enemy target = combat.Target;
             int guard = pipeline.UseElement(id, lines);
@@ -95,7 +99,7 @@ namespace Fragmenta.Engine
         // Trailblazer: the first ability of a fight ignores every limit but its cooldown.
         private bool Trailblazing => State.Equipment.HasEffect("trailblazer") && !State.Combat!.TrailblazerUsed;
 
-        private bool KnowsEnough(Element element) => State.Knowledge >= element.KnowledgeRequired || Trailblazing;
+        private bool KnowsEnough(Element element) => State.Knowledge >= element.KnowledgeRequired || Trailblazing || State.Combat!.Is(DivineAvatar.Freedom);
 
         private int CooldownOf(string id) => State.Combat!.Cooldowns.TryGetValue(id, out int left) ? left : 0;
 
@@ -123,9 +127,11 @@ namespace Fragmenta.Engine
                 cooldown = 0;
                 lines.Add("Eureka — the insight arrives before the cost does.");
             }
+            if (combat.Is(DivineAvatar.Knowledge) || combat.Is(DivineAvatar.Time)) cooldown = 0;
             if (combat.SwiftPassageReady || combat.HourglassReady) cooldown = 0;
             combat.SwiftPassageReady = false;
             combat.HourglassReady = false;
+            if (NewPipeline().BorrowsSeconds) cooldown = JsMath.Round(cooldown / 2.0);
             return Feint(id, cooldown);
         }
 
@@ -143,16 +149,15 @@ namespace Fragmenta.Engine
 
         private void CoolDown(CombatState combat, List<string> lines)
         {
-            int ready = 0;
+            int ready = 0, step = NewPipeline().CooldownStep;
             foreach (string id in combat.Cooldowns.Keys.ToArray())
             {
                 if (combat.Cooldowns[id] == 0) continue;
-                combat.Cooldowns[id] = Math.Max(0, combat.Cooldowns[id] - (IsPracticed(id) ? 2 : 1));
+                combat.Cooldowns[id] = Math.Max(0, combat.Cooldowns[id] - step - (IsPracticed(id) ? 1 : 0));
                 if (combat.Cooldowns[id] == 0) ready += 1;
             }
             if (ready == 0 || !State.Equipment.HasEffect("living_forge")) return;
-            int healed = State.Heal((int)Math.Ceiling(State.MaxHealth * 0.03) * ready);
-            if (healed > 0) lines.Add($"Living Forge mends you for {healed} health.");
+            State.HealOrSayNothing((int)Math.Ceiling(State.MaxHealth * 0.03) * ready, lines, healed => $"Living Forge mends you for {healed} health.");
         }
     }
 }

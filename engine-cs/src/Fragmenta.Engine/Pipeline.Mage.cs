@@ -31,14 +31,16 @@ namespace Fragmenta.Engine
 
         private void BasicSpell(Enemy target, string element, List<string> lines)
         {
+            var used = new BonusesUsed();
             int more = Rank("spellstrike") > 0 ? JsMath.Round(PlayerAtk * 0.75) : 0;
-            int damage = RollSpellDamage(target, DamageTypeOf(element), new BonusesUsed(), 1, more);
+            int damage = RollSpellDamage(target, DamageTypeOf(element), used, 1, more);
             if (_combat.AvatarTurns > 0) damage = AtLeastOne(damage * (1 + ByRank("elemental_avatar", 0.2, 0.3)));
-            AfterDamageRoll(damage);
-            damage += FromUnifiedTheory;
+            AfterDamageRoll(target, damage, null);
+            damage = WithBorrowedSeconds(damage + FromUnifiedTheory, used);
             _basicDamage = damage;
             Hurt(target, damage, element);
             lines.Add($"{Text.About(_data.Elements[element].Verb, target)} for {damage} damage.");
+            TellAfterHit(lines);
             if (target.Hp <= 0) return;
             if (Rank("arc_edge") > 0 || _combat.AvatarTurns > 0) ElementAnswers(target, damage, _combat.AvatarTurns > 0 ? 1 : ByRank("arc_edge", 0.15, 0.25), 1, lines);
         }

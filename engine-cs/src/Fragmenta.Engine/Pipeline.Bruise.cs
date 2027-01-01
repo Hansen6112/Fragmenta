@@ -182,7 +182,7 @@ namespace Fragmenta.Engine
                     lines.Add($"The mist closes around you -- for {turns} round(s), you're Concealed, and the ground shifts freely beneath you.");
                     return true;
                 case "hedge_mending":
-                    lines.Add(Mends(node.Name, null, Mend(null, self)));
+                    Mend(null, self, lines, healed => Mends(node.Name, null, healed));
                     return true;
                 case "flash":
                     Afflict(_combat.Target, "disoriented", turns);

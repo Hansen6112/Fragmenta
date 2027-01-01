@@ -10,7 +10,7 @@ namespace Fragmenta.Engine
     /// </summary>
     public sealed class Equipment
     {
-        // Must match PORTED_EFFECTS, PARTY_EFFECTS, SPELL_EFFECTS and TREE_EFFECTS in tools/unity/ported_gear.js.
+        // Must match PORTED_EFFECTS, PARTY_EFFECTS, SPELL_EFFECTS, TREE_EFFECTS and REGALIA_EFFECTS in tools/unity/ported_gear.js.
         private static readonly HashSet<string> PortedEffects = new HashSet<string>
         {
             "guarded_strike", "opening_reach", "crushing_impact", "executioner", "armor_crack", "deep_cut", "regrowth", "hunters_instinct",
@@ -25,6 +25,14 @@ namespace Fragmenta.Engine
             "seedbearer", "living_forge", "hourglass_reserve", "swift_passage", "eureka", "river_harmony",
             // Only for abilities from trees.
             "perfect_recall", "tactical_memory", "perfect_timing", "master_strategist", "evasive_guard",
+            // Only on pieces of a Divine Regalia.
+            "living_current", "rooted_resolve", "flourishing_soul", "natures_persistence", "endless_bloom", "between_worlds", "passing_whisper", "soul_ledger",
+            "foreseen_strike", "every_choice_matters", "guided_footsteps", "worthy_challenge", "unbroken_line", "battle_tempered", "victors_momentum", "clash_of_steel",
+            "rally_the_line", "endless_study", "prepared_response", "expanding_mind", "archive_eternal", "compassions_grace", "shared_burden", "unwavering_devotion",
+            "faithful_heart", "calming_presence", "love_endures", "loaded_dice", "fortunes_favor", "winds_of_change", "unlikely_outcome", "never_where_expected",
+            "stones_patience", "unyielding_wall", "bedrock", "ordered_mind", "lasting_foundation", "momentum_unbound", "open_road", "wanderers_reward",
+            "tempered_steel", "reinforced", "work_refines", "master_craftsman", "flowing_waters", "cleansing_current", "adaptive_tide", "mercys_gift",
+            "patient_current", "calm_waters", "borrowed_seconds", "timeless_guard", "perfect_memory", "unhurried_step",
         };
 
         // Must match COMPANION_PORTED_EFFECTS there.

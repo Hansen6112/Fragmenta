@@ -9,7 +9,7 @@
  *                                               extra random fights, not committed
  *   node tools/unity/record_fights.js --effects 500 --seed 5 --out /tmp/f.jsonl
  *                                               the same for item effects, 500 for each
- *   --sets, --companions, --companion-gear, --spells and --trees work the same way
+ *   --sets, --companions, --companion-gear, --spells, --regalia and --trees work the same way
  *   --trees 40 --class scout                    for a class other than the Warrior (or apothecary, mage or bruise)
  *
  * A transcript is a character, a seed, and a list of steps. After each command
@@ -23,7 +23,7 @@
 const fs = require("fs");
 const path = require("path");
 const { buildSandbox } = require("../sim/sim_common.js");
-const { COMPANION_PORTED_EFFECTS, companionInertEffects, companionFirstUnportedTier, PORTED_EFFECTS, PORTED_SET_BONUSES, PARTY_EFFECTS, SPELL_EFFECTS, SPELL_SET_BONUSES, TREE_EFFECTS, TREE_SET_BONUSES, setBonuses, firstUnportedTier, effectsPorted } = require("./ported_gear.js");
+const { COMPANION_PORTED_EFFECTS, companionInertEffects, companionFirstUnportedTier, PORTED_EFFECTS, PORTED_SET_BONUSES, PARTY_EFFECTS, SPELL_EFFECTS, SPELL_SET_BONUSES, TREE_EFFECTS, TREE_SET_BONUSES, setBonuses, firstUnportedTier, isOrdinary, effectsPorted, REGALIA_EFFECTS, REGALIA_SET_BONUSES } = require("./ported_gear.js");
 
 const DIR = path.join(__dirname, "..", "..", "engine-cs", "transcripts");
 const SOLITARY = "gloomhawk";
@@ -35,7 +35,7 @@ const BULK_COUNT = 250;
 // --out file. Refreshing them plays the same commands again. Some of the
 // Scout's came from plans changed for a rare combination, like an execution
 // during Master of Shadows.
-const CHOSEN = ["gear-effects.jsonl", "companions.jsonl", "spells.jsonl", "trees.jsonl", "scout-trees.jsonl", "apothecary-trees.jsonl", "mage-trees.jsonl", "bruise-trees.jsonl", "summons.jsonl"];
+const CHOSEN = ["gear-effects.jsonl", "companions.jsonl", "spells.jsonl", "trees.jsonl", "scout-trees.jsonl", "apothecary-trees.jsonl", "mage-trees.jsonl", "bruise-trees.jsonl", "summons.jsonl", "regalia.jsonl"];
 const BULK_SEED = 20261230;
 
 const sb = buildSandbox(true);
@@ -49,6 +49,32 @@ function seedGame(seed) {
   sb.seedRandom(seed);
   const next = G("Math").random;
   G("Math").random = () => { draws++; return next(); };
+}
+
+// What the Divine Regalia keep track of. Only for fights about them, so that older ones stay the same.
+const AVATARS = ["Passing", "Fate", "War", "Knowledge", "Devotion", "Chaos", "Endurance", "Freedom", "Creation", "Renewal", "Time"];
+function regaliaOf(s) {
+  const out = {
+    lasting: [s.flags.victorsMomentumStacks || 0, s.flags.passingWhisperStacks || 0, s.soulLedgerCount, !!s.flags.pendingSoulLedgerChoice, s.soulLedgerHealthBonus, s.soulLedgerMagicBonus, s.soulLedgerDefBonus],
+    species: [...(s.archiveEternalSeen || [])],
+  };
+  if (!s.combat) return out;
+  // With Blessing of Creation everything lasts 1.25 turns, which is as good as 2.
+  const p = s.combat.player, turns = (left) => Math.ceil(Math.max(0, left || 0)), guard = (p.modifierState || {})["effect:timeless_guard"];
+  return {
+    ...out, round: p.actionCounter, shield: p.tempHealth || 0, cooldowns: { ...s.combat.cooldowns },
+    buffs: [p.atkBuffAmount, turns(p.atkBuffTurns), p.magicBuffAmount, turns(p.magicBuffTurns), p.defBuffAmount, turns(p.defBuffTurns), p.knowledgeBuffAmount],
+    avatars: AVATARS.map((a) => turns(p[`avatarOf${a}Turns`])),
+    stacks: [
+      p.livingCurrentStacks, p.compassionsGraceDefStacks, p.everyChoiceAtkStacks, p.endlessStudyMagicBonus, p.perfectMemoryMagicBonus, p.battleTemperedAtkStacks, p.unwaveringDevotionStacks, p.workRefinesAtkStacks,
+      p.worthyChallengeStacks, p.temperedSteelStacks, p.momentumUnboundStacks, p.blessingOfFortuneCritStacks, p.endlessCurrentStacks, p.wallsEndureDefStacks, p.reinforcedDefStacks, p.orderedMindDefStacks,
+      p.avatarOfCreationAtkStacks, p.avatarOfCreationMagicStacks, p.avatarOfEnduranceAtkBonus,
+    ],
+    chaos: [p.avatarOfChaosAtkBonus, p.avatarOfChaosDefBonus, p.avatarOfChaosMagicBonus, p.avatarOfChaosKnowledgeBonus],
+    winds: [p.windsOfChangeAtk, p.windsOfChangeDef, p.windsOfChangeMagic, p.windsOfChangeKnowledge].findIndex((x) => x > 0),
+    counters: [p.calmWatersDefBonus, turns(p.calmWatersTurns), p.unbrokenLineHitCount, turns(p.damageReductionTurns), (guard && guard.cooldown) || 0, p.unyieldingWallCooldown, turns(p.regen && p.regen.turnsLeft)],
+    pending: [p.threadsOfConsequencePending, p.unlikelyOutcomeGuaranteedCrit, s.combat.enemyActedFirstThisRound],
+  };
 }
 
 function snapshot(s) {
@@ -99,6 +125,7 @@ function snapshot(s) {
       }
     }
   }
+  if (s.recordsRegalia) out.regalia = regaliaOf(s);
   if (s.party.length) {
     const injuries = (list) => list.map((i) => `${i.id} ${i.severity}`);
     out.party = {
@@ -130,7 +157,7 @@ function snapshot(s) {
       }),
       ...(s.primaryElement || s.combat.player.spellCastCounter ? { casting: {
         casts: s.combat.player.spellCastCounter || 0, cooldowns: { ...s.combat.cooldowns },
-        defense: s.combat.player.defBuffAmount, defenseTurns: s.combat.player.defBuffTurns,
+        defense: s.combat.player.defBuffAmount, defenseTurns: Math.ceil(s.combat.player.defBuffTurns),
         agility: s.combat.player.playerBuffs.agi ? s.combat.player.playerBuffs.agi.amount : 0, aimed: s.combat.player.patientAimPrimed,
       } } : {}),
       playerStatuses: Object.entries(s.combat.player.playerStatuses).map(([id, st]) => ({ id, turnsLeft: st.turnsLeft, stacks: st.stacks })),
@@ -150,6 +177,7 @@ function createCharacter(c) {
   for (const id of c.companions || []) s.recruitAlly(id);
   if (c.abilityPoints) s.abilityPoints = c.abilityPoints;
   if (c.gold) s.gold = c.gold;
+  if (c.souls != null) { s.soulLedgerCount = c.souls; s.recordsRegalia = true; }
   return s;
 }
 
@@ -172,10 +200,18 @@ async function record(name, seed, character, choose) {
   for (let turn = 0; ; turn++) {
     const command = choose(s, turn);
     if (!command) break;
-    const lines = command.startsWith("encounter ") ? G("startCombat")(s, command.slice(10))
-      : command.startsWith("discover ") ? (G("discoverTree")(s, command.slice(9)), [])
-      : command.startsWith("moment ") ? (G("setAdvancedStoryFlag")(s, command.slice(7)), [])
-      : await G("handleInput")(command, s);
+    let lines;
+    try {
+      lines = command.startsWith("encounter ") ? G("startCombat")(s, command.slice(10))
+        : command.startsWith("discover ") ? (G("discoverTree")(s, command.slice(9)), [])
+        : command.startsWith("hurt ") ? (s.health = Number(command.slice(5)), [])
+        : command.startsWith("moment ") ? (G("setAdvancedStoryFlag")(s, command.slice(7)), [])
+        : await G("handleInput")(command, s);
+    } catch (error) {
+      // The game stops when healing counts for these after a fight, so the recording ends before that.
+      if (!s.recordsRegalia || !/at Object\.(livingCurrent|compassionsGrace|endlessCurrent)OnHeal/.test(error.stack)) throw error;
+      break;
+    }
     // Echo of Elsewhere gives its line as a list in the list.
     steps.push({ command, lines: [...lines].flat(), draws, state: snapshot(s) });
   }
@@ -249,7 +285,7 @@ const NAMED = [
 // Up to one item a slot, sometimes more, of a tier near the character's level.
 // Half are items with an effect that matters in these fights.
 const pickItems = (level, below) => {
-  const all = Object.entries(G("ITEM_DEFS")).filter(([, d]) => G("EQUIP_SLOTS").includes(d.slot) && effectsPorted(d) && d.tier <= 2 + level / 4);
+  const all = Object.entries(G("ITEM_DEFS")).filter(([, d]) => G("EQUIP_SLOTS").includes(d.slot) && isOrdinary(d) && d.tier <= 2 + level / 4);
   const strong = all.filter(([, d]) => (d.effects || []).some((e) => PORTED_EFFECTS.includes(e)));
   return Array.from({ length: 2 + below(10) }, () => { const pool = below(2) ? strong : all; return pool[below(pool.length)][0]; });
 };
@@ -314,7 +350,7 @@ async function recordBulk(count, masterSeed) {
 async function recordEffects(count, masterSeed) {
   const below = planner(masterSeed), out = [];
   for (const effect of PORTED_EFFECTS.slice(0, PORTED_EFFECTS.indexOf("hamstring"))) {
-    const items = Object.entries(G("ITEM_DEFS")).filter(([, d]) => (d.effects || []).includes(effect) && effectsPorted(d)).map(([name]) => name);
+    const items = Object.entries(G("ITEM_DEFS")).filter(([, d]) => (d.effects || []).includes(effect) && isOrdinary(d)).map(([name]) => name);
     for (let i = 0; i < count; i++) {
       const item = items[below(items.length)];
       const character = {
@@ -345,7 +381,7 @@ const WORN_WITH = {
   hamstring: "deep_cut",
 };
 async function recordSetBonuses(count, masterSeed) {
-  const below = planner(masterSeed), out = [], items = Object.entries(G("ITEM_DEFS")).filter(([, d]) => G("EQUIP_SLOTS").includes(d.slot) && effectsPorted(d));
+  const below = planner(masterSeed), out = [], items = Object.entries(G("ITEM_DEFS")).filter(([, d]) => G("EQUIP_SLOTS").includes(d.slot) && isOrdinary(d));
   for (const bonus of [...PORTED_SET_BONUSES.filter((b) => b !== "stonewarden_brace_5"), ...PORTED_EFFECTS.slice(PORTED_EFFECTS.indexOf("hamstring"))]) {
     const found = Object.entries(G("SETS")).flatMap(([name, set]) => Object.entries(set.bonuses).filter(([, b]) => setBonuses(b).includes(bonus)).map(([tier]) => ({ name, tier: Number(tier) })))[0];
     const pool = items.filter(([, d]) => (found ? d.set === found.name : d.effects && d.effects.includes(bonus)));
@@ -384,8 +420,8 @@ async function recordSetBonuses(count, masterSeed) {
 // stances, formation, falling, going down, waking each other, and several
 // fights in a row so that injuries add up.
 async function recordCompanions(count, masterSeed) {
-  const below = planner(masterSeed), out = [], bows = Object.entries(G("ITEM_DEFS")).filter(([, d]) => d.weaponCategory === "bow" && effectsPorted(d)).map(([n]) => n);
-  const riposte = Object.entries(G("ITEM_DEFS")).filter(([, d]) => (d.effects || []).includes("riposte") && effectsPorted(d) && !d.set).map(([n]) => n);
+  const below = planner(masterSeed), out = [], bows = Object.entries(G("ITEM_DEFS")).filter(([, d]) => d.weaponCategory === "bow" && isOrdinary(d)).map(([n]) => n);
+  const riposte = Object.entries(G("ITEM_DEFS")).filter(([, d]) => (d.effects || []).includes("riposte") && isOrdinary(d) && !d.set).map(([n]) => n);
   for (let i = 0; i < count; i++) {
     const companions = [["kessa"], ["hadrian"], ["kessa", "hadrian"], ["hadrian", "kessa"]][below(4)];
     const items = [];
@@ -427,7 +463,7 @@ async function recordCompanionGear(count, masterSeed) {
   const items = Object.entries(G("ITEM_DEFS")).filter(([name, d]) => G("EQUIP_SLOTS").includes(d.slot) && !quest.includes(name)
     && (d.effects || []).every((e) => allowed.has(e)));
   const exclusive = (name) => { const { set } = G("ITEM_DEFS")[name]; return set && G("SETS")[set] && companionFirstUnportedTier(G("SETS")[set]) ? set : null; };
-  const deepCut = items.filter(([, d]) => (d.effects || []).includes("deep_cut") && effectsPorted(d) && !d.set);
+  const deepCut = items.filter(([, d]) => (d.effects || []).includes("deep_cut") && isOrdinary(d) && !d.set);
   for (const focus of [...COMPANION_PORTED_EFFECTS, ...Object.keys(COMPANION_SET_BONUSES)]) {
     const found = Object.entries(G("SETS")).flatMap(([name, set]) => Object.entries(set.bonuses).filter(([, b]) => setBonuses(b).includes(focus)).map(([tier]) => ({ name, tier: Number(tier) })))[0];
     const pool = items.filter(([, d]) => (found ? d.set === found.name : (d.effects || []).includes(focus)));
@@ -481,7 +517,7 @@ const WORN_TOGETHER = {
 async function recordSpells(count, masterSeed) {
   const below = planner(masterSeed), out = [], pick = (list) => list[below(list.length)];
   const ELEMENTS = Object.keys(G("ELEMENTS")), verb = (id) => G("ELEMENT_ABILITIES")[id].name.toLowerCase();
-  const items = Object.entries(G("ITEM_DEFS")).filter(([, d]) => G("EQUIP_SLOTS").includes(d.slot) && effectsPorted(d));
+  const items = Object.entries(G("ITEM_DEFS")).filter(([, d]) => G("EQUIP_SLOTS").includes(d.slot) && isOrdinary(d));
   const having = (effects) => items.filter(([, d]) => (d.effects || []).some((e) => effects.includes(e)));
   // Bonuses that make an effect stronger need an item with that effect as well.
   const wornWith = { ease: "conduit_ease", mastery: "conduit_ease", surging: "surging_conduit", focus: "elemental_focus", brace: "brace" };
@@ -540,6 +576,76 @@ async function recordSpells(count, masterSeed) {
   return out;
 }
 
+// What heals the player themselves (water does, for a caster), and what saves them.
+const WORN_WITH_REGALIA = { cleansing_current: ["calm_waters"], calm_waters: ["cleansing_current"], avatar_of_devotion: ["last_stand", "between_worlds", "cleansing_current", "calm_waters"], avatar_of_bloom: ["cleansing_current"], overflowing_life: ["mercys_gift"], endless_current: ["cleansing_current"] };
+
+// Fights in Divine Regalia: `count` for each effect of a piece and each bonus
+// of a set. By every class, with abilities from trees, often too weak to win
+// fast, because most of it needs low Health, a long fight or many kills.
+async function recordRegalia(count, masterSeed) {
+  const below = planner(masterSeed), out = [], pick = (list) => list[below(list.length)];
+  const items = Object.entries(G("ITEM_DEFS")).filter(([, d]) => G("EQUIP_SLOTS").includes(d.slot) && effectsPorted(d));
+  const sets = Object.entries(G("SETS")).filter(([, set]) => set.god), isRegalia = (d) => sets.some(([name]) => name === d.set);
+  const MAGIC = Object.keys(G("ELEMENTS")), verb = (id) => G("ELEMENT_ABILITIES")[id].name.toLowerCase();
+  for (const focus of [...REGALIA_EFFECTS, ...REGALIA_SET_BONUSES].filter((f) => !process.env.FOCUS || process.env.FOCUS.split(",").includes(f))) {
+    const found = sets.flatMap(([name, set]) => Object.entries(set.bonuses).filter(([, b]) => setBonuses(b).includes(focus)).map(([tier]) => ({ name, tier: Number(tier) })))[0];
+    for (let i = 0; i < count; i++) {
+      const gear = [], full = {};
+      const wear = (pool) => {
+        const [name, d] = pick(pool);
+        if (gear.includes(name) || (full[d.slot] || 0) >= G("EQUIP_SLOT_CAPACITY")[d.slot] || (d.slot === "offhand" && full.twoHanded)) return;
+        if (d.slot === "mainhand" && G("TWO_HANDED_WEAPON_CATEGORIES").includes(d.weaponCategory)) { if (full.offhand) return; full.twoHanded = true; }
+        full[d.slot] = (full[d.slot] || 0) + 1;
+        gear.push(name);
+      };
+      // For what answers low Health, or comes after it, most fights start with low Health.
+      const starts = /^avatar_of_|love_endures/.test(focus) ? below(4) : !below(8), helps = (WORN_WITH_REGALIA[focus] || []).filter(() => below(2));
+      const own = items.filter(([, d]) => (found ? d.set === found.name : (d.effects || []).includes(focus)));
+      const wanted = found ? found.tier + below(7 - found.tier) : 1;
+      for (let tries = 0; gear.length < wanted && tries < 300; tries++) wear(own);
+      for (const effect of helps) wear(items.filter(([, d]) => (d.effects || []).includes(effect)));
+      const set = !found && !below(3) ? G("ITEM_DEFS")[gear[0]].set : pick(sets)[0];
+      const style = below(4); // Nothing else, two sets, any other pieces, or any other gear.
+      for (let n = style === 0 ? 0 : 3 + below(20); n > 0; n--) wear(items.filter(([, d]) => (style === 1 ? d.set === set : style === 2 ? isRegalia(d) : true)));
+      const manyKinds = /^(ever_forward|universal_understanding|momentum_unbound)$/.test(focus); // Attacks, an element and abilities from trees.
+      const classId = pick(helps.length || manyKinds ? ["mage", "bruise"] : ["warrior", "scout", "apothecary", "mage", "bruise"]), caster = classId === "mage" || classId === "bruise";
+      if (caster) gear.splice(0, gear.length, ...gear.filter((name) => !(G("ITEM_DEFS")[name].effects || []).includes("conduit_ascendant")));
+      const level = below(3) ? 8 + below(18) : 1 + below(10), element = helps.length && below(3) ? "water" : pick(MAGIC);
+      const character = {
+        race: "human", origin: "human_legionary", class: classId, ...(caster ? { element } : {}), level, xp: below(3) ? 0 : level * 100 - 5, hour: below(24),
+        items: gear, abilityPoints: manyKinds ? 15 + below(25) : below(3) ? below(40) : 0, souls: below(3) ? 99 - below(3) : 0, ...(below(4) ? {} : { companions: pick([["kessa"], ["hadrian"], ["kessa", "hadrian"]]) }),
+        pointBuy: { health: [-60, -20, 20, 150, 150][level > 8 ? below(5) : 1 + below(4)], atk: [-60, -40, -20, 0][below(4)], magic: [-60, -40, -20, 0][below(4)], def: [-60, -40, -20, 0][below(4)], accuracy: below(3) ? 10 : 0, agility: [0, 0, 10, 25][below(4)], speed: [-10, 0, 5][below(3)], knowledge: below(3) ? 10 : 40 },
+      };
+      const nodes = G("getClassTrees")(classId).flatMap((tree) => tree.nodes.map((node) => ({ tree, node })));
+      const toEquip = gear.map((n) => n.toLowerCase());
+      let fights = 1 + below(4), tries = 45, hurt = false;
+      out.push(await record(`${focus}-${i}`, below(4294967296), character, (s, turn) => {
+        if ((s.health <= 0 && !s.playerDowned) || turn > 130) return null;
+        if (s.flags.pendingSoulLedgerChoice && !s.combat) return `choose ${pick(["health", "magic", "defense", "defense", "wisdom"])}`;
+        if (caster && s.flags.pendingTwinAttunementChoice) return `choose ${G("ELEMENTS")[pick(MAGIC)].name.toLowerCase()}`;
+        if (!s.combat) {
+          while (toEquip.length) { const name = toEquip.shift(); if (canEquip(s, name)) return `equip ${name}`; }
+          if (s.abilityPoints > 0 && tries-- > 0) {
+            const can = nodes.filter((x) => G("canLearnNode")(s, classId, x.tree.id, x.node.id).ok), started = can.filter((x) => x.tree.nodes.some((n) => s.learnedNodes[n.id]));
+            if (can.length) return `train ${pick(started.length && below(5) ? started : can).node.name.toLowerCase().replace(/^the /, "")}`;
+          }
+          hurt = starts;
+          return fights-- > 0 ? `encounter ${below(3) ? pick(GROUPED) : SOLITARY}` : null;
+        }
+        if (hurt) { hurt = false; return `hurt ${Math.ceil(s.maxHealth * (0.1 + below(20) / 100))}`; }
+        const ready = nodes.filter((x) => s.learnedNodes[x.node.id] && x.node.ability && !(s.combat.cooldowns[x.node.id] > 0));
+        // With these the game stops when an element's ability is used.
+        const breaks = G("hasEffect")(s, "wanderers_reward") || (G("hasSetTier")(s, "Regalia of the Endless Horizon", 4) && new Set(s.combat.player.actionTypeHistory).size === 3);
+        if (caster && !breaks && below(3)) { const id = s.secondaryElement && below(2) ? s.secondaryElement : element; if (!(s.combat.cooldowns[id] > 0) || !below(6)) return verb(id); }
+        if (!breaks && !below(s.combat.player.avatarOfFreedomTurns > 0 ? 3 : 25)) return verb(pick(MAGIC));
+        if (ready.length && below(3)) return pick(ready).node.name.toLowerCase();
+        return below(12) ? "attack" : below(3) ? pickTarget(s, below) : "flee";
+      }));
+    }
+  }
+  return out;
+}
+
 // What to use with an ability, to see combinations that luck rarely gives.
 const BOMBS = ["velth_charge", "athek_pot", "valdrek_charge"], REACTIVE = ["catalyst_vial", "reagent_flask", "unstable_compound"], TONICS = ["rousing_tonic", "fortify", "quickening_draught", "bracing_salve"];
 const USED_TOGETHER = {
@@ -570,7 +676,7 @@ const USED_TOGETHER = {
 // fights, and sometimes try something they can't.
 async function recordTrees(count, masterSeed, classId) {
   const below = planner(masterSeed), out = [], pick = (list) => list[below(list.length)];
-  const items = Object.entries(G("ITEM_DEFS")).filter(([, d]) => G("EQUIP_SLOTS").includes(d.slot) && effectsPorted(d) && !(/^(mage|bruise)$/.test(classId) && (d.effects || []).includes("conduit_ascendant")));
+  const items = Object.entries(G("ITEM_DEFS")).filter(([, d]) => G("EQUIP_SLOTS").includes(d.slot) && isOrdinary(d) && !(/^(mage|bruise)$/.test(classId) && (d.effects || []).includes("conduit_ascendant")));
   const having = (test) => items.filter(([, d]) => test(d));
   const effects = [...TREE_EFFECTS, ...SPELL_EFFECTS.filter((e) => /hourglass|swift|feinting|brace|patient|living_forge|trailblazer/.test(e)), "guarded_strike", "opening_reach", "deep_cut", "hamstring", "riposte", "momentum", "hunters_instinct", "executioner", "soul_leech", "crushing_impact", "armor_crack"];
   const sets = Object.entries(G("SETS")).filter(([, set]) => Object.values(set.bonuses).some((b) => setBonuses(b).some((x) => [...TREE_SET_BONUSES, "stonewarden_first_hit_75", "legion_shield_wall", "bleed_exploitation"].includes(x)))).map(([name]) => name);
@@ -778,10 +884,10 @@ const jsonl = (list) => list.map((x) => JSON.stringify(x)).join("\n") + "\n";
 
 (async () => {
   const arg = (name) => { const i = process.argv.indexOf(name); return i < 0 ? null : process.argv[i + 1]; };
-  if (["--bulk", "--effects", "--sets", "--companions", "--companion-gear", "--spells", "--trees"].some(arg)) {
-    if (!arg("--out")) throw new Error("--bulk, --effects, --sets, --companions, --companion-gear, --spells and --trees need --out <file>");
+  if (["--bulk", "--effects", "--sets", "--companions", "--companion-gear", "--spells", "--regalia", "--trees"].some(arg)) {
+    if (!arg("--out")) throw new Error("--bulk, --effects, --sets, --companions, --companion-gear, --spells, --regalia and --trees need --out <file>");
     const seed = Number(arg("--seed") || BULK_SEED);
-    const list = arg("--trees") ? await recordTrees(Number(arg("--trees")), seed, arg("--class") || "warrior") : arg("--spells") ? await recordSpells(Number(arg("--spells")), seed) : arg("--companion-gear") ? await recordCompanionGear(Number(arg("--companion-gear")), seed) : arg("--companions") ? await recordCompanions(Number(arg("--companions")), seed) : arg("--sets") ? await recordSetBonuses(Number(arg("--sets")), seed) : arg("--bulk") ? await recordBulk(Number(arg("--bulk")), seed) : await recordEffects(Number(arg("--effects")), seed);
+    const list = arg("--regalia") ? await recordRegalia(Number(arg("--regalia")), seed) : arg("--trees") ? await recordTrees(Number(arg("--trees")), seed, arg("--class") || "warrior") : arg("--spells") ? await recordSpells(Number(arg("--spells")), seed) : arg("--companion-gear") ? await recordCompanionGear(Number(arg("--companion-gear")), seed) : arg("--companions") ? await recordCompanions(Number(arg("--companions")), seed) : arg("--sets") ? await recordSetBonuses(Number(arg("--sets")), seed) : arg("--bulk") ? await recordBulk(Number(arg("--bulk")), seed) : await recordEffects(Number(arg("--effects")), seed);
     fs.writeFileSync(arg("--out"), jsonl(list));
     console.log(`wrote ${list.length} transcripts to ${arg("--out")}`);
     return;
