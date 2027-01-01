@@ -263,6 +263,36 @@ record("BORROWED-ELEMENT-REUSES-GRANTS-SECONDARY-ELEMENT-CHOICE-VERBATIM-01", "l
   const node = tree.nodes.find((n) => n.id === "borrowed_element");
   return { pass: node.grantsSecondaryElementChoice === true, grantsSecondaryElementChoice: node.grantsSecondaryElementChoice };
 });
+// Bug fix (2 Jan 2027), Bug 90: respecAbilityTrees (abilitytrees.js)
+// used to clear secondaryElement/pendingTwinAttunementChoice ONLY when
+// learnedNodes.twin_attunement was learned, by name -- Borrowed
+// Element grants the identical choice through the same generic
+// node.grantsSecondaryElementChoice flag, but a respec never checked
+// for it, so a Bruise who'd chosen a second element through Borrowed
+// Element kept it forever after respeccing away every point that had
+// granted it.
+record("BORROWED-ELEMENT-RESPEC-CLEARS-THE-SECONDARY-ELEMENT-TOO-01", "respecAbilityTrees un-learns Borrowed Element's own second element, same wholesale treatment Twin Attunement's respec already gets", () => {
+  const sb = buildSandbox(true);
+  const s = freshBruiseInCombat(sb, "fire", 20);
+  s.abilityPoints = 20;
+  learn(s, "scrapper", 2);
+  learn(s, "borrowed_element", 1);
+  s.secondaryElement = "water";
+  s.flags.pendingTwinAttunementChoice = false;
+  sb.G("respecAbilityTrees")(s);
+  return { pass: s.secondaryElement === null, secondaryElement: s.secondaryElement };
+});
+record("BORROWED-ELEMENT-RESPEC-BEFORE-CHOOSING-CLOSES-THE-PENDING-CHOICE-TOO-01", "respeccing while Borrowed Element's one-time choice is still pending clears the pending flag too, not just secondaryElement", () => {
+  const sb = buildSandbox(true);
+  const s = freshBruiseInCombat(sb, "fire", 20);
+  s.abilityPoints = 20;
+  s.secondaryElement = null;
+  learn(s, "scrapper", 2);
+  learn(s, "borrowed_element", 1);
+  s.flags.pendingTwinAttunementChoice = true;
+  sb.G("respecAbilityTrees")(s);
+  return { pass: s.flags.pendingTwinAttunementChoice === false, pendingTwinAttunementChoice: s.flags.pendingTwinAttunementChoice };
+});
 
 // ---- Old Tricks (passive) ----
 record("OLD-TRICKS-SAVES-FROM-EXHAUSTION-UP-TO-RANK-01", "rank 1 saves the first Exhaustion this fight, resetting Strain without mustSkipNextAction", () => {

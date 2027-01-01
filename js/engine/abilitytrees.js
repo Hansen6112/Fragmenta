@@ -101,7 +101,21 @@ function respecAbilityTrees(state) {
   // choice it replaces) -- a respec un-learns it too, same wholesale
   // treatment as statusImmune below. Checked BEFORE learnedNodes is
   // wiped so this never touches a secondaryElement set any other way.
-  if (state.learnedNodes.twin_attunement > 0) {
+  // Bug fix (2 Jan 2027), Bug 90: this used to check only
+  // learnedNodes.twin_attunement by name -- Borrowed Element (Bruise's
+  // Wildcasting) grants the exact same secondary-element choice via the
+  // same generic node.grantsSecondaryElementChoice flag (the one
+  // learnNode's own branch above actually reads), but a respec never
+  // checked for IT, so a Bruise who'd chosen a second element through
+  // Borrowed Element kept it forever, with no points left in anything
+  // that grants it. Checking the generic flag, across every learned
+  // node, covers both (and any future reuse) the same way learnNode's
+  // own check already does.
+  const hadSecondaryElementNode = Object.keys(state.learnedNodes).some((nodeId) => {
+    const node = state.learnedNodes[nodeId] > 0 && findAnyClassTreeNode(nodeId);
+    return node && node.grantsSecondaryElementChoice;
+  });
+  if (hadSecondaryElementNode) {
     state.secondaryElement = null;
     // Bug fix (2 Jan 2027), Bug 76: a respec BEFORE the player ever
     // ran "choose <element>" left pendingTwinAttunementChoice true
