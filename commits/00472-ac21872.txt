@@ -1,0 +1,22 @@
+range: e7d8e2c132e57ba9ca6e6e6912568c8d37f633d6..ac2187248235a4ca73051275b45e4a1eb83c252b
+=== ac2187248235a4ca73051275b45e4a1eb83c252b 2027-01-01 16:08:28 +0000
+Fix bug 70: Suppress/Unmaking cooldown raise mutated a throwaway shim
+A tree ability cast (useTreeAbility/useElementAbility) resolves its hit
+through a lightweight enemySlot object (resolver.js, pipeline.js) that
+live-proxies hp/maxHp/lastDamageType/position/statuses back to the real
+per-enemy record -- but never forwarded abilityCooldowns or bossState.
+raiseEnemyAbilityCooldown (combat.js) both reads and writes
+slot.abilityCooldowns, so that write landed on a plain property of the
+shim itself instead of the real record, and vanished the instant the
+shim was discarded at the end of the cast. Suppress and Unmaking (Kabal
+Inquisitor) never actually delayed anything they hit. Added the same
+live get/set forwarding every other field on these shims already uses.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/engine/pipeline.js                       | 13 +++++++++
+ js/engine/resolver.js                       | 16 +++++++++++
+ tools/tests/mage_kabal_inquisitor_ledger.js | 44 +++++++++++++++++++++++++++++
+ 3 files changed, 73 insertions(+)

@@ -1,0 +1,58 @@
+diff --git a/js/engine/pipeline.js b/js/engine/pipeline.js
+index 6b40632..f1deccb 100644
+--- a/js/engine/pipeline.js
++++ b/js/engine/pipeline.js
+@@ -3799,6 +3799,12 @@ function playerAttack(state) {
+     // applyEnemyStatus and frostOnHit's own direct bag writes both go
+     // through activeEnemySlot(state.combat) directly, never this local).
+     get statuses() { return activeEnemySlot(state.combat).statuses; },
++    // Bug fix (2 Jan 2027), Bug 70: same missing-forward gap as every
++    // other field above -- see resolver.js's own identical shim/comment
++    // for the full explanation (raiseEnemyAbilityCooldown, combat.js).
++    get abilityCooldowns() { return activeEnemySlot(state.combat).abilityCooldowns; },
++    set abilityCooldowns(v) { activeEnemySlot(state.combat).abilityCooldowns = v; },
++    get bossState() { return activeEnemySlot(state.combat).bossState; },
+   };
+   const actor = makePlayerCombatant(state);
+   const target = makeEnemyCombatant(state, enemySlot, state.combat.activeIndex);
+@@ -4161,6 +4167,13 @@ function useElementAbility(holder, elementKey) {
+       // element cast's own hit roll (against an enemy already Chilled/
+       // Frozen from an earlier hit) never saw that debuff either.
+       get statuses() { return activeEnemySlot(state.combat).statuses; },
++      // Bug fix (2 Jan 2027), Bug 70: same missing-forward gap as every
++      // other field above -- see resolver.js's own identical shim/
++      // comment for the full explanation (raiseEnemyAbilityCooldown,
++      // combat.js).
++      get abilityCooldowns() { return activeEnemySlot(state.combat).abilityCooldowns; },
++      set abilityCooldowns(v) { activeEnemySlot(state.combat).abilityCooldowns = v; },
++      get bossState() { return activeEnemySlot(state.combat).bossState; },
+     };
+     const actor = makePlayerCombatant(state);
+     const target = makeEnemyCombatant(state, enemySlot, state.combat.activeIndex);
+diff --git a/js/engine/resolver.js b/js/engine/resolver.js
+index b484ef2..78363d0 100644
+--- a/js/engine/resolver.js
++++ b/js/engine/resolver.js
+@@ -182,6 +182,22 @@ function usePlayerAction(holder, actionId) {
+     // ability cast's own hit roll never benefited from Chilled/Frozen
+     // already sitting on the real per-fight record.
+     get statuses() { return activeEnemySlot(state.combat).statuses; },
++    // Bug fix (2 Jan 2027), Bug 70: same missing-forward gap as every
++    // other field above -- Suppress/Unmaking (Kabal Inquisitor tree,
++    // raiseTargetCooldownsOnHit/actions.js) reach the target only
++    // through this very shim (tree abilities are cast through this
++    // resolver, never playerAttack), and raiseEnemyAbilityCooldown
++    // (combat.js) both reads and writes slot.abilityCooldowns --
++    // without this, that write landed on a plain property of this
++    // throwaway shim object instead of the real per-enemy record, so
++    // the raised cooldown vanished the instant this object was
++    // discarded and never actually delayed anything. bossState
++    // likewise forwarded so raiseEnemyAbilityCooldown's own boss-kit
++    // windup protection (isControlResistant + pendingWindup) sees the
++    // real state instead of always-undefined.
++    get abilityCooldowns() { return activeEnemySlot(state.combat).abilityCooldowns; },
++    set abilityCooldowns(v) { activeEnemySlot(state.combat).abilityCooldowns = v; },
++    get bossState() { return activeEnemySlot(state.combat).bossState; },
+   };
+   const actor = makePlayerCombatant(state);
+   // Skirmisher's Decoy (23 Dec): captured here, before anything below
