@@ -2223,6 +2223,20 @@ function cmdChoose(arg, state) {
   // pick, not a level-up choice. "Boost" is gone entirely (Kabal
   // Training's own +Magic ranks replace it).
   if (!state.flags.pendingTwinAttunementChoice) {
+    // Bug fix (2 Jan 2027), Bug 67: switchActiveElement (combat.js) was a
+    // complete, working function with no call site anywhere in the game
+    // -- "choose <element>" only ever handled the ONE-TIME Twin
+    // Attunement pick below, and returned this same "nothing to choose"
+    // message forever after, even though the help text's own line right
+    // after describing that one-time pick promises "switching your
+    // active element between them is always a free action" through this
+    // SAME verb ("attune"/"focus" are its aliases, parser.js's own VERBS
+    // table). Falls through to a real switch once the one-time choice is
+    // already made; anything that isn't a known element name keeps the
+    // original message, so this stays a no-op for every other "choose"
+    // typo or unrelated argument.
+    const switchKey = findElement((arg || "").toLowerCase().trim());
+    if (switchKey) return switchActiveElement(state, switchKey).lines;
     return ["There's nothing to choose right now."];
   }
   const key = findElement((arg || "").toLowerCase().trim());

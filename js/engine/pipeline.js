@@ -3946,7 +3946,18 @@ function useElementAbility(holder, elementKey) {
   // sourceActiveOn, same primitive.
   const worldWalkerBypass = elementKey === "transportation" && sourceActiveOn(holder, { kind: "effect", id: "world_walker" });
   const elementalBypass = activationRestrictionsBypassed(state);
-  if (!worldWalkerBypass && !elementalBypass && elementKey !== state.primaryElement && elementKey !== state.secondaryElement && elementKey !== state.tertiaryElement) {
+  // Bug fix (2 Jan 2027), Bug 69: tree.attunementAtTier (Offerendi, then
+  // Necromancer) overwrites state.primaryElement with a non-castable
+  // attunement key (divine/necrotic) once its own tier gate is crossed,
+  // stashing the real original element at state.flags.attunementOverride.
+  // originalElement -- pickElement's own comment (combat.js) documents
+  // this as "the active element is unchanged," i.e. the player never
+  // actually loses their starting element. This gate never knew about
+  // that stash, so casting the real starting element's own signature
+  // ability (e.g. "fire") after the swap hit the same refusal as an
+  // element never opened at all.
+  const originalElement = state.flags.attunementOverride && state.flags.attunementOverride.originalElement;
+  if (!worldWalkerBypass && !elementalBypass && elementKey !== state.primaryElement && elementKey !== state.secondaryElement && elementKey !== state.tertiaryElement && elementKey !== originalElement) {
     return [`You haven't opened yourself to ${ELEMENTS[elementKey].name}.`];
   }
   if (state.knowledge < a.knowledgeReq && !elementalBypass) return [`You don't have the Knowledge for that yet. (needs Knowledge ${a.knowledgeReq}+)`];

@@ -337,6 +337,39 @@ record("TWIN-ATTUNEMENT-CHOOSE-COMMAND-SETS-SECONDARY-ELEMENT-NOT-PRIMARY-01", "
   sb.G("cmdChoose")("frost", s);
   return { pass: s.secondaryElement === "frost" && s.primaryElement === "fire" && s.flags.pendingTwinAttunementChoice === false, secondaryElement: s.secondaryElement, primaryElement: s.primaryElement };
 });
+// Bug fix (2 Jan 2027), Bug 67: switchActiveElement (combat.js) was a
+// complete, working function with no call site anywhere -- cmdChoose
+// (parser.js) hard-gated on pendingTwinAttunementChoice and returned
+// "There's nothing to choose right now." forever once that one-time
+// flag cleared, even though the help text's own line promises
+// switching is "always a free action" through this same verb. Fixed by
+// falling through to switchActiveElement once the one-time pick is
+// already made.
+record("CHOOSE-SWITCHES-THE-ACTIVE-ELEMENT-ONCE-TWIN-ATTUNEMENT-IS-ALREADY-RESOLVED-01", "cmdChoose('frost') after the one-time pick is done flips state.activeElement instead of saying there's nothing to choose", () => {
+  const sb = plainSandbox();
+  const s = freshMageInCombat(sb, "fire", 20);
+  s.secondaryElement = "frost";
+  s.activeElement = "fire";
+  s.flags.pendingTwinAttunementChoice = false;
+  const lines = sb.G("cmdChoose")("frost", s);
+  return { pass: s.activeElement === "frost" && /shifts to Frost/.test(lines.join(" ")), activeElement: s.activeElement, lines };
+});
+record("CHOOSE-CANNOT-SWITCH-TO-AN-ELEMENT-NEVER-OPENED-01", "switchActiveElement's own known-elements gate still applies -- choosing an element outside primary/secondary/tertiary is refused, not silently accepted", () => {
+  const sb = plainSandbox();
+  const s = freshMageInCombat(sb, "fire", 20);
+  s.secondaryElement = "frost";
+  s.activeElement = "fire";
+  s.flags.pendingTwinAttunementChoice = false;
+  const lines = sb.G("cmdChoose")("earth", s);
+  return { pass: s.activeElement === "fire" && /haven't opened yourself/.test(lines.join(" ")), activeElement: s.activeElement, lines };
+});
+record("CHOOSE-WITH-NO-PENDING-CHOICE-AND-NO-REAL-ELEMENT-ARG-KEEPS-THE-OLD-MESSAGE-01", "a 'choose'/'attune'/'focus' typo that isn't an element name, with nothing pending, still says there's nothing to choose -- unchanged for every unrelated caller", () => {
+  const sb = plainSandbox();
+  const s = freshMageInCombat(sb, "fire", 20);
+  s.flags.pendingTwinAttunementChoice = false;
+  const lines = sb.G("cmdChoose")("banana", s);
+  return { pass: lines.join(" ") === "There's nothing to choose right now.", lines };
+});
 record("TWIN-ATTUNEMENT-CHOOSE-REJECTS-THE-PRIMARY-ELEMENT-ITSELF-01", "choosing your own primary element again is rejected, not silently accepted", () => {
   const sb = plainSandbox();
   const s = freshMageInCombat(sb, "fire", 20);

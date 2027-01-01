@@ -215,7 +215,15 @@ const PIPELINE_HOOKS = {
     // (combat.js) for Deepened Element's +1 round / Elemental Apex's
     // double duration -- 3 (this hook's own original flat value) for
     // every caster without either, byte-identical to before.
-    activeEnemySlot(h.state.combat).statuses.burning = { turnsLeft: resolveRiderDuration(h.state, h.action, 3), stacks: 1, dotPerTurn: Math.max(1, Math.round(h.state.magic / 4)), appliedBy: "player" };
+    // Bug fix (2 Jan 2027), Bug 68: activeEnemySlot(h.state.combat) is
+    // whichever enemy is merely FACED (combat.activeIndex) -- wrong the
+    // instant this hit's real target (h.enemySlot, already threaded
+    // through by every call site: pipeline.js x2, summons.js) is a
+    // different enemy, e.g. a splash hit or an action that can target
+    // someone other than the active enemy. Every other xOnHit hook below
+    // (lightning/acid/force/earth/frost) had the exact same bug, fixed
+    // the same way.
+    h.enemySlot.statuses.burning = { turnsLeft: resolveRiderDuration(h.state, h.action, 3), stacks: 1, dotPerTurn: Math.max(1, Math.round(h.state.magic / 4)), appliedBy: "player" };
     return { lines: [`${ELEMENTS.fire.verb(withThe(h.creature.name, false))} for ${h.edmg} damage, and the flame catches.`], castDamageDealt: h.edmg };
   },
   waterOnHit(h) {
@@ -238,7 +246,8 @@ const PIPELINE_HOOKS = {
   // resolveRiderDuration (combat.js) folds in Deepened Element's +1
   // round and Elemental Apex's double-duration multiplier generically.
   lightningOnHit(h) {
-    applyEnemyStatus(activeEnemySlot(h.state.combat), "shocked", { turns: resolveRiderDuration(h.state, h.action, 2), appliedBy: "player" });
+    // Bug fix (2 Jan 2027), Bug 68: see fireOnHit's own comment above.
+    applyEnemyStatus(h.enemySlot, "shocked", { turns: resolveRiderDuration(h.state, h.action, 2), appliedBy: "player" });
     return { lines: [`${ELEMENTS.lightning.verb(withThe(h.creature.name, false))} for ${h.edmg} damage — the air crackles, and it reels, shocked.`], castDamageDealt: h.edmg };
   },
   acidOnHit(h) {
@@ -246,7 +255,8 @@ const PIPELINE_HOOKS = {
     // is no longer permanent -- it applies the shared "corrosion" status
     // (same table entry the Acid rider already uses on the player side,
     // -8 Defense, 3 turns), reapplying refreshes the timer.
-    applyEnemyStatus(activeEnemySlot(h.state.combat), "corrosion", { turns: resolveRiderDuration(h.state, h.action, 3), appliedBy: "player" });
+    // Bug fix (2 Jan 2027), Bug 68: see fireOnHit's own comment above.
+    applyEnemyStatus(h.enemySlot, "corrosion", { turns: resolveRiderDuration(h.state, h.action, 3), appliedBy: "player" });
     return { lines: [`${ELEMENTS.acid.verb(withThe(h.creature.name, false))} for ${h.edmg} damage — its defenses will be weaker against you for a while.`], castDamageDealt: h.edmg };
   },
   // Mage Ability Trees doc: "Force | Stagger | No longer 'loses its next
@@ -258,7 +268,8 @@ const PIPELINE_HOOKS = {
   // Stagger's numbers (-8 Defense / -15 Speed, 2 turns) when the Codex's
   // raw -20% Defense was approximated as a flat value.
   forceOnHit(h) {
-    applyEnemyStatus(activeEnemySlot(h.state.combat), "stagger", { turns: resolveRiderDuration(h.state, h.action, 2), appliedBy: "player" });
+    // Bug fix (2 Jan 2027), Bug 68: see fireOnHit's own comment above.
+    applyEnemyStatus(h.enemySlot, "stagger", { turns: resolveRiderDuration(h.state, h.action, 2), appliedBy: "player" });
     return { lines: [`${ELEMENTS.force.verb(withThe(h.creature.name, false))} for ${h.edmg} damage — it staggers, reeling off-balance.`], castDamageDealt: h.edmg };
   },
   // Mage Ability Trees doc: "Spatial | Ignores back-row cover | Replaces
@@ -291,7 +302,8 @@ const PIPELINE_HOOKS = {
   // signature elsewhere in enemyabilities.js), applied the same way
   // acidOnHit/forceOnHit apply their own enemy status.
   earthOnHit(h) {
-    applyEnemyStatus(activeEnemySlot(h.state.combat), "crushed", { turns: resolveRiderDuration(h.state, h.action, 2), appliedBy: "player" });
+    // Bug fix (2 Jan 2027), Bug 68: see fireOnHit's own comment above.
+    applyEnemyStatus(h.enemySlot, "crushed", { turns: resolveRiderDuration(h.state, h.action, 2), appliedBy: "player" });
     return { lines: [`${ELEMENTS.earth.verb(withThe(h.creature.name, false))} for ${h.edmg} damage — it staggers under the sudden weight, crushed.`], castDamageDealt: h.edmg };
   },
   // Rime (ELEMENT_ABILITIES.frost), A3 (Tyler 13 Nov, approved): the same
@@ -306,7 +318,8 @@ const PIPELINE_HOOKS = {
     if (isStatusImmune(h.creature, "chilled")) {
       return { lines: [lines[0] + " -- the cold slides off its hide."], castDamageDealt: h.edmg };
     }
-    const slot = activeEnemySlot(h.state.combat);
+    // Bug fix (2 Jan 2027), Bug 68: see fireOnHit's own comment above.
+    const slot = h.enemySlot;
     // Enemy status system spec v0.2 step 2: chilled/frozen now live in the
     // status bag -- direct writes (not applyEnemyStatus), to preserve this
     // exact tier-swap quirk byte-for-byte: hitting an ALREADY-Frozen enemy

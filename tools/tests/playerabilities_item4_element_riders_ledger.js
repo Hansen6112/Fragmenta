@@ -127,9 +127,37 @@ record("PA4-APPLY-ACTIVE-ELEMENT-RIDER-DISPATCHES-REAL-HOOK-01", "applyActiveEle
   sb.G("startCombat")(s, "stoneback_beetle", 20);
   const slot = sb.G("activeEnemySlot")(s.combat);
   const before = sb.G("enemyHasStatus")(slot, "corrosion");
-  sb.G("applyActiveElementRider")({ state: s, creature: slot.creatureObj, edmg: 10 });
+  // Bug fix (2 Jan 2027), Bug 68: enemySlot is now required -- every real
+  // call site already threads it (pipeline.js x2, summons.js), so this
+  // synthetic ctx needs it too now that acidOnHit (and its siblings) read
+  // h.enemySlot instead of looking the faced enemy up themselves.
+  sb.G("applyActiveElementRider")({ state: s, creature: slot.creatureObj, enemySlot: slot, edmg: 10 });
   const after = sb.G("enemyHasStatus")(slot, "corrosion");
   return { pass: !before && after, before, after };
+});
+
+// Bug fix (2 Jan 2027), Bug 68: every xOnHit hook (fire/lightning/acid/
+// force/earth/frost) used to call activeEnemySlot(h.state.combat) --
+// whichever enemy is merely FACED (combat.activeIndex) -- instead of
+// h.enemySlot, this hit's own real target, already threaded through by
+// every live call site (pipeline.js x2, summons.js). An action that can
+// land on an enemy other than the faced one (a splash hit, Lancer's
+// Lunge, a companion/free-strike-style target) put the rider's status on
+// the wrong enemy. stoneback_beetle's own startCombat spawns a group, so
+// the faced enemy (combat.activeIndex) and "some other enemy in the
+// fight" are reliably two different slots here.
+record("PA4-APPLY-ACTIVE-ELEMENT-RIDER-TARGETS-THE-REAL-HIT-NOT-THE-FACED-ENEMY-01", "the rider lands on enemySlot (the enemy this hit actually struck), not whichever enemy merely happens to be faced", () => {
+  const sb = buildSandbox(true);
+  const s = sb.makePlayer("mage", 20);
+  s.primaryElement = "acid";
+  s.activeElement = "acid";
+  sb.G("startCombat")(s, "stoneback_beetle", 20);
+  const faced = sb.G("activeEnemySlot")(s.combat);
+  const other = s.combat.enemies.find((e) => e !== faced);
+  sb.G("applyActiveElementRider")({ state: s, creature: other.creatureObj, enemySlot: other, edmg: 10 });
+  const facedGotIt = sb.G("enemyHasStatus")(faced, "corrosion");
+  const otherGotIt = sb.G("enemyHasStatus")(other, "corrosion");
+  return { pass: otherGotIt && !facedGotIt, facedGotIt, otherGotIt };
 });
 
 record("PA4-APPLY-ACTIVE-ELEMENT-RIDER-NO-HOOK-IS-A-SAFE-NOOP-01", "applyActiveElementRider with no active element (or earth) returns empty lines instead of throwing", () => {

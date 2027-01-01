@@ -7855,7 +7855,17 @@ function availableActionNames(state) {
   // through this list in the first place (matchTreeAbilityVerb), which
   // is why they always worked regardless.
   if (state.flags.isMage) {
-    const elementNames = [state.primaryElement, state.secondaryElement]
+    // Bug fix (2 Jan 2027), Bug 69: tree.attunementAtTier (Offerendi,
+    // then Necromancer) overwrites state.primaryElement with a non-
+    // castable attunement key once its own tier gate is crossed -- the
+    // player's real starting element, stashed at state.flags.
+    // attunementOverride.originalElement (same stash pickElement and
+    // useElementAbility's own gate already read), was dropped from this
+    // list entirely the instant that happened, so its ability vanished
+    // from the menu/action list even though useElementAbility's own
+    // gate (now fixed the same way) still let it be cast by typed name.
+    const originalElement = state.flags.attunementOverride && state.flags.attunementOverride.originalElement;
+    const elementNames = [originalElement, state.primaryElement, state.secondaryElement]
       .filter(Boolean)
       .filter((el) => elementAbilityAvailable(state, el))
       .map((el) => ELEMENT_ABILITIES[el].name.toLowerCase());
@@ -8475,7 +8485,10 @@ function buildCombatMenu(state, stage) {
     // element key itself; a tree active's typed verb is likewise just
     // its own name (matchTreeAbilityVerb).
     if (state.flags.isMage) {
-      [state.primaryElement, state.secondaryElement]
+      // Bug fix (2 Jan 2027), Bug 69: see availableActionNames' own
+      // identical comment above -- same gap, same fix.
+      const originalElement = state.flags.attunementOverride && state.flags.attunementOverride.originalElement;
+      [originalElement, state.primaryElement, state.secondaryElement]
         .filter(Boolean)
         .filter((el) => elementAbilityAvailable(state, el))
         .forEach((el) => {

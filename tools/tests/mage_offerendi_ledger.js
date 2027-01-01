@@ -425,6 +425,32 @@ record("RESPEC-RESTORES-THE-ORIGINAL-ELEMENT-AFTER-DIVINE-ATTUNEMENT-01", "respe
   sb.G("respecAbilityTrees")(s);
   return { pass: s.primaryElement === "water" && !s.flags.attunementOverride, primaryElement: s.primaryElement, override: s.flags.attunementOverride };
 });
+// Bug fix (2 Jan 2027), Bug 69: useElementAbility's own gate (pipeline.js)
+// only ever checked elementKey against primaryElement/secondaryElement/
+// tertiaryElement -- once the tier-3 swap above overwrites primaryElement
+// with "divine", the player's real starting element (stashed at
+// attunementOverride.originalElement) no longer matched any of the three,
+// so casting it ("lightning" here) was refused with "You haven't opened
+// yourself to Lightning" even though the player never stopped having it.
+// availableActionNames/buildCombatMenu (combat.js) had the identical gap
+// for the menu/action list, fixed the same way.
+record("DIVINE-ATTUNEMENT-DOES-NOT-BLOCK-CASTING-THE-REAL-STARTING-ELEMENT-01", "after the tier-3 swap to divine, casting the original starting element's own signature ability still works", () => {
+  const sb = buildSandbox(true);
+  const s = freshMageInCombat(sb, "lightning", 20);
+  s.abilityPoints = 20;
+  spendIntoOfferendi(sb, s, ["offering", "offering", "offering", "fervor", "fervor", "duress", "duress", "benediction"]);
+  const lines = sb.G("useElementAbility")(s, "lightning");
+  return { pass: !lines.some((l) => l.includes("haven't opened yourself")), primaryElement: s.primaryElement, lines };
+});
+record("DIVINE-ATTUNEMENT-STARTING-ELEMENT-STILL-LISTED-IN-AVAILABLE-ACTIONS-01", "after the tier-3 swap, availableActionNames still includes the original starting element's ability name", () => {
+  const sb = buildSandbox(true);
+  const s = freshMageInCombat(sb, "lightning", 20);
+  s.abilityPoints = 20;
+  spendIntoOfferendi(sb, s, ["offering", "offering", "offering", "fervor", "fervor", "duress", "duress", "benediction"]);
+  const names = sb.G("availableActionNames")(s);
+  const expected = sb.G("ELEMENT_ABILITIES").lightning.name.toLowerCase();
+  return { pass: names.includes(expected), expected, names };
+});
 // Bug fix (2 Jan 2027), Bug 80: getSynergy's River Harmony branch (The
 // Ouroboros Loop, data/synergy.js) can pair the current cast with
 // primaryElement even when it's "divine" (this file's own attunement
