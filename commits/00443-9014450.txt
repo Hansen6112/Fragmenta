@@ -1,0 +1,25 @@
+range: f10e41954624a2cbe5387cfa8f2dd33ac02fb629..901445089b0788058633725e089ab2b8c59044af
+=== 901445089b0788058633725e089ab2b8c59044af 2027-01-01 01:38:14 +0000
+Merge branch 'claude/playable-game-world-2z7goo' of https://github.com/Hansen6112/Fragmenta into claude/playable-game-world-2z7goo
+
+=== d4e6ad0edc472dcf89dff1f837601ca67430e17e 2027-01-01 01:37:10 +0000
+Fix bug 41: Pack Instinct/Kill Zone crashed any basic attack, Riposte, Countercut or Set the Spear that hit
+calculateLateOutgoingMultiplier's own modifiersForHook call re-evaluates
+every "calculateDamage.outgoing" entry's `when` for the player, not just
+the entries in the late-outgoing group being dispatched (that filter only
+narrows the result afterward). Pack Instinct's when (aliveAllies(ctx.state))
+and Kill Zone's when (ctx.state.combat) both need a real ctx.state -- every
+player-role call site (applyOpeningReach in combat.js; the ambush/
+borrowedSeconds groups in pipeline.js; Riposte/Countercut/Set the Spear in
+actions.js) built its ctx with only `holder`, so learning either node
+turned any qualifying hit into a crash.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/actions.js                      |  8 +++---
+ js/engine/combat.js                     | 16 ++++++++++-
+ js/engine/pipeline.js                   |  9 +++++--
+ tools/tests/scout_hunt_master_ledger.js | 47 +++++++++++++++++++++++++++++++++
+ 4 files changed, 74 insertions(+), 6 deletions(-)

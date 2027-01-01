@@ -1,0 +1,55 @@
+diff --git a/js/engine/combat.js b/js/engine/combat.js
+index 66edcff..5e7b3ee 100644
+--- a/js/engine/combat.js
++++ b/js/engine/combat.js
+@@ -3096,8 +3096,22 @@ function applyActiveElementRider(ctx) {
+ // precedent as Executioner's own Amendment 1 gap close. `holders`
+ // already covers player/ally/enemy (exactly what these two functions'
+ // own callers already reached), so this is not a widening.
++// Bug fix (2 Jan 2027), Bug 41: calculateLateOutgoingMultiplier's own
++// modifiersForHook call re-evaluates EVERY "calculateDamage.outgoing"
++// entry's `when` for the player, not just entries in this function's
++// own "openingReach" group (the group filter only narrows the RESULT,
++// after every when() has already run) -- so Hunt Master's Pack
++// Instinct (`when: aliveAllies(ctx.state)...`) and Kill Zone
++// (`when: ctx.state.combat...`) both need a real ctx.state here, same
++// as every other player-role call of this function (Riposte/Countercut/
++// Set the Spear in actions.js; the ambush/borrowedSeconds groups in
++// pipeline.js). Without it, learning either node turned any hit that
++// reaches this point into a crash (ctx.state undefined) -- the ctx's
++// own `holder` field is this exact state for player role already, but
++// nothing here was named `state`, which is the only name either node's
++// own `when` reads.
+ function applyOpeningReach(state, dmg) {
+-  return calculateLateOutgoingMultiplier(state, "player", { holder: state, role: "player", edmg: dmg }, "openingReach").edmg;
++  return calculateLateOutgoingMultiplier(state, "player", { holder: state, role: "player", state, edmg: dmg }, "openingReach").edmg;
+ }
+ 
+ // Generalized Opening Reach, for an enemy or ally attacker -- see
+diff --git a/js/engine/pipeline.js b/js/engine/pipeline.js
+index 1894022..8a347d6 100644
+--- a/js/engine/pipeline.js
++++ b/js/engine/pipeline.js
+@@ -3109,7 +3109,11 @@ function calculateDamagePlayerActor(actor, target, action, ctx, hitInfo) {
+   // in a bucket like every other damage multiplier (R3). Single
+   // Math.round, same as the inline call it replaces; action.lateOutgoingGroup
+   // is unset (and this a no-op) for every action except ambush.
+-  if (action.lateOutgoingGroup) dmg = calculateLateOutgoingMultiplier(state, "player", { holder: state, role: "player", edmg: dmg, bucketTotals: action._bucketTotals || (action._bucketTotals = {}) }, action.lateOutgoingGroup).edmg;
++  // Bug fix (2 Jan 2027), Bug 41: see applyOpeningReach's own comment
++  // (combat.js) -- every player-role call of calculateLateOutgoingMultiplier
++  // needs a real ctx.state, not just `holder`, or Pack Instinct/Kill
++  // Zone's own `when` crashes the instant either is learned.
++  if (action.lateOutgoingGroup) dmg = calculateLateOutgoingMultiplier(state, "player", { holder: state, role: "player", state, edmg: dmg, bucketTotals: action._bucketTotals || (action._bucketTotals = {}) }, action.lateOutgoingGroup).edmg;
+ 
+   const openingReach = action.openingReach || "none";
+   if (openingReach === "physicalGated" ? physicalBranch : openingReach === "unconditional") {
+@@ -3131,7 +3135,8 @@ function calculateDamagePlayerActor(actor, target, action, ctx, hitInfo) {
+   // value function still reads borrowedSecondsActive(ctx.holder)
+   // unchanged, so it's a no-op (factor 1, edmg unchanged) exactly when
+   // the old inline condition was false, same single Math.round either way.
+-  if (action.borrowedSecondsBonusInDamage) dmg = calculateLateOutgoingMultiplier(state, "player", { holder: state, role: "player", edmg: dmg, bucketTotals: action._bucketTotals || (action._bucketTotals = {}) }, "borrowedSeconds").edmg;
++  // Bug fix (2 Jan 2027), Bug 41: same ctx.state gap as just above.
++  if (action.borrowedSecondsBonusInDamage) dmg = calculateLateOutgoingMultiplier(state, "player", { holder: state, role: "player", state, edmg: dmg, bucketTotals: action._bucketTotals || (action._bucketTotals = {}) }, "borrowedSeconds").edmg;
+ 
+   const reportPhysical = action.reportPhysical === "coreBranch" ? physicalBranch : true;
+ 
