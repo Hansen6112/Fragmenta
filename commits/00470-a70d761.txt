@@ -1,0 +1,62 @@
+range: bf4cea8153df7ff178c2dacbee6922edd0189721..a70d7615d2f8cb4e6710f2b364be252fe3cf8268
+=== a70d7615d2f8cb4e6710f2b364be252fe3cf8268 2027-01-01 15:47:37 +0000
+Merge branch 'claude/playable-game-world-2z7goo' of https://github.com/Hansen6112/Fragmenta into claude/playable-game-world-2z7goo
+
+=== ce2c364b4d42b0a83af5bb80204c0e61d2982d1e 2027-01-01 15:47:25 +0000
+Fix bugs 60-followup, 64-66, 79-80, 93-94, 104
+- Bug 60 follow-up: player-target magic branch's resolveDamageType
+  fell through to "blunt" instead of resolving the real damage type.
+- Bug 64: Grim Harvest's "killed from hiding" reward could be claimed
+  by a later, unrelated kill (companion or free strike) instead of
+  only the attack that actually struck from Concealment.
+- Bug 65: Run Them Down's always-crit guarantee checked whichever
+  enemy was merely faced instead of the one a free strike actually hit.
+- Bug 66: a Mage's own tree actives never appeared in the action list
+  or on combat buttons -- the isMage branch in availableActionNames/
+  buildCombatMenu never fell through to learnedActiveAbilities.
+- Bug 79: Twinned Cast's flavor line read ELEMENTS[state.secondaryElement]
+  unguarded, crashing if cast before the second element is chosen.
+- Bug 80: genericSynergy (River Harmony) crashed pairing a cast with a
+  non-castable attunement element (divine/necrotic) via direct
+  ELEMENTS[...].name reads instead of elementDisplayName.
+- Bug 93: standingAllies counts summons as "standing," so falling with
+  only a summon left never triggered the down/party-wipe path and the
+  fight got stuck. Added standingRealAllies, scoped to the two call
+  sites that decide whether the player is rescued or the party wipes.
+- Bug 94: Retaliating Ward's reflect can kill the last enemy while
+  resolving a hit that's also lethal to the player, nulling
+  state.combat before checkDeathPrevention's unconditional cheatDeath
+  dispatch (lastStandSave and friends all assume a live combat.player).
+  Both functions now bail out cleanly once combat is already gone.
+- Bug 104 (fix for bug 54 was incomplete): Weakened Host only ever
+  reached a free strike (enemyIncomingDamage, combat.js) -- an
+  ordinary attack goes through rollPlayerDamageCoreForPipeline
+  (pipeline.js), which never dispatched it at all. Applied directly
+  in both of that function's branches.
+
+Also fixed a pre-existing test (damage_types_step4_parta_ledger.js)
+broken by bug 65's new rollPlayerDamage parameter, and reran the full
+suite clean (2392/2392).
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/abilitytrees.js                            |  18 +-
+ js/data/actions.js                                 |  22 ++-
+ js/data/synergy.js                                 |  13 +-
+ js/engine/combat.js                                | 122 ++++++++++++-
+ js/engine/pipeline.js                              |  73 +++++++-
+ tools/tests/apothecary_plague_doctor_ledger.js     |  70 +++++++
+ tools/tests/bruise_necromancer_ledger.js           |  24 +++
+ tools/tests/damage_types_step4_parta_ledger.js     |   7 +-
+ ...se1_step1e_i_player_attack_pipeline_parity.json | 202 +--------------------
+ tools/tests/mage_kabal_discipline_ledger.js        |  28 +++
+ tools/tests/mage_offerendi_ledger.js               |  27 +++
+ tools/tests/mage_warding_ledger.js                 |  95 ++++++++++
+ tools/tests/phase1_step1b_pipeline_parity.js       |  41 +++--
+ ...hase1_step1e_i_player_attack_pipeline_parity.js |  12 ++
+ .../playerabilities_item4_element_riders_ledger.js |  38 ++++
+ tools/tests/scout_hunt_master_ledger.js            |  56 ++++++
+ tools/tests/scout_nightblade_ledger.js             |  40 ++++
+ tools/tests/summons_item1_model_ledger.js          |  33 ++++
+ 18 files changed, 676 insertions(+), 245 deletions(-)

@@ -1,0 +1,334 @@
+diff --git a/js/engine/combat.js b/js/engine/combat.js
+index cfd4968..9af72aa 100644
+--- a/js/engine/combat.js
++++ b/js/engine/combat.js
+@@ -2753,7 +2753,25 @@ function enemyCombinedDmgReductionRatio(dmgReduction, coverMit) {
+   return 1 - Math.min(MOD_BUCKET_CAPS.incomingMitigation, (dmgReduction || 0) + coverMit);
+ }
+ 
+-function rollPlayerDamage(state, creature, activeElement) {
++// Bug fix (2 Jan 2027), Bug 65: targetIndex (optional, 4th arg) is this
++// hit's OWN real target -- threaded through to both calculateOutgoingMultiplier
++// calls below so critMultiplier's own Run-Them-Down-follow-up-to-Bug-51
++// gate (ctx.targetIndex, modifiers.js's criticalHitRoll entry) reads the
++// enemy this hit actually lands on, not combat.activeIndex (whichever
++// enemy is merely faced) -- the same fix playerAttack's own two call
++// sites (pipeline.js) already got. rollPlayerDamage's only live callers
++// are the three free-strike formulas (actions.js: riposteCounterPlayer/
++// countercutCounterPlayer/setTheSpearCounter), each of which now passes
++// its own real target.index here; a free strike can land on an enemy
++// other than the one currently active (Set the Spear counters whichever
++// attacker charges/pounces, never gated to activeIndex), so without this,
++// Run Them Down's "always crits against the Marked target" window wrongly
++// keyed off the faced enemy instead of the one the free strike actually
++// hit. Left undefined for backward compatibility if anything else ever
++// calls this without a target in mind -- critMultiplier's own `targetIndex
++// !== undefined ? targetIndex : combat.activeIndex` fallback already
++// handles that case exactly as it always has.
++function rollPlayerDamage(state, creature, activeElement, targetIndex) {
+   // Smuggler's Guard / Commander's Poise (Sanguivorum Criminal
+   // Underworld) and Hardened Formation / Officer's Bearing (Sanguivorum
+   // Imperial Military, above) — all consumed once here regardless of
+@@ -2851,7 +2869,7 @@ function rollPlayerDamage(state, creature, activeElement) {
+     // now the spell-side armor-penetration tool rather than a rounding
+     // error.
+     const spellPower = base * multiplier;
+-    outgoing = calculateOutgoingMultiplier(state, "player", { state, holder: state, role: "player", creature, isSpell: true, defenderHp: activeEnemySlot(state.combat).hp, defenderMaxHp: activeEnemySlot(state.combat).maxHp });
++    outgoing = calculateOutgoingMultiplier(state, "player", { state, holder: state, role: "player", creature, isSpell: true, defenderHp: activeEnemySlot(state.combat).hp, defenderMaxHp: activeEnemySlot(state.combat).maxHp, targetIndex });
+     const preMitigation = Math.round(mitigate(spellPower, spellMitigateDef) * matchup * outgoing.total);
+     // dmgReduction (Enemy Ability Engine — Guarded Stance/
+     // Protective Cover/Last Stand, Gate 5B.8 skills codex): a flat final
+@@ -2891,7 +2909,7 @@ function rollPlayerDamage(state, creature, activeElement) {
+     state.combat.player.weaponAttackCounter = (state.combat.player.weaponAttackCounter || 0) + 1;
+     // dmgReduction: see the magic branch above for why this is
+     // the last step, after every other multiplier.
+-    outgoing = calculateOutgoingMultiplier(state, "player", { state, holder: state, role: "player", creature, isSpell: false, atk, effDef, defenderHp: activeEnemySlot(state.combat).hp, defenderMaxHp: activeEnemySlot(state.combat).maxHp });
++    outgoing = calculateOutgoingMultiplier(state, "player", { state, holder: state, role: "player", creature, isSpell: false, atk, effDef, defenderHp: activeEnemySlot(state.combat).hp, defenderMaxHp: activeEnemySlot(state.combat).maxHp, targetIndex });
+     dmg = enemyIncomingDamage(creature, state, base * outgoing.total, sangMit, "melee");
+     // Sure Foundation (DRA-E05): this physical hit just landed (dmg is
+     // always >= 1 by this point — a miss never reaches rollPlayerDamage
+@@ -3510,6 +3528,24 @@ function applyRallyItemOnAlly(state, rescuerName, target, item) {
+ }
+ 
+ function resolveOneAllyAction(state, ally) {
++  // Bug fix (2 Jan 2027), Bug 64: state.combat.player.wasConcealedThisAttack
++  // is only ever CLEARED by Grim Harvest's own onKill hook
++  // (grimHarvestOnKill, modifiers.js), which only runs on an actual
++  // kill -- so a Concealed player attack that didn't kill left the flag
++  // true indefinitely, and resolveKill's own applyAndReact.onKill
++  // dispatch (always holder: state, i.e. the player, for EVERY kill in
++  // the game) let an ally's own later kill right here wrongly inherit
++  // the stale "it was a Concealed hit" reward. An ally's turn is never
++  // "the player's own Concealed attack" -- cleared at the very top of
++  // every ally's turn, before anything this function can do might
++  // dispatch a kill, same convention the three free-strike entry
++  // points (resolveRiposteCounterPlayer etc., pipeline.js) now use.
++  // Guarded on state.combat.player existing -- a few tests (e.g.
++  // injury_ledger.js's INJ-14, injury_items_ledger.js) call this
++  // function against a deliberately minimal combat stub (just
++  // { downs: [] }, to exercise the rally-item branch right below in
++  // isolation) that never had a .player sub-object to begin with.
++  if (state.combat.player) state.combat.player.wasConcealedThisAttack = false;
+   // Injury System v0.2 §3: once the player is downed, the FIRST ally to
+   // act each round checks the PLAYER's own inventory (not the ally's)
+   // for a rally item (useEffect.type "rallyFromDowned" — v1 ships
+@@ -5085,6 +5121,30 @@ function standingAllies(state) {
+   return (state.party || []).filter((a) => a.alive && !a.fading);
+ }
+ 
++// Bug fix (2 Jan 2027), Bug 93: standingAllies (above) counts a summon
++// (state.party entries carry a.summon true, engine/summons.js) as just
++// as able to "carry the fight" as a real companion -- but a summon can
++// never rally the player, and Summons and traps spec v0.2 §1.6 makes a
++// summon fall the instant its owner does ("the owner falls -- all the
++// owner's summons fall," fallOwnerSummons, right where
++// resolvePlayerDefeatOrDowned's own standingAllies check below used to
++// live). With only summons left beside the player, the old check still
++// saw them as "standing," put the player down as if a companion could
++// carry it, then immediately fell every one of those same summons --
++// leaving no one who could ever rally the player and nothing that could
++// trigger the party-wipe check either, since THAT check (
++// checkPartyWipeOnLastAllyDown) also read standingAllies and kept
++// seeing 0 only once the summons eventually died on their own, by
++// which point playerDowned was already stuck true with no ally left to
++// act -- the fight simply never ended. Used only where the question is
++// "can someone else actually carry/rescue the player" (resolvePlayerDefeatOrDowned's
++// down-vs-defeat branch, checkPartyWipeOnLastAllyDown) -- buildInitiativeOrder
++// and the failed-flee skip loop still use standingAllies itself
++// unchanged, since a summon still needs its own turn there.
++function standingRealAllies(state) {
++  return standingAllies(state).filter((a) => !a.summon);
++}
++
+ // Fading has exactly one rule for death (below) -- "there's no bleeding
+ // out" -- so whatever harmful status an ally was carrying is cleared the
+ // instant it falls, same as a BESTIARY creature's own statuses never
+@@ -5115,7 +5175,7 @@ function clearAllyHarmfulStatuses(ally) {
+ // calling this (startAllyFading never does; killAlly clears it first,
+ // since that ally really died, not faded).
+ function checkPartyWipeOnLastAllyDown(state) {
+-  if (!(state.playerDowned && state.combat && standingAllies(state).length === 0)) return null;
++  if (!(state.playerDowned && state.combat && standingRealAllies(state).length === 0)) return null;
+   const combat = state.combat;
+   state.playerDowned = false;
+   // Injury System v0.2 D12/O1: the last ally standing falling (dying or
+@@ -6169,6 +6229,19 @@ function applyOneInjuryToGroup(state, holder, group) {
+ // in place of the usual "Everything goes dark" line.
+ function checkDeathPrevention(state) {
+   if (state.health > 0) return null;
++  // Bug fix (2 Jan 2027), Bug 94: a barrier-break reflect (Retaliating
++  // Ward, triggerRetaliatingWardIfBarrierBroke -- combat.js) can kill
++  // the enemy that just landed THIS SAME lethal hit, and if it was the
++  // last one standing, that kill's own victory resolution already ran
++  // and nulled state.combat before pipeline.js's own post-hit
++  // `if (state.health <= 0)` check gets here -- there's no fight left
++  // to prevent a death FOR (the encounter already ended, won), but
++  // every cheatDeath behavior below (elderBarkSave/lastStandSave/
++  // betweenWorldsSave/avatarOfFateSave/...) unconditionally reads
++  // ctx.holder.combat.player, crashing instead of just declining to
++  // fire. Bailing out here before ever dispatching the hook leaves
++  // every real (combat still live) case completely unchanged.
++  if (!state.combat) return null;
+   const combat = state.combat;
+   // The Grand Ovum (engine/arena.js): a non-lethal arena bout was never
+   // going to kill anyone regardless — checked first, ahead of every real
+@@ -6260,6 +6333,17 @@ function checkAllyDeathPrevention(state, ally) {
+ // passive, ...) with no fresh thing to announce, or a true solo defeat
+ // already got its one line from a different branch below.
+ function resolvePlayerDefeatOrDowned(state) {
++  // Bug fix (2 Jan 2027), Bug 94: same root cause as checkDeathPrevention's
++  // own new guard just above (which this function calls first,
++  // immediately below) -- the fight can already be fully over (most
++  // often a win, via a barrier-break reflect killing the last enemy in
++  // the very same exchange) before this function ever runs. Nothing
++  // below this point is meaningful -- or even safe -- against a
++  // state.combat that's already gone (e.g. the activeDungeon branch's
++  // own unconditional combat.player.playerLastHitType read) -- checked
++  // first, ahead of even the health check, since a fight that's
++  // already over makes the player's own post-hit Health moot either way.
++  if (!state.combat) return null;
+   const saved = checkDeathPrevention(state);
+   if (saved) return saved;
+   if (state.health > 0) return null; // the gear check itself only ever acts on a lethal hit; nothing lethal happened here after all
+@@ -6288,7 +6372,7 @@ function resolvePlayerDefeatOrDowned(state) {
+   // for applyInjuriesFromDowns to turn into a real injury IF this fight
+   // is ultimately survived (D11) — never applied here, never applied at
+   // all if the run ends in a true defeat instead.
+-  if (standingAllies(state).length > 0) {
++  if (standingRealAllies(state).length > 0) {
+     state.playerDowned = true;
+     if (combat) {
+       combat.downs = combat.downs || [];
+@@ -7759,11 +7843,24 @@ function applyLaughingGaleMissBonuses(state) {
+ 
+ function availableActionNames(state) {
+   if (!state.combat) return [];
++  // Bug fix (2 Jan 2027), Bug 66: a Mage's six ability trees (Evocation,
++  // Warding, Kabal Discipline, Offerendi, Spellblade, Kabal Inquisitor)
++  // are learned and typed-command-usable exactly like any other class's
++  // own tree, but this used to RETURN here with only the element
++  // abilities for a mage, never falling through to the
++  // learnedActiveAbilities call below -- so a Mage's own tree actives
++  // never showed up in this list at all (buildCombatMenu's "attack"
++  // stage mirrors this exact isMage branch, same gap, fixed the same
++  // way right below). Typed commands for a tree active never went
++  // through this list in the first place (matchTreeAbilityVerb), which
++  // is why they always worked regardless.
+   if (state.flags.isMage) {
+-    return [state.primaryElement, state.secondaryElement]
++    const elementNames = [state.primaryElement, state.secondaryElement]
+       .filter(Boolean)
+       .filter((el) => elementAbilityAvailable(state, el))
+       .map((el) => ELEMENT_ABILITIES[el].name.toLowerCase());
++    const treeNames = learnedActiveAbilities(state, state.class).filter((node) => treeAbilityAvailable(state, node.id)).map((node) => node.name.toLowerCase());
++    return elementNames.concat(treeNames);
+   }
+   // Tier 1 item 1 (24 Dec) removed Warrior/Scout's Feint/Decoy/Ambush/
+   // Disarm; this second pass (24 Dec, same ruling restated: "all
+@@ -8385,6 +8482,19 @@ function buildCombatMenu(state, stage) {
+           const ability = ELEMENT_ABILITIES[el];
+           options.push({ label: ability.name, command: ability.name.toLowerCase() });
+         });
++      // Bug fix (2 Jan 2027), Bug 66: a Mage's six tree actives
++      // (Evocation/Warding/Kabal Discipline/Offerendi/Spellblade/Kabal
++      // Inquisitor) used to have no buttons at all -- this branch
++      // returned right after the element-ability buttons above,
++      // never falling through to the same learnedActiveAbilities call
++      // every other class's own else-branch already makes below.
++      // availableActionNames (this file) had the identical gap, fixed
++      // the same way.
++      learnedActiveAbilities(state, state.class)
++        .filter((node) => treeAbilityAvailable(state, node.id))
++        .forEach((node) => {
++          options.push({ label: node.name, command: node.name.toLowerCase() });
++        });
+     } else {
+       // Tier 1 item 1 (24 Dec) removed Warrior/Scout's Feint/Decoy/
+       // Ambush/Disarm; this second pass (24 Dec, same ruling restated)
+diff --git a/js/engine/pipeline.js b/js/engine/pipeline.js
+index c598424..b7acd23 100644
+--- a/js/engine/pipeline.js
++++ b/js/engine/pipeline.js
+@@ -1023,9 +1023,19 @@ function applyAndReact(actor, target, dmgInfo, ctx, action) {
+   // engine tracks pre-V2), "physical" kind hits have no elemental type
+   // under V1 and stay the literal string "physical", same as every
+   // other V1 fallback in this file.
+-  const incomingDamageType = DAMAGE_TYPES_V2
+-    ? resolveDamageType(action, equipmentWeaponDamageType(creature), creature.attackType, creature.elementType)
+-    : (dmgInfo.kind === "magic" ? creature.element : "physical");
++  // Bug fix (2 Jan 2027), Bug 60 follow-up: resolveDamageType's own
++  // signature never takes creature.element at all (only the separate,
++  // almost-always-unset creature.elementType), so a "magic" kind hit --
++  // a bare elemental enemy attack on the player, creature.element set --
++  // fell through to "blunt" under DAMAGE_TYPES_V2 (the live, committed
++  // value), same root cause as the ally-target branch Bug 60 fixed.
++  // Resolved directly off creature.element for a magic hit, same as
++  // that fix's own allyIncomingDamageType, ungated like it; a non-magic
++  // hit is unaffected (no creature.element to lose, resolveDamageType's
++  // real job) and keeps its own V1/V2 behavior untouched.
++  const incomingDamageType = dmgInfo.kind === "magic"
++    ? elementKeyToDamageType(creature.element)
++    : (DAMAGE_TYPES_V2 ? resolveDamageType(action, equipmentWeaponDamageType(creature), creature.attackType, creature.elementType) : "physical");
+   const tempBeforePlayer = combat.player.tempHealth || 0;
+   const hitResult = mitigateAndApplyHitOnPlayer(state, edmg, dmgInfo.kind, action.delivery, incomingDamageType);
+   edmg = hitResult.edmg;
+@@ -1044,14 +1054,15 @@ function applyAndReact(actor, target, dmgInfo, ctx, action) {
+   absorbLines.push(...triggerIronMountainIfPlatingBroke(state, combat.player, tempBeforePlayer));
+ 
+   if (dmgInfo.kind === "magic") {
+-    // Damage Types v2 (off by default): record the real resolved
+-    // damage type for the injury roll instead of the raw element key --
+-    // re-derived the same way enemyCore's own player-target magic
+-    // branch resolved it in step 4.
++    // Damage Types v2: record the real resolved damage type for the
++    // injury roll instead of the raw element key -- re-derived the same
++    // way enemyCore's own player-target magic branch resolved it in
++    // step 4. Bug fix (2 Jan 2027), Bug 60 follow-up: same
++    // resolveDamageType-falls-through-to-blunt gap as incomingDamageType
++    // above, same fix -- ungated, always elementKeyToDamageType(creature.element)
++    // for a magic hit.
+     if (edmg > 0) {
+-      combat.player.playerLastHitType = DAMAGE_TYPES_V2
+-        ? resolveDamageType(action, equipmentWeaponDamageType(creature), creature.attackType, creature.elementType)
+-        : creature.element;
++      combat.player.playerLastHitType = elementKeyToDamageType(creature.element);
+     }
+     const lines = [edmg > 0 ? `${withThe(creature.name, true)} answers with ${dmgInfo.elName} of its own, for ${edmg} damage.` : `Its ${dmgInfo.elName} washes over you harmlessly.`, ...absorbLines];
+     if (state.health <= 0) {
+@@ -2034,6 +2045,18 @@ function resolveRiposteCounterPlayer(state, creature) {
+   // own hit roll too. Stamped with this reaction's own identity here,
+   // same convention as every other real action.
+   state.combat.player.actionIdInFlight = "riposte";
++  // Bug fix (2 Jan 2027), Bug 64: same stale-flag shape as the
++  // actionIdInFlight leak just above, but for Grim Harvest's own
++  // wasConcealedThisAttack -- that flag is only ever CLEARED by
++  // grimHarvestOnKill itself (modifiers.js), which only runs on an
++  // actual kill, so a Concealed attack that didn't kill left it true
++  // indefinitely, and this free strike's own later kill (applyAndReact
++  // below) wrongly inherited the stale "it was a Concealed hit"
++  // reward. A free strike never breaks or interacts with Concealment
++  // (see Shrouded Execution/Grim Harvest's own doc) -- cleared here,
++  // before this reaction's own kill can dispatch, same as every real
++  // action already does at rollPlayerDamageCoreForPipeline.
++  state.combat.player.wasConcealedThisAttack = false;
+   const actor = makePlayerCombatant(state);
+   const target = findEnemyCombatant(state, creature);
+   const action = {
+@@ -2070,6 +2093,10 @@ function resolveCountercutCounterPlayer(state, creature, pct) {
+   // resolveRiposteCounterPlayer just above -- see that function's own
+   // comment.
+   state.combat.player.actionIdInFlight = "countercut";
++  // Bug fix (2 Jan 2027), Bug 64: same wasConcealedThisAttack leak as
++  // resolveRiposteCounterPlayer above -- see that function's own
++  // comment.
++  state.combat.player.wasConcealedThisAttack = false;
+   const actor = makePlayerCombatant(state);
+   const target = findEnemyCombatant(state, creature);
+   const action = {
+@@ -2112,6 +2139,10 @@ function resolveSetTheSpearCounter(state, creature, pct) {
+   // resolveRiposteCounterPlayer above -- see that function's own
+   // comment.
+   state.combat.player.actionIdInFlight = "set_the_spear";
++  // Bug fix (2 Jan 2027), Bug 64: same wasConcealedThisAttack leak as
++  // resolveRiposteCounterPlayer above -- see that function's own
++  // comment.
++  state.combat.player.wasConcealedThisAttack = false;
+   const actor = makePlayerCombatant(state);
+   const target = findEnemyCombatant(state, creature);
+   const action = {
+@@ -2891,6 +2922,23 @@ function rollPlayerDamageCoreForPipeline(actor, target, ctx, activeElement, acti
+     outgoing = calculateOutgoingMultiplier(state, "player", { state, holder: state, role: "player", creature, isSpell: true, damageType: spellDType, defenderHp: activeEnemySlot(state.combat).hp, defenderMaxHp: activeEnemySlot(state.combat).maxHp, bucketTotals: action._bucketTotals || (action._bucketTotals = {}), targetIndex: target.index });
+     const preMitigation = Math.round(mitigate(spellPower, spellMitigateDef) * matchup * outgoing.total);
+     dmg = Math.max(1, Math.round(preMitigation * enemyCombinedDmgReductionRatio(creature.dmgReduction, coverMit) * sangMit));
++    // Bug fix (2 Jan 2027), Bug 104 (fix for Bug 54 was incomplete):
++    // Weakened Host (tree:apothecary:weakened_host, modifiers.js) is a
++    // directApply calculateDamage.incoming entry, which
++    // calculateEnemyIncomingMultiplier (sangMit, just above) explicitly
++    // skips (see that function's own header) -- and this function's own
++    // dmg math never calls calculateIncomingDamage at all (the
++    // enemyCombinedDmgReductionRatio call just above is its non-bucketed,
++    // pre-existing-gap stand-in, per that function's own header), unlike
++    // enemyIncomingDamage (combat.js's rollPlayerDamage, used only by
++    // Riposte/Countercut/Set the Spear's free strikes), which does. So an
++    // ordinary player attack or spell never dispatched Weakened Host at
++    // all -- only a free strike did. Applied here at the exact same point
++    // enemyIncomingDamage applies it (right after dmgReduction/cover/sang,
++    // before the dmgTagMultiplier step just below), by calling its own
++    // registered behavior directly rather than the full combinator (which
++    // would also re-run sang/cover and double-mitigate).
++    dmg = MODIFIER_BEHAVIORS.weakenedHostDirectApply({ state, edmg: dmg, enemySlot });
+     // A3 (off by default): Avatar of Knowledge shifts the TARGET's own
+     // tag one step better for the attacker, read here instead of the
+     // plain dmgTagMultiplier every other caller uses.
+@@ -3016,6 +3064,11 @@ function rollPlayerDamageCoreForPipeline(actor, target, ctx, activeElement, acti
+     // own comment for the full reasoning.
+     outgoing = calculateOutgoingMultiplier(state, "player", { state, holder: state, role: "player", creature, isSpell: false, action, atk, effDef, damageType: weaponDType, defenderHp: activeEnemySlot(state.combat).hp, defenderMaxHp: activeEnemySlot(state.combat).maxHp, bucketTotals: action._bucketTotals || (action._bucketTotals = {}), targetIndex: target.index });
+     dmg = Math.max(1, Math.round(base * outgoing.total * enemyCombinedDmgReductionRatio(creature.dmgReduction, coverMit) * sangMit));
++    // Bug fix (2 Jan 2027), Bug 104: see the spell branch's own identical
++    // comment just above -- this physical branch has the exact same gap
++    // (an ordinary basic attack/physical tree active never dispatched
++    // Weakened Host), fixed the same way at the same relative point.
++    dmg = MODIFIER_BEHAVIORS.weakenedHostDirectApply({ state, edmg: dmg, enemySlot });
+     if (DAMAGE_TYPES_V2) dmg = Math.round(dmg * dmgTagMultiplier(creature, weaponDType));
+     if (state.combat.player.avatarOfCreationTurns > 0) {
+       state.combat.player.avatarOfCreationAtkStacks = (state.combat.player.avatarOfCreationAtkStacks || 0) + 2;
