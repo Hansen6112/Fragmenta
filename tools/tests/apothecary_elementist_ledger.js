@@ -299,6 +299,26 @@ record("CHAIN-REACTION-SPLASHES-HALF-THE-BONUS-TO-OTHER-ROW-ENEMIES-01", "with C
   const notSplashed = before2 - rowmate2.hp;
   return { pass: splashed > 0 && notSplashed === 0, splashed, notSplashed };
 });
+// Bug fix (2 Jan 2027), Bug 57: both tests above only check the real
+// side effects (damage, statuses) that elementalReactionConsume causes
+// -- they never check that its own returned lines ("...erupts into a
+// reaction!", Chain Reaction's own "The reaction arcs out...") reach
+// the player. rollPlayerDamageCoreForPipeline's own runReactionHook
+// call (pipeline.js) used to discard applyAndReact.onHitDealt's return
+// outright, so those lines never printed even though the splash damage
+// landed for real. This checks the lines useTreeAbility itself returns
+// from a real cast.
+record("ELEMENTAL-REACTION-AND-CHAIN-REACTION-LINES-ACTUALLY-PRINT-ON-A-REAL-CAST-01", "a real Catalyst Vial cast that triggers a reaction (with Chain Reaction learned) returns both the reaction's own line and its splash line, not just the vial's own flavor line", () => {
+  const sb = buildSandbox(true);
+  const s = freshApothecaryInCombat(sb, 20);
+  learn(sb, s, "catalyst_vial", 2); learn(sb, s, "elemental_reaction", 2); learn(sb, s, "chain_reaction", 1);
+  const primary = sb.G("activeEnemySlot")(s.combat);
+  sb.G("applyEnemyStatus")(primary, "drenched", { turns: 3, appliedBy: "player" });
+  addEnemy(sb, s, "F2");
+  const lines = withForcedHitNoVariance(sb, () => sb.G("useTreeAbility")(s, "catalyst_vial", "as air"));
+  const joined = lines.join(" ");
+  return { pass: /erupts into a reaction/.test(joined) && /reaction arcs out/.test(joined), lines };
+});
 record("UNSTABLE-COMPOUND-APPLIES-TWO-DIFFERENT-ELEMENTAL-STATUSES-01", "Unstable Compound lands both Drenched and Crushed on a single cast", () => {
   const sb = buildSandbox(true);
   const s = freshApothecaryInCombat(sb, 20);
@@ -320,6 +340,31 @@ record("CATACLYSM-TRIGGERS-A-REACTION-ON-EVERY-MARKED-ENEMY-01", "every enemy ca
 });
 
 // ---- Infuser ----
+// Bug 63 (2 Jan 2027): pendingUtilityElementChoice (combat.js) was only
+// ever written inside the onMatch[2]/asMatch branches of
+// useTreeUtilityAbility -- a cast with no "as <element>" tail at all
+// left an earlier cast's own choice sitting there untouched, so
+// resolveUtilityElementChoice kept reusing it instead of falling back
+// to the ability's own declared default.
+record("INFUSE-WEAPON-WITH-NO-AS-FALLS-BACK-TO-ITS-OWN-DEFAULT-NOT-A-PRIOR-CHOICE-01", "casting Infuse Weapon 'as frost' then casting it again with no 'as' at all lands water (Infuse Weapon's own default), not frost", () => {
+  const sb = buildSandbox(true);
+  const s = freshApothecaryInCombat(sb, 20);
+  learn(sb, s, "infuse_weapon", 2);
+  withForcedHitNoVariance(sb, () => sb.G("useTreeUtilityAbility")(s, "infuse_weapon", "as frost"));
+  s.combat.cooldowns.infuse_weapon = 0;
+  withForcedHitNoVariance(sb, () => sb.G("useTreeUtilityAbility")(s, "infuse_weapon"));
+  const entry = s.combat.player.playerBuffs.infusedElement;
+  return { pass: !!entry && entry.damageType === "water", entry };
+});
+record("ELEMENTAL-WARD-WITH-NO-AS-DOES-NOT-REUSE-INFUSE-WEAPONS-EARLIER-CHOICE-01", "casting Infuse Weapon 'as frost' then casting Elemental Ward with no 'as' at all lands fire (Elemental Ward's own default), not frost", () => {
+  const sb = buildSandbox(true);
+  const s = freshApothecaryInCombat(sb, 20);
+  learn(sb, s, "infuse_weapon", 2); learn(sb, s, "elemental_ward", 2);
+  withForcedHitNoVariance(sb, () => sb.G("useTreeUtilityAbility")(s, "infuse_weapon", "as frost"));
+  withForcedHitNoVariance(sb, () => sb.G("useTreeUtilityAbility")(s, "elemental_ward"));
+  const bag = s.combat.player.playerBuffs;
+  return { pass: !!bag.elementalWardPct && bag.elementalWardPct.damageType === "fire", entry: bag.elementalWardPct };
+});
 record("INFUSE-WEAPON-OVERRIDES-AN-ALLYS-OWN-ATTACK-DAMAGE-TYPE-AND-ADDS-PCT-01", "casting Infuse Weapon on an ally makes their next plain attack land as the chosen element, and for more damage than the same attack unbuffed", () => {
   const sb = buildSandbox(true);
   const s = freshApothecaryInCombat(sb, 20);
@@ -350,7 +395,7 @@ record("ELEMENTAL-WARD-REDUCES-INCOMING-DAMAGE-OF-THE-CHOSEN-ELEMENT-ONLY-01", "
   const bag = s.combat.player.playerBuffs;
   return { pass: !!bag.elementalWardPct && bag.elementalWardPct.damageType === "fire" && bag.elementalWardPct.amount === 0.25, entry: bag.elementalWardPct };
 });
-record("RESONANCE-ADDS-5-PCT-AGAINST-THE-INFUSED-ELEMENTS-OWN-WEAKNESS-01", "self-infused and casting a matching-element vial deals more against an enemy tagged weak to that element than the same cast against a non-weak enemy -- tested on the PLAYER's own attack, not an ally's: calculateOutgoingMultiplier's ally-side call site (actions.js's allyPlain formula) never passes a damageType at all, so Resonance's own weakness check structurally can't fire for an ally's plain attack today (a flagged, known engine gap -- see tree:elementist:infused_element_bonus's own header), even though an ally CAN be infused and carry the unconditional flat bonus just fine", () => {
+record("RESONANCE-ADDS-5-PCT-AGAINST-THE-INFUSED-ELEMENTS-OWN-WEAKNESS-01", "self-infused and casting a matching-element vial deals more against an enemy tagged weak to that element than the same cast against a non-weak enemy", () => {
   const sb = buildSandbox(true);
   const s = freshApothecaryInCombat(sb, 20);
   learn(sb, s, "catalyst_vial", 2); learn(sb, s, "infuse_weapon", 2); learn(sb, s, "resonance", 1);
@@ -371,6 +416,60 @@ record("RESONANCE-ADDS-5-PCT-AGAINST-THE-INFUSED-ELEMENTS-OWN-WEAKNESS-01", "sel
   const withoutWeakness = before2 - slot2.hp;
   return { pass: withWeakness > withoutWeakness, withWeakness, withoutWeakness };
 });
+// Bug 62 (2 Jan 2027): an infused ally's own plain attack (allyPlain,
+// actions.js) never resolved a damageType that reflected infusedElement
+// at all, and calculateOutgoingMultiplier's ally-side call sites never
+// even passed a damageType in ctx -- so neither the weakness multiplier
+// (dmgTagMultiplier) nor Resonance could ever fire for an ally. Fixed by
+// infusedWeaponDamageType (actions.js) and threading damageType through
+// those calculateOutgoingMultiplier calls.
+record("INFUSE-WEAPON-WEAKNESS-MULTIPLIER-NOW-APPLIES-TO-AN-ALLYS-PLAIN-ATTACK-01", "an Infuse-Weapon-infused ally's plain attack deals more against an enemy tagged weak to that element than the same setup against a non-weak enemy, with no Resonance learned", () => {
+  const sb = buildSandbox(true);
+  const s = freshApothecaryInCombat(sb, 20);
+  const ally = addAlly(sb, s);
+  learn(sb, s, "infuse_weapon", 2);
+  const slot = sb.G("activeEnemySlot")(s.combat);
+  slot.creatureObj.dmgTags = { frost: "weak" };
+  withForcedHitNoVariance(sb, () => sb.G("useTreeUtilityAbility")(s, "infuse_weapon", "on kessa as frost"));
+  const before = slot.hp;
+  withForcedHitNoVariance(sb, () => sb.G("resolveOneAllyAction")(s, ally));
+  const withWeakness = before - slot.hp;
+
+  const sb2 = buildSandbox(true);
+  const s2 = freshApothecaryInCombat(sb2, 20);
+  const ally2 = addAlly(sb2, s2);
+  learn(sb2, s2, "infuse_weapon", 2);
+  const slot2 = sb2.G("activeEnemySlot")(s2.combat);
+  withForcedHitNoVariance(sb2, () => sb2.G("useTreeUtilityAbility")(s2, "infuse_weapon", "on kessa as frost"));
+  const before2 = slot2.hp;
+  withForcedHitNoVariance(sb2, () => sb2.G("resolveOneAllyAction")(s2, ally2));
+  const withoutWeakness = before2 - slot2.hp;
+  return { pass: withWeakness > withoutWeakness, withWeakness, withoutWeakness };
+});
+record("RESONANCE-NOW-ALSO-FIRES-FOR-AN-ALLYS-PLAIN-ATTACK-01", "with Resonance learned too, an infused ally's plain attack against a weak-tagged enemy deals even more than the weakness multiplier alone", () => {
+  const sb = buildSandbox(true);
+  const s = freshApothecaryInCombat(sb, 20);
+  const ally = addAlly(sb, s);
+  learn(sb, s, "infuse_weapon", 2); learn(sb, s, "resonance", 1);
+  const slot = sb.G("activeEnemySlot")(s.combat);
+  slot.creatureObj.dmgTags = { frost: "weak" };
+  withForcedHitNoVariance(sb, () => sb.G("useTreeUtilityAbility")(s, "infuse_weapon", "on kessa as frost"));
+  const before = slot.hp;
+  withForcedHitNoVariance(sb, () => sb.G("resolveOneAllyAction")(s, ally));
+  const withResonance = before - slot.hp;
+
+  const sb2 = buildSandbox(true);
+  const s2 = freshApothecaryInCombat(sb2, 20);
+  const ally2 = addAlly(sb2, s2);
+  learn(sb2, s2, "infuse_weapon", 2);
+  const slot2 = sb2.G("activeEnemySlot")(s2.combat);
+  slot2.creatureObj.dmgTags = { frost: "weak" };
+  withForcedHitNoVariance(sb2, () => sb2.G("useTreeUtilityAbility")(s2, "infuse_weapon", "on kessa as frost"));
+  const before2 = slot2.hp;
+  withForcedHitNoVariance(sb2, () => sb2.G("resolveOneAllyAction")(s2, ally2));
+  const withoutResonance = before2 - slot2.hp;
+  return { pass: withResonance > withoutResonance, withResonance, withoutResonance };
+});
 record("ELEMENTAL-COMMUNION-INFUSES-THE-WHOLE-PARTY-WITH-ONE-SHARED-ELEMENT-01", "the player and every living ally all get the SAME chosen element, and an ally's hit applies that element's own status", () => {
   const sb = buildSandbox(true);
   const s = freshApothecaryInCombat(sb, 20);
@@ -384,6 +483,25 @@ record("ELEMENTAL-COMMUNION-INFUSES-THE-WHOLE-PARTY-WITH-ONE-SHARED-ELEMENT-01",
   return {
     pass: playerEntry.damageType === "lightning" && allyEntry.damageType === "lightning" && allyEntry.appliesStatusOnHit === true && sb.G("enemyHasStatus")(slot, "shocked") === true,
     playerEntry, allyEntry,
+  };
+});
+// Bug 62 (2 Jan 2027): maybeApplyAllyInfusedStatus (pipeline.js) already
+// applied Elemental Communion's status for an ally's hit, but the
+// player's own hits had no equivalent dispatch at all -- only
+// companions' attacks ever gave the status, never the caster's, despite
+// Communion infusing the player too. Fixed by maybeApplyPlayerInfusedStatus,
+// dispatched from applyAndReactPlayerActor the same way the ally-side
+// twin already is.
+record("ELEMENTAL-COMMUNION-ALSO-APPLIES-THE-STATUS-TO-THE-PLAYERS-OWN-HIT-01", "after casting Elemental Communion, the player's OWN basic attack -- not just a companion's -- applies the chosen element's status too", () => {
+  const sb = buildSandbox(true);
+  const s = freshApothecaryInCombat(sb, 20);
+  learn(sb, s, "elemental_communion", 2);
+  withForcedHitNoVariance(sb, () => sb.G("useTreeUtilityAbility")(s, "elemental_communion", "as lightning"));
+  const slot = sb.G("activeEnemySlot")(s.combat);
+  const lines = withForcedHitNoVariance(sb, () => sb.G("playerAttack")(s));
+  return {
+    pass: sb.G("enemyHasStatus")(slot, "shocked") === true && lines.some((l) => l.includes("infused strike")),
+    lines, hasShocked: sb.G("enemyHasStatus")(slot, "shocked"),
   };
 });
 

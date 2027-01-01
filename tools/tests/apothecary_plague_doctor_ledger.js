@@ -267,19 +267,49 @@ record("BITTER-CURE-WITH-NOTHING-TO-MOVE-IS-A-SAFE-NO-OP-01", "an empty status b
   const lines = sb.G("applyTreeUtilityAbilityEffect")(s, node, 1, enemy.creatureObj, null);
   return { pass: /nothing to cure/i.test(lines.join(" ")) && Object.keys(enemy.statuses || {}).length === 0, lines };
 });
+// Bug fix (2 Jan 2027), Bug 59: every Bitter Cure test above calls
+// applyTreeUtilityAbilityEffect directly, already passing its own
+// `ally` argument in by hand -- none of them go through the real
+// dispatch path (matchTreeAbilityVerb/useTreeUtilityAbility) that
+// resolves "on <ally>" from the player's own typed command, which is
+// exactly where this bug lived: neither function's own friendly-
+// targeted gate listed moveStatusToEnemy, so the ally name was
+// silently dropped before ally resolution ever ran, and a cure "on
+// Ally" always landed on the caster instead. This drives the real
+// dispatch end to end.
+record("BITTER-CURE-ON-ALLY-REACHES-THE-NAMED-ALLY-THROUGH-REAL-DISPATCH-01", "matchTreeAbilityVerb recognizes \"bitter cure on ally\" and useTreeUtilityAbility's own ally resolution actually moves the ALLY's own Bleed, not the caster's", () => {
+  const sb = plainSandbox();
+  const s = freshApothecaryInCombat(sb);
+  learn(s, "bitter_cure", 1);
+  s.combat.player.playerStatuses = { bleed: { turnsLeft: 3, stacks: 1, dotPerTurn: 10 } };
+  const ally = addAlly(s, { statuses: { bleed: { turnsLeft: 3, stacks: 1, dotPerTurn: 10 } } });
+  const parsed = sb.G("matchTreeAbilityVerb")("bitter cure on ally", s);
+  const lines = sb.G("useTreeUtilityAbility")(s, "bitter_cure", "on ally");
+  return {
+    pass: !!parsed && parsed.nodeId === "bitter_cure" && !ally.statuses.bleed && !!s.combat.player.playerStatuses.bleed,
+    parsed, lines, allyStatuses: ally.statuses, selfStatuses: s.combat.player.playerStatuses,
+  };
+});
 
 // ---- Weakened Host ----
+// Bug fix (2 Jan 2027), Bug 54: all three tests below used to pass
+// `holder: enemy` (the roster SLOT) directly into a synthetic ctx --
+// that happened to make ctx.holder.statuses read correctly, but it
+// never matched the REAL call site (enemyIncomingDamage, combat.js),
+// which dispatches with holder: creature (the bare creatureObj, which
+// never carries a status bag) and now threads the slot in separately as
+// ctx.enemySlot. These three now build ctx the same (real) way, plus an
+// end-to-end test below that drives enemyIncomingDamage itself.
 record("WEAKENED-HOST-ADDS-10-PCT-DAMAGE-WITH-2-PLUS-PLAYER-STATUSES-ON-THE-TARGET-01", "calculateDamage.incoming's directApply multiplies edmg by 1.10 once the enemy carries 2+ player-applied statuses, regardless of source", () => {
   const sb = plainSandbox();
   const s = freshApothecaryInCombat(sb);
   learn(s, "weakened_host", 1);
   const enemy = sb.G("activeEnemySlot")(s.combat);
+  const creature = enemy.creatureObj;
   enemy.statuses = { venom: { appliedBy: "player" } };
-  const oneStatus = sb.G("MODIFIERS")["tree:apothecary:weakened_host"].behavior
-    ? null : null; // behavior dispatch is exercised via runHook below, not read directly
-  const resultOneStatus = sb.G("runHook")("calculateDamage.incoming", s, "enemy", { state: s, holder: enemy, role: "enemy", edmg: 100 });
+  const resultOneStatus = sb.G("runHook")("calculateDamage.incoming", s, "enemy", { state: s, holder: creature, role: "enemy", edmg: 100, enemySlot: enemy });
   enemy.statuses.chilled = { appliedBy: "player" };
-  const resultTwoStatuses = sb.G("runHook")("calculateDamage.incoming", s, "enemy", { state: s, holder: enemy, role: "enemy", edmg: 100 });
+  const resultTwoStatuses = sb.G("runHook")("calculateDamage.incoming", s, "enemy", { state: s, holder: creature, role: "enemy", edmg: 100, enemySlot: enemy });
   const oneVal = resultOneStatus.find((r) => r.key === "tree:apothecary:weakened_host").result;
   const twoVal = resultTwoStatuses.find((r) => r.key === "tree:apothecary:weakened_host").result;
   return { pass: oneVal === 100 && twoVal === 110, oneVal, twoVal };
@@ -289,8 +319,9 @@ record("WEAKENED-HOST-IGNORES-STATUSES-NOT-APPLIED-BY-THE-PLAYER-01", "two statu
   const s = freshApothecaryInCombat(sb);
   learn(s, "weakened_host", 1);
   const enemy = sb.G("activeEnemySlot")(s.combat);
+  const creature = enemy.creatureObj;
   enemy.statuses = { venom: { appliedBy: "enemy" }, chilled: { appliedBy: "enemy" } };
-  const result = sb.G("runHook")("calculateDamage.incoming", s, "enemy", { state: s, holder: enemy, role: "enemy", edmg: 100 });
+  const result = sb.G("runHook")("calculateDamage.incoming", s, "enemy", { state: s, holder: creature, role: "enemy", edmg: 100, enemySlot: enemy });
   const val = result.find((r) => r.key === "tree:apothecary:weakened_host").result;
   return { pass: val === 100, val };
 });
@@ -298,10 +329,27 @@ record("WEAKENED-HOST-INERT-WITHOUT-THE-NODE-LEARNED-01", "gated by hand on stat
   const sb = plainSandbox();
   const s = freshApothecaryInCombat(sb);
   const enemy = sb.G("activeEnemySlot")(s.combat);
+  const creature = enemy.creatureObj;
   enemy.statuses = { venom: { appliedBy: "player" }, chilled: { appliedBy: "player" } };
-  const result = sb.G("runHook")("calculateDamage.incoming", s, "enemy", { state: s, holder: enemy, role: "enemy", edmg: 100 });
+  const result = sb.G("runHook")("calculateDamage.incoming", s, "enemy", { state: s, holder: creature, role: "enemy", edmg: 100, enemySlot: enemy });
   const val = result.find((r) => r.key === "tree:apothecary:weakened_host").result;
   return { pass: val === 100, val };
+});
+// Bug 54, end-to-end: the REAL call site (enemyIncomingDamage, combat.js
+// -- what rollPlayerDamage's own enemy branch actually calls) with a
+// live enemy slot, no synthetic ctx at all. This is what the bug report
+// describes: Weakened Host "never does anything" in a real fight.
+record("WEAKENED-HOST-REAL-CALL-SITE-BOOSTS-ENEMYINCOMINGDAMAGE-01", "enemyIncomingDamage itself (not a synthetic runHook ctx) returns more damage once the real enemy slot carries 2+ player-applied statuses", () => {
+  const sb = plainSandbox();
+  const s = freshApothecaryInCombat(sb);
+  learn(s, "weakened_host", 1);
+  const enemy = sb.G("activeEnemySlot")(s.combat);
+  const creature = enemy.creatureObj;
+  enemy.statuses = {};
+  const baseline = sb.G("enemyIncomingDamage")(creature, s, 100, 1, "melee");
+  enemy.statuses = { venom: { appliedBy: "player" }, chilled: { appliedBy: "player" } };
+  const boosted = sb.G("enemyIncomingDamage")(creature, s, 100, 1, "melee");
+  return { pass: boosted > baseline, baseline, boosted };
 });
 
 // ---- Spreading Sickness ----
@@ -395,7 +443,7 @@ record("PURGE-CLEANSES-EVERY-FRIENDLY-AND-DEALS-50-PCT-POISON-PER-STATUS-REMOVED
     dmg, selfStatuses: s.combat.player.playerStatuses, allyStatuses: ally.statuses,
   };
 });
-record("PURGE-WITH-NOTHING-TO-CLEANSE-FREEZES-ZERO-BONUS-01", "zero statuses removed freezes pendingPurgeBonusPct at 0 -- magicPctByRank is 0, so every point of real damage this hit deals has to come from that frozen bonus (the engine's own 1-damage floor on a connecting hit is the only thing left, not Purge's own scaling)", () => {
+record("PURGE-WITH-NOTHING-TO-CLEANSE-FREEZES-ZERO-BONUS-01", "zero statuses removed freezes pendingPurgeBonusPct at 0 -- magicPctByRank is 0 and addsStashedMagicPctBonus adds nothing on top, so every point of real damage this hit deals has to come from that frozen bonus (the engine's own 1-damage floor on a connecting hit is the only thing left, not Purge's own scaling)", () => {
   const sb = plainSandbox();
   const s = freshApothecaryInCombat(sb);
   learn(s, "purge", 1);
@@ -405,15 +453,37 @@ record("PURGE-WITH-NOTHING-TO-CLEANSE-FREEZES-ZERO-BONUS-01", "zero statuses rem
   const dmg = before - sb.G("activeEnemySlot")(s.combat).hp;
   return { pass: s.combat.player.pendingPurgeBonusPct === 0 && dmg <= 1, dmg, pendingPurgeBonusPct: s.combat.player.pendingPurgeBonusPct };
 });
-record("PURGE-BONUS-MODIFIER-ONLY-FIRES-WHILE-PURGE-ITSELF-IS-IN-FLIGHT-01", "the calculateDamage.outgoing entry (registered via registerClassTreeModifiers at key tree:apothecary:plague_doctor:purge:0, the node's own inline `modifiers` array) reads 0 for any other actionIdInFlight, even with a stale pendingPurgeBonusPct left over from a prior cast", () => {
-  const sb = plainSandbox();
-  const s = freshApothecaryInCombat(sb);
-  learn(s, "purge", 1);
-  s.combat.player.pendingPurgeBonusPct = 1.5;
-  s.combat.player.actionIdInFlight = "venom_vial";
-  const mod = sb.G("MODIFIERS")["tree:apothecary:plague_doctor:purge:0"];
-  const val = mod.value({ holder: s });
-  return { pass: val === 0, val };
+// Bug fix (2 Jan 2027), Bug 55: Purge's old calculateDamage.outgoing
+// "burst"-bucket entry (tree:apothecary:plague_doctor:purge:0) applied
+// pendingPurgeBonusPct as a MULTIPLIER on top of a base spell power that
+// was always 0 (magicPctByRank: [0]) -- multiplying 0 by anything is
+// still 0, so Purge dealt only the engine's 1-damage floor regardless of
+// how many statuses it cleared. Fixed by folding pendingPurgeBonusPct
+// directly into magicPct via addsStashedMagicPctBonus (the same generic
+// primitive Wildcasting's Overflow already established, pipeline.js),
+// so it's the hit's actual base power, not a bonus on top of nothing.
+// The old modifier entry this replaces (and the test that exercised it,
+// PURGE-BONUS-MODIFIER-ONLY-FIRES-WHILE-PURGE-ITSELF-IS-IN-FLIGHT-01) is
+// gone -- addsStashedMagicPctBonus is read directly off Purge's own
+// action object, so a stale pendingPurgeBonusPct structurally can't leak
+// into any other action's damage (no other action declares this field).
+record("PURGE-REAL-DAMAGE-SCALES-WITH-STATUSES-REMOVED-NOT-JUST-THE-1-DAMAGE-FLOOR-01", "3 statuses removed deals meaningfully more damage than 0 removed -- the bug this fix addresses: Purge's bonus used to multiply a base of 0, so it never dealt more than the engine's 1-damage floor no matter how many statuses it cleared", () => {
+  const a = plainSandbox();
+  const sa = freshApothecaryInCombat(a);
+  learn(sa, "purge", 1);
+  sa.combat.player.playerStatuses = {};
+  const beforeA = a.G("activeEnemySlot")(sa.combat).hp;
+  withForcedHit(a, () => a.G("useTreeAbility")(sa, "purge"));
+  const dmgZeroRemoved = beforeA - a.G("activeEnemySlot")(sa.combat).hp;
+  const b = plainSandbox();
+  const sb2 = freshApothecaryInCombat(b);
+  learn(sb2, "purge", 1);
+  sb2.combat.player.playerStatuses = { bleed: { turnsLeft: 2 } };
+  const ally = addAlly(sb2, { statuses: { venom: { turnsLeft: 2 }, chilled: { turnsLeft: 2 } } });
+  const beforeB = b.G("activeEnemySlot")(sb2.combat).hp;
+  withForcedHit(b, () => b.G("useTreeAbility")(sb2, "purge"));
+  const dmgThreeRemoved = beforeB - b.G("activeEnemySlot")(sb2.combat).hp;
+  return { pass: dmgThreeRemoved > dmgZeroRemoved * 5, dmgZeroRemoved, dmgThreeRemoved };
 });
 
 // ---- Pandemic ----
@@ -502,6 +572,28 @@ record("LEECH-DRAUGHT-DOES-NOT-FIRE-OFF-A-NON-VIAL-ACTION-01", "the same hit, wi
   sb.G("runHook")("applyAndReact.onHitDealt", s, "player", { state: s, holder: s, role: "player", edmg: 200 });
   return { pass: s.health === 500, selfHealth: s.health };
 });
+// Bug fix (2 Jan 2027), Bug 57: every test above dispatches
+// applyAndReact.onHitDealt directly via runHook -- it never goes
+// through rollPlayerDamageCoreForPipeline's own runReactionHook call
+// (pipeline.js), which is the real dispatch point a live cast uses and
+// which used to discard this exact hook's return outright. None of
+// those tests could have caught that: they prove the heal itself
+// happens, never that its line actually reaches the player. This casts
+// Venom Vial for real (useTreeAbility, the same path the player's own
+// input drives) and checks the returned lines themselves.
+record("LEECH-DRAUGHT-LINE-ACTUALLY-PRINTS-ON-A-REAL-CAST-01", "a real Venom Vial cast with Leech Draught learned returns a line naming Leech Draught's own heal, not just the vial's own flavor line", () => {
+  const sb = plainSandbox();
+  const s = freshApothecaryInCombat(sb);
+  learn(s, "venom_vial", 1);
+  learn(s, "leech_draught", 1);
+  const ally = addAlly(s, { health: 100, maxHealth: 1000 });
+  // Health alone isn't a safe check here -- a real cast also resolves
+  // the rest of the round (the enemy's own counter-hits), which can
+  // easily outweigh the heal -- so this checks the printed line itself,
+  // which is what Bug 57 is actually about.
+  const lines = withForcedHit(sb, () => sb.G("useTreeAbility")(s, "venom_vial"));
+  return { pass: /Leech Draught siphons \d+ Health/.test(lines.join(" ")), lines };
+});
 
 // ---- Bloodletting ----
 record("BLOODLETTING-HEALS-10-PCT-WHEN-A-BLANKET-CLEANSE-REMOVES-VENOM-FROM-AN-ALLY-01", "cleanseFriendlyStatuses (Field Triage/Panacea/Purge's shared helper) triggers Bloodletting's own 10% heal on the cleansed ally when Venom was among the removed statuses", () => {
@@ -563,6 +655,32 @@ record("TRANSFUSION-WITH-NO-ALLY-NAMED-HEALS-SELF-01", "healTarget falls back to
   sb.G("applyTreeUtilityAbilityEffect")(s, node, 1, null, null);
   return { pass: s.health === 700, selfHealth: s.health };
 });
+// Bug fix (2 Jan 2027), Bug 59: same gap BITTER-CURE-ON-ALLY-REACHES-
+// THE-NAMED-ALLY-THROUGH-REAL-DISPATCH-01 (above) found and fixed for
+// Bitter Cure -- every TRANSFUSION test above calls
+// applyTreeUtilityAbilityEffect directly with its own `ally` argument,
+// never through the real dispatch matchTreeAbilityVerb/
+// useTreeUtilityAbility use to resolve "on <ally>" from a typed
+// command; selfHealthCostThenHealFriendly was missing from both
+// functions' own friendly-targeted gates the same way
+// moveStatusToEnemy was.
+record("TRANSFUSION-ON-ALLY-REACHES-THE-NAMED-ALLY-THROUGH-REAL-DISPATCH-01", "matchTreeAbilityVerb recognizes \"transfusion on ally\" and useTreeUtilityAbility's own ally resolution actually heals the ALLY, not the caster", () => {
+  const sb = plainSandbox();
+  const s = freshApothecaryInCombat(sb);
+  learn(s, "transfusion", 1);
+  s.health = 1000; s.maxHealth = 1000;
+  const ally = addAlly(s, { health: 400, maxHealth: 1000 });
+  const parsed = sb.G("matchTreeAbilityVerb")("transfusion on ally", s);
+  // Health alone isn't a safe check here -- useTreeUtilityAbility's
+  // real dispatch also resolves the rest of the round (the enemy's own
+  // counter-hits), which can outweigh the heal -- so this checks the
+  // printed line itself names the ally, not the caster.
+  const lines = sb.G("useTreeUtilityAbility")(s, "transfusion", "on ally");
+  return {
+    pass: !!parsed && parsed.nodeId === "transfusion" && /Transfusion mends Ally's wounds/.test(lines.join(" ")),
+    parsed, lines,
+  };
+});
 record("TRANSFUSIONS-SELF-COST-CAN-END-THE-FIGHT-AND-THE-HEAL-BRANCH-SKIPS-SAFELY-01", "applySelfHealthCost has no floor of its own -- same as Volatility's precedent, a low-Health caster can be taken all the way to a solo wipe by its own cost -- and the guarded `state.combat && state.health > 0` check (combat.js) skips the follow-up heal cleanly rather than crashing on a null combat", () => {
   const sb = plainSandbox();
   const s = freshApothecaryInCombat(sb);
@@ -600,6 +718,25 @@ record("BLACK-REMEDY-HEAL-SPLIT-DOES-NOT-FIRE-OFF-A-DIFFERENT-ACTION-01", "the s
   s.combat.player.actionIdInFlight = "venom_vial";
   sb.G("runHook")("applyAndReact.onHitDealt", s, "player", { state: s, holder: s, role: "player", edmg: 300 });
   return { pass: s.health === 500, selfHealth: s.health };
+});
+// Bug fix (2 Jan 2027), Bug 57: same gap LEECH-DRAUGHT-LINE-ACTUALLY-
+// PRINTS-ON-A-REAL-CAST-01 (above) found and fixed for Leech Draught --
+// both BLACK-REMEDY tests above dispatch applyAndReact.onHitDealt
+// directly via runHook, never through the real pipeline.js call site.
+// This casts Black Remedy for real and checks the returned lines.
+record("BLACK-REMEDY-LINE-ACTUALLY-PRINTS-ON-A-REAL-CAST-01", "a real Black Remedy cast returns lines naming its own split-heal for self and the ally, not just the spell's own flavor line", () => {
+  const sb = plainSandbox();
+  const s = freshApothecaryInCombat(sb);
+  learn(s, "black_remedy", 1);
+  s.health = 500; s.maxHealth = 1000;
+  addAlly(s, { health: 500, maxHealth: 1000, name: "Ally1" });
+  // Health alone isn't a safe check here -- a real cast also resolves
+  // the rest of the round (the enemy's own counter-hits), which can
+  // easily outweigh the heal -- so this checks the printed lines
+  // themselves, which is what Bug 57 is actually about.
+  const lines = withForcedHit(sb, () => sb.G("useTreeAbility")(s, "black_remedy"));
+  const joined = lines.join(" ");
+  return { pass: /Black Remedy mends your own wounds/.test(joined) && /Black Remedy mends Ally1's wounds/.test(joined), lines };
 });
 
 const pass = ledger.filter((e) => e.pass).length;
