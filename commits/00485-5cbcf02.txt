@@ -1,0 +1,23 @@
+range: 19da4d93880ac037b0f967aeb6b7943bf010a1aa..5cbcf023fbf1c638622ec9af7cb4219d6e41f6b7
+=== 5cbcf023fbf1c638622ec9af7cb4219d6e41f6b7 2027-01-01 20:21:11 +0000
+Fix bug 107: Elemental Carvings gave constructs the raw element key, not its damage type
+Elemental Carvings' infusedElement write used state.activeElement
+directly as damageType. Every real consumer of this field
+(allyInfusedDamageType, Resonance, infused_element_bonus) expects a
+damage-type-family key (e.g. "spatial"), not the raw element key
+(e.g. "transportation") -- elementKeyToDamageType (js/data/
+damagetypes.js) is what converts between them. Infuse Weapon/
+Elemental Communion's own infusedElement writers (combat.js) never
+needed this conversion only because neither of their curated element
+vocabularies happens to include a Spatial-family element; Elemental
+Carvings reads the player's full active element, so a Spatial Mage's
+construct stored the unconverted "transportation," matching no real
+damage-type family and falling through to physical.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/engine/summons.js                | 13 ++++++++++++-
+ tools/tests/mage_summoner_ledger.js | 24 ++++++++++++++++++++++++
+ 2 files changed, 36 insertions(+), 1 deletion(-)
