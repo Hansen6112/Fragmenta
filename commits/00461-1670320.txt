@@ -1,0 +1,28 @@
+range: 085e05914cc696cc89da37f078bb33637851cf80..167032068059f6864fe34c94c18426a6d1eb4f2d
+=== 167032068059f6864fe34c94c18426a6d1eb4f2d 2027-01-01 03:33:50 +0000
+Fix bug 57: Elemental/Chain Reaction, Leech Draught, Black Remedy printed nothing
+rollPlayerDamageCoreForPipeline's applyAndReact.onHitDealt dispatch
+discarded runReactionHook's own return outright -- by a prior comment's
+own admission, deliberately, since nothing destructured it at the time.
+Elemental Reaction/Chain Reaction (elementalReactionConsume), Leech
+Draught (leechDraughtHeal) and Black Remedy (blackRemedyHealSplit) all
+register on this exact hook and all return real flavor lines (a
+reaction arcing to a second enemy, a heal, in Chain Reaction's case
+potentially a kill) -- the state changes always happened for real, but
+none of it ever printed.
+
+Threaded the hook's return out through rollPlayerDamageCoreForPipeline,
+calculateDamagePlayerActor and both of applyAndReactPlayerActor's
+branches. combat.js's byte-identical sibling (rollPlayerDamage) is
+untouched: its own 3 call sites (Riposte/Countercut/Set the Spear)
+consume a bare number, not a {dmg, lines} shape, and the bug report
+names only the pipeline.js function.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/engine/pipeline.js                          | 40 ++++++++++++++++++++++---
+ tools/tests/apothecary_elementist_ledger.js    | 20 +++++++++++++
+ tools/tests/apothecary_plague_doctor_ledger.js | 41 ++++++++++++++++++++++++++
+ 3 files changed, 97 insertions(+), 4 deletions(-)
