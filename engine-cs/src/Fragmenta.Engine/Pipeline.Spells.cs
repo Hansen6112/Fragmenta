@@ -7,12 +7,12 @@ namespace Fragmenta.Engine
     // ability does when it hits (js/data/actions.js). Spells ignore cover.
     internal sealed partial class Pipeline
     {
-        private int RollSpellDamage(Enemy enemy, string damageType, BonusesUsed used)
+        private int RollSpellDamage(Enemy enemy, string damageType, BonusesUsed used, double part = 1)
         {
-            int magic = _state.Magic;
+            int magic = JsMath.Round(_state.Magic * part);
             double power = _rng.Int(magic - 2, magic + 2);
             if (Has("arcane_convergence")) power = Math.Max(power, _rng.Int(magic - 2, magic + 2));
-            power *= 1 + magic / _data.SpellPowerDivisor;
+            power *= 1 + _state.Magic / _data.SpellPowerDivisor;
             double defense = Math.Max(0, enemy.Defense) * (Has("precision_formula") ? 0.7 : 1);
             double dealt = Mitigate(power, EnemyResistance(enemy, damageType, defense));
             int damage = Math.Max(1, JsMath.Round(dealt * DamageBonuses(enemy, used, defenseIsHigher: false, isSpell: true, damageType, out _)));
@@ -136,7 +136,7 @@ namespace Fragmenta.Engine
                     lines.Add($"{hit} before it can track where you went.");
                     break;
                 case "air":
-                    _combat.AgilityBuff = 10;
+                    _combat.Buffs.Replace(new Buff(BuffKind.Agility, 10, 1));
                     lines.Add($"{hit}, leaving you lighter on your feet.");
                     break;
                 case "frost":

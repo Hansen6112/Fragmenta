@@ -212,13 +212,25 @@ namespace Fragmenta.Engine
                 _combat.Blocks = 0;
             }
             Add(conditional, _combat.SworeNotToFlee ? 0.15 : 0);
+            if (Rank("attuned_reagents") > 0 && Array.IndexOf(Reactive, damageType) >= 0) Add(conditional, 0.05);
+            if (LastUsed(Vials)) Add(conditional, ByRank("strong_brew", 0.05, 0.1, 0.15));
+            if (LastUsed(Bombs)) Add(stacking, _combat.Volatility * ByRank("volatility", 0.02, 0.03, 0.04));
+            if (_combat.LastAttack == "gethak_unbound") Add(burst, _combat.UnboundBonus);
             if (Rank("ash_and_ember") > 0) Add(conditional, damageType == "fire" ? ByRank("ash_and_ember", 0.1, 0.15, 0.2) : 0);
             if (Rank("scent_of_blood") > 0) Add(conditional, faced.Hp < faced.Stats.Hp * 0.5 ? 0.15 : 0);
             if (_state.AttacksFromAfar) Add(conditional, ByRank("bow_training", 0.05, 0.1, 0.15));
+            if (Rank("elemental_reaction") > 0 && ReactsTo(faced, damageType) != null) Add(conditional, ByRank("elemental_reaction", 0.2, 0.3));
+            if (_combat.LastAttack == "purge") Add(burst, _combat.PurgeBonus);
             if (_combat.Aimed) Add(stacking, 0.1);
             _combat.Aimed = false;
             Add(stacking, _combat.Draw * ByRank("patient_draw", 0.1, 0.12, 0.15));
             _combat.Draw = 0;
+            if (_combat.Buffs.Find(BuffKind.Infused) is Buff infused)
+            {
+                if (Rank("resonance") > 0 && infused.Element == damageType && enemy.Template.DmgTags.TryGetValue(damageType!, out string? tag) && tag == "weak") Add(conditional, 0.05);
+                Add(conditional, infused.Amount);
+            }
+            Add(conditional, Math.Min(3, faced.Statuses.Count) * ByRank("compound_toxicity", 0.05, 0.08, 0.1));
             if (Has("hunters_instinct")) Add(conditional, _combat.Round == 1 ? 1.3 - 1 : 0);
             if (_state.Equipment.IsTwoHanded) Add(conditional, 0.05 * Rank("two_handed_training"));
             if (enemy.Status("stagger") != null) Add(conditional, ByRank("weight_of_iron", 0.1, 0.15, 0.2));
@@ -344,7 +356,7 @@ namespace Fragmenta.Engine
         // player, before Temporary Health.
         private int HitPlayer(int damage, string delivery, string damageType, double softened, List<string> lines)
         {
-            damage = Soften(damage, delivery == "melee" && _combat.IsCovered(_combat.PlayerPosition) ? _data.Formation.CoverDamageReduction : 0, softened);
+            damage = Soften(damage, delivery == "melee" && _combat.IsCovered(_combat.PlayerPosition) ? _data.Formation.CoverDamageReduction : 0, softened, damageType);
             if (Rank("immovable") > 0) damage = Math.Min(damage, JsMath.Round(_state.MaxHealth * 0.25));
             _combat.TookDamage = true;
             if (damage > 0) _combat.LastHitType = damageType;
@@ -511,9 +523,9 @@ namespace Fragmenta.Engine
 
         private double ChanceToDodge => Math.Min(0.75, (_state.Equipment.ArmorWeight == "light" ? ByRank("sidestep", 0.05, 0.08, 0.12) : 0) + _combat.Buffs.Of(BuffKind.Dodge));
 
-        private double PlayerAgility => Math.Max(0, _state.Agility + _combat.AgilityBuff);
+        private double PlayerAgility => Math.Max(0, _state.Agility + _combat.Buffs.Of(BuffKind.Agility));
 
-        public double PlayerSpeed => Math.Max(0, _state.Speed + StatusTotal(d => d.Spd));
+        public double PlayerSpeed => Math.Max(0, _state.Speed + StatusTotal(d => d.Spd) + _combat.Buffs.Of(BuffKind.Speed));
 
         public static double CompanionSpeed(Companion companion) => Math.Max(0, companion.Speed + StatusTotal(companion.Statuses, d => d.Spd));
 

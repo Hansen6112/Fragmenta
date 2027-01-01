@@ -65,6 +65,9 @@ namespace Fragmenta.Engine
         /// <summary>From the player's abilities. They carry on after a fight, as in the JavaScript game.</summary>
         public Buffs Buffs { get; } = new Buffs();
 
+        /// <summary>Damage it takes before Health does, in one fight.</summary>
+        public int TempHealth { get; internal set; }
+
         /// <summary>Front or back row and column in the current or last fight, or null if dead when it began.</summary>
         public string? Position { get; internal set; }
 
@@ -103,6 +106,7 @@ namespace Fragmenta.Engine
         internal void StartFight(string? position)
         {
             RoundsFought = 0;
+            TempHealth = 0;
             FirstHitLanded = false;
             HoldTheLineUsed = false;
             RiposteReady = true;

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text.RegularExpressions;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 
@@ -24,6 +25,7 @@ public sealed class Transcript
     /// <summary>Plays the same commands in C#. Returns null, or a description of the first difference.</summary>
     public string? FirstDifference(GameData data)
     {
+        if (Character.Pretend != null) data = Pretending(Character.Pretend);
         var state = new GameState(data, Character.Race, Character.Origin, Character.Class, Character.PointBuy, Character.Level, Character.Element)
         {
             Xp = Character.Xp,
@@ -53,6 +55,24 @@ public sealed class Transcript
         return null;
     }
 
+    private static readonly Dictionary<string, GameData> Pretended = new();
+
+    private static GameData Pretending(Pretend pretend)
+    {
+        string key = $"{pretend.AttackType} {pretend.WeakTo}";
+        lock (Pretended)
+        {
+            if (Pretended.TryGetValue(key, out GameData? data)) return data;
+            data = Pretended[key] = LoadData();
+            foreach (CreatureTemplate creature in data.Creatures.Values)
+            {
+                creature.AttackType = pretend.AttackType ?? creature.AttackType;
+                if (pretend.WeakTo != null) creature.DmgTags[pretend.WeakTo] = "weak";
+            }
+            return data;
+        }
+    }
+
     private static List<string> Run(Game game, GameData data, string command) => command.Split(' ', 2) switch
     {
         ["attack"] => game.Attack(),
@@ -75,8 +95,14 @@ public sealed class Transcript
         ["encounter", var id] => game.StartFight(id),
         [var ability] when data.Elements.Any(e => e.Value.Ability.ToLowerInvariant() == ability) => game.UseElement(data.Elements.First(e => e.Value.Ability.ToLowerInvariant() == ability).Key),
         _ when AbilityNamed(data, command) is TreeNode node => game.UseAbility(node.Id),
+        _ when Choices.Match(command) is { Success: true } m && AbilityNamed(data, m.Groups[1].Value) is TreeNode node => game.UseAbility(node.Id, Chosen(m.Groups[2]), Chosen(m.Groups[3])),
         _ => throw new InvalidDataException($"Unknown command in transcript: {command}"),
     };
+
+    // "infuse weapon on kessa as frost"
+    private static readonly Regex Choices = new("^(.+?)(?: on (.+?))?(?: as (\\S+))?$");
+
+    private static string? Chosen(Group group) => group.Success ? group.Value : null;
 
     private static List<string> Quietly(Action action)
     {
@@ -90,9 +116,10 @@ public sealed class Transcript
     private static readonly Dictionary<BuffKind, string> BuffNames = new()
     {
         [BuffKind.TakesLess] = "incomingDmgReductionPct", [BuffKind.TakesMore] = "incomingDmgIncreasePct", [BuffKind.Attack] = "atkPctBuff", [BuffKind.Defense] = "defPctBuff", [BuffKind.Dodge] = "dodgeChanceBuff",
+        [BuffKind.Agility] = "agi", [BuffKind.Speed] = "spd", [BuffKind.LingeringSalve] = "lingeringSalveRegen", [BuffKind.BracingSalve] = "tonicActiveMarker", [BuffKind.Infused] = "infusedElement", [BuffKind.Ward] = "elementalWardPct",
     };
 
-    private static IEnumerable<string> Shown(Buffs buffs) => buffs.All.Select(b => FormattableString.Invariant($"{BuffNames[b.Kind]} {b.Amount} {b.TurnsLeft}"));
+    private static IEnumerable<string> Shown(Buffs buffs) => buffs.All.Select(b => FormattableString.Invariant($"{BuffNames[b.Kind]} {b.Amount} {b.TurnsLeft} {b.Element} {b.Status}").TrimEnd());
 
     // The same shape as snapshot() in record_fights.js.
     private static JObject Snapshot(GameState s)
@@ -103,7 +130,7 @@ public sealed class Transcript
         {
             snapshot["combat"]!["casting"] = JObject.FromObject(new
             {
-                casts = c.Casts, cooldowns = c.Cooldowns, defense = c.DefenseBuff, defenseTurns = c.DefenseBuffTurns, agility = c.AgilityBuff, aimed = c.Aimed,
+                casts = c.Casts, cooldowns = c.Cooldowns, defense = c.DefenseBuff, defenseTurns = c.DefenseBuffTurns, agility = c.Buffs.Of(BuffKind.Agility), aimed = c.Aimed,
             });
         }
         if (s.Learned.Count > 0)
@@ -121,6 +148,14 @@ public sealed class Transcript
                 {
                     concealed = c.Concealed, marked = c.Marked == null ? (int?)null : c.Enemies.IndexOf(c.Marked), turns = new[] { c.UntouchableTurns, c.ShadowTurns, c.RunDownTurns },
                     hurt = c.TookDamage, draw = c.Draw, strikeBonus = c.StrikeBonus, packBonus = c.PackBonus, secondKnife = c.SecondKnife, apexUses = c.ApexUses,
+                });
+            }
+            if (c != null && s.Class == "apothecary")
+            {
+                snapshot["trees"]!["apothecary"] = JObject.FromObject(new
+                {
+                    volatility = c.Volatility, unbound = c.UnboundBonus, purge = c.PurgeBonus, element = c.ChosenElement,
+                    shields = s.Party.Select(p => p.TempHealth), freeActionsUsed = c.Spent,
                 });
             }
         }
@@ -170,6 +205,7 @@ public sealed class Transcript
         {
             var status = new Dictionary<string, object> { ["turnsLeft"] = s.TurnsLeft, ["stacks"] = s.Stacks, ["appliedBy"] = "player" };
             if (s.Damage > 0) status["dotPerTurn"] = s.Damage;
+            if (s.Source != null) status["source"] = s.Source;
             if (s.Fresh != null) status["appliedThisTurn"] = s.Fresh;
             statuses[s.Effect.Id] = status;
         }
@@ -208,10 +244,17 @@ public sealed class RecordedCharacter
     public string? Element;
     public StatTable PointBuy = new();
     public int Level, Xp, Hour;
+    public Pretend? Pretend;
     public int? AbilityPoints;
     public int? Gold;
     public List<string> Items = new();
     public List<string> Companions = new();
+}
+
+/// <summary>Changes to every creature, for what none of the ported ones can show.</summary>
+public sealed class Pretend
+{
+    public string? AttackType, WeakTo;
 }
 
 public sealed class RecordedStep
