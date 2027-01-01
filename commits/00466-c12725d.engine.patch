@@ -1,0 +1,62 @@
+diff --git a/js/engine/pipeline.js b/js/engine/pipeline.js
+index 585a775..c598424 100644
+--- a/js/engine/pipeline.js
++++ b/js/engine/pipeline.js
+@@ -1449,6 +1449,22 @@ function maybeApplyAllyInfusedStatus(ally, enemySlot, edmg) {
+   const label = (getStatusEffect(entry.statusId) || {}).name || entry.statusId;
+   return [`${ally.name}'s infused strike leaves ${withThe(enemySlot.creatureObj.name, false)} ${label}.`];
+ }
++// Bug fix (2 Jan 2027), Bug 62: the player's OWN hits had no equivalent
++// of maybeApplyAllyInfusedStatus above, so Elemental Communion's "and
++// their hits apply that element's status" only ever happened for a
++// companion, never the caster -- despite Communion infusing the player
++// too (state.combat.player.playerBuffs.infusedElement, combat.js).
++// enemySlot here is applyAndReactPlayerActor's own stale-creature shim
++// (no .alive of its own, per that function's header) -- hp > 0 post-
++// decrement is its equivalent liveness check.
++function maybeApplyPlayerInfusedStatus(state, enemySlot, edmg) {
++  const entry = state.combat.player.playerBuffs.infusedElement;
++  if (!entry || !entry.appliesStatusOnHit || !entry.statusId || edmg <= 0 || enemySlot.hp <= 0) return [];
++  const result = applyEnemyStatus(enemySlot, entry.statusId, { turns: 1, appliedBy: "player" });
++  if (!result.applied) return [];
++  const label = (getStatusEffect(entry.statusId) || {}).name || entry.statusId;
++  return [`Your infused strike leaves ${withThe(enemySlot.creatureObj.name, false)} ${label}.`];
++}
+ function applyAndReactAllyActor(actor, target, dmgInfo, ctx, action) {
+   const state = ctx.state;
+   const ally = actor.ref;
+@@ -2938,7 +2954,13 @@ function rollPlayerDamageCoreForPipeline(actor, target, ctx, activeElement, acti
+     // action that already declares its own damageType (none in
+     // Warrior's kit today) would still be forced to Fire while the
+     // pending buff is live.
+-    const weaponDType = DAMAGE_TYPES_V2 ? (pendingNextAttackBuff && pendingNextAttackBuff.forceDamageType ? pendingNextAttackBuff.forceDamageType : resolveDamageType(action, equipmentWeaponDamageType(state), null)) : null;
++    // Bug fix (2 Jan 2027), Bug 62: Elementist's infusedElement (Infuse
++    // Weapon/Elemental Communion, combat.js) was never read on the
++    // player's own weapon-type resolution either -- infusedWeaponDamageType
++    // (actions.js) below Red Tithe's own unconditional override (weaker,
++    // standing) but above the raw equipment fallback, same priority
++    // allyPlain's own identical fix uses.
++    const weaponDType = DAMAGE_TYPES_V2 ? (pendingNextAttackBuff && pendingNextAttackBuff.forceDamageType ? pendingNextAttackBuff.forceDamageType : resolveDamageType(action, infusedWeaponDamageType(state, "player", equipmentWeaponDamageType(state)), null)) : null;
+     const weaponMitigateDef = DAMAGE_TYPES_V2 ? resistingDefenseValue(weaponDType, effDef, creature.magic) : effDef;
+     // atk: peeked via stat() (pure) -- see this section's header on the
+     // Siege Corps purity fix. Produces the identical number as
+@@ -3348,6 +3370,11 @@ function applyAndReactPlayerActor(actor, target, dmgInfo, ctx, action) {
+   // null` by design per that entry's own notes; a generic dispatch here
+   // would fire it a second time.)
+   const zeroDamageLinesPlayer = COMBAT_UNIFY.R2 && edmg === 0 ? runReactionHook("applyAndReact.onZeroDamage", creature, "enemy", { state, holder: creature, role: "enemy" }) : [];
++  // Bug fix (2 Jan 2027), Bug 62: see maybeApplyPlayerInfusedStatus's own
++  // header -- the ally-side twin of this call already sits in the
++  // equivalent spot in applyAndReactAllyActor, right after that hit's own
++  // lastDamageType write.
++  const infusedLinesPlayer = maybeApplyPlayerInfusedStatus(state, enemySlot, edmg);
+   const lines = action.flavorLine(state, creature, edmg, dmgInfo);
+   // Bug fix (2 Jan 2027), Bug 57: onHitDealtLines (dmgInfo, threaded
+   // from rollPlayerDamageCoreForPipeline's own applyAndReact.onHitDealt
+@@ -3358,6 +3385,7 @@ function applyAndReactPlayerActor(actor, target, dmgInfo, ctx, action) {
+   // zero-damage hit would be known).
+   lines.push(...(dmgInfo.onHitDealtLines || []));
+   lines.push(...zeroDamageLinesPlayer);
++  lines.push(...infusedLinesPlayer);
+ 
+   // No "&& enemySlot.alive" guard here, unlike the ally-actor branches
+   // above -- playerAttackLegacy's own kill check is the bare

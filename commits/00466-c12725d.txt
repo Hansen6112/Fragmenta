@@ -1,0 +1,41 @@
+range: 45d39dc886e4e39e5bd4d8f182961815cacad5cc..c12725ddfba6bbe404b90cc6b359233a8e78090c
+=== c12725ddfba6bbe404b90cc6b359233a8e78090c 2027-01-01 14:51:42 +0000
+Fix bug 62: Infuse Weapon/Elemental Communion didn't change damage type, Resonance never fired for an ally, player's own hits never gave Communion's status
+Three related gaps in Elementist's infusedElement buff (Infuse Weapon,
+Elemental Communion):
+
+- Every weapon-damage-type resolution for a plain/basic attack (the
+  player's own, and all four ally formulas: allyPlain, kitAllyBasic,
+  kitAllyAbility, kitAllyAbilitySplash) went straight to the raw
+  equipped weapon's own type, never reading infusedElement at all -- so
+  an infused weapon never actually changed what kind of damage landed,
+  for the player or a companion, and weaknesses (dmgTagMultiplier)
+  never applied to that hit. Fixed with a new infusedWeaponDamageType
+  helper, slotted into resolveDamageType's own "weaponDamageType"
+  argument (actions.js/pipeline.js) -- an action's own explicit
+  damageType still wins, unaffected.
+
+- The ally-side calculateOutgoingMultiplier calls (the same 3 ally
+  formulas) never even passed a damageType in ctx, so Resonance's own
+  "+5% against the infused element's weakness" check (ctx.damageType
+  !== entry.damageType) could never match for an ally -- Resonance did
+  nothing for a companion. Fixed by threading damageType through those
+  calls once the type above is correctly resolved.
+
+- maybeApplyAllyInfusedStatus (pipeline.js) already applied Elemental
+  Communion's "and their hits apply that element's status" for an
+  ally's hit, but the player's OWN hits had no equivalent dispatch at
+  all -- only companions' attacks ever gave the status, never the
+  caster's, despite Communion infusing the player too. Added
+  maybeApplyPlayerInfusedStatus, dispatched from applyAndReactPlayerActor
+  the same way the ally-side twin already is.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/actions.js                          | 30 +++++++++---
+ js/data/modifiers.js                        | 16 +++---
+ js/engine/pipeline.js                       | 30 +++++++++++-
+ tools/tests/apothecary_elementist_ledger.js | 75 ++++++++++++++++++++++++++++-
+ 4 files changed, 134 insertions(+), 17 deletions(-)
