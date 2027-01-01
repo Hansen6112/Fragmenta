@@ -1708,6 +1708,14 @@
     "spd": -5,
     "acc": -8
    }
+  },
+  "arcane_bleed": {
+   "id": "arcane_bleed",
+   "name": "Arcane Bleed",
+   "damageType": "force",
+   "turns": 3,
+   "maxStacks": 1,
+   "debuff": {}
   }
  },
  "trees": {
@@ -4315,6 +4323,7 @@
          1.4,
          1.5
         ],
+        "ofElement": true,
         "elementHits": 1,
         "holdsTheLine": true
        }
@@ -4342,6 +4351,7 @@
          0.7,
          0.85
         ],
+        "ofElement": true,
         "elementHits": 0.5,
         "elementHitsSurely": {
          "node": "deepened_element",
@@ -4381,6 +4391,7 @@
          0.6
         ],
         "bolts": 3,
+        "ofElement": true,
         "elementHits": 0.3,
         "others": [
          0.5,
@@ -4420,6 +4431,7 @@
          2.5,
          3
         ],
+        "ofElement": true,
         "elementHits": 1,
         "elementTurns": 2,
         "holdsTheLine": true
@@ -4496,6 +4508,7 @@
          0.6,
          0.6
         ],
+        "ofElement": true,
         "elementHits": 1,
         "statuses": [
          "rooted",
@@ -4641,6 +4654,7 @@
          0.85
         ],
         "twin": true,
+        "ofElement": true,
         "elementHits": 1,
         "holdsTheLine": true
        }
@@ -4847,6 +4861,7 @@
          0.8,
          1
         ],
+        "ofElement": true,
         "attackToo": [
          1,
          1
@@ -4905,6 +4920,7 @@
          0.7,
          0.85
         ],
+        "ofElement": true,
         "attackToo": [
          1,
          1
@@ -5029,6 +5045,7 @@
          0.7,
          0.7
         ],
+        "ofElement": true,
         "elementHits": 1,
         "special": "raiseTargetCooldownsOnHit",
         "holdsTheLine": true
@@ -5153,10 +5170,705 @@
          2,
          2.4
         ],
+        "ofElement": true,
         "elementHits": 1,
         "special": "raiseTargetCooldownIfAny",
         "holdsTheLine": true
        }
+      }
+     }
+    ]
+   }
+  ],
+  "bruise": [
+   {
+    "id": "wildcasting",
+    "name": "Wildcasting",
+    "kind": "visible",
+    "tierPoints": {
+     "1": 0,
+     "2": 3,
+     "3": 8,
+     "4": 14
+    },
+    "nodes": [
+     {
+      "id": "raw_bolt",
+      "name": "Raw Bolt",
+      "tier": 1,
+      "maxRank": 3,
+      "ability": {
+       "cooldown": 2,
+       "attack": {
+        "name": "Raw Bolt",
+        "missLine": "Your bolt goes wide — the {target} isn't where you expected.",
+        "hitLine": "{verb}.",
+        "magic": [
+         1.2,
+         1.3,
+         1.4
+        ],
+        "ofElement": true,
+        "strain": 1,
+        "elementHits": 1,
+        "holdsTheLine": true
+       }
+      }
+     },
+     {
+      "id": "untamed",
+      "name": "Untamed",
+      "tier": 1,
+      "maxRank": 3
+     },
+     {
+      "id": "wild_surge",
+      "name": "Wild Surge",
+      "tier": 2,
+      "maxRank": 2,
+      "prereq": "raw_bolt",
+      "ability": {
+       "cooldown": 4,
+       "attack": {
+        "name": "Wild Surge",
+        "missLine": "Your surge goes wide — the {target} isn't where you expected.",
+        "hitLine": "Raw {element} tears loose across the row, half out of your control.",
+        "magic": [
+         0.7,
+         0.85
+        ],
+        "ofElement": true,
+        "strain": 2,
+        "elementHits": 1,
+        "others": [
+         0.7,
+         0.85
+        ],
+        "hitsOthers": true,
+        "othersInRow": true,
+        "holdsTheLine": true
+       }
+      }
+     },
+     {
+      "id": "hard_lessons",
+      "name": "Hard Lessons",
+      "tier": 2,
+      "maxRank": 2,
+      "prereq": "untamed"
+     },
+     {
+      "id": "overflow",
+      "name": "Overflow",
+      "tier": 3,
+      "maxRank": 2,
+      "prereq": "wild_surge",
+      "ability": {
+       "cooldown": 5,
+       "attack": {
+        "name": "Overflow",
+        "missLine": "Overflow slips from your grasp — the {target} isn't where you expected.",
+        "hitLine": "Every scrap of raw {element} you're holding pours out at once.",
+        "magic": [
+         0.6,
+         0.6
+        ],
+        "ofElement": true,
+        "spendsStrain": true,
+        "elementHits": 1,
+        "holdsTheLine": true
+       }
+      }
+     },
+     {
+      "id": "ragged_conduit",
+      "name": "Ragged Conduit",
+      "tier": 3,
+      "maxRank": 2,
+      "prereq": "hard_lessons"
+     },
+     {
+      "id": "scattershot",
+      "name": "Scattershot",
+      "tier": 3,
+      "maxRank": 2,
+      "prereq": "wild_surge",
+      "ability": {
+       "cooldown": 4,
+       "attack": {
+        "name": "Scattershot",
+        "missLine": "Your bolts scatter wide — the {target} isn't where you expected.",
+        "hitLine": "A wild spray of {element} bolts leaps from your hands.",
+        "magic": [
+         0.4,
+         0.5
+        ],
+        "boltRange": [
+         3,
+         5
+        ],
+        "ofElement": true,
+        "strain": 1,
+        "elementHits": 0.25,
+        "others": [
+         0.4,
+         0.5
+        ],
+        "holdsTheLine": true
+       }
+      }
+     },
+     {
+      "id": "unbound",
+      "name": "Unbound",
+      "tier": 4,
+      "maxRank": 2,
+      "prereq": "overflow",
+      "ability": {
+       "cooldown": 6,
+       "turnsByRank": [
+        2,
+        3
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "id": "slipstream",
+    "name": "Slipstream",
+    "kind": "visible",
+    "tierPoints": {
+     "1": 0,
+     "2": 3,
+     "3": 8,
+     "4": 14
+    },
+    "nodes": [
+     {
+      "id": "quickstep",
+      "name": "Quickstep",
+      "tier": 1,
+      "maxRank": 3,
+      "speedBonus": [
+       2,
+       4,
+       6
+      ]
+     },
+     {
+      "id": "slip",
+      "name": "Slip",
+      "tier": 1,
+      "maxRank": 2,
+      "prereq": "quickstep",
+      "ability": {
+       "cooldown": 2,
+       "self": [
+        25,
+        35
+       ]
+      }
+     },
+     {
+      "id": "fleetfoot_escape",
+      "name": "Fleetfoot Escape",
+      "tier": 2,
+      "maxRank": 2,
+      "prereq": "slip"
+     },
+     {
+      "id": "passing_strike",
+      "name": "Passing Strike",
+      "tier": 2,
+      "maxRank": 3,
+      "prereq": "slip",
+      "ability": {
+       "cooldown": 3,
+       "attack": {
+        "name": "Passing Strike",
+        "missLine": "You reposition, but your strike goes wide — the {target} isn't where you expected.",
+        "hitLine": "You slide to the other row and {verb}.",
+        "magic": [
+         0.9,
+         1,
+         1.1
+        ],
+        "ofElement": true,
+        "changesRow": true,
+        "elementHits": 1,
+        "holdsTheLine": true
+       }
+      }
+     },
+     {
+      "id": "first_move",
+      "name": "First Move",
+      "tier": 3,
+      "maxRank": 2,
+      "prereq": "fleetfoot_escape"
+     },
+     {
+      "id": "hard_to_pin",
+      "name": "Hard to Pin",
+      "tier": 3,
+      "maxRank": 1,
+      "prereq": "passing_strike",
+      "immuneTo": [
+       "rooted",
+       "slowed",
+       "pinned"
+      ]
+     },
+     {
+      "id": "blur",
+      "name": "Blur",
+      "tier": 3,
+      "maxRank": 3,
+      "prereq": "first_move"
+     },
+     {
+      "id": "gone_in_the_mist",
+      "name": "Gone in the Mist",
+      "tier": 4,
+      "maxRank": 2,
+      "prereq": "blur",
+      "ability": {
+       "cooldown": 6,
+       "turnsByRank": [
+        1,
+        2
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "id": "hedgecraft",
+    "name": "Hedgecraft",
+    "kind": "visible",
+    "tierPoints": {
+     "1": 0,
+     "2": 3,
+     "3": 8,
+     "4": 14
+    },
+    "nodes": [
+     {
+      "id": "hedge_mending",
+      "name": "Hedge Mending",
+      "tier": 1,
+      "maxRank": 2,
+      "ability": {
+       "cooldown": 3,
+       "self": [
+        0.12,
+        0.18
+       ]
+      }
+     },
+     {
+      "id": "flash",
+      "name": "Flash",
+      "tier": 1,
+      "maxRank": 2,
+      "ability": {
+       "cooldown": 3,
+       "turnsByRank": [
+        1,
+        2
+       ]
+      }
+     },
+     {
+      "id": "purloin",
+      "name": "Purloin",
+      "tier": 2,
+      "maxRank": 2,
+      "prereq": "flash",
+      "ability": {
+       "cooldown": 4
+      }
+     },
+     {
+      "id": "jury_rigged_ward",
+      "name": "Jury-Rigged Ward",
+      "tier": 2,
+      "maxRank": 2,
+      "prereq": "hedge_mending",
+      "ability": {
+       "cooldown": 4,
+       "self": [
+        0.1,
+        0.15
+       ]
+      }
+     },
+     {
+      "id": "scrapper",
+      "name": "Scrapper",
+      "tier": 2,
+      "maxRank": 2,
+      "prereq": "hedge_mending"
+     },
+     {
+      "id": "borrowed_element",
+      "name": "Borrowed Element",
+      "tier": 3,
+      "maxRank": 1,
+      "prereq": "scrapper"
+     },
+     {
+      "id": "old_tricks",
+      "name": "Old Tricks",
+      "tier": 3,
+      "maxRank": 2,
+      "prereq": "purloin"
+     },
+     {
+      "id": "patchwork_casting",
+      "name": "Patchwork Casting",
+      "tier": 3,
+      "maxRank": 3,
+      "prereq": "jury_rigged_ward"
+     },
+     {
+      "id": "turn_the_tables",
+      "name": "Turn the Tables",
+      "tier": 4,
+      "maxRank": 2,
+      "prereq": "patchwork_casting",
+      "ability": {
+       "cooldown": 6,
+       "attack": {
+        "name": "Turn the Tables",
+        "missLine": "Your stolen gambit goes wide — the {target} isn't where you expected.",
+        "hitLine": "You hurl the {target}'s own trick back at it.",
+        "magic": [
+         0,
+         0
+        ],
+        "turned": [
+         0.6,
+         0.8
+        ],
+        "holdsTheLine": true
+       }
+      }
+     }
+    ]
+   },
+   {
+    "id": "necromancer",
+    "name": "Necromancer",
+    "kind": "secret",
+    "tierPoints": {
+     "1": 0,
+     "2": 3,
+     "3": 8,
+     "4": 14
+    },
+    "attunement": {
+     "tier": 3,
+     "element": "necrotic",
+     "name": "Necrotic",
+     "weakTo": "divine"
+    },
+    "nodes": []
+   },
+   {
+    "id": "old_magic",
+    "name": "Old Magic",
+    "kind": "advanced",
+    "storyFlag": "old_magic_awakening",
+    "baseTrees": [
+     "wildcasting",
+     "hedgecraft"
+    ],
+    "basePoints": 8,
+    "tierPoints": {
+     "1": 0,
+     "2": 3,
+     "3": 7,
+     "4": 8
+    },
+    "nodes": [
+     {
+      "id": "flicker_of_the_old_ways",
+      "name": "Flicker of the Old Ways",
+      "tier": 1,
+      "maxRank": 1
+     },
+     {
+      "id": "latent_reservoir",
+      "name": "Latent Reservoir",
+      "tier": 1,
+      "maxRank": 2
+     },
+     {
+      "id": "recollection",
+      "name": "Recollection",
+      "tier": 2,
+      "maxRank": 2,
+      "prereq": "flicker_of_the_old_ways",
+      "fork": "echoes",
+      "crossTreePrereq": {
+       "treeId": "wildcasting",
+       "points": 8
+      },
+      "ability": {
+       "cooldown": 4,
+       "self": [
+        0.6,
+        0.75
+       ]
+      }
+     },
+     {
+      "id": "twin_casting",
+      "name": "Twin Casting",
+      "tier": 2,
+      "maxRank": 2,
+      "prereq": "flicker_of_the_old_ways",
+      "fork": "echoes",
+      "crossTreePrereq": {
+       "treeId": "wildcasting",
+       "points": 8
+      }
+     },
+     {
+      "id": "arcane_bleed",
+      "name": "Arcane Bleed",
+      "tier": 2,
+      "maxRank": 2,
+      "prereq": "flicker_of_the_old_ways",
+      "fork": "echoes",
+      "crossTreePrereq": {
+       "treeId": "wildcasting",
+       "points": 8
+      }
+     },
+     {
+      "id": "grand_recollection",
+      "name": "Grand Recollection",
+      "tier": 4,
+      "maxRank": 1,
+      "prereq": "recollection",
+      "fork": "echoes",
+      "ability": {
+       "cooldown": 6,
+       "self": [
+        0.5
+       ]
+      }
+     },
+     {
+      "id": "battle_scholar",
+      "name": "Battle Scholar",
+      "tier": 2,
+      "maxRank": 2,
+      "prereq": "latent_reservoir",
+      "fork": "scholars_grip",
+      "crossTreePrereq": {
+       "treeId": "hedgecraft",
+       "points": 8
+      }
+     },
+     {
+      "id": "improvised_rune",
+      "name": "Improvised Rune",
+      "tier": 2,
+      "maxRank": 2,
+      "prereq": "latent_reservoir",
+      "fork": "scholars_grip",
+      "crossTreePrereq": {
+       "treeId": "hedgecraft",
+       "points": 8
+      },
+      "ability": {
+       "cooldown": 3,
+       "attack": {
+        "name": "Improvised Rune",
+        "missLine": "You scrawl at the air, but the rune never catches -- the {target} isn't where you expected.",
+        "hitLine": "You carve a hasty rune into your weapon's edge and strike the {target}.",
+        "damageType": "physical",
+        "rune": [
+         0.5,
+         0.7
+        ],
+        "damage": [
+         1,
+         1
+        ],
+        "holdsTheLine": true
+       }
+      }
+     },
+     {
+      "id": "waste_not",
+      "name": "Waste Not",
+      "tier": 3,
+      "maxRank": 2,
+      "prereq": "improvised_rune",
+      "fork": "scholars_grip"
+     },
+     {
+      "id": "unified_theory",
+      "name": "Unified Theory",
+      "tier": 4,
+      "maxRank": 2,
+      "prereq": "waste_not",
+      "fork": "scholars_grip"
+     }
+    ]
+   },
+   {
+    "id": "riftwalker",
+    "name": "Riftwalker",
+    "kind": "advanced",
+    "storyFlag": "riftwalker_awakening",
+    "baseTrees": [
+     "slipstream",
+     "hedgecraft"
+    ],
+    "basePoints": 8,
+    "tierPoints": {
+     "1": 0,
+     "2": 2,
+     "3": 5,
+     "4": 6
+    },
+    "nodes": [
+     {
+      "id": "step_between",
+      "name": "Step Between",
+      "tier": 1,
+      "maxRank": 1,
+      "ability": {
+       "cooldown": 2,
+       "freeAction": true
+      }
+     },
+     {
+      "id": "untouchable_footing",
+      "name": "Untouchable Footing",
+      "tier": 1,
+      "maxRank": 1
+     },
+     {
+      "id": "rift_strike",
+      "name": "Rift Strike",
+      "tier": 2,
+      "maxRank": 2,
+      "prereq": "step_between",
+      "fork": "severance",
+      "crossTreePrereq": {
+       "treeId": "slipstream",
+       "points": 8
+      },
+      "ability": {
+       "cooldown": 4,
+       "attack": {
+        "name": "Rift Strike",
+        "missLine": "You blink -- and land nowhere near the {target}.",
+        "hitLine": "You blink behind the {target} and strike from where they never see you coming.",
+        "damageType": "physical",
+        "uncounterable": true,
+        "damage": [
+         1.5,
+         1.75
+        ],
+        "holdsTheLine": true
+       }
+      }
+     },
+     {
+      "id": "momentary_absence",
+      "name": "Momentary Absence",
+      "tier": 2,
+      "maxRank": 2,
+      "prereq": "step_between",
+      "fork": "severance",
+      "crossTreePrereq": {
+       "treeId": "slipstream",
+       "points": 8
+      }
+     },
+     {
+      "id": "parting_shot",
+      "name": "Parting Shot",
+      "tier": 3,
+      "maxRank": 2,
+      "prereq": "rift_strike",
+      "fork": "severance"
+     },
+     {
+      "id": "unbound_step",
+      "name": "Unbound Step",
+      "tier": 4,
+      "maxRank": 2,
+      "prereq": "parting_shot",
+      "fork": "severance",
+      "ability": {
+       "cooldown": 5
+      }
+     },
+     {
+      "id": "severing_cut",
+      "name": "Severing Cut",
+      "tier": 2,
+      "maxRank": 1,
+      "prereq": "untouchable_footing",
+      "fork": "anchor_breaker",
+      "crossTreePrereq": {
+       "treeId": "hedgecraft",
+       "points": 8
+      },
+      "ability": {
+       "attack": {
+        "name": "Severing Cut",
+        "missLine": "Your cut goes wide -- the {target} isn't where you expected.",
+        "hitLine": "You carve a severing cut across the {target}.",
+        "damageType": "physical",
+        "damage": [
+         1,
+         1
+        ],
+        "special": "riftwalkerSeveringCut",
+        "holdsTheLine": true
+       }
+      }
+     },
+     {
+      "id": "grounding_rift",
+      "name": "Grounding Rift",
+      "tier": 2,
+      "maxRank": 2,
+      "prereq": "untouchable_footing",
+      "fork": "anchor_breaker",
+      "crossTreePrereq": {
+       "treeId": "hedgecraft",
+       "points": 8
+      }
+     },
+     {
+      "id": "echo_of_elsewhere",
+      "name": "Echo of Elsewhere",
+      "tier": 3,
+      "maxRank": 1,
+      "prereq": "grounding_rift",
+      "fork": "anchor_breaker"
+     },
+     {
+      "id": "rend_the_veil",
+      "name": "Rend the Veil",
+      "tier": 4,
+      "maxRank": 1,
+      "prereq": "echo_of_elsewhere",
+      "fork": "anchor_breaker",
+      "ability": {
+       "cooldown": 6,
+       "turns": 3
       }
      }
     ]
@@ -5172,6 +5884,7 @@
  "spellPowerDivisor": 150,
  "damageFamilies": {
   "divine": "metaphysical",
+  "necrotic": "metaphysical",
   "piercing": "physical",
   "slashing": "physical",
   "blunt": "physical",

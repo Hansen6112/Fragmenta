@@ -22,7 +22,7 @@ namespace Fragmenta.Engine
         public int TargetIndex { get; set; }
 
         /// <summary>Front or back row and column, such as "F2".</summary>
-        public string PlayerPosition { get; }
+        public string PlayerPosition { get; internal set; }
 
         /// <summary>The kind of damage the player was last hurt by.</summary>
         public string? LastHitType { get; set; }

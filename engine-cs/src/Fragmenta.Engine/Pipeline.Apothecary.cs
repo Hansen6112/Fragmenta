@@ -23,6 +23,7 @@ namespace Fragmenta.Engine
         /// <summary>What an attack does before the round starts.</summary>
         public void Prepare(string name, TreeAttack attack, int rank, List<string> lines)
         {
+            PrepareBruise(attack, rank, lines);
             if (attack.Bomb && Rank("volatility") > 0)
             {
                 _combat.Volatility = Math.Min(5, _combat.Volatility + 1);
@@ -58,7 +59,7 @@ namespace Fragmenta.Engine
             int damage = RollSpellDamage(enemy, swing.DamageType!, swing.Used, part, swing.AttackToo > 0 ? JsMath.Round(PlayerAtk * swing.AttackToo) : 0);
             AfterDamageRoll(damage);
             AfterApothecaryHit(enemy, damage, swing.DamageType);
-            return damage;
+            return damage + FromUnifiedTheory;
         }
 
         // The status an enemy has that this kind of damage sets off.
@@ -255,6 +256,7 @@ namespace Fragmenta.Engine
                     return true;
                 case "bracing_salve":
                 case "ward":
+                case "jury_rigged_ward":
                     int shield = Shield(friend, self);
                     lines.Add($"{node.Name} wraps {whom} in a shimmering ward of {shield} Temporary Health.");
                     BuffsOf(friend).Give(BuffKind.BracingSalve, 0, 3 + Rank("long_brew"), tonic: true);

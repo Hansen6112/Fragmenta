@@ -92,6 +92,7 @@ namespace Fragmenta.Engine
             {
                 full = RollSpellDamage(enemy, null, new BonusesUsed(), isFree: true);
                 AfterDamageRoll(full);
+                full += FromUnifiedTheory;
             }
             else
             {
@@ -212,6 +213,7 @@ namespace Fragmenta.Engine
                 _combat.Blocks = 0;
             }
             Add(stacking, isSpell ? ByRank("channeling", 0.05, 0.1, 0.15) : 0);
+            if (isSpell && Rank("untamed") > 0) Add(stacking, StrainNow() * ByRank("untamed", 0.04, 0.06, 0.08));
             Add(conditional, _combat.SworeNotToFlee ? 0.15 : 0);
             if (Rank("attuned_reagents") > 0 && Array.IndexOf(Reactive, damageType) >= 0) Add(conditional, 0.05);
             if (LastUsed(Vials)) Add(conditional, ByRank("strong_brew", 0.05, 0.1, 0.15));
@@ -221,6 +223,7 @@ namespace Fragmenta.Engine
             if (Rank("ash_and_ember") > 0) Add(conditional, damageType == "fire" ? ByRank("ash_and_ember", 0.1, 0.15, 0.2) : 0);
             if (Rank("scent_of_blood") > 0) Add(conditional, faced.Hp < faced.Stats.Hp * 0.5 ? 0.15 : 0);
             if (isSpell && _state.Health > _state.MaxHealth * 0.5) Add(conditional, ByRank("kabal_composure", 0.04, 0.07, 0.1));
+            if (Rank("first_move") > 1 && _combat.Round == 1) Add(conditional, 0.1);
             if (_state.AttacksFromAfar) Add(conditional, ByRank("bow_training", 0.05, 0.1, 0.15));
             if (Rank("elemental_reaction") > 0 && ReactsTo(faced, damageType) != null) Add(conditional, ByRank("elemental_reaction", 0.2, 0.3));
             if (_combat.LastAttack == "purge") Add(burst, _combat.PurgeBonus);
@@ -286,6 +289,8 @@ namespace Fragmenta.Engine
             EnemyAbility? ability = ChooseAbility(enemy);
             if (ability?.SelfDebuff != null) enemy.SelfDebuffs.Add(new SelfDebuff { Def = ability.SelfDebuff.Def, Turns = ability.SelfDebuff.Turns });
 
+            if (ability != null) _combat.LastEnemyAbility = (ability.DmgMult * BonusAgainst(ability, _combat.PlayerStatuses), ability.DamageType ?? "physical");
+
             if (ability != null && _combat.Counterspell)
             {
                 Unravel(enemy, ability, lines);
@@ -302,24 +307,16 @@ namespace Fragmenta.Engine
 
             if (ability != null && ability.ChargeOrPounce && Rank("set_the_spear") > 0 && SetTheSpear(enemy, lines)) return 0;
             bool covered = _combat.IsCovered(enemy);
-            int accuracyBonus = (ability?.AccBonus ?? 0) - HarderToHit(delivery) - HiddenFrom + (covered ? _data.Formation.CoverAccuracyBonus : 0);
-            if (!RollToHit(enemy.Accuracy + accuracyBonus, PlayerAgility, -ChanceToDodge))
-            {
-                lines.Add($"{name} attacks, but you're not where it expected you to be.");
-                return 0;
-            }
+            int accuracyBonus = (ability?.AccBonus ?? 0) - HarderToHit(delivery) - HiddenFrom - _combat.Slipped + (covered ? _data.Formation.CoverAccuracyBonus : 0);
+            _combat.Slipped = 0;
+            if (!RollToHit(enemy.Accuracy + accuracyBonus, PlayerAgility, -ChanceToDodge)) return Missed($"{name} attacks, but you're not where it expected you to be.");
             if (Has("guardian_spirit") && !_combat.FirstBlowBlocked)
             {
                 _combat.FirstBlowBlocked = true;
-                lines.Add("Guardian Spirit turns the first blow aside completely.");
-                return 0;
+                return Missed("Guardian Spirit turns the first blow aside completely.");
             }
-
-            if (_combat.EvasionTurns > 0 && _rng.Next() < 0.5)
-            {
-                lines.Add($"You slip past {Text.WithThe(enemy.Template.Name)}'s counter entirely.");
-                return 0;
-            }
+            if (Rank("momentary_absence") > 0 && _rng.Next() < ByRank("momentary_absence", 0.2, 0.35)) return Missed("You blink a half-step out of the attack's way entirely.");
+            if (_combat.EvasionTurns > 0 && _rng.Next() < 0.5) return Missed($"You slip past {Text.WithThe(enemy.Template.Name)}'s counter entirely.");
 
             string damageType = DamageTypeOf(enemy, ability);
             int damage = AtLeastOne(Mitigate(ability != null ? AbilityPower(EnemyAtk(enemy), ability, null) : BasicPower(EnemyAtk(enemy), 2), PlayerResistance(damageType, extraDefense)));
@@ -337,6 +334,13 @@ namespace Fragmenta.Engine
             if (ability?.Inflict != null) TryInflict(ability.Inflict, enemy, lines);
             if (_state.Health <= 0) PlayerFalls(lines);
             return damage;
+
+            int Missed(string line)
+            {
+                lines.Add(line);
+                if (Rank("echo_of_elsewhere") > 0) EchoStrikes(enemy, lines);
+                return 0;
+            }
         }
 
         /// <summary>
@@ -548,7 +552,7 @@ namespace Fragmenta.Engine
 
         public double PlayerAccuracy => Math.Max(0, _state.Accuracy + StatusTotal(d => d.Acc));
 
-        private double ChanceToDodge => Math.Min(0.75, (_state.Equipment.ArmorWeight == "light" ? ByRank("sidestep", 0.05, 0.08, 0.12) : 0) + _combat.Buffs.Of(BuffKind.Dodge));
+        private double ChanceToDodge => Math.Min(0.75, (_state.Equipment.ArmorWeight == "light" ? ByRank("sidestep", 0.05, 0.08, 0.12) : 0) + (_combat.PlayerPosition[0] == 'B' ? ByRank("untouchable_footing", 0.1) : 0) + _combat.Buffs.Of(BuffKind.Dodge));
 
         private double PlayerAgility => Math.Max(0, _state.Agility + AgilityFromTrees + _combat.Buffs.Of(BuffKind.Agility));
 
@@ -575,11 +579,12 @@ namespace Fragmenta.Engine
 
         private double AbilityPower(double atk, EnemyAbility ability, Companion? companion)
         {
-            BonusVsStatus? bonus = ability.BonusVsStatus;
-            List<ActiveStatus> statuses = companion?.Statuses ?? _combat.PlayerStatuses;
-            double multiplier = ability.DmgMult * (bonus != null && statuses.Exists(s => s.Id == bonus.Status) ? bonus.Mult : 1);
+            double multiplier = ability.DmgMult * BonusAgainst(ability, companion?.Statuses ?? _combat.PlayerStatuses);
             return atk * multiplier * (0.9 + _rng.Next() * 0.2);
         }
+
+        private static double BonusAgainst(EnemyAbility ability, List<ActiveStatus> statuses) =>
+            ability.BonusVsStatus is BonusVsStatus bonus && statuses.Exists(s => s.Id == bonus.Status) ? bonus.Mult : 1;
 
         private static double Mitigate(double power, double defense) => power > 0 ? power * power / (power + Math.Max(0, defense)) : 0;
 

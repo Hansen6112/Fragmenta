@@ -339,6 +339,8 @@ namespace Fragmenta.Engine
         public double MaxHealthPctBonus;
         /// <summary>Magic it adds at each rank, before it is scaled.</summary>
         public List<int>? MagicBonus;
+        /// <summary>The same for Speed, which isn't scaled.</summary>
+        public List<int>? SpeedBonus;
         /// <summary>Statuses nobody can give the player any more.</summary>
         public List<string> ImmuneTo = new List<string>();
         /// <summary>Null for a passive one.</summary>
@@ -425,6 +427,22 @@ namespace Fragmenta.Engine
         public bool Twin;
         /// <summary>How many bolts, the first at the target and the others at anyone.</summary>
         public int Bolts;
+        /// <summary>Instead, a random number of them between two.</summary>
+        public int[]? BoltRange;
+        /// <summary>Its damage is of the player's element, and not of a kind of its own.</summary>
+        public bool OfElement;
+        /// <summary>The Strain it adds.</summary>
+        public int Strain;
+        /// <summary>It spends all Strain, for more damage.</summary>
+        public bool SpendsStrain;
+        /// <summary>An enemy can't counter it. No ported enemy counters.</summary>
+        public bool Uncounterable;
+        /// <summary>The player changes rows before it.</summary>
+        public bool ChangesRow;
+        /// <summary>The part of the last enemy ability's strength that it uses, with the same kind of damage.</summary>
+        public List<double>? Turned;
+        /// <summary>The part of its damage that the player's element adds after it.</summary>
+        public List<double>? Rune;
         /// <summary>More Magic for every tenth of the player's Health that is missing.</summary>
         public List<double>? MagicPerMissingTenth;
         /// <summary>It uses twice the Magic when the player has less than this part of their Health.</summary>

@@ -49,6 +49,7 @@ namespace Fragmenta.Engine
             double chance = CritChance();
             _combat.WeakPointCrit = null;
             _combat.CritMultiplier = 1;
+            _combat.PartingShot = 0;
             return decided ?? (chance > 0 && _rng.Next() < chance);
         }
 

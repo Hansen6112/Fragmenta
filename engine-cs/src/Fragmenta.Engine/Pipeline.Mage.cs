@@ -44,10 +44,12 @@ namespace Fragmenta.Engine
             int damage = RollSpellDamage(target, DamageTypeOf(element), new BonusesUsed(), 1, more);
             if (_combat.IsAvatar) damage = AtLeastOne(damage * (1 + ByRank("elemental_avatar", 0.2, 0.3)));
             AfterDamageRoll(damage);
+            damage += FromUnifiedTheory;
+            _basicDamage = damage;
             Hurt(target, damage, element);
             lines.Add($"{Text.About(_data.Elements[element].Verb, target)} for {damage} damage.");
-            if (target.Hp <= 0 || (Rank("arc_edge") == 0 && !_combat.IsAvatar)) return;
-            ElementAnswers(target, damage, _combat.IsAvatar ? 1 : ByRank("arc_edge", 0.15, 0.25), 1, lines);
+            if (target.Hp <= 0) return;
+            if (Rank("arc_edge") > 0 || _combat.IsAvatar) ElementAnswers(target, damage, _combat.IsAvatar ? 1 : ByRank("arc_edge", 0.15, 0.25), 1, lines);
         }
 
         // Twinned Cast: one spell of each element. If the first kills, the other goes for the next enemy.
@@ -76,9 +78,14 @@ namespace Fragmenta.Engine
         private void SpellHits(TreeAttack attack, Enemy enemy, int damage, List<string> lines)
         {
             if (attack.ShieldFrom != null && Rank("warded_strikes") > 0) GainShield(JsMath.Round(damage * At(attack.ShieldFrom, Rank("warded_strikes"))));
-            if (attack.ElementHits == null) return;
+            if (attack.ElementHits != null) AnswerWithElement(attack, enemy, damage, lines);
+            OldMagicAnswers(attack, enemy, damage, lines);
+        }
+
+        private void AnswerWithElement(TreeAttack attack, Enemy enemy, int damage, List<string> lines)
+        {
             bool surely = attack.ElementHitsSurely != null && Rank(attack.ElementHitsSurely.Node) >= attack.ElementHitsSurely.Rank;
-            ElementAnswers(enemy, damage, surely ? 1 : attack.ElementHits.Value, attack.ElementTurns, lines);
+            ElementAnswers(enemy, damage, surely ? 1 : attack.ElementHits!.Value, attack.ElementTurns, lines);
         }
 
         // JAVASCRIPT BUG, copied: what happens to an enemy always happens to the one the player faces,
@@ -349,7 +356,7 @@ namespace Fragmenta.Engine
                     lines.Add(_combat.Living.Any(e => e.Template.Actives.Count > 0) ? $"{node.Name} unravels every enemy's readiness at once." : $"{node.Name} finds nothing left to delay.");
                     return true;
                 default:
-                    return false;
+                    return UseBruiseTactic(node, self, turns, lines);
             }
         }
     }

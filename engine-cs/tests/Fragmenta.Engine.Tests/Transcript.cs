@@ -86,6 +86,7 @@ public sealed class Transcript
         ["trees"] => game.ShowTrees(),
         ["train", var name] => game.Train(name),
         ["choose", var name] => game.ChooseElement(name),
+        ["shift"] => game.Shift(),
         ["respec"] => game.Respec(),
         ["equip", var name] when name.EndsWith(" offhand") => game.Equip(name[..^8], inOffhand: true),
         ["equip", var name] => game.Equip(name),
@@ -155,13 +156,22 @@ public sealed class Transcript
                     staggers = c.HidingStaggers, struckFromHiding = c.StruckFromHiding,
                 });
             }
-            if (s.Class == "mage") snapshot["trees"]!["elements"] = new JArray(s.FirstElement!, s.SecondElement!, s.PendingElementChoice);
+            if (s.Element != null) snapshot["trees"]!["elements"] = new JArray(s.FirstElement!, s.SecondElement!, s.PendingElementChoice);
             if (c != null && s.Class == "mage")
             {
                 snapshot["trees"]!["mage"] = JObject.FromObject(new
                 {
                     turns = new[] { c.HandTurns, c.EvasionTurns }, avatar = c.IsAvatar, counterspell = c.Counterspell, last = c.LastCast,
                     warded = new[] { c.Warded }.Concat(s.Party.Select(p => p.Warded)), shields = s.Party.Select(p => p.TempHealth), eroded = c.Enemies.Select(e => e.Eroded),
+                });
+            }
+            if (c != null && s.Class == "bruise")
+            {
+                snapshot["trees"]!["bruise"] = JObject.FromObject(new
+                {
+                    strain = c.Strain, exhausted = c.Exhausted, turns = new[] { c.UnboundTurns, c.MistTurns, c.VeilTurns }, concealed = c.Concealed, position = c.PlayerPosition,
+                    oldTricksUsed = c.OldTricksUsed, slipped = c.Slipped, partingShot = c.PartingShot, stepsUnbound = c.StepsUnbound,
+                    remembered = c.Remembered.Select(r => $"{r.Name} {r.Damage}"),
                 });
             }
             if (c != null && s.Class == "apothecary")

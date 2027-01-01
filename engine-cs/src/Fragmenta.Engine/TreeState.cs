@@ -243,6 +243,43 @@ namespace Fragmenta.Engine
         /// <summary>The element of the last elemental ability.</summary>
         public string? LastCast { get; set; }
 
+        // ---- The Bruise ----
+
+        /// <summary>What wild spells build up. It goes down every round, and at the limit the player is Exhausted.</summary>
+        public double Strain { get; internal set; }
+
+        /// <summary>The round that Strain last went down in.</summary>
+        internal int StrainRound { get; set; }
+
+        /// <summary>The player loses the next thing they try to do.</summary>
+        public bool Exhausted { get; internal set; }
+
+        // Rounds left.
+        public int UnboundTurns { get; internal set; }
+        public int MistTurns { get; internal set; }
+        public int VeilTurns { get; internal set; }
+
+        /// <summary>How often Old Tricks has kept the player from being Exhausted.</summary>
+        public int OldTricksUsed { get; internal set; }
+
+        /// <summary>Accuracy that the next enemy to attack the player loses, from Slip.</summary>
+        public int Slipped { get; internal set; }
+
+        /// <summary>Parting Shot: added to the chance that the next hit is critical.</summary>
+        public double PartingShot { get; internal set; }
+
+        /// <summary>Melee hits from the back row aren't weaker.</summary>
+        internal bool IgnoresRows => VeilTurns > 0 || StepsUnbound;
+
+        /// <summary>Unbound Step: nobody acts before the player in the next round.</summary>
+        public bool StepsUnbound { get; internal set; }
+
+        /// <summary>The last ability an enemy used: how strong it was, and its kind of damage.</summary>
+        internal (double Strength, string DamageType)? LastEnemyAbility { get; set; }
+
+        /// <summary>The last three different spells that hurt someone, newest first, for Old Magic.</summary>
+        public List<(string Name, int Damage)> Remembered { get; } = new List<(string Name, int Damage)>();
+
         internal void PressAdvance(GameState state, bool attacking)
         {
             if (state.Rank("pressing_advance") == 0) return;

@@ -43,7 +43,7 @@ namespace Fragmenta.Engine
         /// <summary>Hands the first carried item whose name contains this text to a companion, who puts it on.</summary>
         public List<string> Give(string itemName, string name)
         {
-            if (State.Combat != null) return State.Downed ? DownedRound() : Busy();
+            if (State.Combat != null) return LosesTurn ? LostTurn() : Busy();
             Companion? companion = FindCompanion(name);
             if (companion == null) return new List<string> { NobodyMatches(name) };
             string? item = State.Inventory.Find(i => Matches(i, itemName));
@@ -86,7 +86,7 @@ namespace Fragmenta.Engine
         /// <summary>Takes back the first item a companion wears whose name contains this text.</summary>
         public List<string> Reclaim(string itemName, string name)
         {
-            if (State.Combat != null) return State.Downed ? DownedRound() : Busy();
+            if (State.Combat != null) return LosesTurn ? LostTurn() : Busy();
             Companion? companion = FindCompanion(name);
             if (companion == null) return new List<string> { NobodyMatches(name) };
             foreach (EquipSlot slot in _data.EquipSlots)

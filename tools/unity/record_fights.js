@@ -35,7 +35,7 @@ const BULK_COUNT = 250;
 // --out file. Refreshing them plays the same commands again. Some of the
 // Scout's came from plans changed for a rare combination, like an execution
 // during Master of Shadows.
-const CHOSEN = ["gear-effects.jsonl", "companions.jsonl", "spells.jsonl", "trees.jsonl", "scout-trees.jsonl", "apothecary-trees.jsonl", "mage-trees.jsonl"];
+const CHOSEN = ["gear-effects.jsonl", "companions.jsonl", "spells.jsonl", "trees.jsonl", "scout-trees.jsonl", "apothecary-trees.jsonl", "mage-trees.jsonl", "bruise-trees.jsonl"];
 const BULK_SEED = 20261230;
 
 const sb = buildSandbox(true);
@@ -62,7 +62,7 @@ function snapshot(s) {
   };
   if (Object.keys(s.learnedNodes).length) {
     out.trees = { learned: Object.entries(s.learnedNodes).map(([id, rank]) => `${id} ${rank}`) };
-    if (s.class === "mage") out.trees.elements = [s.primaryElement, s.secondaryElement || null, !!s.flags.pendingTwinAttunementChoice];
+    if (s.primaryElement) out.trees.elements = [s.primaryElement, s.secondaryElement || null, !!s.flags.pendingTwinAttunementChoice];
     if (s.combat) {
       const p = s.combat.player, buffs = (bag) => Object.entries(bag || {}).map(([id, b]) => [id, b.amount ?? b.healPctPerTurn ?? b.pctBonus ?? b.barrierPctPerTurn ?? 0, b.turns, b.damageType, b.statusId].filter((x) => x != null).join(" "));
       Object.assign(out.trees, {
@@ -82,6 +82,13 @@ function snapshot(s) {
         out.trees.mage = {
           turns: [p.handOfTheKabalTurnsLeft || 0, p.evasionTurns || 0], avatar: p.elementalAvatarTurnsLeft > 0, counterspell: !!p.counterspellArmed, last: p.lastElementUsed || null,
           warded: [p, ...s.party].map((x) => !!x.tempHealthPlacedByMage), shields: s.party.map((a) => a.tempHealth || 0), eroded: s.combat.enemies.map((e) => e.enemyDefPenalty || 0),
+        };
+      }
+      if (s.class === "bruise") {
+        out.trees.bruise = {
+          strain: p.wildcastingStrain || 0, exhausted: !!p.mustSkipNextAction, turns: [p.unboundTurnsLeft, p.goneInTheMistTurnsLeft, p.rendTheVeilTurns || 0], concealed: !!p.concealed, position: p.position,
+          oldTricksUsed: p.oldTricksUsed || 0, slipped: p.pendingSlipAccDebuffPts, partingShot: p.pendingPartingShotCritPct || 0, stepsUnbound: !!p.unboundStepPendingExtraAction,
+          remembered: (p.lastElementalAbilitiesUsed || []).map((e) => `${e.name} ${e.damageDealt}`),
         };
       }
       if (s.class === "apothecary") {
@@ -166,7 +173,8 @@ async function record(name, seed, character, choose) {
       : command.startsWith("discover ") ? (G("discoverTree")(s, command.slice(9)), [])
       : command.startsWith("moment ") ? (G("setAdvancedStoryFlag")(s, command.slice(7)), [])
       : await G("handleInput")(command, s);
-    steps.push({ command, lines: [...lines], draws, state: snapshot(s) });
+    // Echo of Elsewhere gives its line as a list in the list.
+    steps.push({ command, lines: [...lines].flat(), draws, state: snapshot(s) });
   }
   if (stopPretending) stopPretending();
   return { name, seed, character, steps };
@@ -542,6 +550,12 @@ const USED_TOGETHER = {
   practiced_forms: ["sanctum", "elemental_barrage"], fervor: ["offering"], duress: ["offering"], judgment: ["judgment", "offering"], overreach: ["overreach", "offering"], benediction: ["benediction"], martyrs_resolve: ["offering"],
   flicker_step: ["blade_channel"], warded_strikes: ["blade_channel", "storm_of_blades"], unbroken_focus: ["ward", "blade_channel", "bastion_of_the_rivers"], elemental_avatar: ["elemental_avatar"],
   counterspell: ["counterspell"], quickened_counter: ["counterspell"], reflective_counter: ["counterspell"], kabal_writ: ["suppress"], mage_hunter: ["suppress"], null_field: ["null_field"], edict_of_silence: ["edict_of_silence", "suppress"], unmaking: ["unmaking"],
+  raw_bolt: ["raw_bolt", "wild_surge"], untamed: ["wild_surge", "raw_bolt", "scattershot"], wild_surge: ["wild_surge"], hard_lessons: ["wild_surge", "unbound"], overflow: ["overflow", "wild_surge"], ragged_conduit: ["wild_surge"],
+  scattershot: ["scattershot", "wild_surge"], unbound: ["unbound", "wild_surge", "raw_bolt"], slip: ["slip"], passing_strike: ["passing_strike"], blur: ["slip", "passing_strike"], gone_in_the_mist: ["gone_in_the_mist"],
+  flash: ["flash"], borrowed_element: ["raw_bolt"], old_tricks: ["wild_surge"], turn_the_tables: ["turn_the_tables"], latent_reservoir: ["wild_surge"], waste_not: ["wild_surge", "raw_bolt"],
+  recollection: ["recollection", "raw_bolt", "scattershot"], twin_casting: ["raw_bolt", "scattershot"], arcane_bleed: ["raw_bolt", "scattershot", "wild_surge"], grand_recollection: ["grand_recollection", "raw_bolt", "scattershot"],
+  battle_scholar: ["raw_bolt", "wild_surge"], improvised_rune: ["improvised_rune"], step_between: ["step_between"], rift_strike: ["rift_strike"], parting_shot: ["slip", "passing_strike", "step_between"], unbound_step: ["unbound_step"],
+  severing_cut: ["severing_cut"], momentary_absence: ["slip"], untouchable_footing: ["slip"],
   run_them_down: ["hunters_mark", "volley", "set_the_spear"],
 };
 
@@ -555,7 +569,7 @@ async function recordTrees(count, masterSeed, classId) {
   const effects = [...TREE_EFFECTS, ...SPELL_EFFECTS.filter((e) => /hourglass|swift|feinting|brace|patient|living_forge|trailblazer/.test(e)), "guarded_strike", "opening_reach", "deep_cut", "hamstring", "riposte", "momentum", "hunters_instinct", "executioner", "soul_leech", "crushing_impact", "armor_crack"];
   const sets = Object.entries(G("SETS")).filter(([, set]) => Object.values(set.bonuses).some((b) => setBonuses(b).some((x) => [...TREE_SET_BONUSES, "stonewarden_first_hit_75", "legion_shield_wall", "bleed_exploitation"].includes(x)))).map(([name]) => name);
   const SYNERGY_SET = Object.keys(G("SETS")).find((name) => Object.values(G("SETS")[name].bonuses).some((b) => setBonuses(b).includes("prekabal_generic_synergy_140")));
-  const trees = G("getClassTrees")(classId).filter((tree) => tree.id !== "summoner"), all = trees.flatMap((tree) => tree.nodes.map((node) => ({ tree, node })));
+  const trees = G("getClassTrees")(classId).filter((tree) => !["summoner", "necromancer"].includes(tree.id)), all = trees.flatMap((tree) => tree.nodes.map((node) => ({ tree, node })));
   for (const focus of all) for (let i = 0; i < count; i++) {
     const { tree } = focus;
     const others = tree.kind === "advanced" ? tree.unlock.baseTrees : below(3) ? [] : [pick(trees).id];
@@ -578,6 +592,9 @@ async function recordTrees(count, masterSeed, classId) {
     if (tree.id === "kabal_discipline" && !below(4)) wear(having((d) => (d.effects || []).includes("river_harmony")));
     if (tree.id === "kabal_discipline" && !below(5)) for (let n = 30; n > 0; n--) wear(having((d) => d.set === SYNERGY_SET));
     if (focus.node.id === "twin_attunement" && !below(3)) wear(having((d) => (d.effects || []).includes("twin_rivers")));
+    // Strain only builds up with Wild Surge, so it needs an item that makes abilities ready at once.
+    const strains = classId === "bruise" && i % 4 === 1 && (together.includes("wild_surge") || tree.id === "wildcasting");
+    if (strains || (classId === "bruise" && !below(6))) wear(having((d) => (d.effects || []).includes("perfect_recall")));
     const style = tree.id === "bulwark" || tree.id === "juggernaut" ? pick([0, 0, 0, 1, 3]) : tree.id === "breaker" ? pick([0, 1, 1, 1, 3]) : tree.id === "onslaught" ? pick([1, 2, 2, 2, 3]) : below(4);
     if (style === 0) wear(having((d) => d.weaponCategory === "shield"));
     if (style === 1) wear(having((d) => d.slot === "mainhand" && G("TWO_HANDED_WEAPON_CATEGORIES").includes(d.weaponCategory)));
@@ -604,7 +621,8 @@ async function recordTrees(count, masterSeed, classId) {
     }
     if (together.length) { character.abilityPoints = 25 + below(20); character.pointBuy.health = 150 + below(200); character.pointBuy.magic = [BOMBS, REACTIVE].includes(together) || ["packed_powder", "resonance"].includes(focus.node.id) ? [-20, 0, 20, 60][below(4)] : [-90, -40, -10, 0][below(4)]; }
     const MAGIC = Object.keys(G("ELEMENTS"));
-    if (classId === "mage") {
+    const caster = classId === "mage" || classId === "bruise";
+    if (caster) {
       character.element = pick(MAGIC);
       Object.assign(character.pointBuy, { magic: [-90, -20, 0, 10, 40][below(5)], knowledge: below(6) ? 10 : -5 + below(8) });
       const kind = () => pick([...MAGIC, "poison", "divine", "physical"]), type = (id) => G("ELEMENTS")[id] ? G("elementKeyToDamageType")(id) : id;
@@ -616,6 +634,11 @@ async function recordTrees(count, masterSeed, classId) {
       if (below(2)) pair.reverse();
       character.element = pair[0];
       Object.assign(character.pointBuy, { knowledge: 10, magic: [-90, -20, 0, 20][below(4)], accuracy: 15 });
+    }
+    if (classId === "bruise") {
+      if (focus.node.id === "turn_the_tables" && !below(3)) character.pretend = { ...character.pretend, abilityType: pick(["fire", "frost", "force", "slashing", "poison"]) };
+      if (together.length) character.pointBuy.magic = pick([-90, -40, -20]); // So that enemies last.
+      if (together.includes("severing_cut")) character.pointBuy.speed = -20; // The enemy has to act first.
     }
     if (together.length && classId === "mage") {
       if (/^(duress|overreach|martyrs_resolve)$/.test(focus.node.id) && below(3)) character.pointBuy.health = pick([-12, 0, 40]);
@@ -671,7 +694,7 @@ async function recordTrees(count, masterSeed, classId) {
     };
     out.push(await record(`${focus.node.id}-${i}`, below(4294967296), character, (s, turn) => {
       if ((s.health <= 0 && !s.playerDowned) || turn > 150) return null;
-      if (classId === "mage" && (s.flags.pendingTwinAttunementChoice ? !below(3) : !below(200))) return `choose ${below(8) ? G("ELEMENTS")[pair && below(6) ? pair[1] : pick(MAGIC)].name.toLowerCase() : pick(["cheese", character.element])}`;
+      if (caster && (s.flags.pendingTwinAttunementChoice ? !below(3) : !below(200))) return `choose ${below(8) ? G("ELEMENTS")[pair && below(6) ? pair[1] : pick(MAGIC)].name.toLowerCase() : pick(["cheese", character.element])}`;
       if (!s.combat) {
         if (setup.length) return setup.shift();
         while (toEquip.length) { const name = toEquip.shift(); if (canEquip(s, name)) return `equip ${name}`; }
@@ -683,11 +706,13 @@ async function recordTrees(count, masterSeed, classId) {
         rested = true;
         // The engine refuses a weapon whose own kind of damage an enemy is weak to, and bare hands are blunt.
         if ((character.pretend || {}).weakTo === "blunt" && [s, ...s.party].some((x) => (G("equipmentWeaponDamageType")(x) || "blunt") === "blunt")) return null;
-        return fights-- > 0 ? `encounter ${together.includes("dispel") ? "hired_blade" : below(8) ? pick(GROUPED) : SOLITARY}` : null;
+        return fights-- > 0 ? `encounter ${together.includes("dispel") || together.includes("severing_cut") ? "hired_blade" : below(8) ? pick(GROUPED) : SOLITARY}` : null;
       }
       const known = Object.keys(s.learnedNodes).map((id) => all.find((x) => x.node.id === id).node).filter((n) => n.ability);
-      const ready = known.filter((n) => !(s.combat.cooldowns[n.id] > 0));
+      const recalls = caster && Object.values(s.equipment).flat().some((name) => name && ((G("ITEM_DEFS")[name] || {}).effects || []).includes("perfect_recall"));
+      const ready = known.filter((n) => recalls || !(s.combat.cooldowns[n.id] > 0));
       const combined = ready.filter((n) => n.id === focus.node.id || together.includes(n.id));
+      if (strains && recalls && known.some((n) => n.id === "wild_surge") && below(6)) return "wild surge";
       // Running down an enemy, but facing another.
       if (together.includes("set_the_spear") && s.combat.player.runThemDownTurns > 0 && below(2)) return pickTarget(s, below);
       if (together.length && combined.length && below(4)) return withChoices(s, pick(combined));
@@ -697,7 +722,8 @@ async function recordTrees(count, masterSeed, classId) {
       }
       // River Harmony with divine magic and a second element stops the game with an error.
       const stops = s.primaryElement === "divine" && s.secondaryElement && s.equipment.rings === "The Ouroboros Loop";
-      if (classId === "mage" && !below(4) && !stops) return G("ELEMENT_ABILITIES")[below(12) ? pick([s.primaryElement, s.secondaryElement, character.element].filter((id) => G("ELEMENT_ABILITIES")[id])) : pick(MAGIC)].name.toLowerCase();
+      if (s.combat.player.goneInTheMistTurnsLeft > 0 ? !below(3) : classId === "bruise" && !below(60)) return "shift";
+      if (caster && !below(4) && !stops) return G("ELEMENT_ABILITIES")[below(12) ? pick([s.primaryElement, s.secondaryElement, character.element].filter((id) => G("ELEMENT_ABILITIES")[id])) : pick(MAGIC)].name.toLowerCase();
       const roll = below(40);
       if (roll === 0) return pick(["trees", "respec", "train shield"]);
       if (roll < 3) return "flee";

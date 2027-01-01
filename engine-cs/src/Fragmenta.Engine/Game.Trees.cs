@@ -6,8 +6,8 @@ namespace Fragmenta.Engine
 {
     // Ability trees (js/engine/abilitytrees.js, js/data/abilitytrees.js):
     // spending points on them, and using what they teach. What an ability does
-    // when it is used is in Pipeline.Trees.cs. Only the Warrior's, the
-    // Scout's, the Apothecary's and the Mage's are ported, without the Mage's Summoner.
+    // when it is used is in Pipeline.Trees.cs. The Mage's Summoner and the
+    // Bruise's Necromancer aren't ported.
     public sealed partial class Game
     {
         private const string RespecToken = "a respec token";
@@ -17,7 +17,11 @@ namespace Fragmenta.Engine
         private AbilityTree Tree(string id) => Trees.Find(t => t.Id == id)!;
 
         /// <summary>Opens a secret tree. What does this in the world isn't ported.</summary>
-        public void DiscoverTree(string id) => State.DiscoveredTrees.Add(id);
+        public void DiscoverTree(string id)
+        {
+            if (Trees.Exists(t => t.Id == id && t.Nodes.Count == 0)) throw new NotSupportedException($"{Tree(id).Name} is not ported yet.");
+            State.DiscoveredTrees.Add(id);
+        }
 
         /// <summary>Marks a story moment that an advanced tree waits for. What does this in the world isn't ported.</summary>
         public void ReachStoryMoment(string id) => State.StoryMoments.Add(id);
@@ -25,7 +29,7 @@ namespace Fragmenta.Engine
         /// <summary>Lists the trees and how far along each is.</summary>
         public List<string> ShowTrees()
         {
-            if (State.Combat != null) return State.Downed ? DownedRound() : Busy();
+            if (State.Combat != null) return LosesTurn ? LostTurn() : Busy();
             var lines = new List<string> { "== Ability Trees ==", $"Ability points: {State.AbilityPoints}" };
             if (Trees.Count == 0) throw new NotSupportedException($"The ability trees of the {State.Class} are not ported yet.");
             foreach (AbilityTree tree in Trees)
@@ -44,7 +48,7 @@ namespace Fragmenta.Engine
         /// <summary>Spends a point on the first ability whose name contains this text.</summary>
         public List<string> Train(string name)
         {
-            if (State.Combat != null) return State.Downed ? DownedRound() : Busy();
+            if (State.Combat != null) return LosesTurn ? LostTurn() : Busy();
             foreach (AbilityTree tree in Trees.Where(IsOpen))
             {
                 TreeNode? node = tree.Nodes.Find(n => string.Equals(n.Id, name, StringComparison.OrdinalIgnoreCase) || Matches(n.Name, name));
@@ -62,7 +66,7 @@ namespace Fragmenta.Engine
         /// <summary>Takes every point back, for a token and gold.</summary>
         public List<string> Respec()
         {
-            if (State.Combat != null) return State.Downed ? DownedRound() : Busy();
+            if (State.Combat != null) return LosesTurn ? LostTurn() : Busy();
             if (State.Learned.Count == 0) return new List<string> { "You haven't spent any ability points yet." };
             if (!State.Inventory.Contains(RespecToken)) return new List<string> { "You need a respec token to do this." };
             int cost = 100 * State.Level;
@@ -112,7 +116,7 @@ namespace Fragmenta.Engine
         public List<string> UseAbility(string id, string? friend = null, string? element = null)
         {
             CombatState combat = RequireFight();
-            if (State.Downed) return DownedRound();
+            if (LosesTurn) return LostTurn();
             AbilityTree? tree = Trees.Find(t => t.Nodes.Exists(n => n.Id == id && n.Ability != null));
             if (tree == null || State.Rank(id) == 0) throw new ArgumentException($"{id} isn't an ability this character has learned.", nameof(id));
             if (combat.FrenzyTurns > 0)
@@ -164,7 +168,7 @@ namespace Fragmenta.Engine
             if (ReachPlayersTurn(pipeline, lines))
             {
                 combat.PressAdvance(State, attacking: true);
-                combat.Cooldowns[node.Id] = CooldownAfterAttack(node.Id, attack.Name, Cooldown(ability, rank)!.Value, lines);
+                if (Cooldown(ability, rank) is int cooldown) combat.Cooldowns[node.Id] = CooldownAfterAttack(node.Id, attack, cooldown, lines);
                 if (attack.TakesMore > 0) combat.Buffs.Give(BuffKind.TakesMore, attack.TakesMore, 1);
                 if (attack.Dodge > 0) combat.Buffs.Give(BuffKind.Dodge, attack.Dodge, 1);
                 Enemy target = combat.Target;
@@ -226,6 +230,16 @@ namespace Fragmenta.Engine
             return lines;
         }
 
+        /// <summary>To the other row, while Gone in the Mist lasts. It doesn't take the player's turn.</summary>
+        public List<string> Shift()
+        {
+            if (State.Combat == null) return new List<string> { "There's nothing here to do that." };
+            if (LosesTurn) return LostTurn();
+            if (State.Combat.MistTurns == 0) return new List<string> { "There's nothing to shift away from right now." };
+            NewPipeline().ChangeRow();
+            return new List<string> { "You drift silently to the other row." };
+        }
+
         private static int? Cooldown(TreeAbility ability, int rank) => ability.Cooldowns == null ? ability.Cooldown : ability.Cooldowns[rank - 1];
 
         private int? CooldownOf(TreeNode node, int rank) => Cooldown(node.Ability!, rank) - (node.Id == "counterspell" && State.Rank("quickened_counter") > 0 ? 1 : 0);
@@ -237,7 +251,7 @@ namespace Fragmenta.Engine
 
         private string? NeedsRage(TreeAbility ability, string name) => State.Combat!.Rage < ability.NeedsRage ? $"{name} needs at least {ability.NeedsRage} Rage." : null;
 
-        private int CooldownAfterAttack(string id, string name, int cooldown, List<string> lines)
+        private int CooldownAfterAttack(string id, TreeAttack attack, int cooldown, List<string> lines)
         {
             CombatState combat = State.Combat!;
             Equipment worn = State.Equipment;
@@ -264,9 +278,10 @@ namespace Fragmenta.Engine
                 {
                     combat.TacticalMemoryUsed = true;
                     cooldown = Math.Max(1, cooldown - 1);
-                    lines.Add($"Old instincts kick in — {name} recovers faster this time.");
+                    lines.Add($"Old instincts kick in — {attack.Name} recovers faster this time.");
                 }
             }
+            if (attack.OfElement && State.Rank("battle_scholar") > 0) cooldown = JsMath.Round(cooldown * (1 - (State.Rank("battle_scholar") == 1 ? 0.15 : 0.25)));
             if (cooldown == 0) lines.Add("Perfect Timing — this move cost nothing.");
             return Feint(id, cooldown);
         }

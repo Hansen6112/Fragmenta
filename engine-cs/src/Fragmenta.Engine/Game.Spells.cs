@@ -18,7 +18,7 @@ namespace Fragmenta.Engine
             Element element = _data.Elements[id];
             CombatState? combat = State.Combat;
             if (combat == null) return new List<string> { $"Nothing to {element.Ability.ToLowerInvariant()} outside a fight. Try 'explore' if you're looking for one." };
-            if (State.Downed) return DownedRound();
+            if (LosesTurn) return LostTurn();
             // JAVASCRIPT BUG, copied: once Offerendi has made the Mage's magic divine, the ability of the
             // element they started with is refused (`primaryElement` in `useElementAbility`).
             bool known = id == State.FirstElement || id == State.SecondElement || Trailblazing || (id == "transportation" && State.Equipment.HasEffect("world_walker"));

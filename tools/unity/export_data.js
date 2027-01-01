@@ -29,12 +29,12 @@ const ENEMY_STATUS_IDS = [
   "sunder_armor_r1", "sunder_armor_r2", "heavy_mastery_sunder",
   "pinned", "slowed", "rooted", "fear", "intimidated", "off_balance", "creeping_dread", "creeping_dread_2",
   "relentless_tracking_r1", "relentless_tracking_r2", "lancer_disarm_r1", "lancer_disarm_r2",
-  "venom", "drowsy", "asleep", "disoriented", "obscured", "drenched", "crushed", "unsteady",
+  "venom", "drowsy", "asleep", "disoriented", "obscured", "drenched", "crushed", "unsteady", "arcane_bleed",
 ];
 // Classes whose ability trees are ported.
-const TREE_CLASS_IDS = ["warrior", "scout", "apothecary", "mage"];
-// It calls creatures to the player's side, and they aren't ported.
-const UNPORTED_TREES = ["summoner"];
+const TREE_CLASS_IDS = ["warrior", "scout", "apothecary", "mage", "bruise"];
+// They call creatures to the player's side, and those aren't ported.
+const UNPORTED_TREES = ["summoner", "necromancer"];
 // Every field of an ability in a ported tree that the C# has, or that says
 // what every ported attack does. Anything else stops the export.
 const KNOWN_ATTACK_FIELDS = [
@@ -46,6 +46,8 @@ const KNOWN_ATTACK_FIELDS = [
   "forcesSpellBranch", "magicPctByRank", "splashMagicPctByRank", "elementChoice", "bomb", "packedPowderSplashEligible", "spendsVolatility", "cleansesAllFriendliesForPurge",
   "appliesRiderChance", "appliesRiderChanceOverrideIfNodeRank", "riderDurationMultiplier", "splashSameRowOnly", "boltCount", "twinElementAttack", "missingHealthMagicPctPerTenth",
   "doublesBelowCasterHpPct", "secondaryAtkPctByRank", "selfBarrierPctOfDamageDealtByRankOfNode",
+  "addsWildcastingStrain", "spendsWildcastingStrain", "addsStashedMagicPctBonus", "boltCountRange", "changesRow", "turnsTheTables", "oldMagicRunePctByRank",
+  "cannotBeCountered",
   "unmakingConditionalBonus", // Never does anything: see Pipeline.Mage.cs.
   "ignoresCover", // Every ability does, because none has a delivery.
 ];
@@ -56,6 +58,8 @@ const KNOWN_ABILITY_FIELDS = [
   "healFriendly", "cleanseFriendly", "buffFriendly", "tempHealthFriendly", "moveStatusToEnemy", "copyStatusesToOtherEnemies", "selfHealthCostThenHealFriendly",
   "infuseElementFriendly", "elementalWardFriendlyChoice", "infuseElementParty", "triggersElementistReactionOnEveryMarked", "waivesActionCostIfLearned",
   "elementalWardFriendly", "dispelEnemy", "tempHealthParty", "counterspellArm", "selfHarmChanceThenNextAttackBuff", "grantsRecurringSelfBarrier", "raiseAllEnemyCooldownsByRank",
+  "selfOnly", "inflictOnEnemy", "purloinEnemy", "changesRow", "nextIncomingAttackAccDebuffByRank", "recollectsLastElementalAbility", "recollectsLastThreeElementalAbilities",
+  "stepBetween", "unboundStep",
 ];
 
 // The text comes from functions that take a creature. This name keeps its
@@ -84,9 +88,9 @@ function abilityData(node) {
   const choice = act.elementChoice || other.elementChoice;
   const magic = act.twinElementAttack ? act.twinElementAttack.magicPctByRank : act.magicPctByRank, ward = a.elementalWardFriendly || {}, rider = act.appliesRiderChanceOverrideIfNodeRank;
   if (rider && rider.chance !== 1) throw new Error(`${node.id}: a better chance that isn't certain isn't ported`);
-  if (act.boltCount && act.splashMagicPctByRank.join() !== act.magicPctByRank.join()) throw new Error(`${node.id}: bolts that differ aren't ported`);
+  if ((act.boltCount || act.boltCountRange) && act.splashMagicPctByRank.join() !== act.magicPctByRank.join()) throw new Error(`${node.id}: bolts that differ aren't ported`);
   if (act.forcesSpellBranch && !act.magicPctByRank) throw new Error(`${node.id}: a spell without magicPctByRank isn't ported`);
-  const rounds = a.buffFriendly || a.infuseElementFriendly || a.elementalWardFriendlyChoice || a.infuseElementParty || a.taunt || a.partyBuff || a.selfTimedField || a.titansStride || a.runThemDown || {};
+  const rounds = a.buffFriendly || a.infuseElementFriendly || a.elementalWardFriendlyChoice || a.infuseElementParty || a.taunt || a.partyBuff || a.selfTimedField || a.titansStride || a.runThemDown || a.inflictOnEnemy || {};
   const present = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v != null));
   const hit = act.onHitChanceEffect || {}, onCast = act.selfDebuffOnCast || {};
   if (onCast.key && !["incomingDmgIncreasePct", "dodgeChanceBuff"].includes(onCast.key)) throw new Error(`${node.id}: ${onCast.key} isn't ported`);
@@ -95,18 +99,20 @@ function abilityData(node) {
     cooldown: a.cooldown, cooldowns: a.cooldownByRank, needsShield: a.requiresShield || act.requiresShield, needsRage: a.requiresRage, freeAction: a.freeAction, oncePerFight: a.oncePerFight,
     turns: rounds.turns, turnsByRank: rounds.turnsByRank, bonusTurnsFrom: rounds.bonusTurnsFromNode && rounds.bonusTurnsFromNode.node,
     tauntsAll: a.taunt && a.taunt.scopeByRank.map((scope) => scope === "all"),
-    onFriend: friendly ? true : null, tonic: rounds.tonic, secondDose: rounds.secondTargetIfNodeRank && rounds.secondTargetIfNodeRank.minRank,
+    onFriend: (friendly && !a.selfOnly) ? true : null, tonic: rounds.tonic, secondDose: rounds.secondTargetIfNodeRank && rounds.secondTargetIfNodeRank.minRank,
     selfSpeed: rounds.selfOnlyExtra && rounds.selfOnlyExtra.amountByRank, alsoDefense: rounds.secondary && rounds.secondary.selfPctByRank, freeOnceWith: a.waivesActionCostIfLearned,
     elements: a.action ? null : elements(choice), defaultElement: a.action || !choice ? null : choice.default,
     self: other.pctByRank || other.healPctByRank || other.amountByRank || other.countByRank || other.durationScaleByRank || a.raiseAllEnemyCooldownsByRank || rounds.selfPctByRank || rounds.maxHealthPctByRank || a.atkBuffPctByRank || a.defBuffPctByRank || (a.selfHealthCostThenNextAttackBuff || a.selfHarmChanceThenNextAttackBuff || a.nextAttackBuff || a.coordinatedStrike || {}).pctByRank
-      || a.dodgeChanceBuffPctByRank || (a.entersConcealed || {}).chancePctByRank,
+      || a.dodgeChanceBuffPctByRank || (a.entersConcealed || {}).chancePctByRank || a.nextIncomingAttackAccDebuffByRank || (a.recollectsLastElementalAbility || {}).pctByRank
+      || (a.recollectsLastThreeElementalAbilities && [a.recollectsLastThreeElementalAbilities.pct]),
     healthCost: (a.selfHealthCostThenNextAttackBuff || a.selfHarmChanceThenNextAttackBuff || {}).costPct || other.costPct || rounds.selfDrainMaxHpPctPerTurn,
     chance: (a.selfHarmChanceThenNextAttackBuff || {}).chancePct, ward: ward.pctByRank, barrier: (a.tempHealthParty || a.grantsRecurringSelfBarrier || {}).pctByRank,
     allies: rounds.allyPctByRank, takesMore: (a.incomingDmgIncreasePctByRank || [])[0],
     attack: a.action && present({
       name: act.name, missLine: act.missLine && act.missLine(null, { name: target })[0], neverMisses: act.toHit === "none" || null, hitLine: act.flavorLine(caster, { name: target })[0],
-      damageType: ["inherit", "fromElementChoice", "fromActiveElement"].includes(act.damageType) ? null : act.damageType, magic,
-      twin: act.twinElementAttack ? true : null, bolts: act.boltCount, magicPerMissingTenth: act.missingHealthMagicPctPerTenth, doublesBelowHealth: act.doublesBelowCasterHpPct, attackToo: act.secondaryAtkPctByRank,
+      damageType: ["inherit", "fromElementChoice", "fromActiveElement", "fromLastTurnedAbility"].includes(act.damageType) ? null : act.damageType, magic,
+      twin: act.twinElementAttack ? true : null, bolts: act.boltCount, boltRange: act.boltCountRange, ofElement: act.damageType === "fromActiveElement" ? true : null, strain: act.addsWildcastingStrain, spendsStrain: act.spendsWildcastingStrain, changesRow: act.changesRow, uncounterable: act.cannotBeCountered,
+      turned: act.turnsTheTables && act.turnsTheTables.magicPctByRank, rune: act.oldMagicRunePctByRank, magicPerMissingTenth: act.missingHealthMagicPctPerTenth, doublesBelowHealth: act.doublesBelowCasterHpPct, attackToo: act.secondaryAtkPctByRank,
       elementHits: act.appliesRiderChance, elementHitsSurely: rider && { node: rider.node, rank: rider.minRank }, elementTurns: act.riderDurationMultiplier, shieldFrom: act.selfBarrierPctOfDamageDealtByRankOfNode && act.selfBarrierPctOfDamageDealtByRankOfNode.pctByRank,
       elements: elements(choice), defaultElement: choice && choice.default, bomb: act.bomb, packedPowder: act.packedPowderSplashEligible, spendsVolatility: act.spendsVolatility, purges: act.cleansesAllFriendliesForPurge, damage: act.atkPctByRank, damageRange: act.perHitAtkPctRange, ignoresDefense: act.defIgnorePctByRank,
       others: act.splashAtkPctByRank || act.splashMagicPctByRank, hitsOthers: act.targeting === "packSplash" || act.piercesToColumnBehind || null, othersInFront: act.splashFrontRowOnly, othersInRow: act.splashSameRowOnly, othersBehind: act.piercesToColumnBehind, othersBelowHealth: act.splashConditionBelowHealthPct,
@@ -123,9 +129,9 @@ function abilityData(node) {
   });
 }
 
-function magicBonus(node) {
-  if (node.flatStatBonusByRank.stat !== "magic") throw new Error(`${node.id}: more ${node.flatStatBonusByRank.stat} isn't ported`);
-  return node.flatStatBonusByRank.amountByRank;
+function statBonus({ id, flatStatBonusByRank: { stat, amountByRank } }) {
+  if (!["magic", "speed"].includes(stat)) throw new Error(`${id}: more ${stat} isn't ported`);
+  return { [`${stat}Bonus`]: amountByRank };
 }
 
 function buildData(G) {
@@ -170,14 +176,15 @@ function buildData(G) {
     }];
   }));
   Object.assign(G("ELEMENTS"), elementStandIns);
-  const trees = Object.fromEntries(TREE_CLASS_IDS.map((classId) => [classId, G("getClassTrees")(classId).filter((tree) => !UNPORTED_TREES.includes(tree.id)).map((tree) => ({
+  const trees = Object.fromEntries(TREE_CLASS_IDS.map((classId) => [classId, G("getClassTrees")(classId).filter((tree) => tree.kind === "secret" || !UNPORTED_TREES.includes(tree.id)).map((tree) => ({
     id: tree.id, name: tree.name, kind: tree.kind, ...(tree.kind === "advanced" ? pick(tree.unlock, ["storyFlag", "baseTrees", "basePoints"]) : {}),
     tierPoints: { ...G("TREE_TIER_GATES"), ...tree.tierGates },
     ...(tree.attunementAtTier ? { attunement: { ...tree.attunementAtTier, name: G("elementDisplayName")(tree.attunementAtTier.element), weakTo: G("ATTUNEMENT_TAG_PAIRS")[tree.attunementAtTier.element].weak } } : {}),
-    nodes: tree.nodes.map((n) => ({
+    // A secret one is listed before it is found, so it is here without anything to learn.
+    nodes: (UNPORTED_TREES.includes(tree.id) ? [] : tree.nodes).map((n) => ({
       ...pick(n, ["id", "name", "tier", "maxRank"]),
       ...Object.fromEntries(["prereq", "fork", "crossTreePrereq", "exclusiveWith", "maxHealthPctBonus"].filter((k) => n[k]).map((k) => [k, n[k]])),
-      ...(n.flatStatBonusByRank ? { magicBonus: magicBonus(n) } : {}), ...(n.immuneTo ? { immuneTo: n.immuneTo } : {}), ...(n.ability ? { ability: abilityData(n) } : {}),
+      ...(n.flatStatBonusByRank ? statBonus(n) : {}), ...(n.immuneTo ? { immuneTo: n.immuneTo } : {}), ...(n.ability ? { ability: abilityData(n) } : {}),
     })),
   }))]));
   for (const id of Object.keys(elementStandIns)) delete G("ELEMENTS")[id];

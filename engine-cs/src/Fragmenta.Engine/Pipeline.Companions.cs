@@ -82,7 +82,7 @@ namespace Fragmenta.Engine
                 return;
             }
             int damage = WithGear(companion, target, CompanionDamage(companion, target, CompanionAtk(companion)));
-            if (_combat.IsCovered(companion.Position)) damage = AtLeastOne(damage * (1 - _data.Formation.BackRowMeleePenalty));
+            if (_combat.IsCovered(companion.Position) && !_combat.IgnoresRows) damage = AtLeastOne(damage * (1 - _data.Formation.BackRowMeleePenalty));
             Hurt(target, damage, StruckBy(companion));
             companion.SiegeCharge = false;
             target.HitsByCompanions += 1;

@@ -28,7 +28,7 @@ namespace Fragmenta.Engine
         }
 
         private double EnemyResistance(Enemy enemy, string damageType, double defense) =>
-            _data.DamageFamilies[damageType] == "physical" ? defense : (2 * (enemy.Stats.Magic ?? defense) + defense) / 3;
+            (!_data.DamageFamilies.TryGetValue(damageType, out string? family) || family == "physical") ? defense : (2 * (enemy.Stats.Magic ?? defense) + defense) / 3;
 
         // A Mage or Bruise takes less damage of their own element and more of another.
         private double ElementTagMultiplier(string damageType)
@@ -90,7 +90,11 @@ namespace Fragmenta.Engine
             int damage = _state.Element != null
                 ? RollSpellDamage(target, element.DamageType, used)
                 : RollWeapon(target, new Swing { DamageType = element.DamageType, Used = used });
-            if (_state.Element != null) AfterDamageRoll(damage);
+            if (_state.Element != null)
+            {
+                AfterDamageRoll(damage);
+                damage += FromUnifiedTheory;
+            }
             damage = JsMath.Round(damage * element.DamageMult * (twin * focus * surge));
             Hurt(target, damage, id);
             ElementHits(id, target, $"{Text.About(element.Verb, target)} for {damage} damage", damage, lines);

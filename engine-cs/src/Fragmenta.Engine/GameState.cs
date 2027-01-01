@@ -81,7 +81,7 @@ namespace Fragmenta.Engine
         private int _healthFromTrees;
         // JAVASCRIPT BUG, copied: it only counts from the next time the stats are worked out, such as
         // after a kill, and stays as long after a respec (`cmdTrain`, `cmdRespec`).
-        private int _magicFromTrees;
+        private int _magicFromTrees, _speedFromTrees;
 
         internal int Rank(string node) => Learned.TryGetValue(node, out int rank) ? rank : 0;
 
@@ -90,8 +90,9 @@ namespace Fragmenta.Engine
             AbilityPoints -= 1;
             Learned[node.Id] = Rank(node.Id) + 1;
             if (tree.Attunement != null && Attuned == null && tree.Nodes.Sum(n => Rank(n.Id)) >= tree.TierPoints[tree.Attunement.Tier]) Attuned = tree.Attunement;
-            if (node.Id == "twin_attunement" && SecondElement == null) PendingElementChoice = true;
+            if ((node.Id == "twin_attunement" || node.Id == "borrowed_element") && SecondElement == null) PendingElementChoice = true;
             if (node.MagicBonus != null) _magicFromTrees = node.MagicBonus[Rank(node.Id) - 1];
+            if (node.SpeedBonus != null) _speedFromTrees = node.SpeedBonus[Rank(node.Id) - 1];
             ImmuneTo.UnionWith(node.ImmuneTo);
             if (node.MaxHealthPctBonus == 0) return;
             int bonus = JsMath.Round(MaxHealth * node.MaxHealthPctBonus);
@@ -105,9 +106,10 @@ namespace Fragmenta.Engine
             int refund = Learned.Values.Sum();
             // JAVASCRIPT BUG, copied: a second element still to be chosen can be chosen afterwards,
             // and then it is free and stays (`respecAbilityTrees` leaves `pendingTwinAttunementChoice`).
+            // A Bruise always keeps the one from Borrowed Element.
             if (Rank("twin_attunement") > 0) SecondElement = null;
             Attuned = null;
-            _magicFromTrees = 0;
+            _magicFromTrees = _speedFromTrees = 0;
             AddMaxHealth(-_healthFromTrees);
             _healthFromTrees = 0;
             AbilityPoints += refund;
@@ -193,7 +195,7 @@ namespace Fragmenta.Engine
             MaxHealth = Scaled(Total("health", b.Health, _race.HealthMod, _pointBuy.Health, growth.Health, cls.Health, org.Health)) + _healthFromTrees + (Combat?.TitanHealth ?? 0);
             Magic = Scaled(Total("magic", b.Magic, _race.MagicMod, _pointBuy.Magic, growth.Magic, cls.Magic, org.Magic) + _magicFromTrees);
             Knowledge = (int)Total("knowledge", b.Knowledge, _race.KnowledgeMod, _pointBuy.Knowledge, growth.Knowledge, cls.Knowledge, org.Knowledge);
-            Speed = (int)Total("speed", b.Speed, _race.SpeedMod, _pointBuy.Speed, rate, second.Speed, org.Speed);
+            Speed = (int)Total("speed", b.Speed, _race.SpeedMod, _pointBuy.Speed, rate, second.Speed, org.Speed) + _speedFromTrees;
             Accuracy = (int)Total("accuracy", b.Accuracy, _race.AccuracyMod, _pointBuy.Accuracy, rate, second.Accuracy, org.Accuracy);
             Agility = (int)Total("agility", b.Agility, _race.AgilityMod, _pointBuy.Agility, rate, second.Agility, org.Agility);
 
