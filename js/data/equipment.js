@@ -156,21 +156,22 @@ function isWieldingLightWeapon(holder) {
 }
 
 // Skirmisher's Light Step/Sidestep (23 Dec): "light armor only," per
-// the universal equipment trade-offs rule -- armorWeight is a brand
-// new, optional field on a chest ITEM_DEFS entry. Dormant today by
-// design: no chest item anywhere in items.js declares it yet -- a real,
-// meaningful gate that simply has nothing to match yet, not a no-op
-// dressed up as one. Tracked in tools/items_dependencies.md (restated
-// there 25 Dec per Tyler, after this flag alone wasn't durable/visible
-// enough) rather than guessed at here with invented real data.
+// the universal equipment trade-offs rule -- armorWeight is an
+// optional field on a chest ITEM_DEFS entry. Loaded onto 172 of 208
+// chest items (Bug fix 31 Dec 2026, Bug 15: armor-weight-candidates/
+// chests.csv, reviewed by Tyler; tools/load_armor_weight_content.js)
+// -- was tracked as Open in tools/items_dependencies.md until then.
+// The remaining 36 items (ambiguous by name alone) are left untagged
+// on purpose: this gate reads false for those specific items until
+// someone reviews them by hand, same as any chest item that simply
+// doesn't match.
 function isWearingLightArmor(holder) {
   const chestName = holder && holder.equipment && holder.equipment.chest;
   const def = chestName && ITEM_DEFS[chestName];
   return !!(def && def.armorWeight === "light");
 }
 // Juggernaut's Iron Hide (24 Dec): the "heavy" sibling of
-// isWearingLightArmor just above -- same armorWeight field, same gap,
-// same tools/items_dependencies.md tracking.
+// isWearingLightArmor just above -- same armorWeight field, same load.
 function isWearingHeavyArmor(holder) {
   const chestName = holder && holder.equipment && holder.equipment.chest;
   const def = chestName && ITEM_DEFS[chestName];

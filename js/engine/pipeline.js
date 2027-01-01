@@ -1882,7 +1882,11 @@ function applyAndReactTickOnPlayer(actor, target, dmgInfo, ctx, action) {
   // own "if (dmg > 0)" block (see this function's own header comment), so
   // no extra edmg>0 guard is needed here.
   combat.player.tookDamageThisRound = true;
-  applyPlayerDamage(state, edmg);
+  // Bug fix (31 Dec 2026), Bug 16, Endure the Storm: isTick marks
+  // this as the one real DoT-on-player call site, the only caller
+  // allowed to hit applyPlayerDamage's own double-Plating-efficiency
+  // branch.
+  applyPlayerDamage(state, edmg, { isTick: true });
   // Damage Types v2 (off by default): the status's own resolved damage
   // type (new roster), not dmgInfo.kind's old-roster statusDamageType
   // value -- see resolveStatusDamageType's own comment.

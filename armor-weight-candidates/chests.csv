@@ -1,0 +1,209 @@
+item,tier,proposed,confidence,reason
+a barkweave vest,3,light,high,matched a leather/cloth armor keyword
+a black-iron Thraekor lamellar coat,4,heavy,high,matched a rigid-plate armor keyword
+a breacher's plate,3,heavy,high,matched a rigid-plate armor keyword
+a canopy vest,3,light,high,matched a leather/cloth armor keyword
+a caravan captain's coat,4,light,high,matched a leather/cloth armor keyword
+a caravan captain's vest,3,light,high,matched a leather/cloth armor keyword
+a courier's jacket,3,(unresolved),low,no keyword matched -- please review by hand
+a drake scale cuirass,4,heavy,high,matched a rigid-plate armor keyword
+a drake-scale cuirass,4,heavy,high,matched a rigid-plate armor keyword
+a dwarven forge apron lined with rings,2,heavy,medium,matched a rigid/metal-construction keyword -- please review
+a forge harness,3,heavy,high,matched a rigid-plate armor keyword
+a fragmenta carapace,4,heavy,medium,matched a rigid/metal-construction keyword -- please review
+a frontier coat,2,light,high,matched a leather/cloth armor keyword
+a golden caravan harness,4,heavy,high,matched a rigid-plate armor keyword
+a guild courier's coat,3,light,high,matched a leather/cloth armor keyword
+a harbor officer's jacket,3,(unresolved),low,no keyword matched -- please review by hand
+a heartwood cuirass,4,heavy,high,matched a rigid-plate armor keyword
+a heavy scout harness,3,heavy,high,matched a rigid-plate armor keyword
+a highland breastplate,3,heavy,high,matched a rigid-plate armor keyword
+a hunter's leather coat,1,light,high,matched a leather/cloth armor keyword
+a Kabal field-investigator's coat,3,light,high,matched a leather/cloth armor keyword
+a Kabal river-thread vestment,4,light,high,matched a cloth/robe armor keyword
+a knight-captain's breastplate,4,heavy,high,matched a rigid-plate armor keyword
+a leafwoven vest,2,light,high,matched a leather/cloth armor keyword
+"a legion breastplate, dented but sound",2,heavy,high,matched a rigid-plate armor keyword
+a legion officer's cuirass,3,heavy,high,matched a rigid-plate armor keyword
+a legion officer's mail coat,2,heavy,high,matched a mail/scale armor keyword
+a legion scale harness,2,heavy,high,matched a rigid-plate armor keyword
+a living bark armor,3,light,medium,matched a woven/organic-material keyword -- please review
+a lizardfolk scale jerkin,2,heavy,high,matched a mail/scale armor keyword
+a long road coat,4,light,high,matched a leather/cloth armor keyword
+a luminous queen-carapace cuirass,4,heavy,high,matched a rigid-plate armor keyword
+a mail-reinforced jacket,2,heavy,high,matched a mail/scale armor keyword
+a marsh scale harness,4,heavy,high,matched a rigid-plate armor keyword
+a merchant captain's coat,4,light,high,matched a leather/cloth armor keyword
+a merchant guard coat,3,light,high,matched a leather/cloth armor keyword
+"a mist-veil robe, cool to the touch",3,light,high,matched a cloth/robe armor keyword
+a monster hide harness,3,heavy,high,matched a rigid-plate armor keyword
+a noble breastplate,4,heavy,high,matched a rigid-plate armor keyword
+a noble war harness,4,heavy,high,matched a rigid-plate armor keyword
+a Norrvael cliff-guard cuirass,3,heavy,high,matched a rigid-plate armor keyword
+a Norrvael storm-rider harness,4,heavy,high,matched a rigid-plate armor keyword
+a norrvael stormcoat,3,(unresolved),low,no keyword matched -- please review by hand
+a novitiate's plain robe,1,light,high,matched a cloth/robe armor keyword
+a patchwork leather vest,1,light,high,matched a leather/cloth armor keyword
+a quilted gambeson,1,light,high,matched a leather/cloth armor keyword
+a quilted legion gambeson,1,light,high,matched a leather/cloth armor keyword
+a rancher's leather vest,1,light,high,matched a leather/cloth armor keyword
+a ranger jerkin,2,light,high,matched a leather/cloth armor keyword
+a reinforced cuirass,4,heavy,high,matched a rigid-plate armor keyword
+a reinforced siege harness,4,heavy,high,matched a rigid-plate armor keyword
+a river thread vestment,4,light,high,matched a cloth/robe armor keyword
+a riveted mail shirt,2,heavy,high,matched a mail/scale armor keyword
+a safor marshal's coat,4,light,high,matched a leather/cloth armor keyword
+a sahrimor caravan coat,3,light,high,matched a leather/cloth armor keyword
+a Sahrimori caravan coat,1,light,high,matched a leather/cloth armor keyword
+a Sahrimori night-traveler's layered robe,3,light,high,matched a cloth/robe armor keyword
+a sanguivorum mail shirt,2,heavy,high,matched a mail/scale armor keyword
+a scaled lizardfolk hide vest,2,heavy,high,matched a mail/scale armor keyword
+a sealskin coat,2,light,high,matched a leather/cloth armor keyword
+a senior assessor's robe,4,light,high,matched a cloth/robe armor keyword
+a silversteel breastplate,4,heavy,high,matched a rigid-plate armor keyword
+a sun-bleached desert wrap,1,light,high,matched a cloth/robe armor keyword
+a thick wool doublet,1,(unresolved),low,no keyword matched -- please review by hand
+a thraekor forge plate,3,heavy,high,matched a rigid-plate armor keyword
+a traveler's layered vest,2,light,high,matched a leather/cloth armor keyword
+a Vaeloris elderbark breastplate,4,heavy,high,matched a rigid-plate armor keyword
+a vaeloris leafwoven vest,2,light,high,matched a leather/cloth armor keyword
+a Vaeloris ranger's leafweave coat,3,light,high,matched a leather/cloth armor keyword
+a Vaeloris reed-woven vest,1,light,high,matched a leather/cloth armor keyword
+a vanguard plate harness,4,heavy,high,matched a rigid-plate armor keyword
+a veteran hunter's coat,4,light,high,matched a leather/cloth armor keyword
+a vinebound jerkin,3,light,high,matched a leather/cloth armor keyword
+a white watch cuirass,4,heavy,high,matched a rigid-plate armor keyword
+abyssal scale mail,4,heavy,high,matched a mail/scale armor keyword
+Agilum Scout Vest,2,light,high,matched a leather/cloth armor keyword
+Akharul Scorpion Rider Scale,5,heavy,high,matched a mail/scale armor keyword
+Amahri Field Plate,6,heavy,high,matched a rigid-plate armor keyword
+an ancient grove harness,4,heavy,high,matched a rigid-plate armor keyword
+an appraiser's coat,3,light,high,matched a leather/cloth armor keyword
+an ash-tempered chestplate,3,heavy,high,matched a rigid-plate armor keyword
+an embersteel harness,4,heavy,high,matched a rigid-plate armor keyword
+an investigator's coat,3,light,high,matched a leather/cloth armor keyword
+an iron clan hauberk,3,(unresolved),low,no keyword matched -- please review by hand
+ancient conduit robes,4,light,high,matched a cloth/robe armor keyword
+Armor of the First Legion,8,(unresolved),low,no keyword matched -- please review by hand
+Armor of the First Sentinel,7,(unresolved),low,no keyword matched -- please review by hand
+Ascended Bloodbound Champion Cuirass,5,heavy,high,matched a rigid-plate armor keyword
+ash-worn leathers,1,light,high,matched a leather/cloth armor keyword
+ashforged plate,4,heavy,high,matched a rigid-plate armor keyword
+Ashwalker Harness,5,heavy,high,matched a rigid-plate armor keyword
+basalt plate,3,heavy,high,matched a rigid-plate armor keyword
+Basic Legion Vest,1,light,high,matched a leather/cloth armor keyword
+Bastion Eternal,5,(unresolved),low,no keyword matched -- please review by hand
+Beastmaster's Protective Leather,3,light,high,matched a leather/cloth armor keyword
+Black-Silk Executioner's Coat,6,light,high,matched a cloth/robe armor keyword
+blood oak brigandine,2,(unresolved),low,no keyword matched -- please review by hand
+Bloodbound Champion Cuirass,3,heavy,high,matched a rigid-plate armor keyword
+Captain's Duneplate,6,(unresolved),low,no keyword matched -- please review by hand
+Captain's Enforcement Armor,4,(unresolved),low,no keyword matched -- please review by hand
+Captain's Mercenary Armor,4,(unresolved),low,no keyword matched -- please review by hand
+Captain's Reinforced Armor,5,(unresolved),low,no keyword matched -- please review by hand
+City Watch Leather Vest,2,light,high,matched a leather/cloth armor keyword
+coastwarden mail,3,heavy,high,matched a mail/scale armor keyword
+Commander Armor,5,(unresolved),low,no keyword matched -- please review by hand
+Concealed Assassin Leather,2,light,high,matched a leather/cloth armor keyword
+Concealed Investigator Coat,3,light,high,matched a leather/cloth armor keyword
+Concealed Street Vest,1,light,high,matched a leather/cloth armor keyword
+Contract Archer's Leather,2,light,high,matched a leather/cloth armor keyword
+Contract Leather Armor,2,light,high,matched a leather/cloth armor keyword
+Cutthroat's Leather Coat,2,light,high,matched a leather/cloth armor keyword
+desert traveler's robes,3,light,high,matched a cloth/robe armor keyword
+Engineer's Leather Coat,2,light,high,matched a leather/cloth armor keyword
+Eternity Plate,6,heavy,high,matched a rigid-plate armor keyword
+Fedahl Campaign Cuirass,6,heavy,high,matched a rigid-plate armor keyword
+Ferratum Cuirass,3,heavy,high,matched a rigid-plate armor keyword
+Filhari Rider Lamellar,6,heavy,high,matched a rigid-plate armor keyword
+forge apron mail,2,heavy,high,matched a mail/scale armor keyword
+Forge Master's Apron,8,(unresolved),low,no keyword matched -- please review by hand
+Fortified Gatekeeper Armor,4,(unresolved),low,no keyword matched -- please review by hand
+fortress plate,4,heavy,high,matched a rigid-plate armor keyword
+Garments of the Wandering Breeze,8,(unresolved),low,no keyword matched -- please review by hand
+grand ritual robes,3,light,high,matched a cloth/robe armor keyword
+harbor guard mail,3,heavy,high,matched a mail/scale armor keyword
+Hardened Militia Coat,3,light,high,matched a leather/cloth armor keyword
+Heartforge Plate,5,heavy,high,matched a rigid-plate armor keyword
+Heavy Rider Armor,4,(unresolved),low,no keyword matched -- please review by hand
+Indemnity Warcoat,6,(unresolved),low,no keyword matched -- please review by hand
+Kar'Mhal's Silver Plate,6,heavy,high,matched a rigid-plate armor keyword
+layered carapace armor,4,heavy,medium,matched a rigid/metal-construction keyword -- please review
+layered desert robes,2,light,high,matched a cloth/robe armor keyword
+Legion Handler Vest,3,light,high,matched a leather/cloth armor keyword
+Light Travel Coat,1,light,high,matched a leather/cloth armor keyword
+living bark plate,4,heavy,high,matched a rigid-plate armor keyword
+living branch armor,4,(unresolved),low,no keyword matched -- please review by hand
+Lord's Guard Cuirass,6,heavy,high,matched a rigid-plate armor keyword
+Mantle of the Last King,5,heavy,high,"def:7/tier 5 -- high def bonus reads as heavy plate despite the ""mantle"" name; hand-corrected"
+Mantle of the Unyielding,6,heavy,high,"def:8/tier 6 -- high def bonus reads as heavy plate despite the ""mantle"" name; hand-corrected"
+Mantle of Wandering Skies,8,heavy,high,"def:10/tier 8 -- high def bonus reads as heavy plate despite the ""mantle"" name; hand-corrected"
+Marine Cuirass V1,3,heavy,high,matched a rigid-plate armor keyword
+Marine Cuirass V2,4,heavy,high,matched a rigid-plate armor keyword
+Marshal's Indemnity Plate,6,heavy,high,matched a rigid-plate armor keyword
+Master City Guard Armor,4,(unresolved),low,no keyword matched -- please review by hand
+Master Cutthroat Coat,4,light,high,matched a leather/cloth armor keyword
+Master Sellsword Mail,4,heavy,high,matched a mail/scale armor keyword
+Merchant Lord Command Plate,6,heavy,high,matched a rigid-plate armor keyword
+mountain mail,3,heavy,high,matched a mail/scale armor keyword
+Naval Leather Vest,2,light,high,matched a leather/cloth armor keyword
+Nightmarket Shadowcoat,5,(unresolved),low,no keyword matched -- please review by hand
+novitiate robes,3,light,high,matched a cloth/robe armor keyword
+Oathwoven Tribal Warcoat,6,(unresolved),low,no keyword matched -- please review by hand
+Officer Cuirass V1,3,heavy,high,matched a rigid-plate armor keyword
+Officer Cuirass V2,4,heavy,high,matched a rigid-plate armor keyword
+ossified plate,4,heavy,high,matched a rigid-plate armor keyword
+Ovum Champion Cuirass,4,heavy,high,matched a rigid-plate armor keyword
+Ovum Veteran Cuirass,3,heavy,high,matched a rigid-plate armor keyword
+Packmaster's Leather Vest,3,light,high,matched a leather/cloth armor keyword
+Prizefighter's Arena Harness,3,heavy,high,matched a rigid-plate armor keyword
+Professional Mail Coat,3,heavy,high,matched a mail/scale armor keyword
+Qahir Command Harness,6,heavy,high,matched a rigid-plate armor keyword
+Raiment of Endless Spring,8,light,high,matched a cloth/robe armor keyword
+Reinforced Ambusher's Leather,2,light,high,matched a leather/cloth armor keyword
+reinforced brigandine,3,(unresolved),low,no keyword matched -- please review by hand
+Reinforced City Guard Armor,2,(unresolved),low,no keyword matched -- please review by hand
+Reinforced Cutthroat Coat,3,light,high,matched a leather/cloth armor keyword
+Reinforced Dockside Leather,2,light,high,matched a leather/cloth armor keyword
+Reinforced Engineer Harness,3,heavy,high,matched a rigid-plate armor keyword
+Reinforced Hunting Leather,2,light,high,matched a leather/cloth armor keyword
+Reinforced Militia War Armor,4,(unresolved),low,no keyword matched -- please review by hand
+Reinforced Travel Leather,2,light,high,matched a leather/cloth armor keyword
+Reinforced Veiled Armor,3,(unresolved),low,no keyword matched -- please review by hand
+Reinforced Watch Tunic,2,light,high,matched a leather/cloth armor keyword
+Reinforced Work Vest,2,light,high,matched a leather/cloth armor keyword
+Roadlord's Reinforced Cuirass,6,heavy,high,matched a rigid-plate armor keyword
+Robes of Endless Record,8,light,high,matched a cloth/robe armor keyword
+Robes of the Infinite Tapestry,8,light,high,matched a cloth/robe armor keyword
+Rough Militia Tunic,1,light,high,matched a leather/cloth armor keyword
+royal escort mail,3,heavy,high,matched a mail/scale armor keyword
+royal legion plate,4,heavy,high,matched a rigid-plate armor keyword
+Sardarr Command Plate,6,heavy,high,matched a rigid-plate armor keyword
+Scavenged Warlord Warplate,6,(unresolved),low,no keyword matched -- please review by hand
+scout leather,3,light,high,matched a leather/cloth armor keyword
+Senior Commander Cuirass,6,heavy,high,matched a rigid-plate armor keyword
+Shieldmaster Plate,6,heavy,high,matched a rigid-plate armor keyword
+Smuggler's Reinforced Coat,3,light,high,matched a leather/cloth armor keyword
+Starwoven Vestments,5,light,high,matched a cloth/robe armor keyword
+Stonewarden Plate,8,heavy,high,matched a rigid-plate armor keyword
+storm sail brigandine,3,(unresolved),low,no keyword matched -- please review by hand
+stormwatch armor,4,(unresolved),low,no keyword matched -- please review by hand
+sunwoven brigandine,3,(unresolved),low,no keyword matched -- please review by hand
+Underworld Threadcoat,3,(unresolved),low,no keyword matched -- please review by hand
+Vestments of Boundless Devotion,8,light,high,matched a cloth/robe armor keyword
+Vestments of Silent Repose,8,light,high,matched a cloth/robe armor keyword
+Vestments of the Endless Sea,8,light,high,matched a cloth/robe armor keyword
+Vestments of the First Scholar,8,light,high,matched a cloth/robe armor keyword
+Vestments of the River Sage,6,light,high,matched a cloth/robe armor keyword
+veteran brigandine,3,(unresolved),low,no keyword matched -- please review by hand
+Veteran Cuirass V1,3,heavy,high,matched a rigid-plate armor keyword
+Veteran Cuirass V2,4,heavy,high,matched a rigid-plate armor keyword
+Veteran Cuirass V3,5,heavy,high,matched a rigid-plate armor keyword
+Veteran Guard Cuirass,3,heavy,high,matched a rigid-plate armor keyword
+Veteran Legion Armor V1,3,(unresolved),low,no keyword matched -- please review by hand
+Veteran Legion Armor V2,4,(unresolved),low,no keyword matched -- please review by hand
+Veteran Legion Armor V3,5,(unresolved),low,no keyword matched -- please review by hand
+warden vestments,4,light,high,matched a cloth/robe armor keyword
+Warden's Reinforced Leather,2,light,high,matched a leather/cloth armor keyword
+Worn Arena Harness,3,heavy,high,matched a rigid-plate armor keyword
+Worn Leather Vest,1,light,high,matched a leather/cloth armor keyword
