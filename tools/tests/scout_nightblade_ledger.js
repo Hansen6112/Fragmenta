@@ -277,13 +277,43 @@ record("SHROUDED-EXECUTION-RAISES-RAU-MAELS-OWN-THRESHOLD-WHILE-CONCEALED-01", "
   const result = sb.G("resolveExecute")(slot, 0.25 + 0.10);
   return { pass: result.executed === true, result };
 });
+// Bug fix (2 Jan 2027), Bug 48: the test above calls resolveExecute
+// directly, with .concealed set by the test itself right before the
+// read -- it never exercises a REAL attack, so it couldn't have caught
+// the actual bug: rollPlayerDamageCoreForPipeline's own
+// maybeBreakNightbladeConcealmentOnAttack already clears .concealed
+// EARLIER in the SAME hit's resolution, before pipeline.js's own
+// executeFallback call site ever reads it, so outside Master of Shadows
+// a real concealed attack never saw the bonus at all. This throws Rau-
+// Mael (Predator's Way) for real while Concealed and checks the target
+// actually dies once Shrouded Execution's bonus is folded in.
+record("SHROUDED-EXECUTION-APPLIES-TO-A-REAL-ATTACK-THAT-BREAKS-ITS-OWN-CONCEALMENT-01", "a real Rau-Mael cast while Concealed still gets Shrouded Execution's +10 threshold, even though that same attack ends Concealment before it returns", () => {
+  const sb = buildSandbox(true);
+  const s = freshScoutInCombat(sb);
+  learn(s, "rau_mael", 1);
+  learn(s, "shrouded_execution", 2); // +10 points
+  s.combat.player.concealed = true;
+  const slot = sb.G("activeEnemySlot")(s.combat);
+  slot.maxHp = 1000; slot.hp = 330; // 33% -- above Rau-Mael rank 1's 25%, below 25+10=35%
+  slot.creatureObj.dangerClass = "normal";
+  withForcedHit(sb, () => sb.G("useTreeAbility")(s, "rau_mael"));
+  return { pass: slot.alive === false, alive: slot.alive, hp: slot.hp, concealedAfter: s.combat.player.concealed };
+});
 
 // ---- Grim Harvest ----
 record("GRIM-HARVEST-REFUNDS-BOTH-COOLDOWNS-ON-A-KILL-WHILE-CONCEALED-01", "a kill lands while Concealed and both cooldowns (nonzero beforehand) reset to 0", () => {
   const sb = buildSandbox(true);
   const s = freshScoutInCombat(sb);
   learn(s, "grim_harvest", 1);
+  // Bug fix (2 Jan 2027), Bug 48: resolveKill is called directly here,
+  // bypassing rollPlayerDamageCoreForPipeline entirely -- the one place
+  // that sets wasConcealedThisAttack, which grimHarvestOnKill now reads
+  // instead of the live .concealed flag (see that fix's own comment,
+  // modifiers.js). .concealed alone is kept too since it's still the
+  // field a real Concealed state lives on; this test's own fiction is
+  // "the attack that landed this kill was thrown while Concealed."
   s.combat.player.concealed = true;
+  s.combat.player.wasConcealedThisAttack = true;
   s.combat.cooldowns.shadow_step = 3;
   s.combat.cooldowns.vanishing_act = 5;
   sb.G("resolveKill")(s, sb.G("activeEnemySlot")(s.combat).creatureObj);
@@ -298,6 +328,31 @@ record("GRIM-HARVEST-DOES-NOTHING-ON-A-KILL-WHILE-NOT-CONCEALED-01", "the same k
   s.combat.cooldowns.vanishing_act = 5;
   sb.G("resolveKill")(s, sb.G("activeEnemySlot")(s.combat).creatureObj);
   return { pass: s.combat.cooldowns.shadow_step === 3 && s.combat.cooldowns.vanishing_act === 5, shadowStep: s.combat.cooldowns.shadow_step, vanishingAct: s.combat.cooldowns.vanishing_act };
+});
+// Bug fix (2 Jan 2027), Bug 48: same gap as Shrouded Execution's own
+// fix just above -- resolveKill called directly, with .concealed set
+// by the test right before the call, never exercises a real attack.
+// grimHarvestOnKill used to read the LIVE .concealed flag at onKill
+// time, by which point a real attack (outside Master of Shadows) had
+// already broken it earlier in its own resolution -- so a genuinely
+// concealed kill through the normal pipeline never refunded anything.
+record("GRIM-HARVEST-REFUNDS-ON-A-REAL-KILL-THAT-BREAKS-ITS-OWN-CONCEALMENT-01", "a real Rau-Mael kill thrown while Concealed still refunds both cooldowns, even though landing the kill ends Concealment before onKill dispatches", () => {
+  const sb = buildSandbox(true);
+  const s = freshScoutInCombat(sb);
+  learn(s, "rau_mael", 1);
+  learn(s, "grim_harvest", 1);
+  s.combat.player.concealed = true;
+  s.combat.cooldowns.shadow_step = 3;
+  s.combat.cooldowns.vanishing_act = 5;
+  const slot = sb.G("activeEnemySlot")(s.combat);
+  slot.maxHp = 1000; slot.hp = 200; // 20% < 25% threshold -- a clean execute, no Shrouded Execution needed
+  slot.creatureObj.dangerClass = "normal";
+  withForcedHit(sb, () => sb.G("useTreeAbility")(s, "rau_mael"));
+  return {
+    pass: slot.alive === false && s.combat.cooldowns.shadow_step === 0 && s.combat.cooldowns.vanishing_act === 0,
+    alive: slot.alive, shadowStep: s.combat.cooldowns.shadow_step, vanishingAct: s.combat.cooldowns.vanishing_act,
+    concealedAfter: s.combat.player.concealed,
+  };
 });
 
 // ---- Master of Shadows ----

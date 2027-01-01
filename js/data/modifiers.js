@@ -4506,7 +4506,26 @@ registerModifier("tree:predators_way:kaeven_breaker", {
 // "ready").
 registerBehavior("grimHarvestOnKill", (ctx) => {
   const rank = (ctx.holder.learnedNodes && ctx.holder.learnedNodes.grim_harvest) || 0;
-  if (!rank || !ctx.holder.combat || !ctx.holder.combat.player.concealed) return undefined;
+  if (!rank || !ctx.holder.combat) return undefined;
+  // Bug fix (2 Jan 2027), Bug 48: this used to read the LIVE .concealed
+  // flag -- but rollPlayerDamageCoreForPipeline's own
+  // maybeBreakNightbladeConcealmentOnAttack (pipeline.js) already broke
+  // Concealment earlier in THIS SAME hit's resolution, before onKill
+  // ever dispatches, so outside Master of Shadows (which exempts the
+  // break) a normal concealed kill could never see .concealed true here
+  // -- UNLESS Aunel is also learned, whose own onKill entry (order 85,
+  // runs before this one's order 95) re-hides the player right after a
+  // kill, incidentally making this stale read pass again by accident.
+  // wasConcealedThisAttack is the same "was Concealed when this attack
+  // was thrown" snapshot Shrouded Execution's own fix now reads,
+  // stashed once per real attack by rollPlayerDamageCoreForPipeline;
+  // consumed (cleared) right here so a kill that never goes through
+  // that function at all -- Riposte/Countercut/Set the Spear, combat.js's
+  // own rollPlayerDamage, which never touches Concealment -- can't see
+  // a stale value left over from an earlier, unrelated attack.
+  const wasConcealed = !!ctx.holder.combat.player.wasConcealedThisAttack;
+  ctx.holder.combat.player.wasConcealedThisAttack = false;
+  if (!wasConcealed) return undefined;
   ctx.holder.combat.cooldowns.shadow_step = 0;
   ctx.holder.combat.cooldowns.vanishing_act = 0;
   return [`Grim Harvest answers the kill -- taken from the shadows, it pays your escape back in full.`];
