@@ -525,6 +525,30 @@ record("ELEMENTAL-CARVINGS-WITHOUT-THE-NODE-LEAVES-A-CONSTRUCT-PHYSICAL-01", "no
   sb.G("resolveSummonActions")(s, "player");
   return { pass: sb.G("allyInfusedDamageType")(construct) === "physical", damageType: sb.G("allyInfusedDamageType")(construct) };
 });
+// Bug fix (2 Jan 2027), Bug 107: this wrote state.activeElement
+// straight into infusedElement.damageType, unconverted -- every other
+// call site of this same damage-type field (dmgTags, DAMAGE_TYPES_
+// FAMILIES) expects the real damage-type-family key, which for
+// "transportation" is "spatial" (elementKeyToDamageType, js/data/
+// damagetypes.js). A Spatial Mage's construct stored "transportation"
+// itself, matching no family at all, so its hits fell through to
+// physical instead of Spatial.
+record("ELEMENTAL-CARVINGS-CONVERTS-TRANSPORTATION-TO-SPATIAL-FOR-A-CONSTRUCT-01", "a Spatial Mage's construct reads its infused damage type as \"spatial,\" the real family key -- not the raw \"transportation\" element key", () => {
+  const sb = buildSandbox(true);
+  const s = freshMageInCombat(sb, "transportation", 20);
+  learn(s, "summon_construct", 1);
+  learn(s, "elemental_carvings", 1);
+  sb.G("useTreeUtilityAbility")(s, "summon_construct");
+  const construct = s.party.find((a) => a.summon && a.summonKind === "construct");
+  const savedRandom = Math.random;
+  Math.random = () => 0.99; // never roll the rider chance, isolating the damage-type override
+  try {
+    sb.G("resolveSummonActions")(s, "player");
+  } finally {
+    Math.random = savedRandom;
+  }
+  return { pass: sb.G("allyInfusedDamageType")(construct) === "spatial", damageType: sb.G("allyInfusedDamageType")(construct) };
+});
 record("ELEMENTAL-CARVINGS-CAN-APPLY-THE-ACTIVE-ELEMENTS-RIDER-ON-A-CHANCE-01", "25%/50% chance, forced to fire -- Burning, the player's own real fireOnHit hook, applied via a construct's hit", () => {
   const sb = buildSandbox(true);
   const s = freshMageInCombat(sb, "fire", 20);

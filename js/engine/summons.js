@@ -217,7 +217,18 @@ function resolveOneSummonAction(state, summon) {
   const elementalCarvingsRank = (summon.summonKind === "construct" && summon.owner === "player") ? ((state.learnedNodes && state.learnedNodes.elemental_carvings) || 0) : 0;
   if (elementalCarvingsRank > 0 && state.activeElement) {
     summon.buffs = summon.buffs || {};
-    summon.buffs.infusedElement = { damageType: state.activeElement, pctBonus: 0, turns: null, statusId: null, appliesStatusOnHit: false };
+    // Bug fix (2 Jan 2027), Bug 107: infusedElement.damageType is a
+    // real damage-type-family key (e.g. "spatial"), read back by
+    // allyInfusedDamageType/Resonance/infused_element_bonus against
+    // dmgTags and DAMAGE_TYPES_FAMILIES -- NOT the raw element key
+    // (e.g. "transportation"), which Infuse Weapon/Elemental
+    // Communion's own writers (combat.js) never have to convert only
+    // because neither of their curated vocabularies happens to include
+    // a Spatial-family element. state.activeElement is the full set,
+    // so a Spatial Mage's construct stored the unconverted
+    // "transportation" here, which matched no damage-type family at
+    // all and fell through to physical.
+    summon.buffs.infusedElement = { damageType: elementKeyToDamageType(state.activeElement), pctBonus: 0, turns: null, statusId: null, appliesStatusOnHit: false };
   }
 
   const chosen = chooseAction(actor, ctx);
