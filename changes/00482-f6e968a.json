@@ -1,0 +1,14 @@
+[
+ {
+  "reg": "MODIFIERS",
+  "id": "tree:bruise:unified_theory",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "notes",
+    "old": "Unified Theory: melee attacks (!ctx.isSpell) gain 50%/75% of the player's own (Magic - Attack) gap as flat bonus damage.",
+    "new": "Unified Theory: a hit whose own action declares no magicPctByRank (a weapon swing, not a real elemental cast) gains 50%/75% of the player's own (Magic - Attack) gap as flat bonus damage."
+   }
+  ]
+ }
+]

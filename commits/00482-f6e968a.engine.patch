@@ -1,0 +1,37 @@
+diff --git a/js/engine/combat.js b/js/engine/combat.js
+index 3ae5bc7..af31332 100644
+--- a/js/engine/combat.js
++++ b/js/engine/combat.js
+@@ -11626,7 +11626,13 @@ function applyTreeUtilityAbilityEffect(state, node, rank, creature, ally) {
+     }
+     lines.push(movedIds.length
+       ? `${node.name} draws the sickness from ${ally ? ally.name : "you"} and lashes it onto ${withThe(creature.name, false)}.`
+-      : `${ally ? withThe(ally.name, true) : "You have"} nothing to cure.`);
++      // Bug fix (2 Jan 2027), Bug 105: withThe only ever returns the
++      // article + name ("The Kessa Vire") -- this line never added a
++      // verb after it for the ally case, reading "The Kessa Vire
++      // nothing to cure." The self case already reads correctly
++      // ("You have nothing to cure.") since "You have" bakes its own
++      // verb in.
++      : `${ally ? `${withThe(ally.name, true)} has` : "You have"} nothing to cure.`);
+     lines.push(...maybeTriggerBloodletting(state, ally, movedIds));
+   }
+   // Plague Doctor's Pandemic (24 Dec capstone): "copies every status of
+diff --git a/js/engine/pipeline.js b/js/engine/pipeline.js
+index e5940f1..620362f 100644
+--- a/js/engine/pipeline.js
++++ b/js/engine/pipeline.js
+@@ -3197,7 +3197,12 @@ function rollPlayerDamageCoreForPipeline(actor, target, ctx, activeElement, acti
+   // passives, so the bonus isn't itself shaved down by the target's
+   // own flat armor reduction, and before Rau-Mael/Apex Predator below
+   // so a Mountain's-Weight-boosted hit can still trigger an execute.
+-  dmg += sumNumeric(runHook("calculateDamage.outgoingFlatBonus", state, "player", { state, holder: state, role: "player", creature, dmg }));
++  // Bug fix (2 Jan 2027), Bug 82: `action` added -- Unified Theory
++  // (tree:bruise:unified_theory) reads ctx.action.magicPctByRank to
++  // tell a real elemental cast apart from a weapon swing; this ctx
++  // never carried `action` at all, so that read always failed and the
++  // bonus applied to every hit unconditionally, spell or not.
++  dmg += sumNumeric(runHook("calculateDamage.outgoingFlatBonus", state, "player", { state, holder: state, role: "player", creature, dmg, action }));
+ 
+   // Predator's Way's Rau-Mael (23 Dec): "a Normal or Elite enemy below
+   // 25%/30% Health dies outright; a Boss or World Boss takes 250%

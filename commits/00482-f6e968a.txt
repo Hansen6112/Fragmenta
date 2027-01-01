@@ -1,0 +1,54 @@
+range: 603d24cdb29d0806b817efd745ff5d14ede5c62a..f6e968ac66f9fc97b3b7834a929ed6ef7036adbd
+=== f6e968ac66f9fc97b3b7834a929ed6ef7036adbd 2027-01-01 17:21:50 +0000
+Fix bug 105: Bitter Cure's nothing-to-cure line dropped a verb for allies
+withThe(name, true) only ever returns the article + name ("The Kessa
+Vire"), never a verb -- the ally branch of this line read
+`${withThe(ally.name, true)} nothing to cure.`, printing "The Kessa
+Vire nothing to cure." The self-case variant ("You have nothing to
+cure.") was already correct since "You have" bakes its own verb in.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/engine/combat.js                            |  8 +++++++-
+ tools/tests/apothecary_plague_doctor_ledger.js | 16 ++++++++++++++++
+ 2 files changed, 23 insertions(+), 1 deletion(-)
+=== e0621fe95d86bf8dee8b09628ddb92c2c92d2ea5 2027-01-01 17:18:53 +0000
+Merge remote-tracking branch 'origin/claude/playable-game-world-2z7goo' into claude/playable-game-world-2z7goo
+
+=== ed852b7adee4e47b4aa55ac2c7698d5980585827 2027-01-01 17:17:31 +0000
+Fix bug 82: Unified Theory's flat bonus applied to every hit, spell or not
+calculateDamage.outgoingFlatBonus's own ctx never carried isSpell or
+action at either dispatch site (combat.js's rollPlayerDamage, pipeline.js's
+rollPlayerDamageCoreForPipeline), so Unified Theory's `if (rank < 1 ||
+ctx.isSpell) return 0;` gate always read ctx.isSpell as undefined and
+never excluded anything -- the bonus applied to a real elemental cast
+too, not just a weapon swing.
+
+Bruise shares isMage:true with Mage (active-element/rider machinery),
+so the class-wide isSpell/isPhysical determination every basic attack
+and tree cast goes through is always true for Bruise regardless --
+simply wiring ctx.isSpell through properly would have swung the bug
+the other way (Unified Theory dead for Bruise entirely, bug 81's own
+report). Left that broader, already-shipped class-wide determination
+untouched per Tyler's ruling and instead gated Unified Theory on a
+narrower, already-existing signal: whether the action being resolved
+declares its own magicPctByRank, the same field that marks every real
+elemental ability (Raw Bolt included) apart from basic_attack, which
+declares none.
+
+Added action to the one ctx literal that had a local `action` in
+scope (pipeline.js); combat.js's sibling (Riposte/Countercut, which
+never carries an action object at all) now correctly falls through to
+"not a spell" for that same reason, matching those free strikes' own
+melee nature.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/modifiers.js                   | 21 +++++++++++--
+ js/engine/pipeline.js                  |  7 ++++-
+ tools/tests/bruise_old_magic_ledger.js | 55 ++++++++++++++++++++++++++++++++++
+ 3 files changed, 80 insertions(+), 3 deletions(-)
