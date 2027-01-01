@@ -95,9 +95,10 @@ namespace Fragmenta.Engine
         private bool CompanionHits(Companion companion, Enemy target, double extraChance = 0) =>
             RollToHit(companion.Accuracy + StatusTotal(companion.Statuses, d => d.Acc) + CoverAccuracy(companion.Position), target.Agility, extraChance);
 
-        // A companion with abilities attacks without War-Chant: see UseTactic.
         private static int CompanionAtk(Companion companion) =>
-            JsMath.Round((companion.Atk + (companion.SiegeCharge ? 2 : 0)) * (1 + companion.Buffs.Of(BuffKind.Attack)));
+            Strengthened(companion, companion.Atk + (companion.SiegeCharge ? 2 : 0));
+
+        private static int Strengthened(Companion companion, int attack) => JsMath.Round(attack * (1 + companion.Buffs.Of(BuffKind.Attack)));
 
         private int CompanionDamage(Companion companion, Enemy target, int attack)
         {
@@ -124,8 +125,6 @@ namespace Fragmenta.Engine
             foreach (Companion c in companions) if (c.Fading) weight += c.Template.FadingTargetWeight;
             double companionsWeight = 0;
             foreach (Companion c in companions) companionsWeight += TargetWeight(c, delivery);
-            // JAVASCRIPT BUG, copied: hiding does nothing without a companion. It should cost
-            // enemies 25 Accuracy then (`concealedAccuracyPenalty`), but nothing reads that.
             if (_state.Downed || _combat.Concealed) return CompanionAt(companions, _rng.Next() * companionsWeight, delivery);
 
             double share = Math.Max(_data.Formation.PlayerTargetShareFloor, _data.Formation.PlayerTargetShareWeight / (weight + 1));

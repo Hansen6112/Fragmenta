@@ -47,7 +47,7 @@ const KNOWN_ATTACK_FIELDS = [
 const KNOWN_ABILITY_FIELDS = [
   "cooldown", "action", "requiresShield", "requiresRage", "freeAction", "oncePerFight", "taunt", "partyBuff", "selfTimedField", "atkBuffPctByRank", "defBuffPctByRank",
   "incomingDmgIncreasePctByRank", "message", "selfHealthCostThenNextAttackBuff", "oathOfConviction", "titansStride",
-  "cooldownByRank", "nextAttackBuff", "dodgeChanceBuffPctByRank", "alsoSetsTrueField", "entersConcealed", "huntersMark", "coordinatedStrike", "runThemDown",
+  "cooldownByRank", "nextAttackBuff", "dodgeChanceBuffPctByRank", "alsoSetsTrueField", "entersConcealed", "alsoQueuesStaggerOnNextHit", "huntersMark", "coordinatedStrike", "runThemDown",
   "healFriendly", "cleanseFriendly", "buffFriendly", "tempHealthFriendly", "moveStatusToEnemy", "copyStatusesToOtherEnemies", "selfHealthCostThenHealFriendly",
   "infuseElementFriendly", "elementalWardFriendlyChoice", "infuseElementParty", "triggersElementistReactionOnEveryMarked", "waivesActionCostIfLearned",
 ];
@@ -144,8 +144,7 @@ function buildData(G) {
     const s = G("getStatusEffect")(id);
     return [id, {
       id, name: s.name, ...(s.damageType ? { damageType: s.damageType } : {}), turns: s.turns, maxStacks: s.stackable ? s.maxStacks : 1,
-      // JAVASCRIPT BUG, copied: nothing reads the Speed and Agility that Slowed takes from an enemy.
-      debuff: without(s.debuff || {}, ["spdPct", "agiPct"]),
+      debuff: s.debuff || {},
       ...(s.escalatesTo ? { escalatesTo: s.escalatesTo } : {}),
       ...(s.consumedByAction ? { skipsTurn: true } : {}),
     }];

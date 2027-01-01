@@ -148,6 +148,7 @@ public sealed class Transcript
                 {
                     concealed = c.Concealed, marked = c.Marked == null ? (int?)null : c.Enemies.IndexOf(c.Marked), turns = new[] { c.UntouchableTurns, c.ShadowTurns, c.RunDownTurns },
                     hurt = c.TookDamage, draw = c.Draw, strikeBonus = c.StrikeBonus, packBonus = c.PackBonus, secondKnife = c.SecondKnife, apexUses = c.ApexUses,
+                    staggers = c.HidingStaggers, struckFromHiding = c.StruckFromHiding,
                 });
             }
             if (c != null && s.Class == "apothecary")

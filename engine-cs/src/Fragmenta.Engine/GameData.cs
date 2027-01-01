@@ -263,9 +263,8 @@ namespace Fragmenta.Engine
     public sealed class EnemyDebuff
     {
         public int Atk, Def, Acc, Agi, Spd;
-        /// <summary>The part of its Defense it loses, such as -0.15.</summary>
-        public double DefPct;
-        public double AtkPct;
+        /// <summary>The part of a stat it loses, such as -0.15.</summary>
+        public double DefPct, AtkPct, AgiPct, SpdPct;
     }
 
     public sealed class Item

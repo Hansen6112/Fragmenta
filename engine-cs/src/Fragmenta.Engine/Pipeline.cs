@@ -84,6 +84,7 @@ namespace Fragmenta.Engine
         /// <summary>Riposte: a free strike at half damage after the target misses.</summary>
         public void Riposte(Enemy enemy, List<string> lines)
         {
+            _combat.LastAttack = "riposte";
             if (!PlayerHits(enemy))
             {
                 lines.Add("You seize the opening, but the riposte doesn't land.");
@@ -110,13 +111,13 @@ namespace Fragmenta.Engine
         // Before what each kind of free strike makes of it.
         private int FreeStrike(Enemy enemy)
         {
-            int damage = AtLeastOne(RollPlayerDamage(enemy, new Swing(), WeaponDamageType, out bool critical) * (1 - CoverReduction(enemy)));
+            int damage = AtLeastOne(RollPlayerDamage(enemy, new Swing { IsFree = true }, WeaponDamageType, out bool critical) * (1 - CoverReduction(enemy)));
             AfterDamageRoll(damage);
             AfterHitFromTrees(enemy, damage, null, critical);
             return damage + AddedToHit();
         }
 
-        private bool PlayerHits(Enemy enemy) => _combat.RunsDownTarget || RollToHit(PlayerAccuracy + AimFromTrees + CoverAccuracy(_combat.PlayerPosition), enemy.Agility);
+        private bool PlayerHits(Enemy enemy) => _combat.RunsDown(enemy) || RollToHit(PlayerAccuracy + AimFromTrees + CoverAccuracy(_combat.PlayerPosition), enemy.Agility);
 
         private static void Hurt(Enemy enemy, int damage, string by)
         {
@@ -131,7 +132,8 @@ namespace Fragmenta.Engine
         private int RollWeapon(Enemy enemy, Swing swing)
         {
             double opening = OpeningAct();
-            DecideCrit(swing);
+            StrikeFromHiding(enemy);
+            DecideCrit(enemy, swing);
             string damageType = _combat.NextAttack != null && _combat.NextAttackBurns ? "fire" : swing.DamageType ?? WeaponDamageType;
             bool melee = swing.Delivery == "melee";
             int damage = AtLeastOne(RollPlayerDamage(enemy, swing, damageType, out bool critical) * (melee ? 1 - CoverReduction(_combat.Target) : 1));
@@ -140,13 +142,12 @@ namespace Fragmenta.Engine
             {
                 damage = AtLeastOne(damage * (1 + _combat.NextAttack.Value));
                 _combat.NextAttack = null;
-                _combat.Concealed = false;
             }
             damage = FromTheDark(damage, opening);
             if (melee && !(Rank("long_reach") > 0 && _state.Equipment.Wields("polearm")) && _combat.IsCovered(_combat.PlayerPosition)) damage = AtLeastOne(damage * (1 - _data.Formation.BackRowMeleePenalty));
             AfterDamageRoll(damage);
             AfterHitFromTrees(enemy, damage, damageType, critical);
-            return Finish(damage + AddedToHit(), swing);
+            return Finish(enemy, damage + AddedToHit(), swing);
         }
 
         private double RollPlayerDamage(Enemy enemy, Swing swing, string damageType, out bool critical)
@@ -159,7 +160,7 @@ namespace Fragmenta.Engine
             _combat.SiegeCharge = false;
             double defense = Math.Max(0, enemy.Defense - (Has("armor_crack") ? HasSet("siegecorps_armorcrack_4") ? 4 : 2 : 0)) * (1 - swing.IgnoresDefense) * (1 - (IgnoredByScout(enemy) + (swing.SpendsRage ? ByRank("bonebreaker", 0.15, 0.25) : 0)));
             double dealt = Mitigate(_rng.Int(Math.Max(1, attack - 2), attack + 2), EnemyResistance(enemy, damageType, defense));
-            return dealt * DamageBonuses(enemy, swing.Used, defense > attack, isSpell: false, damageType, out critical);
+            return dealt * DamageBonuses(enemy, swing.Used, defense > attack, isSpell: false, damageType, out critical, swing.IsFree);
         }
 
         private enum BonusKind
@@ -186,7 +187,7 @@ namespace Fragmenta.Engine
             }
         }
 
-        private double DamageBonuses(Enemy enemy, BonusesUsed used, bool defenseIsHigher, bool isSpell, string? damageType, out bool critical)
+        private double DamageBonuses(Enemy enemy, BonusesUsed used, bool defenseIsHigher, bool isSpell, string? damageType, out bool critical, bool isFree = false)
         {
             // Bonuses of one kind add up, and the kinds multiply each other.
             // Written as 1.2 - 1 because 0.2 rounds differently.
@@ -236,17 +237,17 @@ namespace Fragmenta.Engine
             if (enemy.Status("stagger") != null) Add(conditional, ByRank("weight_of_iron", 0.1, 0.15, 0.2));
             if (Rank("pressing_advance") > 0) Add(stacking, _combat.Advance * ByRank("pressing_advance", 0.03, 0.04, 0.05));
             if (_combat.LastAttack == "press_the_gap" && enemy.HitsByCompanions > 0) Add(conditional, ByRank("press_the_gap", 0.3, 0.5));
-            // JAVASCRIPT BUG, copied: both of these are the whole multiplier, such as 1.15, where only
-            // what it adds belongs. They double the damage, which is the most this kind can add.
-            if (Rank("kill_zone") > 0 && IsHeld(faced)) Add(conditional, 1 + ByRank("kill_zone", 0.15, 0.25));
-            if (Rank("pack_instinct") > 0 && _state.Party.Exists(c => c.Alive)) Add(conditional, 1 + 0.1 + _combat.PackBonus);
+            if (Rank("kill_zone") > 0 && IsHeld(faced)) Add(conditional, ByRank("kill_zone", 0.15, 0.25));
+            if (Rank("pack_instinct") > 0 && _state.Party.Exists(c => c.Alive)) Add(conditional, 0.1 + _combat.PackBonus);
             if (_combat.FrenzyStrikes && Rank("unbowed") > 0) Add(conditional, 0.25);
             if (Has("momentum")) Add(stacking, 1 + _combat.MomentumStacks * 0.1 - 1);
             if (Has("execution_protocol")) Add(burst, faced.Hp <= faced.Stats.Hp * 0.2 ? 1 : 0);
             if (Has("temporal_echo")) Add(burst, _combat.Round > 0 && _combat.Round % 5 == 0 ? 1 : 0);
             if (Has("arcane_overflow") && isSpell) Add(burst, 1.5 - 1);
             double multiplier = 1;
-            critical = RollCrit();
+            // JAVASCRIPT BUG, copied: whether a free strike is critical during Run Them Down depends on the
+            // enemy the player faces, not the one it hits (`rollPlayerDamage` leaves out `targetIndex`).
+            critical = RollCrit(isFree ? faced : enemy);
             if (critical) multiplier *= 1.5;
             foreach (BonusKind kind in kinds) multiplier *= 1 + used.Take(kind, sums[(int)kind], _data.DamageBonusCaps);
             return multiplier;
@@ -291,7 +292,7 @@ namespace Fragmenta.Engine
 
             if (ability != null && ability.ChargeOrPounce && Rank("set_the_spear") > 0 && SetTheSpear(enemy, lines)) return 0;
             bool covered = _combat.IsCovered(enemy);
-            int accuracyBonus = (ability?.AccBonus ?? 0) - HarderToHit(delivery) + (covered ? _data.Formation.CoverAccuracyBonus : 0);
+            int accuracyBonus = (ability?.AccBonus ?? 0) - HarderToHit(delivery) - HiddenFrom + (covered ? _data.Formation.CoverAccuracyBonus : 0);
             if (!RollToHit(enemy.Accuracy + accuracyBonus, PlayerAgility, -ChanceToDodge))
             {
                 lines.Add($"{name} attacks, but you're not where it expected you to be.");
@@ -409,7 +410,7 @@ namespace Fragmenta.Engine
             lines.Add($"Hold the Line — your training snaps into place as your Health falls; +{_state.Scaled(6)} Defense for 2 turns.");
         }
 
-        private static double EnemyAtk(Enemy enemy) => Math.Max(1, enemy.Stats.Atk * (1 + enemy.Statuses.Sum(s => s.Effect.Debuff.AtkPct)) - enemy.Disrupted + enemy.StatusTotal(d => d.Atk));
+        private static double EnemyAtk(Enemy enemy) => Math.Max(1, enemy.Stats.Atk * (1 + enemy.StatusPart(d => d.AtkPct)) - enemy.Disrupted + enemy.StatusTotal(d => d.Atk));
 
         // An enemy always uses an ability when one is ready.
         private EnemyAbility? ChooseAbility(Enemy enemy)
@@ -523,9 +524,9 @@ namespace Fragmenta.Engine
 
         private double ChanceToDodge => Math.Min(0.75, (_state.Equipment.ArmorWeight == "light" ? ByRank("sidestep", 0.05, 0.08, 0.12) : 0) + _combat.Buffs.Of(BuffKind.Dodge));
 
-        private double PlayerAgility => Math.Max(0, _state.Agility + _combat.Buffs.Of(BuffKind.Agility));
+        private double PlayerAgility => Math.Max(0, _state.Agility + AgilityFromTrees + _combat.Buffs.Of(BuffKind.Agility));
 
-        public double PlayerSpeed => Math.Max(0, _state.Speed + StatusTotal(d => d.Spd) + _combat.Buffs.Of(BuffKind.Speed));
+        public double PlayerSpeed => Math.Max(0, _state.Speed + SpeedFromTrees + StatusTotal(d => d.Spd) + _combat.Buffs.Of(BuffKind.Speed));
 
         public static double CompanionSpeed(Companion companion) => Math.Max(0, companion.Speed + StatusTotal(companion.Statuses, d => d.Spd));
 

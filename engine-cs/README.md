@@ -83,46 +83,14 @@ In the Apothecary's ability trees:
   Resonance. With Elemental Communion only companions' attacks give the status.
 - An element chosen for Infuse Weapon, Elemental Ward or Elemental Communion is
   used again the next time none is chosen (`pendingUtilityElementChoice`).
-- A free strike, such as Riposte, still gets the bonuses of the last vial, bomb
-  or Purge, even rounds later (`actionIdInFlight`).
 
 In the Scout's ability trees:
 
-- With Pack Instinct or Kill Zone, a basic attack or a free strike (Riposte,
-  Countercut, Set the Spear) that hits stops the game with an error:
-  `applyOpeningReach` and the others leave `state` out of what they pass to
-  `calculateLateOutgoingMultiplier`. This is the one thing the C# doesn't copy.
-  Recordings end just before it.
-- Pack Instinct and Kill Zone double the damage instead of adding 10% and 15% or
-  25%. Their values are 1.1 and 1.15 where 0.1 and 0.15 belong.
-- Balanced Grip and Light Step do nothing, because nothing reads the Agility and
-  Speed they give (`effectivePlayerAgility`).
-- Hiding does nothing without a companion. Enemies should lose 25 Accuracy, but
-  nothing reads `concealedAccuracyPenalty`.
-- Shrouded Execution only works during Master of Shadows, because attacking has
-  already ended hiding when it looks. So does Grim Harvest, except that with
-  Aunel, which hides the player after a kill, it always works.
-- An attack strengthened by Feint or Aunel ends hiding before the Nightblade's
-  own rule does, so Twice the Knife gets nothing, and Master of Shadows ends
-  early.
-- Exploit the Gap needs a Staggered enemy, but nothing the Scout has Staggers
-  one. Only Concuss, from an item with Trailblazer, does.
-- Relentless Tracking counts up to three stacks, but only one lowers Defense
-  (`enemyStatusStatTotalImpl`).
-- Slowed doesn't slow enemies: nothing reads `spdPct` and `agiPct` for them.
-- The Bleed from Thoren does no damage (`inflictStatusOnHit` gives it no
-  amount).
-- When Volley, Sweep or Impaler hits several enemies, Apex Hunter limits the
-  damage to all of them by the Health of the one the player faces.
-- Aimed Shot's Accuracy also counts for Riposte, Countercut and Set the Spear
-  until the next attack.
-- Master of Shadows prints the line of Unending Onslaught: its own is outside
-  `selfTimedField`.
-
-In the Warrior's ability trees:
-
-- War-Chant makes a companion's basic attack stronger, but not Hadrian's attacks
-  or anyone's ripostes: those read `ally.atk` (`js/data/actions.js`).
+- When a hit from hiding doesn't kill, the next kill by a companion or a free
+  strike gives Grim Harvest's reward instead (`wasConcealedThisAttack`).
+- During Run Them Down, whether a free strike is always critical depends on the
+  enemy the player faces, not the one it hits (`rollPlayerDamage` leaves out
+  `targetIndex`).
 
 ## Checking it
 

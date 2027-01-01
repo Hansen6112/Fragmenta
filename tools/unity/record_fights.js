@@ -74,6 +74,7 @@ function snapshot(s) {
           concealed: p.concealed, marked: p.huntersMarkTargetIndex, turns: [p.untouchableTurnsLeft, p.masterOfShadowsTurnsLeft, p.runThemDownTurns],
           hurt: p.tookDamageThisRound, draw: p.patientDrawStacks, strikeBonus: p.pendingCoordinatedStrikeBonusDmg, packBonus: p.packInstinctBonusPct,
           secondKnife: !!p.pendingTwiceTheKnifeFollowup, apexUses: p.apexPredatorUsedThisFight,
+          staggers: !!p.pendingConcealedStagger, struckFromHiding: !!p.wasConcealedThisAttack,
         };
       }
       if (s.class === "apothecary") {
@@ -151,18 +152,10 @@ async function record(name, seed, character, choose) {
   for (let turn = 0; ; turn++) {
     const command = choose(s, turn);
     if (!command) break;
-    let lines;
-    try {
-      lines = command.startsWith("encounter ") ? G("startCombat")(s, command.slice(10))
-        : command.startsWith("discover ") ? (G("discoverTree")(s, command.slice(9)), [])
-        : command.startsWith("moment ") ? (G("setAdvancedStoryFlag")(s, command.slice(7)), [])
-        : await G("handleInput")(command, s);
-    } catch (e) {
-      // JAVASCRIPT BUG: with Pack Instinct, a basic attack or free strike that hits
-      // stops the game with an error. The recording ends before it.
-      if (s.learnedNodes.pack_instinct && /reading 'party'/.test(e.message)) break;
-      throw e;
-    }
+    const lines = command.startsWith("encounter ") ? G("startCombat")(s, command.slice(10))
+      : command.startsWith("discover ") ? (G("discoverTree")(s, command.slice(9)), [])
+      : command.startsWith("moment ") ? (G("setAdvancedStoryFlag")(s, command.slice(7)), [])
+      : await G("handleInput")(command, s);
     steps.push({ command, lines: [...lines], draws, state: snapshot(s) });
   }
   if (stopPretending) stopPretending();
@@ -526,13 +519,15 @@ async function recordSpells(count, masterSeed) {
   return out;
 }
 
-// What to use with an Apothecary's ability, to see combinations that luck rarely gives.
+// What to use with an ability, to see combinations that luck rarely gives.
 const BOMBS = ["velth_charge", "athek_pot", "valdrek_charge"], REACTIVE = ["catalyst_vial", "reagent_flask", "unstable_compound"], TONICS = ["rousing_tonic", "fortify", "quickening_draught", "bracing_salve"];
 const USED_TOGETHER = {
   volatility: BOMBS, skrel: BOMBS, gethak_unbound: BOMBS, packed_powder: ["velth_charge"], elemental_reaction: REACTIVE, chain_reaction: REACTIVE, cataclysm: REACTIVE, attuned_reagents: REACTIVE,
   leech_draught: ["venom_vial", "reagent_flask"], spreading_sickness: ["venom_vial", "tainted_cloud"], festering: ["venom_vial", "tainted_cloud", "plague_draught"], pandemic: ["venom_vial", "sleeping_draught"],
   compound_toxicity: ["venom_vial", "sleeping_draught", "binding_resin"], tempered_blood: TONICS, double_dose: TONICS, long_brew: TONICS, critical_care: ["mending_draught"], lingering_salve: ["mending_draught", "panacea"],
   resonance: ["infuse_weapon", "catalyst_vial", "reagent_flask"], infuse_weapon: ["infuse_weapon"], elemental_ward: ["elemental_ward"], elemental_communion: ["elemental_communion"], purge: ["purge"], black_remedy: ["black_remedy"], sleeping_draught: ["sleeping_draught"], bitter_cure: ["bitter_cure"], bloodletting: ["bitter_cure", "field_triage"], strong_brew: ["venom_vial", "reagent_flask"],
+  shrouded_execution: ["rau_mael", "shadow_step", "vanishing_act"],
+  run_them_down: ["hunters_mark", "volley", "set_the_spear"],
 };
 
 // Fights with abilities from trees: `count` for each ability, by characters who
@@ -548,7 +543,7 @@ async function recordTrees(count, masterSeed, classId) {
   for (const focus of all) for (let i = 0; i < count; i++) {
     const { tree } = focus;
     const others = tree.kind === "advanced" ? tree.unlock.baseTrees : below(3) ? [] : [pick(trees).id];
-    const together = classId === "apothecary" && i % 2 ? USED_TOGETHER[focus.node.id] || [] : [];
+    const together = i % 2 ? USED_TOGETHER[focus.node.id] || [] : [];
     if (together.length) others.push(...trees.filter((t) => t.nodes.some((n) => together.includes(n.id))).map((t) => t.id));
     const gear = [], full = {};
     const wear = (pool) => {
@@ -563,7 +558,7 @@ async function recordTrees(count, masterSeed, classId) {
     const weapon = { marksman: "bow", lancer: "polearm", hunt_master: pick(["bow", "polearm"]) }[tree.id];
     if (weapon && below(6)) wear(having((d) => d.weaponCategory === weapon));
     // A free strike still gets Purge's bonus.
-    if (together.includes("purge")) wear(having((d) => (d.effects || []).includes("riposte")));
+    if (together.includes("purge") || together.includes("set_the_spear")) wear(having((d) => (d.effects || []).includes("riposte")));
     const style = tree.id === "bulwark" || tree.id === "juggernaut" ? pick([0, 0, 0, 1, 3]) : tree.id === "breaker" ? pick([0, 1, 1, 1, 3]) : tree.id === "onslaught" ? pick([1, 2, 2, 2, 3]) : below(4);
     if (style === 0) wear(having((d) => d.weaponCategory === "shield"));
     if (style === 1) wear(having((d) => d.slot === "mainhand" && G("TWO_HANDED_WEAPON_CATEGORIES").includes(d.weaponCategory)));
@@ -610,6 +605,12 @@ async function recordTrees(count, masterSeed, classId) {
       const [name, d] = pick(having((d) => !d.set && (d.effects || []).some((e) => e === "hunters_instinct" || e === "executioner") && d.effects.every((e) => COMPANION_PORTED_EFFECTS.includes(e))));
       if (d && !gear.includes(name)) { character.items.push(name); presents.push(`give ${name.toLowerCase()} to ${character.companions[0]}`); }
     }
+    // Companions strike back with War-Chant's Attack.
+    if (focus.node.id === "war_chant" && i % 2 && character.companions) {
+      const [name] = pick(having((d) => (d.effects || []).includes("riposte") && d.effects.every((e) => COMPANION_PORTED_EFFECTS.includes(e))));
+      if (!gear.includes(name)) { character.items.push(name); presents.push(`give ${name.toLowerCase()} to ${character.companions[0]}`); }
+      character.pointBuy.health = 200 + below(200);
+    }
     const hasTrailblazer = gear.some((name) => (G("ITEM_DEFS")[name].effects || []).includes("trailblazer"));
     const setup = trees.filter((t) => t.kind !== "visible" && below(6)).map((t) => (t.kind === "secret" ? `discover ${t.id}` : `moment ${t.unlock.storyFlag}`));
     const toEquip = gear.map((n) => n.toLowerCase());
@@ -645,6 +646,8 @@ async function recordTrees(count, masterSeed, classId) {
       const known = Object.keys(s.learnedNodes).map((id) => all.find((x) => x.node.id === id).node).filter((n) => n.ability);
       const ready = known.filter((n) => !(s.combat.cooldowns[n.id] > 0));
       const combined = ready.filter((n) => n.id === focus.node.id || together.includes(n.id));
+      // Running down an enemy, but facing another.
+      if (together.includes("set_the_spear") && s.combat.player.runThemDownTurns > 0 && below(2)) return pickTarget(s, below);
       if (together.length && combined.length && below(4)) return withChoices(s, pick(combined));
       const roll = below(40);
       if (roll === 0) return pick(["trees", "respec", "train shield"]);
@@ -655,8 +658,6 @@ async function recordTrees(count, masterSeed, classId) {
         if (focus.node.ability && s.learnedNodes[focus.node.id] && below(2)) return withChoices(s, focus.node);
         return withChoices(s, pick(ready.length && below(8) ? ready : known));
       }
-      // Attacking would end most recordings: see the bug in record().
-      if (s.learnedNodes.pack_instinct && below(10)) return ready.length ? pick(ready).name.toLowerCase() : "flee";
       return "attack";
     }));
   }

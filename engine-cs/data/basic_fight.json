@@ -1522,7 +1522,10 @@
    "name": "Slowed",
    "turns": 2,
    "maxStacks": 1,
-   "debuff": {}
+   "debuff": {
+    "spdPct": -0.2,
+    "agiPct": -0.1
+   }
   },
   "rooted": {
    "id": "rooted",

@@ -85,7 +85,8 @@ namespace Fragmenta.Engine
             if (!attacker.Alive || !companion.RiposteReady || companion.Ripostes >= 2 || !companion.Equipment.HasEffect("riposte")) return;
             companion.RiposteReady = false;
             companion.Ripostes += 1;
-            double power = _rng.Int(Math.Max(1, JsMath.Round(companion.Atk * 0.85)), JsMath.Round(companion.Atk * 1.15));
+            int attack = Strengthened(companion, companion.Atk);
+            double power = _rng.Int(Math.Max(1, JsMath.Round(attack * 0.85)), JsMath.Round(attack * 1.15));
             int damage = AtLeastOne(Mitigate(power, attacker.Def) * 0.5 * (1 - CoverReduction(attacker)));
             KitStrike(companion, attacker, damage, $"{companion.Name} seizes the opening — a free riposte on {Text.WithThe(attacker.Template.Name)} for {damage} damage.", lines);
         }

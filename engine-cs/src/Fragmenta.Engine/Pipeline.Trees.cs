@@ -14,6 +14,8 @@ namespace Fragmenta.Engine
         {
             /// <summary>The part of the player's Attack it uses.</summary>
             public double Attack = 1;
+            /// <summary>A free strike, such as Riposte.</summary>
+            public bool IsFree;
             /// <summary>Instead, the part of their Magic.</summary>
             public double? Magic;
             /// <summary>The same as a random number between two.</summary>
@@ -194,8 +196,8 @@ namespace Fragmenta.Engine
                 if (attack.Statuses != null || element != null)
                 {
                     string status = attack.Statuses != null ? At(attack.Statuses, rank) : attack.Elements![element!]!;
-                    // JAVASCRIPT BUG, copied: a Bleed, Venom or Burning from here does no damage (`inflictStatusOnHit`).
-                    AfflictWithFestering(enemy, status, attack.StatusTurns == null ? (int?)null : At(attack.StatusTurns, rank));
+                    // JAVASCRIPT BUG, copied: a Venom or Burning from here does no damage (`inflictStatusOnHit`).
+                    AfflictWithFestering(enemy, status, attack.StatusTurns == null ? (int?)null : At(attack.StatusTurns, rank), status == "bleed" ? AtLeastOne(damage * 0.2) : 0);
                     if (attack.AlsoStatus != null && rank >= attack.AlsoStatusRank) Afflict(enemy, attack.AlsoStatus, attack.AlsoStatusTurns == null ? (int?)null : At(attack.AlsoStatusTurns, rank));
                     lines.Add($"{Text.WithThe(enemy.Template.Name, capitalize: true)} reels under the blow -- {_data.EnemyStatuses[status].Name} takes hold.");
                 }
@@ -293,8 +295,6 @@ namespace Fragmenta.Engine
                     lines.Add($"{node.Name} draws on your own blood for {cost} Health -- your next attack strikes harder and burns.");
                     break;
                 case "war_chant":
-                    // JAVASCRIPT BUG, copied: Hadrian's own attacks and companions' ripostes
-                    // don't get stronger (`ally.atk` in js/data/actions.js).
                     GiveParty(BuffKind.Attack, self, At(ability.Allies!, rank), turns, ability.HealthCost);
                     lines.Add($"{node.Name} surges through the party -- everyone's Attack rises {Percent(self)}% for {turns} round(s), paid for in your own blood.");
                     break;

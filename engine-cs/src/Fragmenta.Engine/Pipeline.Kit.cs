@@ -111,7 +111,7 @@ namespace Fragmenta.Engine
                 lines.Add($"{companion.Name} lunges at {name} and misses.");
                 return;
             }
-            int damage = WithBonuses(companion, target, CompanionDamage(companion, target, companion.Atk));
+            int damage = WithBonuses(companion, target, CompanionDamage(companion, target, Strengthened(companion, companion.Atk)));
             KitStrike(companion, target, damage, $"{companion.Name} strikes {name} for {damage} damage.", lines);
         }
 
@@ -149,7 +149,7 @@ namespace Fragmenta.Engine
                 lines.Add($"{companion.Name} swings {ability.Name} and misses.");
                 return;
             }
-            double attack = companion.Atk * (1 + (kit.UltimateTurns > 0 ? kit.UltimateAtk : 0));
+            double attack = Strengthened(companion, companion.Atk) * (1 + (kit.UltimateTurns > 0 ? kit.UltimateAtk : 0));
             if (ability.ConsumesEmpoweredStrike && kit.EmpoweredTurns > 0)
             {
                 attack *= 1 + kit.Empowered;
@@ -229,7 +229,7 @@ namespace Fragmenta.Engine
         {
             KitState kit = companion.Kit!;
             if (kit.RetaliateTurns <= 0 || !attacker.Alive) return;
-            int damage = AtLeastOne(Mitigate(companion.Atk * (kit.Retaliate + Veteran(companion)), attacker.Def) * (1 - CoverReduction(attacker)));
+            int damage = AtLeastOne(Mitigate(Strengthened(companion, companion.Atk) * (kit.Retaliate + Veteran(companion)), attacker.Def) * (1 - CoverReduction(attacker)));
             KitStrike(companion, attacker, damage, $"{companion.Name} answers the blow, retaliating against {Text.WithThe(attacker.Template.Name)} for {damage} damage.", lines);
         }
 
