@@ -14,9 +14,10 @@ namespace Fragmenta.Engine
         {
             /// <summary>The part of the player's Attack it uses.</summary>
             public double Attack = 1;
-            /// <summary>A free strike, such as Riposte.</summary>
             /// <summary>Instead, the part of their Magic.</summary>
             public double? Magic;
+            /// <summary>Meant to use their Magic, and not just because a Bruise's attacks are all spells.</summary>
+            public bool IsSpell;
             /// <summary>The same as a random number between two.</summary>
             public double[]? AttackRange;
             /// <summary>Null for the weapon's own.</summary>
@@ -88,7 +89,7 @@ namespace Fragmenta.Engine
             {
                 Attack = attack.Damage == null ? 1 : At(attack.Damage, rank),
                 AttackBonus = attack.DamagePerRage == null ? 0 : _rageSpent * At(attack.DamagePerRage, rank),
-                AttackRange = attack.DamageRange, DamageType = element ?? attack.DamageType, Magic = attack.Magic == null ? (double?)null : At(attack.Magic, rank),
+                AttackRange = attack.DamageRange, DamageType = element ?? attack.DamageType, Magic = attack.Magic == null ? (double?)null : At(attack.Magic, rank), IsSpell = attack.Magic != null,
                 IgnoresDefense = attack.IgnoresDefense == null ? 0 : At(attack.IgnoresDefense, rank),
                 SpendsRage = attack.SpendsRage, CritMultiplier = attack.CritMultiplier,
                 ExecutesBelow = attack.ExecutesBelow == null ? 0 : At(attack.ExecutesBelow, rank), OnHit = OnHit(attack, rank, element),

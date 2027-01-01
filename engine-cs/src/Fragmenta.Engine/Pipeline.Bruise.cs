@@ -54,8 +54,8 @@ namespace Fragmenta.Engine
 
         // ---- Attacks ----
 
-        // JAVASCRIPT BUG, copied: it is meant for attacks with a weapon only, but isn't told what is a
-        // spell, so it strengthens every spell (`calculateDamage.outgoingFlatBonus`).
+        // For anything but a spell from a tree. JAVASCRIPT BUG, copied: that leaves the abilities of the
+        // elements, such as Ignite, which are spells too (they have no `magicPctByRank`).
         private int FromUnifiedTheory => JsMath.Round(Math.Max(0, _state.Magic - _state.Atk) * ByRank("unified_theory", 0.5, 0.75));
 
         // More of the player's Magic for one attack.

@@ -98,8 +98,8 @@ In the Bruise's ability trees:
 - Every attack of a Bruise's is a spell, so Improvised Rune, Rift Strike and
   Severing Cut use their Magic instead of their Attack, and a higher rank does
   no more damage (`isSpell` in `rollPlayerDamageCoreForPipeline`).
-- Unified Theory, meant for attacks with a weapon, adds its damage to every
-  spell (`calculateDamage.outgoingFlatBonus` isn't told what is a spell).
+- Unified Theory, meant for attacks that aren't spells, still adds its damage to
+  the elements' abilities, such as Ignite (they have no `magicPctByRank`).
 - Strain also goes down in the round it is gained, so 1 from Raw Bolt or
   Scattershot only makes up for that round. From none, it is gone before
   Untamed counts it. Without Waste Not, being Exhausted by it takes 13 rounds
@@ -134,8 +134,6 @@ In the Mage's ability trees:
 
 In the Apothecary's ability trees:
 
-- Bitter Cure on a companion with nothing to cure prints "The Kessa Vire nothing
-  to cure."
 - Every hit on an enemy that is Asleep should be critical, but that never comes up:
   it wakes when it loses its turn, before the player can attack again
   (`consumeEnemySleepCharge`).
