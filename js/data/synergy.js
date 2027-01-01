@@ -69,9 +69,13 @@ const SYNERGY_COMBOS = {
     name: "Electrocute",
     message: (target) => `The water carries the charge through every part of ${target} at once.`,
     dmgMultiplier: 1.25,
-    extraEffect: (state) => {
-      state.combat.enemyStunned = true;
-    },
+    // Bug fix (2 Jan 2027), Bug 77: combat.enemyStunned was a dead
+    // field -- nothing anywhere ever reads it. tryApplyEnemyStun
+    // (combat.js) is the real stun primitive every other stun source
+    // (Concuss, Displacement, ...) routes through; it also returns the
+    // boss-immunity/control-resistance line when the stun doesn't land,
+    // which the call site below now surfaces.
+    extraEffect: (state, creature) => tryApplyEnemyStun(state, creature),
   },
   "earth+water": {
     name: "Quagmire",
@@ -93,17 +97,15 @@ const SYNERGY_COMBOS = {
     name: "Displacement Slam",
     message: (target) => `You arrive already swinging — ${target} is hit before it registers you've moved.`,
     dmgMultiplier: 1.3,
-    extraEffect: (state) => {
-      state.combat.enemyStunned = true;
-    },
+    // Bug fix (2 Jan 2027), Bug 77: see lightning+water's own comment above.
+    extraEffect: (state, creature) => tryApplyEnemyStun(state, creature),
   },
   "force+lightning": {
     name: "Thunderclap",
     message: (target) => `Sound and force arrive on top of each other — ${target} reels from both.`,
     dmgMultiplier: 1.2,
-    extraEffect: (state) => {
-      state.combat.enemyStunned = true;
-    },
+    // Bug fix (2 Jan 2027), Bug 77: see lightning+water's own comment above.
+    extraEffect: (state, creature) => tryApplyEnemyStun(state, creature),
   },
   "air+transportation": {
     name: "Windwalk",

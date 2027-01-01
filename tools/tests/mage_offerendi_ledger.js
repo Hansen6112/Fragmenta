@@ -486,6 +486,46 @@ record("BELOW-TIER3-NEVER-SWAPS-THE-ELEMENT-01", "spending fewer than 8 points i
   return { pass: s.primaryElement === "acid" && !s.flags.attunementOverride, primaryElement: s.primaryElement };
 });
 
+// Bug fix (2 Jan 2027), Bug 77: SYNERGY_COMBOS' three stun combos
+// (lightning+water Electrocute, force+transportation Displacement Slam,
+// force+lightning Thunderclap) all wrote state.combat.enemyStunned =
+// true, a field nothing in the engine ever reads -- the real stun
+// primitive every other stun source uses is tryApplyEnemyStun
+// (combat.js), which writes the genuine statuses.stunned entry. These
+// three combos never stunned anything. Goes through the real
+// useElementAbility end to end, not a synthetic getSynergy() call, so
+// it also exercises pipeline.js's own extraEffect call site. The
+// status is granted for 1 turn and this SAME call's own enemy
+// retaliation consumes it (same as every other 1-turn stun), so the
+// real, decisive assertion is the "is still reeling and doesn't
+// attack" line (combat.js) actually appearing in THIS round's own
+// returned lines, not the already-expired statuses.stunned object
+// afterward.
+record("LIGHTNING-WATER-ELECTROCUTE-SYNERGY-ACTUALLY-STUNS-THE-ENEMY-01", "casting Lightning right after Water, with both known, applies the real stun -- the enemy skips its own attack this round", () => {
+  const sb = buildSandbox(true);
+  const s = freshMageInCombat(sb, "lightning", 20);
+  s.secondaryElement = "water";
+  s.combat.player.lastElementUsed = "water";
+  const lines = withForcedHit(sb, () => sb.G("useElementAbility")(s, "lightning"));
+  return { pass: lines.some((l) => /reeling and doesn't attack/i.test(l)), lines };
+});
+record("FORCE-LIGHTNING-THUNDERCLAP-SYNERGY-ACTUALLY-STUNS-THE-ENEMY-01", "casting Force right after Lightning applies the real stun -- the enemy skips its own attack this round", () => {
+  const sb = buildSandbox(true);
+  const s = freshMageInCombat(sb, "force", 20);
+  s.secondaryElement = "lightning";
+  s.combat.player.lastElementUsed = "lightning";
+  const lines = withForcedHit(sb, () => sb.G("useElementAbility")(s, "force"));
+  return { pass: lines.some((l) => /reeling and doesn't attack/i.test(l)), lines };
+});
+record("FORCE-TRANSPORTATION-DISPLACEMENT-SLAM-SYNERGY-ACTUALLY-STUNS-THE-ENEMY-01", "casting Transportation right after Force applies the real stun -- the enemy skips its own attack this round", () => {
+  const sb = buildSandbox(true);
+  const s = freshMageInCombat(sb, "transportation", 20);
+  s.secondaryElement = "force";
+  s.combat.player.lastElementUsed = "force";
+  const lines = withForcedHit(sb, () => sb.G("useElementAbility")(s, "transportation"));
+  return { pass: lines.some((l) => /reeling and doesn't attack/i.test(l)), lines };
+});
+
 const passed = ledger.filter((l) => l.pass).length;
 console.log(ledger.map((l) => `${l.pass ? "PASS" : "FAIL"} ${l.code}: ${l.description}${l.pass ? "" : ` -- ${JSON.stringify(l.detail)}`}`).join("\n"));
 console.log(`RESULT: ${passed}/${ledger.length}`);

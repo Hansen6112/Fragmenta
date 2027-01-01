@@ -4203,7 +4203,12 @@ function useElementAbility(holder, elementKey) {
   }
 
   if (synergy) {
-    if (synergy.extraEffect) synergy.extraEffect(state, creature);
+    // Bug fix (2 Jan 2027), Bug 77: surface any lines extraEffect
+    // returns -- needed for the stun combos (Electrocute/Displacement
+    // Slam/Thunderclap), whose tryApplyEnemyStun can return a
+    // boss-immunity line instead of silently stunning. Every other
+    // combo's extraEffect still returns undefined, same no-op as before.
+    if (synergy.extraEffect) out.push(...(synergy.extraEffect(state, creature) || []));
     out.push(synergy.message(withThe(creature.name, false)));
   }
 
