@@ -3373,7 +3373,19 @@ function buildInitiativeOrder(state) {
   // Phase 4 4a §1: "[a fading ally] doesn't act. It's skipped in
   // initiative, like a dead ally is today." -- standingAllies, not
   // aliveAllies.
+  // Bug fix (2 Jan 2027), Bug 97: standingAllies (below) includes a
+  // summon (state.party entries carry a.summon true, engine/summons.js),
+  // but a summon's own turn is NOT speed-based -- it already gets one,
+  // unconditionally, right after its owner's action, via summons.js's
+  // own resolveSummonActions (playerAttack, pipeline.js; see that call
+  // site's own "a summon's timing is NOT speed-based" comment). Without
+  // this exclusion, a summon also got a SECOND, independent turn here
+  // every round a speed-ordered ally action actually ran (resolveSpeedInitiative's
+  // own early-actor pass, or resolveRemainingInitiativeActions' own
+  // main pass right after resolveSummonActions) -- a real live summon
+  // attacking twice for every one player basic attack.
   for (const ally of standingAllies(state)) {
+    if (ally.summon) continue;
     entries.push({ kind: "ally", ref: ally, group: 0, speed: effectiveAllySpeed(ally), actsFirst: !!ally.actsFirst });
   }
   // M2 close-out (30 Nov): `state` genuinely means the whole combat

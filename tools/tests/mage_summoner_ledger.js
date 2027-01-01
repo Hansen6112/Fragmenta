@@ -254,6 +254,31 @@ record("SUMMON-CONSTRUCT-WITH-NO-ROOM-FAILS-GRACEFULLY-01", "every formation pos
   const lines = sb.G("useTreeUtilityAbility")(s, "summon_construct");
   return { pass: Array.isArray(lines) && s.party.length === before, lines, partyLen: s.party.length };
 });
+// Bug fix (2 Jan 2027), Bug 97: buildInitiativeOrder (combat.js) used
+// to include a summon among its own "ally" entries, even though a
+// summon already gets its own unconditional turn right after the
+// player's action via resolveSummonActions (summons.js, called from
+// playerAttack, pipeline.js). Every real ally action this SAME
+// buildInitiativeOrder feeds (resolveSpeedInitiative's early-actor
+// pass, or resolveRemainingInitiativeActions' own main pass, both
+// called from playerAttack too) then gave the summon a SECOND,
+// independent attack through the generic ally-turn path
+// (resolveOneAllyAction -> allyAggressiveAction) -- a live construct
+// attacked twice for every one player basic attack. Both paths
+// dispatch the exact same default flavor line (no action.flavorLine
+// override on either), so counting its occurrences in a single
+// playerAttack's own output is the precise signal: exactly once with
+// the fix, twice without.
+record("SUMMON-CONSTRUCT-ATTACKS-ONLY-ONCE-PER-PLAYER-BASIC-ATTACK-01", "a construct's own automatic turn (resolveSummonActions) fires exactly once per playerAttack, not a second time through the generic speed-ordered ally-turn path", () => {
+  const sb = buildSandbox(true);
+  const s = freshMageInCombat(sb, "fire", 20);
+  learn(s, "summon_construct", 1);
+  sb.G("useTreeUtilityAbility")(s, "summon_construct");
+  const construct = s.party.find((a) => a.summon && a.summonKind === "construct");
+  const lines = withForcedHit(sb, () => sb.G("playerAttack")(s));
+  const strikeCount = lines.filter((l) => l.includes(`${construct.name} strikes`)).length;
+  return { pass: strikeCount === 1, strikeCount, lines };
+});
 record("TWIN-SENTINELS-DOUBLES-THE-CAST-COUNT-TO-TWO-01", "Summon Construct calls a second construct once Twin Sentinels is learned at any rank", () => {
   const sb = buildSandbox(true);
   const s = freshMageInCombat(sb, "fire", 20);
