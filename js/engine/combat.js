@@ -1980,6 +1980,16 @@ function critMultiplier(state, isSpell, targetIndex) {
   if (combat.player.runThemDownTurns > 0 && (targetIndex !== undefined ? targetIndex : combat.activeIndex) === combat.player.huntersMarkTargetIndex) {
     return combat.player.avatarOfFateTurns > 0 ? 2.0 : 1.5;
   }
+  // Bug fix (2 Jan 2027), Bug 58: Asleep's own guaranteed-crit half
+  // (Tyler's own call, see enemyabilities.js's own asleep entry) --
+  // same targetIndex-over-activeIndex resolution Run Them Down's own
+  // check just above uses, so a splash hit lands this correctly on
+  // whichever real target it's actually hitting, not just whoever the
+  // player happens to be facing.
+  const asleepTargetSlot = combat.enemies[targetIndex !== undefined ? targetIndex : combat.activeIndex];
+  if (asleepTargetSlot && asleepTargetSlot.statuses && asleepTargetSlot.statuses.asleep) {
+    return combat.player.avatarOfFateTurns > 0 ? 2.0 : 1.5;
+  }
   // Marksman's Weak Point (23 Dec): "critical hits ignore 25% Defense"
   // needs this hit's crit status decided BEFORE effective Defense is
   // computed (pipeline.js's own physical branch, well before this
@@ -2039,6 +2049,10 @@ function peekPlayerCritChance(state, isSpell, targetIndex) {
   // undefined for any caller that doesn't pass one (falls back to
   // activeIndex, byte-identical to before this parameter existed).
   if (combat.player.runThemDownTurns > 0 && (targetIndex !== undefined ? targetIndex : combat.activeIndex) === combat.player.huntersMarkTargetIndex) return 1;
+  // Bug fix (2 Jan 2027), Bug 58: same Asleep guaranteed-crit check as
+  // critMultiplier's own identical block above.
+  const peekAsleepTargetSlot = combat.enemies[targetIndex !== undefined ? targetIndex : combat.activeIndex];
+  if (peekAsleepTargetSlot && peekAsleepTargetSlot.statuses && peekAsleepTargetSlot.statuses.asleep) return 1;
   let chance = sumNumeric(runHook("stat.critChance", state, "player", { state, holder: state, role: "player", isSpell }));
   if (combat.player.avatarOfChaosTurns > 0) chance *= 2;
   if (combat.player.pendingCritChanceMultiplier && combat.player.pendingCritChanceMultiplier !== 1) {
@@ -2715,7 +2729,13 @@ function enemyIncomingDamage(creature, state, preMitigation, sangMitLegacy, atta
   const enemySlot = state.combat && state.combat.enemies.find((e) => e.creatureObj === creature);
   const coverMit = coverIncomingMitigation(attackerDelivery || "melee", "enemy", enemySlot && enemySlot.position, state);
   if (COMBAT_UNIFY.R3) {
-    return Math.max(1, calculateIncomingDamage(creature, "enemy", { state, holder: creature, role: "enemy", edmg: preMitigation }, (creature.dmgReduction || 0) + coverMit).edmg);
+    // Bug fix (2 Jan 2027), Bug 54: enemySlot (already computed just
+    // above) threaded into ctx -- weakenedHostDirectApply (modifiers.js)
+    // needs it to read the enemy's own status bag, which lives on the
+    // roster SLOT (enemySlot.statuses), not on ctx.holder (the bare
+    // creatureObj this whole function's own header comment already
+    // explains statuses never live on).
+    return Math.max(1, calculateIncomingDamage(creature, "enemy", { state, holder: creature, role: "enemy", edmg: preMitigation, enemySlot }, (creature.dmgReduction || 0) + coverMit).edmg);
   }
   return Math.max(1, Math.round(preMitigation * enemyCombinedDmgReductionRatio(creature.dmgReduction, coverMit) * sangMitLegacy));
 }
@@ -3595,6 +3615,18 @@ function resolveEnemyAction(state, creatureObj, atkSpread, extraDef) {
   const stunSlot = state.combat.enemies.find((slot) => slot.creatureObj === creatureObj);
   if (stunSlot && consumeEnemyStunCharge(stunSlot)) {
     return { lines: [`${withThe(creatureObj.name, true)} is still reeling and doesn't attack.`], damage: 0 };
+  }
+  // Bug fix (2 Jan 2027), Bug 58: Asleep skips the whole action slot,
+  // same shape and same spot as Stunned just above (consumedByAction,
+  // enemyabilities.js) -- checked here, before an ability/target is
+  // ever chosen, for the same reason the stun check sits here (D1's own
+  // comment above). A boss/world_boss never actually holds "asleep" to
+  // begin with (controlResistStatusId substitutes it to "drowsy" on
+  // application, enemystatus.js) -- this never fires for one, so it
+  // doesn't matter that resolveBossTurn (above) returns before reaching
+  // this line.
+  if (stunSlot && consumeEnemySleepCharge(stunSlot)) {
+    return { lines: [`${withThe(creatureObj.name, true)} is fast asleep and doesn't attack.`], damage: 0 };
   }
   const abilityCtx = resolveEnemyActiveAbility(state, creatureObj);
   prepareEnemyPassiveAttack(state, creatureObj, abilityCtx);
@@ -10506,7 +10538,24 @@ function useTreeUtilityAbility(holder, nodeId, targetArg) {
   // a loner, clear of Remedies and Warding"), so they skip ally
   // resolution entirely rather than letting an "on <name>" arg redirect
   // a friendly-targeted ability the way every other one here can.
-  if (!node.ability.selfOnly && (node.ability.healFriendly || node.ability.cleanseFriendly || node.ability.buffFriendly || node.ability.tempHealthFriendly || node.ability.elementalWardFriendly || node.ability.stepBetween || node.ability.infuseElementFriendly || node.ability.elementalWardFriendlyChoice)) {
+  // Bug fix (2 Jan 2027), Bug 59: moveStatusToEnemy (Bitter Cure) and
+  // selfHealthCostThenHealFriendly (Transfusion) added -- both branches
+  // further down this function already read `ally` (the real target)
+  // correctly; this gate just never let either field reach that `ally`
+  // resolution at all, so it stayed null on every cast, same gap
+  // matchTreeAbilityVerb's own friendlyTargeted list (parser.js) had.
+  // Bug fix (2 Jan 2027), Bug 63: pendingUtilityElementChoice was only
+  // ever WRITTEN below, inside the onMatch[2]/asMatch branches -- a cast
+  // with no "as <element>" tail at all left whatever an EARLIER cast
+  // (of this ability, or any other friendly-targeted/party one) had
+  // stashed completely untouched, so resolveUtilityElementChoice kept
+  // reusing that stale element instead of falling back to the ability's
+  // own declared default. Reset unconditionally first, same always-
+  // overwrite convention usePlayerAction's own pendingElementChoiceStatusId/
+  // pendingElementChoiceDamageType already use for the identical
+  // one-shot shape.
+  state.combat.player.pendingUtilityElementChoice = null;
+  if (!node.ability.selfOnly && (node.ability.healFriendly || node.ability.cleanseFriendly || node.ability.buffFriendly || node.ability.tempHealthFriendly || node.ability.elementalWardFriendly || node.ability.stepBetween || node.ability.infuseElementFriendly || node.ability.elementalWardFriendlyChoice || node.ability.moveStatusToEnemy || node.ability.selfHealthCostThenHealFriendly)) {
     // Elementist's Infuse Weapon/Elemental Ward (24 Dec): the ally name
     // and the element choice both live in the SAME rest tail ("on Aria
     // as frost") -- widened to optionally capture a trailing " as
