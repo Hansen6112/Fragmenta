@@ -120,6 +120,25 @@ record("LIGHT-STEP-GRANTS-AGI-AND-SPD-WITH-A-REAL-LIGHT-CHEST-ITEM-01", "equippi
   const spdOut = sb.G("calculateStatBonus")(s, "player", "spd", { holder: s, role: "player" });
   return { pass: lightWeapon === true && lightArmor === true && agiOut === 6 && spdOut === 3, lightWeapon, lightArmor, agiOut, spdOut };
 });
+// Bug fix (2 Jan 2027), Bug 43: calculateStatBonus computing the right
+// number (test above) proved nothing by itself -- effectivePlayerAgility/
+// effectivePlayerSpeedForInitiative (combat.js), the real functions
+// every hit-roll/initiative-roll actually calls, never read it, so
+// Light Step's own Agility/Speed never reached anything in play. This
+// goes through those two real functions instead of calculateStatBonus
+// directly.
+record("LIGHT-STEP-REAL-AGI-AND-SPD-GO-THROUGH-EFFECTIVE-PLAYER-STAT-FUNCTIONS-01", "effectivePlayerAgility/effectivePlayerSpeedForInitiative reflect Light Step's own +6 Agility/+3 Speed, not just calculateStatBonus in isolation", () => {
+  const sb = plainSandbox();
+  const s = freshScoutInCombat(sb);
+  s.equipment.chest = "a patchwork leather vest";
+  s.recomputeStats(false);
+  const agiBefore = sb.G("effectivePlayerAgility")(s);
+  const spdBefore = sb.G("effectivePlayerSpeedForInitiative")(s);
+  learnSkirmisherNode(sb, s, "light_step", 3);
+  const agiAfter = sb.G("effectivePlayerAgility")(s);
+  const spdAfter = sb.G("effectivePlayerSpeedForInitiative")(s);
+  return { pass: agiAfter - agiBefore === 6 && spdAfter - spdBefore === 3, agiBefore, agiAfter, spdBefore, spdAfter };
+});
 
 // ---- Feint ----
 record("FEINT-SETS-PENDING-NEXT-ATTACK-BUFF-AND-STILL-TAKES-RETALIATION-01", "casting Feint sets pendingNextAttackBuff by rank, consumes the turn (the enemy still gets its counter)", () => {
