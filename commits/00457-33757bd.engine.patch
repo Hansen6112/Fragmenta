@@ -1,0 +1,118 @@
+diff --git a/js/engine/combat.js b/js/engine/combat.js
+index 73661a3..97a9a83 100644
+--- a/js/engine/combat.js
++++ b/js/engine/combat.js
+@@ -1949,7 +1949,7 @@ function foreseenStrikeDefMultiplier(holder, holderRole) {
+ // somehow has both. Avatar of Fate never grants chance, only doubles the
+ // bonus (+50% -> +100%) if a crit happens to land during its own 4-round
+ // window elsewhere.
+-function critMultiplier(state, isSpell) {
++function critMultiplier(state, isSpell, targetIndex) {
+   const combat = state.combat;
+   if (!combat) return 1;
+   // Unlikely Outcome (Divine Regalia — Ring of Lucky Misfortune): consumes
+@@ -1964,11 +1964,20 @@ function critMultiplier(state, isSpell) {
+   // Hunt Master's Run Them Down (24 Dec capstone): "3 rounds: attacks
+   // against the Marked target... always crit" -- a real guaranteed
+   // crit, same shape as Unlikely Outcome just above, but gated
+-  // additionally on the active target actually being the Marked one
+-  // (and NOT one-shot -- it stays true for every qualifying hit across
+-  // the whole window, unlike unlikelyOutcomeGuaranteedCrit's own
+-  // consume-once flag).
+-  if (combat.player.runThemDownTurns > 0 && combat.activeIndex === combat.player.huntersMarkTargetIndex) {
++  // additionally on the THIS HIT's real target actually being the
++  // Marked one (and NOT one-shot -- it stays true for every qualifying
++  // hit across the whole window, unlike unlikelyOutcomeGuaranteedCrit's
++  // own consume-once flag).
++  // Bug fix (2 Jan 2027), Run Them Down follow-up to Bug 51: this used
++  // to gate on combat.activeIndex (the enemy the player is currently
++  // FACING) instead of targetIndex (this hit's own real target,
++  // threaded in by the "always:crit" behavior's own ctx.targetIndex,
++  // modifiers.js) -- the same activeIndex-vs-real-target mixup Apex
++  // Predator's own Bug 51 fix already caught for the floor-save half of
++  // this same capstone's tree. targetIndex is undefined for any caller
++  // that doesn't pass one (falls back to activeIndex, byte-identical
++  // to before this parameter existed).
++  if (combat.player.runThemDownTurns > 0 && (targetIndex !== undefined ? targetIndex : combat.activeIndex) === combat.player.huntersMarkTargetIndex) {
+     return combat.player.avatarOfFateTurns > 0 ? 2.0 : 1.5;
+   }
+   // Marksman's Weak Point (23 Dec): "critical hits ignore 25% Defense"
+@@ -2021,10 +2030,15 @@ function critMultiplier(state, isSpell) {
+ // is computed), without touching pendingCritChanceMultiplier itself;
+ // critMultiplier's own weakPointCritPreroll branch (above) clears that
+ // exactly once, whichever branch actually resolves the hit.
+-function peekPlayerCritChance(state, isSpell) {
++function peekPlayerCritChance(state, isSpell, targetIndex) {
+   const combat = state.combat;
+   if (!combat) return 0;
+-  if (combat.player.runThemDownTurns > 0 && combat.activeIndex === combat.player.huntersMarkTargetIndex) return 1;
++  // Bug fix (2 Jan 2027), Run Them Down follow-up to Bug 51: same
++  // activeIndex-vs-real-target mixup as critMultiplier's own identical
++  // check above -- see that function's own comment. targetIndex is
++  // undefined for any caller that doesn't pass one (falls back to
++  // activeIndex, byte-identical to before this parameter existed).
++  if (combat.player.runThemDownTurns > 0 && (targetIndex !== undefined ? targetIndex : combat.activeIndex) === combat.player.huntersMarkTargetIndex) return 1;
+   let chance = sumNumeric(runHook("stat.critChance", state, "player", { state, holder: state, role: "player", isSpell }));
+   if (combat.player.avatarOfChaosTurns > 0) chance *= 2;
+   if (combat.player.pendingCritChanceMultiplier && combat.player.pendingCritChanceMultiplier !== 1) {
+diff --git a/js/engine/pipeline.js b/js/engine/pipeline.js
+index 8b98d1b..027c5ee 100644
+--- a/js/engine/pipeline.js
++++ b/js/engine/pipeline.js
+@@ -2421,7 +2421,17 @@ function rollToHitPlayerActor(actor, target, action, ctx) {
+   // field, since it only applies conditionally, against one specific
+   // target, for a timed window) right alongside Deadeye's own static
+   // bypass just above.
+-  if (state.combat.player.runThemDownTurns > 0 && state.combat.activeIndex === state.combat.player.huntersMarkTargetIndex) return { hit: true };
++  // Bug fix (2 Jan 2027), Run Them Down follow-up to Bug 51: this used
++  // to gate on state.combat.activeIndex (the enemy the player is
++  // currently FACING) rather than target.index (this roll's own real
++  // target, the same combatant-view field Apex Predator's own Bug 51
++  // fix already reads, pipeline.js). Identical symptom to Apex
++  // Predator's: Riposte/Countercut/Set the Spear (pipeline.js) roll
++  // toHit against whichever creature actually attacked, not whatever
++  // is merely faced, so a free strike against a Marked enemy the
++  // player wasn't currently facing wrongly rolled normally instead of
++  // an automatic hit.
++  if (state.combat.player.runThemDownTurns > 0 && target.index === state.combat.player.huntersMarkTargetIndex) return { hit: true };
+   // Amendment 1: dispatches rollToHit.attacker for the player-as-attacker
+   // side too -- no registry entry's holders include "player" today, so
+   // this is always 0, byte-identical. Wired so a future entry (or a
+@@ -2674,7 +2684,10 @@ function rollPlayerDamageCoreForPipeline(actor, target, ctx, activeElement, acti
+   // for every other hit, same "dormant until the gate is met" shape as
+   // every other Weak-Point-free fight today.
+   if (!isSpell && state.learnedNodes && state.learnedNodes.weak_point && isWieldingWeaponCategory(state, "bow")) {
+-    state.combat.player.weakPointCritPreroll = Math.random() < peekPlayerCritChance(state, false);
++    // Run Them Down follow-up to Bug 51: target.index (this hit's own
++    // real target), not the faced enemy -- see critMultiplier's own
++    // comment for the full reasoning.
++    state.combat.player.weakPointCritPreroll = Math.random() < peekPlayerCritChance(state, false, target.index);
+   }
+   // 2d, increment 2: calculateDamage.defenseIgnore -- see modifiers.js's
+   // own header on calculateDefenseIgnoreMultiplier for why multiplying
+@@ -2855,7 +2868,11 @@ function rollPlayerDamageCoreForPipeline(actor, target, ctx, activeElement, acti
+       : null;
+     const spellMitigateDef = DAMAGE_TYPES_V2 ? resistingDefenseValue(spellDType, effDef, creature.magic) : effDef;
+     const spellPower = base * multiplier;
+-    outgoing = calculateOutgoingMultiplier(state, "player", { state, holder: state, role: "player", creature, isSpell: true, damageType: spellDType, defenderHp: activeEnemySlot(state.combat).hp, defenderMaxHp: activeEnemySlot(state.combat).maxHp, bucketTotals: action._bucketTotals || (action._bucketTotals = {}) });
++    // Run Them Down follow-up to Bug 51: targetIndex (this hit's own
++    // real target) added so the "always:crit" behavior (modifiers.js)
++    // can read it instead of combat.activeIndex -- see critMultiplier's
++    // own comment for the full reasoning.
++    outgoing = calculateOutgoingMultiplier(state, "player", { state, holder: state, role: "player", creature, isSpell: true, damageType: spellDType, defenderHp: activeEnemySlot(state.combat).hp, defenderMaxHp: activeEnemySlot(state.combat).maxHp, bucketTotals: action._bucketTotals || (action._bucketTotals = {}), targetIndex: target.index });
+     const preMitigation = Math.round(mitigate(spellPower, spellMitigateDef) * matchup * outgoing.total);
+     dmg = Math.max(1, Math.round(preMitigation * enemyCombinedDmgReductionRatio(creature.dmgReduction, coverMit) * sangMit));
+     // A3 (off by default): Avatar of Knowledge shifts the TARGET's own
+@@ -2971,7 +2988,11 @@ function rollPlayerDamageCoreForPipeline(actor, target, ctx, activeElement, acti
+     // own construction) rather than guessing "basic attack" from
+     // isSpell: false alone, which a future physical (non-spell,
+     // non-basic) player active would also satisfy.
+-    outgoing = calculateOutgoingMultiplier(state, "player", { state, holder: state, role: "player", creature, isSpell: false, action, atk, effDef, damageType: weaponDType, defenderHp: activeEnemySlot(state.combat).hp, defenderMaxHp: activeEnemySlot(state.combat).maxHp, bucketTotals: action._bucketTotals || (action._bucketTotals = {}) });
++    // Run Them Down follow-up to Bug 51: targetIndex (this hit's own
++    // real target) added so the "always:crit" behavior (modifiers.js)
++    // can read it instead of combat.activeIndex -- see critMultiplier's
++    // own comment for the full reasoning.
++    outgoing = calculateOutgoingMultiplier(state, "player", { state, holder: state, role: "player", creature, isSpell: false, action, atk, effDef, damageType: weaponDType, defenderHp: activeEnemySlot(state.combat).hp, defenderMaxHp: activeEnemySlot(state.combat).maxHp, bucketTotals: action._bucketTotals || (action._bucketTotals = {}), targetIndex: target.index });
+     dmg = Math.max(1, Math.round(base * outgoing.total * enemyCombinedDmgReductionRatio(creature.dmgReduction, coverMit) * sangMit));
+     if (DAMAGE_TYPES_V2) dmg = Math.round(dmg * dmgTagMultiplier(creature, weaponDType));
+     if (state.combat.player.avatarOfCreationTurns > 0) {

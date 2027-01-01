@@ -1,0 +1,30 @@
+range: fb9be2dde93412be1e4fa3e6fdb00bc74afe014a..33757bd5d971495bd3a0475f757fd4abd9bab801
+=== 33757bd5d971495bd3a0475f757fd4abd9bab801 2027-01-01 03:09:38 +0000
+Merge branch 'claude/playable-game-world-2z7goo' of https://github.com/Hansen6112/Fragmenta into claude/playable-game-world-2z7goo
+
+=== e82a55f01e8e3b6ba2f836ec27bbf04c3bf276ab 2027-01-01 03:09:06 +0000
+Fix Run Them Down guaranteed-hit/guaranteed-crit: faced enemy, not real target
+rollToHitPlayerActor, critMultiplier and peekPlayerCritChance all gated
+Hunt Master's Run Them Down ("attacks against the Marked target cannot
+miss, and always crit") on state.combat.activeIndex -- whichever enemy
+the player is currently FACING -- instead of the hit's own real target.
+Same class of bug Bug 51's Apex Predator fix already caught for the
+floor-save half of this tree: a free strike (Riposte/Countercut/Set the
+Spear) or a splash hit (Volley/Sweep/Impaler) against the Marked enemy
+wrongly rolled normally whenever that enemy wasn't the one faced.
+
+critMultiplier/peekPlayerCritChance take a new optional targetIndex
+param (falls back to activeIndex when omitted, so any caller that
+doesn't pass one is unaffected); threaded in via ctx.targetIndex through
+calculateOutgoingMultiplier's two player-side call sites and the
+registered "criticalHitRoll" behavior.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/modifiers.js                    |  7 +++-
+ js/engine/combat.js                     | 30 ++++++++++++-----
+ js/engine/pipeline.js                   | 29 ++++++++++++++---
+ tools/tests/scout_hunt_master_ledger.js | 58 ++++++++++++++++++++++++++++++---
+ 4 files changed, 107 insertions(+), 17 deletions(-)
