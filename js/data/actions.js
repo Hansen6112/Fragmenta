@@ -822,7 +822,15 @@ const PIPELINE_FORMULAS = {
     // reads ally.atk directly rather than through effectiveAllyAtk
     // (companion.js, which carries the identical peek for the plain path).
     // The actual consume is applyAndReactAllyActor's own call (pipeline.js).
-    const atk = ally.atk + atkBonus + peekSiegeCorpsAtkCharge(ally, "ally");
+    // Bug fix (2 Jan 2027), Bug 39 follow-up: calculateStatMultiplier
+    // wraps the assembled total, the same "stat.atk" statMultiplier pass
+    // effectiveAllyAtk's own fix already applies for a plain ally
+    // (companion.js) -- War-Chant/Kar'Mhal's Chosen's atkPctBuff entry
+    // (tree:karmhals_rite:atk_pct_buff, modifiers.js) is registered for
+    // holders ["player","ally"] generically, but a kit-bearing ally's
+    // own attack formula never ran ANY assembled atk back through it,
+    // so the buff silently never reached Hadrian.
+    const atk = calculateStatMultiplier(ally, "ally", "atk", { holder: ally, role: "ally" }, ally.atk + atkBonus + peekSiegeCorpsAtkCharge(ally, "ally"));
     const basicDef = stat(state, target, "def") + bankedDefKit;
     const basicDType = DAMAGE_TYPES_V2 ? resolveDamageType(action, equipmentWeaponDamageType(ally), ally.attackType) : null;
     const basicMitigateDef = DAMAGE_TYPES_V2 ? resistingDefenseValue(basicDType, basicDef, creature.magic) : basicDef;
@@ -870,7 +878,10 @@ const PIPELINE_FORMULAS = {
     if (empowered) { ally.empoweredStrikePct = 0; ally.empoweredStrikeTurnsLeft = 0; }
     // Bug fix (31 Dec 2026), Bug 22: same peekSiegeCorpsAtkCharge gap as
     // kitAllyBasic above.
-    const baseAtk = (ally.atk + atkBonus + peekSiegeCorpsAtkCharge(ally, "ally")) * atkBonusPct * empoweredMult;
+    // Bug fix (2 Jan 2027), Bug 39 follow-up: same calculateStatMultiplier
+    // wrap as kitAllyBasic above -- War-Chant/Kar'Mhal's Chosen's
+    // atkPctBuff never reached Hadrian's own named actives either.
+    const baseAtk = calculateStatMultiplier(ally, "ally", "atk", { holder: ally, role: "ally" }, ally.atk + atkBonus + peekSiegeCorpsAtkCharge(ally, "ally")) * atkBonusPct * empoweredMult;
     const defIgnore = (ability.defIgnorePct || 0) + (action.ascended ? (ability.ascendedDefIgnoreBonus || 0) : 0);
     const splashAtkMult = ability.splashAtkMult != null ? ability.splashAtkMult + (action.ascended ? 0.15 : 0) : 0;
     const abilityDef = (stat(state, target, "def") + bankedDefKit) * (1 - defIgnore);
@@ -933,7 +944,11 @@ const PIPELINE_FORMULAS = {
     const creature = enemySlot.creatureObj;
     const atkBonusHook = action.hooks && action.hooks.atkBonus;
     const atkBonus = atkBonusHook ? PIPELINE_HOOKS[atkBonusHook]({ state, actor, target, ally, creature, action }) : 0;
-    const atk = ally.atk + atkBonus;
+    // Bug fix (2 Jan 2027), Bug 39 follow-up: same calculateStatMultiplier
+    // wrap as kitAllyBasic/kitAllyAbility above -- War-Chant/Kar'Mhal's
+    // Chosen's atkPctBuff never reached an ally's automatic retaliation
+    // either.
+    const atk = calculateStatMultiplier(ally, "ally", "atk", { holder: ally, role: "ally" }, ally.atk + atkBonus);
     // Tyler, 18 Dec: same gap as kitAllyBasic/kitAllyAbility -- routed
     // through the same incoming-damage path allyPlain uses. delivery is
     // always "melee" here (set by resolveCompanionRetaliation, pipeline.js) --
@@ -959,7 +974,12 @@ const PIPELINE_FORMULAS = {
     // pipeline.js) -- a riposte counter, never a ranged/spell one.
     const riposteCoverMit = coverIncomingMitigation(action.delivery, "enemy", enemySlot.position, state);
     const riposteReduction = enemyCombinedDmgReductionRatio(creature.dmgReduction, riposteCoverMit);
-    const edmg = Math.max(1, Math.round(mitigate(randInt(Math.max(1, Math.round(ally.atk * 0.85)), Math.round(ally.atk * 1.15)), creature.def) * 0.5 * riposteReduction));
+    // Bug fix (2 Jan 2027), Bug 39 follow-up: same calculateStatMultiplier
+    // wrap as kitAllyBasic/kitAllyAbility/allyRetaliate above -- War-Chant/
+    // Kar'Mhal's Chosen's atkPctBuff never reached a companion's riposte
+    // counter either.
+    const riposteAtk = calculateStatMultiplier(ally, "ally", "atk", { holder: ally, role: "ally" }, ally.atk);
+    const edmg = Math.max(1, Math.round(mitigate(randInt(Math.max(1, Math.round(riposteAtk * 0.85)), Math.round(riposteAtk * 1.15)), creature.def) * 0.5 * riposteReduction));
     return { edmg, extra: {} };
   },
 
