@@ -1,0 +1,21 @@
+range: 34a88ae57d16dc9af69ac9733d89e2ed7b3fcefa..e04136d051f8e12793b426835963929ab03cafe5
+=== e04136d051f8e12793b426835963929ab03cafe5 2027-01-01 02:58:02 +0000
+Fix bug 53: Master of Shadows printed Unending Onslaught's line
+useTreeAbility's generic selfTimedField dispatch (combat.js) reads its
+custom flavor text off a.selfTimedField.message, not a sibling a.message.
+Master of Shadows declared message one level too shallow (a sibling of
+selfTimedField instead of nested inside it, unlike Brace for Impact/Rend
+the Veil's own correct precedent, and the same mistake Frenzy's Bug 7 fix
+already caught and fixed once before), so it was never found and every
+cast fell through to the dispatch's hardcoded fallback text -- Unending
+Onslaught's own "every attack strikes twice" line, true for Unending
+Onslaught (which declares no message of its own) but meaningless for
+Master of Shadows.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/abilitytrees.js                | 18 ++++++++++++++++--
+ tools/tests/scout_nightblade_ledger.js | 11 +++++++++++
+ 2 files changed, 27 insertions(+), 2 deletions(-)
