@@ -1,0 +1,64 @@
+range: 0423f2bbe112d702cc322bc10f9d44e3f487d5e7..bf4cea8153df7ff178c2dacbee6922edd0189721
+=== bf4cea8153df7ff178c2dacbee6922edd0189721 2027-01-01 10:02:34 -0500
+Merge pull request #9 from Hansen6112/claude/csharp-match-41-53
+Match the JavaScript fixes for bugs 41 to 53 in C#
+=== a73c08d2fad743b9fad7ba2ec5f82a23d7bedbbc 2027-01-01 15:01:12 +0000
+Merge branch 'claude/playable-game-world-2z7goo' of https://github.com/Hansen6112/Fragmenta into claude/csharp-match-41-53
+
+=== 0d5fcbbce51c7552b294a60521968286ac739046 2027-01-01 03:38:54 +0000
+Match the rest of bug 39 and the Run Them Down fix in C#
+War-Chant strengthens Hadrian's attacks and companions' ripostes, and Run Them
+Down follows the enemy that is hit. Also: Hunter's Mark with a fallen target,
+and hits on an enemy already below zero Health no longer count as an execute.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Qa3eCs4LULDfwjNBJQrYK1
+
+
+ engine-cs/README.md                                  |  8 +++-----
+ .../src/Fragmenta.Engine/Pipeline.Apothecary.cs      |  2 +-
+ .../src/Fragmenta.Engine/Pipeline.CompanionGear.cs   |  3 ++-
+ .../src/Fragmenta.Engine/Pipeline.Companions.cs      |  5 +++--
+ engine-cs/src/Fragmenta.Engine/Pipeline.Kit.cs       |  6 +++---
+ engine-cs/src/Fragmenta.Engine/Pipeline.Scout.cs     | 20 ++++++++++++++------
+ engine-cs/src/Fragmenta.Engine/Pipeline.Trees.cs     |  4 ++--
+ engine-cs/src/Fragmenta.Engine/Pipeline.cs           | 14 ++++++++------
+ engine-cs/src/Fragmenta.Engine/TreeState.cs          |  4 ++--
+ engine-cs/transcripts/apothecary-trees.jsonl         |  6 +++---
+ engine-cs/transcripts/scout-trees.jsonl              |  4 ++++
+ engine-cs/transcripts/trees.jsonl                    |  4 +++-
+ tools/unity/record_fights.js                         | 11 ++++++++++-
+ 13 files changed, 58 insertions(+), 33 deletions(-)
+=== 0d5593388c25ba80d2a7b6f8145f9276ff94ab09 2027-01-01 03:24:32 +0000
+Merge commit '8054b91' into claude/csharp-match-41-53
+
+=== 8dae4e48ada178ad8c75ec16fb60771f19feb36f 2027-01-01 03:24:15 +0000
+Match the JavaScript fixes for bugs 41 to 53 in C#
+Basic attacks with Pack Instinct are now recorded and compared too, and
+19 more saved fights show what the fixes changed.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Qa3eCs4LULDfwjNBJQrYK1
+
+
+ engine-cs/README.md                                |  34 +----
+ engine-cs/data/basic_fight.json                    |   5 +-
+ engine-cs/src/Fragmenta.Engine/CombatState.cs      |  11 +-
+ engine-cs/src/Fragmenta.Engine/Equipment.cs        |   3 +
+ engine-cs/src/Fragmenta.Engine/GameData.cs         |   5 +-
+ .../src/Fragmenta.Engine/Pipeline.Apothecary.cs    |   6 +-
+ .../src/Fragmenta.Engine/Pipeline.Companions.cs    |   2 -
+ engine-cs/src/Fragmenta.Engine/Pipeline.Scout.cs   |  57 +++++---
+ engine-cs/src/Fragmenta.Engine/Pipeline.Trees.cs   |   4 +-
+ engine-cs/src/Fragmenta.Engine/Pipeline.cs         |  19 ++-
+ engine-cs/src/Fragmenta.Engine/TreeState.cs        |   6 +
+ .../tests/Fragmenta.Engine.Tests/Transcript.cs     |   1 +
+ engine-cs/transcripts/apothecary-trees.jsonl       |   4 +-
+ engine-cs/transcripts/scout-trees.jsonl            | 161 ++++++++++++---------
+ engine-cs/transcripts/trees.jsonl                  |   2 +-
+ tools/unity/export_data.js                         |   5 +-
+ tools/unity/record_fights.js                       |  24 +--
+ 17 files changed, 175 insertions(+), 174 deletions(-)
+=== b8d5c81b39d8295717e7ae41280c9c68e19f5a46 2027-01-01 03:04:21 +0000
+Merge remote-tracking branch 'origin/claude/playable-game-world-2z7goo' into claude/csharp-match-41-53
+
