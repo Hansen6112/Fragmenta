@@ -1,0 +1,569 @@
+[
+ {
+  "reg": "MODIFIERS",
+  "id": "tree:apothecary:plague_doctor:purge:0",
+  "type": "removed"
+ },
+ {
+  "reg": "CLASS_TREES",
+  "id": "apothecary",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "4",
+    "old": {
+     "id": "plague_doctor",
+     "name": "Plague Doctor",
+     "classId": "apothecary",
+     "kind": "advanced",
+     "unlock": {
+      "type": "advanced",
+      "storyFlag": "plague_doctor_awakening",
+      "baseTrees": [
+       "toxins",
+       "remedies"
+      ],
+      "basePoints": 8
+     },
+     "nodes": [
+      {
+       "id": "bitter_cure",
+       "name": "Bitter Cure",
+       "tier": 1,
+       "maxRank": 2,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 3,
+        "moveStatusToEnemy": {
+         "countByRank": [
+          1,
+          2
+         ],
+         "generalOnly": true
+        }
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "weakened_host",
+       "name": "Weakened Host",
+       "tier": 1,
+       "maxRank": 1,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "spreading_sickness",
+       "name": "Spreading Sickness",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "bitter_cure",
+       "exclusiveWith": null,
+       "fork": "contagion",
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": {
+        "treeId": "toxins",
+        "points": 8
+       },
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "festering",
+       "name": "Festering",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "bitter_cure",
+       "exclusiveWith": null,
+       "fork": "contagion",
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": {
+        "treeId": "toxins",
+        "points": 8
+       },
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "purge",
+       "name": "Purge",
+       "tier": 3,
+       "maxRank": 1,
+       "prereq": "spreading_sickness",
+       "exclusiveWith": null,
+       "fork": "contagion",
+       "modifiers": [
+        {
+         "hook": "calculateDamage.outgoing",
+         "order": 48,
+         "bucket": "burst",
+         "holders": [
+          "player"
+         ],
+         "value": "[fn]",
+         "notes": "Purge: 50% Poison damage per status removed from a friendly this cast, read from the frozen one-shot pendingPurgeBonusPct useTreeAbility stashes right before this cast (same shape as Gethak Unbound's own pendingGethakUnboundBonusPct). Bucket: burst, matching Gethak Unbound's own reasoning for a capstone-style dump-everything hit, even though Purge itself is tier 3, not a capstone."
+        }
+       ],
+       "ability": {
+        "cooldown": 4,
+        "action": {
+         "name": "Purge",
+         "actorKinds": [
+          "player"
+         ],
+         "actionType": "attack",
+         "targeting": "singleEnemy",
+         "toHit": "roll",
+         "formula": "playerCore",
+         "forcesSpellBranch": true,
+         "damageType": "poison",
+         "cleansesAllFriendliesForPurge": true,
+         "magicPctByRank": [
+          0
+         ],
+         "missLine": "[fn]",
+         "missProvokesRiposte": true,
+         "flavorLine": "[fn]",
+         "onHitEffectsForm": "gated",
+         "arenaRiposte": true,
+         "runsLowHealthChecks": true,
+         "followupForm": "gated"
+        }
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "pandemic",
+       "name": "Pandemic",
+       "tier": 4,
+       "maxRank": 2,
+       "prereq": "purge",
+       "exclusiveWith": null,
+       "fork": "contagion",
+       "modifiers": null,
+       "ability": {
+        "cooldown": 6,
+        "copyStatusesToOtherEnemies": {
+         "durationScaleByRank": [
+          0.5,
+          0.75
+         ]
+        }
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "leech_draught",
+       "name": "Leech Draught",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "bitter_cure",
+       "exclusiveWith": null,
+       "fork": "leechcraft",
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": {
+        "treeId": "remedies",
+        "points": 8
+       },
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "bloodletting",
+       "name": "Bloodletting",
+       "tier": 2,
+       "maxRank": 1,
+       "prereq": "bitter_cure",
+       "exclusiveWith": null,
+       "fork": "leechcraft",
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": {
+        "treeId": "remedies",
+        "points": 8
+       },
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "transfusion",
+       "name": "Transfusion",
+       "tier": 3,
+       "maxRank": 2,
+       "prereq": "leech_draught",
+       "exclusiveWith": null,
+       "fork": "leechcraft",
+       "modifiers": null,
+       "ability": {
+        "cooldown": 4,
+        "selfHealthCostThenHealFriendly": {
+         "costPct": 0.1,
+         "healPctByRank": [
+          0.2,
+          0.3
+         ]
+        }
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "black_remedy",
+       "name": "Black Remedy",
+       "tier": 4,
+       "maxRank": 2,
+       "prereq": "transfusion",
+       "exclusiveWith": null,
+       "fork": "leechcraft",
+       "modifiers": null,
+       "ability": {
+        "cooldown": 6,
+        "action": {
+         "name": "Black Remedy",
+         "actorKinds": [
+          "player"
+         ],
+         "actionType": "attack",
+         "targeting": "singleEnemy",
+         "toHit": "roll",
+         "formula": "playerCore",
+         "forcesSpellBranch": true,
+         "damageType": "poison",
+         "magicPctByRank": [
+          1.2,
+          1.5
+         ],
+         "missLine": "[fn]",
+         "missProvokesRiposte": true,
+         "flavorLine": "[fn]",
+         "onHitEffectsForm": "gated",
+         "arenaRiposte": true,
+         "runsLowHealthChecks": true,
+         "followupForm": "gated"
+        }
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      }
+     ],
+     "tierGates": {
+      "3": 6,
+      "4": 8
+     },
+     "attunementAtTier": null
+    },
+    "new": {
+     "id": "plague_doctor",
+     "name": "Plague Doctor",
+     "classId": "apothecary",
+     "kind": "advanced",
+     "unlock": {
+      "type": "advanced",
+      "storyFlag": "plague_doctor_awakening",
+      "baseTrees": [
+       "toxins",
+       "remedies"
+      ],
+      "basePoints": 8
+     },
+     "nodes": [
+      {
+       "id": "bitter_cure",
+       "name": "Bitter Cure",
+       "tier": 1,
+       "maxRank": 2,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 3,
+        "moveStatusToEnemy": {
+         "countByRank": [
+          1,
+          2
+         ],
+         "generalOnly": true
+        }
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "weakened_host",
+       "name": "Weakened Host",
+       "tier": 1,
+       "maxRank": 1,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "spreading_sickness",
+       "name": "Spreading Sickness",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "bitter_cure",
+       "exclusiveWith": null,
+       "fork": "contagion",
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": {
+        "treeId": "toxins",
+        "points": 8
+       },
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "festering",
+       "name": "Festering",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "bitter_cure",
+       "exclusiveWith": null,
+       "fork": "contagion",
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": {
+        "treeId": "toxins",
+        "points": 8
+       },
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "purge",
+       "name": "Purge",
+       "tier": 3,
+       "maxRank": 1,
+       "prereq": "spreading_sickness",
+       "exclusiveWith": null,
+       "fork": "contagion",
+       "modifiers": null,
+       "ability": {
+        "cooldown": 4,
+        "action": {
+         "name": "Purge",
+         "actorKinds": [
+          "player"
+         ],
+         "actionType": "attack",
+         "targeting": "singleEnemy",
+         "toHit": "roll",
+         "formula": "playerCore",
+         "forcesSpellBranch": true,
+         "damageType": "poison",
+         "cleansesAllFriendliesForPurge": true,
+         "magicPctByRank": [
+          0
+         ],
+         "addsStashedMagicPctBonus": "pendingPurgeBonusPct",
+         "missLine": "[fn]",
+         "missProvokesRiposte": true,
+         "flavorLine": "[fn]",
+         "onHitEffectsForm": "gated",
+         "arenaRiposte": true,
+         "runsLowHealthChecks": true,
+         "followupForm": "gated"
+        }
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "pandemic",
+       "name": "Pandemic",
+       "tier": 4,
+       "maxRank": 2,
+       "prereq": "purge",
+       "exclusiveWith": null,
+       "fork": "contagion",
+       "modifiers": null,
+       "ability": {
+        "cooldown": 6,
+        "copyStatusesToOtherEnemies": {
+         "durationScaleByRank": [
+          0.5,
+          0.75
+         ]
+        }
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "leech_draught",
+       "name": "Leech Draught",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "bitter_cure",
+       "exclusiveWith": null,
+       "fork": "leechcraft",
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": {
+        "treeId": "remedies",
+        "points": 8
+       },
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "bloodletting",
+       "name": "Bloodletting",
+       "tier": 2,
+       "maxRank": 1,
+       "prereq": "bitter_cure",
+       "exclusiveWith": null,
+       "fork": "leechcraft",
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": {
+        "treeId": "remedies",
+        "points": 8
+       },
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "transfusion",
+       "name": "Transfusion",
+       "tier": 3,
+       "maxRank": 2,
+       "prereq": "leech_draught",
+       "exclusiveWith": null,
+       "fork": "leechcraft",
+       "modifiers": null,
+       "ability": {
+        "cooldown": 4,
+        "selfHealthCostThenHealFriendly": {
+         "costPct": 0.1,
+         "healPctByRank": [
+          0.2,
+          0.3
+         ]
+        }
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "black_remedy",
+       "name": "Black Remedy",
+       "tier": 4,
+       "maxRank": 2,
+       "prereq": "transfusion",
+       "exclusiveWith": null,
+       "fork": "leechcraft",
+       "modifiers": null,
+       "ability": {
+        "cooldown": 6,
+        "action": {
+         "name": "Black Remedy",
+         "actorKinds": [
+          "player"
+         ],
+         "actionType": "attack",
+         "targeting": "singleEnemy",
+         "toHit": "roll",
+         "formula": "playerCore",
+         "forcesSpellBranch": true,
+         "damageType": "poison",
+         "magicPctByRank": [
+          1.2,
+          1.5
+         ],
+         "missLine": "[fn]",
+         "missProvokesRiposte": true,
+         "flavorLine": "[fn]",
+         "onHitEffectsForm": "gated",
+         "arenaRiposte": true,
+         "runsLowHealthChecks": true,
+         "followupForm": "gated"
+        }
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      }
+     ],
+     "tierGates": {
+      "3": 6,
+      "4": 8
+     },
+     "attunementAtTier": null
+    }
+   }
+  ]
+ }
+]

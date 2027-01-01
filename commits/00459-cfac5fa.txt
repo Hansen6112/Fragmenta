@@ -1,0 +1,23 @@
+range: 011e4a26ac13602a44e7445a75b014d8ac4cad40..cfac5fab9e9809a565e3fc731dbdfd7dc1be67be
+=== cfac5fab9e9809a565e3fc731dbdfd7dc1be67be 2027-01-01 03:21:08 +0000
+Fix bug 55: Purge's per-status bonus multiplied a base of zero damage
+Purge's magicPctByRank was [0] -- "every point of damage comes from the
+frozen per-status bonus, not a flat base" -- but that bonus was wired in
+as a calculateDamage.outgoing "burst"-bucket entry, which multiplies the
+already-computed spell power. Multiplying a base of 0 by any bonus is
+still 0, so Purge dealt only the engine's 1-damage floor no matter how
+many statuses it cleared.
+
+Fixed by folding pendingPurgeBonusPct directly into magicPct via
+addsStashedMagicPctBonus -- the same generic "fold straight into this
+hit's base power, not a bonus layered on top" primitive Wildcasting's
+Overflow already established (pipeline.js). Removed the now-superseded
+outgoing-damage modifier entry.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/abilitytrees.js                        | 23 ++++++++------
+ tools/tests/apothecary_plague_doctor_ledger.js | 42 ++++++++++++++++++++------
+ 2 files changed, 45 insertions(+), 20 deletions(-)
