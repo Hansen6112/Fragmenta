@@ -523,6 +523,40 @@ record("UNMAKING-END-TO-END-ACTUALLY-RAISES-THE-REAL-PER-ENEMY-COOLDOWN-01", "ca
   const after = sb.G("activeEnemySlot")(s.combat).abilityCooldowns.a1;
   return { pass: after === 3, after };
 });
+// Bug fix (2 Jan 2027), Bug 71: calculateOutgoingMultiplier's own ctx,
+// built by the SPELL branch of rollPlayerDamageCoreForPipeline
+// (pipeline.js) -- the branch Unmaking actually casts through
+// (formula: "playerCore", damageType: "fromActiveElement") -- never
+// included `action` at all, unlike the PHYSICAL branch a few lines
+// below it, which already had it (Bug 33's own earlier fix). Unmaking's
+// own damage modifier reads ctx.action.unmakingConditionalBonus to gate
+// its +50%, so with ctx.action undefined that check always
+// short-circuited false through this entire branch -- the isolated
+// modifier-value tests above (passing a synthetic ctx with `action` set
+// by hand) never would have caught this, since they never go through
+// the real spell-branch ctx build at all.
+record("UNMAKING-END-TO-END-CAST-DEALS-MORE-DAMAGE-AGAINST-A-TARGET-WITH-AN-ABILITY-ON-COOLDOWN-01", "casting Unmaking through useTreeAbility (the real spell-branch ctx, not a synthetic one) deals more damage when the target has an ability on cooldown than when it doesn't", () => {
+  function castUnmaking(onCooldown) {
+    const sb = buildSandbox(true);
+    const s = freshMageInCombat(sb, "fire");
+    learn(s, "unmaking", 1);
+    const slot = sb.G("activeEnemySlot")(s.combat);
+    slot.creatureObj.actives = ["a1"];
+    // Started at 2 when onCooldown, same pre-attack-tick reasoning as
+    // the end-to-end cooldown-raise test above -- must still read > 0
+    // by the time calculateDamage's own ctx is built.
+    slot.abilityCooldowns = { a1: onCooldown ? 2 : 0 };
+    const hpBefore = slot.hp;
+    const origRandom = Math.random;
+    Math.random = () => 0.999; // pins the +-2 variance roll and crit chance identically across both casts
+    withForcedHit(sb, () => sb.G("useTreeAbility")(s, "unmaking"));
+    Math.random = origRandom;
+    return hpBefore - sb.G("activeEnemySlot")(s.combat).hp;
+  }
+  const without = castUnmaking(false);
+  const withBonus = castUnmaking(true);
+  return { pass: withBonus > without * 1.4, without, withBonus, ratio: withBonus / without };
+});
 
 const pass = ledger.filter((e) => e.pass).length;
 console.log(JSON.stringify(ledger, null, 2));
