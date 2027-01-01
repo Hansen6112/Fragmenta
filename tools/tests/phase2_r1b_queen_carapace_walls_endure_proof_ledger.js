@@ -159,6 +159,33 @@ const { seedPageRandom } = require('./seed_rng');
       return { pass: !kessa.wallsEndureDefStacks, stacks: kessa.wallsEndureDefStacks };
     });
 
+    // Bug fix (1 Jan 2027), Bug 18 follow-up: actionCounter (Hunter's
+    // Instinct's actionCounter===1 gate), firstPhysicalAttackDone
+    // (Opening Reach), and holdTheLineUsed (Legion 8pc) all read/write
+    // through the exact same modifierStateHost(holder, "ally") as
+    // queenCarapaceBonus/wallsEndureDefStacks just above -- same root
+    // cause, same fix, just three more fields startCombat's ally loop
+    // never reset, so each could only ever fire for a companion once,
+    // on whichever fight first incremented/consumed it.
+    record('R1B-ALLY-ACTIONCOUNTER-RESETS-ON-A-NEW-FIGHT', "An ally's actionCounter (Hunter's Instinct's own once-per-fight gate) resets when a NEW fight starts, not carried over from the last one", () => {
+      const { s, kessa } = freshPartyVsStoneback();
+      kessa.actionCounter = 7;
+      startCombat(s, 'stoneback_beetle', 25);
+      return { pass: !kessa.actionCounter, actionCounter: kessa.actionCounter };
+    });
+    record('R1B-ALLY-FIRSTPHYSICALATTACKDONE-RESETS-ON-A-NEW-FIGHT', "An ally's firstPhysicalAttackDone (Opening Reach's own once-per-fight gate) resets when a NEW fight starts, not carried over from the last one", () => {
+      const { s, kessa } = freshPartyVsStoneback();
+      kessa.firstPhysicalAttackDone = true;
+      startCombat(s, 'stoneback_beetle', 25);
+      return { pass: !kessa.firstPhysicalAttackDone, firstPhysicalAttackDone: kessa.firstPhysicalAttackDone };
+    });
+    record('R1B-ALLY-HOLDTHELINEUSED-RESETS-ON-A-NEW-FIGHT', "An ally's holdTheLineUsed (Legion 8pc's own once-per-fight gate) resets when a NEW fight starts, not carried over from the last one", () => {
+      const { s, kessa } = freshPartyVsStoneback();
+      kessa.holdTheLineUsed = true;
+      startCombat(s, 'stoneback_beetle', 25);
+      return { pass: !kessa.holdTheLineUsed, holdTheLineUsed: kessa.holdTheLineUsed };
+    });
+
     // ---- Both together (single unified ally dispatch site) ----
     record('R1B-BOTH-COFIRE-ON-SAME-HIT', 'With COMBAT_UNIFY.R1 on, an ally wearing BOTH sets gets BOTH stacks from the SAME hit, via the one new ally-side dispatch site', () => {
       const origR1 = COMBAT_UNIFY.R1;
