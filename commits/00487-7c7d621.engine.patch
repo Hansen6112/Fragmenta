@@ -1,0 +1,36 @@
+diff --git a/js/engine/combat.js b/js/engine/combat.js
+index 90160c8..cedc77e 100644
+--- a/js/engine/combat.js
++++ b/js/engine/combat.js
+@@ -6826,7 +6826,18 @@ function gainWildcastingStrain(state, amount) {
+   currentWildcastingStrain(state);
+   const p = state.combat.player;
+   const result = gainCounter(p, "wildcastingStrain", amount, wildcastingStrainCap(state));
+-  p.wildcastingStrainLastRound = p.actionCounter;
++  // Bug fix (2 Jan 2027), Bug 83: this runs from useTreeAbility's own
++  // pre-cast block, BEFORE usePlayerAction's beginTurn() increments
++  // actionCounter for this action (same "hasn't been incremented for
++  // THIS round yet" gap applyHeartwoodVitality's own comment already
++  // documents) -- stamping with the stale p.actionCounter here made
++  // THIS round's own fresh gain look exactly 1 round old the instant
++  // beginTurn ran moments later, so any same-action read of Strain
++  // (Volatility's own per-Strain damage bonus, abilitytrees.js) decayed
++  // it right back down before ever using it. +1 predicts the value
++  // beginTurn is about to set, the same predictive shape Blessing of
++  // the Hour's own extra-decrement check already uses for this exact gap.
++  p.wildcastingStrainLastRound = p.actionCounter + 1;
+   if (result.atCap) {
+     resetCounter(p, "wildcastingStrain");
+     const oldTricksRank = (state.learnedNodes && state.learnedNodes.old_tricks) || 0;
+@@ -8255,7 +8266,10 @@ function useTreeAbility(state, nodeId, targetArg) {
+     if (node.ability.action.spendsWildcastingStrain) {
+       currentWildcastingStrain(state);
+       const strainSpent = spendAllCounter(state.combat.player, "wildcastingStrain").spent;
+-      state.combat.player.wildcastingStrainLastRound = state.combat.player.actionCounter;
++      // Bug fix (2 Jan 2027), Bug 83: same pre-beginTurn staleness as
++      // gainWildcastingStrain's own identical stamp -- see that
++      // function's comment.
++      state.combat.player.wildcastingStrainLastRound = state.combat.player.actionCounter + 1;
+       const rank = state.learnedNodes[nodeId] || 1;
+       const pctPerStrain = [0.30, 0.40][Math.min(rank, 2) - 1];
+       state.combat.player.pendingOverflowMagicPctBonus = strainSpent * pctPerStrain;

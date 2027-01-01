@@ -1,0 +1,28 @@
+range: 9c0785a1860ea3ac75fc570cee498e43be533d62..7c7d621e95811c7a4a5684feca194a6a673c09cd
+=== 7c7d621e95811c7a4a5684feca194a6a673c09cd 2027-01-01 20:34:00 +0000
+Fix bug 83: Strain's own fresh gain decayed back to 0 in the same round
+gainWildcastingStrain runs from useTreeAbility's pre-cast block, before
+usePlayerAction's beginTurn() increments combat.player.actionCounter for
+this action (the same "hasn't been incremented for THIS round yet" gap
+applyHeartwoodVitality's own comment documents elsewhere). Stamping
+wildcastingStrainLastRound with that stale actionCounter made the
+Strain this action just gained look exactly 1 round old the instant
+beginTurn ran moments later in the same action -- so any same-action
+read of Strain (Untamed's own +4/6/8%-per-Strain damage modifier,
+which fires during this same cast's own damage resolution, well after
+beginTurn) decayed it straight back down before ever applying the
+bonus.
+
+Both of this function's own stamps (the unconditional one, and the
+sibling spendsWildcastingStrain stamp in useTreeAbility) now predict
+actionCounter + 1, the value beginTurn is about to set -- the same
+predictive shape Blessing of the Hour's own extra-decrement check
+already uses for this identical ordering gap.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/engine/combat.js                      | 18 ++++++++++++++++--
+ tools/tests/bruise_wildcasting_ledger.js | 26 ++++++++++++++++++++++++++
+ 2 files changed, 42 insertions(+), 2 deletions(-)
