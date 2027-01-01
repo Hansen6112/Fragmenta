@@ -1,0 +1,158 @@
+diff --git a/js/engine/combat.js b/js/engine/combat.js
+index c8e299b..64f2536 100644
+--- a/js/engine/combat.js
++++ b/js/engine/combat.js
+@@ -10744,6 +10744,16 @@ function useTreeUtilityAbility(holder, nodeId, targetArg) {
+   const node = findAnyClassTreeNode(nodeId);
+   if (!node || !node.ability || (!node.ability.taunt && !node.ability.partyBuff && !node.ability.selfTimedField && !node.ability.freeAction && !node.ability.oncePerFight && !node.ability.selfHealthCostThenNextAttackBuff && !node.ability.selfHarmChanceThenNextAttackBuff && !node.ability.nextAttackBuff && !node.ability.oathOfConviction && !node.ability.healFriendly && !node.ability.cleanseFriendly && !node.ability.buffFriendly && !node.ability.tempHealthFriendly && !node.ability.tempHealthParty && !node.ability.elementalWardFriendly && !node.ability.dispelEnemy && !node.ability.counterspellArm && !node.ability.changesRow && !node.ability.nextIncomingAttackAccDebuffByRank && !node.ability.purloinEnemy && !node.ability.inflictOnEnemy && !node.ability.inflictOnEnemyRow && !node.ability.raiseSkeletonFromCorpse && !node.ability.raiseSkeletonsFromAllCorpses && !node.ability.titansStride && !node.ability.entersConcealed && !node.ability.huntersMark && !node.ability.coordinatedStrike && !node.ability.runThemDown && !node.ability.recollectsLastElementalAbility && !node.ability.recollectsLastThreeElementalAbilities && !node.ability.stepBetween && !node.ability.unboundStep && !node.ability.moveStatusToEnemy && !node.ability.copyStatusesToOtherEnemies && !node.ability.selfHealthCostThenHealFriendly && !node.ability.infuseElementFriendly && !node.ability.elementalWardFriendlyChoice && !node.ability.infuseElementParty && !node.ability.triggersElementistReactionOnEveryMarked && !node.ability.raiseAllEnemyCooldownsByRank)) return ["Nothing to use."];
+   if (!state.combat) return ["There's nothing here to use that on."];
++  // Bug fix (2 Jan 2027), Bug 98: snapshotted BEFORE this action's own
++  // effect runs (below), so tickSummonUpkeep's own call at this
++  // function's tail -- far below -- can exclude a summon this SAME
++  // cast just created (Summon Construct/Bind Familiars/Raise Sul-Keth/
++  // Ossuary all route through this function). Without this, a
++  // freshly-created timed summon would have its brand-new
++  // expiresInRounds ticked down by 1 on the very action that created
++  // it -- the OSSUARY-SKELETONS-EXPIRE-AFTER-3-ROUNDS-01 ledger test's
++  // own "still 3 right after casting" premise.
++  const summonOrderBeforeThisAction = state.combat.nextSummonOrder || 0;
+   const rank = state.learnedNodes[nodeId] || 0;
+   if (rank < 1) return ["You haven't learned that yet."];
+   // Kar'Mhal's Rite's Oath of Conviction/Kar'Mhal's Chosen (23 Dec):
+@@ -10969,6 +10979,15 @@ function useTreeUtilityAbility(holder, nodeId, targetArg) {
+   if (state.health > 0) out.push(...lowHealthTriggerChecks(state));
+   if (retaliation.damage === 0 && state.combat) out.push(...applyDodgeBlockNegateBonuses(state), ...applyLaughingGaleMissBonuses(state), ...applyEndlessHorizonEvasionBonuses(state));
+   if ((retaliation.damage === 0 || (state.combat && state.combat.player.avatarOfWarTurns > 0)) && state.combat) out.push(...maybeRiposte(state, creature));
++  // Bug fix (2 Jan 2027), Bug 98: see tickSummonUpkeep's own header
++  // (summons.js) -- playerAttack's identical call (pipeline.js) was
++  // the only end-of-turn tail that ever ticked these. NOT added to
++  // the unboundStepShortCircuitedThisCast branch above -- that one's
++  // own header is explicit the round hasn't genuinely ended there.
++  // summonOrderBeforeThisAction (snapshotted at this function's own
++  // top, before the ability's own effect ran) excludes a summon this
++  // SAME cast just created from being ticked on its own creation action.
++  out.push(...tickSummonUpkeep(state, "player", summonOrderBeforeThisAction));
+   const tl = tacticsLine(state);
+   if (tl) out.push(tl);
+   return checkReflectDeath(state, out);
+diff --git a/js/engine/pipeline.js b/js/engine/pipeline.js
+index 67f7e96..deded69 100644
+--- a/js/engine/pipeline.js
++++ b/js/engine/pipeline.js
+@@ -3932,13 +3932,15 @@ function playerAttack(state) {
+   // §1.6 row 3: a timed summon (Ossuary skeletons) expires at the END
+   // of the owner's turn -- after its own final action above, not
+   // before. No-ops for a summon with no expiresInRounds set.
+-  if (state.combat) out.push(...tickSummonExpiries(state, "player"));
+   // Summoner's Construct path (Mage advanced, 24 Dec): the resummon-
+-  // after-5-rounds timer ticks alongside the expiry check just above,
+-  // same end-of-turn timing -- see tickConstructResummonTimers' own
+-  // header (summons.js).
+-  if (state.combat) out.push(...tickConstructResummonTimers(state, "player"));
+-  if (state.combat) out.push(...tickConstructRegen(state, "player"));
++  // after-5-rounds timer ticks alongside the expiry check, same
++  // end-of-turn timing -- see tickConstructResummonTimers' own header
++  // (summons.js). Bug fix (2 Jan 2027), Bug 98: tickSummonUpkeep
++  // (summons.js) -- same 3 ticks, now a shared helper so the other
++  // player-action end-of-turn tails (useElementAbility/this file,
++  // usePlayerAction/resolver.js, useTreeUtilityAbility/combat.js) get
++  // them too, not just a basic attack.
++  out.push(...tickSummonUpkeep(state, "player"));
+   return checkReflectDeath(state, out);
+ }
+ 
+@@ -4253,6 +4255,10 @@ function useElementAbility(holder, elementKey) {
+   if (state.health > 0) out.push(...lowHealthTriggerChecks(state));
+   if (retaliation.damage === 0 && state.combat) out.push(...applyDodgeBlockNegateBonuses(state), ...applyLaughingGaleMissBonuses(state), ...applyEndlessHorizonEvasionBonuses(state));
+   if ((retaliation.damage === 0 || (state.combat && state.combat.player.avatarOfWarTurns > 0)) && state.combat) out.push(...maybeRiposte(state, creature));
++  // Bug fix (2 Jan 2027), Bug 98: see tickSummonUpkeep's own header
++  // (summons.js) -- playerAttack's identical call (this file, above)
++  // was the only end-of-turn tail that ever ticked these.
++  out.push(...tickSummonUpkeep(state, "player"));
+   const tl = tacticsLine(state);
+   if (tl) out.push(tl);
+   return checkReflectDeath(state, out);
+diff --git a/js/engine/resolver.js b/js/engine/resolver.js
+index 78363d0..8c5802c 100644
+--- a/js/engine/resolver.js
++++ b/js/engine/resolver.js
+@@ -327,6 +327,10 @@ function usePlayerAction(holder, actionId) {
+   } else if (def.followupForm === "unconditional") {
+     out.push(...maybeRiposte(state, creature), ...applyDodgeBlockNegateBonuses(state), ...applyLaughingGaleMissBonuses(state), ...applyEndlessHorizonEvasionBonuses(state));
+   }
++  // Bug fix (2 Jan 2027), Bug 98: see tickSummonUpkeep's own header
++  // (summons.js) -- playerAttack's identical call (pipeline.js) was
++  // the only end-of-turn tail that ever ticked these.
++  out.push(...tickSummonUpkeep(state, "player"));
+   const tl = tacticsLine(state);
+   if (tl) out.push(tl);
+   return checkReflectDeath(state, out);
+diff --git a/js/engine/summons.js b/js/engine/summons.js
+index f18a90c..d1556c6 100644
+--- a/js/engine/summons.js
++++ b/js/engine/summons.js
+@@ -310,9 +310,20 @@ function fallOwnerSummons(state, ownerRole) {
+ // resolveSummonActions so an expiring summon still gets its final
+ // round's own attack first). A non-timed summon (expiresInRounds null)
+ // is untouched.
+-function tickSummonExpiries(state, ownerRole) {
++// maxSummonOrder (Bug fix, 2 Jan 2027, Bug 98): optional -- when set,
++// skips any summon created AFTER that point (summonOrder is assigned
++// once, at creation, strictly increasing -- see nextSummonOrder above).
++// useTreeUtilityAbility's own tail (combat.js) passes its pre-ability
++// snapshot here so a summon this SAME cast just created (Summon
++// Construct/Bind Familiars/Raise Sul-Keth/Ossuary all route through
++// it) isn't immediately ticked down on its own creation action.
++// playerAttack/useElementAbility/usePlayerAction never create a
++// summon mid-call, so they never pass this -- undefined skips no one,
++// exactly today's behavior.
++function tickSummonExpiries(state, ownerRole, maxSummonOrder) {
+   const lines = [];
+   for (const summon of livingSummonsForOwner(state, ownerRole)) {
++    if (maxSummonOrder != null && summon.summonOrder > maxSummonOrder) continue;
+     if (summon.expiresInRounds == null) continue;
+     summon.expiresInRounds -= 1;
+     if (summon.expiresInRounds <= 0) {
+@@ -340,10 +351,14 @@ function tickSummonExpiries(state, ownerRole) {
+ // calculateDamage.incoming entry, abilitytrees.js); gated on rank > 0
+ // so either rank grants it. Ticked alongside the other two per-round
+ // summon effects (same pipeline.js call site).
+-function tickConstructRegen(state, ownerRole) {
++// maxSummonOrder: see tickSummonExpiries' own header just above --
++// same exclusion, same reason (a construct Summon Construct itself
++// just created shouldn't repair on that same cast).
++function tickConstructRegen(state, ownerRole, maxSummonOrder) {
+   if (!((state.learnedNodes && state.learnedNodes.reinforced_carvings) > 0)) return [];
+   const lines = [];
+   for (const summon of livingSummonsForOwner(state, ownerRole)) {
++    if (maxSummonOrder != null && summon.summonOrder > maxSummonOrder) continue;
+     if (summon.summonKind !== "construct") continue;
+     if (summon.health >= summon.maxHealth) continue;
+     const healed = Math.max(1, Math.round(summon.maxHealth * 0.05));
+@@ -372,6 +387,26 @@ function tickConstructResummonTimers(state, ownerRole) {
+   return lines;
+ }
+ 
++// Bug fix (2 Jan 2027), Bug 98: tickSummonExpiries/tickConstructResummonTimers/
++// tickConstructRegen were only ever called from ONE place -- playerAttack's
++// own end-of-turn tail (pipeline.js) -- so a timed summon (Ossuary
++// skeletons) never expired, a destroyed construct's resummon timer
++// never counted down, and a construct never repaired its flat 5%
++// Health, on any round where the player cast an element ability or a
++// tree ability instead of a plain basic attack. Factored into one
++// shared per-round upkeep call, now also invoked at the other 3 real
++// end-of-round exit points (useElementAbility/pipeline.js,
++// usePlayerAction/resolver.js, useTreeUtilityAbility/combat.js) --
++// everywhere playerAttack's own tacticsLine/checkReflectDeath tail is
++// independently duplicated. NOT called from useTreeUtilityAbility's
++// own Unbound Step short-circuit (unboundStepShortCircuitedThisCast),
++// since that branch's own header is explicit the round hasn't
++// genuinely ended there.
++function tickSummonUpkeep(state, ownerRole, maxSummonOrder) {
++  if (!state.combat) return [];
++  return [...tickSummonExpiries(state, ownerRole, maxSummonOrder), ...tickConstructResummonTimers(state, ownerRole), ...tickConstructRegen(state, ownerRole, maxSummonOrder)];
++}
++
+ // §1.6 row 4: "the fight ends -- all summons removed." Silent (no
+ // narrative line per summon -- this runs alongside a win/flee/defeat
+ // message that already covers the moment), but still dispatches

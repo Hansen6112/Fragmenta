@@ -1,0 +1,34 @@
+range: 5f6bea61e6409a8f677b94b81acdfcd0b3ad98b8..3a1e386872a5b087e42fd2571eb876ee75604f95
+=== 3a1e386872a5b087e42fd2571eb876ee75604f95 2027-01-01 23:07:52 +0000
+Bug 98: constructs/skeletons don't tick repair/duration outside playerAttack
+tickSummonExpiries/tickConstructResummonTimers/tickConstructRegen were
+only ever called from playerAttack's own end-of-turn tail, so a timed
+summon's countdown and a construct's flat 5% Health regen never moved
+on a round where the player cast an element ability or a tree ability
+instead of a plain basic attack.
+
+Consolidated the three ticks into a new tickSummonUpkeep helper
+(summons.js) and wired it into the other three end-of-turn tails:
+useElementAbility and usePlayerAction's own, plus useTreeUtilityAbility's
+normal tail (deliberately excluded from its Unbound Step short-circuit,
+since that branch's own header is explicit the round hasn't genuinely
+ended there).
+
+useTreeUtilityAbility is also where summon-creating abilities
+(Summon Construct, Bind Familiars, Raise Sul-Keth, Ossuary) themselves
+dispatch, so its tail snapshots nextSummonOrder before the ability's
+own effect runs and excludes any summon created by that same cast --
+otherwise a freshly-raised skeleton would have its brand-new
+expiresInRounds ticked down on its own creation action.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/engine/combat.js                      | 19 ++++++++++++++++
+ js/engine/pipeline.js                    | 18 ++++++++++-----
+ js/engine/resolver.js                    |  4 ++++
+ js/engine/summons.js                     | 39 ++++++++++++++++++++++++++++++--
+ tools/tests/bruise_necromancer_ledger.js | 18 +++++++++++++++
+ tools/tests/mage_summoner_ledger.js      | 22 ++++++++++++++++++
+ 6 files changed, 112 insertions(+), 8 deletions(-)
