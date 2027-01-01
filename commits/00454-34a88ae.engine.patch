@@ -1,0 +1,45 @@
+diff --git a/js/engine/pipeline.js b/js/engine/pipeline.js
+index 721c87b..8b98d1b 100644
+--- a/js/engine/pipeline.js
++++ b/js/engine/pipeline.js
+@@ -2006,6 +2006,18 @@ function resolveAllyDotTick(state, ally, key, rawDmg, entryName) {
+ // maybeRiposte, which keeps "does the player even have Riposte, is the
+ // target already dead" eligibility outside the pipeline.
+ function resolveRiposteCounterPlayer(state, creature) {
++  // Bug fix (2 Jan 2027), Bug 52: same stale-actionIdInFlight gap as
++  // playerAttack/useElementAbility's own Bug 12 fix above -- this free
++  // strike runs its own real toHit:"roll" check (rollToHit ->
++  // rollToHitPlayerActor's own rollToHit.attacker hook, just above)
++  // without ever touching actionIdInFlight itself, so a leftover
++  // "aimed_shot" stamp from an earlier Aimed Shot cast stayed set
++  // (nothing overwrites it between that cast and this reaction) and
++  // silently handed Aimed Shot's own +15/+18 Accuracy (modifiers.js's
++  // tree:marksman:aimed_shot_accuracy) to this unrelated free strike's
++  // own hit roll too. Stamped with this reaction's own identity here,
++  // same convention as every other real action.
++  state.combat.player.actionIdInFlight = "riposte";
+   const actor = makePlayerCombatant(state);
+   const target = findEnemyCombatant(state, creature);
+   const action = {
+@@ -2038,6 +2050,10 @@ function resolveRiposteCounterPlayer(state, creature) {
+ // trigger. Called from maybeRiposte once it's decided Countercut, not
+ // Riposte, is the stronger of the two this instance.
+ function resolveCountercutCounterPlayer(state, creature, pct) {
++  // Bug fix (2 Jan 2027), Bug 52: same actionIdInFlight leak as
++  // resolveRiposteCounterPlayer just above -- see that function's own
++  // comment.
++  state.combat.player.actionIdInFlight = "countercut";
+   const actor = makePlayerCombatant(state);
+   const target = findEnemyCombatant(state, creature);
+   const action = {
+@@ -2076,6 +2092,10 @@ function resolveCountercutCounterPlayer(state, creature, pct) {
+ // guard state.combat the same way triggerRowTrap's own killed flag
+ // already lets it.
+ function resolveSetTheSpearCounter(state, creature, pct) {
++  // Bug fix (2 Jan 2027), Bug 52: same actionIdInFlight leak as
++  // resolveRiposteCounterPlayer above -- see that function's own
++  // comment.
++  state.combat.player.actionIdInFlight = "set_the_spear";
+   const actor = makePlayerCombatant(state);
+   const target = findEnemyCombatant(state, creature);
+   const action = {

@@ -1,0 +1,25 @@
+range: 42783482aa8be0f44145fde2f4772b9e7884be95..34a88ae57d16dc9af69ac9733d89e2ed7b3fcefa
+=== 34a88ae57d16dc9af69ac9733d89e2ed7b3fcefa 2027-01-01 02:54:24 +0000
+Fix bug 52: Aimed Shot's Accuracy leaked into free strikes until the next attack
+resolveRiposteCounterPlayer/resolveCountercutCounterPlayer/resolveSetTheSpearCounter
+(pipeline.js) each run their own real toHit:"roll" check through the shared
+rollToHit -> rollToHitPlayerActor -> rollToHit.attacker hook, which is where
+Aimed Shot's own +15 Accuracy (modifiers.js's tree:marksman:aimed_shot_accuracy)
+is granted while combat.player.actionIdInFlight === "aimed_shot". None of
+these three free strikes ever touched actionIdInFlight themselves, so a
+leftover "aimed_shot" stamp from an earlier cast stayed set (nothing else
+overwrites it before the player's next real attack) and silently handed that
+same Accuracy bonus to their own hit rolls too.
+
+Each now stamps actionIdInFlight with its own identity right before its own
+toHit roll, the same convention playerAttack/useElementAbility already use
+(Bug 12's fix) to keep this field scoped to whichever action is actually
+resolving.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/engine/pipeline.js                | 20 +++++++++++++++++++
+ tools/tests/scout_marksman_ledger.js | 38 ++++++++++++++++++++++++++++++++++++
+ 2 files changed, 58 insertions(+)
