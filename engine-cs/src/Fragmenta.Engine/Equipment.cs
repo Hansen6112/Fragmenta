@@ -61,6 +61,9 @@ namespace Fragmenta.Engine
         /// <summary>A second weapon, not a shield or a focus.</summary>
         public bool HasOffhandWeapon => Offhand?.WeaponCategory != null && _data.OffhandWeaponCategories.Contains(Offhand.WeaponCategory);
 
+        /// <summary>A mainhand weapon that could be used in the other hand too, for Light Step.</summary>
+        public bool HasLightWeapon => Mainhand?.WeaponCategory != null && _data.OffhandWeaponCategories.Contains(Mainhand.WeaponCategory);
+
         public bool IsTwoHanded => Mainhand?.WeaponCategory != null && _data.TwoHandedCategories.Contains(Mainhand.WeaponCategory);
 
         public string? ArmorWeight => Defined(_worn["chest"]).FirstOrDefault()?.ArmorWeight;

@@ -156,6 +156,12 @@ namespace Fragmenta.Engine
         /// <summary>Hidden. Enemies attack someone else if they can.</summary>
         public bool Concealed { get; set; }
 
+        /// <summary>Shadow Step or Vanishing Act hid the player: the next hit from hiding Staggers.</summary>
+        public bool HidingStaggers { get; set; }
+
+        /// <summary>The player's last hit was from hiding. Grim Harvest uses it up.</summary>
+        public bool StruckFromHiding { get; set; }
+
         /// <summary>The enemy under Hunter's Mark.</summary>
         public Enemy? Marked { get; set; }
 

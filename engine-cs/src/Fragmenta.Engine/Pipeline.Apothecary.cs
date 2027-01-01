@@ -16,8 +16,6 @@ namespace Fragmenta.Engine
         // The Elementist's. Fire isn't one.
         private static readonly string[] Reactive = { "water", "earth", "air", "frost", "lightning", "acid" };
 
-        // JAVASCRIPT BUG, copied: a free strike still counts as the last ability used, even
-        // rounds later, and gets everything below that belongs to it (`actionIdInFlight`).
         private bool LastUsed(string[] abilities) => Array.IndexOf(abilities, _combat.LastAttack) >= 0;
 
         // ---- Attacks ----
@@ -109,10 +107,10 @@ namespace Fragmenta.Engine
 
         // Festering: the Venom and Corrosion of an ability last longer, and Venom adds up further.
         // But not the Corrosion from Plague Draught, which comes second.
-        private void AfflictWithFestering(Enemy enemy, string id, int? turns)
+        private void AfflictWithFestering(Enemy enemy, string id, int? turns, int damage)
         {
             int rank = id == "venom" || id == "corrosion" ? Rank("festering") : 0;
-            if (rank == 0) Afflict(enemy, id, turns);
+            if (rank == 0) Afflict(enemy, id, turns, damage);
             else Afflict(enemy, id, (turns ?? _data.EnemyStatuses[id].Turns) + 1, maxStacks: id == "venom" ? 3 + rank : (int?)null);
         }
 

@@ -124,8 +124,6 @@ namespace Fragmenta.Engine
             foreach (Companion c in companions) if (c.Fading) weight += c.Template.FadingTargetWeight;
             double companionsWeight = 0;
             foreach (Companion c in companions) companionsWeight += TargetWeight(c, delivery);
-            // JAVASCRIPT BUG, copied: hiding does nothing without a companion. It should cost
-            // enemies 25 Accuracy then (`concealedAccuracyPenalty`), but nothing reads that.
             if (_state.Downed || _combat.Concealed) return CompanionAt(companions, _rng.Next() * companionsWeight, delivery);
 
             double share = Math.Max(_data.Formation.PlayerTargetShareFloor, _data.Formation.PlayerTargetShareWeight / (weight + 1));
