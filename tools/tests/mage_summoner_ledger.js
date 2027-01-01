@@ -397,7 +397,7 @@ record("BIND-FAMILIARS-RANK1-CREATES-ONE-FAMILIAR-AT-15PCT-HEALTH-2X-AGILITY-01"
   sb.G("useTreeUtilityAbility")(s, "bind_familiars");
   const familiars = s.party.filter((a) => a.summon && a.summonKind === "familiar");
   const expectedHealth = Math.max(1, Math.round(s.maxHealth * 0.15));
-  return { pass: familiars.length === 1 && familiars[0].maxHealth === expectedHealth && Math.abs(familiars[0].agi - playerAgi * 2.0) < 1e-6, count: familiars.length, maxHealth: familiars[0] && familiars[0].maxHealth, expectedHealth, agi: familiars[0] && familiars[0].agi, playerAgi };
+  return { pass: familiars.length === 1 && familiars[0].maxHealth === expectedHealth && Math.abs(familiars[0].agility - playerAgi * 2.0) < 1e-6, count: familiars.length, maxHealth: familiars[0] && familiars[0].maxHealth, expectedHealth, agi: familiars[0] && familiars[0].agility, playerAgi };
 });
 record("BIND-FAMILIARS-RANK2-CREATES-TWO-FAMILIARS-01", "1/2 spirit familiars by rank", () => {
   const sb = buildSandbox(true);
