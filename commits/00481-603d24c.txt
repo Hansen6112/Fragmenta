@@ -1,0 +1,245 @@
+range: bc545a802e700bcb8225d9bf28eaf656b9ca2816..603d24cdb29d0806b817efd745ff5d14ede5c62a
+=== 603d24cdb29d0806b817efd745ff5d14ede5c62a 2027-01-01 12:16:56 -0500
+Merge pull request #14 from Hansen6112/claude/csharp-match-58-64
+Match JavaScript fixes 58 and 60 to 63 in C#
+=== 6e1c339abc71ade21ad7fe10be28429c23592b22 2027-01-01 15:28:20 +0000
+Save fights that show the fixes and update the README
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Qa3eCs4LULDfwjNBJQrYK1
+
+
+ engine-cs/README.md                                |  16 +-
+ engine-cs/src/Fragmenta.Engine/Pipeline.Scout.cs   |   2 +
+ engine-cs/src/Fragmenta.Engine/Pipeline.Summons.cs |   2 +
+ engine-cs/transcripts/apothecary-trees.jsonl       | 181 +++++++++++----------
+ engine-cs/transcripts/companions.jsonl             |   1 +
+ engine-cs/transcripts/mage-trees.jsonl             |   3 +-
+ engine-cs/transcripts/summons.jsonl                |  21 +--
+ 7 files changed, 116 insertions(+), 110 deletions(-)
+=== 7997a457570596b585155e3009e56c277d208b4a 2027-01-01 15:05:13 +0000
+Match the JavaScript fixes for bugs 58 and 60 to 63
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Qa3eCs4LULDfwjNBJQrYK1
+
+
+ engine-cs/data/basic_fight.json                    |  3 +-
+ engine-cs/src/Fragmenta.Engine/Game.Trees.cs       |  2 +-
+ .../src/Fragmenta.Engine/Pipeline.Apothecary.cs    | 43 ++++++++++++----------
+ .../src/Fragmenta.Engine/Pipeline.CompanionGear.cs | 10 +++--
+ .../src/Fragmenta.Engine/Pipeline.Companions.cs    |  4 +-
+ engine-cs/src/Fragmenta.Engine/Pipeline.Kit.cs     |  3 +-
+ engine-cs/src/Fragmenta.Engine/Pipeline.Scout.cs   |  6 ++-
+ engine-cs/src/Fragmenta.Engine/Pipeline.Trees.cs   |  5 +--
+ engine-cs/src/Fragmenta.Engine/Pipeline.cs         | 12 ++++--
+ engine-cs/src/Fragmenta.Engine/TreeState.cs        |  6 ---
+ .../tests/Fragmenta.Engine.Tests/Transcript.cs     |  2 +-
+ tools/unity/export_data.js                         |  2 +-
+ tools/unity/record_fights.js                       |  2 +-
+ 13 files changed, 55 insertions(+), 45 deletions(-)
+=== 7a480d9fb6cf8d7f7091846936acb38d71818f3f 2027-01-01 15:02:39 +0000
+Merge the default branch into claude/csharp-match-54-59
+
+=== 8f62e3598f4af916cbb6e844a0bb76b58689d11c 2027-01-01 15:02:38 +0000
+Merge the default branch into claude/csharp-summons
+
+=== 8e338973fe3f014c9c6bf6282d5d0f7f0236dc20 2027-01-01 15:02:37 +0000
+Merge the default branch into claude/csharp-bruise-trees
+
+=== 67b42e02d259a40d40def231f0f04c8a670a6c66 2027-01-01 15:02:36 +0000
+Merge the default branch into claude/csharp-mage-trees
+
+=== 1e7f9b58e83c27ce77e8ab4725deda46b27592ad 2027-01-01 07:46:38 +0000
+Save fights that show the fixes and update the README
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Qa3eCs4LULDfwjNBJQrYK1
+
+
+ engine-cs/README.md                                 | 21 +++++++--------------
+ .../src/Fragmenta.Engine/Pipeline.Apothecary.cs     |  2 +-
+ engine-cs/transcripts/apothecary-trees.jsonl        |  6 ++++++
+ engine-cs/transcripts/trees.jsonl                   |  1 +
+ 4 files changed, 15 insertions(+), 15 deletions(-)
+=== c6666cd7922044caee0662f83d24c62917789cf0 2027-01-01 07:36:03 +0000
+Say so when Ash and Ember sets an enemy on fire
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Qa3eCs4LULDfwjNBJQrYK1
+
+
+ engine-cs/src/Fragmenta.Engine/Pipeline.Apothecary.cs | 2 +-
+ engine-cs/src/Fragmenta.Engine/Pipeline.Trees.cs      | 6 +++++-
+ 2 files changed, 6 insertions(+), 2 deletions(-)
+=== db2ec315799604d61f40456a4d84332ed4ea3e39 2027-01-01 07:32:28 +0000
+Match the JavaScript fixes for bugs 54 to 57 and 59
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Qa3eCs4LULDfwjNBJQrYK1
+
+
+ engine-cs/data/basic_fight.json                    |  2 +
+ .../src/Fragmenta.Engine/Pipeline.Apothecary.cs    | 74 +++++++++++------
+ engine-cs/src/Fragmenta.Engine/Pipeline.Spells.cs  |  1 +
+ engine-cs/src/Fragmenta.Engine/Pipeline.Trees.cs   |  4 +-
+ engine-cs/src/Fragmenta.Engine/Pipeline.cs         |  4 +-
+ engine-cs/transcripts/apothecary-trees.jsonl       | 96 +++++++++++-----------
+ engine-cs/transcripts/trees.jsonl                  |  6 +-
+ tools/unity/export_data.js                         |  6 +-
+ tools/unity/record_fights.js                       |  2 +-
+ 9 files changed, 112 insertions(+), 83 deletions(-)
+=== 9db26f2f54226620db92a9e3b2450194b3aff33c 2027-01-01 07:28:53 +0000
+Merge remote-tracking branch 'origin/claude/playable-game-world-2z7goo' into claude/csharp-match-54-59
+
+=== 3ffec46b326b00822dbbe866938839651577926b 2027-01-01 07:27:32 +0000
+Save fights with summons as a test
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Qa3eCs4LULDfwjNBJQrYK1
+
+
+ engine-cs/transcripts/summons.jsonl | 10 ++++++++--
+ 1 file changed, 8 insertions(+), 2 deletions(-)
+=== ffb074ae8c0c9efaa18720eb2079cb479a3a0e95 2027-01-01 07:18:24 +0000
+Record Bone Burst against enemies weak or resistant to Necrotic
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Qa3eCs4LULDfwjNBJQrYK1
+
+
+ engine-cs/src/Fragmenta.Engine/Pipeline.Summons.cs |  3 +-
+ engine-cs/transcripts/summons.jsonl                | 42 ++++++++++++++++++++++
+ tools/unity/record_fights.js                       |  1 +
+ 3 files changed, 45 insertions(+), 1 deletion(-)
+=== 994342185b6cf53f4ebb9c07f6414d139e8db38d 2027-01-01 07:13:48 +0000
+Record the familiars' later abilities, and let a fight end as companions' statuses take effect
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Qa3eCs4LULDfwjNBJQrYK1
+
+
+ engine-cs/src/Fragmenta.Engine/Game.cs | 2 +-
+ tools/unity/record_fights.js           | 3 +++
+ 2 files changed, 4 insertions(+), 1 deletion(-)
+=== 9ed632921a153c3152f29da30d7e15c277678b2e 2027-01-01 06:58:24 +0000
+Match who the player changes places with, and how an echo of their own element kills
+Also record fights with summons where the player falls, room runs out, or an enemy resists Necrotic.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Qa3eCs4LULDfwjNBJQrYK1
+
+
+ engine-cs/README.md                                | 54 ++++++++++++++++++----
+ engine-cs/src/Fragmenta.Engine/Game.cs             |  2 +-
+ engine-cs/src/Fragmenta.Engine/Pipeline.Bruise.cs  | 17 +++----
+ .../Fragmenta.Engine.Tests/RecordedFightTests.cs   |  1 +
+ tools/unity/record_fights.js                       | 13 +++++-
+ 5 files changed, 66 insertions(+), 21 deletions(-)
+=== 3c51cf8ed9c9efabda000ed1f53a84fcc1c1a5d6 2027-01-01 06:44:02 +0000
+Match summons that go down as the fight ends
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Qa3eCs4LULDfwjNBJQrYK1
+
+
+ engine-cs/src/Fragmenta.Engine/Companion.cs        |   3 +-
+ engine-cs/src/Fragmenta.Engine/GameState.cs        |   1 +
+ .../src/Fragmenta.Engine/Pipeline.Companions.cs    |   2 +-
+ engine-cs/src/Fragmenta.Engine/Pipeline.Summons.cs |   6 +-
+ engine-cs/transcripts/bruise-trees.jsonl           | 118 ++++++++++-----------
+ tools/unity/record_fights.js                       |   3 +-
+ 6 files changed, 68 insertions(+), 65 deletions(-)
+=== ef1709a7d0ba0decec60bd27ae3c5a08f14b639f 2027-01-01 06:39:11 +0000
+Add summons, with the Summoner and Necromancer trees, to the C# engine
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Qa3eCs4LULDfwjNBJQrYK1
+
+
+ engine-cs/data/basic_fight.json                    | 262 ++++++++++++++++++++-
+ engine-cs/src/Fragmenta.Engine/Companion.cs        |  36 +++
+ engine-cs/src/Fragmenta.Engine/Game.Trees.cs       |   9 +-
+ engine-cs/src/Fragmenta.Engine/Game.cs             |  12 +-
+ engine-cs/src/Fragmenta.Engine/GameState.cs        |   7 +
+ .../src/Fragmenta.Engine/Pipeline.CompanionGear.cs |   1 +
+ .../src/Fragmenta.Engine/Pipeline.Companions.cs    |  42 ++--
+ engine-cs/src/Fragmenta.Engine/Pipeline.Mage.cs    |   5 +-
+ engine-cs/src/Fragmenta.Engine/Pipeline.Scout.cs   |   2 +-
+ engine-cs/src/Fragmenta.Engine/Pipeline.Spells.cs  |   1 +
+ engine-cs/src/Fragmenta.Engine/Pipeline.Summons.cs | 230 ++++++++++++++++++
+ engine-cs/src/Fragmenta.Engine/Pipeline.cs         |   7 +-
+ engine-cs/src/Fragmenta.Engine/TreeState.cs        |   5 +
+ .../tests/Fragmenta.Engine.Tests/Transcript.cs     |   8 +-
+ tools/unity/export_data.js                         |  16 +-
+ tools/unity/record_fights.js                       |  14 +-
+ 16 files changed, 611 insertions(+), 46 deletions(-)
+=== 8d4628c7ee44723f8de37f47d5195055164fec44 2027-01-01 06:32:07 +0000
+Save the Bruise's fights as a test, and add Evasive Guard
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Qa3eCs4LULDfwjNBJQrYK1
+
+
+ engine-cs/README.md                                | 44 ++++++++++++++--
+ engine-cs/data/basic_fight.json                    |  1 -
+ engine-cs/src/Fragmenta.Engine/CombatState.cs      |  5 +-
+ engine-cs/src/Fragmenta.Engine/Equipment.cs        |  2 +-
+ engine-cs/src/Fragmenta.Engine/Pipeline.Bruise.cs  |  6 +--
+ engine-cs/src/Fragmenta.Engine/Pipeline.cs         |  6 ++-
+ .../Fragmenta.Engine.Tests/RecordedFightTests.cs   |  1 +
+ engine-cs/transcripts/bruise-trees.jsonl           | 59 ++++++++++++++++++++++
+ tools/unity/ported_gear.js                         |  4 +-
+ tools/unity/record_fights.js                       |  9 ++--
+ 10 files changed, 121 insertions(+), 16 deletions(-)
+=== 599881e48308bae827d5ece1a7d34ccd133d358f 2027-01-01 05:08:58 +0000
+Move the Bruise's ability trees to C#: first version
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Qa3eCs4LULDfwjNBJQrYK1
+
+
+ engine-cs/data/basic_fight.json                    | 713 +++++++++++++++++++++
+ engine-cs/src/Fragmenta.Engine/CombatState.cs      |   2 +-
+ engine-cs/src/Fragmenta.Engine/Game.Companions.cs  |   4 +-
+ engine-cs/src/Fragmenta.Engine/Game.Spells.cs      |   2 +-
+ engine-cs/src/Fragmenta.Engine/Game.Trees.cs       |  35 +-
+ engine-cs/src/Fragmenta.Engine/Game.cs             |  39 +-
+ engine-cs/src/Fragmenta.Engine/GameData.cs         |  18 +
+ engine-cs/src/Fragmenta.Engine/GameState.cs        |  10 +-
+ .../src/Fragmenta.Engine/Pipeline.Apothecary.cs    |   4 +-
+ engine-cs/src/Fragmenta.Engine/Pipeline.Bruise.cs  | 230 +++++++
+ .../src/Fragmenta.Engine/Pipeline.Companions.cs    |   2 +-
+ engine-cs/src/Fragmenta.Engine/Pipeline.Mage.cs    |  17 +-
+ engine-cs/src/Fragmenta.Engine/Pipeline.Scout.cs   |   1 +
+ engine-cs/src/Fragmenta.Engine/Pipeline.Spells.cs  |   8 +-
+ engine-cs/src/Fragmenta.Engine/Pipeline.Trees.cs   |  17 +-
+ engine-cs/src/Fragmenta.Engine/Pipeline.cs         |  41 +-
+ engine-cs/src/Fragmenta.Engine/TreeState.cs        |  37 ++
+ .../tests/Fragmenta.Engine.Tests/Transcript.cs     |  12 +-
+ tools/unity/export_data.js                         |  39 +-
+ tools/unity/record_fights.js                       |  44 +-
+ 20 files changed, 1189 insertions(+), 86 deletions(-)
+=== 840d94049526caa23b78cb3f690c2f13745910e7 2027-01-01 04:55:09 +0000
+Port the Mage's ability trees to C#, except Summoner
+Evocation, Warding, Kabal Discipline, Offerendi, Spellblade and Kabal
+Inquisitor, with a second element and what two elements do together.
+79 recorded fights check the rules.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Qa3eCs4LULDfwjNBJQrYK1
+
+
+ engine-cs/README.md                                |  41 +-
+ engine-cs/data/basic_fight.json                    | 889 ++++++++++++++++++++-
+ engine-cs/src/Fragmenta.Engine/CombatState.cs      |  13 +-
+ engine-cs/src/Fragmenta.Engine/Companion.cs        |   3 +
+ engine-cs/src/Fragmenta.Engine/Equipment.cs        |   2 +-
+ engine-cs/src/Fragmenta.Engine/Game.Spells.cs      |  34 +-
+ engine-cs/src/Fragmenta.Engine/Game.Trees.cs       |  15 +-
+ engine-cs/src/Fragmenta.Engine/Game.cs             |   9 +-
+ engine-cs/src/Fragmenta.Engine/GameData.cs         |  46 ++
+ engine-cs/src/Fragmenta.Engine/GameState.cs        |  27 +-
+ .../src/Fragmenta.Engine/Pipeline.Apothecary.cs    |  12 +-
+ .../src/Fragmenta.Engine/Pipeline.Companions.cs    |   2 +
+ engine-cs/src/Fragmenta.Engine/Pipeline.Mage.cs    | 356 +++++++++
+ engine-cs/src/Fragmenta.Engine/Pipeline.Scout.cs   |   2 +-
+ engine-cs/src/Fragmenta.Engine/Pipeline.Spells.cs  |  68 +-
+ engine-cs/src/Fragmenta.Engine/Pipeline.Trees.cs   |  29 +-
+ engine-cs/src/Fragmenta.Engine/Pipeline.cs         |  44 +-
+ engine-cs/src/Fragmenta.Engine/TreeState.cs        |  25 +
+ .../Fragmenta.Engine.Tests/RecordedFightTests.cs   |   1 +
+ .../tests/Fragmenta.Engine.Tests/Transcript.cs     |  17 +-
+ engine-cs/transcripts/mage-trees.jsonl             |  79 ++
+ tools/unity/export_data.js                         |  43 +-
+ tools/unity/ported_gear.js                         |  10 +-
+ tools/unity/record_fights.js                       |  67 +-
+ 24 files changed, 1752 insertions(+), 82 deletions(-)
