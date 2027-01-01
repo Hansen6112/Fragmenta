@@ -61,7 +61,7 @@ namespace Fragmenta.Engine
         private static EnemyStatus? ReactsTo(Enemy enemy, string? damageType) =>
             Array.IndexOf(Reactive, damageType) < 0 ? null : enemy.Statuses.Find(s => s.Effect.DamageType != damageType && Array.IndexOf(Reactive, s.Effect.DamageType) >= 0);
 
-        // What AfterApothecaryHit says, for after the line about the hit.
+        // What the trees say about a hit, for after the line about the hit.
         private readonly List<string> _afterHit = new List<string>();
 
         private void TellAfterHit(List<string> lines)

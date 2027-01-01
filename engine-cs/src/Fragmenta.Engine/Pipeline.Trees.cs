@@ -272,7 +272,11 @@ namespace Fragmenta.Engine
         private void AfterHitFromTrees(Enemy enemy, int damage, string? damageType, bool critical)
         {
             AfterApothecaryHit(enemy, damage, damageType);
-            if (damageType == "fire" && Rank("ash_and_ember") > 0 && _rng.Next() < 0.2) Afflict(enemy, "burning", 2, AtLeastOne(damage * 0.2));
+            if (damageType == "fire" && Rank("ash_and_ember") > 0 && _rng.Next() < 0.2)
+            {
+                Afflict(enemy, "burning", 2, AtLeastOne(damage * 0.2));
+                _afterHit.Add($"{Text.WithThe(enemy.Template.Name, capitalize: true)} catches fire -- Burning takes hold.");
+            }
             if (Rank("rising_rage") > 0) _combat.GainRage(Rank("rising_rage") == 1 ? 5 : 8);
             if (critical && Rank("bloodlust") > 0) _combat.GainRage(10);
             if (critical && Rank("relentless_tracking") > 0 && _combat.Marked == _combat.Target) Afflict(_combat.Target, Rank("relentless_tracking") == 1 ? "relentless_tracking_r1" : "relentless_tracking_r2");
