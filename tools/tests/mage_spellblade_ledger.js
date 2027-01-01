@@ -386,6 +386,41 @@ record("ELEMENTAL-AVATAR-GUARANTEES-THE-RIDER-ON-A-BASIC-ATTACK-WHILE-ACTIVE-01"
   withForcedChance(sb, 0.99, () => withForcedHit(sb, () => sb.G("playerAttack")(s)));
   return { pass: Object.keys(sb.G("activeEnemySlot")(s.combat).statuses || {}).length > 0, statuses: sb.G("activeEnemySlot")(s.combat).statuses };
 });
+// Bug fix (2 Jan 2027), Bug 73: elementalAvatarTurnsLeft was set to 3 on
+// cast but never added to resolveEnemyAttackOnPlayer's own per-round
+// decrement list (combat.js) that every other selfTimedField window
+// (handOfTheKabalTurnsLeft, untouchableTurnsLeft, ...) is ticked down
+// from -- with no tick, the window never naturally expired and both of
+// its effects (guaranteed rider, +20/30% basic-attack damage) lasted
+// for the rest of the fight instead of 3 rounds. The two tests above
+// only ever check the window immediately after casting it, never
+// whether it actually counts back down to 0 -- neither would have
+// caught this.
+record("ELEMENTAL-AVATAR-WINDOW-COUNTS-DOWN-TO-0-AFTER-3-ROUNDS-AND-THE-BONUS-ENDS-01", "three basic attacks (each its own round) tick the window to 0, and a 4th attack no longer gets the damage bonus", () => {
+  const sb = buildSandbox(true);
+  const s = freshMageInCombat(sb);
+  s.magic = 1000; s.atk = 0;
+  learn(s, "elemental_avatar", 2);
+  withForcedHit(sb, () => sb.G("useTreeAbility")(s, "elemental_avatar"));
+  const afterCast = s.combat.player.elementalAvatarTurnsLeft;
+  withForcedHit(sb, () => sb.G("playerAttack")(s));
+  const after1 = s.combat.player.elementalAvatarTurnsLeft;
+  withForcedHit(sb, () => sb.G("playerAttack")(s));
+  const after2 = s.combat.player.elementalAvatarTurnsLeft;
+  withForcedHit(sb, () => sb.G("playerAttack")(s));
+  const after3 = s.combat.player.elementalAvatarTurnsLeft;
+  const hpBeforeExpired = sb.G("activeEnemySlot")(s.combat).hp;
+  withForcedHit(sb, () => sb.G("playerAttack")(s));
+  const dmgAfterExpiry = hpBeforeExpired - sb.G("activeEnemySlot")(s.combat).hp;
+  const sb2 = buildSandbox(true);
+  const s2 = freshMageInCombat(sb2);
+  s2.magic = 1000; s2.atk = 0;
+  const dmgNoAvatarEver = withForcedHit(sb2, () => { sb2.G("playerAttack")(s2); return 1000000 - sb2.G("activeEnemySlot")(s2.combat).hp; });
+  return {
+    pass: afterCast === 3 && after1 === 2 && after2 === 1 && after3 === 0 && dmgAfterExpiry <= dmgNoAvatarEver * 1.05,
+    afterCast, after1, after2, after3, dmgAfterExpiry, dmgNoAvatarEver,
+  };
+});
 
 // ---- Self-Ward ----
 record("SELF-WARD-GRANTS-A-BARRIER-AT-FIGHT-START-SCALED-BY-RANK-01", "a Mage with rank 2 learned starts a fresh fight with a 15% max-Health barrier, read from the real combat.player.tempHealth field", () => {

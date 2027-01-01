@@ -5895,6 +5895,17 @@ function beginTurn(holder) {
   // pipeline.js's appliesRiderChance dispatch) just READ
   // handOfTheKabalTurnsLeft directly.
   if (combat.player.handOfTheKabalTurnsLeft > 0) combat.player.handOfTheKabalTurnsLeft -= 1;
+  // Bug fix (2 Jan 2027), Bug 73: Evocation's Elemental Avatar
+  // (abilitytrees.js, selfTimedField) set elementalAvatarTurnsLeft to 3
+  // on cast but was never added to this per-round decrement list --
+  // every reader of the field (appliesRiderChanceGuaranteedWhileField/
+  // damageBonusPctByRankOfNodeWhileField, actions.js) only ever checks
+  // "> 0," so with no tick the window silently never expired and the
+  // guaranteed rider + damage bonus lasted for the rest of the fight
+  // instead of 3 rounds. Same plain decrement shape as every other
+  // selfTimedField window above -- both its own effects just read the
+  // field directly, so no expiry side effect is needed here.
+  if (combat.player.elementalAvatarTurnsLeft > 0) combat.player.elementalAvatarTurnsLeft -= 1;
   // Wildcasting's Unbound (24 Dec capstone): same decrement-with-expiry-
   // side-effect shape as avatarOfKnowledgeTurns/avatarOfChaosTurns
   // above -- while active, wildcastingStrainCap (combat.js) reads this
