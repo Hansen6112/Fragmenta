@@ -1980,6 +1980,16 @@ function critMultiplier(state, isSpell, targetIndex) {
   if (combat.player.runThemDownTurns > 0 && (targetIndex !== undefined ? targetIndex : combat.activeIndex) === combat.player.huntersMarkTargetIndex) {
     return combat.player.avatarOfFateTurns > 0 ? 2.0 : 1.5;
   }
+  // Bug fix (2 Jan 2027), Bug 58: Asleep's own guaranteed-crit half
+  // (Tyler's own call, see enemyabilities.js's own asleep entry) --
+  // same targetIndex-over-activeIndex resolution Run Them Down's own
+  // check just above uses, so a splash hit lands this correctly on
+  // whichever real target it's actually hitting, not just whoever the
+  // player happens to be facing.
+  const asleepTargetSlot = combat.enemies[targetIndex !== undefined ? targetIndex : combat.activeIndex];
+  if (asleepTargetSlot && asleepTargetSlot.statuses && asleepTargetSlot.statuses.asleep) {
+    return combat.player.avatarOfFateTurns > 0 ? 2.0 : 1.5;
+  }
   // Marksman's Weak Point (23 Dec): "critical hits ignore 25% Defense"
   // needs this hit's crit status decided BEFORE effective Defense is
   // computed (pipeline.js's own physical branch, well before this
@@ -2039,6 +2049,10 @@ function peekPlayerCritChance(state, isSpell, targetIndex) {
   // undefined for any caller that doesn't pass one (falls back to
   // activeIndex, byte-identical to before this parameter existed).
   if (combat.player.runThemDownTurns > 0 && (targetIndex !== undefined ? targetIndex : combat.activeIndex) === combat.player.huntersMarkTargetIndex) return 1;
+  // Bug fix (2 Jan 2027), Bug 58: same Asleep guaranteed-crit check as
+  // critMultiplier's own identical block above.
+  const peekAsleepTargetSlot = combat.enemies[targetIndex !== undefined ? targetIndex : combat.activeIndex];
+  if (peekAsleepTargetSlot && peekAsleepTargetSlot.statuses && peekAsleepTargetSlot.statuses.asleep) return 1;
   let chance = sumNumeric(runHook("stat.critChance", state, "player", { state, holder: state, role: "player", isSpell }));
   if (combat.player.avatarOfChaosTurns > 0) chance *= 2;
   if (combat.player.pendingCritChanceMultiplier && combat.player.pendingCritChanceMultiplier !== 1) {
@@ -3601,6 +3615,18 @@ function resolveEnemyAction(state, creatureObj, atkSpread, extraDef) {
   const stunSlot = state.combat.enemies.find((slot) => slot.creatureObj === creatureObj);
   if (stunSlot && consumeEnemyStunCharge(stunSlot)) {
     return { lines: [`${withThe(creatureObj.name, true)} is still reeling and doesn't attack.`], damage: 0 };
+  }
+  // Bug fix (2 Jan 2027), Bug 58: Asleep skips the whole action slot,
+  // same shape and same spot as Stunned just above (consumedByAction,
+  // enemyabilities.js) -- checked here, before an ability/target is
+  // ever chosen, for the same reason the stun check sits here (D1's own
+  // comment above). A boss/world_boss never actually holds "asleep" to
+  // begin with (controlResistStatusId substitutes it to "drowsy" on
+  // application, enemystatus.js) -- this never fires for one, so it
+  // doesn't matter that resolveBossTurn (above) returns before reaching
+  // this line.
+  if (stunSlot && consumeEnemySleepCharge(stunSlot)) {
+    return { lines: [`${withThe(creatureObj.name, true)} is fast asleep and doesn't attack.`], damage: 0 };
   }
   const abilityCtx = resolveEnemyActiveAbility(state, creatureObj);
   prepareEnemyPassiveAttack(state, creatureObj, abilityCtx);

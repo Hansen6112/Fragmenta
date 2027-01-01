@@ -110,13 +110,21 @@ const STATUS_EFFECTS = {
   // only a 3-stack ceiling.
   relentless_tracking_r1: { name: "Relentless Tracking", debuff: { defPct: -0.05 }, stackable: true, maxStacks: 3, turns: 99 },
   relentless_tracking_r2: { name: "Relentless Tracking", debuff: { defPct: -0.08 }, stackable: true, maxStacks: 3, turns: 99 },
-  // Drowsy's own "becomes Asleep at the end of the 2nd turn" transform,
-  // and Asleep's skip-your-turn/+crit-chance clauses, have no engine hook
-  // (nothing currently reads a status's escalatesAt/escalatesTo outside of
-  // Constrict's own declared-but-unwired fields above) — declared for
-  // fidelity, not dispatched.
+  // Drowsy -> Asleep's own escalation (applyEnemyStatus, enemystatus.js)
+  // was already wired (a SECOND Drowsy application escalates it, not
+  // stackable so no count needed). Bug fix (2 Jan 2027), Bug 58: Asleep
+  // itself used to carry no real effect (debuff: {} only) -- escalating
+  // into it made the enemy strictly BETTER off than staying Drowsy, the
+  // opposite of the doc's intent. consumedByAction (same flag Stunned
+  // already carries) now wires Asleep to consumeEnemySleepCharge
+  // (enemystatus.js) -- skips the enemy's entire next action -- and
+  // guaranteed-crit against it (critMultiplier/peekPlayerCritChance,
+  // combat.js), per Tyler's own call (no doc text in this repo gives
+  // the exact numbers): no wake-on-hit: Asleep's own 1-round duration
+  // already bounds it, and nothing here calls consumeEnemySleepCharge
+  // except the skipped-action check itself.
   drowsy: { name: "Drowsy", general: true, debuff: { spd: -10, acc: -5 }, stackable: false, turns: 2, escalatesAt: 2, escalatesTo: "asleep" },
-  asleep: { name: "Asleep", general: true, debuff: {}, stackable: false, turns: 1 },
+  asleep: { name: "Asleep", general: true, debuff: {}, stackable: false, turns: 1, consumedByAction: true },
   disoriented: { name: "Disoriented", general: true, debuff: { acc: -10, spd: -5 }, stackable: false, turns: 2 },
   intimidated: { name: "Intimidated", general: true, debuff: { atkPct: -0.1, acc: -8, spd: -5 }, stackable: false, turns: 2 },
   spatial_fracture: { name: "Spatial Fracture", general: true, debuff: { def: -6, agi: -6 }, stackable: false, turns: 2 },
