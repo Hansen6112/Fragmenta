@@ -132,7 +132,8 @@ namespace Fragmenta.Engine
             }
         }
 
-        // A familiar goes for anyone. The others help the player, or else prefer the front row.
+        // A familiar goes for anyone. The others help the player, or prefer the front row: a companion who
+        // strikes back can kill the one the player faces before the player chooses another.
         private Enemy TargetOf(Companion summon)
         {
             List<Enemy> living = _combat.Living.ToList();

@@ -654,6 +654,7 @@ async function recordTrees(count, masterSeed, classId) {
     const summons = /^(summon_construct|bind_familiars|raise_sul_keth|ossuary)$/;
     if (together.some((id) => summons.test(id)) && i % 3 === 1) character.pointBuy.health = pick([-12, 0, 40]);
     if (focus.node.id === "old_ways" && i % 2) character.pretend = { resists: "necrotic" };
+    if (focus.node.id === "bone_burst" && i % 2) character.pretend = pick([{ resists: "necrotic" }, { weakTo: "necrotic" }]);
     // Enough companions and bodies to run out of room.
     if (focus.node.id === "ossuary" && i % 3 === 2) { character.companions = ["kessa", "hadrian"]; character.pointBuy.health = 350; character.pointBuy.magic = 10; }
     if (together.length && classId === "mage") {
