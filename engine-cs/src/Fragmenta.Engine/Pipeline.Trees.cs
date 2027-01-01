@@ -340,7 +340,7 @@ namespace Fragmenta.Engine
             _combat.IronMountainTurns = Math.Max(0, _combat.IronMountainTurns - 1);
             if (Rank("iron_hide") > 0)
             {
-                double gain = _state.MaxHealth * ByRank("iron_hide", 0.04, 0.06) * (_combat.BracedTurns > 0 ? 2 : 1) * (_combat.TitanTurns > 0 ? 2 : 1);
+                double gain = _state.MaxHealth * ByRank("iron_hide", 0.04, 0.06) * (_state.Equipment.ArmorWeight == "heavy" ? 1.5 : 1) * (_combat.BracedTurns > 0 ? 2 : 1) * (_combat.TitanTurns > 0 ? 2 : 1);
                 _combat.TempHealth = Math.Min(JsMath.Round(_state.MaxHealth * 0.2), _combat.TempHealth + JsMath.Round(gain));
             }
             _combat.BracedTurns = Math.Max(0, _combat.BracedTurns - 1);
@@ -354,14 +354,16 @@ namespace Fragmenta.Engine
         // ---- Being attacked ----
 
         /// <summary>Takes damage, from Temporary Health first. Returns the lines about it.</summary>
-        public List<string> LoseHealth(int damage)
+        public List<string> LoseHealth(int damage, bool overTime = false)
         {
             var lines = new List<string>();
             if (damage <= 0) return lines;
-            int absorbed = Math.Min(_combat.TempHealth, damage);
+            // Endure the Storm: damage over time uses up only half as much.
+            int absorbs = overTime && Rank("endure_the_storm") > 0 ? 2 : 1;
+            int absorbed = Math.Min(_combat.TempHealth * absorbs, damage);
             if (absorbed > 0)
             {
-                _combat.TempHealth -= absorbed;
+                _combat.TempHealth -= Math.Min(_combat.TempHealth, JsMath.Round((double)absorbed / absorbs));
                 lines.Add($"Your Temporary Health absorbs {absorbed} of it.");
             }
             _state.Health -= damage - absorbed;

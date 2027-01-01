@@ -156,8 +156,6 @@ function buildData(G) {
     lootPools[tier] = G("COMBAT_LOOT_POOL")[tier];
   }
   // Bonuses are a list because the order they print in matters.
-  const weighted = Object.keys(ITEM_DEFS).find((name) => ITEM_DEFS[name].armorWeight);
-  if (weighted) throw new Error(`${weighted} has an armorWeight now: port Sidestep, Light Step and Iron Hide's bonus for heavy armor`);
   const items = Object.fromEntries(Object.entries(ITEM_DEFS).map(([name, d]) => [name, {
     ...without(d, ["source", "region", "dismantle", "useEffect", "revives", "teachesRecipe", "teachesSchematic", "respecToken"]),
     bonuses: Object.entries(d.bonuses || {}).map(([stat, amount]) => ({ stat, amount })),

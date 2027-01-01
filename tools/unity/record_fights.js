@@ -544,6 +544,7 @@ async function recordTrees(count, masterSeed, classId) {
     if (!below(3)) for (let n = 1 + below(3); n > 0; n--) { const effect = pick(effects); wear(having((d) => (d.effects || []).includes(effect))); }
     if (!below(8)) { const set = pick(sets); for (let n = 12; n > 0; n--) wear(having((d) => d.set === set)); }
     if (!below(4)) for (let n = below(5); n > 0; n--) wear(items);
+    if (below(2)) wear(having((d) => d.armorWeight)); // for Iron Hide and Sidestep
     // Twin Fury lets a mainhand weapon be used in the other hand.
     const second = focus.node.fork === "reckless" && below(4) ? pick(having((d) => d.slot === "mainhand" && (!below(6) || !G("TWO_HANDED_WEAPON_CATEGORIES").includes(d.weaponCategory))))[0] : null;
     const companions = below(["interpose", "the_last_wall", "press_the_gap", "hold_fast", "challenge", "war_chant"].includes(focus.node.id) || ["hunt_master", "nightblade"].includes(tree.id) ? 8 : 3) ? pick([["kessa"], ["hadrian"], ["kessa", "hadrian"]]) : undefined;

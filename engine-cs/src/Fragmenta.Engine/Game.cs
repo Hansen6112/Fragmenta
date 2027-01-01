@@ -478,7 +478,7 @@ namespace Fragmenta.Engine
                     int damage = JsMath.Round(State.MaxHealth * status.Effect.Dot.PctMaxHp * status.Stacks);
                     if (damage > 0)
                     {
-                        NewPipeline().LoseHealth(damage);
+                        NewPipeline().LoseHealth(damage, overTime: true);
                         combat.TookDamage = true;
                         lines.Add($"{status.Effect.Name} saps {damage} health.");
                         combat.LastHitType = status.Effect.DamageType;

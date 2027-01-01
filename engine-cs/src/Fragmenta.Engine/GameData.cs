@@ -274,6 +274,8 @@ namespace Fragmenta.Engine
         public List<string> Effects = new List<string>();
         public string? Set;
         public string? WeaponCategory;
+        /// <summary>"light" or "heavy", for some armor worn on the chest.</summary>
+        public string? ArmorWeight;
         public string? DamageType;
         /// <summary>For something that gets a fallen companion or player back up: the part of their Health they get.</summary>
         public double? RallyPct;

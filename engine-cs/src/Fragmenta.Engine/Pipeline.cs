@@ -283,7 +283,7 @@ namespace Fragmenta.Engine
             if (ability != null && ability.ChargeOrPounce && Rank("set_the_spear") > 0 && SetTheSpear(enemy, lines)) return 0;
             bool covered = _combat.IsCovered(enemy);
             int accuracyBonus = (ability?.AccBonus ?? 0) - HarderToHit(delivery) + (covered ? _data.Formation.CoverAccuracyBonus : 0);
-            if (!RollToHit(enemy.Accuracy + accuracyBonus, PlayerAgility, -_combat.Buffs.Of(BuffKind.Dodge)))
+            if (!RollToHit(enemy.Accuracy + accuracyBonus, PlayerAgility, -ChanceToDodge))
             {
                 lines.Add($"{name} attacks, but you're not where it expected you to be.");
                 return 0;
@@ -511,6 +511,8 @@ namespace Fragmenta.Engine
         private int CoverAccuracy(string? position) => _combat.IsCovered(position) ? _data.Formation.CoverAccuracyBonus : 0;
 
         public double PlayerAccuracy => Math.Max(0, _state.Accuracy + StatusTotal(d => d.Acc));
+
+        private double ChanceToDodge => Math.Min(0.75, (_state.Equipment.ArmorWeight == "light" ? ByRank("sidestep", 0.05, 0.08, 0.12) : 0) + _combat.Buffs.Of(BuffKind.Dodge));
 
         private double PlayerAgility => Math.Max(0, _state.Agility + _combat.AgilityBuff);
 

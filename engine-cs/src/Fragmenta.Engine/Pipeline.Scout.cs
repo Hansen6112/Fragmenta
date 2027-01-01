@@ -7,7 +7,7 @@ namespace Fragmenta.Engine
     //
     // Left out because the JavaScript game doesn't do anything with them either:
     // Balanced Grip and Light Step (nothing reads the Agility and Speed they
-    // give), Silent Reload, and Sidestep, which needs light armor that no item is.
+    // give) and Silent Reload.
     // Stalker's Patience needs the player to ambush someone, which can't happen yet.
     internal sealed partial class Pipeline
     {

@@ -63,6 +63,8 @@ namespace Fragmenta.Engine
 
         public bool IsTwoHanded => Mainhand?.WeaponCategory != null && _data.TwoHandedCategories.Contains(Mainhand.WeaponCategory);
 
+        public string? ArmorWeight => Defined(_worn["chest"]).FirstOrDefault()?.ArmorWeight;
+
         public bool Wields(string weaponCategory) => Mainhand?.WeaponCategory == weaponCategory;
 
         public bool HasEffect(string id) => Defined(All).Any(i => i.Effects.Contains(id));

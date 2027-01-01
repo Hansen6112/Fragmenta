@@ -72,8 +72,7 @@ In the Scout's ability trees:
 - Pack Instinct and Kill Zone double the damage instead of adding 10% and 15% or
   25%. Their values are 1.1 and 1.15 where 0.1 and 0.15 belong.
 - Balanced Grip and Light Step do nothing, because nothing reads the Agility and
-  Speed they give (`effectivePlayerAgility`). Sidestep and Light Step also need
-  light armor, which no item is.
+  Speed they give (`effectivePlayerAgility`).
 - Hiding does nothing without a companion. Enemies should lose 25 Accuracy, but
   nothing reads `concealedAccuracyPenalty`.
 - Shrouded Execution only works during Master of Shadows, because attacking has
@@ -105,8 +104,6 @@ In the Warrior's ability trees:
   player faces when Cleave or Storm of Steel hits another one (`js/engine/pipeline.js`).
   The line names the one that was hit.
 - War-Chant does nothing for companions (`applyTreeUtilityAbilityEffect`).
-- Endure the Storm does nothing. Iron Hide's bonus for heavy armor never applies,
-  because no item is heavy.
 - Interpose and The Last Wall can take the player's last Health without the
   player falling at that moment (`interposeRedirectedDamage`).
 
