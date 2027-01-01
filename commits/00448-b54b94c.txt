@@ -1,0 +1,20 @@
+range: 9e4f223ed7f337d8e874f37589f0bfdf9444bda4..b54b94c90a567df55671ee606497577d3cfafb9b
+=== b54b94c90a567df55671ee606497577d3cfafb9b 2027-01-01 02:02:56 +0000
+Fix bug 46: Thoren's Bleed had no dotPerTurn, so it ticked for no damage
+inflictStatusOnHit (actions.js), the generic on-hit-status dispatch
+Thoren uses, never passed dotPerTurn to applyEnemyStatus at all --
+STATUS_EFFECTS.bleed's own dot.pctMaxHp is party-only, so with no
+per-application dotPerTurn, tickEnemyStatusBag's `if (entry.dotPerTurn
+> 0)` gate silently skipped the tick every round. Same gap Heavy
+Mastery's own Bleed had (Bug 14) before that fix added dotPerTurn to
+its own separate dispatch path (heavyMasteryOnHit) -- this applies the
+identical "20% of the hit" convention to inflictStatusOnHit's bleed
+case specifically, Thoren's own.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/actions.js                        | 12 ++++++++++++
+ tools/tests/scout_predators_way_ledger.js | 20 ++++++++++++++++++++
+ 2 files changed, 32 insertions(+)
