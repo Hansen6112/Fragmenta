@@ -1,0 +1,23 @@
+range: 911d722aab8cdf977a4e2360a1ddcb3f00e90c92..42783482aa8be0f44145fde2f4772b9e7884be95
+=== 42783482aa8be0f44145fde2f4772b9e7884be95 2027-01-01 02:48:35 +0000
+Fix bug 51: Apex Predator checked the faced enemy, not the real per-hit target
+rollPlayerDamageCoreForPipeline gated Apex Predator's 20% floor-save on
+state.combat.activeIndex === huntersMarkTargetIndex and read the floor off
+activeEnemySlot(state.combat) -- both referring to whichever enemy the
+player is currently facing. That's correct for a single-target action, but
+Volley/Sweep/Impaler call this same function once per enemy actually hit,
+so against a splash the floor-save fired on every hit that landed while the
+faced enemy happened to be Marked (even hits on other, unmarked enemies),
+and never fired for the Marked enemy if it wasn't the one currently faced.
+
+Now gated on target.index (the combatant view's own real per-hit target
+identity, set correctly by every makeEnemyCombatant call site, splash
+included) instead of the faced enemy's identity.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/engine/pipeline.js                   | 34 +++++++++++++++++++----
+ tools/tests/scout_hunt_master_ledger.js | 49 +++++++++++++++++++++++++++++++++
+ 2 files changed, 78 insertions(+), 5 deletions(-)

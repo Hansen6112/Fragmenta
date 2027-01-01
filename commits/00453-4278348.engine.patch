@@ -1,0 +1,48 @@
+diff --git a/js/engine/pipeline.js b/js/engine/pipeline.js
+index 4f756a0..721c87b 100644
+--- a/js/engine/pipeline.js
++++ b/js/engine/pipeline.js
+@@ -3107,14 +3107,38 @@ function rollPlayerDamageCoreForPipeline(actor, target, ctx, activeElement, acti
+   // maxHp) to know how far this hit would actually push it. No existing
+   // cap primitive reads current hp, so this is new, narrowly scoped to
+   // the one capstone that needs it.
+-  if (!realExecuteFiredThisHit && state.learnedNodes.apex_predator && state.combat.activeIndex === state.combat.player.huntersMarkTargetIndex) {
++  // Bug fix (2 Jan 2027), Bug 51: this used to gate on
++  // state.combat.activeIndex (the enemy the player is currently
++  // FACING) and then read activeEnemySlot(state.combat) for the floor
++  // -- correct for a single-target action, but Volley/Sweep/Impaler
++  // (packSplash/multi-target actions) call this same function once
++  // per enemy actually hit, each against a different real target.
++  // Against a splash, every one of those calls still shared the SAME
++  // activeIndex/activeEnemySlot, so the floor-save fired on every
++  // splash hit whenever the faced enemy happened to be Marked (even
++  // hits landing on other, unmarked enemies), and never fired for the
++  // Marked enemy if it wasn't the one currently faced.
++  //
++  // target.index (the combatant view's own field, makeEnemyCombatant,
++  // combatant.js) is this hit's real target identity -- NOT
++  // state.combat.enemies.indexOf(enemySlot): a basic attack's own
++  // target is a getter-based shim object (built once, just above this
++  // function's own call chain, to always read live off
++  // activeEnemySlot(state.combat)) that is never itself an element of
++  // combat.enemies, so indexOf(enemySlot) always returned -1 for the
++  // single-target case this capstone already had working. target.index
++  // is set correctly either way: state.combat.activeIndex for that
++  // shim, or the splash target's own real index for Volley/Sweep/
++  // Impaler's per-enemy combatants -- the same index
++  // huntersMarkTargetIndex itself is stored as (combat.js's own field
++  // comment).
++  if (!realExecuteFiredThisHit && state.learnedNodes.apex_predator && target.index === state.combat.player.huntersMarkTargetIndex) {
+     const uses = state.combat.player.apexPredatorUsedThisFight || 0;
+     const maxUses = state.learnedNodes.apex_predator >= 2 ? 2 : 1;
+     if (uses < maxUses) {
+-      const slot = activeEnemySlot(state.combat);
+-      const floorHp = Math.round(slot.maxHp * 0.20);
+-      if (slot.hp - dmg < floorHp) {
+-        dmg = Math.max(0, slot.hp - floorHp);
++      const floorHp = Math.round(enemySlot.maxHp * 0.20);
++      if (enemySlot.hp - dmg < floorHp) {
++        dmg = Math.max(0, enemySlot.hp - floorHp);
+         state.combat.player.apexPredatorUsedThisFight = uses + 1;
+       }
+     }
