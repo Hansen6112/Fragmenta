@@ -3197,7 +3197,12 @@ function rollPlayerDamageCoreForPipeline(actor, target, ctx, activeElement, acti
   // passives, so the bonus isn't itself shaved down by the target's
   // own flat armor reduction, and before Rau-Mael/Apex Predator below
   // so a Mountain's-Weight-boosted hit can still trigger an execute.
-  dmg += sumNumeric(runHook("calculateDamage.outgoingFlatBonus", state, "player", { state, holder: state, role: "player", creature, dmg }));
+  // Bug fix (2 Jan 2027), Bug 82: `action` added -- Unified Theory
+  // (tree:bruise:unified_theory) reads ctx.action.magicPctByRank to
+  // tell a real elemental cast apart from a weapon swing; this ctx
+  // never carried `action` at all, so that read always failed and the
+  // bonus applied to every hit unconditionally, spell or not.
+  dmg += sumNumeric(runHook("calculateDamage.outgoingFlatBonus", state, "player", { state, holder: state, role: "player", creature, dmg, action }));
 
   // Predator's Way's Rau-Mael (23 Dec): "a Normal or Elite enemy below
   // 25%/30% Health dies outright; a Boss or World Boss takes 250%
