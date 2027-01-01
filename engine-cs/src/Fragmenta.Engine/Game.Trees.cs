@@ -6,7 +6,8 @@ namespace Fragmenta.Engine
 {
     // Ability trees (js/engine/abilitytrees.js, js/data/abilitytrees.js):
     // spending points on them, and using what they teach. What an ability does
-    // when it is used is in Pipeline.Trees.cs. Only the Warrior's and the Scout's are ported.
+    // when it is used is in Pipeline.Trees.cs. Only the Warrior's, the
+    // Scout's and the Apothecary's are ported.
     public sealed partial class Game
     {
         private const string RespecToken = "a respec token";
@@ -91,6 +92,8 @@ namespace Fragmenta.Engine
                 if (PointsIn(other) < node.CrossTreePrereq.Points)
                     return $"{node.Name} needs {node.CrossTreePrereq.Points} point(s) spent in {other.Name} first (you have {PointsIn(other)}).";
             }
+            if (rank == 0 && node.ExclusiveWith.Exists(other => State.Rank(other) > 0))
+                return $"{node.Name} is locked by an exclusive choice you've already made -- respec to free it.";
             if (rank == 0 && node.Fork != null && tree.Nodes.Exists(n => n.Fork != null && n.Fork != node.Fork && State.Rank(n.Id) > 0))
                 return $"{node.Name} is on the fork you didn't commit to -- respec to free it.";
             return State.AbilityPoints < 1 ? "No ability point to spend." : null;
@@ -100,9 +103,11 @@ namespace Fragmenta.Engine
 
         /// <summary>
         /// Uses a learned ability, such as "shield_slam". Being refused doesn't
-        /// use up the round.
+        /// use up the round. Some can be used on the first companion whose name
+        /// contains `friend` instead of on the player, and some let the player
+        /// choose an element, such as "frost".
         /// </summary>
-        public List<string> UseAbility(string id)
+        public List<string> UseAbility(string id, string? friend = null, string? element = null)
         {
             CombatState combat = RequireFight();
             if (State.Downed) return DownedRound();
@@ -115,7 +120,7 @@ namespace Fragmenta.Engine
                 if (seized != null) return seized;
             }
             TreeNode node = tree.Nodes.Find(n => n.Id == id)!;
-            return node.Ability!.Attack != null ? UseAttack(node, node.Ability, node.Ability.Attack) : UseTactic(node, node.Ability);
+            return node.Ability!.Attack != null ? UseAttack(node, node.Ability, node.Ability.Attack, element) : UseTactic(node, node.Ability, friend, element);
         }
 
         // Frenzy: any attack can turn into a basic attack on a random enemy.
@@ -135,7 +140,7 @@ namespace Fragmenta.Engine
             return lines;
         }
 
-        private List<string> UseAttack(TreeNode node, TreeAbility ability, TreeAttack attack)
+        private List<string> UseAttack(TreeNode node, TreeAbility ability, TreeAttack attack, string? element)
         {
             CombatState combat = State.Combat!;
             string? refusal = StillRecovering(node.Id, node.Name) ?? NeedsRage(ability, node.Name);
@@ -150,8 +155,10 @@ namespace Fragmenta.Engine
                 combat.CritBonus = 0;
                 return new List<string> { refusal };
             }
-            combat.LastAttack = node.Id;
+            if (attack.Elements != null && (element == null || !attack.Elements.ContainsKey(element))) element = attack.DefaultElement;
             var lines = new List<string>();
+            pipeline.Prepare(node.Name, attack, rank, lines);
+            combat.LastAttack = node.Id;
             if (ReachPlayersTurn(pipeline, lines))
             {
                 combat.PressAdvance(State, attacking: true);
@@ -160,11 +167,11 @@ namespace Fragmenta.Engine
                 if (attack.Dodge > 0) combat.Buffs.Give(BuffKind.Dodge, attack.Dodge, 1);
                 Enemy target = combat.Target;
                 Enemy? decoyed = attack.Decoys ? target : null;
-                bool hit = pipeline.AbilityAttack(attack, rank, lines, out bool killed);
+                bool hit = pipeline.AbilityAttack(attack, rank, attack.Elements == null ? null : element, lines, out bool killed);
                 if (State.Combat != null)
                 {
                     if (killed) target = combat.Target;
-                    FinishRound(pipeline, target, GuardAfter(hit), lines, afterAttack: false, attack.HoldsTheLine, decoyed);
+                    FinishRound(pipeline, target, GuardAfter(hit && attack.Magic == null), lines, afterAttack: false, attack.HoldsTheLine, decoyed);
                 }
             }
             combat.CritBonus = 0;
@@ -172,21 +179,32 @@ namespace Fragmenta.Engine
         }
 
         // Anything that isn't an attack.
-        private List<string> UseTactic(TreeNode node, TreeAbility ability)
+        private List<string> UseTactic(TreeNode node, TreeAbility ability, string? friend, string? element)
         {
             CombatState combat = State.Combat!;
             if (ability.OncePerFight && combat.Spent.Contains(node.Id)) return new List<string> { $"{node.Name} has already been spent this fight." };
             string? refusal = StillRecovering(node.Id, node.Name) ?? NeedsShield(ability, node.Name) ?? NeedsRage(ability, node.Name);
             if (refusal != null) return new List<string> { refusal };
 
+            Companion? companion = null;
+            if (ability.OnFriend && friend != null)
+            {
+                companion = State.Party.Find(c => c.Alive && Matches(c.Name, friend));
+                if (companion == null) return new List<string> { $"No one in your party matches \"{friend}\"." };
+            }
+            if (ability.Elements != null && element != null) combat.ChosenElement = element;
+
             Pipeline pipeline = NewPipeline();
             var lines = new List<string>();
             int rank = State.Rank(node.Id);
-            if (ability.FreeAction)
+            int? cooldown = Cooldown(ability, rank);
+            bool quick = ability.FreeOnceWith != null && State.Rank(ability.FreeOnceWith) > 0 && combat.Spent.Add(ability.FreeOnceWith);
+            if (ability.FreeAction || quick)
             {
-                combat.Spent.Add(node.Id);
+                if (ability.OncePerFight) combat.Spent.Add(node.Id);
+                if (quick) combat.Cooldowns[node.Id] = Feint(node.Id, cooldown!.Value);
                 pipeline.TakeAim();
-                pipeline.UseTactic(node, ability, rank, lines);
+                pipeline.UseTactic(node, ability, rank, companion, lines);
                 return lines;
             }
             if (!ReachPlayersTurn(pipeline, lines)) return lines;
@@ -194,11 +212,10 @@ namespace Fragmenta.Engine
             int guard = pipeline.BraceForCounter(lines);
             pipeline.TakeAim();
             combat.TrailblazerUsed = true;
-            int? cooldown = Cooldown(ability, rank);
             if (cooldown != null) combat.Cooldowns[node.Id] = Feint(node.Id, cooldown.Value);
             if (ability.OncePerFight) combat.Spent.Add(node.Id);
             Enemy target = combat.Target;
-            pipeline.UseTactic(node, ability, rank, lines);
+            pipeline.UseTactic(node, ability, rank, companion, lines);
             if (State.Combat == null || State.Health <= 0) return lines;
             FinishRound(pipeline, target, guard, lines, afterAttack: false);
             return lines;

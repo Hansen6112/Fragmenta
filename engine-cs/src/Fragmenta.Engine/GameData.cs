@@ -255,15 +255,16 @@ namespace Fragmenta.Engine
         public int Turns, MaxStacks = 1;
         /// <summary>It loses its turn instead of a round of this.</summary>
         public bool SkipsTurn;
+        /// <summary>What it becomes when it is given again before it ends.</summary>
+        public string? EscalatesTo;
         public EnemyDebuff Debuff = new EnemyDebuff();
     }
 
     public sealed class EnemyDebuff
     {
         public int Atk, Def, Acc, Agi, Spd;
-        /// <summary>The part of its Defense it loses, such as -0.15.</summary>
-        public double DefPct;
-        public double AtkPct;
+        /// <summary>The part of a stat it loses, such as -0.15.</summary>
+        public double DefPct, AtkPct, AgiPct, SpdPct;
     }
 
     public sealed class Item
@@ -328,6 +329,8 @@ namespace Fragmenta.Engine
         public string? Prereq;
         /// <summary>Learning one side of a fork closes the other.</summary>
         public string? Fork;
+        /// <summary>Learning any of these closes this.</summary>
+        public List<string> ExclusiveWith = new List<string>();
         public PointsNeeded? CrossTreePrereq;
         public double MaxHealthPctBonus;
         /// <summary>Statuses nobody can give the player any more.</summary>
@@ -364,6 +367,19 @@ namespace Fragmenta.Engine
         public double HealthCost;
         /// <summary>How much more damage the player takes.</summary>
         public double TakesMore;
+        /// <summary>It can be used on a companion instead. For Panacea, which heals everyone, that changes nothing.</summary>
+        public bool OnFriend;
+        /// <summary>One of the Apothecary's tonics, which Long Brew makes last longer.</summary>
+        public bool Tonic;
+        /// <summary>The rank of Double Dose at which the player gets it too when it is for a companion.</summary>
+        public int SecondDose;
+        /// <summary>What else it gives: Speed to the player, or Defense to everyone.</summary>
+        public List<double>? SelfSpeed, AlsoDefense;
+        /// <summary>It doesn't take the player's turn the first time in a fight when this is learned.</summary>
+        public string? FreeOnceWith;
+        /// <summary>The elements to choose from, each with the status that comes with it, if any.</summary>
+        public Dictionary<string, string?>? Elements;
+        public string? DefaultElement;
         /// <summary>Null for anything that isn't an attack.</summary>
         public TreeAttack? Attack;
     }
@@ -377,6 +393,16 @@ namespace Fragmenta.Engine
         /// <summary>The part of the player's Attack it uses, or a random part between two.</summary>
         public List<double>? Damage;
         public double[]? DamageRange;
+        /// <summary>Instead, the part of their Magic, which makes it a spell. `Others` is then too.</summary>
+        public List<double>? Magic;
+        /// <summary>The elements to choose its damage from, each with its status.</summary>
+        public Dictionary<string, string?>? Elements;
+        public string? DefaultElement;
+        /// <summary>It builds up Volatility, and Packed Powder lets it reach everyone.</summary>
+        public bool Bomb, PackedPowder;
+        public bool SpendsVolatility;
+        /// <summary>It first takes every status from the player's side.</summary>
+        public bool Purges;
         public List<double>? IgnoresDefense;
         /// <summary>For everyone else, always or only when the player's Health is below a part.</summary>
         public List<double>? Others;
@@ -397,6 +423,8 @@ namespace Fragmenta.Engine
         public List<int>? StatusTurns;
         /// <summary>One more status, which isn't mentioned.</summary>
         public string? AlsoStatus;
+        public int AlsoStatusRank;
+        public List<int>? AlsoStatusTurns;
         /// <summary>The name of a rule that is written in C#.</summary>
         public string? Special;
         /// <summary>How much more damage the player takes for a round.</summary>

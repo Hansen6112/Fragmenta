@@ -1457,7 +1457,8 @@
    "maxStacks": 1,
    "debuff": {
     "agi": -10
-   }
+   },
+   "escalatesTo": "frozen"
   },
   "frozen": {
    "id": "frozen",
@@ -1521,7 +1522,10 @@
    "name": "Slowed",
    "turns": 2,
    "maxStacks": 1,
-   "debuff": {}
+   "debuff": {
+    "spdPct": -0.2,
+    "agiPct": -0.1
+   }
   },
   "rooted": {
    "id": "rooted",
@@ -1616,6 +1620,84 @@
    "maxStacks": 1,
    "debuff": {
     "atkPct": -0.3
+   }
+  },
+  "venom": {
+   "id": "venom",
+   "name": "Venomed",
+   "damageType": "poison",
+   "turns": 3,
+   "maxStacks": 3,
+   "debuff": {}
+  },
+  "drowsy": {
+   "id": "drowsy",
+   "name": "Drowsy",
+   "turns": 2,
+   "maxStacks": 1,
+   "debuff": {
+    "spd": -10,
+    "acc": -5
+   },
+   "escalatesTo": "asleep"
+  },
+  "asleep": {
+   "id": "asleep",
+   "name": "Asleep",
+   "turns": 1,
+   "maxStacks": 1,
+   "debuff": {}
+  },
+  "disoriented": {
+   "id": "disoriented",
+   "name": "Disoriented",
+   "turns": 2,
+   "maxStacks": 1,
+   "debuff": {
+    "acc": -10,
+    "spd": -5
+   }
+  },
+  "obscured": {
+   "id": "obscured",
+   "name": "Obscured",
+   "damageType": "water",
+   "turns": 2,
+   "maxStacks": 1,
+   "debuff": {
+    "acc": -15
+   }
+  },
+  "drenched": {
+   "id": "drenched",
+   "name": "Drenched",
+   "damageType": "water",
+   "turns": 3,
+   "maxStacks": 1,
+   "debuff": {
+    "def": -5
+   }
+  },
+  "crushed": {
+   "id": "crushed",
+   "name": "Crushed",
+   "damageType": "earth",
+   "turns": 2,
+   "maxStacks": 1,
+   "debuff": {
+    "spd": -10,
+    "agi": -10
+   }
+  },
+  "unsteady": {
+   "id": "unsteady",
+   "name": "Unsteady",
+   "damageType": "air",
+   "turns": 2,
+   "maxStacks": 1,
+   "debuff": {
+    "spd": -5,
+    "acc": -8
    }
   }
  },
@@ -3216,6 +3298,980 @@
        "turnsByRank": [
         3,
         3
+       ]
+      }
+     }
+    ]
+   }
+  ],
+  "apothecary": [
+   {
+    "id": "remedies",
+    "name": "Remedies",
+    "kind": "visible",
+    "tierPoints": {
+     "1": 0,
+     "2": 3,
+     "3": 8,
+     "4": 14
+    },
+    "nodes": [
+     {
+      "id": "mending_draught",
+      "name": "Mending Draught",
+      "tier": 1,
+      "maxRank": 3,
+      "ability": {
+       "cooldown": 2,
+       "onFriend": true,
+       "freeOnceWith": "quick_hands",
+       "self": [
+        0.15,
+        0.18,
+        0.22
+       ]
+      }
+     },
+     {
+      "id": "steady_hands",
+      "name": "Steady Hands",
+      "tier": 1,
+      "maxRank": 3
+     },
+     {
+      "id": "field_triage",
+      "name": "Field Triage",
+      "tier": 2,
+      "maxRank": 2,
+      "prereq": "mending_draught",
+      "ability": {
+       "cooldown": 4,
+       "onFriend": true,
+       "self": [
+        0,
+        0.1
+       ]
+      }
+     },
+     {
+      "id": "lingering_salve",
+      "name": "Lingering Salve",
+      "tier": 2,
+      "maxRank": 3,
+      "prereq": "steady_hands"
+     },
+     {
+      "id": "critical_care",
+      "name": "Critical Care",
+      "tier": 3,
+      "maxRank": 3,
+      "prereq": "lingering_salve"
+     },
+     {
+      "id": "attendants_instinct",
+      "name": "Attendant's Instinct",
+      "tier": 3,
+      "maxRank": 1,
+      "prereq": "field_triage",
+      "exclusiveWith": [
+       "self_reliant"
+      ]
+     },
+     {
+      "id": "self_reliant",
+      "name": "Self-Reliant",
+      "tier": 3,
+      "maxRank": 1,
+      "prereq": "field_triage",
+      "exclusiveWith": [
+       "attendants_instinct"
+      ]
+     },
+     {
+      "id": "quick_hands",
+      "name": "Quick Hands",
+      "tier": 3,
+      "maxRank": 1,
+      "prereq": "field_triage"
+     },
+     {
+      "id": "panacea",
+      "name": "Panacea",
+      "tier": 4,
+      "maxRank": 2,
+      "prereq": "critical_care",
+      "ability": {
+       "cooldown": 6,
+       "onFriend": true,
+       "self": [
+        0.2,
+        0.3
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "id": "tonics",
+    "name": "Tonics",
+    "kind": "visible",
+    "tierPoints": {
+     "1": 0,
+     "2": 3,
+     "3": 8,
+     "4": 14
+    },
+    "nodes": [
+     {
+      "id": "rousing_tonic",
+      "name": "Rousing Tonic",
+      "tier": 1,
+      "maxRank": 2,
+      "ability": {
+       "cooldown": 3,
+       "turns": 3,
+       "onFriend": true,
+       "tonic": true,
+       "secondDose": 1,
+       "self": [
+        0.15,
+        0.2
+       ]
+      }
+     },
+     {
+      "id": "long_brew",
+      "name": "Long Brew",
+      "tier": 1,
+      "maxRank": 2
+     },
+     {
+      "id": "fortify",
+      "name": "Fortify",
+      "tier": 2,
+      "maxRank": 2,
+      "prereq": "rousing_tonic",
+      "ability": {
+       "cooldown": 3,
+       "turns": 3,
+       "onFriend": true,
+       "tonic": true,
+       "secondDose": 2,
+       "self": [
+        0.2,
+        0.3
+       ]
+      }
+     },
+     {
+      "id": "bracing_salve",
+      "name": "Bracing Salve",
+      "tier": 2,
+      "maxRank": 3,
+      "prereq": "long_brew",
+      "ability": {
+       "cooldown": 4,
+       "onFriend": true,
+       "self": [
+        0.12,
+        0.16,
+        0.2
+       ]
+      }
+     },
+     {
+      "id": "tempered_blood",
+      "name": "Tempered Blood",
+      "tier": 3,
+      "maxRank": 3,
+      "prereq": "bracing_salve"
+     },
+     {
+      "id": "quickening_draught",
+      "name": "Quickening Draught",
+      "tier": 3,
+      "maxRank": 2,
+      "prereq": "fortify",
+      "ability": {
+       "cooldown": 4,
+       "turns": 3,
+       "onFriend": true,
+       "tonic": true,
+       "selfSpeed": [
+        5,
+        8
+       ],
+       "self": [
+        10,
+        15
+       ]
+      }
+     },
+     {
+      "id": "double_dose",
+      "name": "Double Dose",
+      "tier": 3,
+      "maxRank": 2,
+      "prereq": "fortify"
+     },
+     {
+      "id": "elixir_of_the_unbroken",
+      "name": "Elixir of the Unbroken",
+      "tier": 4,
+      "maxRank": 2,
+      "prereq": "double_dose",
+      "ability": {
+       "cooldown": 6,
+       "turns": 3,
+       "tonic": true,
+       "alsoDefense": [
+        0.2,
+        0.3
+       ],
+       "self": [
+        0.15,
+        0.2
+       ],
+       "allies": [
+        0.15,
+        0.2
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "id": "toxins",
+    "name": "Toxins",
+    "kind": "visible",
+    "tierPoints": {
+     "1": 0,
+     "2": 3,
+     "3": 8,
+     "4": 14
+    },
+    "nodes": [
+     {
+      "id": "venom_vial",
+      "name": "Venom Vial",
+      "tier": 1,
+      "maxRank": 2,
+      "ability": {
+       "cooldown": 2,
+       "attack": {
+        "name": "Venom Vial",
+        "missLine": "Your vial shatters wide -- the {target} isn't where you expected.",
+        "hitLine": "You hurl a vial of caustic venom at the {target}.",
+        "damageType": "poison",
+        "magic": [
+         0.9,
+         1.1
+        ],
+        "statuses": [
+         "venom",
+         "venom"
+        ],
+        "holdsTheLine": true
+       }
+      }
+     },
+     {
+      "id": "strong_brew",
+      "name": "Strong Brew",
+      "tier": 1,
+      "maxRank": 3
+     },
+     {
+      "id": "reagent_flask",
+      "name": "Reagent Flask",
+      "tier": 2,
+      "maxRank": 2,
+      "prereq": "venom_vial",
+      "ability": {
+       "cooldown": 3,
+       "attack": {
+        "name": "Reagent Flask",
+        "missLine": "Your flask shatters wide -- the {target} isn't where you expected.",
+        "hitLine": "You hurl a volatile reagent flask at the {target}.",
+        "magic": [
+         1,
+         1.2
+        ],
+        "elements": {
+         "acid": "corrosion",
+         "frost": "chilled",
+         "lightning": "shocked"
+        },
+        "defaultElement": "acid",
+        "holdsTheLine": true
+       }
+      }
+     },
+     {
+      "id": "binding_resin",
+      "name": "Binding Resin",
+      "tier": 2,
+      "maxRank": 2,
+      "prereq": "strong_brew",
+      "ability": {
+       "cooldown": 4,
+       "attack": {
+        "name": "Binding Resin",
+        "missLine": "Your resin splashes wide -- the {target} isn't where you expected.",
+        "hitLine": "You fling a glob of sticky binding resin at the {target}'s feet.",
+        "damage": [
+         0,
+         0
+        ],
+        "statuses": [
+         "rooted",
+         "rooted"
+        ],
+        "alsoStatus": "slowed",
+        "alsoStatusTurns": [
+         1,
+         2
+        ],
+        "statusTurns": [
+         1,
+         2
+        ],
+        "holdsTheLine": true
+       }
+      }
+     },
+     {
+      "id": "sleeping_draught",
+      "name": "Sleeping Draught",
+      "tier": 3,
+      "maxRank": 2,
+      "prereq": "reagent_flask",
+      "ability": {
+       "cooldown": 5,
+       "attack": {
+        "name": "Sleeping Draught",
+        "missLine": "Your draught splashes wide -- the {target} isn't where you expected.",
+        "hitLine": "You splash a sleeping draught across the {target}.",
+        "damage": [
+         0,
+         0
+        ],
+        "statuses": [
+         "drowsy",
+         "drowsy"
+        ],
+        "alsoStatus": "disoriented",
+        "alsoStatusRank": 2,
+        "holdsTheLine": true
+       }
+      }
+     },
+     {
+      "id": "tainted_cloud",
+      "name": "Tainted Cloud",
+      "tier": 3,
+      "maxRank": 2,
+      "prereq": "binding_resin",
+      "ability": {
+       "cooldown": 4,
+       "attack": {
+        "name": "Tainted Cloud",
+        "missLine": "Your cloud disperses wide -- the {target} isn't where you expected.",
+        "hitLine": "You shatter a vial into a billowing cloud of tainted vapor across the enemy line.",
+        "damage": [
+         0,
+         0
+        ],
+        "others": [
+         0,
+         0
+        ],
+        "hitsOthers": true,
+        "othersInFront": true,
+        "statuses": [
+         "venom",
+         "venom"
+        ],
+        "alsoStatus": "disoriented",
+        "alsoStatusRank": 2,
+        "alsoStatusTurns": [
+         1,
+         1
+        ],
+        "holdsTheLine": true
+       }
+      }
+     },
+     {
+      "id": "compound_toxicity",
+      "name": "Compound Toxicity",
+      "tier": 3,
+      "maxRank": 3,
+      "prereq": "reagent_flask"
+     },
+     {
+      "id": "plague_draught",
+      "name": "Plague Draught",
+      "tier": 4,
+      "maxRank": 2,
+      "prereq": "compound_toxicity",
+      "ability": {
+       "cooldown": 6,
+       "attack": {
+        "name": "Plague Draught",
+        "missLine": "Your draught shatters wide -- the {target} isn't where you expected.",
+        "hitLine": "You hurl a plague draught into the enemy line, a sickly cloud of venom and corrosion spreading outward.",
+        "damageType": "poison",
+        "magic": [
+         1.5,
+         1.8
+        ],
+        "others": [
+         0,
+         0
+        ],
+        "hitsOthers": true,
+        "statuses": [
+         "venom",
+         "venom"
+        ],
+        "alsoStatus": "corrosion",
+        "holdsTheLine": true
+       }
+      }
+     }
+    ]
+   },
+   {
+    "id": "deepfire_alchemy",
+    "name": "Deepfire Alchemy",
+    "kind": "secret",
+    "tierPoints": {
+     "1": 0,
+     "2": 3,
+     "3": 7,
+     "4": 14
+    },
+    "nodes": [
+     {
+      "id": "velth_charge",
+      "name": "Velth Charge",
+      "tier": 1,
+      "maxRank": 2,
+      "ability": {
+       "cooldown": 2,
+       "attack": {
+        "name": "Velth Charge",
+        "missLine": "Your charge flares out wide -- the {target} isn't where you expected.",
+        "hitLine": "You hurl a velth charge at the {target}, fire blooming on impact.",
+        "damageType": "fire",
+        "magic": [
+         1,
+         1.2
+        ],
+        "bomb": true,
+        "packedPowder": true,
+        "statuses": [
+         "burning",
+         "burning"
+        ],
+        "holdsTheLine": true
+       }
+      }
+     },
+     {
+      "id": "volatility",
+      "name": "Volatility",
+      "tier": 1,
+      "maxRank": 3
+     },
+     {
+      "id": "athek_pot",
+      "name": "Athek Pot",
+      "tier": 2,
+      "maxRank": 2,
+      "prereq": "velth_charge",
+      "ability": {
+       "cooldown": 4,
+       "attack": {
+        "name": "Athek Pot",
+        "missLine": "Your smoke pot shatters wide -- the {target} isn't where you expected.",
+        "hitLine": "You lob a smoke pot into the enemy line, a choking haze rolling outward.",
+        "bomb": true,
+        "damage": [
+         0,
+         0
+        ],
+        "others": [
+         0,
+         0
+        ],
+        "hitsOthers": true,
+        "othersInFront": true,
+        "statuses": [
+         "obscured",
+         "obscured"
+        ],
+        "statusTurns": [
+         1,
+         2
+        ],
+        "holdsTheLine": true
+       }
+      }
+     },
+     {
+      "id": "valdrek_charge",
+      "name": "Valdrek Charge",
+      "tier": 3,
+      "maxRank": 2,
+      "prereq": "athek_pot",
+      "ability": {
+       "cooldown": 5,
+       "attack": {
+        "name": "Valdrek Charge",
+        "missLine": "Your charge flares out wide -- the {target} isn't where you expected.",
+        "hitLine": "You hurl a valdrek charge into the enemy line, molten fire spreading outward.",
+        "damageType": "fire",
+        "magic": [
+         0.7,
+         0.85
+        ],
+        "bomb": true,
+        "others": [
+         0.7,
+         0.85
+        ],
+        "hitsOthers": true,
+        "statuses": [
+         "burning",
+         "burning"
+        ],
+        "holdsTheLine": true
+       }
+      }
+     },
+     {
+      "id": "packed_powder",
+      "name": "Packed Powder",
+      "tier": 3,
+      "maxRank": 3,
+      "prereq": "volatility"
+     },
+     {
+      "id": "skrel",
+      "name": "Skrel",
+      "tier": 3,
+      "maxRank": 2,
+      "prereq": "volatility"
+     },
+     {
+      "id": "gethak_unbound",
+      "name": "Gethak Unbound",
+      "tier": 4,
+      "maxRank": 2,
+      "prereq": "valdrek_charge",
+      "ability": {
+       "cooldown": 6,
+       "attack": {
+        "name": "Gethak Unbound",
+        "missLine": "Your blast goes wide -- the {target} isn't where you expected.",
+        "hitLine": "You unleash everything at once -- a roaring blast of unbound fire tearing through the enemy line.",
+        "damageType": "fire",
+        "magic": [
+         0.8,
+         0.8
+        ],
+        "spendsVolatility": true,
+        "others": [
+         0.8,
+         0.8
+        ],
+        "hitsOthers": true,
+        "statuses": [
+         "stagger",
+         "stagger"
+        ],
+        "holdsTheLine": true
+       }
+      }
+     }
+    ]
+   },
+   {
+    "id": "plague_doctor",
+    "name": "Plague Doctor",
+    "kind": "advanced",
+    "storyFlag": "plague_doctor_awakening",
+    "baseTrees": [
+     "toxins",
+     "remedies"
+    ],
+    "basePoints": 8,
+    "tierPoints": {
+     "1": 0,
+     "2": 3,
+     "3": 6,
+     "4": 8
+    },
+    "nodes": [
+     {
+      "id": "bitter_cure",
+      "name": "Bitter Cure",
+      "tier": 1,
+      "maxRank": 2,
+      "ability": {
+       "cooldown": 3,
+       "self": [
+        1,
+        2
+       ]
+      }
+     },
+     {
+      "id": "weakened_host",
+      "name": "Weakened Host",
+      "tier": 1,
+      "maxRank": 1
+     },
+     {
+      "id": "spreading_sickness",
+      "name": "Spreading Sickness",
+      "tier": 2,
+      "maxRank": 2,
+      "prereq": "bitter_cure",
+      "fork": "contagion",
+      "crossTreePrereq": {
+       "treeId": "toxins",
+       "points": 8
+      }
+     },
+     {
+      "id": "festering",
+      "name": "Festering",
+      "tier": 2,
+      "maxRank": 2,
+      "prereq": "bitter_cure",
+      "fork": "contagion",
+      "crossTreePrereq": {
+       "treeId": "toxins",
+       "points": 8
+      }
+     },
+     {
+      "id": "purge",
+      "name": "Purge",
+      "tier": 3,
+      "maxRank": 1,
+      "prereq": "spreading_sickness",
+      "fork": "contagion",
+      "ability": {
+       "cooldown": 4,
+       "attack": {
+        "name": "Purge",
+        "missLine": "Your purge lashes out and finds nothing -- the {target} isn't where you expected.",
+        "hitLine": "You wrench every sickness from your own side and hurl it as burning poison at the {target}.",
+        "damageType": "poison",
+        "magic": [
+         0
+        ],
+        "purges": true,
+        "holdsTheLine": true
+       }
+      }
+     },
+     {
+      "id": "pandemic",
+      "name": "Pandemic",
+      "tier": 4,
+      "maxRank": 2,
+      "prereq": "purge",
+      "fork": "contagion",
+      "ability": {
+       "cooldown": 6,
+       "self": [
+        0.5,
+        0.75
+       ]
+      }
+     },
+     {
+      "id": "leech_draught",
+      "name": "Leech Draught",
+      "tier": 2,
+      "maxRank": 2,
+      "prereq": "bitter_cure",
+      "fork": "leechcraft",
+      "crossTreePrereq": {
+       "treeId": "remedies",
+       "points": 8
+      }
+     },
+     {
+      "id": "bloodletting",
+      "name": "Bloodletting",
+      "tier": 2,
+      "maxRank": 1,
+      "prereq": "bitter_cure",
+      "fork": "leechcraft",
+      "crossTreePrereq": {
+       "treeId": "remedies",
+       "points": 8
+      }
+     },
+     {
+      "id": "transfusion",
+      "name": "Transfusion",
+      "tier": 3,
+      "maxRank": 2,
+      "prereq": "leech_draught",
+      "fork": "leechcraft",
+      "ability": {
+       "cooldown": 4,
+       "self": [
+        0.2,
+        0.3
+       ],
+       "healthCost": 0.1
+      }
+     },
+     {
+      "id": "black_remedy",
+      "name": "Black Remedy",
+      "tier": 4,
+      "maxRank": 2,
+      "prereq": "transfusion",
+      "fork": "leechcraft",
+      "ability": {
+       "cooldown": 6,
+       "attack": {
+        "name": "Black Remedy",
+        "missLine": "Your dark remedy finds nothing but air -- the {target} isn't where you expected.",
+        "hitLine": "You pour every poison you carry into the {target} -- the sickness curdling into a cure for everyone else.",
+        "damageType": "poison",
+        "magic": [
+         1.2,
+         1.5
+        ],
+        "holdsTheLine": true
+       }
+      }
+     }
+    ]
+   },
+   {
+    "id": "elementist",
+    "name": "Elementist",
+    "kind": "advanced",
+    "storyFlag": "elementist_awakening",
+    "baseTrees": [
+     "toxins",
+     "tonics"
+    ],
+    "basePoints": 8,
+    "tierPoints": {
+     "1": 0,
+     "2": 3,
+     "3": 6,
+     "4": 8
+    },
+    "nodes": [
+     {
+      "id": "attuned_reagents",
+      "name": "Attuned Reagents",
+      "tier": 1,
+      "maxRank": 1
+     },
+     {
+      "id": "catalyst_vial",
+      "name": "Catalyst Vial",
+      "tier": 1,
+      "maxRank": 2,
+      "ability": {
+       "cooldown": 2,
+       "attack": {
+        "name": "Catalyst Vial",
+        "missLine": "Your vial shatters wide -- the {target} isn't where you expected.",
+        "hitLine": "You hurl a catalyst vial, elemental energy churning inside, at the {target}.",
+        "magic": [
+         0.7,
+         0.85
+        ],
+        "elements": {
+         "water": "drenched",
+         "earth": "crushed",
+         "air": "unsteady"
+        },
+        "defaultElement": "water",
+        "statusTurns": [
+         1,
+         1
+        ],
+        "holdsTheLine": true
+       }
+      }
+     },
+     {
+      "id": "elemental_reaction",
+      "name": "Elemental Reaction",
+      "tier": 2,
+      "maxRank": 2,
+      "prereq": "catalyst_vial",
+      "fork": "reactant",
+      "crossTreePrereq": {
+       "treeId": "toxins",
+       "points": 8
+      }
+     },
+     {
+      "id": "chain_reaction",
+      "name": "Chain Reaction",
+      "tier": 3,
+      "maxRank": 2,
+      "prereq": "elemental_reaction",
+      "fork": "reactant"
+     },
+     {
+      "id": "unstable_compound",
+      "name": "Unstable Compound",
+      "tier": 2,
+      "maxRank": 1,
+      "prereq": "catalyst_vial",
+      "fork": "reactant",
+      "crossTreePrereq": {
+       "treeId": "toxins",
+       "points": 8
+      },
+      "ability": {
+       "cooldown": 4,
+       "attack": {
+        "name": "Unstable Compound",
+        "missLine": "Your compound splashes wide -- the {target} isn't where you expected.",
+        "hitLine": "You hurl an unstable compound at the {target} -- it detonates in a churn of mismatched elements.",
+        "damageType": "water",
+        "magic": [
+         0.4
+        ],
+        "statuses": [
+         "drenched"
+        ],
+        "alsoStatus": "crushed",
+        "alsoStatusTurns": [
+         1
+        ],
+        "statusTurns": [
+         1
+        ],
+        "holdsTheLine": true
+       }
+      }
+     },
+     {
+      "id": "cataclysm",
+      "name": "Cataclysm",
+      "tier": 4,
+      "maxRank": 2,
+      "prereq": "chain_reaction",
+      "fork": "reactant",
+      "ability": {
+       "cooldown": 6,
+       "self": [
+        0.25,
+        0.4
+       ]
+      }
+     },
+     {
+      "id": "infuse_weapon",
+      "name": "Infuse Weapon",
+      "tier": 2,
+      "maxRank": 2,
+      "prereq": "attuned_reagents",
+      "fork": "infuser",
+      "crossTreePrereq": {
+       "treeId": "tonics",
+       "points": 8
+      },
+      "ability": {
+       "cooldown": 3,
+       "turns": 2,
+       "onFriend": true,
+       "elements": {
+        "frost": null,
+        "lightning": null,
+        "water": null,
+        "acid": null,
+        "earth": null,
+        "air": null
+       },
+       "defaultElement": "water",
+       "self": [
+        0.05,
+        0.08
+       ]
+      }
+     },
+     {
+      "id": "elemental_ward",
+      "name": "Elemental Ward",
+      "tier": 3,
+      "maxRank": 2,
+      "prereq": "infuse_weapon",
+      "fork": "infuser",
+      "ability": {
+       "cooldown": 4,
+       "turns": 2,
+       "onFriend": true,
+       "elements": {
+        "fire": null,
+        "frost": null,
+        "lightning": null,
+        "water": null,
+        "acid": null,
+        "earth": null,
+        "air": null
+       },
+       "defaultElement": "fire",
+       "self": [
+        0.15,
+        0.25
+       ]
+      }
+     },
+     {
+      "id": "resonance",
+      "name": "Resonance",
+      "tier": 2,
+      "maxRank": 1,
+      "prereq": "attuned_reagents",
+      "fork": "infuser",
+      "crossTreePrereq": {
+       "treeId": "tonics",
+       "points": 8
+      }
+     },
+     {
+      "id": "elemental_communion",
+      "name": "Elemental Communion",
+      "tier": 4,
+      "maxRank": 2,
+      "prereq": "elemental_ward",
+      "fork": "infuser",
+      "ability": {
+       "cooldown": 6,
+       "turns": 2,
+       "elements": {
+        "water": "drenched",
+        "earth": "crushed",
+        "air": "unsteady",
+        "frost": "chilled",
+        "lightning": "shocked",
+        "acid": "corrosion"
+       },
+       "defaultElement": "water",
+       "self": [
+        0.08,
+        0.12
        ]
       }
      }

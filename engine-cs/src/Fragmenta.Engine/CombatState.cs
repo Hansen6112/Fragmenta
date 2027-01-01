@@ -75,9 +75,6 @@ namespace Fragmenta.Engine
         /// <summary>Elemental abilities used so far in this fight.</summary>
         public int Casts { get; set; }
 
-        /// <summary>Agility from Windcut, until the next round.</summary>
-        public int AgilityBuff { get; set; }
-
         /// <summary>Abilities that Surging Conduit will still strengthen.</summary>
         public int SurgesLeft { get; set; }
 
@@ -158,17 +155,18 @@ namespace Fragmenta.Engine
         /// <summary>What the player has given it, in the order it is listed.</summary>
         public List<EnemyStatus> Statuses { get; } = new List<EnemyStatus>();
 
-        // JAVASCRIPT BUG, copied: for a part of its Defense or Attack, the number of stacks
-        // doesn't count (`enemyStatusStatTotalImpl`), so Relentless Tracking never adds up.
-        public double Defense => Math.Max(0, Def * (1 + Statuses.Sum(s => s.Effect.Debuff.DefPct))) + StatusTotal(d => d.Def);
+        public double Defense => Math.Max(0, Def * (1 + StatusPart(d => d.DefPct))) + StatusTotal(d => d.Def);
 
         /// <summary>Hits by companions since the round began, for Press the Gap.</summary>
         public int HitsByCompanions { get; set; }
         public int Accuracy => Math.Max(0, Acc + StatusTotal(d => d.Acc));
-        public int Agility => Math.Max(0, Stats.Agi + StatusTotal(d => d.Agi));
-        public int Speed => Math.Max(0, Stats.Spd + StatusTotal(d => d.Spd));
+        public double Agility => Math.Max(0, Stats.Agi * (1 + StatusPart(d => d.AgiPct)) + StatusTotal(d => d.Agi));
+        public double Speed => Math.Max(0, Stats.Spd * (1 + StatusPart(d => d.SpdPct)) + StatusTotal(d => d.Spd));
 
         public int StatusTotal(Func<EnemyDebuff, int> stat) => Statuses.Sum(s => stat(s.Effect.Debuff) * s.Stacks);
+
+        /// <summary>The same for a part of a stat, such as -0.2.</summary>
+        public double StatusPart(Func<EnemyDebuff, double> stat) => Statuses.Sum(s => stat(s.Effect.Debuff) * s.Stacks);
 
         public EnemyStatus? Status(string id) => Statuses.Find(s => s.Effect.Id == id);
 
@@ -220,6 +218,9 @@ namespace Fragmenta.Engine
 
         /// <summary>Given since the last round began, so the next one doesn't count down. Null for those that count down at once.</summary>
         public bool? Fresh { get; set; }
+
+        /// <summary>The ability that carried it over from someone else, if one did.</summary>
+        public string? Source { get; set; }
     }
 
     /// <summary>A status the player or a companion has.</summary>

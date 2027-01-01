@@ -83,10 +83,11 @@ namespace Fragmenta.Engine
             }
             int damage = WithGear(companion, target, CompanionDamage(companion, target, CompanionAtk(companion)));
             if (_combat.IsCovered(companion.Position)) damage = AtLeastOne(damage * (1 - _data.Formation.BackRowMeleePenalty));
-            Hurt(target, damage, "physical");
+            Hurt(target, damage, StruckBy(companion));
             companion.SiegeCharge = false;
             target.HitsByCompanions += 1;
             lines.Add($"{companion.Name} strikes {Text.WithThe(target.Template.Name)} for {damage} damage.");
+            InfusedStrike(companion, target, damage, lines);
             if (companion.Equipment.HasEffect("guarded_strike")) companion.GuardedStrike = 2;
             if (target.Hp <= 0) _kill(target, lines);
         }
@@ -94,9 +95,10 @@ namespace Fragmenta.Engine
         private bool CompanionHits(Companion companion, Enemy target, double extraChance = 0) =>
             RollToHit(companion.Accuracy + StatusTotal(companion.Statuses, d => d.Acc) + CoverAccuracy(companion.Position), target.Agility, extraChance);
 
-        // A companion with abilities attacks without War-Chant: see UseTactic.
         private static int CompanionAtk(Companion companion) =>
-            JsMath.Round((companion.Atk + (companion.SiegeCharge ? 2 : 0)) * (1 + companion.Buffs.Of(BuffKind.Attack)));
+            Strengthened(companion, companion.Atk + (companion.SiegeCharge ? 2 : 0));
+
+        private static int Strengthened(Companion companion, int attack) => JsMath.Round(attack * (1 + companion.Buffs.Of(BuffKind.Attack)));
 
         private int CompanionDamage(Companion companion, Enemy target, int attack)
         {
@@ -123,8 +125,6 @@ namespace Fragmenta.Engine
             foreach (Companion c in companions) if (c.Fading) weight += c.Template.FadingTargetWeight;
             double companionsWeight = 0;
             foreach (Companion c in companions) companionsWeight += TargetWeight(c, delivery);
-            // JAVASCRIPT BUG, copied: hiding does nothing without a companion. It should cost
-            // enemies 25 Accuracy then (`concealedAccuracyPenalty`), but nothing reads that.
             if (_state.Downed || _combat.Concealed) return CompanionAt(companions, _rng.Next() * companionsWeight, delivery);
 
             double share = Math.Max(_data.Formation.PlayerTargetShareFloor, _data.Formation.PlayerTargetShareWeight / (weight + 1));
@@ -157,7 +157,7 @@ namespace Fragmenta.Engine
         {
             string name = Text.WithThe(enemy.Template.Name, capitalize: true);
             bool covered = _combat.IsCovered(enemy);
-            if (!RollToHit(enemy.Accuracy + (ability?.AccBonus ?? 0) + (covered ? _data.Formation.CoverAccuracyBonus : 0), companion.Agility))
+            if (!RollToHit(enemy.Accuracy + (ability?.AccBonus ?? 0) + (covered ? _data.Formation.CoverAccuracyBonus : 0), companion.Agility + companion.Buffs.Of(BuffKind.Agility)))
             {
                 lines.Add($"{name} lunges at {companion.Name} and misses.");
                 CompanionRiposte(companion, enemy, lines);
@@ -180,14 +180,15 @@ namespace Fragmenta.Engine
             bool melee = (ability?.Delivery ?? enemy.Template.Delivery) == "melee";
             if (covered && melee) damage = JsMath.Round(damage * (1 - _data.Formation.BackRowMeleePenalty));
             if (companion.Equipment.HasSetBonus("legion_shield_wall")) damage = JsMath.Round(damage * 0.9);
-            double less = (melee && _combat.IsCovered(companion.Position) ? _data.Formation.CoverDamageReduction : 0) + companion.Buffs.Of(BuffKind.TakesLess);
-            damage = JsMath.Round(damage * (1 - less));
+            double less = (melee && _combat.IsCovered(companion.Position) ? _data.Formation.CoverDamageReduction : 0) + companion.Buffs.Of(BuffKind.TakesLess) + TemperedBlood(companion.Buffs);
+            damage = JsMath.Round(damage * (1 - Math.Min(less, _data.DamageBonusCaps.IncomingMitigation)));
 
             var saved = new List<string>();
             damage = StepIn(companion, damage, saved);
             damage = TakeTheBlow(companion, damage, saved);
             if (_state.Health <= 0) PlayerFalls(saved);
             if (companion.Kit != null) damage = SoftenForKit(companion, damage, saved);
+            damage = AbsorbFor(companion, damage, saved);
             companion.Health = Math.Max(0, companion.Health - damage);
             if (Rank("alphas_resolve") > 0 && (double)companion.Health / companion.MaxHealth < 0.3) _combat.Buffs.Give(BuffKind.Defense, 0.15, 2);
             if (damage > 0 && companion.Equipment.HasSetBonus("carapace_adaptation")) companion.CarapaceStacks = Math.Min(9, companion.CarapaceStacks + 3);
@@ -227,8 +228,11 @@ namespace Fragmenta.Engine
                     if (weak != null && weak.Statuses.Contains(status.Id)) damage = JsMath.Round(damage * weak.Multiplier);
                     if (damage > 0)
                     {
+                        var absorbed = new List<string>();
+                        damage = AbsorbFor(companion, damage, absorbed);
                         companion.Health = Math.Max(0, companion.Health - damage);
                         lines.Add($"{status.Effect.Name} saps {companion.Name}'s health for {damage}.");
+                        lines.AddRange(absorbed);
                         CompanionHurt(companion, status.Effect.DamageType!, lines);
                     }
                 }

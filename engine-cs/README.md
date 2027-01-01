@@ -24,6 +24,9 @@ Street Bandit and Hired Blade.
   over, and all 52 abilities in a fight
 - the Scout's six (Marksman, Skirmisher, Lancer, The Predator's Way, Hunt
   Master, Nightblade), also with 52 abilities
+- the Apothecary's six (Remedies, Tonics, Toxins, Deepfire Alchemy, Plague
+  Doctor, Elementist), with another 52: healing, tonics, vials and bombs, and
+  passing statuses and elements around
 - each enemy's abilities, with Bleeding, Venomed, Disoriented, Drowsy, Asleep
   and Defense penalties
 - putting gear on and taking it off, two-handed weapons, what items and sets
@@ -35,7 +38,7 @@ Street Bandit and Hired Blade.
 
 ## What doesn't yet
 
-The ability trees of the other three classes, a second element, the 12 Divine Regalia sets, First Sword's
+The ability trees of the Mage and the Bruise, a second element, the 12 Divine Regalia sets, First Sword's
 Regalia at six pieces, using items, treating injuries, recruiting companions,
 what becomes of a dead one, Hadrian's quest and its rewards, enemies that attack from range or have passives, elites and bosses.
 The engine stops with an error on a class, enemy, item or data field it doesn't
@@ -55,43 +58,39 @@ pieces of one Divine Regalia and Hadrian's quest rewards are refused.
 It has to match the JavaScript game, so these are the same in both. Fix them in
 `js/` first, then here.
 
+In the Apothecary's ability trees:
+
+- Weakened Host never does anything: it looks for statuses on the creature, but
+  they are kept beside it (`weakenedHostDirectApply`).
+- Purge does next to no damage. It uses none of the player's Magic, so its bonus
+  for each status it clears has nothing to add to.
+- The Venom from Venom Vial, Tainted Cloud and Plague Draught and the Burning
+  from Velth Charge and Valdrek Charge do no damage each round
+  (`inflictStatusOnHit` gives them no amount).
+- Elemental Reaction, Chain Reaction, Leech Draught and Black Remedy's healing
+  work but print nothing, not even when Chain Reaction kills an enemy and gives
+  gold: `rollPlayerDamageCoreForPipeline` drops what `runReactionHook` returns.
+- A second Sleeping Draught turns Drowsy into Asleep, which is better for the
+  enemy: nothing reads Asleep, and the penalties of Drowsy are gone.
+- Bitter Cure and Transfusion can't be used on a companion, although their code
+  allows for one (`matchTreeAbilityVerb`, `useTreeUtilityAbility`).
+- Elemental Ward does nothing on a companion, because an attack on one doesn't
+  say what kind it is.
+- The Defense from Fortify and Elixir of the Unbroken does nothing for a
+  companion (`effectiveAllyDef`).
+- An infused weapon doesn't change the kind of damage, for the player or a
+  companion, so weaknesses don't matter, and a companion gets nothing from
+  Resonance. With Elemental Communion only companions' attacks give the status.
+- An element chosen for Infuse Weapon, Elemental Ward or Elemental Communion is
+  used again the next time none is chosen (`pendingUtilityElementChoice`).
+
 In the Scout's ability trees:
 
-- With Pack Instinct or Kill Zone, a basic attack or a free strike (Riposte,
-  Countercut, Set the Spear) that hits stops the game with an error:
-  `applyOpeningReach` and the others leave `state` out of what they pass to
-  `calculateLateOutgoingMultiplier`. This is the one thing the C# doesn't copy.
-  Recordings end just before it.
-- Pack Instinct and Kill Zone double the damage instead of adding 10% and 15% or
-  25%. Their values are 1.1 and 1.15 where 0.1 and 0.15 belong.
-- Balanced Grip and Light Step do nothing, because nothing reads the Agility and
-  Speed they give (`effectivePlayerAgility`).
-- Hiding does nothing without a companion. Enemies should lose 25 Accuracy, but
-  nothing reads `concealedAccuracyPenalty`.
-- Shrouded Execution only works during Master of Shadows, because attacking has
-  already ended hiding when it looks. So does Grim Harvest, except that with
-  Aunel, which hides the player after a kill, it always works.
-- An attack strengthened by Feint or Aunel ends hiding before the Nightblade's
-  own rule does, so Twice the Knife gets nothing, and Master of Shadows ends
-  early.
-- Exploit the Gap needs a Staggered enemy, but nothing the Scout has Staggers
-  one. Only Concuss, from an item with Trailblazer, does.
-- Relentless Tracking counts up to three stacks, but only one lowers Defense
-  (`enemyStatusStatTotalImpl`).
-- Slowed doesn't slow enemies: nothing reads `spdPct` and `agiPct` for them.
-- The Bleed from Thoren does no damage (`inflictStatusOnHit` gives it no
-  amount).
-- When Volley, Sweep or Impaler hits several enemies, Apex Hunter limits the
-  damage to all of them by the Health of the one the player faces.
-- Aimed Shot's Accuracy also counts for Riposte, Countercut and Set the Spear
-  until the next attack.
-- Master of Shadows prints the line of Unending Onslaught: its own is outside
-  `selfTimedField`.
-
-In the Warrior's ability trees:
-
-- War-Chant makes a companion's basic attack stronger, but not Hadrian's attacks
-  or anyone's ripostes: those read `ally.atk` (`js/data/actions.js`).
+- When a hit from hiding doesn't kill, the next kill by a companion or a free
+  strike gives Grim Harvest's reward instead (`wasConcealedThisAttack`).
+- During Run Them Down, whether a free strike is always critical depends on the
+  enemy the player faces, not the one it hits (`rollPlayerDamage` leaves out
+  `targetIndex`).
 
 ## Checking it
 
@@ -104,6 +103,10 @@ This needs the .NET 8 SDK. The tests replay fights recorded from the JavaScript
 game. After every command they compare the printed lines, the number of random
 numbers used, and the state of the character and every enemy.
 
+None of the enemies so far attacks with fire, and few are weak to an element. To
+check what depends on that, some of the Apothecary's fights pretend otherwise:
+`"pretend": {"attackType": "fire", "weakTo": "water"}`.
+
 To check many more fights than the committed ones, from the repository root:
 
 ```
@@ -115,7 +118,7 @@ FRAGMENTA_FIGHTS=/tmp/fights.jsonl dotnet test engine-cs
 12 item effects, and `--sets 100` 100 for each of the others and each set bonus. `--companions
 5000` records fights beside companions, and `--companion-gear 100` 100 for each
 effect and set bonus that does something for them. `--trees 40` records 40 for
-each ability of the Warrior's trees, and with `--class scout` of the Scout's. `--spells 60` records 60 for
+each ability of the Warrior's trees, and with `--class scout` or `--class apothecary` of theirs. `--spells 60` records 60 for
 each element and for each effect and set bonus that matters to them.
 
 ## When the JavaScript game changes

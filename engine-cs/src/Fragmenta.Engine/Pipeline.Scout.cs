@@ -5,16 +5,13 @@ namespace Fragmenta.Engine
 {
     // What only the Scout's ability trees do in a fight.
     //
-    // Left out because the JavaScript game doesn't do anything with them either:
-    // Balanced Grip and Light Step (nothing reads the Agility and Speed they
-    // give) and Silent Reload.
+    // Left out because the JavaScript game doesn't do anything with it either:
+    // Silent Reload.
     // Stalker's Patience needs the player to ambush someone, which can't happen yet.
     internal sealed partial class Pipeline
     {
         // ---- Before a hit ----
 
-        // JAVASCRIPT BUG, copied: a free strike gets Aimed Shot's Accuracy too when
-        // that was the last attack, even rounds later (`actionIdInFlight`).
         private int AimFromTrees => (_combat.Marked == _combat.Target ? 10 : 0) + (_combat.LastAttack == "aimed_shot" ? 15 : 0);
 
         // The Accuracy an enemy loses. The first attack on the player in a fight loses more.
@@ -25,20 +22,29 @@ namespace Fragmenta.Engine
             return less;
         }
 
+        private int AgilityFromTrees => (_state.Equipment.IsTwoHanded ? (int)ByRank("balanced_grip", 2, 4, 6) : 0) + (StepsLightly ? (int)ByRank("light_step", 2, 4, 6) : 0);
+
+        private int SpeedFromTrees => StepsLightly ? (int)ByRank("light_step", 1, 2, 3) : 0;
+
+        private bool StepsLightly => _state.Equipment.HasLightWeapon && _state.Equipment.ArmorWeight == "light";
+
+        // The Accuracy enemies lose when the player hides and there is nobody else to attack.
+        private int HiddenFrom => _combat.Concealed && !_state.Party.Exists(c => c.Alive) ? 25 : 0;
+
         private double IgnoredByScout(Enemy enemy) =>
             (enemy.Status("stagger") != null ? ByRank("exploit_the_gap", 0.2, 0.35) : 0) + (_combat.WeakPointCrit == true ? 0.25 : 0);
 
         // Weak Point has to know whether a hit is critical before its damage is rolled.
-        private void DecideCrit(Swing swing)
+        private void DecideCrit(Enemy enemy, Swing swing)
         {
             if (swing.CritMultiplier > 0) _combat.CritMultiplier = swing.CritMultiplier;
-            if (Rank("weak_point") > 0 && _state.AttacksFromAfar) _combat.WeakPointCrit = _rng.Next() < (_combat.RunsDownTarget ? 1 : CritChance());
+            if (Rank("weak_point") > 0 && _state.AttacksFromAfar) _combat.WeakPointCrit = _rng.Next() < (_combat.RunsDown(enemy) ? 1 : CritChance());
         }
 
-        private bool RollCrit()
+        private bool RollCrit(Enemy enemy)
         {
             // What Weak Point and Deadeye decided stays for the next hit.
-            if (_combat.RunsDownTarget) return true;
+            if (_combat.RunsDown(enemy)) return true;
             bool? decided = _combat.WeakPointCrit;
             double chance = CritChance();
             _combat.WeakPointCrit = null;
@@ -57,9 +63,16 @@ namespace Fragmenta.Engine
             return ByRank("opening_act", 0.3, 0.45);
         }
 
+        // Before the damage is rolled. Shadow Step and Vanishing Act make the next hit Stagger.
+        private void StrikeFromHiding(Enemy enemy)
+        {
+            _combat.StruckFromHiding = _combat.Concealed;
+            if (!_combat.Concealed || !_combat.HidingStaggers) return;
+            _combat.HidingStaggers = false;
+            Afflict(enemy, "stagger", 2);
+        }
+
         // Attacking ends hiding, except for Master of Shadows.
-        // JAVASCRIPT BUG, copied: Feint and Aunel have already ended it by now, even that,
-        // so Twice the Knife gets nothing (`pendingNextAttackBuff` in `rollPlayerDamageCoreForPipeline`).
         private int FromTheDark(int damage, double opening)
         {
             if (opening > 0) damage = AtLeastOne(damage * (1 + opening));
@@ -80,19 +93,18 @@ namespace Fragmenta.Engine
             return MountainsWeight + bonus;
         }
 
-        // JAVASCRIPT BUG, copied: these look at the enemy the player faces, also when a
-        // hit is on another one. And hiding has usually ended by now, so Shrouded
-        // Execution only works during Master of Shadows.
-        private int Finish(int damage, Swing swing)
+        private int Finish(Enemy enemy, int damage, Swing swing)
         {
-            Enemy faced = _combat.Target;
-            double below = swing.ExecutesBelow > 0 ? swing.ExecutesBelow + (_combat.Concealed ? ByRank("shrouded_execution", 0.05, 0.1) : 0) : 0;
-            if ((double)faced.Hp / faced.Stats.Hp < below) return Math.Max(damage, faced.Hp);
+            if (swing.ExecutesBelow > 0)
+            {
+                double below = swing.ExecutesBelow + (_combat.StruckFromHiding ? ByRank("shrouded_execution", 0.05, 0.1) : 0);
+                if ((double)enemy.Hp / enemy.Stats.Hp < below) return Math.Max(damage, enemy.Hp);
+            }
             // Apex Hunter: the marked enemy stops at a fifth of its Health, once or twice.
-            int floor = JsMath.Round(faced.Stats.Hp * 0.2);
-            if (_combat.Marked != faced || _combat.ApexUses >= Rank("apex_predator") || faced.Hp - damage >= floor) return damage;
+            int floor = JsMath.Round(enemy.Stats.Hp * 0.2);
+            if (_combat.Marked != enemy || _combat.ApexUses >= Rank("apex_predator") || enemy.Hp - damage >= floor) return damage;
             _combat.ApexUses += 1;
-            return Math.Max(0, faced.Hp - floor);
+            return Math.Max(0, enemy.Hp - floor);
         }
 
         /// <summary>What a kill gives. `named` is who the kill is put down to: see Game.Kill.</summary>
@@ -102,7 +114,6 @@ namespace Fragmenta.Engine
             if (healed > 0) lines.Add($"Wraelu answers the kill -- you're mended for {healed} health.");
             if (Rank("aunel") > 0)
             {
-                // JAVASCRIPT BUG, copied: this hides the player before Grim Harvest looks.
                 _combat.NextAttack = ByRank("aunel", 0.4, 0.6);
                 _combat.Concealed = true;
                 lines.Add("Aunel settles over you -- your next strike will fall from Concealment.");
@@ -116,7 +127,10 @@ namespace Fragmenta.Engine
                     lines.Add($"{Text.WithThe(enemy.Template.Name, capitalize: true)} recoils in terror at the kill -- Feared.");
                 }
             }
-            if (Rank("grim_harvest") == 0 || !_combat.Concealed) return;
+            // JAVASCRIPT BUG, copied: when a hit from hiding doesn't kill, a later kill by a companion or
+            // a free strike counts instead (`wasConcealedThisAttack` is only cleared by a kill or another hit).
+            if (Rank("grim_harvest") == 0 || !_combat.StruckFromHiding) return;
+            _combat.StruckFromHiding = false;
             _combat.Cooldowns["shadow_step"] = 0;
             _combat.Cooldowns["vanishing_act"] = 0;
             lines.Add("Grim Harvest answers the kill -- taken from the shadows, it pays your escape back in full.");
@@ -135,6 +149,7 @@ namespace Fragmenta.Engine
                 if (riposte) Riposte(enemy, lines);
                 return;
             }
+            _combat.LastAttack = "countercut";
             if (!PlayerHits(enemy))
             {
                 lines.Add("You try to strike back, but the opening closes too fast.");
@@ -150,6 +165,7 @@ namespace Fragmenta.Engine
         {
             // Game.EnemyTurn turns the player back.
             _combat.TargetIndex = _combat.Enemies.IndexOf(enemy);
+            _combat.LastAttack = "set_the_spear";
             if (!PlayerHits(enemy))
             {
                 lines.Add($"You set your spear, but {Text.WithThe(enemy.Template.Name)} is too quick.");
@@ -206,6 +222,11 @@ namespace Fragmenta.Engine
                     lines.Add($"You become Untouchable -- for {turns} round(s), you're far harder to hit, and every dodge answers with Countercut at full force.");
                     return true;
                 case "hunters_mark":
+                    if (!_combat.Target.Alive)
+                    {
+                        lines.Add("There's nothing here to Mark.");
+                        return true;
+                    }
                     _combat.Marked = _combat.Target;
                     lines.Add($"You Mark {Text.WithThe(_combat.Target.Template.Name)} -- your every strike against it will find true.");
                     return true;
@@ -225,18 +246,18 @@ namespace Fragmenta.Engine
                     return true;
                 case "shadow_step":
                     _combat.Concealed = true;
+                    _combat.HidingStaggers = true;
                     lines.Add($"{node.Name} -- you slip from sight, vanishing into Concealment.");
                     return true;
                 case "vanishing_act":
                     bool hidden = _rng.Next() < self;
-                    if (hidden) _combat.Concealed = true;
+                    if (hidden) _combat.Concealed = _combat.HidingStaggers = true;
                     lines.Add(hidden ? $"{node.Name} -- you slip from sight, vanishing into Concealment." : $"{node.Name} fails to find the shadows this time.");
                     return true;
                 case "master_of_shadows":
                     _combat.ShadowTurns = turns;
                     _combat.Concealed = true;
-                    // JAVASCRIPT BUG, copied: this is Unending Onslaught's line. Its own is in the wrong place in the data.
-                    lines.Add($"{node.Name} surges through you -- for {turns} round(s), every attack strikes twice.");
+                    lines.Add($"{node.Name} falls over you -- for {turns} round(s), every strike comes from the dark, and the dark will not let you go.");
                     return true;
                 default:
                     return false;

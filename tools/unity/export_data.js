@@ -29,9 +29,10 @@ const ENEMY_STATUS_IDS = [
   "sunder_armor_r1", "sunder_armor_r2", "heavy_mastery_sunder",
   "pinned", "slowed", "rooted", "fear", "intimidated", "off_balance", "creeping_dread", "creeping_dread_2",
   "relentless_tracking_r1", "relentless_tracking_r2", "lancer_disarm_r1", "lancer_disarm_r2",
+  "venom", "drowsy", "asleep", "disoriented", "obscured", "drenched", "crushed", "unsteady",
 ];
 // Classes whose ability trees are ported.
-const TREE_CLASS_IDS = ["warrior", "scout"];
+const TREE_CLASS_IDS = ["warrior", "scout", "apothecary"];
 // Every field of an ability in a ported tree that the C# has, or that says
 // what every ported attack does. Anything else stops the export.
 const KNOWN_ATTACK_FIELDS = [
@@ -40,12 +41,15 @@ const KNOWN_ATTACK_FIELDS = [
   "runsLowHealthChecks", "selfDebuffOnCast", "extraHits", "randomSpreadHits", "hitCountByRank", "perHitAtkPctRange", "costsRage", "spendsRage", "addsStashedAtkPctBonus",
   "spendsAllRage", "spendsAllRageForHits", "perHitCritChanceBonus", "staggerAllEnemiesOnCast",
   "critChanceMultiplierByRank", "excludesTargetFromRetaliation", "splashFrontRowOnly", "piercesToColumnBehind", "executeFallback",
+  "forcesSpellBranch", "magicPctByRank", "splashMagicPctByRank", "elementChoice", "bomb", "packedPowderSplashEligible", "spendsVolatility", "cleansesAllFriendliesForPurge",
   "ignoresCover", // Every ability does, because none has a delivery.
 ];
 const KNOWN_ABILITY_FIELDS = [
   "cooldown", "action", "requiresShield", "requiresRage", "freeAction", "oncePerFight", "taunt", "partyBuff", "selfTimedField", "atkBuffPctByRank", "defBuffPctByRank",
   "incomingDmgIncreasePctByRank", "message", "selfHealthCostThenNextAttackBuff", "oathOfConviction", "titansStride",
-  "cooldownByRank", "nextAttackBuff", "dodgeChanceBuffPctByRank", "alsoSetsTrueField", "entersConcealed", "huntersMark", "coordinatedStrike", "runThemDown",
+  "cooldownByRank", "nextAttackBuff", "dodgeChanceBuffPctByRank", "alsoSetsTrueField", "entersConcealed", "alsoQueuesStaggerOnNextHit", "huntersMark", "coordinatedStrike", "runThemDown",
+  "healFriendly", "cleanseFriendly", "buffFriendly", "tempHealthFriendly", "moveStatusToEnemy", "copyStatusesToOtherEnemies", "selfHealthCostThenHealFriendly",
+  "infuseElementFriendly", "elementalWardFriendlyChoice", "infuseElementParty", "triggersElementistReactionOnEveryMarked", "waivesActionCostIfLearned",
 ];
 
 // The text comes from functions that take a creature. This name keeps its
@@ -58,7 +62,19 @@ function abilityData(node) {
   const a = node.ability, act = a.action || {};
   const unknown = [...Object.keys(a).filter((k) => !KNOWN_ABILITY_FIELDS.includes(k)), ...Object.keys(act).filter((k) => !KNOWN_ATTACK_FIELDS.includes(k))];
   if (unknown.length) throw new Error(`${node.id}: ${unknown.join(", ")} isn't ported`);
-  const rounds = a.taunt || a.partyBuff || a.selfTimedField || a.titansStride || a.runThemDown || {};
+  // What an Apothecary does for one person, and for the party or the enemies.
+  const friendly = a.healFriendly || a.cleanseFriendly || a.buffFriendly || a.tempHealthFriendly || a.infuseElementFriendly || a.elementalWardFriendlyChoice;
+  // JAVASCRIPT BUG, copied: Bitter Cure and Transfusion can't be used on a companion, although
+  // their code allows for one (`matchTreeAbilityVerb`, `useTreeUtilityAbility`).
+  const other = friendly || a.moveStatusToEnemy || a.selfHealthCostThenHealFriendly || a.infuseElementParty || a.copyStatusesToOtherEnemies || a.triggersElementistReactionOnEveryMarked || {};
+  // Each element with the status it gives, if any. Its damage always has the same name.
+  const elements = (c) => c && Object.fromEntries((Array.isArray(c.vocabulary) ? c.vocabulary.map((e) => [e, null]) : Object.entries(c.vocabulary)).map(([e, v]) => {
+    if (v && v.damageType && v.damageType !== e) throw new Error(`${node.id}: ${e} does ${v.damageType} damage`);
+    return [e, v && v.statusId ? v.statusId : v];
+  }));
+  const choice = act.elementChoice || other.elementChoice;
+  if (act.forcesSpellBranch && !act.magicPctByRank) throw new Error(`${node.id}: a spell without magicPctByRank isn't ported`);
+  const rounds = a.buffFriendly || a.infuseElementFriendly || a.elementalWardFriendlyChoice || a.infuseElementParty || a.taunt || a.partyBuff || a.selfTimedField || a.titansStride || a.runThemDown || {};
   const present = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v != null));
   const hit = act.onHitChanceEffect || {}, onCast = act.selfDebuffOnCast || {};
   if (onCast.key && !["incomingDmgIncreasePct", "dodgeChanceBuff"].includes(onCast.key)) throw new Error(`${node.id}: ${onCast.key} isn't ported`);
@@ -67,17 +83,21 @@ function abilityData(node) {
     cooldown: a.cooldown, cooldowns: a.cooldownByRank, needsShield: a.requiresShield || act.requiresShield, needsRage: a.requiresRage, freeAction: a.freeAction, oncePerFight: a.oncePerFight,
     turns: rounds.turns, turnsByRank: rounds.turnsByRank, bonusTurnsFrom: rounds.bonusTurnsFromNode && rounds.bonusTurnsFromNode.node,
     tauntsAll: a.taunt && a.taunt.scopeByRank.map((scope) => scope === "all"),
-    self: rounds.selfPctByRank || rounds.maxHealthPctByRank || a.atkBuffPctByRank || a.defBuffPctByRank || (a.selfHealthCostThenNextAttackBuff || a.nextAttackBuff || a.coordinatedStrike || {}).pctByRank
+    onFriend: friendly ? true : null, tonic: rounds.tonic, secondDose: rounds.secondTargetIfNodeRank && rounds.secondTargetIfNodeRank.minRank,
+    selfSpeed: rounds.selfOnlyExtra && rounds.selfOnlyExtra.amountByRank, alsoDefense: rounds.secondary && rounds.secondary.selfPctByRank, freeOnceWith: a.waivesActionCostIfLearned,
+    elements: a.action ? null : elements(choice), defaultElement: a.action || !choice ? null : choice.default,
+    self: other.pctByRank || other.healPctByRank || other.amountByRank || other.countByRank || other.durationScaleByRank || rounds.selfPctByRank || rounds.maxHealthPctByRank || a.atkBuffPctByRank || a.defBuffPctByRank || (a.selfHealthCostThenNextAttackBuff || a.nextAttackBuff || a.coordinatedStrike || {}).pctByRank
       || a.dodgeChanceBuffPctByRank || (a.entersConcealed || {}).chancePctByRank,
-    healthCost: (a.selfHealthCostThenNextAttackBuff || {}).costPct || rounds.selfDrainMaxHpPctPerTurn,
+    healthCost: (a.selfHealthCostThenNextAttackBuff || {}).costPct || other.costPct || rounds.selfDrainMaxHpPctPerTurn,
     allies: rounds.allyPctByRank, takesMore: (a.incomingDmgIncreasePctByRank || [])[0],
     attack: a.action && present({
       name: act.name, missLine: act.missLine && act.missLine(null, { name: target })[0], neverMisses: act.toHit === "none" || null, hitLine: act.flavorLine(null, { name: target })[0],
-      damageType: act.damageType === "inherit" ? null : act.damageType, damage: act.atkPctByRank, damageRange: act.perHitAtkPctRange, ignoresDefense: act.defIgnorePctByRank,
-      others: act.splashAtkPctByRank, hitsOthers: act.targeting === "packSplash" || act.piercesToColumnBehind || null, othersInFront: act.splashFrontRowOnly, othersBehind: act.piercesToColumnBehind, othersBelowHealth: act.splashConditionBelowHealthPct,
+      damageType: ["inherit", "fromElementChoice"].includes(act.damageType) ? null : act.damageType, magic: act.forcesSpellBranch ? act.magicPctByRank : null,
+      elements: elements(choice), defaultElement: choice && choice.default, bomb: act.bomb, packedPowder: act.packedPowderSplashEligible, spendsVolatility: act.spendsVolatility, purges: act.cleansesAllFriendliesForPurge, damage: act.atkPctByRank, damageRange: act.perHitAtkPctRange, ignoresDefense: act.defIgnorePctByRank,
+      others: act.splashAtkPctByRank || act.splashMagicPctByRank, hitsOthers: act.targeting === "packSplash" || act.piercesToColumnBehind || null, othersInFront: act.splashFrontRowOnly, othersBehind: act.piercesToColumnBehind, othersBelowHealth: act.splashConditionBelowHealthPct,
       followUp: act.extraHits && act.extraHits[0].atkPctByRank, followUps: act.extraHits && act.extraHits.length, spread: act.randomSpreadHits && act.randomSpreadHits.countByRank, spreadDamage: act.randomSpreadHits && act.randomSpreadHits.atkPct,
       hits: act.hitCountByRank,
-      statuses: hit.statusIdByRank || (hit.statusId && perRank.map(() => hit.statusId)), alsoStatus: hit.extraStatusId, statusTurns: hit.turnsByRank || (hit.turns && [hit.turns, hit.turns]),
+      statuses: hit.statusIdByRank || (hit.statusId && perRank.map(() => hit.statusId)), alsoStatus: hit.extraStatusId, alsoStatusRank: hit.extraStatusIdMinRank, alsoStatusTurns: hit.extraStatusTurnsByRank, statusTurns: hit.turnsByRank || (hit.turns && [hit.turns, hit.turns]),
       special: hit.hookName && hit.hookName !== "inflictStatusOnHit" ? hit.hookName : null,
       takesMore: onCast.key === "incomingDmgIncreasePct" ? onCast.amount : null, dodge: onCast.key === "dodgeChanceBuff" ? onCast.amountByRank[0] : null, holdsTheLine: act.runsLowHealthChecks,
       spendsRage: act.spendsRage, rageCost: act.costsRage, damagePerRage: act.spendsAllRage && act.spendsAllRage.pctPerPointByRank, leastRage: act.spendsAllRage && act.spendsAllRage.minimum,
@@ -124,8 +144,8 @@ function buildData(G) {
     const s = G("getStatusEffect")(id);
     return [id, {
       id, name: s.name, ...(s.damageType ? { damageType: s.damageType } : {}), turns: s.turns, maxStacks: s.stackable ? s.maxStacks : 1,
-      // JAVASCRIPT BUG, copied: nothing reads the Speed and Agility that Slowed takes from an enemy.
-      debuff: without(s.debuff || {}, ["spdPct", "agiPct"]),
+      debuff: s.debuff || {},
+      ...(s.escalatesTo ? { escalatesTo: s.escalatesTo } : {}),
       ...(s.consumedByAction ? { skipsTurn: true } : {}),
     }];
   }));
@@ -134,7 +154,7 @@ function buildData(G) {
     tierPoints: { ...G("TREE_TIER_GATES"), ...tree.tierGates },
     nodes: tree.nodes.map((n) => ({
       ...pick(n, ["id", "name", "tier", "maxRank"]),
-      ...Object.fromEntries(["prereq", "fork", "crossTreePrereq", "maxHealthPctBonus"].filter((k) => n[k]).map((k) => [k, n[k]])),
+      ...Object.fromEntries(["prereq", "fork", "crossTreePrereq", "exclusiveWith", "maxHealthPctBonus"].filter((k) => n[k]).map((k) => [k, n[k]])),
       ...(n.immuneTo ? { immuneTo: n.immuneTo } : {}), ...(n.ability ? { ability: abilityData(n) } : {}),
     })),
   }))]));

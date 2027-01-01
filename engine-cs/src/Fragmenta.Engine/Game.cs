@@ -404,13 +404,14 @@ namespace Fragmenta.Engine
                 {
                     int damage = JsMath.Round(status.Damage * _data.DamageTagMultiplier(enemy.Template, status.Effect.DamageType!));
                     enemy.Hp -= damage;
-                    enemy.LastHurtBy = id == "burning" ? "fire" : id;
-                    lines.Add(id == "burning" ? $"The flames still burn {Text.WithThe(enemy.Template.Name)} for {damage} damage." : $"{name} is still bleeding for {damage} damage.");
+                    enemy.LastHurtBy = id == "burning" ? "fire" : id == "bleed" ? id : "physical";
+                    lines.Add(id == "burning" ? $"The flames still burn {Text.WithThe(enemy.Template.Name)} for {damage} damage."
+                        : id == "bleed" ? $"{name} is still bleeding for {damage} damage." : $"{status.Effect.Name} saps {Text.WithThe(enemy.Template.Name)} for {damage} damage.");
                     if (enemy.Hp <= 0)
                     {
-                        enemy.Statuses.Remove(status);
                         combat.TargetIndex = combat.Enemies.IndexOf(enemy);
                         Kill(enemy, lines);
+                        enemy.Statuses.Remove(status);
                         if (combat.Enemies[targetIndex].Alive) combat.TargetIndex = targetIndex;
                         return;
                     }
@@ -489,7 +490,6 @@ namespace Fragmenta.Engine
                 if (status.TurnsLeft <= 0) combat.PlayerStatuses.Remove(status);
             }
             if (!FightGoesOn) return;
-            combat.AgilityBuff = 0;
             combat.StepInCooldown = Math.Max(0, combat.StepInCooldown - 1);
             Pipeline pipeline = NewPipeline();
             pipeline.NextTreeRound(lines);
@@ -517,6 +517,7 @@ namespace Fragmenta.Engine
             double danger = _data.DangerClassMultipliers[template.DangerClass];
             if (combat.LastAttack == "breaking_point") combat.Cooldowns["breaking_point"] = 0;
             lines.Add($"{DeathLine(enemy, dead.LastHurtBy)} {template.CombatNotes}".Trim());
+            NewPipeline().SpreadSickness(dead, lines);
 
             int gold = JsMath.Round(_rng.Int(1, 4) * Math.Ceiling(enemy.Level / 5.0) * danger * enemy.Stats.RewardMult);
             State.Gold += gold;

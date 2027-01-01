@@ -17,7 +17,11 @@ namespace Fragmenta.Engine
         /// <summary>What happens to a companion at the start of each round.</summary>
         public void StartCompanionRound(Companion companion, List<string> lines)
         {
-            foreach (Buff buff in companion.Buffs.All.ToArray()) companion.Buffs.Tick(buff);
+            foreach (Buff buff in companion.Buffs.All.ToArray())
+            {
+                EaseFromSalve(companion, buff, lines);
+                companion.Buffs.Tick(buff);
+            }
             if (companion.HoldTheLineTurns > 0) companion.HoldTheLineTurns -= 1;
             companion.RoundsFought += 1;
             if (companion.RoundsFought % 3 == 0 && companion.Equipment.HasSetBonus("heartwood_vitality"))
@@ -41,6 +45,7 @@ namespace Fragmenta.Engine
             bool widened = gear.HasSetBonus("vanguard_executioner_40") || gear.HasSetBonus("contracthunter_executioner_40") || gear.HasSetBonus("drakehunter_executioner_40");
             if (gear.HasEffect("executioner") && target.Hp <= target.Stats.Hp * (widened ? 0.4 : 0.3)) conditional += 0.2;
             if (gear.HasSetBonus("bleed_exploitation") && target.Status("bleed") != null) conditional += 1.2 - 1;
+            conditional += companion.Buffs.Of(BuffKind.Infused);
             if (gear.HasEffect("hunters_instinct") && companion.RoundsFought == 1) conditional += 1.3 - 1;
             double burst = gear.HasEffect("temporal_echo") && companion.RoundsFought % 5 == 0 ? 1 : 0;
             return JsMath.Round(damage * ((1 + Math.Min(conditional, _data.DamageBonusCaps.Conditional)) * (1 + Math.Min(burst, _data.DamageBonusCaps.Burst))));
@@ -80,7 +85,8 @@ namespace Fragmenta.Engine
             if (!attacker.Alive || !companion.RiposteReady || companion.Ripostes >= 2 || !companion.Equipment.HasEffect("riposte")) return;
             companion.RiposteReady = false;
             companion.Ripostes += 1;
-            double power = _rng.Int(Math.Max(1, JsMath.Round(companion.Atk * 0.85)), JsMath.Round(companion.Atk * 1.15));
+            int attack = Strengthened(companion, companion.Atk);
+            double power = _rng.Int(Math.Max(1, JsMath.Round(attack * 0.85)), JsMath.Round(attack * 1.15));
             int damage = AtLeastOne(Mitigate(power, attacker.Def) * 0.5 * (1 - CoverReduction(attacker)));
             KitStrike(companion, attacker, damage, $"{companion.Name} seizes the opening — a free riposte on {Text.WithThe(attacker.Template.Name)} for {damage} damage.", lines);
         }

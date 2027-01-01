@@ -13,12 +13,25 @@ namespace Fragmenta.Engine
         Defense,
         /// <summary>A chance to avoid any attack.</summary>
         Dodge,
+        Agility,
+        Speed,
+        /// <summary>Heals this part of maximum Health each round.</summary>
+        LingeringSalve,
+        /// <summary>Nothing by itself. It counts as one of the Apothecary's tonics.</summary>
+        BracingSalve,
+        /// <summary>A weapon that an Elementist gave an element. It does this much more damage.</summary>
+        Infused,
+        /// <summary>Takes this much less damage of one element.</summary>
+        Ward,
     }
 
     public sealed class Buff
     {
-        internal Buff(BuffKind kind, double amount, int turns, double healthCost)
+        internal Buff(BuffKind kind, double amount, int turns, double healthCost = 0, bool tonic = false, string? element = null, string? status = null)
         {
+            Tonic = tonic;
+            Element = element;
+            Status = status;
             Kind = kind;
             Amount = amount;
             TurnsLeft = turns;
@@ -33,6 +46,15 @@ namespace Fragmenta.Engine
 
         /// <summary>The part of maximum Health it costs each round.</summary>
         public double HealthCost { get; }
+
+        /// <summary>From the Apothecary's Tonics, for Tempered Blood.</summary>
+        public bool Tonic { get; }
+
+        /// <summary>For Infused and Ward.</summary>
+        public string? Element { get; }
+
+        /// <summary>What an infused weapon gives an enemy, if anything.</summary>
+        public string? Status { get; }
     }
 
     /// <summary>The buffs one person has, in the order they were first given. There is one of each kind.</summary>
@@ -42,13 +64,18 @@ namespace Fragmenta.Engine
 
         public IReadOnlyList<Buff> All => _buffs;
 
-        public double Of(BuffKind kind) => _buffs.Find(b => b.Kind == kind)?.Amount ?? 0;
+        public Buff? Find(BuffKind kind) => _buffs.Find(b => b.Kind == kind);
+
+        public double Of(BuffKind kind) => Find(kind)?.Amount ?? 0;
 
         /// <summary>One they already have keeps the higher amount, and lasts as long as the new one.</summary>
-        internal void Give(BuffKind kind, double amount, int turns, double healthCost = 0)
+        internal void Give(BuffKind kind, double amount, int turns, double healthCost = 0, bool tonic = false, string? element = null) =>
+            Replace(new Buff(kind, Math.Max(Of(kind), amount), turns, healthCost, tonic, element));
+
+        /// <summary>The same, but a higher amount isn't kept.</summary>
+        internal void Replace(Buff buff)
         {
-            int at = _buffs.FindIndex(b => b.Kind == kind);
-            var buff = new Buff(kind, Math.Max(Of(kind), amount), turns, healthCost);
+            int at = _buffs.FindIndex(b => b.Kind == buff.Kind);
             if (at < 0) _buffs.Add(buff);
             else _buffs[at] = buff;
         }
@@ -129,6 +156,12 @@ namespace Fragmenta.Engine
         /// <summary>Hidden. Enemies attack someone else if they can.</summary>
         public bool Concealed { get; set; }
 
+        /// <summary>Shadow Step or Vanishing Act hid the player: the next hit from hiding Staggers.</summary>
+        public bool HidingStaggers { get; set; }
+
+        /// <summary>The player's last hit was from hiding. Grim Harvest uses it up.</summary>
+        public bool StruckFromHiding { get; set; }
+
         /// <summary>The enemy under Hunter's Mark.</summary>
         public Enemy? Marked { get; set; }
 
@@ -166,8 +199,24 @@ namespace Fragmenta.Engine
 
         /// <summary>Once a round.</summary>
 
-        /// <summary>The player faces the enemy they run down: every attack hits, and is critical.</summary>
-        internal bool RunsDownTarget => RunDownTurns > 0 && Target == Marked;
+        /// <summary>The player runs this enemy down: every attack on it hits, and is critical.</summary>
+        internal bool RunsDown(Enemy enemy) => RunDownTurns > 0 && enemy == Marked;
+
+        // ---- The Apothecary ----
+
+        /// <summary>Bombs thrown, up to 5.</summary>
+        public int Volatility { get; set; }
+
+        /// <summary>What the last Gethak Unbound and the last Purge gained. They stay until the next one.</summary>
+        public double UnboundBonus { get; set; }
+        public double PurgeBonus { get; set; }
+
+        /// <summary>
+        /// The element last chosen for an Elementist's ability that isn't an attack.
+        /// JAVASCRIPT BUG, copied: it stays, so choosing none repeats it instead of using
+        /// the ability's usual one (`pendingUtilityElementChoice`).
+        /// </summary>
+        public string? ChosenElement { get; set; }
 
         internal void PressAdvance(GameState state, bool attacking)
         {
