@@ -1,0 +1,323 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace Fragmenta.Engine
+{
+    // What only the Apothecary's ability trees do in a fight.
+    //
+    // Left out because the JavaScript game doesn't do anything with it either:
+    // Weakened Host looks for an enemy's statuses in the wrong place, so it never
+    // makes anyone take more damage (`weakenedHostDirectApply`).
+    internal sealed partial class Pipeline
+    {
+        private static readonly string[] Vials = { "venom_vial", "reagent_flask", "tainted_cloud", "plague_draught" };
+        private static readonly string[] Bombs = { "velth_charge", "athek_pot", "valdrek_charge" };
+        // The Elementist's. Fire isn't one.
+        private static readonly string[] Reactive = { "water", "earth", "air", "frost", "lightning", "acid" };
+
+        // JAVASCRIPT BUG, copied: a free strike still counts as the last ability used, even
+        // rounds later, and gets everything below that belongs to it (`actionIdInFlight`).
+        private bool LastUsed(string[] abilities) => Array.IndexOf(abilities, _combat.LastAttack) >= 0;
+
+        // ---- Attacks ----
+
+        /// <summary>What an attack does before the round starts.</summary>
+        public void Prepare(string name, TreeAttack attack, int rank, List<string> lines)
+        {
+            if (attack.Bomb && Rank("volatility") > 0)
+            {
+                _combat.Volatility = Math.Min(5, _combat.Volatility + 1);
+                if (_combat.Volatility == 5)
+                {
+                    lines.Add("Volatility surges past its limit -- the blaze licks back at you.");
+                    PayHealth((int)Math.Ceiling(_state.MaxHealth * 0.05 * (1 - ByRank("skrel", 0.15, 0.3))), lines);
+                }
+            }
+            if (attack.SpendsVolatility)
+            {
+                _combat.UnboundBonus = _combat.Volatility * (rank == 1 ? 0.15 : 0.2);
+                _combat.Volatility = 0;
+            }
+            if (!attack.Purges) return;
+            // JAVASCRIPT BUG, copied: Purge uses none of the player's Magic, so this strengthens
+            // nothing and it always does next to no damage (`magicPctByRank: [0]`).
+            int removed = _combat.PlayerStatuses.Count;
+            Cleanse(null, name, lines);
+            foreach (Companion companion in _state.Party.Where(c => c.Alive))
+            {
+                removed += companion.Statuses.Count;
+                Cleanse(companion, name, lines);
+            }
+            _combat.PurgeBonus = removed * 0.5;
+        }
+
+        // Magic of the player's that an ability uses a part of.
+        private int RollTreeSpell(Enemy enemy, Swing swing)
+        {
+            int damage = RollSpellDamage(enemy, swing.DamageType!, swing.Used, swing.Magic!.Value);
+            AfterDamageRoll(damage);
+            AfterApothecaryHit(enemy, damage, swing.DamageType);
+            return damage;
+        }
+
+        // The status an enemy has that this kind of damage sets off.
+        private static EnemyStatus? ReactsTo(Enemy enemy, string? damageType) =>
+            Array.IndexOf(Reactive, damageType) < 0 ? null : enemy.Statuses.Find(s => s.Effect.DamageType != damageType && Array.IndexOf(Reactive, s.Effect.DamageType) >= 0);
+
+        // `damageType` is null for a free strike. This comes before the damage is done.
+        // JAVASCRIPT BUG, copied: nothing here is ever printed, not even that an enemy died
+        // (`runReactionHook` in `rollPlayerDamageCoreForPipeline`).
+        private void AfterApothecaryHit(Enemy enemy, int damage, string? damageType)
+        {
+            if (Rank("elemental_reaction") > 0 && ReactsTo(enemy, damageType) is EnemyStatus status) React(enemy, status, damage, damageType!);
+            if (Rank("leech_draught") > 0 && LastUsed(Vials)) Heal(MostHurt(), AtLeastOne(damage * ByRank("leech_draught", 0.15, 0.25)));
+            if (_combat.LastAttack != "black_remedy") return;
+            int share = AtLeastOne((double)damage / (1 + _state.Party.Count(c => c.Alive)));
+            foreach (Companion? friend in Everyone()) Heal(friend, share);
+        }
+
+        private void React(Enemy enemy, EnemyStatus status, int damage, string damageType)
+        {
+            enemy.Statuses.Remove(status);
+            List<Enemy> row = _combat.Living.Where(e => e.Position[0] == enemy.Position[0]).ToList();
+            if (status.Effect.Id == "drenched" && damageType == "lightning") foreach (Enemy each in row) Afflict(each, "shocked", 1);
+            if (status.Effect.Id == "drenched" && damageType == "frost") Afflict(enemy, "frozen", 1);
+            row.Remove(enemy);
+            foreach (Enemy next in row.Take(Rank("chain_reaction")))
+                Detonate(next, AtLeastOne(damage * ByRank("elemental_reaction", 0.2, 0.3) * 0.5), _ => "", new List<string>());
+        }
+
+        private void Detonate(Enemy enemy, int damage, Func<int, string> line, List<string> lines)
+        {
+            damage = JsMath.Round(damage * _data.DamageTagMultiplier(enemy.Template, "blunt"));
+            Hurt(enemy, damage, "physical");
+            lines.Add(line(damage));
+            if (enemy.Hp <= 0) KillOne(enemy, lines);
+        }
+
+        /// <summary>Spreading Sickness, when an enemy dies with the player's Venom.</summary>
+        public void SpreadSickness(Enemy dead, List<string> lines)
+        {
+            if (Rank("spreading_sickness") == 0 || !(dead.Status("venom") is EnemyStatus venom)) return;
+            List<Enemy> others = _combat.Living.Where(e => e != dead && e.Position[0] == dead.Position[0]).Take(Rank("spreading_sickness")).ToList();
+            foreach (Enemy other in others) Pass(venom, other, venom.TurnsLeft, "Spreading Sickness");
+            if (others.Count > 0) lines.Add("Spreading Sickness carries the venom to the rest of the row.");
+        }
+
+        private void Pass(EnemyStatus status, Enemy to, int turns, string source) => Afflict(to, status.Effect.Id, turns, status.Damage, status.Stacks, source: source);
+
+        // Festering: the Venom and Corrosion of an ability last longer, and Venom adds up further.
+        // But not the Corrosion from Plague Draught, which comes second.
+        private void AfflictWithFestering(Enemy enemy, string id, int? turns)
+        {
+            int rank = id == "venom" || id == "corrosion" ? Rank("festering") : 0;
+            if (rank == 0) Afflict(enemy, id, turns);
+            else Afflict(enemy, id, (turns ?? _data.EnemyStatuses[id].Turns) + 1, maxStacks: id == "venom" ? 3 + rank : (int?)null);
+        }
+
+        // ---- Healing. Null is the player. ----
+
+        private IEnumerable<Companion?> Everyone() => new Companion?[] { null }.Concat(_state.Party.Where(c => c.Alive)).ToList();
+
+        private int Heal(Companion? friend, int amount) => friend == null ? _state.Heal(amount) : friend.Heal(amount);
+
+        private double HealthLeft(Companion? friend) => friend == null ? (double)_state.Health / _state.MaxHealth : (double)friend.Health / friend.MaxHealth;
+
+        private int MaxHealthOf(Companion? friend) => friend?.MaxHealth ?? _state.MaxHealth;
+
+        private Buffs BuffsOf(Companion? friend) => friend?.Buffs ?? _combat.Buffs;
+
+        // The player, when several are equally hurt.
+        private Companion? MostHurt()
+        {
+            Companion? worst = null;
+            foreach (Companion companion in _state.Party.Where(c => c.Alive)) if (HealthLeft(companion) < HealthLeft(worst)) worst = companion;
+            return worst;
+        }
+
+        private int Mend(Companion? friend, double part)
+        {
+            double critical = HealthLeft(friend) < 0.35 ? ByRank("critical_care", 0.15, 0.25, 0.35) : 0;
+            int amount = JsMath.Round(AtLeastOne(MaxHealthOf(friend) * part) * (1 + 0.05 * Rank("steady_hands")));
+            amount = JsMath.Round(amount * (1 + critical));
+            if (Rank(friend == null ? "self_reliant" : "attendants_instinct") > 0) amount = JsMath.Round(amount * 1.2);
+            return Heal(friend, amount);
+        }
+
+        private static string Mends(string name, Companion? friend, int healed, string also = "") =>
+            $"{name}{also} mends {(friend == null ? "your own" : friend.Name + "'s")} wounds, recovering {healed} Health.";
+
+        private void Cleanse(Companion? friend, string name, List<string> lines)
+        {
+            List<ActiveStatus> statuses = friend?.Statuses ?? _combat.PlayerStatuses;
+            List<string> cleared = statuses.Select(s => s.Id).ToList();
+            statuses.Clear();
+            string whom = friend?.Name ?? "you";
+            lines.Add(cleared.Count > 0 ? $"{name} clears {whom}: {string.Join(", ", cleared)}." : $"{name}, but nothing needed clearing on {whom}.");
+            Bloodletting(friend, cleared, lines);
+        }
+
+        private void Bloodletting(Companion? friend, List<string> removed, List<string> lines)
+        {
+            if (Rank("bloodletting") == 0 || !(removed.Contains("bleed") || removed.Contains("venom"))) return;
+            int healed = Heal(friend, AtLeastOne(MaxHealthOf(friend) * 0.1));
+            if (healed > 0) lines.Add($"Bloodletting mends {friend?.Name ?? "you"} for {healed} Health as the sickness leaves.");
+        }
+
+        // Lingering Salve, at the start of a round. Only a companion's is printed.
+        private void EaseFromSalve(Companion? friend, Buff buff, List<string> lines)
+        {
+            if (buff.Kind != BuffKind.LingeringSalve || (friend == null && _state.Downed)) return;
+            int healed = Heal(friend, AtLeastOne(MaxHealthOf(friend) * buff.Amount));
+            if (friend != null && healed > 0) lines.Add($"{friend.Name} eases from the lingering salve, recovering {healed} Health.");
+        }
+
+        // ---- Being attacked ----
+
+        // Written as 1 - (1 - x), like the JavaScript, so that it rounds the same way.
+        private double TemperedBlood(Buffs buffs) => buffs.All.Any(b => b.Tonic) ? 1 - (1 - ByRank("tempered_blood", 0.05, 0.08, 0.1)) : 0;
+
+        // JAVASCRIPT BUG, copied: Elemental Ward does nothing on a companion, because an
+        // attack on one doesn't say what kind it is (`calculateIncomingDamage` in js/data/actions.js).
+        private double WardAgainst(string? damageType) =>
+            _combat.Buffs.Find(BuffKind.Ward) is Buff ward && ward.Element == damageType ? 1 - (1 - ward.Amount) : 0;
+
+        /// <summary>Takes this from Temporary Health first. Returns what is left.</summary>
+        private static int AbsorbFor(Companion companion, int damage, List<string> lines)
+        {
+            int absorbed = Math.Min(companion.TempHealth, damage);
+            if (absorbed <= 0) return damage;
+            companion.TempHealth -= absorbed;
+            lines.Add($"{companion.Name}'s Temporary Health absorbs {absorbed} of it.");
+            return damage - absorbed;
+        }
+
+        // ---- A companion whose weapon is infused ----
+
+        // JAVASCRIPT BUG, copied: it only changes how an enemy's death is described. The attack
+        // is still of the weapon's kind, so weaknesses don't matter, and neither does Resonance.
+        private static string StruckBy(Companion companion) => companion.Buffs.Find(BuffKind.Infused)?.Element ?? "physical";
+
+        // Elemental Communion, which Infuse Weapon is the same as but without this.
+        private void InfusedStrike(Companion companion, Enemy enemy, int damage, List<string> lines)
+        {
+            string? status = companion.Buffs.Find(BuffKind.Infused)?.Status;
+            if (status == null || damage <= 0) return;
+            Afflict(enemy, status, 1);
+            lines.Add($"{companion.Name}'s infused strike leaves {Text.WithThe(enemy.Template.Name)} {_data.EnemyStatuses[status].Name}.");
+        }
+
+        // ---- Everything else ----
+
+        /// <summary>The element an ability that isn't an attack uses.</summary>
+        private string ChosenElement(TreeAbility ability) =>
+            _combat.ChosenElement != null && ability.Elements!.ContainsKey(_combat.ChosenElement) ? _combat.ChosenElement : ability.DefaultElement!;
+
+        private static string Capitalized(string element) => char.ToUpperInvariant(element[0]) + element.Substring(1);
+
+        // `self` is the number that belongs to the ability at its rank.
+        private bool UseApothecaryTactic(TreeNode node, TreeAbility ability, int rank, double self, int turns, Companion? friend, List<string> lines)
+        {
+            Enemy target = _combat.Target;
+            string name = Text.WithThe(target.Template.Name), whom = friend?.Name ?? "you";
+            if (ability.Tonic) turns += Rank("long_brew");
+            switch (node.Id)
+            {
+                case "mending_draught":
+                case "panacea":
+                    foreach (Companion? each in node.Id == "panacea" ? Everyone() : new[] { friend })
+                    {
+                        int mended = Mend(each, self);
+                        lines.Add(Mends(node.Name, each, mended));
+                        if (node.Id == "panacea") Cleanse(each, node.Name, lines);
+                        if (mended > 0 && Rank("lingering_salve") > 0) BuffsOf(each).Give(BuffKind.LingeringSalve, ByRank("lingering_salve", 0.03, 0.04, 0.05), 2);
+                    }
+                    return true;
+                case "field_triage":
+                    Cleanse(friend, node.Name, lines);
+                    if (self > 0) lines.Add(Mends(node.Name, friend, Mend(friend, self), " also"));
+                    return true;
+                case "rousing_tonic":
+                case "fortify":
+                case "quickening_draught":
+                    // JAVASCRIPT BUG, copied: Defense does nothing for a companion, here and from
+                    // Elixir of the Unbroken (`effectiveAllyDef`). For Attack, see War-Chant.
+                    BuffKind kind = node.Id == "rousing_tonic" ? BuffKind.Attack : node.Id == "fortify" ? BuffKind.Defense : BuffKind.Agility;
+                    bool both = friend != null && ability.SecondDose > 0 && Rank("double_dose") >= ability.SecondDose;
+                    foreach (Companion? each in both ? new[] { null, friend } : new[] { friend })
+                    {
+                        BuffsOf(each).Give(kind, self, turns, tonic: true);
+                        lines.Add($"{node.Name} takes hold in {each?.Name ?? "you"}, for {turns} round(s).");
+                    }
+                    if (ability.SelfSpeed != null && friend == null) _combat.Buffs.Give(BuffKind.Speed, At(ability.SelfSpeed, rank), turns, tonic: true);
+                    return true;
+                case "bracing_salve":
+                    int shield = AtLeastOne(MaxHealthOf(friend) * self);
+                    if (friend == null) _combat.TempHealth = Math.Max(_combat.TempHealth, shield);
+                    else friend.TempHealth = Math.Max(friend.TempHealth, shield);
+                    lines.Add($"{node.Name} wraps {whom} in a shimmering ward of {shield} Temporary Health.");
+                    BuffsOf(friend).Give(BuffKind.BracingSalve, 0, 3 + Rank("long_brew"), tonic: true);
+                    return true;
+                case "elixir_of_the_unbroken":
+                    foreach (Companion? each in Everyone()) BuffsOf(each).Give(BuffKind.Attack, self, turns, tonic: true);
+                    foreach (Companion? each in Everyone()) BuffsOf(each).Give(BuffKind.Defense, At(ability.AlsoDefense!, rank), turns, tonic: true);
+                    lines.Add($"{node.Name} surges through the party -- everyone's Attack and Defense rise for {turns} round(s).");
+                    return true;
+                case "bitter_cure":
+                    // JAVASCRIPT BUG, copied: this and Transfusion can't be used on a companion (`matchTreeAbilityVerb`).
+                    List<ActiveStatus> moved = _combat.PlayerStatuses.Where(s => s.Effect.General).Take((int)self).ToList();
+                    foreach (ActiveStatus status in moved)
+                    {
+                        _combat.PlayerStatuses.Remove(status);
+                        int damage = status.Effect.Dot == null ? 0 : AtLeastOne(_state.MaxHealth * status.Effect.Dot.PctMaxHp * status.Stacks);
+                        Afflict(target, status.Id, status.TurnsLeft, damage, status.Stacks, source: node.Name);
+                    }
+                    lines.Add(moved.Count > 0 ? $"{node.Name} draws the sickness from you and lashes it onto {name}." : "You have nothing to cure.");
+                    Bloodletting(null, moved.Select(s => s.Id).ToList(), lines);
+                    return true;
+                case "pandemic":
+                    List<Enemy> others = _combat.Living.Where(e => e != target).ToList();
+                    foreach (Enemy other in others)
+                        foreach (EnemyStatus status in target.Statuses) Pass(status, other, AtLeastOne(status.TurnsLeft * self), node.Name);
+                    lines.Add(others.Count > 0 && target.Statuses.Count > 0 ? $"{node.Name} unleashes every sickness clinging to {name} across the whole enemy line."
+                        : $"{Text.WithThe(target.Template.Name, capitalize: true)} carries nothing of yours to spread.");
+                    return true;
+                case "transfusion":
+                    PayHealth(AtLeastOne(_state.MaxHealth * ability.HealthCost), lines);
+                    // What makes the player's other healing stronger doesn't count here.
+                    if (_state.Health > 0) lines.Add(Mends(node.Name, null, _state.Heal(AtLeastOne(_state.MaxHealth * self))));
+                    return true;
+                case "cataclysm":
+                    List<Enemy> marked = _combat.Living.Where(e => e.Statuses.Exists(s => Array.IndexOf(Reactive, s.Effect.DamageType) >= 0)).ToList();
+                    foreach (Enemy enemy in marked)
+                    {
+                        EnemyStatus primed = enemy.Statuses.Find(s => Array.IndexOf(Reactive, s.Effect.DamageType) >= 0)!;
+                        enemy.Statuses.Remove(primed);
+                        Detonate(enemy, AtLeastOne(_state.Magic * self), damage => $"{Text.WithThe(enemy.Template.Name, capitalize: true)}'s {primed.Effect.Name} detonates for {damage} damage.", lines);
+                    }
+                    if (marked.Count == 0) lines.Add("Nothing out there is primed to react.");
+                    return true;
+                case "infuse_weapon":
+                    // JAVASCRIPT BUG, copied: the player's attacks get stronger but stay of their own
+                    // kind, and Elemental Communion's don't give the status either.
+                    string element = ChosenElement(ability);
+                    BuffsOf(friend).Replace(new Buff(BuffKind.Infused, self, turns, element: element));
+                    lines.Add($"{(friend == null ? "Your" : friend.Name + "'s")} weapon hums with infused {Capitalized(element)}, for {turns} round(s).");
+                    return true;
+                case "elemental_ward":
+                    element = ChosenElement(ability);
+                    BuffsOf(friend).Give(BuffKind.Ward, self, turns, element: element);
+                    lines.Add($"A ward of {Capitalized(element)} settles over {whom}, for {turns} round(s).");
+                    return true;
+                case "elemental_communion":
+                    element = ChosenElement(ability);
+                    foreach (Companion? each in Everyone()) BuffsOf(each).Replace(new Buff(BuffKind.Infused, self, turns, element: element, status: ability.Elements![element]));
+                    lines.Add($"{node.Name} infuses the whole party with {Capitalized(element)}, for {turns} round(s).");
+                    return true;
+                default:
+                    return false;
+            }
+        }
+    }
+}

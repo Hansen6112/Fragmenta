@@ -175,10 +175,11 @@ namespace Fragmenta.Engine
 
         private void KitStrike(Companion companion, Enemy target, int damage, string line, List<string> lines)
         {
-            Hurt(target, damage, "physical");
+            Hurt(target, damage, StruckBy(companion));
             if (damage > 0) target.HitsByCompanions += 1;
             if (companion.Equipment.HasEffect("guarded_strike")) companion.GuardedStrike = 2;
             lines.Add(line);
+            InfusedStrike(companion, target, damage, lines);
             if (target.Hp > 0 || !target.Alive) return;
             KillOne(target, lines);
         }

@@ -24,6 +24,9 @@ Street Bandit and Hired Blade.
   over, and all 52 abilities in a fight
 - the Scout's six (Marksman, Skirmisher, Lancer, The Predator's Way, Hunt
   Master, Nightblade), also with 52 abilities
+- the Apothecary's six (Remedies, Tonics, Toxins, Deepfire Alchemy, Plague
+  Doctor, Elementist), with another 52: healing, tonics, vials and bombs, and
+  passing statuses and elements around
 - each enemy's abilities, with Bleeding, Venomed, Disoriented, Drowsy, Asleep
   and Defense penalties
 - putting gear on and taking it off, two-handed weapons, what items and sets
@@ -35,7 +38,7 @@ Street Bandit and Hired Blade.
 
 ## What doesn't yet
 
-The ability trees of the other three classes, a second element, the 12 Divine Regalia sets, First Sword's
+The ability trees of the Mage and the Bruise, a second element, the 12 Divine Regalia sets, First Sword's
 Regalia at six pieces, using items, treating injuries, recruiting companions,
 what becomes of a dead one, Hadrian's quest and its rewards, enemies that attack from range or have passives, elites and bosses.
 The engine stops with an error on a class, enemy, item or data field it doesn't
@@ -54,6 +57,34 @@ pieces of one Divine Regalia and Hadrian's quest rewards are refused.
 
 It has to match the JavaScript game, so these are the same in both. Fix them in
 `js/` first, then here.
+
+In the Apothecary's ability trees:
+
+- Weakened Host never does anything: it looks for statuses on the creature, but
+  they are kept beside it (`weakenedHostDirectApply`).
+- Purge does next to no damage. It uses none of the player's Magic, so its bonus
+  for each status it clears has nothing to add to.
+- The Venom from Venom Vial, Tainted Cloud and Plague Draught and the Burning
+  from Velth Charge and Valdrek Charge do no damage each round
+  (`inflictStatusOnHit` gives them no amount).
+- Elemental Reaction, Chain Reaction, Leech Draught and Black Remedy's healing
+  work but print nothing, not even when Chain Reaction kills an enemy and gives
+  gold: `rollPlayerDamageCoreForPipeline` drops what `runReactionHook` returns.
+- A second Sleeping Draught turns Drowsy into Asleep, which is better for the
+  enemy: nothing reads Asleep, and the penalties of Drowsy are gone.
+- Bitter Cure and Transfusion can't be used on a companion, although their code
+  allows for one (`matchTreeAbilityVerb`, `useTreeUtilityAbility`).
+- Elemental Ward does nothing on a companion, because an attack on one doesn't
+  say what kind it is.
+- The Defense from Fortify and Elixir of the Unbroken does nothing for a
+  companion (`effectiveAllyDef`).
+- An infused weapon doesn't change the kind of damage, for the player or a
+  companion, so weaknesses don't matter, and a companion gets nothing from
+  Resonance. With Elemental Communion only companions' attacks give the status.
+- An element chosen for Infuse Weapon, Elemental Ward or Elemental Communion is
+  used again the next time none is chosen (`pendingUtilityElementChoice`).
+- A free strike, such as Riposte, still gets the bonuses of the last vial, bomb
+  or Purge, even rounds later (`actionIdInFlight`).
 
 In the Scout's ability trees:
 
@@ -104,6 +135,10 @@ This needs the .NET 8 SDK. The tests replay fights recorded from the JavaScript
 game. After every command they compare the printed lines, the number of random
 numbers used, and the state of the character and every enemy.
 
+None of the enemies so far attacks with fire, and few are weak to an element. To
+check what depends on that, some of the Apothecary's fights pretend otherwise:
+`"pretend": {"attackType": "fire", "weakTo": "water"}`.
+
 To check many more fights than the committed ones, from the repository root:
 
 ```
@@ -115,7 +150,7 @@ FRAGMENTA_FIGHTS=/tmp/fights.jsonl dotnet test engine-cs
 12 item effects, and `--sets 100` 100 for each of the others and each set bonus. `--companions
 5000` records fights beside companions, and `--companion-gear 100` 100 for each
 effect and set bonus that does something for them. `--trees 40` records 40 for
-each ability of the Warrior's trees, and with `--class scout` of the Scout's. `--spells 60` records 60 for
+each ability of the Warrior's trees, and with `--class scout` or `--class apothecary` of theirs. `--spells 60` records 60 for
 each element and for each effect and set bonus that matters to them.
 
 ## When the JavaScript game changes

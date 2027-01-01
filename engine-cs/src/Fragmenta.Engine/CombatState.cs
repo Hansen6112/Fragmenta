@@ -75,9 +75,6 @@ namespace Fragmenta.Engine
         /// <summary>Elemental abilities used so far in this fight.</summary>
         public int Casts { get; set; }
 
-        /// <summary>Agility from Windcut, until the next round.</summary>
-        public int AgilityBuff { get; set; }
-
         /// <summary>Abilities that Surging Conduit will still strengthen.</summary>
         public int SurgesLeft { get; set; }
 
@@ -220,6 +217,9 @@ namespace Fragmenta.Engine
 
         /// <summary>Given since the last round began, so the next one doesn't count down. Null for those that count down at once.</summary>
         public bool? Fresh { get; set; }
+
+        /// <summary>The ability that carried it over from someone else, if one did.</summary>
+        public string? Source { get; set; }
     }
 
     /// <summary>A status the player or a companion has.</summary>
