@@ -25,6 +25,8 @@ namespace Fragmenta.Engine
             /// <summary>Added to that for every hit: Worldbreaker's Rage.</summary>
             public double AttackBonus;
             public double IgnoresDefense;
+            // For a spell: see TreeAttack.
+            public double MagicPerMissingTenth, DoublesBelowHealth, AttackToo;
             public bool SpendsRage;
             public double CritMultiplier;
             public double ExecutesBelow;
@@ -92,22 +94,35 @@ namespace Fragmenta.Engine
                 SpendsRage = attack.SpendsRage, CritMultiplier = attack.CritMultiplier,
                 ExecutesBelow = attack.ExecutesBelow == null ? 0 : At(attack.ExecutesBelow, rank), OnHit = OnHit(attack, rank, element),
             };
+            // JAVASCRIPT BUG, copied: everything a Bruise does is a spell, so an attack that is meant to use
+            // their Attack uses their Magic, and the part it is meant to use is ignored (`isSpell` in
+            // `rollPlayerDamageCoreForPipeline`).
+            if (_state.Element != null) swing.Magic = (swing.Magic ?? 1) + _moreMagic;
+            if (attack.Turned != null) swing.DamageType = _turnedType;
+            else if (attack.Magic != null && element == null && attack.DamageType == null) swing.DamageType = DamageTypeOf(ActiveElement!);
+            if (attack.MagicPerMissingTenth != null) swing.MagicPerMissingTenth = At(attack.MagicPerMissingTenth, rank);
+            if (attack.AttackToo != null) swing.AttackToo = At(attack.AttackToo, rank);
+            swing.DoublesBelowHealth = attack.DoublesBelowHealth;
+            if (attack.Twin) return TwinSpells(attack, swing, lines);
             if (attack.Spread != null) return RandomSwings(attack, swing, At(attack.Spread, rank), lines);
 
             Enemy target = _combat.Target;
             double powder = attack.PackedPowder ? ByRank("packed_powder", 0.1, 0.15, 0.2) : 0;
             List<Enemy> others = (attack.HitsOthers || powder > 0) && (attack.OthersBelowHealth == null || (double)_state.Health / _state.MaxHealth < attack.OthersBelowHealth)
-                ? _combat.Living.Where(e => e != target && (!attack.OthersInFront || e.Position[0] == 'F') && (!attack.OthersBehind || e.Position == "B" + target.Position[1])).ToList() : new List<Enemy>();
+                ? _combat.Living.Where(e => e != target && (!attack.OthersInFront || e.Position[0] == 'F') && (!attack.OthersInRow || e.Position[0] == target.Position[0]) && (!attack.OthersBehind || e.Position == "B" + target.Position[1])).ToList() : new List<Enemy>();
+            int bolts = attack.BoltRange == null ? attack.Bolts : _rng.Int(attack.BoltRange[0], attack.BoltRange[1]);
+            if (bolts > 0) others = Enumerable.Range(1, bolts - 1).Select(_ => _combat.Living.ElementAt(_rng.Index(_combat.Living.Count()))).ToList();
             int hits = attack.Hits != null ? At(attack.Hits, rank) : attack.RagePerHit > 0 ? _rageSpent / attack.RagePerHit : 1;
             if (!attack.NeverMisses && !PlayerHits(target))
             {
                 lines.Add(Text.About(attack.MissLine, target));
                 return false;
             }
-            Strike(target, swing, damage => Text.About(attack.HitLine, target), lines);
+            Strike(target, swing, damage => SpellLine(attack.HitLine, target), lines);
             foreach (Enemy other in others)
             {
                 if (_state.Combat == null) return true;
+                if (other.Hp <= 0) continue;
                 Strike(other, swing.With(powder > 0 ? swing.Magic!.Value * powder : At(attack.Others!, rank)), damage => ForceCatches(other, damage), lines);
             }
             for (int i = 1; i < hits && _state.Combat != null; i++)
@@ -167,6 +182,8 @@ namespace Fragmenta.Engine
             if (swing.Delivery != null) damage = OpeningReach(damage);
             Hurt(target, damage, "physical");
             lines.Add(line(damage));
+            TellAfterHit(lines);
+            if (target.Hp > 0) InfusedStrike(null, target, damage, lines);
             if (target.Hp <= 0)
             {
                 _deaths += 1;
@@ -188,16 +205,21 @@ namespace Fragmenta.Engine
 
         private Action<Enemy, int, List<string>>? OnHit(TreeAttack attack, int rank, string? element)
         {
-            if (attack.Statuses == null && element == null && attack.Special == null) return null;
+            bool spell = _state.Element != null;
+            if (attack.Statuses == null && element == null && attack.Special == null && !spell) return null;
             return (enemy, damage, lines) =>
             {
                 if (damage == 0) return;
+                if (attack.Statuses == null && element == null && attack.Special == null)
+                {
+                    SpellHits(attack, enemy, damage, lines);
+                    return;
+                }
                 _rng.Next(); // The chance is always 100%.
                 if (attack.Statuses != null || element != null)
                 {
                     string status = attack.Statuses != null ? At(attack.Statuses, rank) : attack.Elements![element!]!;
-                    // JAVASCRIPT BUG, copied: a Venom or Burning from here does no damage (`inflictStatusOnHit`).
-                    AfflictWithFestering(enemy, status, attack.StatusTurns == null ? (int?)null : At(attack.StatusTurns, rank), status == "bleed" ? AtLeastOne(damage * 0.2) : 0);
+                    AfflictWithFestering(enemy, status, attack.StatusTurns == null ? (int?)null : At(attack.StatusTurns, rank), status == "bleed" || status == "venom" || status == "burning" ? AtLeastOne(damage * 0.2) : 0);
                     if (attack.AlsoStatus != null && rank >= attack.AlsoStatusRank) Afflict(enemy, attack.AlsoStatus, attack.AlsoStatusTurns == null ? (int?)null : At(attack.AlsoStatusTurns, rank));
                     lines.Add($"{Text.WithThe(enemy.Template.Name, capitalize: true)} reels under the blow -- {_data.EnemyStatuses[status].Name} takes hold.");
                 }
@@ -206,7 +228,10 @@ namespace Fragmenta.Engine
                 {
                     if (enemy.Status("stagger") != null) Afflict(_combat.Target, "stunned", 1);
                 }
-                else throw new NotSupportedException($"{attack.Name}: {attack.Special} is not ported yet.");
+                else if (attack.Special == "raiseTargetCooldownsOnHit") Suppress(enemy, lines);
+                else if (attack.Special == "riftwalkerSeveringCut") Sever(enemy, lines);
+                else if (attack.Special != "raiseTargetCooldownIfAny") throw new NotSupportedException($"{attack.Name}: {attack.Special} is not ported yet.");
+                if (spell) SpellHits(attack, enemy, damage, lines);
             };
         }
 
@@ -221,8 +246,6 @@ namespace Fragmenta.Engine
 
         // One it already has lasts as long as the longer of the two.
         // Some turn into another one instead.
-        // JAVASCRIPT BUG, copied: an enemy that falls asleep loses nothing by it, and is no longer
-        // drowsy either, because nothing reads Asleep.
         private void Afflict(Enemy enemy, string id, int? turns = null, int damage = 0, int? stacks = null, int? maxStacks = null, string? source = null)
         {
             EnemyStatusEffect effect = _data.EnemyStatuses[id];
@@ -242,13 +265,17 @@ namespace Fragmenta.Engine
         // Unending Onslaught: an off-hand weapon adds half its Attack again, or three quarters.
         private double PairedSteel => _state.Equipment.HasOffhandWeapon ? ByRank("unending_onslaught", 0.5, 0.75) * _state.Equipment.Offhand!.Bonuses.Where(b => b.Stat == "atk").Sum(b => b.Amount) : 0;
 
-        private double CritChance() => Math.Min(0.5, ((_combat.Marked == _combat.Target ? 0.1 : 0) + (_state.AttacksFromAfar ? ByRank("weak_point", 0.05, 0.1, 0.15) : 0) + ByRank("throw_caution", 0.15, 0.25) + _combat.CritBonus) * _combat.CritMultiplier);
+        private double CritChance() => Math.Min(0.5, ((_combat.Marked == _combat.Target ? 0.1 : 0) + _combat.PartingShot + (_state.AttacksFromAfar ? ByRank("weak_point", 0.05, 0.1, 0.15) : 0) + ByRank("throw_caution", 0.15, 0.25) + _combat.CritBonus) * _combat.CritMultiplier);
 
         // After every damage roll of the player's. `damageType` is null for a riposte.
         private void AfterHitFromTrees(Enemy enemy, int damage, string? damageType, bool critical)
         {
             AfterApothecaryHit(enemy, damage, damageType);
-            if (damageType == "fire" && Rank("ash_and_ember") > 0 && _rng.Next() < 0.2) Afflict(enemy, "burning", 2, AtLeastOne(damage * 0.2));
+            if (damageType == "fire" && Rank("ash_and_ember") > 0 && _rng.Next() < 0.2)
+            {
+                Afflict(enemy, "burning", 2, AtLeastOne(damage * 0.2));
+                _afterHit.Add($"{Text.WithThe(enemy.Template.Name, capitalize: true)} catches fire -- Burning takes hold.");
+            }
             if (Rank("rising_rage") > 0) _combat.GainRage(Rank("rising_rage") == 1 ? 5 : 8);
             if (critical && Rank("bloodlust") > 0) _combat.GainRage(10);
             if (critical && Rank("relentless_tracking") > 0 && _combat.Marked == _combat.Target) Afflict(_combat.Target, Rank("relentless_tracking") == 1 ? "relentless_tracking_r1" : "relentless_tracking_r2");
@@ -346,13 +373,16 @@ namespace Fragmenta.Engine
             {
                 if (buff.HealthCost > 0) PayHealth((int)Math.Ceiling(_state.MaxHealth * buff.HealthCost), lines);
                 EaseFromSalve(null, buff, lines);
+                if (buff.Kind == BuffKind.RiverLight) GainShield(JsMath.Round(_state.MaxHealth * buff.Amount));
                 _combat.Buffs.Tick(buff);
             }
             _combat.TauntTurns = Math.Max(0, _combat.TauntTurns - 1);
             _combat.SingleTauntTurns = Math.Max(0, _combat.SingleTauntTurns - 1);
             if (_combat.SingleTauntTurns == 0) _combat.SingleTaunt = null;
             _combat.OnslaughtTurns = Math.Max(0, _combat.OnslaughtTurns - 1);
+            _combat.HandTurns = Math.Max(0, _combat.HandTurns - 1);
             if (_combat.ChosenTurns > 0 && --_combat.ChosenTurns == 0) PayHealth((int)Math.Ceiling(_state.MaxHealth * 0.2), lines);
+            NextBruiseRound();
             NextScoutRound();
             if (_combat.FrenzyTurns > 0 && --_combat.FrenzyTurns == 0) _combat.Rage = 0;
             _combat.IronMountainTurns = Math.Max(0, _combat.IronMountainTurns - 1);
@@ -411,8 +441,11 @@ namespace Fragmenta.Engine
             less += 1 - (1 + _combat.Buffs.Of(BuffKind.TakesMore));
             less += TemperedBlood(_combat.Buffs);
             if (_combat.IronMountainTurns > 0) less += 1 - 0.8;
+            if (_combat.Exhausted) less += 1 - (1 - ByRank("hard_lessons", 0.15, 0.3));
             if (damageType == "fire") less += 1 - (1 - ByRank("skrel", 0.15, 0.3));
-            less += WardAgainst(damageType);
+            if (Rank("attunement_mastery") > 0 && damageType == DamageTypeOf(ActiveElement!)) less += 0.25;
+            less += WardAgainst(_combat.Buffs, damageType);
+            if (IsMagical(damageType)) less += 1 - (1 - _combat.Buffs.Of(BuffKind.NullField));
             less = Math.Min(less, Math.Max(0, _data.DamageBonusCaps.IncomingMitigation - used));
             return JsMath.Round(damage * (1 - less));
         }

@@ -28,6 +28,35 @@ namespace Fragmenta.Engine
             Health = MaxHealth;
         }
 
+        /// <summary>
+        /// One the player has summoned, for the rest of the fight. It has the
+        /// player's Defense times a number, and doesn't fade: without Health it is gone.
+        /// </summary>
+        // JAVASCRIPT BUG, copied: it is given Accuracy and Agility as well, but under other names than
+        // what a companion's are read from (`acc` and `agi` in `createSummon`), so it has 0 of both,
+        // and nothing that would change them (a status, a buff or cover) does.
+        internal Companion(GameData data, SummonKind kind, string name, int maxHealth, int atk, double defense, string position)
+        {
+            _data = data;
+            Id = "";
+            Kind = kind;
+            Template = new CompanionTemplate { Name = name };
+            Equipment = new Equipment(data, forCompanion: true);
+            Health = MaxHealth = maxHealth;
+            Atk = atk;
+            SummonDefense = defense;
+            Position = position;
+        }
+
+        /// <summary>What was summoned, or null for someone who travels with the player.</summary>
+        public SummonKind? Kind { get; }
+
+        /// <summary>A summon's Defense, which isn't always a whole number.</summary>
+        public double SummonDefense { get; }
+
+        /// <summary>How many more of the player's basic attacks it stays for, or null if it doesn't leave.</summary>
+        public int? StaysFor { get; internal set; }
+
         public string Id { get; }
         public CompanionTemplate Template { get; }
         public string Name => Template.Name;
@@ -67,6 +96,9 @@ namespace Fragmenta.Engine
 
         /// <summary>Damage it takes before Health does, in one fight.</summary>
         public int TempHealth { get; internal set; }
+
+        /// <summary>It came from the player's Ward or Sanctum, for Retaliating Ward.</summary>
+        public bool Warded { get; internal set; }
 
         /// <summary>Front or back row and column in the current or last fight, or null if dead when it began.</summary>
         public string? Position { get; internal set; }
@@ -127,6 +159,7 @@ namespace Fragmenta.Engine
         /// <summary>Set bonuses don't add to a companion's stats, as in the JavaScript game.</summary>
         internal void RecomputeStats(int level)
         {
+            if (Kind != null) return; // a summon keeps the stats it was called with
             int oldMaxHealth = MaxHealth;
             Level = level;
             StatTable b = _data.Player.Base, mod = Template.Mods, growth = Template.Growth;
@@ -160,6 +193,13 @@ namespace Fragmenta.Engine
             Health += healed;
             return healed;
         }
+    }
+
+    public enum SummonKind
+    {
+        Construct,
+        Familiar,
+        Skeleton,
     }
 
     /// <summary>A lasting injury from being knocked down. It lowers one stat until it is treated.</summary>

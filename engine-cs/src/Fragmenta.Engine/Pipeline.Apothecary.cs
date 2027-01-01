@@ -5,10 +5,6 @@ using System.Linq;
 namespace Fragmenta.Engine
 {
     // What only the Apothecary's ability trees do in a fight.
-    //
-    // Left out because the JavaScript game doesn't do anything with it either:
-    // Weakened Host looks for an enemy's statuses in the wrong place, so it never
-    // makes anyone take more damage (`weakenedHostDirectApply`).
     internal sealed partial class Pipeline
     {
         private static readonly string[] Vials = { "venom_vial", "reagent_flask", "tainted_cloud", "plague_draught" };
@@ -23,6 +19,7 @@ namespace Fragmenta.Engine
         /// <summary>What an attack does before the round starts.</summary>
         public void Prepare(string name, TreeAttack attack, int rank, List<string> lines)
         {
+            PrepareBruise(attack, rank, lines);
             if (attack.Bomb && Rank("volatility") > 0)
             {
                 _combat.Volatility = Math.Min(5, _combat.Volatility + 1);
@@ -38,8 +35,6 @@ namespace Fragmenta.Engine
                 _combat.Volatility = 0;
             }
             if (!attack.Purges) return;
-            // JAVASCRIPT BUG, copied: Purge uses none of the player's Magic, so this strengthens
-            // nothing and it always does next to no damage (`magicPctByRank: [0]`).
             int removed = _combat.PlayerStatuses.Count;
             Cleanse(null, name, lines);
             foreach (Companion companion in _state.Party.Where(c => c.Alive))
@@ -53,37 +48,71 @@ namespace Fragmenta.Engine
         // Magic of the player's that an ability uses a part of.
         private int RollTreeSpell(Enemy enemy, Swing swing)
         {
-            int damage = RollSpellDamage(enemy, swing.DamageType!, swing.Used, swing.Magic!.Value);
+            double part = swing.Magic!.Value + Math.Floor(Math.Max(0, 1 - (double)_state.Health / _state.MaxHealth) * 10) * swing.MagicPerMissingTenth;
+            if ((double)_state.Health / _state.MaxHealth < swing.DoublesBelowHealth) part *= 2;
+            if (_combat.LastAttack == "purge") part += _combat.PurgeBonus;
+            int damage = RollSpellDamage(enemy, swing.DamageType!, swing.Used, part, swing.AttackToo > 0 ? JsMath.Round(PlayerAtk * swing.AttackToo) : 0);
             AfterDamageRoll(damage);
             AfterApothecaryHit(enemy, damage, swing.DamageType);
-            return damage;
+            return damage + FromUnifiedTheory;
         }
 
         // The status an enemy has that this kind of damage sets off.
         private static EnemyStatus? ReactsTo(Enemy enemy, string? damageType) =>
             Array.IndexOf(Reactive, damageType) < 0 ? null : enemy.Statuses.Find(s => s.Effect.DamageType != damageType && Array.IndexOf(Reactive, s.Effect.DamageType) >= 0);
 
-        // `damageType` is null for a free strike. This comes before the damage is done.
-        // JAVASCRIPT BUG, copied: nothing here is ever printed, not even that an enemy died
-        // (`runReactionHook` in `rollPlayerDamageCoreForPipeline`).
-        private void AfterApothecaryHit(Enemy enemy, int damage, string? damageType)
+        // What the trees say about a hit, for after the line about the hit.
+        private readonly List<string> _afterHit = new List<string>();
+
+        private void TellAfterHit(List<string> lines)
         {
-            if (Rank("elemental_reaction") > 0 && ReactsTo(enemy, damageType) is EnemyStatus status) React(enemy, status, damage, damageType!);
-            if (Rank("leech_draught") > 0 && LastUsed(Vials)) Heal(MostHurt(), AtLeastOne(damage * ByRank("leech_draught", 0.15, 0.25)));
-            if (_combat.LastAttack != "black_remedy") return;
-            int share = AtLeastOne((double)damage / (1 + _state.Party.Count(c => c.Alive)));
-            foreach (Companion? friend in Everyone()) Heal(friend, share);
+            lines.AddRange(_afterHit);
+            _afterHit.Clear();
         }
 
-        private void React(Enemy enemy, EnemyStatus status, int damage, string damageType)
+        // `damageType` is null for a free strike. This comes before the damage is done.
+        private void AfterApothecaryHit(Enemy enemy, int damage, string? damageType)
         {
+            if (Rank("elemental_reaction") > 0 && ReactsTo(enemy, damageType) is EnemyStatus status) React(enemy, status, damage, damageType!, _afterHit);
+            if (Rank("leech_draught") > 0 && LastUsed(Vials))
+            {
+                Companion? worst = MostHurt();
+                int healed = Heal(worst, AtLeastOne(damage * ByRank("leech_draught", 0.15, 0.25)));
+                if (healed > 0) _afterHit.Add($"Leech Draught siphons {healed} Health to {worst?.Name ?? "you"}.");
+            }
+            if (_combat.LastAttack != "black_remedy") return;
+            int share = AtLeastOne((double)damage / (1 + _state.Party.Count(c => c.Alive)));
+            foreach (Companion? friend in Everyone())
+            {
+                int healed = Heal(friend, share);
+                if (healed > 0) _afterHit.Add(Mends("Black Remedy", friend, healed));
+            }
+        }
+
+        // Weakened Host: an enemy with two of the player's statuses takes more damage.
+        // JAVASCRIPT BUG, copied: only from free strikes, because every other attack leaves this
+        // out (`rollPlayerDamageCoreForPipeline` never calls `calculateIncomingDamage`).
+        private double Weakened(Enemy enemy, double damage) => Rank("weakened_host") > 0 && enemy.Statuses.Count >= 2 ? JsMath.Round(damage * 1.1) : damage;
+
+        private void React(Enemy enemy, EnemyStatus status, int damage, string damageType, List<string> lines)
+        {
+            string name = Text.WithThe(enemy.Template.Name);
+            lines.Add($"{Text.WithThe(enemy.Template.Name, capitalize: true)}'s {status.Effect.Name} erupts into a reaction!");
             enemy.Statuses.Remove(status);
             List<Enemy> row = _combat.Living.Where(e => e.Position[0] == enemy.Position[0]).ToList();
-            if (status.Effect.Id == "drenched" && damageType == "lightning") foreach (Enemy each in row) Afflict(each, "shocked", 1);
-            if (status.Effect.Id == "drenched" && damageType == "frost") Afflict(enemy, "frozen", 1);
+            if (status.Effect.Id == "drenched" && damageType == "lightning")
+            {
+                foreach (Enemy each in row) Afflict(each, "shocked", 1);
+                lines.Add("Conduction crackles across the row -- every enemy there is Shocked.");
+            }
+            if (status.Effect.Id == "drenched" && damageType == "frost")
+            {
+                Afflict(enemy, "frozen", 1);
+                lines.Add($"Flash Freeze locks {name} in place -- Frozen.");
+            }
             row.Remove(enemy);
             foreach (Enemy next in row.Take(Rank("chain_reaction")))
-                Detonate(next, AtLeastOne(damage * ByRank("elemental_reaction", 0.2, 0.3) * 0.5), _ => "", new List<string>());
+                Detonate(next, AtLeastOne(damage * ByRank("elemental_reaction", 0.2, 0.3) * 0.5), dealt => $"The reaction arcs out, striking {Text.WithThe(next.Template.Name)} for {dealt} damage.", lines);
         }
 
         private void Detonate(Enemy enemy, int damage, Func<int, string> line, List<string> lines)
@@ -111,7 +140,7 @@ namespace Fragmenta.Engine
         {
             int rank = id == "venom" || id == "corrosion" ? Rank("festering") : 0;
             if (rank == 0) Afflict(enemy, id, turns, damage);
-            else Afflict(enemy, id, (turns ?? _data.EnemyStatuses[id].Turns) + 1, maxStacks: id == "venom" ? 3 + rank : (int?)null);
+            else Afflict(enemy, id, (turns ?? _data.EnemyStatuses[id].Turns) + 1, damage, maxStacks: id == "venom" ? 3 + rank : (int?)null);
         }
 
         // ---- Healing. Null is the player. ----
@@ -176,10 +205,8 @@ namespace Fragmenta.Engine
         // Written as 1 - (1 - x), like the JavaScript, so that it rounds the same way.
         private double TemperedBlood(Buffs buffs) => buffs.All.Any(b => b.Tonic) ? 1 - (1 - ByRank("tempered_blood", 0.05, 0.08, 0.1)) : 0;
 
-        // JAVASCRIPT BUG, copied: Elemental Ward does nothing on a companion, because an
-        // attack on one doesn't say what kind it is (`calculateIncomingDamage` in js/data/actions.js).
-        private double WardAgainst(string? damageType) =>
-            _combat.Buffs.Find(BuffKind.Ward) is Buff ward && ward.Element == damageType ? 1 - (1 - ward.Amount) : 0;
+        private static double WardAgainst(Buffs buffs, string? damageType) =>
+            buffs.Find(BuffKind.Ward) is Buff ward && ward.Element == damageType ? 1 - (1 - ward.Amount) : 0;
 
         /// <summary>Takes this from Temporary Health first. Returns what is left.</summary>
         private static int AbsorbFor(Companion companion, int damage, List<string> lines)
@@ -191,26 +218,35 @@ namespace Fragmenta.Engine
             return damage - absorbed;
         }
 
-        // ---- A companion whose weapon is infused ----
+        // ---- An infused weapon ----
 
-        // JAVASCRIPT BUG, copied: it only changes how an enemy's death is described. The attack
-        // is still of the weapon's kind, so weaknesses don't matter, and neither does Resonance.
+        /// <summary>The kind of damage a companion's attacks do.</summary>
+        private static string DamageTypeOf(Companion companion) => companion.Buffs.Find(BuffKind.Infused)?.Element ?? companion.Equipment.Mainhand?.DamageType ?? "blunt";
+
+        // Resonance: a little more when the enemy is weak to the element.
+        private double Resonance(Buffs buffs, string? damageType) =>
+            Rank("resonance") > 0 && buffs.Find(BuffKind.Infused)?.Element == damageType && _combat.Target.Template.DmgTags.TryGetValue(damageType!, out string? tag) && tag == "weak" ? 0.05 : 0;
+
+        // How an enemy's death is described.
         private static string StruckBy(Companion companion) => companion.Buffs.Find(BuffKind.Infused)?.Element ?? "physical";
 
         // Elemental Communion, which Infuse Weapon is the same as but without this.
-        private void InfusedStrike(Companion companion, Enemy enemy, int damage, List<string> lines)
+        private void InfusedStrike(Companion? companion, Enemy enemy, int damage, List<string> lines)
         {
-            string? status = companion.Buffs.Find(BuffKind.Infused)?.Status;
+            string? status = BuffsOf(companion).Find(BuffKind.Infused)?.Status;
             if (status == null || damage <= 0) return;
             Afflict(enemy, status, 1);
-            lines.Add($"{companion.Name}'s infused strike leaves {Text.WithThe(enemy.Template.Name)} {_data.EnemyStatuses[status].Name}.");
+            lines.Add($"{(companion == null ? "Your" : companion.Name + "'s")} infused strike leaves {Text.WithThe(enemy.Template.Name)} {_data.EnemyStatuses[status].Name}.");
         }
 
         // ---- Everything else ----
 
-        /// <summary>The element an ability that isn't an attack uses.</summary>
-        private string ChosenElement(TreeAbility ability) =>
-            _combat.ChosenElement != null && ability.Elements!.ContainsKey(_combat.ChosenElement) ? _combat.ChosenElement : ability.DefaultElement!;
+        /// <summary>The element chosen for an ability that isn't an attack.</summary>
+        public string? ChosenElement { get; set; }
+
+        // Or the ability's usual one.
+        private string ElementFor(TreeAbility ability) =>
+            ChosenElement != null && ability.Elements!.ContainsKey(ChosenElement) ? ChosenElement : ability.DefaultElement!;
 
         private static string Capitalized(string element) => char.ToUpperInvariant(element[0]) + element.Substring(1);
 
@@ -233,14 +269,13 @@ namespace Fragmenta.Engine
                     }
                     return true;
                 case "field_triage":
+                case "benediction":
                     Cleanse(friend, node.Name, lines);
                     if (self > 0) lines.Add(Mends(node.Name, friend, Mend(friend, self), " also"));
                     return true;
                 case "rousing_tonic":
                 case "fortify":
                 case "quickening_draught":
-                    // JAVASCRIPT BUG, copied: Defense does nothing for a companion, here and from
-                    // Elixir of the Unbroken (`effectiveAllyDef`).
                     BuffKind kind = node.Id == "rousing_tonic" ? BuffKind.Attack : node.Id == "fortify" ? BuffKind.Defense : BuffKind.Agility;
                     bool both = friend != null && ability.SecondDose > 0 && Rank("double_dose") >= ability.SecondDose;
                     foreach (Companion? each in both ? new[] { null, friend } : new[] { friend })
@@ -251,9 +286,9 @@ namespace Fragmenta.Engine
                     if (ability.SelfSpeed != null && friend == null) _combat.Buffs.Give(BuffKind.Speed, At(ability.SelfSpeed, rank), turns, tonic: true);
                     return true;
                 case "bracing_salve":
-                    int shield = AtLeastOne(MaxHealthOf(friend) * self);
-                    if (friend == null) _combat.TempHealth = Math.Max(_combat.TempHealth, shield);
-                    else friend.TempHealth = Math.Max(friend.TempHealth, shield);
+                case "ward":
+                case "jury_rigged_ward":
+                    int shield = Shield(friend, self);
                     lines.Add($"{node.Name} wraps {whom} in a shimmering ward of {shield} Temporary Health.");
                     BuffsOf(friend).Give(BuffKind.BracingSalve, 0, 3 + Rank("long_brew"), tonic: true);
                     return true;
@@ -263,16 +298,18 @@ namespace Fragmenta.Engine
                     lines.Add($"{node.Name} surges through the party -- everyone's Attack and Defense rise for {turns} round(s).");
                     return true;
                 case "bitter_cure":
-                    // JAVASCRIPT BUG, copied: this and Transfusion can't be used on a companion (`matchTreeAbilityVerb`).
-                    List<ActiveStatus> moved = _combat.PlayerStatuses.Where(s => s.Effect.General).Take((int)self).ToList();
+                    List<ActiveStatus> carried = friend?.Statuses ?? _combat.PlayerStatuses;
+                    List<ActiveStatus> moved = carried.Where(s => s.Effect.General).Take((int)self).ToList();
                     foreach (ActiveStatus status in moved)
                     {
-                        _combat.PlayerStatuses.Remove(status);
-                        int damage = status.Effect.Dot == null ? 0 : AtLeastOne(_state.MaxHealth * status.Effect.Dot.PctMaxHp * status.Stacks);
+                        carried.Remove(status);
+                        int damage = status.Effect.Dot == null ? 0 : AtLeastOne(MaxHealthOf(friend) * status.Effect.Dot.PctMaxHp * status.Stacks);
                         Afflict(target, status.Id, status.TurnsLeft, damage, status.Stacks, source: node.Name);
                     }
-                    lines.Add(moved.Count > 0 ? $"{node.Name} draws the sickness from you and lashes it onto {name}." : "You have nothing to cure.");
-                    Bloodletting(null, moved.Select(s => s.Id).ToList(), lines);
+                    // JAVASCRIPT BUG, copied: for a companion it says "The Kessa Vire nothing to cure."
+                    lines.Add(moved.Count > 0 ? $"{node.Name} draws the sickness from {whom} and lashes it onto {name}."
+                        : $"{(friend == null ? "You have" : Text.WithThe(friend.Name, capitalize: true))} nothing to cure.");
+                    Bloodletting(friend, moved.Select(s => s.Id).ToList(), lines);
                     return true;
                 case "pandemic":
                     List<Enemy> others = _combat.Living.Where(e => e != target).ToList();
@@ -284,7 +321,7 @@ namespace Fragmenta.Engine
                 case "transfusion":
                     PayHealth(AtLeastOne(_state.MaxHealth * ability.HealthCost), lines);
                     // What makes the player's other healing stronger doesn't count here.
-                    if (_state.Health > 0) lines.Add(Mends(node.Name, null, _state.Heal(AtLeastOne(_state.MaxHealth * self))));
+                    if (_state.Health > 0) lines.Add(Mends(node.Name, friend, Heal(friend, AtLeastOne(MaxHealthOf(friend) * self))));
                     return true;
                 case "cataclysm":
                     List<Enemy> marked = _combat.Living.Where(e => e.Statuses.Exists(s => Array.IndexOf(Reactive, s.Effect.DamageType) >= 0)).ToList();
@@ -297,24 +334,22 @@ namespace Fragmenta.Engine
                     if (marked.Count == 0) lines.Add("Nothing out there is primed to react.");
                     return true;
                 case "infuse_weapon":
-                    // JAVASCRIPT BUG, copied: the player's attacks get stronger but stay of their own
-                    // kind, and Elemental Communion's don't give the status either.
-                    string element = ChosenElement(ability);
+                    string element = ElementFor(ability);
                     BuffsOf(friend).Replace(new Buff(BuffKind.Infused, self, turns, element: element));
                     lines.Add($"{(friend == null ? "Your" : friend.Name + "'s")} weapon hums with infused {Capitalized(element)}, for {turns} round(s).");
                     return true;
                 case "elemental_ward":
-                    element = ChosenElement(ability);
+                    element = ElementFor(ability);
                     BuffsOf(friend).Give(BuffKind.Ward, self, turns, element: element);
                     lines.Add($"A ward of {Capitalized(element)} settles over {whom}, for {turns} round(s).");
                     return true;
                 case "elemental_communion":
-                    element = ChosenElement(ability);
+                    element = ElementFor(ability);
                     foreach (Companion? each in Everyone()) BuffsOf(each).Replace(new Buff(BuffKind.Infused, self, turns, element: element, status: ability.Elements![element]));
                     lines.Add($"{node.Name} infuses the whole party with {Capitalized(element)}, for {turns} round(s).");
                     return true;
                 default:
-                    return false;
+                    return UseMageTactic(node, ability, rank, self, turns, friend, lines);
             }
         }
     }

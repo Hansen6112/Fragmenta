@@ -15,10 +15,10 @@ const PARTY_EFFECTS = ["sang_cu_ie010_officers_intercession", "sang_sec_ie005_ga
 const SPELL_EFFECTS = [
   "elemental_focus", "conduit_ease", "surging_conduit", "spell_echo", "rivers_favor", "conduit_mastery", "brace", "patient_aim",
   "feinting_edge", "arcane_overflow", "precision_formula", "twin_rivers", "arcane_convergence", "world_walker", "trailblazer",
-  "seedbearer", "living_forge", "hourglass_reserve", "swift_passage", "eureka",
+  "seedbearer", "living_forge", "hourglass_reserve", "swift_passage", "eureka", "river_harmony",
 ];
 // The same, for those that only matter to abilities from trees.
-const TREE_EFFECTS = ["perfect_recall", "tactical_memory", "perfect_timing", "master_strategist"];
+const TREE_EFFECTS = ["perfect_recall", "tactical_memory", "perfect_timing", "master_strategist", "evasive_guard"];
 // These change nothing in the fights ported so far: they are about travel,
 // shops, or abilities, enemies and statuses that aren't ported.
 // Move one to the list above when what it affects is ported.
@@ -26,9 +26,9 @@ const INERT_EFFECTS = [
   "trailwise", "merchants_eye", "stalwart", "heatproof", "spell_ward", "ambush_sense", "surefooted",
   "coldproof", "ambush_mastery", "iron_will", "concussion_guard", "overwhelming_force", "second_wind",
   // Only against elites and bosses, or only for actions other than attacking.
-  "kingslayer", "evasive_guard", "evasive_release",
-  // A second element, or enemies that use magic.
-  "conduit_ascendant", "river_harmony", "adaptive_ward", "mirror_soul",
+  "kingslayer", "evasive_release",
+  // A third element, which isn't ported, or enemies that use magic.
+  "conduit_ascendant", "adaptive_ward", "mirror_soul",
   // Nothing in js/ reads these.
   "titans_endurance", "fatewoven", "gentle_crossing", "rest_eternal", "calm_beyond_fear", "redirected_fate", "threads_intertwined",
   "double_or_nothing", "grounded", "unbound_spirit", "crafted_perfection", "moment_preserved",
@@ -59,7 +59,7 @@ const PORTED_SET_BONUSES = [
 const SPELL_SET_BONUSES = [
   "kabal_elemental_focus_115", "kabal_river_mastery", "legion_disciplined_formation", "siegecorps_brace_atk", "novitiate_focus_112",
   "novitiate_free_first_cast", "conduitmaster_ease_40", "conduitmaster_surging_twice", "leviathan_water_heal_75", "prekabal_focus_120",
-  "fragmenta_surging_twice", "fragmenta_tag_override",
+  "fragmenta_surging_twice", "fragmenta_tag_override", "prekabal_generic_synergy_140",
 ];
 // The same, for those that only matter to abilities from trees.
 const TREE_SET_BONUSES = ["examiner_tacticalmemory_50", "firstkingdom_tacticalmemory_50", "firstkingdom_cooldowns"];
@@ -70,7 +70,7 @@ const INERT_SET_BONUSES = [
   "mugamiirsafor_contract_10", "courier_trailwise_20", "courier_travel_75", "masterappraiser_merchantseye_15", "ashforged_heatproof_immunity",
   "canopyranger_ambushsense_50", "canopyranger_ranged_130", "sandstrider_heatproof_trailwise", "sandstrider_contract_10",
   "tidemerchant_merchantseye_10", "tidemerchant_jobgold_5", "stormwatch_spellward_20", "storm_barrier", "lizardfolk_corrosionproof_full",
-  "prekabal_generic_synergy_140", "marsh_survivor", "dragonslayer", "queencarapace_corrosionproof_stalwart", "leviathan_coldproof_spellward",
+  "marsh_survivor", "dragonslayer", "queencarapace_corrosionproof_stalwart", "leviathan_coldproof_spellward",
 ];
 const setBonuses = (tier) => [...(tier.special ? [tier.special] : []), ...(tier.effects || [])];
 // The number of pieces at which a set does something that isn't ported, or null.

@@ -29,10 +29,10 @@ const ENEMY_STATUS_IDS = [
   "sunder_armor_r1", "sunder_armor_r2", "heavy_mastery_sunder",
   "pinned", "slowed", "rooted", "fear", "intimidated", "off_balance", "creeping_dread", "creeping_dread_2",
   "relentless_tracking_r1", "relentless_tracking_r2", "lancer_disarm_r1", "lancer_disarm_r2",
-  "venom", "drowsy", "asleep", "disoriented", "obscured", "drenched", "crushed", "unsteady",
+  "venom", "drowsy", "asleep", "disoriented", "obscured", "drenched", "crushed", "unsteady", "arcane_bleed", "blight", "corpse_rot",
 ];
 // Classes whose ability trees are ported.
-const TREE_CLASS_IDS = ["warrior", "scout", "apothecary"];
+const TREE_CLASS_IDS = ["warrior", "scout", "apothecary", "mage", "bruise"];
 // Every field of an ability in a ported tree that the C# has, or that says
 // what every ported attack does. Anything else stops the export.
 const KNOWN_ATTACK_FIELDS = [
@@ -42,6 +42,11 @@ const KNOWN_ATTACK_FIELDS = [
   "spendsAllRage", "spendsAllRageForHits", "perHitCritChanceBonus", "staggerAllEnemiesOnCast",
   "critChanceMultiplierByRank", "excludesTargetFromRetaliation", "splashFrontRowOnly", "piercesToColumnBehind", "executeFallback",
   "forcesSpellBranch", "magicPctByRank", "splashMagicPctByRank", "elementChoice", "bomb", "packedPowderSplashEligible", "spendsVolatility", "cleansesAllFriendliesForPurge",
+  "appliesRiderChance", "appliesRiderChanceOverrideIfNodeRank", "riderDurationMultiplier", "splashSameRowOnly", "boltCount", "twinElementAttack", "missingHealthMagicPctPerTenth",
+  "doublesBelowCasterHpPct", "secondaryAtkPctByRank", "selfBarrierPctOfDamageDealtByRankOfNode",
+  "addsWildcastingStrain", "spendsWildcastingStrain", "addsStashedMagicPctBonus", "boltCountRange", "changesRow", "turnsTheTables", "oldMagicRunePctByRank",
+  "cannotBeCountered",
+  "unmakingConditionalBonus", // Never does anything: see Pipeline.Mage.cs.
   "ignoresCover", // Every ability does, because none has a delivery.
 ];
 const KNOWN_ABILITY_FIELDS = [
@@ -50,11 +55,17 @@ const KNOWN_ABILITY_FIELDS = [
   "cooldownByRank", "nextAttackBuff", "dodgeChanceBuffPctByRank", "alsoSetsTrueField", "entersConcealed", "alsoQueuesStaggerOnNextHit", "huntersMark", "coordinatedStrike", "runThemDown",
   "healFriendly", "cleanseFriendly", "buffFriendly", "tempHealthFriendly", "moveStatusToEnemy", "copyStatusesToOtherEnemies", "selfHealthCostThenHealFriendly",
   "infuseElementFriendly", "elementalWardFriendlyChoice", "infuseElementParty", "triggersElementistReactionOnEveryMarked", "waivesActionCostIfLearned",
+  "elementalWardFriendly", "dispelEnemy", "tempHealthParty", "counterspellArm", "selfHarmChanceThenNextAttackBuff", "grantsRecurringSelfBarrier", "raiseAllEnemyCooldownsByRank",
+  "selfOnly", "inflictOnEnemy", "purloinEnemy", "changesRow", "nextIncomingAttackAccDebuffByRank", "recollectsLastElementalAbility", "recollectsLastThreeElementalAbilities",
+  "stepBetween", "unboundStep", "summonConstructForPlayer", "summonFamiliarsForPlayer", "raiseSkeletonFromCorpse", "raiseSkeletonsFromAllCorpses", "inflictOnEnemyRow",
 ];
 
 // The text comes from functions that take a creature. This name keeps its
 // place in the text, and starts with "the" so that no other is added.
 const target = "the {target}";
+// The same for the elements of a Mage's spells. The verb has the whole phrase for a hit.
+const elementStandIns = { "{element}": { name: "{element}", verb: () => "{verb}" }, "{primary}": { name: "{primary}" }, "{secondary}": { name: "{secondary}" } };
+const caster = { activeElement: "{element}", primaryElement: "{primary}", secondaryElement: "{secondary}" };
 
 // The ability of one node, with the numbers of each rank. What it does with
 // them is written in C#.
@@ -63,38 +74,45 @@ function abilityData(node) {
   const unknown = [...Object.keys(a).filter((k) => !KNOWN_ABILITY_FIELDS.includes(k)), ...Object.keys(act).filter((k) => !KNOWN_ATTACK_FIELDS.includes(k))];
   if (unknown.length) throw new Error(`${node.id}: ${unknown.join(", ")} isn't ported`);
   // What an Apothecary does for one person, and for the party or the enemies.
-  const friendly = a.healFriendly || a.cleanseFriendly || a.buffFriendly || a.tempHealthFriendly || a.infuseElementFriendly || a.elementalWardFriendlyChoice;
-  // JAVASCRIPT BUG, copied: Bitter Cure and Transfusion can't be used on a companion, although
-  // their code allows for one (`matchTreeAbilityVerb`, `useTreeUtilityAbility`).
-  const other = friendly || a.moveStatusToEnemy || a.selfHealthCostThenHealFriendly || a.infuseElementParty || a.copyStatusesToOtherEnemies || a.triggersElementistReactionOnEveryMarked || {};
+  const friendly = a.healFriendly || a.cleanseFriendly || a.buffFriendly || a.tempHealthFriendly || a.infuseElementFriendly || a.elementalWardFriendlyChoice || a.moveStatusToEnemy || a.selfHealthCostThenHealFriendly;
+  const other = friendly || a.infuseElementParty || a.copyStatusesToOtherEnemies || a.triggersElementistReactionOnEveryMarked || {};
   // Each element with the status it gives, if any. Its damage always has the same name.
   const elements = (c) => c && Object.fromEntries((Array.isArray(c.vocabulary) ? c.vocabulary.map((e) => [e, null]) : Object.entries(c.vocabulary)).map(([e, v]) => {
     if (v && v.damageType && v.damageType !== e) throw new Error(`${node.id}: ${e} does ${v.damageType} damage`);
     return [e, v && v.statusId ? v.statusId : v];
   }));
   const choice = act.elementChoice || other.elementChoice;
+  const magic = act.twinElementAttack ? act.twinElementAttack.magicPctByRank : act.magicPctByRank, ward = a.elementalWardFriendly || {}, rider = act.appliesRiderChanceOverrideIfNodeRank;
+  if (rider && rider.chance !== 1) throw new Error(`${node.id}: a better chance that isn't certain isn't ported`);
+  if ((act.boltCount || act.boltCountRange) && act.splashMagicPctByRank.join() !== act.magicPctByRank.join()) throw new Error(`${node.id}: bolts that differ aren't ported`);
   if (act.forcesSpellBranch && !act.magicPctByRank) throw new Error(`${node.id}: a spell without magicPctByRank isn't ported`);
-  const rounds = a.buffFriendly || a.infuseElementFriendly || a.elementalWardFriendlyChoice || a.infuseElementParty || a.taunt || a.partyBuff || a.selfTimedField || a.titansStride || a.runThemDown || {};
+  const rounds = a.buffFriendly || a.infuseElementFriendly || a.elementalWardFriendlyChoice || a.infuseElementParty || a.taunt || a.partyBuff || a.selfTimedField || a.titansStride || a.runThemDown || a.inflictOnEnemy || {};
   const present = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v != null));
   const hit = act.onHitChanceEffect || {}, onCast = act.selfDebuffOnCast || {};
   if (onCast.key && !["incomingDmgIncreasePct", "dodgeChanceBuff"].includes(onCast.key)) throw new Error(`${node.id}: ${onCast.key} isn't ported`);
+  const raised = a.raiseSkeletonFromCorpse || a.raiseSkeletonsFromAllCorpses || {};
   const perRank = Array(node.maxRank).fill(0);
   return present({
     cooldown: a.cooldown, cooldowns: a.cooldownByRank, needsShield: a.requiresShield || act.requiresShield, needsRage: a.requiresRage, freeAction: a.freeAction, oncePerFight: a.oncePerFight,
     turns: rounds.turns, turnsByRank: rounds.turnsByRank, bonusTurnsFrom: rounds.bonusTurnsFromNode && rounds.bonusTurnsFromNode.node,
     tauntsAll: a.taunt && a.taunt.scopeByRank.map((scope) => scope === "all"),
-    onFriend: friendly ? true : null, tonic: rounds.tonic, secondDose: rounds.secondTargetIfNodeRank && rounds.secondTargetIfNodeRank.minRank,
+    onFriend: (friendly && !a.selfOnly) ? true : null, tonic: rounds.tonic, secondDose: rounds.secondTargetIfNodeRank && rounds.secondTargetIfNodeRank.minRank,
     selfSpeed: rounds.selfOnlyExtra && rounds.selfOnlyExtra.amountByRank, alsoDefense: rounds.secondary && rounds.secondary.selfPctByRank, freeOnceWith: a.waivesActionCostIfLearned,
     elements: a.action ? null : elements(choice), defaultElement: a.action || !choice ? null : choice.default,
-    self: other.pctByRank || other.healPctByRank || other.amountByRank || other.countByRank || other.durationScaleByRank || rounds.selfPctByRank || rounds.maxHealthPctByRank || a.atkBuffPctByRank || a.defBuffPctByRank || (a.selfHealthCostThenNextAttackBuff || a.nextAttackBuff || a.coordinatedStrike || {}).pctByRank
-      || a.dodgeChanceBuffPctByRank || (a.entersConcealed || {}).chancePctByRank,
-    healthCost: (a.selfHealthCostThenNextAttackBuff || {}).costPct || other.costPct || rounds.selfDrainMaxHpPctPerTurn,
-    allies: rounds.allyPctByRank, takesMore: (a.incomingDmgIncreasePctByRank || [])[0],
+    self: other.pctByRank || other.healPctByRank || other.amountByRank || other.countByRank || other.durationScaleByRank || a.raiseAllEnemyCooldownsByRank || rounds.selfPctByRank || rounds.maxHealthPctByRank || a.atkBuffPctByRank || a.defBuffPctByRank || (a.selfHealthCostThenNextAttackBuff || a.selfHarmChanceThenNextAttackBuff || a.nextAttackBuff || a.coordinatedStrike || {}).pctByRank
+      || a.dodgeChanceBuffPctByRank || (a.entersConcealed || {}).chancePctByRank || a.nextIncomingAttackAccDebuffByRank || (a.recollectsLastElementalAbility || {}).pctByRank
+      || (a.recollectsLastThreeElementalAbilities && [a.recollectsLastThreeElementalAbilities.pct]) || raised.healthPctByRank,
+    healthCost: (a.selfHealthCostThenNextAttackBuff || a.selfHarmChanceThenNextAttackBuff || {}).costPct || other.costPct || rounds.selfDrainMaxHpPctPerTurn,
+    chance: (a.selfHarmChanceThenNextAttackBuff || {}).chancePct, ward: ward.pctByRank, barrier: (a.tempHealthParty || a.grantsRecurringSelfBarrier || {}).pctByRank,
+    allies: rounds.allyPctByRank || raised.atkPctByRank, takesMore: (a.incomingDmgIncreasePctByRank || [])[0],
     attack: a.action && present({
-      name: act.name, missLine: act.missLine && act.missLine(null, { name: target })[0], neverMisses: act.toHit === "none" || null, hitLine: act.flavorLine(null, { name: target })[0],
-      damageType: ["inherit", "fromElementChoice"].includes(act.damageType) ? null : act.damageType, magic: act.forcesSpellBranch ? act.magicPctByRank : null,
+      name: act.name, missLine: act.missLine && act.missLine(null, { name: target })[0], neverMisses: act.toHit === "none" || null, hitLine: act.flavorLine(caster, { name: target })[0],
+      damageType: ["inherit", "fromElementChoice", "fromActiveElement", "fromLastTurnedAbility"].includes(act.damageType) ? null : act.damageType, magic,
+      twin: act.twinElementAttack ? true : null, bolts: act.boltCount, boltRange: act.boltCountRange, ofElement: act.damageType === "fromActiveElement" ? true : null, strain: act.addsWildcastingStrain, spendsStrain: act.spendsWildcastingStrain, changesRow: act.changesRow, uncounterable: act.cannotBeCountered,
+      turned: act.turnsTheTables && act.turnsTheTables.magicPctByRank, rune: act.oldMagicRunePctByRank, magicPerMissingTenth: act.missingHealthMagicPctPerTenth, doublesBelowHealth: act.doublesBelowCasterHpPct, attackToo: act.secondaryAtkPctByRank,
+      elementHits: act.appliesRiderChance, elementHitsSurely: rider && { node: rider.node, rank: rider.minRank }, elementTurns: act.riderDurationMultiplier, shieldFrom: act.selfBarrierPctOfDamageDealtByRankOfNode && act.selfBarrierPctOfDamageDealtByRankOfNode.pctByRank,
       elements: elements(choice), defaultElement: choice && choice.default, bomb: act.bomb, packedPowder: act.packedPowderSplashEligible, spendsVolatility: act.spendsVolatility, purges: act.cleansesAllFriendliesForPurge, damage: act.atkPctByRank, damageRange: act.perHitAtkPctRange, ignoresDefense: act.defIgnorePctByRank,
-      others: act.splashAtkPctByRank || act.splashMagicPctByRank, hitsOthers: act.targeting === "packSplash" || act.piercesToColumnBehind || null, othersInFront: act.splashFrontRowOnly, othersBehind: act.piercesToColumnBehind, othersBelowHealth: act.splashConditionBelowHealthPct,
+      others: act.splashAtkPctByRank || act.splashMagicPctByRank, hitsOthers: act.targeting === "packSplash" || act.piercesToColumnBehind || null, othersInFront: act.splashFrontRowOnly, othersInRow: act.splashSameRowOnly, othersBehind: act.piercesToColumnBehind, othersBelowHealth: act.splashConditionBelowHealthPct,
       followUp: act.extraHits && act.extraHits[0].atkPctByRank, followUps: act.extraHits && act.extraHits.length, spread: act.randomSpreadHits && act.randomSpreadHits.countByRank, spreadDamage: act.randomSpreadHits && act.randomSpreadHits.atkPct,
       hits: act.hitCountByRank,
       statuses: hit.statusIdByRank || (hit.statusId && perRank.map(() => hit.statusId)), alsoStatus: hit.extraStatusId, alsoStatusRank: hit.extraStatusIdMinRank, alsoStatusTurns: hit.extraStatusTurnsByRank, statusTurns: hit.turnsByRank || (hit.turns && [hit.turns, hit.turns]),
@@ -106,6 +124,11 @@ function abilityData(node) {
       staggersAll: act.staggerAllEnemiesOnCast && act.staggerAllEnemiesOnCast.turns,
     }),
   });
+}
+
+function statBonus({ id, flatStatBonusByRank: { stat, amountByRank } }) {
+  if (!["magic", "speed"].includes(stat)) throw new Error(`${id}: more ${stat} isn't ported`);
+  return { [`${stat}Bonus`]: amountByRank };
 }
 
 function buildData(G) {
@@ -135,7 +158,7 @@ function buildData(G) {
   const elements = Object.fromEntries(Object.entries(G("ELEMENTS")).map(([id, e]) => {
     const a = G("ELEMENT_ABILITIES")[id], { missLine, extraElementMultiplier } = a.action;
     return [id, {
-      name: e.name, damageType: G("elementKeyToDamageType")(id), verb: e.verb(target), deathLine: G("deathFlavorLine")({ name: target }, id),
+      name: e.name, damageType: G("elementKeyToDamageType")(id), weakTo: G("ATTUNEMENT_TAG_PAIRS")[id].weak, verb: e.verb(target), deathLine: G("deathFlavorLine")({ name: target }, id),
       ability: a.name, knowledgeRequired: a.knowledgeReq, cooldown: a.cooldown, damageMult: extraElementMultiplier || 1,
       ...(missLine ? { missLine: missLine(null, { name: target })[0] } : {}),
     }];
@@ -149,16 +172,19 @@ function buildData(G) {
       ...(s.consumedByAction ? { skipsTurn: true } : {}),
     }];
   }));
+  Object.assign(G("ELEMENTS"), elementStandIns);
   const trees = Object.fromEntries(TREE_CLASS_IDS.map((classId) => [classId, G("getClassTrees")(classId).map((tree) => ({
     id: tree.id, name: tree.name, kind: tree.kind, ...(tree.kind === "advanced" ? pick(tree.unlock, ["storyFlag", "baseTrees", "basePoints"]) : {}),
     tierPoints: { ...G("TREE_TIER_GATES"), ...tree.tierGates },
+    ...(tree.attunementAtTier ? { attunement: { ...tree.attunementAtTier, name: G("elementDisplayName")(tree.attunementAtTier.element), weakTo: G("ATTUNEMENT_TAG_PAIRS")[tree.attunementAtTier.element].weak } } : {}),
     nodes: tree.nodes.map((n) => ({
       ...pick(n, ["id", "name", "tier", "maxRank"]),
       ...Object.fromEntries(["prereq", "fork", "crossTreePrereq", "exclusiveWith", "maxHealthPctBonus"].filter((k) => n[k]).map((k) => [k, n[k]])),
-      ...(n.immuneTo ? { immuneTo: n.immuneTo } : {}), ...(n.ability ? { ability: abilityData(n) } : {}),
+      ...(n.flatStatBonusByRank ? statBonus(n) : {}), ...(n.immuneTo ? { immuneTo: n.immuneTo } : {}), ...(n.ability ? { ability: abilityData(n) } : {}),
     })),
   }))]));
-  const damageTypes = new Set([...abilityIds.map((id) => ENEMY_ABILITIES[id].damageType), ...CREATURES.map((id) => BESTIARY[id].attackType), ...Object.values(elements).map((e) => e.damageType)]);
+  for (const id of Object.keys(elementStandIns)) delete G("ELEMENTS")[id];
+  const damageTypes = new Set([...Object.values(trees).flat().flatMap((t) => t.attunement ? [t.attunement.element] : []), ...abilityIds.map((id) => ENEMY_ABILITIES[id].damageType), ...CREATURES.map((id) => BESTIARY[id].attackType), ...Object.values(elements).map((e) => e.damageType)]);
   damageTypes.delete("inherit"); // "the creature's own attack type"
 
   const origins = Object.fromEntries(Object.entries(G("ORIGINS")).filter(([, o]) => o.raceKey)
@@ -231,7 +257,7 @@ function buildData(G) {
     // Nothing reads selfBuffOnKill yet.
     abilities: Object.fromEntries(abilityIds.map((id) => [id, without(ENEMY_ABILITIES[id], ["selfBuffOnKill"])])),
     // The player's statuses escalate on the first reapply: escalatesAt is for enemies only.
-    statuses: Object.fromEntries([...allStatusIds].map((id) => [id, without(G("getStatusEffect")(id), ["v2", "escalatesAt"])])),
+    statuses: Object.fromEntries([...allStatusIds].map((id) => [id, without(G("getStatusEffect")(id), ["v2", "escalatesAt", "consumedByAction"])])),
     elements, enemyStatuses, trees,
     damageTagMultipliers: G("DAMAGE_TAG_MULTIPLIER"),
     spellPowerDivisor: G("SPELL_POWER_DIVISOR"),

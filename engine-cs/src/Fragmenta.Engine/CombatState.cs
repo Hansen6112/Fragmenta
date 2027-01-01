@@ -22,7 +22,7 @@ namespace Fragmenta.Engine
         public int TargetIndex { get; set; }
 
         /// <summary>Front or back row and column, such as "F2".</summary>
-        public string PlayerPosition { get; }
+        public string PlayerPosition { get; internal set; }
 
         /// <summary>The kind of damage the player was last hurt by.</summary>
         public string? LastHitType { get; set; }
@@ -53,12 +53,15 @@ namespace Fragmenta.Engine
         public int AtkStacks => LastStand + LivingSteel + VanguardMomentum;
 
         /// <summary>Defense gained so far in this fight, before it is scaled.</summary>
-        public int DefStacks => ForestGuardian + CarapaceStacks + RiposteStacks + LivingSteel;
+        public int DefStacks => ForestGuardian + CarapaceStacks + RiposteStacks + LivingSteel + EvasiveGuard;
 
         public int LastStand { get; set; }
         public int ForestGuardian { get; set; }
         public int CarapaceStacks { get; set; }
         public int RiposteStacks { get; set; }
+
+        /// <summary>Attacks slipped past while Evasive Guard is worn, up to 3.</summary>
+        public int EvasiveGuard { get; set; }
         public int LivingSteel { get; set; }
         public int VanguardMomentum { get; set; }
 
@@ -150,12 +153,21 @@ namespace Fragmenta.Engine
         public List<SelfDebuff> SelfDebuffs { get; } = new List<SelfDebuff>();
 
         /// <summary>Its Defense at the moment, before its statuses. Can be below 0.</summary>
-        public int Def => Stats.Def + SelfDebuffs.Sum(d => d.Def);
+        public int Def => Stats.Def + Dispelled + SelfDebuffs.Sum(d => d.Def);
+
+        /// <summary>What Dispel took away from the list, but not from its Defense.</summary>
+        public int Dispelled { get; set; }
 
         /// <summary>What the player has given it, in the order it is listed.</summary>
         public List<EnemyStatus> Statuses { get; } = new List<EnemyStatus>();
 
-        public double Defense => Math.Max(0, Def * (1 + StatusPart(d => d.DefPct))) + StatusTotal(d => d.Def);
+        public double Defense => Math.Max(0, Def * (1 + StatusPart(d => d.DefPct))) - Eroded + StatusTotal(d => d.Def);
+
+        /// <summary>Defense it has lost to two elements that go together, for the rest of the fight.</summary>
+        public int Eroded { get; set; }
+
+        /// <summary>It has used an ability in this fight.</summary>
+        public bool UsedAbility { get; set; }
 
         /// <summary>Hits by companions since the round began, for Press the Gap.</summary>
         public int HitsByCompanions { get; set; }

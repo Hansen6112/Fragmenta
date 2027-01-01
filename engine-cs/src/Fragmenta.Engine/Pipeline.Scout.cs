@@ -12,7 +12,7 @@ namespace Fragmenta.Engine
     {
         // ---- Before a hit ----
 
-        private int AimFromTrees => (_combat.Marked == _combat.Target ? 10 : 0) + (_combat.LastAttack == "aimed_shot" ? 15 : 0);
+        private int AimFromTrees => (_combat.Marked == _combat.Target ? 10 : 0) + (_combat.LastAttack == "aimed_shot" ? 15 : 0) + 3 * Rank("focused_mind") + 10 * Rank("shared_sight");
 
         // The Accuracy an enemy loses. The first attack on the player in a fight loses more.
         private int HarderToHit(string delivery)
@@ -38,17 +38,22 @@ namespace Fragmenta.Engine
         private void DecideCrit(Enemy enemy, Swing swing)
         {
             if (swing.CritMultiplier > 0) _combat.CritMultiplier = swing.CritMultiplier;
-            if (Rank("weak_point") > 0 && _state.AttacksFromAfar) _combat.WeakPointCrit = _rng.Next() < (_combat.RunsDown(enemy) ? 1 : CritChance());
+            if (Rank("weak_point") > 0 && _state.AttacksFromAfar) _combat.WeakPointCrit = _rng.Next() < (CertainlyCritical(enemy) ? 1 : CritChance());
         }
+
+        // JAVASCRIPT BUG, copied: an enemy is never Asleep when the player attacks. It wakes when it
+        // loses its turn, which comes first (`consumeEnemySleepCharge`).
+        private bool CertainlyCritical(Enemy enemy) => _combat.RunsDown(enemy) || enemy.Status("asleep") != null;
 
         private bool RollCrit(Enemy enemy)
         {
             // What Weak Point and Deadeye decided stays for the next hit.
-            if (_combat.RunsDown(enemy)) return true;
+            if (CertainlyCritical(enemy)) return true;
             bool? decided = _combat.WeakPointCrit;
             double chance = CritChance();
             _combat.WeakPointCrit = null;
             _combat.CritMultiplier = 1;
+            _combat.PartingShot = 0;
             return decided ?? (chance > 0 && _rng.Next() < chance);
         }
 

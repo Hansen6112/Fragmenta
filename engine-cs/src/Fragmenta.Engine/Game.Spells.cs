@@ -18,8 +18,10 @@ namespace Fragmenta.Engine
             Element element = _data.Elements[id];
             CombatState? combat = State.Combat;
             if (combat == null) return new List<string> { $"Nothing to {element.Ability.ToLowerInvariant()} outside a fight. Try 'explore' if you're looking for one." };
-            if (State.Downed) return DownedRound();
-            bool known = id == State.Element || Trailblazing || (id == "transportation" && State.Equipment.HasEffect("world_walker"));
+            if (LosesTurn) return LostTurn();
+            // JAVASCRIPT BUG, copied: once Offerendi has made the Mage's magic divine, the ability of the
+            // element they started with is refused (`primaryElement` in `useElementAbility`).
+            bool known = id == State.FirstElement || id == State.SecondElement || Trailblazing || (id == "transportation" && State.Equipment.HasEffect("world_walker"));
             if (!known) return new List<string> { $"You haven't opened yourself to {element.Name}." };
             if (!KnowsEnough(element)) return new List<string> { $"You don't have the Knowledge for that yet. (needs Knowledge {element.KnowledgeRequired}+)" };
             if (CooldownOf(id) > 0) return new List<string> { $"{element.Ability} is still recovering — {CooldownOf(id)} more turn(s)." };
@@ -51,7 +53,25 @@ namespace Fragmenta.Engine
             return lines;
         }
 
-        private bool CanCast(string id) => KnowsEnough(_data.Elements[id]) && CooldownOf(id) <= 0;
+        /// <summary>Chooses the second element that Twin Attunement gives.</summary>
+        public List<string> ChooseElement(string name)
+        {
+            if (!State.PendingElementChoice) return new List<string> { "There's nothing to choose right now." };
+            string? id = _data.Elements.Where(e => Is(e.Key, name) || Is(e.Value.Name, name)).Select(e => e.Key).FirstOrDefault();
+            if (id == null) return new List<string> { $"Choose a second element, beyond {FirstElementName}: {AllElements}." };
+            if (id == State.FirstElement) return new List<string> { "That's already your primary element. Choose a different one." };
+            State.SecondElement = id;
+            State.PendingElementChoice = false;
+            return new List<string> { $"Twin Attunement opens a second discipline: {_data.Elements[id].Name}. Your spells can now draw from either, each carrying its own rider." };
+        }
+
+        private static bool Is(string a, string b) => string.Equals(a, b.Trim(), StringComparison.OrdinalIgnoreCase);
+
+        private string FirstElementName => State.Attuned?.Name ?? _data.Elements[State.Element!].Name;
+
+        private string AllElements => string.Join(", ", _data.Elements.Values.Select(e => e.Name));
+
+        private bool CanCast(string? id) => id != null && _data.Elements.ContainsKey(id) && KnowsEnough(_data.Elements[id]) && CooldownOf(id) <= 0;
 
         // Trailblazer: the first ability of a fight ignores every limit but its cooldown.
         private bool Trailblazing => State.Equipment.HasEffect("trailblazer") && !State.Combat!.TrailblazerUsed;
@@ -94,13 +114,21 @@ namespace Fragmenta.Engine
         private int Feint(string id, int cooldown) =>
             cooldown > 0 && State.Equipment.HasEffect("feinting_edge") && State.Combat!.Feinted.Add(id) ? Math.Max(1, cooldown - 1) : cooldown;
 
+        // Practiced Forms: a slow ability from a tree, but not one of the last tier, is ready sooner.
+        private bool IsPracticed(string id)
+        {
+            int rank = State.Rank("practiced_forms");
+            TreeNode? node = rank == 0 ? null : Trees.SelectMany(t => t.Nodes).FirstOrDefault(n => n.Id == id);
+            return node?.Ability != null && node.Tier < 4 && Cooldown(node.Ability, 1) >= (rank == 1 ? 5 : 4);
+        }
+
         private void CoolDown(CombatState combat, List<string> lines)
         {
             int ready = 0;
             foreach (string id in combat.Cooldowns.Keys.ToArray())
             {
                 if (combat.Cooldowns[id] == 0) continue;
-                combat.Cooldowns[id] -= 1;
+                combat.Cooldowns[id] = Math.Max(0, combat.Cooldowns[id] - (IsPracticed(id) ? 2 : 1));
                 if (combat.Cooldowns[id] == 0) ready += 1;
             }
             if (ready == 0 || !State.Equipment.HasEffect("living_forge")) return;
