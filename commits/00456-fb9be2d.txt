@@ -1,0 +1,31 @@
+range: e04136d051f8e12793b426835963929ab03cafe5..fb9be2dde93412be1e4fa3e6fdb00bc74afe014a
+=== fb9be2dde93412be1e4fa3e6fdb00bc74afe014a 2026-12-31 22:03:30 -0500
+Merge pull request #7 from Hansen6112/claude/csharp-match-37-40
+Match the JavaScript fixes for bugs 11, 18, 28 and 37 to 40 in C#
+=== e362b5ddf4ba6bbae5c5a87ed53cfaffb0c503f5 2027-01-01 01:38:57 +0000
+Match the JavaScript fixes for bugs 11, 18, 28 and 37 to 40 in C#
+Also refuses a second piece of Divine Regalia for a companion, because
+what those sets do isn't ported.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Qa3eCs4LULDfwjNBJQrYK1
+
+
+ engine-cs/README.md                                | 23 ++-------------
+ engine-cs/data/basic_fight.json                    | 24 +++++++--------
+ engine-cs/src/Fragmenta.Engine/Companion.cs        |  7 +++--
+ engine-cs/src/Fragmenta.Engine/Game.Spells.cs      |  5 +---
+ .../src/Fragmenta.Engine/Pipeline.CompanionGear.cs |  4 +--
+ .../src/Fragmenta.Engine/Pipeline.Companions.cs    | 10 +++++--
+ engine-cs/src/Fragmenta.Engine/Pipeline.Kit.cs     |  2 +-
+ engine-cs/src/Fragmenta.Engine/Pipeline.Scout.cs   |  2 +-
+ engine-cs/src/Fragmenta.Engine/Pipeline.Trees.cs   | 34 ++++++++++------------
+ engine-cs/src/Fragmenta.Engine/Pipeline.cs         | 15 ++++------
+ .../Fragmenta.Engine.Tests/RecordedFightTests.cs   | 11 +++++++
+ engine-cs/transcripts/companions.jsonl             | 10 ++++---
+ engine-cs/transcripts/scout-trees.jsonl            |  2 +-
+ engine-cs/transcripts/spells.jsonl                 |  4 +--
+ engine-cs/transcripts/trees.jsonl                  | 15 ++++++----
+ tools/unity/ported_gear.js                         |  4 +--
+ tools/unity/record_fights.js                       |  4 +--
+ 17 files changed, 85 insertions(+), 91 deletions(-)
