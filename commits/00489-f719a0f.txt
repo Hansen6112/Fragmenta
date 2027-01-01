@@ -1,0 +1,20 @@
+range: 6dc00e4515ac6c78bc96864718b3a4b12c83ecca..f719a0f39092d7e143e7cbcd8316700477acd207
+=== f719a0f39092d7e143e7cbcd8316700477acd207 2027-01-01 20:51:49 +0000
+Bug 85: add a real end-to-end Patchwork Casting regression test
+Patchwork Casting's own tests all called switchActiveElement
+(combat.js) directly, never through the real "attune"/"choose"/
+"focus" verb (cmdChoose, parser.js) -- so none of them would have
+caught Bug 67's own dispatch gap ("choose <element>" never reaching
+switchActiveElement at all), even though that gap is exactly what made
+this node's bonus never land in real play. Bug 67's already-applied
+fix (commit e7d8e2c) wired cmdChoose up; no separate engine change is
+needed here. Verified against a temporarily-reverted copy of that fix:
+this new test fails (28/29) without it, passes (29/29) with it
+restored.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ tools/tests/bruise_hedgecraft_ledger.js | 69 +++++++++++++++++++++++++++++++--
+ 1 file changed, 65 insertions(+), 4 deletions(-)
