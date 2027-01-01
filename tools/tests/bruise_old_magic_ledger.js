@@ -238,6 +238,29 @@ record("RECOLLECTION-RESOLVES-SAFELY-WITH-NOTHING-CAPTURED-YET-01", "casting bef
   const lines = sb.G("useTreeUtilityAbility")(s, "recollection");
   return { pass: lines.some((l) => l.includes("nothing answers")), lines };
 });
+// Bug fix (2 Jan 2027), Bug 91: resolveOldMagicElementalProc's own
+// action carries deferKillCheck: true (applyAndReactReactionOnEnemy,
+// pipeline.js) -- by design, for useElementAbility's sake, it expects
+// ONE caller to check hp<=0 once, right after, and resolve the kill.
+// useTreeUtilityAbility (Recollection/Grand Recollection's real
+// dispatch path) never was that caller, so an enemy an echo had
+// already dropped to 0 HP stayed alive: true and still took its own
+// retaliation turn below, never actually falling. Single remaining
+// enemy, low HP, so the difference is unambiguous: fixed, the kill
+// resolves (death line, loot, combat ends) and nothing hits back;
+// broken, it hits back and the fight carries on as if nothing died.
+record("RECOLLECTION-KILL-RESOLVES-IMMEDIATELY-INSTEAD-OF-THE-DEAD-ENEMY-STILL-ACTING-01", "an enemy the echo itself drops to 0 HP falls right there -- no retaliation from a creature that's already dead", () => {
+  const sb = buildSandbox(true);
+  const s = freshBruiseInCombat(sb, "fire");
+  s.combat.enemies.length = 1;
+  sb.G("activeEnemySlot")(s.combat).hp = 10;
+  sb.G("activeEnemySlot")(s.combat).maxHp = 10;
+  learn(s, "flicker_of_the_old_ways", 1);
+  learn(s, "recollection", 1);
+  s.combat.player.lastElementalAbilityUsed = { name: "Raw Bolt", damageDealt: 100, elementKey: "fire" };
+  const lines = sb.G("useTreeUtilityAbility")(s, "recollection");
+  return { pass: s.combat === null && !lines.some((l) => l.includes("hits back")), combatEnded: s.combat === null, lines };
+});
 
 // ---- Twin Casting ----
 record("TWIN-CASTING-ECHOES-AN-ELEMENTAL-CAST-ON-A-FORCED-LOW-ROLL-01", "an elemental tree action, with Twin Casting learned and Math.random forced under its chance, echoes at 40% effect", () => {
@@ -326,6 +349,29 @@ record("GRAND-RECOLLECTION-REPLAYS-UP-TO-THREE-DISTINCT-ABILITIES-AT-50-PCT-01",
   const lines = sb.G("useTreeUtilityAbility")(s, "grand_recollection");
   const hpAfter = sb.G("activeEnemySlot")(s.combat).hp;
   return { pass: hpBefore - hpAfter === 50 + 40 + 30, dmg: hpBefore - hpAfter, lines };
+});
+// Bug fix (2 Jan 2027), Bug 91: same gap as Recollection's own fix
+// above, exercised through Grand Recollection's 3-echo loop instead --
+// the killing blow can land on any of the three replayed hits, but the
+// fix (a single kill check after applyTreeUtilityAbilityEffect
+// returns, not inside the loop itself) covers it regardless of which
+// one it was.
+record("GRAND-RECOLLECTION-KILL-RESOLVES-IMMEDIATELY-INSTEAD-OF-THE-DEAD-ENEMY-STILL-ACTING-01", "an enemy the first of three echoes drops to 0 HP falls right there -- no retaliation, even though two more echoes still replay after it", () => {
+  const sb = buildSandbox(true);
+  const s = freshBruiseInCombat(sb, "fire");
+  s.combat.enemies.length = 1;
+  sb.G("activeEnemySlot")(s.combat).hp = 10;
+  sb.G("activeEnemySlot")(s.combat).maxHp = 10;
+  learn(s, "flicker_of_the_old_ways", 1);
+  learn(s, "recollection", 1);
+  learn(s, "grand_recollection", 1);
+  s.combat.player.lastElementalAbilitiesUsed = [
+    { name: "Raw Bolt", damageDealt: 100, elementKey: "fire" },
+    { name: "Wild Surge", damageDealt: 80, elementKey: "fire" },
+    { name: "Scattershot", damageDealt: 60, elementKey: "fire" },
+  ];
+  const lines = sb.G("useTreeUtilityAbility")(s, "grand_recollection");
+  return { pass: s.combat === null && !lines.some((l) => l.includes("hits back")), combatEnded: s.combat === null, lines };
 });
 record("GRAND-RECOLLECTION-RESOLVES-SAFELY-WITH-FEWER-THAN-THREE-CAPTURED-01", "only one captured ability still resolves cleanly, for less total damage, no crash", () => {
   const sb = buildSandbox(true);

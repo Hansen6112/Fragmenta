@@ -10915,6 +10915,28 @@ function useTreeUtilityAbility(holder, nodeId, targetArg) {
   out.push(...applyTreeUtilityAbilityEffect(state, node, rank, creature, ally));
 
   if (!state.combat || state.health <= 0) return out;
+  // Bug fix (2 Jan 2027), Bug 91: Old Magic's Recollection/Grand
+  // Recollection (applyTreeUtilityAbilityEffect's own
+  // recollectsLastElementalAbility/recollectsLastThreeElementalAbilities
+  // branches) replay past hits through resolveOldMagicElementalProc
+  // (pipeline.js), whose action carries deferKillCheck: true --
+  // applyAndReactReactionOnEnemy's own header explains why: it expects
+  // ONE caller, right after the real damage is dealt, to check hp<=0
+  // once and resolve the kill -- useElementAbility (the main-cast-plus-
+  // maybe-echo orchestrator Spell Echo was built for) is that caller for
+  // every other use of deferKillCheck, but this function never was one
+  // for Old Magic's reuse of the same primitive. With nothing here ever
+  // calling resolveKill, an enemy an echo had already dropped to 0 HP
+  // stayed alive: true and fully able to act in the retaliation just
+  // below, exactly the "killed by an echo but still acts before
+  // falling" symptom reported. Same resync-after-a-kill shape this
+  // function's own pre-cast check (above, beginTurn's burn tick) and
+  // resolveSpeedInitiative's own post-call check already use.
+  if (activeEnemySlot(state.combat).hp <= 0 && activeEnemySlot(state.combat).alive) {
+    out.push(...resolveKill(state, creature));
+    if (!state.combat || state.health <= 0) return out;
+    creature = getCombatCreature(state);
+  }
   // Bug fix (2 Jan 2027), Bug 88: resolveRemainingInitiativeActions is
   // the other half of this round's enemy turn (resolveSpeedInitiative,
   // above, only covers the early-strike loop) -- skipped entirely when
