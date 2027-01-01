@@ -549,6 +549,28 @@ record("LEECH-DRAUGHT-DOES-NOT-FIRE-OFF-A-NON-VIAL-ACTION-01", "the same hit, wi
   sb.G("runHook")("applyAndReact.onHitDealt", s, "player", { state: s, holder: s, role: "player", edmg: 200 });
   return { pass: s.health === 500, selfHealth: s.health };
 });
+// Bug fix (2 Jan 2027), Bug 57: every test above dispatches
+// applyAndReact.onHitDealt directly via runHook -- it never goes
+// through rollPlayerDamageCoreForPipeline's own runReactionHook call
+// (pipeline.js), which is the real dispatch point a live cast uses and
+// which used to discard this exact hook's return outright. None of
+// those tests could have caught that: they prove the heal itself
+// happens, never that its line actually reaches the player. This casts
+// Venom Vial for real (useTreeAbility, the same path the player's own
+// input drives) and checks the returned lines themselves.
+record("LEECH-DRAUGHT-LINE-ACTUALLY-PRINTS-ON-A-REAL-CAST-01", "a real Venom Vial cast with Leech Draught learned returns a line naming Leech Draught's own heal, not just the vial's own flavor line", () => {
+  const sb = plainSandbox();
+  const s = freshApothecaryInCombat(sb);
+  learn(s, "venom_vial", 1);
+  learn(s, "leech_draught", 1);
+  const ally = addAlly(s, { health: 100, maxHealth: 1000 });
+  // Health alone isn't a safe check here -- a real cast also resolves
+  // the rest of the round (the enemy's own counter-hits), which can
+  // easily outweigh the heal -- so this checks the printed line itself,
+  // which is what Bug 57 is actually about.
+  const lines = withForcedHit(sb, () => sb.G("useTreeAbility")(s, "venom_vial"));
+  return { pass: /Leech Draught siphons \d+ Health/.test(lines.join(" ")), lines };
+});
 
 // ---- Bloodletting ----
 record("BLOODLETTING-HEALS-10-PCT-WHEN-A-BLANKET-CLEANSE-REMOVES-VENOM-FROM-AN-ALLY-01", "cleanseFriendlyStatuses (Field Triage/Panacea/Purge's shared helper) triggers Bloodletting's own 10% heal on the cleansed ally when Venom was among the removed statuses", () => {
@@ -647,6 +669,25 @@ record("BLACK-REMEDY-HEAL-SPLIT-DOES-NOT-FIRE-OFF-A-DIFFERENT-ACTION-01", "the s
   s.combat.player.actionIdInFlight = "venom_vial";
   sb.G("runHook")("applyAndReact.onHitDealt", s, "player", { state: s, holder: s, role: "player", edmg: 300 });
   return { pass: s.health === 500, selfHealth: s.health };
+});
+// Bug fix (2 Jan 2027), Bug 57: same gap LEECH-DRAUGHT-LINE-ACTUALLY-
+// PRINTS-ON-A-REAL-CAST-01 (above) found and fixed for Leech Draught --
+// both BLACK-REMEDY tests above dispatch applyAndReact.onHitDealt
+// directly via runHook, never through the real pipeline.js call site.
+// This casts Black Remedy for real and checks the returned lines.
+record("BLACK-REMEDY-LINE-ACTUALLY-PRINTS-ON-A-REAL-CAST-01", "a real Black Remedy cast returns lines naming its own split-heal for self and the ally, not just the spell's own flavor line", () => {
+  const sb = plainSandbox();
+  const s = freshApothecaryInCombat(sb);
+  learn(s, "black_remedy", 1);
+  s.health = 500; s.maxHealth = 1000;
+  addAlly(s, { health: 500, maxHealth: 1000, name: "Ally1" });
+  // Health alone isn't a safe check here -- a real cast also resolves
+  // the rest of the round (the enemy's own counter-hits), which can
+  // easily outweigh the heal -- so this checks the printed lines
+  // themselves, which is what Bug 57 is actually about.
+  const lines = withForcedHit(sb, () => sb.G("useTreeAbility")(s, "black_remedy"));
+  const joined = lines.join(" ");
+  return { pass: /Black Remedy mends your own wounds/.test(joined) && /Black Remedy mends Ally1's wounds/.test(joined), lines };
 });
 
 const pass = ledger.filter((e) => e.pass).length;
