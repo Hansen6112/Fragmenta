@@ -481,6 +481,36 @@ record("UNIFIED-THEORY-REAL-BASIC-ATTACK-GETS-THE-BONUS-REAL-RAW-BOLT-CAST-DOES-
   const rawBoltNoUT = rawBoltDmgOf(false), rawBoltWithUT = rawBoltDmgOf(true);
   return { pass: dmgWithUT > dmgNoUT && rawBoltWithUT === rawBoltNoUT, dmgNoUT, dmgWithUT, rawBoltNoUT, rawBoltWithUT };
 });
+// Bug fix (2 Jan 2027), Bug 111: the bug 82 fix excluded a real
+// elemental cast via ctx.action.magicPctByRank alone -- but none of
+// the 9 base element abilities (Ignite/fire included) declare that
+// field at all; getActionDef builds their action from
+// ELEMENT_ABILITIES' own pipelinedElementAction, which stamps
+// tags:["elementAbility"] instead. Unified Theory's gate now checks
+// both families.
+record("UNIFIED-THEORY-EXCLUDES-A-BASE-ELEMENT-ABILITY-VIA-ACTION-TAGS-ELEMENTABILITY-01", "an action tagged elementAbility (Ignite and its 8 siblings, none of which declare magicPctByRank) still gets no bonus", () => {
+  const sb = buildSandbox(true);
+  const s = freshBruiseInCombat(sb, "fire");
+  s.magic = 100; s.atk = 40;
+  const creature = { magic: 0, element: null };
+  learn(s, "unified_theory", 2);
+  const igniteAction = { tags: ["elementAbility"] };
+  const bonus = sb.G("sumNumeric")(sb.G("runHook")("calculateDamage.outgoingFlatBonus", s, "player", { state: s, holder: s, role: "player", creature, dmg: 50, action: igniteAction }));
+  return { pass: bonus === 0, bonus };
+});
+record("UNIFIED-THEORY-REAL-IGNITE-CAST-GAINS-NO-BONUS-END-TO-END-01", "end to end, fixed RNG: a real Ignite cast (getActionDef(\"fire\"), no magicPctByRank, tagged elementAbility) deals the same damage with Unified Theory learned as without", () => {
+  const igniteDmgOf = (learnUT) => {
+    const sb = buildSandbox(true);
+    const s = freshBruiseInCombat(sb, "fire");
+    s.magic = 200; s.atk = 40; s.knowledge = 50;
+    if (learnUT) learn(s, "unified_theory", 2);
+    const lines = withForcedHit(sb, () => withForcedChance(sb, 0.5, () => sb.G("useElementAbility")(s, "fire")));
+    const m = lines.join(" ").match(/for (\d+) damage/);
+    return Number(m[1]);
+  };
+  const igniteNoUT = igniteDmgOf(false), igniteWithUT = igniteDmgOf(true);
+  return { pass: igniteWithUT === igniteNoUT, igniteNoUT, igniteWithUT };
+});
 
 const passed = ledger.filter((l) => l.pass).length;
 console.log(ledger.map((l) => `${l.pass ? "PASS" : "FAIL"} ${l.code}: ${l.description}${l.pass ? "" : ` -- ${JSON.stringify(l.detail)}`}`).join("\n"));

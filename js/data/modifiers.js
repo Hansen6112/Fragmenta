@@ -7342,19 +7342,25 @@ registerModifier("tree:bruise:unified_theory", {
     // determination every basic attack and tree cast shares -- is
     // always true for Bruise, spell or weapon swing alike (Bug 81's own
     // report). Tyler's call: leave that class-wide determination
-    // untouched and gate THIS node on a narrower, already-existing
-    // signal instead -- whether the actual action being resolved
-    // declares its own magicPctByRank (the same field that marks every
-    // real elemental ability, Raw Bolt included, apart from
-    // basic_attack, which declares none). A real cast excludes the
-    // bonus; a weapon swing (no magicPctByRank) still gets it.
-    if (rank < 1 || (ctx.action && ctx.action.magicPctByRank)) return 0;
+    // untouched and gate THIS node on narrower, already-existing
+    // signals instead -- whether the actual action being resolved
+    // declares its own magicPctByRank (the field that marks a ranked
+    // tree spell like Raw Bolt), OR carries the "elementAbility" tag
+    // (pipelinedElementAction's own shared stamp, js/data/
+    // elementabilities.js -- every one of the 9 base element abilities,
+    // Ignite included, carries this but declares no magicPctByRank at
+    // all, since they're single-rank, not ranked-by-node). Bug fix
+    // (2 Jan 2027), Bug 111: the magicPctByRank check alone missed this
+    // second family entirely -- Ignite and the other 8 still drew the
+    // bonus. A real cast (either family) excludes the bonus; a weapon
+    // swing (neither field) still gets it.
+    if (rank < 1 || (ctx.action && (ctx.action.magicPctByRank || (ctx.action.tags && ctx.action.tags.includes("elementAbility"))))) return 0;
     const gap = Math.max(0, (ctx.holder.magic || 0) - (ctx.holder.atk || 0));
     const pct = [0.50, 0.75][Math.min(rank, 2) - 1];
     return Math.round(gap * pct);
   },
   behavior: null, params: null, when: null, holders: ["player"], state: null,
-  notes: "Unified Theory: a hit whose own action declares no magicPctByRank (a weapon swing, not a real elemental cast) gains 50%/75% of the player's own (Magic - Attack) gap as flat bonus damage.",
+  notes: "Unified Theory: a hit whose own action declares neither magicPctByRank nor the elementAbility tag (a weapon swing, not a real elemental cast) gains 50%/75% of the player's own (Magic - Attack) gap as flat bonus damage.",
 });
 
 // ================= Riftwalker (24 Dec, Bruise advanced) =================
