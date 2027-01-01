@@ -1,0 +1,24 @@
+diff --git a/js/engine/companion.js b/js/engine/companion.js
+index 7eff6dc..a4a1b17 100644
+--- a/js/engine/companion.js
++++ b/js/engine/companion.js
+@@ -355,7 +355,18 @@ function effectiveAllyAgility(ally) {
+ // (pipeline.js), once per landed hit.
+ function effectiveAllyAtk(ally) {
+   const base = ally.atk + allyBuffStatTotal(ally, "atk") + allyStatusStatTotal(ally, "atk") + flatStat((ally.workRefinesAtkStacks || 0) + (ally.everyChoiceAtkStacks || 0) * 2) + peekSiegeCorpsAtkCharge(ally, "ally");
+-  return Math.max(0, Math.round(base * (1 + allyStatusStatPctTotal(ally, "atkPct"))));
++  // Bug fix (1 Jan 2027), Bug 39: "stat.atk" statMultiplier entries --
++  // tree:karmhals_rite:atk_pct_buff (War-Chant/Kar'Mhal's Chosen), the
++  // only one with "ally" in its holders -- were never actually read for
++  // an ally. computeEffectivePlayerAtk (combat.js) wires the identical
++  // entry in via calculateStatMultiplier for the player (Bug 3's own
++  // fix), but nothing called the ally-role equivalent here, so
++  // allyBuffStatTotal(ally, "atkPctBuff") -- the key War-Chant's own
++  // applyPartyBuffKey correctly writes onto every ally -- was simply
++  // never read anywhere, even though the registry entry's own `value`
++  // function already branches on ctx.role === "ally" to read it.
++  const multiplied = calculateStatMultiplier(ally, "ally", "atk", { holder: ally, role: "ally" }, base);
++  return Math.max(0, Math.round(multiplied * (1 + allyStatusStatPctTotal(ally, "atkPct"))));
+ }
+ function effectiveAllyAcc(ally) {
+   return ally.accuracy + allyBuffStatTotal(ally, "acc") + allyStatusStatTotal(ally, "acc");

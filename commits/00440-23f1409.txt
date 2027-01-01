@@ -1,0 +1,19 @@
+range: 9eb4c9b62a08ab105e73103b0132fb0a5b4aa59b..23f1409bb493d71d0844596fcc2a0decec4ec730
+=== 23f1409bb493d71d0844596fcc2a0decec4ec730 2027-01-01 00:32:20 +0000
+Fix bug 39: War-Chant's Attack buff never affected companions
+effectiveAllyAtk (companion.js) computed a plain ally's real Attack
+with a hardcoded formula that never read the "atkPctBuff" key
+War-Chant's applyPartyBuffKey writes onto every ally -- the registry's
+own tree:karmhals_rite:atk_pct_buff entry already branches on
+ctx.role === "ally" to read it correctly, but nothing ever invoked
+calculateStatMultiplier for an ally's atk stat, so that branch was
+dead code. Wired it in the same way computeEffectivePlayerAtk already
+does for the player (Bug 3's own fix).
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/engine/companion.js                      | 13 ++++++++++++-
+ tools/tests/warrior_karmhals_rite_ledger.js | 21 +++++++++++++++++++++
+ 2 files changed, 33 insertions(+), 1 deletion(-)
