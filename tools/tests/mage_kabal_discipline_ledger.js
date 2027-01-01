@@ -433,6 +433,31 @@ record("TWIN-ATTUNEMENT-RESPEC-BEFORE-CHOOSING-CLOSES-THE-PENDING-CHOICE-TOO-01"
   const lines = cmdChoose("frost", s);
   return { pass: !s.flags.pendingTwinAttunementChoice && s.secondaryElement === null, pending: s.flags.pendingTwinAttunementChoice, secondaryElement: s.secondaryElement, lines };
 });
+// Bug fix (2 Jan 2027), Bug 109: the respec's own wholesale un-learn of
+// Twin Attunement just above clears secondaryElement, but never
+// touched activeElement -- a Mage who had switched onto the second
+// element (switch <element>, Bug 67) kept casting/computing damage
+// with it after the respec, even though useElementAbility's own gate
+// would already refuse to let them actually cast that element's own
+// signature ability anymore.
+record("TWIN-ATTUNEMENT-RESPEC-WHILE-ACTIVE-ON-THE-SECOND-ELEMENT-FALLS-BACK-TO-PRIMARY-01", "respeccing while activeElement is the second element (switched onto it before the respec) resets activeElement back to primaryElement, not left stranded on an element the Mage no longer has", () => {
+  const sb = plainSandbox();
+  const s = freshMageInCombat(sb, "fire", 20);
+  learn(s, "twin_attunement", 1);
+  s.secondaryElement = "frost";
+  s.activeElement = "frost";
+  sb.G("respecAbilityTrees")(s);
+  return { pass: s.activeElement === "fire", activeElement: s.activeElement, primaryElement: s.primaryElement, secondaryElement: s.secondaryElement };
+});
+record("RESPEC-WHILE-ACTIVE-ON-THE-PRIMARY-ELEMENT-LEAVES-ACTIVEELEMENT-ALONE-01", "a respec that doesn't touch the currently-active element (already primaryElement) is a no-op for activeElement", () => {
+  const sb = plainSandbox();
+  const s = freshMageInCombat(sb, "fire", 20);
+  learn(s, "twin_attunement", 1);
+  s.secondaryElement = "frost";
+  s.activeElement = "fire";
+  sb.G("respecAbilityTrees")(s);
+  return { pass: s.activeElement === "fire", activeElement: s.activeElement };
+});
 
 // ---- Twinned Cast (active) ----
 record("TWINNED-CAST-HITS-TWICE-ONE-IN-EACH-ELEMENT-WITH-BOTH-RIDERS-01", "a single cast applies Burning (fire, primary) AND Chilled (frost, secondary) to the same target, then restores the active element", () => {

@@ -3093,7 +3093,17 @@ function pickElement(state) {
 function switchActiveElement(state, elementId) {
   const def = ELEMENTS[elementId];
   if (!def) return { ok: false, lines: [`There's no such element.`] };
-  const known = [state.primaryElement, state.secondaryElement, state.tertiaryElement].filter(Boolean);
+  // Bug fix (2 Jan 2027), Bug 110: Offerendi/Necromancer's own
+  // tree.attunementAtTier swap overwrites primaryElement with a
+  // non-castable attunement key (divine/necrotic), stashing the real
+  // starting element at state.flags.attunementOverride.originalElement
+  // -- useElementAbility's own gate (Bug 69) already knows about this
+  // stash; this one never did, so switching back to the original
+  // element once it was no longer the literal primaryElement always
+  // refused with "You haven't opened yourself to <it>," even though
+  // the player could still CAST that element's own signature ability.
+  const originalElement = state.flags.attunementOverride && state.flags.attunementOverride.originalElement;
+  const known = [state.primaryElement, state.secondaryElement, state.tertiaryElement, originalElement].filter(Boolean);
   if (!known.includes(elementId)) return { ok: false, lines: [`You haven't opened yourself to ${def.name}.`] };
   if (elementId === state.activeElement) return { ok: false, lines: [`${def.name} is already your active element.`] };
   const combat = state.combat;

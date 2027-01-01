@@ -451,6 +451,31 @@ record("DIVINE-ATTUNEMENT-STARTING-ELEMENT-STILL-LISTED-IN-AVAILABLE-ACTIONS-01"
   const expected = sb.G("ELEMENT_ABILITIES").lightning.name.toLowerCase();
   return { pass: names.includes(expected), expected, names };
 });
+// Bug fix (2 Jan 2027), Bug 110: switchActiveElement's own `known`
+// list only ever checked primaryElement/secondaryElement/
+// tertiaryElement -- the same gap useElementAbility's gate had before
+// Bug 69, just never fixed here. Once the tier-3 swap overwrites
+// primaryElement with "divine", switching TO the real secondary
+// element still worked (it's still a real entry in `known`), but
+// switching BACK to the real starting element ("lightning," stashed
+// at attunementOverride.originalElement) always refused with "You
+// haven't opened yourself to Lightning" -- the switch to the second
+// element could never be undone.
+record("SWITCH-ACTIVE-ELEMENT-BACK-TO-THE-ORIGINAL-ELEMENT-AFTER-DIVINE-ATTUNEMENT-01", "after the tier-3 swap, switching to the real secondary element and then back to the real starting element both succeed", () => {
+  const sb = buildSandbox(true);
+  const s = freshMageInCombat(sb, "lightning", 20);
+  s.secondaryElement = "frost";
+  s.abilityPoints = 20;
+  spendIntoOfferendi(sb, s, ["offering", "offering", "offering", "fervor", "fervor", "duress", "duress", "benediction"]);
+  const toSecond = sb.G("switchActiveElement")(s, "frost");
+  const switchedToSecond = toSecond.ok && s.activeElement === "frost";
+  s.combat.player.lastElementSwitchRound = -999; // a second switch within the same round is refused by design; not what this test is about
+  const backToOriginal = sb.G("switchActiveElement")(s, "lightning");
+  return {
+    pass: switchedToSecond && backToOriginal.ok && s.activeElement === "lightning",
+    toSecond, switchedToSecond, backToOriginal, activeElement: s.activeElement,
+  };
+});
 // Bug fix (2 Jan 2027), Bug 80: getSynergy's River Harmony branch (The
 // Ouroboros Loop, data/synergy.js) can pair the current cast with
 // primaryElement even when it's "divine" (this file's own attunement
