@@ -288,6 +288,41 @@ record("KABAL-WRIT-ADDS-NOTHING-AGAINST-AN-ENEMY-THAT-HASNT-ACTED-01", "empty pr
 });
 
 // ---- Null Field: party-wide elemental/metaphysical reduction ----
+// Bug fix (2 Jan 2027), Bug 78: this node's modifiers entry declared no
+// `source`, so registerClassTreeModifiers' own default --
+// {kind: "passive", id: "null_field"} -- stayed in place. sourceActiveOn
+// checks holder.passives.includes("null_field"), true for the player
+// (who actually learned the node) but never true for a companion's own
+// passives array, so modifiersForHook filtered this entry out entirely
+// for any ally/companion target, despite `holders` already listing
+// "ally". Every existing test above calls mod.value(ctx) directly,
+// bypassing that gate entirely -- this test goes through the real
+// resolveEnemyAttackOnAlly end to end, against a real companion
+// (Hadrian, the one and only kit-bearing ally -- companion.js), the
+// exact case Tyler's report names.
+record("NULL-FIELD-ACTUALLY-REDUCES-ELEMENTAL-DAMAGE-TAKEN-BY-A-COMPANION-01", "Hadrian takes less fire damage from a fire-elemental enemy while warded by Null Field, via the real attack path", () => {
+  const sb = buildSandbox(true);
+  const s = freshMageInCombat(sb, "fire");
+  const hadrian = s.recruitAlly("hadrian");
+  sb.G("recomputeAllyStats")(hadrian, 20);
+  const creature = sb.G("activeEnemySlot")(s.combat).creatureObj;
+  creature.element = "fire"; creature.elementType = "fire"; creature.magic = 60; creature.atk = 10;
+  sb.G("__savedRandomB78 = Math.random; Math.random = () => 0.5;");
+  let unwardedDmg, wardedDmg;
+  try {
+    const hpBefore = hadrian.health;
+    withForcedHit(sb, () => sb.G("resolveEnemyAttackOnAlly")(s, creature, hadrian, null, 0, 0));
+    unwardedDmg = hpBefore - hadrian.health;
+    hadrian.health = hpBefore;
+    hadrian.buffs = hadrian.buffs || {};
+    hadrian.buffs.nullFieldReductionPct = { amount: 0.25, turns: 2 };
+    withForcedHit(sb, () => sb.G("resolveEnemyAttackOnAlly")(s, creature, hadrian, null, 0, 0));
+    wardedDmg = hpBefore - hadrian.health;
+  } finally {
+    sb.G("Math.random = __savedRandomB78;");
+  }
+  return { pass: unwardedDmg > 0 && wardedDmg > 0 && wardedDmg < unwardedDmg, unwardedDmg, wardedDmg };
+});
 record("NULL-FIELD-REDUCES-ELEMENTAL-DAMAGE-BY-RANK-01", "rank 2 -> 25% less fire damage on the self holder", () => {
   const sb = buildSandbox(true);
   const s = freshMageInCombat(sb, "fire");

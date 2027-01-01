@@ -4084,6 +4084,20 @@ const CLASS_TREES = {
             partyBuff: { buffKey: "nullFieldReductionPct", turns: 2, selfPctByRank: [0.15, 0.25], allyPctByRank: [0.15, 0.25] },
           },
           modifiers: [{
+            // Bug fix (2 Jan 2027), Bug 78: no explicit `source` here
+            // left registerClassTreeModifiers' own default in place --
+            // {kind: "passive", id: "null_field"}, which sourceActiveOn
+            // checks via holder.passives.includes("null_field"). That's
+            // true for the player (the caster, who actually learned the
+            // node) but never true for an ally/companion's OWN passives
+            // array -- they never learned Null Field themselves, so
+            // modifiersForHook filtered this entry out entirely before
+            // `value` ever ran, for every ally target despite `holders`
+            // already including "ally". Elemental Skin's own identical
+            // dual-holder entry (just above) already overrides this
+            // with source:{kind:"always"} for exactly this reason --
+            // this entry just never got the same override.
+            source: { kind: "always" },
             hook: "calculateDamage.incoming", order: 59, bucket: "incomingMitigation", holders: ["player", "ally"],
             value: (ctx) => {
               const bag = ctx.role === "ally" ? (ctx.holder.buffs || {}) : ((ctx.holder.combat && ctx.holder.combat.player.playerBuffs) || {});
