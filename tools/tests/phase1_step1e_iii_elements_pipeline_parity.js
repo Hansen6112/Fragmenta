@@ -429,12 +429,23 @@ const frozenIn = JSON.parse(fs.readFileSync(FIXTURE_PATH, 'utf8'));
         entry, result: run.result,
       };
     });
-    record('P1E-III-ACID-ALREADYCORRODED-01', 'Acid: corrosion still active blocks the cast; with no active corrosion (expired, or never applied), Acid can land again (the once-per-fight lock is gone)', () => {
-      const active = runOne(useElementAbilityWrap, { element: 'acid', seq: LOW, mutate: (s) => { activeEnemySlot(s.combat).statuses.corrosion = { turnsLeft: 3, stacks: 1, appliedBy: 'player' }; } });
+    // Bug fix (1 Jan 2027), Bug 28 follow-up: this used to assert Corrode
+    // was BLOCKED while corrosion was already active -- that was the old
+    // "once per target, per fight" behavior Bug 28's own description fix
+    // (a84265d) explicitly replaced with "reapplying refreshes the
+    // duration." The block itself (elementAbilityAvailable/
+    // useElementAbility's matching gates, combat.js/pipeline.js) was
+    // left in place by mistake when the description changed -- removed
+    // now, so this asserts the description's real promise instead: a
+    // reapply while corrosion is already active actually lands and
+    // refreshes turnsLeft, rather than being refused.
+    record('P1E-III-ACID-ALREADYCORRODED-01', 'Acid: reapplying while corrosion is already active (1 turn left) refreshes it back to 3, rather than being refused', () => {
+      const active = runOne(useElementAbilityWrap, { element: 'acid', seq: LOW, mutate: (s) => { activeEnemySlot(s.combat).statuses.corrosion = { turnsLeft: 1, stacks: 1, appliedBy: 'player' }; } });
+      const entry = active.s.combat.enemies[0].statuses.corrosion;
       const expired = runOne(useElementAbilityWrap, { element: 'acid', seq: LOW });
       return {
-        pass: /already lost whatever defenses/.test(active.result[0]) && !!expired.s.combat.enemies[0].statuses.corrosion,
-        activeResult: active.result, expiredEntry: expired.s.combat.enemies[0].statuses.corrosion,
+        pass: !/already lost whatever defenses/.test(active.result[0]) && !!entry && entry.turnsLeft === 3 && !!expired.s.combat.enemies[0].statuses.corrosion,
+        activeResult: active.result, refreshedEntry: entry, expiredEntry: expired.s.combat.enemies[0].statuses.corrosion,
       };
     });
     checkParity('P1E-III-FORCE-01', 'Force (Concuss): a hit applies the "stagger" status (-8 Defense/-15 Speed, 2 turns) instead of the old action-loss stun -- Mage Ability Trees doc', useElementAbilityWrap, { element: 'force', seq: LOW });

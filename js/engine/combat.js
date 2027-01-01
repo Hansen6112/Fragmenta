@@ -8164,9 +8164,17 @@ function elementAbilityAvailable(state, elementKey) {
   if (!a) return false;
   const bypass = activationRestrictionsBypassed(state);
   if (state.knowledge < a.knowledgeReq && !bypass) return false;
-  // Enemy status system spec v0.2 step 3 (LIVE): same "currently active,
-  // not ever-applied" gate as Disarm above.
-  if (elementKey === "acid" && enemyHasStatus(activeEnemySlot(state.combat), "corrosion") && !bypass) return false;
+  // Bug fix (1 Jan 2027), Bug 28 follow-up: this used to block Corrode
+  // outright while "corrosion" was already active, matching the OLD
+  // "once per target, per fight" description Bug 28's own fix (a84265d)
+  // rewrote to "reapplying refreshes the duration" (enemy status system
+  // spec v0.2 step 3's real intent) -- but the gate itself was never
+  // removed, so the new description promised a refresh the game still
+  // refused to let happen. applyEnemyStatus (enemystatus.js) already
+  // refreshes turnsLeft to the max of the existing and new values on a
+  // reapply, same mechanism every other non-stackable status uses, so
+  // removing this gate (and useElementAbility's own identical one,
+  // pipeline.js) is all reapplying actually needs.
   return (state.combat.cooldowns[elementKey] || 0) <= 0;
 }
 

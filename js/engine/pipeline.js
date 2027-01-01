@@ -3691,11 +3691,13 @@ function useElementAbility(holder, elementKey) {
     return [`You haven't opened yourself to ${ELEMENTS[elementKey].name}.`];
   }
   if (state.knowledge < a.knowledgeReq && !elementalBypass) return [`You don't have the Knowledge for that yet. (needs Knowledge ${a.knowledgeReq}+)`];
-  // Enemy status system spec v0.2 step 3 (LIVE, Tyler 22 Dec): blocked
-  // only while "corrosion" is currently active -- reapplying once it
-  // expires is allowed (see combat.js's elementAbilityAvailable, the
-  // same gate the menu display uses).
-  if (elementKey === "acid" && enemyHasStatus(activeEnemySlot(state.combat), "corrosion") && !elementalBypass) return [`It's already lost whatever defenses you could corrode.`];
+  // Bug fix (1 Jan 2027), Bug 28 follow-up: this used to block Corrode
+  // outright while "corrosion" was already active -- same gate, same
+  // fix, as combat.js's elementAbilityAvailable just above. Removed so
+  // reapplying Corrode actually reaches applyEnemyStatus (acidOnHit,
+  // actions.js), which already refreshes the status's turnsLeft to the
+  // max of the existing and new values on a reapply, matching Corrode's
+  // own current description ("reapplying refreshes the duration").
   if ((state.combat.cooldowns[elementKey] || 0) > 0) return [`${a.name} is still recovering — ${state.combat.cooldowns[elementKey]} more turn(s).`];
   // Bug fix (31 Dec 2026), Bug 12: same stale-actionIdInFlight gap as
   // playerAttack's own identical fix just above -- an element ability
