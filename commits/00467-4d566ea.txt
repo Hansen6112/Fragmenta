@@ -1,0 +1,25 @@
+range: c12725ddfba6bbe404b90cc6b359233a8e78090c..4d566ead419e695e4a76ca2b5148edfd5d8ad43d
+=== 4d566ead419e695e4a76ca2b5148edfd5d8ad43d 2027-01-01 14:56:58 +0000
+Fix bug 63: an element chosen for Infuse Weapon, Elemental Ward or Elemental Communion was remembered and reused the next time none was chosen
+useTreeUtilityAbility's pendingUtilityElementChoice stash was only ever
+WRITTEN inside the "on <ally> as <element>"/bare "as <element>" match
+branches -- a cast of any of these three abilities with no "as"
+argument at all left whatever an earlier cast (of that ability, or any
+other friendly-targeted/party one) had stashed completely untouched,
+so resolveUtilityElementChoice kept reusing that stale element instead
+of falling back to the ability's own declared default.
+
+Reset it unconditionally at the top of the target-parsing section
+instead, mirroring the always-overwrite convention usePlayerAction's
+own pendingElementChoiceStatusId/pendingElementChoiceDamageType
+already use for the identical one-shot shape -- the conditional
+branches below then overwrite it with a fresh choice only when one was
+actually given this cast.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/engine/combat.js                         | 11 +++++++++++
+ tools/tests/apothecary_elementist_ledger.js | 25 +++++++++++++++++++++++++
+ 2 files changed, 36 insertions(+)
