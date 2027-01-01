@@ -1496,7 +1496,12 @@ registerBehavior("tagValueOverride", (ctx, entry) => {
 // documented as allowed to write. Neither touches `holderState` --
 // they write directly to ctx.state.combat.player, exactly as they
 // always have.
-registerBehavior("criticalHitRoll", (ctx) => critMultiplier(ctx.state, ctx.isSpell));
+// Run Them Down follow-up to Bug 51: ctx.targetIndex (threaded in by
+// calculateOutgoingMultiplier's own two player-side call sites,
+// pipeline.js) is this hit's own real target, not whichever enemy is
+// merely faced -- see critMultiplier's own comment for the full
+// reasoning.
+registerBehavior("criticalHitRoll", (ctx) => critMultiplier(ctx.state, ctx.isSpell, ctx.targetIndex));
 registerBehavior("loadedDiceRoll", (ctx) => loadedDiceMultiplier(ctx.state));
 
 // calculateDamage.incoming (2d increment 3): Shield Wall/Master Duelist/

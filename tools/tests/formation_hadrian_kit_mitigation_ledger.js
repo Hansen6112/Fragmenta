@@ -479,6 +479,55 @@ record("FORM-HK-CORROSION-RAISES-KITALLYBASIC-EDMG-01", "a corroded enemy (Corro
   return { pass: corroded > baseline, baseline, corroded };
 });
 
+// Bug fix (2 Jan 2027), Bug 39 follow-up: War-Chant/Kar'Mhal's Chosen's
+// atkPctBuff (tree:karmhals_rite:atk_pct_buff, modifiers.js -- the same
+// key warrior_karmhals_rite_ledger.js's own WAR-CHANT-ATK-BUFF-ACTUALLY-
+// RAISES-EFFECTIVEALLYATK-01 test already proves effectiveAllyAtk reads
+// for a PLAIN ally) never reached any of Hadrian's own four kit-path
+// formulas, which all read ally.atk directly instead of running the
+// assembled total back through calculateStatMultiplier.
+record("FORM-HK-WARCHANT-ATKPCTBUFF-BOOSTS-KITALLYBASIC-01", "War-Chant's atkPctBuff (+10%) raises kitAllyBasic's edmg -- used to read ally.atk directly and never consult it", () => {
+  const a = setup();
+  const baseline = kitAllyBasicEdmg(a.sb, a.s, a.hadrian, a.s.combat.enemies[0], "melee");
+  const b = setup();
+  b.hadrian.buffs = b.hadrian.buffs || {};
+  b.hadrian.buffs.atkPctBuff = { amount: 0.10, turns: 3 };
+  const buffed = kitAllyBasicEdmg(b.sb, b.s, b.hadrian, b.s.combat.enemies[0], "melee");
+  return { pass: buffed > baseline, detail: { baseline, buffed } };
+});
+
+record("FORM-HK-WARCHANT-ATKPCTBUFF-BOOSTS-KITALLYABILITY-01", "the same atkPctBuff raises kitAllyAbility's (Crushing Blow) edmg too", () => {
+  const a = setup();
+  const baseline = kitAllyAbilityEdmg(a.sb, a.s, a.hadrian, a.s.combat.enemies[0], "melee");
+  const b = setup();
+  b.hadrian.buffs = b.hadrian.buffs || {};
+  b.hadrian.buffs.atkPctBuff = { amount: 0.10, turns: 3 };
+  const buffed = kitAllyAbilityEdmg(b.sb, b.s, b.hadrian, b.s.combat.enemies[0], "melee");
+  return { pass: buffed > baseline, detail: { baseline, buffed } };
+});
+
+record("FORM-HK-WARCHANT-ATKPCTBUFF-BOOSTS-ALLYRETALIATE-01", "the same atkPctBuff raises allyRetaliate's (Last Bastion) edmg too", () => {
+  const a = setup();
+  const baseline = retaliateEdmg(a.sb, a.s, a.hadrian, a.s.combat.enemies[0]);
+  const b = setup();
+  b.hadrian.buffs = b.hadrian.buffs || {};
+  b.hadrian.buffs.atkPctBuff = { amount: 0.10, turns: 3 };
+  const buffed = retaliateEdmg(b.sb, b.s, b.hadrian, b.s.combat.enemies[0]);
+  return { pass: buffed > baseline, detail: { baseline, buffed } };
+});
+
+record("FORM-HK-WARCHANT-ATKPCTBUFF-BOOSTS-RIPOSTECOUNTERALLY-01", "the same atkPctBuff raises riposteCounterAlly's edmg too", () => {
+  const a = setup();
+  a.sb.seedRandom(42);
+  const baseline = riposteEdmg(a.sb, a.s, a.hadrian, a.s.combat.enemies[0]);
+  const b = setup();
+  b.sb.seedRandom(42);
+  b.hadrian.buffs = b.hadrian.buffs || {};
+  b.hadrian.buffs.atkPctBuff = { amount: 0.10, turns: 3 };
+  const buffed = riposteEdmg(b.sb, b.s, b.hadrian, b.s.combat.enemies[0]);
+  return { pass: buffed > baseline, detail: { baseline, buffed } };
+});
+
 const passed = ledger.filter((l) => l.pass).length;
 console.log(ledger.map((l) => `${l.pass ? "PASS" : "FAIL"} ${l.code}: ${l.description}${l.pass ? "" : ` -- ${JSON.stringify(l.detail)}`}`).join("\n"));
 console.log(`RESULT: ${passed}/${ledger.length}`);

@@ -1949,7 +1949,7 @@ function foreseenStrikeDefMultiplier(holder, holderRole) {
 // somehow has both. Avatar of Fate never grants chance, only doubles the
 // bonus (+50% -> +100%) if a crit happens to land during its own 4-round
 // window elsewhere.
-function critMultiplier(state, isSpell) {
+function critMultiplier(state, isSpell, targetIndex) {
   const combat = state.combat;
   if (!combat) return 1;
   // Unlikely Outcome (Divine Regalia — Ring of Lucky Misfortune): consumes
@@ -1964,11 +1964,20 @@ function critMultiplier(state, isSpell) {
   // Hunt Master's Run Them Down (24 Dec capstone): "3 rounds: attacks
   // against the Marked target... always crit" -- a real guaranteed
   // crit, same shape as Unlikely Outcome just above, but gated
-  // additionally on the active target actually being the Marked one
-  // (and NOT one-shot -- it stays true for every qualifying hit across
-  // the whole window, unlike unlikelyOutcomeGuaranteedCrit's own
-  // consume-once flag).
-  if (combat.player.runThemDownTurns > 0 && combat.activeIndex === combat.player.huntersMarkTargetIndex) {
+  // additionally on the THIS HIT's real target actually being the
+  // Marked one (and NOT one-shot -- it stays true for every qualifying
+  // hit across the whole window, unlike unlikelyOutcomeGuaranteedCrit's
+  // own consume-once flag).
+  // Bug fix (2 Jan 2027), Run Them Down follow-up to Bug 51: this used
+  // to gate on combat.activeIndex (the enemy the player is currently
+  // FACING) instead of targetIndex (this hit's own real target,
+  // threaded in by the "always:crit" behavior's own ctx.targetIndex,
+  // modifiers.js) -- the same activeIndex-vs-real-target mixup Apex
+  // Predator's own Bug 51 fix already caught for the floor-save half of
+  // this same capstone's tree. targetIndex is undefined for any caller
+  // that doesn't pass one (falls back to activeIndex, byte-identical
+  // to before this parameter existed).
+  if (combat.player.runThemDownTurns > 0 && (targetIndex !== undefined ? targetIndex : combat.activeIndex) === combat.player.huntersMarkTargetIndex) {
     return combat.player.avatarOfFateTurns > 0 ? 2.0 : 1.5;
   }
   // Marksman's Weak Point (23 Dec): "critical hits ignore 25% Defense"
@@ -2021,10 +2030,15 @@ function critMultiplier(state, isSpell) {
 // is computed), without touching pendingCritChanceMultiplier itself;
 // critMultiplier's own weakPointCritPreroll branch (above) clears that
 // exactly once, whichever branch actually resolves the hit.
-function peekPlayerCritChance(state, isSpell) {
+function peekPlayerCritChance(state, isSpell, targetIndex) {
   const combat = state.combat;
   if (!combat) return 0;
-  if (combat.player.runThemDownTurns > 0 && combat.activeIndex === combat.player.huntersMarkTargetIndex) return 1;
+  // Bug fix (2 Jan 2027), Run Them Down follow-up to Bug 51: same
+  // activeIndex-vs-real-target mixup as critMultiplier's own identical
+  // check above -- see that function's own comment. targetIndex is
+  // undefined for any caller that doesn't pass one (falls back to
+  // activeIndex, byte-identical to before this parameter existed).
+  if (combat.player.runThemDownTurns > 0 && (targetIndex !== undefined ? targetIndex : combat.activeIndex) === combat.player.huntersMarkTargetIndex) return 1;
   let chance = sumNumeric(runHook("stat.critChance", state, "player", { state, holder: state, role: "player", isSpell }));
   if (combat.player.avatarOfChaosTurns > 0) chance *= 2;
   if (combat.player.pendingCritChanceMultiplier && combat.player.pendingCritChanceMultiplier !== 1) {

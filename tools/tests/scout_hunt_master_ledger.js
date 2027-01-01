@@ -562,16 +562,48 @@ record("RUN-THEM-DOWN-FORCES-A-HIT-AGAINST-THE-MARKED-TARGET-ONLY-01", "rollToHi
   sb.G("useTreeAbility")(s, "hunters_mark");
   s.combat.player.runThemDownTurns = 3;
   const slot = sb.G("activeEnemySlot")(s.combat);
+  // Real target identity, matching every actual dispatch point's own
+  // makeEnemyCombatant(state, slot, index) construction (combatant.js)
+  // -- a hand-rolled {store: slot} with no .index would silently pass
+  // even the pre-fix code's own activeIndex-based check with a stale
+  // target.index === undefined, since `undefined === 0` is false and
+  // so is `undefined === 99` below, so this target has to carry its
+  // real index the same way the real game always does.
+  const target = sb.G("makeEnemyCombatant")(s, slot, s.combat.activeIndex);
   sb.G("__savedMathRandom = Math.random; Math.random = () => 0.999;"); // would normally miss at the floor
   let forcedHit, normalRoll;
   try {
-    forcedHit = sb.G("rollToHitPlayerActor")(sb.G("makePlayerCombatant")(s), { store: slot }, sb.G("PLAYER_ACTION_DEFS").basic_attack, { state: s });
+    forcedHit = sb.G("rollToHitPlayerActor")(sb.G("makePlayerCombatant")(s), target, sb.G("PLAYER_ACTION_DEFS").basic_attack, { state: s });
     s.combat.player.huntersMarkTargetIndex = 99; // no longer the Marked target
-    normalRoll = sb.G("rollToHitPlayerActor")(sb.G("makePlayerCombatant")(s), { store: slot }, sb.G("PLAYER_ACTION_DEFS").basic_attack, { state: s });
+    normalRoll = sb.G("rollToHitPlayerActor")(sb.G("makePlayerCombatant")(s), target, sb.G("PLAYER_ACTION_DEFS").basic_attack, { state: s });
   } finally {
     sb.G("Math.random = __savedMathRandom;");
   }
   return { pass: forcedHit.hit === true && normalRoll.hit === false, forcedHit, normalRoll };
+});
+record("RUN-THEM-DOWN-FORCES-A-HIT-AGAINST-THE-MARKED-TARGET-EVEN-WHEN-ITS-NOT-THE-FACED-ONE-01", "a free strike (Riposte/Countercut/Set the Spear) against a Marked enemy the player isn't currently facing still gets the guaranteed hit -- the practical case the faced-enemy check above missed", () => {
+  const sb = buildSandbox(true);
+  const s = freshScoutInCombat(sb);
+  const template = sb.G("BESTIARY").stoneback_beetle;
+  const creature2 = sb.G("buildFightCreature")(template, 20, template.dangerClass, "stoneback_beetle");
+  const record2 = sb.G("buildSummonedEnemyRecord")("stoneback_beetle", creature2, "test", false, null, true);
+  s.combat.enemies.push(record2);
+  const markedIdx = s.combat.enemies.indexOf(record2);
+  learn(s, "hunters_mark", 1);
+  learn(s, "run_them_down", 1);
+  s.combat.activeIndex = markedIdx;
+  sb.G("useTreeAbility")(s, "hunters_mark"); // huntersMarkTargetIndex = markedIdx
+  s.combat.activeIndex = 0; // now FACING a different, unmarked enemy
+  s.combat.player.runThemDownTurns = 3;
+  const markedTarget = sb.G("makeEnemyCombatant")(s, record2, markedIdx);
+  sb.G("__savedMathRandom3 = Math.random; Math.random = () => 0.999;"); // would normally miss at the floor
+  let forcedHit;
+  try {
+    forcedHit = sb.G("rollToHitPlayerActor")(sb.G("makePlayerCombatant")(s), markedTarget, sb.G("PLAYER_ACTION_DEFS").basic_attack, { state: s });
+  } finally {
+    sb.G("Math.random = __savedMathRandom3;");
+  }
+  return { pass: forcedHit.hit === true, facedIndex: s.combat.activeIndex, markedIdx, forcedHit };
 });
 record("RUN-THEM-DOWN-FORCES-A-CRIT-AGAINST-THE-MARKED-TARGET-ONLY-01", "critMultiplier returns the guaranteed-crit multiplier vs the Marked target while the window is open, 1 vs any other target", () => {
   const sb = buildSandbox(true);
@@ -583,13 +615,31 @@ record("RUN-THEM-DOWN-FORCES-A-CRIT-AGAINST-THE-MARKED-TARGET-ONLY-01", "critMul
   sb.G("__savedMathRandom2 = Math.random; Math.random = () => 0.999;"); // would normally never crit
   let marked, unmarked;
   try {
-    marked = sb.G("critMultiplier")(s, false);
+    marked = sb.G("critMultiplier")(s, false, s.combat.activeIndex);
     s.combat.player.huntersMarkTargetIndex = 99;
-    unmarked = sb.G("critMultiplier")(s, false);
+    unmarked = sb.G("critMultiplier")(s, false, s.combat.activeIndex);
   } finally {
     sb.G("Math.random = __savedMathRandom2;");
   }
   return { pass: marked > 1 && unmarked === 1, marked, unmarked };
+});
+record("RUN-THEM-DOWN-FORCES-A-CRIT-AGAINST-THE-MARKED-TARGET-EVEN-WHEN-ITS-NOT-THE-FACED-ONE-01", "a Volley/Sweep/Impaler-style splash hit against a Marked enemy that isn't the currently faced one still guarantees the crit -- critMultiplier's own targetIndex param, not combat.activeIndex", () => {
+  const sb = buildSandbox(true);
+  const s = freshScoutInCombat(sb);
+  learn(s, "hunters_mark", 1);
+  learn(s, "run_them_down", 1);
+  sb.G("useTreeAbility")(s, "hunters_mark"); // huntersMarkTargetIndex = combat.activeIndex (0 here)
+  s.combat.player.runThemDownTurns = 3;
+  s.combat.activeIndex = 1; // now FACING a different enemy than the Marked one
+  sb.G("__savedMathRandom4 = Math.random; Math.random = () => 0.999;"); // would normally never crit
+  let onMarked, onFaced;
+  try {
+    onMarked = sb.G("critMultiplier")(s, false, 0); // this hit's real target is the Marked one (0), even though activeIndex is 1
+    onFaced = sb.G("critMultiplier")(s, false, s.combat.activeIndex); // a hit actually landing on the faced, unmarked enemy
+  } finally {
+    sb.G("Math.random = __savedMathRandom4;");
+  }
+  return { pass: onMarked > 1 && onFaced === 1, onMarked, onFaced };
 });
 
 const passed = ledger.filter((l) => l.pass).length;
