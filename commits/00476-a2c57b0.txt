@@ -1,0 +1,24 @@
+range: 57ab470df2c059112047558b2c684b5decc2d2d1..a2c57b0808df96c7e0f6feed2d02caa4f181c341
+=== a2c57b0808df96c7e0f6feed2d02caa4f181c341 2027-01-01 16:32:35 +0000
+Fix bug 74: Flicker Step's Agility buff was wiped before anyone could act
+tickPlayerBuffs (inside beginTurn) unconditionally decrements every
+playerBuffs entry's turns BEFORE that round's own attack/retaliation
+resolves, on every call. Flicker Step granted its +15 Agility buff with
+turns:1 right after Blade Channel's own cast (and that cast's own
+beginTurn) finished -- so the buff survived only until the player's very
+next action, whose beginTurn is the first thing that runs and ticks 1 -> 0,
+deleting it before that next round's own retaliation ever read it. The
+buff never protected a single round of actual combat. turns:2 survives
+that one tick and is cleared the round after -- "for 1 round," given
+ticks always land before that round's own combat resolves.
+
+(Blur/performPlayerRowChange's own identical turns:1 write has the same
+defect -- already tracked as a separate bug, not touched here.)
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/engine/combat.js                   | 16 ++++++++++++++-
+ tools/tests/mage_spellblade_ledger.js | 38 +++++++++++++++++++++++++++++++++--
+ 2 files changed, 51 insertions(+), 3 deletions(-)
