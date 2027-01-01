@@ -7179,7 +7179,17 @@ registerModifier("tree:scout:hunters_mark_crit", {
 registerModifier("tree:scout:pack_instinct", {
   source: { kind: "always" },
   hook: "calculateDamage.outgoing", order: 56, bucket: "conditional",
-  value: (ctx) => 1 + 0.10 + (ctx.holder.combat ? (ctx.holder.combat.player.packInstinctBonusPct || 0) : 0),
+  // Bug fix (2 Jan 2027), Bug 42: calculateOutgoingMultiplier's own
+  // dispatch (modifiers.js) already adds the 1 itself for a "conditional"
+  // bucket entry (`factor = 1 + v`, where v is this function's own
+  // return) -- the same convention set:Drake Hunter:6/set:Bonecaller:6
+  // just below already follow, each subtracting 1 off their own
+  // multiplier function's full ratio before returning it. This entry
+  // used to return the FULL ratio (1.10) instead of the bare delta
+  // (0.10), so the dispatcher's own `1 +` added a second, unwanted 1 on
+  // top of it -- 1 + 1.10 = 2.10, roughly doubling the damage instead of
+  // the intended +10%.
+  value: (ctx) => 0.10 + (ctx.holder.combat ? (ctx.holder.combat.player.packInstinctBonusPct || 0) : 0),
   when: (ctx) => !!(ctx.holder.learnedNodes && ctx.holder.learnedNodes.pack_instinct) && aliveAllies(ctx.state).length > 0,
   behavior: null, params: null, holders: ["player"], state: null,
   notes: "Pack Instinct: +10% Attack while any ally is alive and acting beside you, extended permanently by Seize the Opening.",

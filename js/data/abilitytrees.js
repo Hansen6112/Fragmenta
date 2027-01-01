@@ -1746,7 +1746,13 @@ const CLASS_TREES = {
           crossTreePrereq: { treeId: "marksman", points: 8 },
           modifiers: [{
             hook: "calculateDamage.outgoing", order: 55, bucket: "conditional",
-            value: (ctx) => 1 + [0.15, 0.25][Math.min(ctx.holder.learnedNodes.kill_zone, 2) - 1],
+            // Bug fix (2 Jan 2027), Bug 42: same ctx.state-delta gap as
+            // Pack Instinct's own entry (modifiers.js) -- calculateOutgoingMultiplier's
+            // dispatch already does `factor = 1 + v` for a "conditional"
+            // bucket entry, so this needs to return the bare 0.15/0.25
+            // delta, not the full 1.15/1.25 ratio (which doubled to
+            // 2.15/2.25 once the dispatcher's own `1 +` landed on top).
+            value: (ctx) => [0.15, 0.25][Math.min(ctx.holder.learnedNodes.kill_zone, 2) - 1],
             when: (ctx) => {
               const slot = ctx.state.combat && activeEnemySlot(ctx.state.combat);
               return !!slot && (enemyHasStatus(slot, "rooted") || enemyHasStatus(slot, "stagger") || enemyHasStatus(slot, "slowed"));
