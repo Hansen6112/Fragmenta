@@ -192,6 +192,27 @@ record("WAR-CHANT-GRANTS-PARTY-ATK-BUFF-AND-SELF-DRAINS-EACH-ROUND-01", "War-Cha
     selfBuff, allyBuff, healthAfterCast, healthAfterTick1, healthAfterTick2, healthAfterTick3, expiredAfter3,
   };
 });
+// Bug fix (1 Jan 2027), Bug 39: the test just above only proves
+// ally.buffs.atkPctBuff gets WRITTEN -- it never checks that anything
+// actually READS it for real combat math. effectiveAllyAtk
+// (companion.js) is the function a plain ally's own attack roll
+// actually calls (stat(state, allyCombatant, "atk") -> effectiveAllyAtk)
+// -- it never consulted atkPctBuff at all, only the unrelated flat
+// "atk" buff key and status-based atkPct debuffs, so War-Chant's whole
+// ally-facing half (the registry's own tree:karmhals_rite:atk_pct_buff
+// entry, which DOES correctly branch on ctx.role === "ally" to read
+// this key) was dead code for every companion.
+record("WAR-CHANT-ATK-BUFF-ACTUALLY-RAISES-EFFECTIVEALLYATK-01", "War-Chant's atkPctBuff isn't just written to ally.buffs -- effectiveAllyAtk, the function a companion's own real attack roll calls, reflects the +10% immediately", () => {
+  const sb = buildSandbox(true);
+  const s = freshWarriorInCombat(sb);
+  const node = learnKarmhalNode(sb, s, "war_chant", 1);
+  const ally = { alive: true, buffs: {}, atk: 100 };
+  s.party = [ally];
+  const before = sb.G("effectiveAllyAtk")(ally);
+  sb.G("applyTreeUtilityAbilityEffect")(s, node, 1, sb.G("getCombatCreature")(s));
+  const after = sb.G("effectiveAllyAtk")(ally);
+  return { pass: before === 100 && after === 110, before, after };
+});
 
 // ---- Oath of Conviction ----
 record("OATH-OF-CONVICTION-IS-A-FREE-ACTION-NEVER-CONSUMES-THE-TURN-01", "using it doesn't set turnTaken and doesn't trigger enemy retaliation", () => {
