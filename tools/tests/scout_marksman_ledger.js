@@ -122,6 +122,44 @@ record("AIMED-SHOT-DEALS-150-175-PCT-ATTACK-BY-RANK-01", "rank 1 is 150% Attack,
   const node = learnMarksmanNode(sb, s, "aimed_shot", 1);
   return { pass: node.ability.action.atkPctByRank[0] === 1.5 && node.ability.action.atkPctByRank[1] === 1.75, atkPctByRank: node.ability.action.atkPctByRank };
 });
+// Bug fix (2 Jan 2027), Bug 52: none of Riposte/Countercut/Set the
+// Spear's own free-strike resolvers (pipeline.js) ever touched
+// actionIdInFlight -- so a leftover "aimed_shot" stamp from an earlier
+// Aimed Shot cast stayed set (nothing else overwrites it between that
+// cast and a reaction firing before the player's next real attack) and
+// silently handed this same +15 Accuracy to each one's own toHit:"roll"
+// check too, exactly the leak AIMED-SHOT-GRANTS-PLUS-15-ACCURACY-ON-
+// ITS-OWN-ATTACK-ONLY-01 above already proves is gated OFF for a
+// regular basic attack. These three read the hook the same way that
+// test does, right after manufacturing the exact stale-stamp state a
+// prior Aimed Shot cast would really leave behind.
+record("RIPOSTE-DOES-NOT-INHERIT-A-STALE-AIMED-SHOT-ACCURACY-STAMP-01", "resolveRiposteCounterPlayer stamps its own actionIdInFlight before its own toHit roll, clearing a leftover \"aimed_shot\" stamp rather than inheriting its +15 Accuracy", () => {
+  const sb = buildSandbox(true);
+  const s = freshScoutInCombat(sb);
+  const creature = s.combat.enemies[0].creatureObj;
+  s.combat.player.actionIdInFlight = "aimed_shot";
+  withForcedHit(sb, () => sb.G("resolveRiposteCounterPlayer")(s, creature));
+  const accuracyAfter = sb.G("sumNumeric")(sb.G("runHook")("rollToHit.attacker", s, "player", { state: s, holder: s, role: "player", creature, targetName: "enemy" }));
+  return { pass: accuracyAfter === 0 && s.combat.player.actionIdInFlight === "riposte", accuracyAfter, actionIdInFlight: s.combat.player.actionIdInFlight };
+});
+record("COUNTERCUT-DOES-NOT-INHERIT-A-STALE-AIMED-SHOT-ACCURACY-STAMP-01", "same actionIdInFlight leak as Riposte above, Countercut's own free strike", () => {
+  const sb = buildSandbox(true);
+  const s = freshScoutInCombat(sb);
+  const creature = s.combat.enemies[0].creatureObj;
+  s.combat.player.actionIdInFlight = "aimed_shot";
+  withForcedHit(sb, () => sb.G("resolveCountercutCounterPlayer")(s, creature, 1));
+  const accuracyAfter = sb.G("sumNumeric")(sb.G("runHook")("rollToHit.attacker", s, "player", { state: s, holder: s, role: "player", creature, targetName: "enemy" }));
+  return { pass: accuracyAfter === 0 && s.combat.player.actionIdInFlight === "countercut", accuracyAfter, actionIdInFlight: s.combat.player.actionIdInFlight };
+});
+record("SET-THE-SPEAR-DOES-NOT-INHERIT-A-STALE-AIMED-SHOT-ACCURACY-STAMP-01", "same actionIdInFlight leak as Riposte above, Set the Spear's own free strike", () => {
+  const sb = buildSandbox(true);
+  const s = freshScoutInCombat(sb);
+  const creature = s.combat.enemies[0].creatureObj;
+  s.combat.player.actionIdInFlight = "aimed_shot";
+  withForcedHit(sb, () => sb.G("resolveSetTheSpearCounter")(s, creature, 1));
+  const accuracyAfter = sb.G("sumNumeric")(sb.G("runHook")("rollToHit.attacker", s, "player", { state: s, holder: s, role: "player", creature, targetName: "enemy" }));
+  return { pass: accuracyAfter === 0 && s.combat.player.actionIdInFlight === "set_the_spear", accuracyAfter, actionIdInFlight: s.combat.player.actionIdInFlight };
+});
 
 // ---- Patient Draw ----
 record("PATIENT-DRAW-GAINS-A-STACK-EACH-ROUND-WITHOUT-BEING-HIT-CAPPED-AT-3-01", "resolveSpeedInitiative's own round-boundary check gains a stack only when tookDamageThisRound was false, capped at 3", () => {
