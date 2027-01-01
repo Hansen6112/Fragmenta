@@ -1,0 +1,22 @@
+diff --git a/js/engine/pipeline.js b/js/engine/pipeline.js
+index f1deccb..32556ca 100644
+--- a/js/engine/pipeline.js
++++ b/js/engine/pipeline.js
+@@ -2919,7 +2919,16 @@ function rollPlayerDamageCoreForPipeline(actor, target, ctx, activeElement, acti
+     // real target) added so the "always:crit" behavior (modifiers.js)
+     // can read it instead of combat.activeIndex -- see critMultiplier's
+     // own comment for the full reasoning.
+-    outgoing = calculateOutgoingMultiplier(state, "player", { state, holder: state, role: "player", creature, isSpell: true, damageType: spellDType, defenderHp: activeEnemySlot(state.combat).hp, defenderMaxHp: activeEnemySlot(state.combat).maxHp, bucketTotals: action._bucketTotals || (action._bucketTotals = {}), targetIndex: target.index });
++    // Bug fix (2 Jan 2027), Bug 71: `action` was missing from this ctx --
++    // same gap Bug 33's own fix closed for calculateDefenseIgnoreMultiplier,
++    // never closed here. Unmaking (Kabal Inquisitor capstone, a spell:
++    // formula "playerCore", damageType "fromActiveElement") reads
++    // ctx.action.unmakingConditionalBonus to gate its own +50% bucket
++    // entry (abilitytrees.js) -- with ctx.action undefined, that check
++    // always short-circuited false and the bonus could never fire for
++    // ANY spell-branch cast, only a physical one (which already threads
++    // `action` through at this same call a few lines below).
++    outgoing = calculateOutgoingMultiplier(state, "player", { state, holder: state, role: "player", creature, isSpell: true, damageType: spellDType, action, defenderHp: activeEnemySlot(state.combat).hp, defenderMaxHp: activeEnemySlot(state.combat).maxHp, bucketTotals: action._bucketTotals || (action._bucketTotals = {}), targetIndex: target.index });
+     const preMitigation = Math.round(mitigate(spellPower, spellMitigateDef) * matchup * outgoing.total);
+     dmg = Math.max(1, Math.round(preMitigation * enemyCombinedDmgReductionRatio(creature.dmgReduction, coverMit) * sangMit));
+     // Bug fix (2 Jan 2027), Bug 104 (fix for Bug 54 was incomplete):

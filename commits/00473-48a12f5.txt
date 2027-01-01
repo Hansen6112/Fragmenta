@@ -1,0 +1,19 @@
+range: ac2187248235a4ca73051275b45e4a1eb83c252b..48a12f5793c9356ed54b0eace78d8208a031f502
+=== 48a12f5793c9356ed54b0eace78d8208a031f502 2027-01-01 16:14:48 +0000
+Fix bug 71: Unmaking's +50% damage bonus never applied
+calculateOutgoingMultiplier's ctx, built by rollPlayerDamageCoreForPipeline's
+spell branch (pipeline.js) -- the branch every elemental cast and every
+"fromActiveElement" tree active, including Unmaking, actually resolves
+through -- never included `action` at all, unlike the physical branch a
+few lines below it (already fixed for this under Bug 33). Unmaking's own
+damage modifier (abilitytrees.js) gates its +50% on
+ctx.action.unmakingConditionalBonus, so with ctx.action undefined that
+check always short-circuited false and the bonus could never fire.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/engine/pipeline.js                       | 11 +++++++++-
+ tools/tests/mage_kabal_inquisitor_ledger.js | 34 +++++++++++++++++++++++++++++
+ 2 files changed, 44 insertions(+), 1 deletion(-)
