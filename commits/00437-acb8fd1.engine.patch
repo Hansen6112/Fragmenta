@@ -1,0 +1,48 @@
+diff --git a/js/engine/combat.js b/js/engine/combat.js
+index 5160907..9c249d7 100644
+--- a/js/engine/combat.js
++++ b/js/engine/combat.js
+@@ -8164,9 +8164,17 @@ function elementAbilityAvailable(state, elementKey) {
+   if (!a) return false;
+   const bypass = activationRestrictionsBypassed(state);
+   if (state.knowledge < a.knowledgeReq && !bypass) return false;
+-  // Enemy status system spec v0.2 step 3 (LIVE): same "currently active,
+-  // not ever-applied" gate as Disarm above.
+-  if (elementKey === "acid" && enemyHasStatus(activeEnemySlot(state.combat), "corrosion") && !bypass) return false;
++  // Bug fix (1 Jan 2027), Bug 28 follow-up: this used to block Corrode
++  // outright while "corrosion" was already active, matching the OLD
++  // "once per target, per fight" description Bug 28's own fix (a84265d)
++  // rewrote to "reapplying refreshes the duration" (enemy status system
++  // spec v0.2 step 3's real intent) -- but the gate itself was never
++  // removed, so the new description promised a refresh the game still
++  // refused to let happen. applyEnemyStatus (enemystatus.js) already
++  // refreshes turnsLeft to the max of the existing and new values on a
++  // reapply, same mechanism every other non-stackable status uses, so
++  // removing this gate (and useElementAbility's own identical one,
++  // pipeline.js) is all reapplying actually needs.
+   return (state.combat.cooldowns[elementKey] || 0) <= 0;
+ }
+ 
+diff --git a/js/engine/pipeline.js b/js/engine/pipeline.js
+index 37f2bae..68d8229 100644
+--- a/js/engine/pipeline.js
++++ b/js/engine/pipeline.js
+@@ -3691,11 +3691,13 @@ function useElementAbility(holder, elementKey) {
+     return [`You haven't opened yourself to ${ELEMENTS[elementKey].name}.`];
+   }
+   if (state.knowledge < a.knowledgeReq && !elementalBypass) return [`You don't have the Knowledge for that yet. (needs Knowledge ${a.knowledgeReq}+)`];
+-  // Enemy status system spec v0.2 step 3 (LIVE, Tyler 22 Dec): blocked
+-  // only while "corrosion" is currently active -- reapplying once it
+-  // expires is allowed (see combat.js's elementAbilityAvailable, the
+-  // same gate the menu display uses).
+-  if (elementKey === "acid" && enemyHasStatus(activeEnemySlot(state.combat), "corrosion") && !elementalBypass) return [`It's already lost whatever defenses you could corrode.`];
++  // Bug fix (1 Jan 2027), Bug 28 follow-up: this used to block Corrode
++  // outright while "corrosion" was already active -- same gate, same
++  // fix, as combat.js's elementAbilityAvailable just above. Removed so
++  // reapplying Corrode actually reaches applyEnemyStatus (acidOnHit,
++  // actions.js), which already refreshes the status's turnsLeft to the
++  // max of the existing and new values on a reapply, matching Corrode's
++  // own current description ("reapplying refreshes the duration").
+   if ((state.combat.cooldowns[elementKey] || 0) > 0) return [`${a.name} is still recovering — ${state.combat.cooldowns[elementKey]} more turn(s).`];
+   // Bug fix (31 Dec 2026), Bug 12: same stale-actionIdInFlight gap as
+   // playerAttack's own identical fix just above -- an element ability

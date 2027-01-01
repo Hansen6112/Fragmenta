@@ -1,0 +1,24 @@
+range: 1d0a537bf65d4622e196df2157d576760955aebf..acb8fd141dd3be100e0ede3924024b4dbae7d5e6
+=== acb8fd141dd3be100e0ede3924024b4dbae7d5e6 2027-01-01 00:15:31 +0000
+Fix bug 28 follow-up: Corrode's own refusal gate never caught up with its description
+Bug 28's own description fix (a84265d) rewrote Corrode's text from
+"permanently -- once per target, per fight" to "reapplying refreshes
+the duration," matching enemy status system spec v0.2 step 3's real
+"corrosion" status. But the two gates that actually decide whether the
+cast is offered/allowed -- elementAbilityAvailable (combat.js) and
+useElementAbility's own refusal (pipeline.js) -- both predate that
+rewrite and still blocked the cast outright whenever corrosion was
+already active, straight from the old "once per target, per fight"
+behavior. applyEnemyStatus (enemystatus.js) already refreshes a
+status's turnsLeft to the max of the existing and new values on
+reapplication -- the same mechanism every other non-stackable status
+uses -- so removing both gates is all reapplying Corrode needed.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/engine/combat.js                                   | 14 +++++++++++---
+ js/engine/pipeline.js                                 | 12 +++++++-----
+ .../phase1_step1e_iii_elements_pipeline_parity.js     | 19 +++++++++++++++----
+ 3 files changed, 33 insertions(+), 12 deletions(-)
