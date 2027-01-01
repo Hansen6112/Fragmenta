@@ -1,0 +1,33 @@
+diff --git a/js/engine/combat.js b/js/engine/combat.js
+index 71365de..5160907 100644
+--- a/js/engine/combat.js
++++ b/js/engine/combat.js
+@@ -8604,6 +8604,28 @@ function startCombat(holder, creatureIdOrObject, preRolledLevel) {
+     // nothing asked those fixtures to compare.
+     delete a.queenCarapaceBonus;
+     delete a.wallsEndureDefStacks;
++    // Bug fix (1 Jan 2027), Bug 18 follow-up: actionCounter (Hunter's
++    // Instinct's own actionCounter===1 gate), firstPhysicalAttackDone
++    // (Opening Reach), and holdTheLineUsed (Legion 8pc) all read/write
++    // through this exact same modifierStateHost(holder, "ally") -- a
++    // FLAT field directly on this persistent ally record, same as
++    // queenCarapaceBonus/wallsEndureDefStacks just above -- so none of
++    // them were ever reset here either. combat.player's own copies get
++    // a fresh 0/false for free every fight (combat.player is rebuilt
++    // from scratch); an ally's copies carried every fight's ending
++    // value into the next one forever, so Hunter's Instinct/Opening
++    // Reach/Hold the Line could only ever fire for a companion ONCE,
++    // on whichever fight first incremented/consumed them, never again.
++    // `delete`, not `= 0`/`= false`: same established reasoning as
++    // every other field in this loop -- huntersInstinctMultiplier's own
++    // `(ally.actionCounter || 0) + 1` and openingReachRatio/
++    // checkHoldTheLine's own falsy checks already treat a missing key
++    // as the fresh-fight value, and leaving the key genuinely absent
++    // for an ally that's never triggered any of the three keeps every
++    // existing frozen-fixture ally snapshot byte-identical.
++    delete a.actionCounter;
++    delete a.firstPhysicalAttackDone;
++    delete a.holdTheLineUsed;
+     if (a.allyType !== "companion" && a.allyType !== "mercenary") a.allyType = (ALLY_DEFS[a.defId] && ALLY_DEFS[a.defId].allyType) || "mercenary";
+     if (!Array.isArray(a.injuries)) a.injuries = [];
+     a.fading = false;

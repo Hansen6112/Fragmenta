@@ -1,0 +1,23 @@
+range: 9eb97ac5552e16951aa5a21e0adff6d11ca1c8c5..1d0a537bf65d4622e196df2157d576760955aebf
+=== 1d0a537bf65d4622e196df2157d576760955aebf 2027-01-01 00:10:17 +0000
+Fix bug 18 follow-up: Hunter's Instinct/Opening Reach/Hold the Line for allies fired once ever
+actionCounter (Hunter's Instinct's actionCounter===1 gate),
+firstPhysicalAttackDone (Opening Reach), and holdTheLineUsed (Legion
+8pc) all read/write through modifierStateHost(holder, "ally"), which
+for an ally returns the ally's own persistent record directly -- the
+exact same shape as queenCarapaceBonus/wallsEndureDefStacks (the
+original Bug 18 fix, e7ca3e0). combat.player's own copies get a fresh
+0/false for free every fight since combat.player is rebuilt from
+scratch, but nothing ever reset a companion's copies in startCombat's
+per-fight ally loop, so each bonus could only ever fire for a given
+companion once -- on whichever fight first incremented/consumed it --
+never again in any later fight. Added the same `delete`, not `= 0`/
+`= false`, resets alongside queenCarapaceBonus/wallsEndureDefStacks.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/engine/combat.js                                | 22 ++++++++++++++++++
+ ...r1b_queen_carapace_walls_endure_proof_ledger.js | 27 ++++++++++++++++++++++
+ 2 files changed, 49 insertions(+)
