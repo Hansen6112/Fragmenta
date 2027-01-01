@@ -1,0 +1,20 @@
+range: b54b94c90a567df55671ee606497577d3cfafb9b..3988a1234ff9c03ff4361953a666c2b8d34faf6a
+=== 3988a1234ff9c03ff4361953a666c2b8d34faf6a 2027-01-01 02:06:49 +0000
+Fix bug 47: Relentless Tracking's stacks never multiplied its Defense debuff
+enemyStatusStatTotalImpl's percentage branch (enemystatus.js) took the
+status definition's debuff value alone, never multiplied by
+entry.stacks -- byte-identical for every other percentage debuff in
+STATUS_EFFECTS (all stackable: false, so stacks is always 1), but
+Relentless Tracking is stackable up to 3 with a real defPct per stack.
+The modifier entry's own comment already assumed this multiplied by
+stacks; it never did, so only the first of up to 3 stacks ever lowered
+Defense. Both branches (flat and percentage) now do the identical
+multiply, so the now-redundant flag was dropped.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/engine/enemystatus.js                | 21 +++++++++++++++++----
+ tools/tests/scout_hunt_master_ledger.js | 28 ++++++++++++++++++++++++++++
+ 2 files changed, 45 insertions(+), 4 deletions(-)
