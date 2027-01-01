@@ -1,0 +1,44 @@
+range: 33757bd5d971495bd3a0475f757fd4abd9bab801..011e4a26ac13602a44e7445a75b014d8ac4cad40
+=== 011e4a26ac13602a44e7445a75b014d8ac4cad40 2027-01-01 03:16:01 +0000
+Fix bug 54: Weakened Host read the creature, not its own status bag
+weakenedHostDirectApply checked ctx.holder.statuses for 2+ player-applied
+statuses, but ctx.holder there is the bare creatureObj (enemyIncomingDamage,
+combat.js) -- an enemy's real status bag lives on its roster SLOT
+(enemystatus.js's own PER_ENEMY_FIELDS.statuses), never on the creature
+itself, so the check always read undefined and Weakened Host's +10%
+damage never applied. enemyIncomingDamage already computes enemySlot for
+its own cover lookup just above; now threads it into ctx so the behavior
+can read ctx.enemySlot.statuses instead.
+
+The three existing unit tests passed a synthetic ctx with holder set to
+the SLOT directly, which happened to read correctly and masked the real
+bug; updated to match the real call shape (holder: creature, enemySlot:
+slot), plus a new end-to-end test driving enemyIncomingDamage itself.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/modifiers.js                           |  8 +++++-
+ js/engine/combat.js                            |  8 +++++-
+ tools/tests/apothecary_plague_doctor_ledger.js | 37 +++++++++++++++++++++-----
+ 3 files changed, 45 insertions(+), 8 deletions(-)
+=== 8054b91e4648a6d332d4c47ca1f550515564df0e 2027-01-01 03:15:54 +0000
+Finish bug 39: route Hadrian's kit formulas through War-Chant's atk buff
+kitAllyBasic, kitAllyAbility, allyRetaliate and riposteCounterAlly
+(js/data/actions.js) all read ally.atk directly instead of through
+effectiveAllyAtk, so War-Chant/Kar'Mhal's Chosen's atkPctBuff -- already
+fixed for a plain ally (effectiveAllyAtk, companion.js, Bug 39's earlier
+fix) -- silently never reached Hadrian's own basic swing, named actives,
+automatic retaliation, or riposte counter. Each now runs its already-
+assembled atk total back through calculateStatMultiplier, the same wrap
+effectiveAllyAtk applies, without duplicating any bonus already folded
+in (atkBonus hook, peekSiegeCorpsAtkCharge).
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/actions.js                                 | 28 +++++++++++--
+ .../formation_hadrian_kit_mitigation_ledger.js     | 49 ++++++++++++++++++++++
+ 2 files changed, 73 insertions(+), 4 deletions(-)
