@@ -20,6 +20,7 @@ namespace Fragmenta.Engine
             double defense = Math.Max(0, enemy.Defense) * (Has("precision_formula") ? 0.7 : 1);
             double dealt = Mitigate(power, EnemyResistance(enemy, kind, defense));
             int damage = Math.Max(1, JsMath.Round(dealt * DamageBonuses(enemy, used, defenseIsHigher: false, isSpell: true, kind, out _)));
+            damage = (int)Weakened(enemy, damage);
             damage = JsMath.Round(damage * SpellTagMultiplier(enemy, kind));
             if (_combat.NextAttack == null || isFree) return damage;
             damage = AtLeastOne(damage * (1 + _combat.NextAttack.Value));

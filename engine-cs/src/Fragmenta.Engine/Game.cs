@@ -30,7 +30,7 @@ namespace Fragmenta.Engine
         /// </summary>
         public List<string> StartFight(string creatureId)
         {
-            if (State.SecondElement != null && State.Equipment.HasEffect("conduit_ascendant")) throw new NotSupportedException("A third element is not ported yet.");
+            RefuseThirdElement();
             CreatureTemplate template = _data.Creatures[creatureId];
             int highest = State.Level <= _data.NoHigherEnemiesThroughLevel ? 0 : 3;
             int rolled = Math.Max(1, State.Level + _rng.Int(-3, highest));
@@ -635,9 +635,8 @@ namespace Fragmenta.Engine
         {
             var extras = new List<string>();
             if (State.Combat == null) return extras;
-            foreach (string? id in new[] { State.FirstElement, State.SecondElement }) if (State.Element != null && CanCast(id)) extras.Add(_data.Elements[id!].Ability.ToLowerInvariant());
-            // JAVASCRIPT BUG, copied: a Mage's abilities from trees can be used, but are never offered (`availableActionNames`).
-            if (State.Element == null) extras.AddRange(ReadyAbilities());
+            foreach (string? id in new[] { State.Element, State.SecondElement }) if (CanCast(id)) extras.Add(_data.Elements[id!].Ability.ToLowerInvariant());
+            extras.AddRange(ReadyAbilities());
             if (State.Combat.Living.Count() > 1) extras.Add("target");
             if (HasConsumable) extras.Add("use");
             return extras;
