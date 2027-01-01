@@ -417,6 +417,22 @@ record("TWIN-ATTUNEMENT-RESPEC-CLEARS-THE-SECONDARY-ELEMENT-TOO-01", "respecAbil
   sb.G("respecAbilityTrees")(s);
   return { pass: s.secondaryElement === null, secondaryElement: s.secondaryElement };
 });
+// Bug fix (2 Jan 2027), Bug 76: respeccing BEFORE ever running "choose
+// <element>" left pendingTwinAttunementChoice true -- cmdChoose's own
+// Twin Attunement branch only checks that flag, never re-checking
+// learnedNodes.twin_attunement, so the choice stayed open forever,
+// letting a later "choose" grant a free second element with no points
+// ever spent in Twin Attunement again.
+record("TWIN-ATTUNEMENT-RESPEC-BEFORE-CHOOSING-CLOSES-THE-PENDING-CHOICE-TOO-01", "respeccing while the one-time choice is still pending (never ran 'choose') clears the pending flag, not just secondaryElement", () => {
+  const sb = plainSandbox();
+  const s = freshMageInCombat(sb, "fire", 20);
+  learn(s, "twin_attunement", 1);
+  s.flags.pendingTwinAttunementChoice = true;
+  sb.G("respecAbilityTrees")(s);
+  const cmdChoose = sb.G("cmdChoose");
+  const lines = cmdChoose("frost", s);
+  return { pass: !s.flags.pendingTwinAttunementChoice && s.secondaryElement === null, pending: s.flags.pendingTwinAttunementChoice, secondaryElement: s.secondaryElement, lines };
+});
 
 // ---- Twinned Cast (active) ----
 record("TWINNED-CAST-HITS-TWICE-ONE-IN-EACH-ELEMENT-WITH-BOTH-RIDERS-01", "a single cast applies Burning (fire, primary) AND Chilled (frost, secondary) to the same target, then restores the active element", () => {
