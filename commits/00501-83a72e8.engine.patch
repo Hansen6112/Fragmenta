@@ -1,0 +1,20 @@
+diff --git a/js/engine/combat.js b/js/engine/combat.js
+index 64f2536..b7584c7 100644
+--- a/js/engine/combat.js
++++ b/js/engine/combat.js
+@@ -5374,7 +5374,14 @@ function destroySummon(state, summon, opts = {}) {
+ // tickSummonExpiries (pipeline.js).
+ function triggerConstructResummonTimerIfConstructFell(state, summon, opts) {
+   if (!state.combat || summon.owner !== "player" || summon.summonKind !== "construct") return [];
+-  if ((opts && opts.reason) !== "health") return [];
++  // Bug fix (2 Jan 2027), Bug 99: the normal 0-HP death path
++  // (combat.js's own health<=0 branch above) calls destroySummon(state,
++  // ally) with NO opts argument at all, so opts.reason is undefined --
++  // not the literal string "health" destroySummon's own Events.emit
++  // line defaults it to. That raw undefined !== "health" comparison
++  // rejected EVERY ordinary in-combat construct death, the one case
++  // this timer exists for, so a destroyed construct never resummoned.
++  if (((opts && opts.reason) || "health") !== "health") return [];
+   if (!((state.learnedNodes && state.learnedNodes.summon_construct) > 0)) return [];
+   state.combat.player.constructResummonTimers = state.combat.player.constructResummonTimers || [];
+   state.combat.player.constructResummonTimers.push({ roundsLeft: 5 });

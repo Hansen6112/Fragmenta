@@ -1,0 +1,26 @@
+range: 3a1e386872a5b087e42fd2571eb876ee75604f95..83a72e8cb4a5cfe3ca8d9d40a0dab1f744f76ffc
+=== 83a72e8cb4a5cfe3ca8d9d40a0dab1f744f76ffc 2027-01-01 23:12:40 +0000
+Bug 99: destroyed construct never comes back after 5 rounds
+triggerConstructResummonTimerIfConstructFell compared opts.reason
+directly against the literal string "health" to decide whether a
+fallen construct should start its resummon timer. The real in-combat
+death path (resolveAllyHitOutcome's 0-HP branch, combat.js) calls
+destroySummon(state, ally) with no opts object at all -- the same
+default destroySummon's own Events.emit line already resolves via
+opts.reason || "health" -- so opts.reason was undefined, not "health",
+and the comparison rejected every ordinary combat death. Only the
+ledger's own direct destroySummon(s, c, {reason:"health"}) call
+happened to pass the literal string, masking the bug.
+
+Fixed by applying the same opts.reason || "health" default before
+comparing, and added a real-dispatch regression test via
+resolveAllyHitOutcome (no explicit opts) alongside the existing
+direct-opts test.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/engine/combat.js                 |  9 ++++++++-
+ tools/tests/mage_summoner_ledger.js | 21 +++++++++++++++++++++
+ 2 files changed, 29 insertions(+), 1 deletion(-)
