@@ -3933,6 +3933,20 @@ const CLASS_TREES = {
           id: "reinforced_carvings", name: "Reinforced Carvings", tier: 2, maxRank: 2, prereq: "summon_construct", fork: "constructs",
           crossTreePrereq: { treeId: "warding", points: 8 },
           modifiers: [{
+            // Bug fix (2 Jan 2027), Bug 96: registerClassTreeModifiers
+            // (below, this file) defaults every tree-node entry's source
+            // to {kind:"passive", id: node.id}, which sourceActiveOn
+            // (modifiers.js) checks via holder.passives.includes(id) --
+            // only ever true for the PLAYER (state.passives, synced by
+            // learnNode), never for an ally/summon holder, which has no
+            // passives array of its own. With holders including "ally",
+            // this entry's own value function (below) never even ran for
+            // a construct. Elemental Skin's own dual-holder entry
+            // (above) is the precedent: source:"always" bypasses that
+            // gate entirely, since the real "is this learned, at what
+            // rank" check already happens inside value() via
+            // ctx.state.learnedNodes.
+            source: { kind: "always" },
             hook: "calculateDamage.incoming", order: 59, bucket: "incomingMitigation", holders: ["ally"],
             value: (ctx) => {
               if (!ctx.holder.summon || ctx.holder.summonKind !== "construct" || ctx.holder.owner !== "player") return 1;
@@ -3994,6 +4008,12 @@ const CLASS_TREES = {
           id: "swarm_of_echoes", name: "Swarm of Echoes", tier: 4, maxRank: 2, prereq: "breath_that_remains", fork: "familiars",
           crossTreePrereq: { treeId: "evocation", points: 8 },
           modifiers: [{
+            // Bug fix (2 Jan 2027), Bug 96: see Reinforced Carvings' own
+            // identical fix/comment (above, constructs fork) -- same
+            // holders:["ally"] entry, same default source:{kind:"passive"}
+            // that can never match an ally/summon holder's own
+            // (nonexistent) passives array.
+            source: { kind: "always" },
             hook: "calculateDamage.outgoing", order: 47, bucket: "conditional", holders: ["ally"],
             value: (ctx) => {
               if (!ctx.holder.summon || ctx.holder.summonKind !== "familiar" || ctx.holder.owner !== "player") return 0;
@@ -4775,6 +4795,12 @@ const CLASS_TREES = {
         makeNode({
           id: "sigil_bone", name: "Sigil Bone", tier: 3, maxRank: 2, prereq: "raise_sul_keth",
           modifiers: [{
+            // Bug fix (2 Jan 2027), Bug 96: see Reinforced Carvings' own
+            // identical fix/comment above -- same holders:["ally"]
+            // entry, same default source:{kind:"passive"} that can
+            // never match an ally/summon holder's own (nonexistent)
+            // passives array.
+            source: { kind: "always" },
             hook: "calculateDamage.incoming", order: 58, bucket: "incomingMitigation", holders: ["ally"],
             value: (ctx) => {
               if (!ctx.holder.summon || ctx.holder.summonKind !== "skeleton" || ctx.holder.owner !== "player") return 1;

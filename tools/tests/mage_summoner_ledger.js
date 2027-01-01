@@ -346,6 +346,39 @@ record("REINFORCED-CARVINGS-DOES-NOT-REDUCE-DAMAGE-TO-A-SKELETON-OR-FAMILIAR-01"
   const familiarMult = node.modifiers[0].value({ holder: { summon: true, summonKind: "familiar", owner: "player" }, state: s });
   return { pass: skeletonMult === 1 && familiarMult === 1, skeletonMult, familiarMult };
 });
+// Bug fix (2 Jan 2027), Bug 96: the 3 tests above all call
+// node.modifiers[0].value(...) directly, bypassing the real registry
+// dispatch (modifiersForHook -> sourceActiveOn) entirely -- so none of
+// them would have caught that the entry's default source
+// ({kind:"passive", id:"reinforced_carvings"}, registerClassTreeModifiers'
+// own fallback) gated it on construct.passives.includes("reinforced_carvings"),
+// which a construct never has (only the PLAYER's state.passives is
+// ever populated). This test goes through the real end-to-end path
+// (resolveEnemyAttackOnAlly -> calculateDamage -> the actual registry
+// dispatch) instead.
+record("REINFORCED-CARVINGS-REAL-DISPATCH-REDUCES-DAMAGE-TAKEN-BY-A-REAL-CONSTRUCT-01", "an enemy attack on a real construct summon (through the actual modifier registry dispatch, not a direct node.modifiers[0].value call) takes less damage with rank 2 learned than with the node unlearned", () => {
+  const sb = buildSandbox(true);
+  const s = freshMageInCombat(sb, "fire", 20);
+  learn(s, "summon_construct", 1);
+  const creature = sb.G("activeEnemySlot")(s.combat).creatureObj;
+  const resolveEnemyAttackOnAlly = sb.G("resolveEnemyAttackOnAlly");
+  const createSummon = sb.G("createSummon");
+
+  sb.seedRandom(7);
+  const baseline = createSummon(s, { kind: "construct", name: "Baseline Construct", health: 100000, maxHealth: 100000, atk: 30, ownerRole: "player" }).summon;
+  const hpBeforeBaseline = baseline.health;
+  withForcedHit(sb, () => resolveEnemyAttackOnAlly(s, creature, baseline, null, 0));
+  const baselineDamage = hpBeforeBaseline - baseline.health;
+
+  learn(s, "reinforced_carvings", 2);
+  sb.seedRandom(7);
+  const ranked = createSummon(s, { kind: "construct", name: "Ranked Construct", health: 100000, maxHealth: 100000, atk: 30, ownerRole: "player" }).summon;
+  const hpBeforeRanked = ranked.health;
+  withForcedHit(sb, () => resolveEnemyAttackOnAlly(s, creature, ranked, null, 0));
+  const rankedDamage = hpBeforeRanked - ranked.health;
+
+  return { pass: baselineDamage > 0 && rankedDamage > 0 && rankedDamage < baselineDamage, baselineDamage, rankedDamage };
+});
 record("REINFORCED-CARVINGS-REPAIRS-5PCT-HEALTH-EACH-ROUND-FLAT-REGARDLESS-OF-RANK-01", "tickConstructRegen -- only one number in the doc for this half, unlike the 10/20 damage reduction", () => {
   const sb = buildSandbox(true);
   const s = freshMageInCombat(sb, "fire", 20);
@@ -453,6 +486,36 @@ record("SWARM-OF-ECHOES-RANK2-GRANTS-PLUS-25PCT-FAMILIAR-DAMAGE-01", "a flat out
   learn(s, "swarm_of_echoes", 2);
   const rank2 = node.modifiers[0].value({ holder: familiar, state: s });
   return { pass: rank1 === 0 && rank2 === 0.25, rank1, rank2 };
+});
+// Bug fix (2 Jan 2027), Bug 96: same real-dispatch gap as Reinforced
+// Carvings' own identical fix above -- the test above calls
+// node.modifiers[0].value(...) directly, bypassing the registry's own
+// sourceActiveOn gate, which never matched a familiar's (nonexistent)
+// passives array. This goes through the real end-to-end path
+// (resolveOneSummonAction -> calculateDamage -> calculateOutgoingMultiplier's
+// actual registry dispatch) instead.
+record("SWARM-OF-ECHOES-REAL-DISPATCH-RANK2-DEALS-MORE-DAMAGE-THAN-RANK1-01", "a real familiar's own attack (through the actual modifier registry dispatch, not a direct node.modifiers[0].value call) deals more damage with rank 2 learned than with rank 1", () => {
+  const sb = buildSandbox(true);
+  const s = freshMageInCombat(sb, "fire", 20);
+  const createSummon = sb.G("createSummon");
+  const resolveOneSummonAction = sb.G("resolveOneSummonAction");
+
+  learn(s, "swarm_of_echoes", 1);
+  sb.seedRandom(7);
+  const enemy1 = sb.G("activeEnemySlot")(s.combat);
+  const hpBefore1 = enemy1.hp;
+  const familiar1 = createSummon(s, { kind: "familiar", name: "Rank1 Familiar", health: 100, maxHealth: 100, atk: 200, ownerRole: "player" }).summon;
+  withForcedHit(sb, () => resolveOneSummonAction(s, familiar1));
+  const rank1Damage = hpBefore1 - enemy1.hp;
+
+  learn(s, "swarm_of_echoes", 2);
+  sb.seedRandom(7);
+  enemy1.hp = hpBefore1;
+  const familiar2 = createSummon(s, { kind: "familiar", name: "Rank2 Familiar", health: 100, maxHealth: 100, atk: 200, ownerRole: "player" }).summon;
+  withForcedHit(sb, () => resolveOneSummonAction(s, familiar2));
+  const rank2Damage = hpBefore1 - enemy1.hp;
+
+  return { pass: rank1Damage > 0 && rank2Damage > rank1Damage, rank1Damage, rank2Damage };
 });
 
 // ---- Shared Sight / Deepened Bond / Breath That Remains (Familiars fork passives) ----

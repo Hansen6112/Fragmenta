@@ -287,6 +287,38 @@ record("SIGIL-BONE-NEVER-TOUCHES-A-NON-SKELETON-ALLY-01", "a real ally, or a dif
   const construct = { summon: true, summonKind: "construct", owner: "player" };
   return { pass: node.modifiers[0].value({ holder: realAlly, state: s }) === 1 && node.modifiers[0].value({ holder: construct, state: s }) === 1 };
 });
+// Bug fix (2 Jan 2027), Bug 96: the 3 tests above all call
+// node.modifiers[0].value(...) directly, bypassing the real registry
+// dispatch (modifiersForHook -> sourceActiveOn) entirely -- so none of
+// them would have caught that the entry's default source
+// ({kind:"passive", id:"sigil_bone"}, registerClassTreeModifiers' own
+// fallback) gated it on the skeleton's own passives.includes("sigil_bone"),
+// which a skeleton never has (only the PLAYER's state.passives is
+// ever populated). This test goes through the real end-to-end path
+// (resolveEnemyAttackOnAlly -> calculateDamage -> the actual registry
+// dispatch) instead.
+record("SIGIL-BONE-REAL-DISPATCH-REDUCES-DAMAGE-TAKEN-BY-A-REAL-SKELETON-01", "an enemy attack on a real skeleton summon (through the actual modifier registry dispatch, not a direct node.modifiers[0].value call) takes less damage with rank 2 learned than with the node unlearned", () => {
+  const sb = buildSandbox(true);
+  const s = freshBruiseInCombat(sb, "fire", 20);
+  const creature = sb.G("activeEnemySlot")(s.combat).creatureObj;
+  const resolveEnemyAttackOnAlly = sb.G("resolveEnemyAttackOnAlly");
+  const createSummon = sb.G("createSummon");
+
+  sb.seedRandom(7);
+  const baseline = createSummon(s, { kind: "skeleton", name: "Baseline Skeleton", health: 100000, maxHealth: 100000, atk: 30, ownerRole: "player" }).summon;
+  const hpBeforeBaseline = baseline.health;
+  withForcedHit(sb, () => resolveEnemyAttackOnAlly(s, creature, baseline, null, 0));
+  const baselineDamage = hpBeforeBaseline - baseline.health;
+
+  learn(s, "sigil_bone", 2);
+  sb.seedRandom(7);
+  const ranked = createSummon(s, { kind: "skeleton", name: "Ranked Skeleton", health: 100000, maxHealth: 100000, atk: 30, ownerRole: "player" }).summon;
+  const hpBeforeRanked = ranked.health;
+  withForcedHit(sb, () => resolveEnemyAttackOnAlly(s, creature, ranked, null, 0));
+  const rankedDamage = hpBeforeRanked - ranked.health;
+
+  return { pass: baselineDamage > 0 && rankedDamage > 0 && rankedDamage < baselineDamage, baselineDamage, rankedDamage };
+});
 
 // ---- Rot (active, row-wide Blight, rank 2 also Corpse Rot) ----
 record("ROT-APPLIES-BLIGHT-TO-EVERY-ENEMY-IN-THE-ACTIVE-ROW-01", "rank 1 spreads Blight across the active enemy's row", () => {
