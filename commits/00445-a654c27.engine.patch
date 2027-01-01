@@ -1,0 +1,33 @@
+diff --git a/js/engine/combat.js b/js/engine/combat.js
+index 5e7b3ee..9e691a5 100644
+--- a/js/engine/combat.js
++++ b/js/engine/combat.js
+@@ -739,7 +739,14 @@ function statusStatPctTotalFor(holder, holderRole, statKey) {
+ }
+ function effectivePlayerAgility(state) {
+   const pct = playerStatusStatPctTotal(state, "agiPct");
+-  const base = state.agility + playerStatusStatTotal(state, "agi") + playerBuffStatTotal(state, "agi");
++  // Bug fix (2 Jan 2027), Bug 43: Balanced Grip/Light Step's Agility half
++  // (tree:lancer:balanced_grip, tree:skirmisher:light_step_agi,
++  // modifiers.js) are registered as "stat.agi" statBonus entries, same
++  // shape as Perfect Balance/Expanding Mind on "stat.atk"/"stat.magic" --
++  // but unlike effectivePlayerAtk/effectivePlayerMagic, nothing here ever
++  // called calculateStatBonus for "agi", so both nodes' own bonus was
++  // computed by calculateStatBonus and then simply discarded.
++  const base = state.agility + playerStatusStatTotal(state, "agi") + playerBuffStatTotal(state, "agi") + calculateStatBonus(state, "player", "agi", { holder: state, role: "player" });
+   // dungeonTorchRationMultiplier (engine/dungeon.js): Dungeon Delve's
+   // torchless debuff — a no-op (returns 1) outside an active dungeon run.
+   return Math.max(0, Math.round(base * (1 + pct) * dungeonTorchRationMultiplier(state, "agility") * sovereigntyMultiplier(state)));
+@@ -827,7 +834,11 @@ function peekPlayerAtk(state) {
+ }
+ function effectivePlayerSpeedForInitiative(state) {
+   const pct = playerStatusStatPctTotal(state, "spdPct");
+-  const base = state.speed + playerStatusStatTotal(state, "spd") + playerBuffStatTotal(state, "spd");
++  // Bug fix (2 Jan 2027), Bug 43: same gap as effectivePlayerAgility just
++  // above -- Light Step's Speed half (tree:skirmisher:light_step_spd,
++  // modifiers.js) is a "stat.spd" statBonus entry, but nothing here ever
++  // called calculateStatBonus for "spd".
++  const base = state.speed + playerStatusStatTotal(state, "spd") + playerBuffStatTotal(state, "spd") + calculateStatBonus(state, "player", "spd", { holder: state, role: "player" });
+   return Math.max(0, Math.round(base * (1 + pct) * sovereigntyMultiplier(state)));
+ }
+ 

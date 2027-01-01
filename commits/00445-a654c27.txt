@@ -1,0 +1,20 @@
+range: a88133fdbc1fccf5740add0b87dab27fa441db06..a654c279a64ea58ac55cbedbbb35369671eaf954
+=== a654c279a64ea58ac55cbedbbb35369671eaf954 2027-01-01 01:47:59 +0000
+Fix bug 43: Balanced Grip and Light Step's Agility/Speed never reached live combat math
+effectivePlayerAgility and effectivePlayerSpeedForInitiative (combat.js)
+never called calculateStatBonus for "agi"/"spd", unlike every sibling
+effective-stat function (effectivePlayerAtk/effectivePlayerDef/
+effectivePlayerMagic all do for their own stat). Balanced Grip and
+Light Step's Agility half, and Light Step's Speed half, are registered
+as ordinary "stat.agi"/"stat.spd" statBonus entries -- calculateStatBonus
+computed the right number for them, but nothing ever read it into the
+real effective stat used by hit rolls and initiative.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/engine/combat.js                    | 15 +++++++++++++--
+ tools/tests/scout_lancer_ledger.js     | 12 ++++++++++++
+ tools/tests/scout_skirmisher_ledger.js | 19 +++++++++++++++++++
+ 3 files changed, 44 insertions(+), 2 deletions(-)
