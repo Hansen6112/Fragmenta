@@ -1,0 +1,25 @@
+range: 38ec5595c4f6e9e3d4aca1bfef9bf01410bc3a7b..0422dd42d0e8462b6434e6e8bcaa749515a964ce
+=== 0422dd42d0e8462b6434e6e8bcaa749515a964ce 2027-01-01 22:36:53 +0000
+Bug 95: summons have 0 Accuracy/0 Agility (acc/agi vs accuracy/agility field mismatch)
+createSummon (summons.js) stored a summon's snapshotted Accuracy/
+Agility under the abbreviated acc/agi keys, but a summon is a plain
+ally (summon:true) read through stat()'s ally branch -- effectiveAllyAcc/
+effectiveAllyAgility (companion.js) -- which read ally.accuracy/
+ally.agility, the full field names every real recruited ally already
+uses. Those were always undefined for a summon, so any real attack-roll
+or defense check against a summon's own Accuracy/Agility read 0/NaN
+regardless of the owner's real stats. def was unaffected -- every ally
+helper already reads the abbreviated ally.def.
+
+Two pre-existing tests (mage_summoner_ledger.js, summons_item1_model_
+ledger.js) asserted against the old acc/agi field names directly on
+the created summon object; updated to accuracy/agility to match.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/engine/summons.js                      | 18 ++++++++++++++--
+ tools/tests/mage_summoner_ledger.js       |  2 +-
+ tools/tests/summons_item1_model_ledger.js | 34 ++++++++++++++++++++++++++++---
+ 3 files changed, 48 insertions(+), 6 deletions(-)

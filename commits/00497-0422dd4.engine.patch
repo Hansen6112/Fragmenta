@@ -1,0 +1,29 @@
+diff --git a/js/engine/summons.js b/js/engine/summons.js
+index b8cea7a..f18a90c 100644
+--- a/js/engine/summons.js
++++ b/js/engine/summons.js
+@@ -139,8 +139,22 @@ function createSummon(state, opts) {
+     maxHealth: opts.maxHealth,
+     atk: opts.atk,
+     def: snapshotted.def,
+-    acc: snapshotted.acc,
+-    agi: snapshotted.agi,
++    // Bug fix (2 Jan 2027), Bug 95: a summon lives on state.party as a
++    // plain ally (this file's own header comment), so its Accuracy/
++    // Agility are read through stat()'s ally branch -- effectiveAllyAcc/
++    // effectiveAllyAgility (companion.js), which read ally.accuracy/
++    // ally.agility, the same full field names every real recruited ally
++    // (state.js's recruitAlly) already uses. This object used to store
++    // the snapshot under the abbreviated acc/agi keys instead (matching
++    // SUMMON_KIND_FACTORS' own naming, fine as scratch-object keys, but
++    // wrong as the summon's own stored fields) -- ally.accuracy/
++    // ally.agility were always undefined for a summon, so every
++    // summon's own attack rolls and defense checks read 0/NaN
++    // Accuracy/Agility regardless of the owner's real stats. def is
++    // unaffected: effectiveAllyDef already reads the same abbreviated
++    // ally.def every other ally uses.
++    accuracy: snapshotted.acc,
++    agility: snapshotted.agi,
+     delivery: opts.delivery || SUMMON_KIND_DEFAULT_DELIVERY[opts.kind],
+     damageType: opts.damageType || SUMMON_KIND_DEFAULT_DAMAGE_TYPE[opts.kind],
+     position,
