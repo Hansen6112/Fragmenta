@@ -449,6 +449,32 @@ record("LAST-WALL-REDIRECT-NOW-COUNTS-HOLD-FASTS-OWN-DAMAGE-REDUCTION-01", "Tyle
   return { pass: lossPlain === 10 && lossHeld < lossPlain, lossPlain, lossHeld };
 });
 
+// Bug fix (1 Jan 2027), Bug 40: every test above calls
+// PIPELINE_HOOKS.bulwarkInterpose/bulwarkLastWall directly -- they
+// never exercise applyAndReact's own ally-target branch (pipeline.js),
+// the CALLER that dispatches those hooks and, until this fix, never
+// checked afterward whether the redirect it just ran had dropped the
+// player's own Health to 0. This test goes through the real entry
+// point an enemy's attack on an ally actually uses
+// (resolveEnemyAttackOnAlly), so the fix's own call site is the one
+// under test, not the hook in isolation.
+record("LAST-WALL-REDIRECT-THAT-TAKES-THE-PLAYERS-LAST-HEALTH-DOWNS-THEM-RIGHT-THEN-01", "a Last Wall redirect that drops the player's own Health to 0 calls resolvePlayerDefeatOrDowned immediately, same as any other lethal hit on the player -- it doesn't leave them standing at 0 Health until some later event happens to notice", () => {
+  const sb = buildSandbox(true);
+  const s = freshWarriorInCombat(sb, 20);
+  equipShield(sb, s);
+  learnBulwarkNode(sb, s, "the_last_wall", 1);
+  const ally = s.recruitAlly("kessa");
+  sb.G("recomputeAllyStats")(ally, 20);
+  ally.health = 1; // any positive hit drops her to <= 0, guaranteeing the redirect fires
+  s.health = 1; // any redirected loss (always >= 1, per bulwarkLastWall's own Math.max(1, ...)) drops the player to <= 0
+  const creature = sb.G("getCombatCreature")(s);
+  const result = withFixedRandom(sb, 0.5, () => withForcedHit(sb, () => sb.G("resolveEnemyAttackOnAlly")(s, creature, ally, null, { accBonus: 0, dmgMultBonus: 1 })));
+  return {
+    pass: s.health <= 0 && s.playerDowned === true && !!s.combat && s.combat.player.lastWallUsesThisCombat === 1 && ally.health === 1,
+    health: s.health, playerDowned: s.playerDowned, hasCombat: !!s.combat, allyHealth: ally.health, lines: result.lines,
+  };
+});
+
 const passed = ledger.filter((l) => l.pass).length;
 console.log(ledger.map((l) => `${l.pass ? "PASS" : "FAIL"} ${l.code}: ${l.description}${l.pass ? "" : ` -- ${JSON.stringify(l.detail)}`}`).join("\n"));
 console.log(`RESULT: ${passed}/${ledger.length}`);

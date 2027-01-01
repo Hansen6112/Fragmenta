@@ -909,6 +909,25 @@ function applyAndReact(actor, target, dmgInfo, ctx, action) {
       edmg = result.dmg;
       protectionLines.push(...result.lines);
     }
+    // Bug fix (1 Jan 2027), Bug 40: bulwarkInterpose/bulwarkLastWall
+    // (actions.js, just dispatched above) redirect part or all of THIS
+    // hit onto the player via applyPlayerDamage directly -- but unlike
+    // every other source that can drop the player's Health to 0
+    // (applySelfHealthCost, combat.js; every player-hit site in this
+    // file), neither call ever followed up with
+    // resolvePlayerDefeatOrDowned. Without it, a redirect that took the
+    // player's last Health left them fully standing and able to act --
+    // not downed "right then," the same instant every other lethal hit
+    // on the player already is -- until some unrelated later event
+    // happened to notice state.health <= 0. `!state.combat` bail-out
+    // matches this same function's own outcome.died guard just below,
+    // for the edge case where this redirect is also the final down with
+    // no ally left standing to carry the fight (a true party wipe).
+    if (state.health <= 0) {
+      const downMsg = resolvePlayerDefeatOrDowned(state);
+      if (downMsg) protectionLines.push(downMsg);
+      if (!state.combat) return { lines: protectionLines, damage: null };
+    }
     const mitigation = applyCompanionDamageTaken(ally, edmg);
     edmg = mitigation.dmg;
     // Item 5 (23 Dec): the ally's own Temporary Health buffer (same
