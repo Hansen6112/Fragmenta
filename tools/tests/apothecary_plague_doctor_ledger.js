@@ -420,7 +420,7 @@ record("PURGE-CLEANSES-EVERY-FRIENDLY-AND-DEALS-50-PCT-POISON-PER-STATUS-REMOVED
     dmg, selfStatuses: s.combat.player.playerStatuses, allyStatuses: ally.statuses,
   };
 });
-record("PURGE-WITH-NOTHING-TO-CLEANSE-FREEZES-ZERO-BONUS-01", "zero statuses removed freezes pendingPurgeBonusPct at 0 -- magicPctByRank is 0, so every point of real damage this hit deals has to come from that frozen bonus (the engine's own 1-damage floor on a connecting hit is the only thing left, not Purge's own scaling)", () => {
+record("PURGE-WITH-NOTHING-TO-CLEANSE-FREEZES-ZERO-BONUS-01", "zero statuses removed freezes pendingPurgeBonusPct at 0 -- magicPctByRank is 0 and addsStashedMagicPctBonus adds nothing on top, so every point of real damage this hit deals has to come from that frozen bonus (the engine's own 1-damage floor on a connecting hit is the only thing left, not Purge's own scaling)", () => {
   const sb = plainSandbox();
   const s = freshApothecaryInCombat(sb);
   learn(s, "purge", 1);
@@ -430,15 +430,37 @@ record("PURGE-WITH-NOTHING-TO-CLEANSE-FREEZES-ZERO-BONUS-01", "zero statuses rem
   const dmg = before - sb.G("activeEnemySlot")(s.combat).hp;
   return { pass: s.combat.player.pendingPurgeBonusPct === 0 && dmg <= 1, dmg, pendingPurgeBonusPct: s.combat.player.pendingPurgeBonusPct };
 });
-record("PURGE-BONUS-MODIFIER-ONLY-FIRES-WHILE-PURGE-ITSELF-IS-IN-FLIGHT-01", "the calculateDamage.outgoing entry (registered via registerClassTreeModifiers at key tree:apothecary:plague_doctor:purge:0, the node's own inline `modifiers` array) reads 0 for any other actionIdInFlight, even with a stale pendingPurgeBonusPct left over from a prior cast", () => {
-  const sb = plainSandbox();
-  const s = freshApothecaryInCombat(sb);
-  learn(s, "purge", 1);
-  s.combat.player.pendingPurgeBonusPct = 1.5;
-  s.combat.player.actionIdInFlight = "venom_vial";
-  const mod = sb.G("MODIFIERS")["tree:apothecary:plague_doctor:purge:0"];
-  const val = mod.value({ holder: s });
-  return { pass: val === 0, val };
+// Bug fix (2 Jan 2027), Bug 55: Purge's old calculateDamage.outgoing
+// "burst"-bucket entry (tree:apothecary:plague_doctor:purge:0) applied
+// pendingPurgeBonusPct as a MULTIPLIER on top of a base spell power that
+// was always 0 (magicPctByRank: [0]) -- multiplying 0 by anything is
+// still 0, so Purge dealt only the engine's 1-damage floor regardless of
+// how many statuses it cleared. Fixed by folding pendingPurgeBonusPct
+// directly into magicPct via addsStashedMagicPctBonus (the same generic
+// primitive Wildcasting's Overflow already established, pipeline.js),
+// so it's the hit's actual base power, not a bonus on top of nothing.
+// The old modifier entry this replaces (and the test that exercised it,
+// PURGE-BONUS-MODIFIER-ONLY-FIRES-WHILE-PURGE-ITSELF-IS-IN-FLIGHT-01) is
+// gone -- addsStashedMagicPctBonus is read directly off Purge's own
+// action object, so a stale pendingPurgeBonusPct structurally can't leak
+// into any other action's damage (no other action declares this field).
+record("PURGE-REAL-DAMAGE-SCALES-WITH-STATUSES-REMOVED-NOT-JUST-THE-1-DAMAGE-FLOOR-01", "3 statuses removed deals meaningfully more damage than 0 removed -- the bug this fix addresses: Purge's bonus used to multiply a base of 0, so it never dealt more than the engine's 1-damage floor no matter how many statuses it cleared", () => {
+  const a = plainSandbox();
+  const sa = freshApothecaryInCombat(a);
+  learn(sa, "purge", 1);
+  sa.combat.player.playerStatuses = {};
+  const beforeA = a.G("activeEnemySlot")(sa.combat).hp;
+  withForcedHit(a, () => a.G("useTreeAbility")(sa, "purge"));
+  const dmgZeroRemoved = beforeA - a.G("activeEnemySlot")(sa.combat).hp;
+  const b = plainSandbox();
+  const sb2 = freshApothecaryInCombat(b);
+  learn(sb2, "purge", 1);
+  sb2.combat.player.playerStatuses = { bleed: { turnsLeft: 2 } };
+  const ally = addAlly(sb2, { statuses: { venom: { turnsLeft: 2 }, chilled: { turnsLeft: 2 } } });
+  const beforeB = b.G("activeEnemySlot")(sb2.combat).hp;
+  withForcedHit(b, () => b.G("useTreeAbility")(sb2, "purge"));
+  const dmgThreeRemoved = beforeB - b.G("activeEnemySlot")(sb2.combat).hp;
+  return { pass: dmgThreeRemoved > dmgZeroRemoved * 5, dmgZeroRemoved, dmgThreeRemoved };
 });
 
 // ---- Pandemic ----

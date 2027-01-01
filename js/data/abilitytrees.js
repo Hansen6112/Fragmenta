@@ -2770,12 +2770,23 @@ const CLASS_TREES = {
               // useTreeAbility's own pre-cast block (combat.js) cleanses
               // every friendly here, unconditionally (never gated on
               // this hit landing), and freezes the per-status damage
-              // bonus into pendingPurgeBonusPct, read by this node's own
-              // calculateDamage.outgoing entry below -- base magicPctByRank
+              // bonus into pendingPurgeBonusPct -- base magicPctByRank
               // is 0 because EVERY point of this hit's damage comes from
               // that frozen bonus, not a flat rank-indexed base.
+              // Bug fix (2 Jan 2027), Bug 55: addsStashedMagicPctBonus
+              // (Wildcasting's Overflow already established this exact
+              // primitive, pipeline.js's own isSpell branch -- "fold
+              // directly into magicPct, not a bonus layered on via a
+              // separate outgoing modifier") folds pendingPurgeBonusPct
+              // straight into magicPct (0 + 0.5 per status). The old
+              // calculateDamage.outgoing "burst"-bucket entry below used
+              // to multiply the fully-mitigated edmg by (1 + bonus%) --
+              // harmless on its own, but multiplying a base of literally
+              // 0 Magic-scaled power always gives 0 regardless of the
+              // bonus, so Purge dealt only the Math.max(1, ...) floor.
               cleansesAllFriendliesForPurge: true,
               magicPctByRank: [0],
+              addsStashedMagicPctBonus: "pendingPurgeBonusPct",
               missLine: (state, creature) => [`Your purge lashes out and finds nothing -- ${withThe(creature.name, false)} isn't where you expected.`, ...riposteCounterOnPlayer(state, creature)],
               missProvokesRiposte: true,
               flavorLine: (state, creature) => [`You wrench every sickness from your own side and hurl it as burning poison at ${withThe(creature.name, false)}.`],
@@ -2785,14 +2796,6 @@ const CLASS_TREES = {
               followupForm: "gated",
             },
           },
-          modifiers: [{
-            hook: "calculateDamage.outgoing", order: 48, bucket: "burst", holders: ["player"],
-            value: (ctx) => {
-              if (ctx.holder.combat.player.actionIdInFlight !== "purge") return 0;
-              return ctx.holder.combat.player.pendingPurgeBonusPct || 0;
-            },
-            notes: "Purge: 50% Poison damage per status removed from a friendly this cast, read from the frozen one-shot pendingPurgeBonusPct useTreeAbility stashes right before this cast (same shape as Gethak Unbound's own pendingGethakUnboundBonusPct). Bucket: burst, matching Gethak Unbound's own reasoning for a capstone-style dump-everything hit, even though Purge itself is tier 3, not a capstone.",
-          }],
         }),
         // Pandemic (capstone). copyStatusOntoEnemy is Tier 2 item 1's
         // own primitive, named for this exact ability in its header.
