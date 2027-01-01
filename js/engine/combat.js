@@ -8375,9 +8375,23 @@ function useTreeAbility(state, nodeId, targetArg) {
     // trigger it. Same { amount, turns } shape, Math.max-merged, as
     // Blur's own write. No-op without state.combat (Blade Channel can
     // end the fight outright too, same reasoning as the cleanup above).
+    // Bug fix (2 Jan 2027), Bug 74: tickPlayerBuffs (beginTurn) always
+    // decrements turns BEFORE that round's own attack/retaliation
+    // resolves, on every call -- a turns:1 buff granted here (after
+    // THIS cast's own beginTurn already ran) survives only until the
+    // PLAYER'S NEXT action, whose beginTurn is the very first thing
+    // that runs, ticking 1 -> 0 and deleting it before that next
+    // round's own retaliation ever reads it. The buff was doing nothing
+    // by the time anyone could act under it. turns:2 survives that one
+    // tick (2 -> 1, still present through the next round's own
+    // retaliation) and is cleared by the round after that -- exactly
+    // "for 1 round," given ticks always land before that round's own
+    // combat resolves. (Blur/performPlayerRowChange's own identical
+    // turns:1 write has this same defect -- tracked separately as its
+    // own bug, not touched here.)
     if (nodeId === "blade_channel" && state.learnedNodes.flicker_step && state.combat) {
       const existing = state.combat.player.playerBuffs.agi;
-      state.combat.player.playerBuffs.agi = { amount: Math.max(existing ? existing.amount : 0, 15), turns: 1 };
+      state.combat.player.playerBuffs.agi = { amount: Math.max(existing ? existing.amount : 0, 15), turns: 2 };
     }
     return result;
   }

@@ -307,14 +307,48 @@ record("ARC-EDGE-DOES-NOT-AFFECT-A-DIFFERENT-ACTION-01", "Blade Channel already 
 });
 
 // ---- Flicker Step ----
-record("FLICKER-STEP-GRANTS-PLUS15-AGILITY-FOR-1-ROUND-AFTER-BLADE-CHANNEL-01", "casting Blade Channel with Flicker Step learned stashes the +15 Agility 1-round buff", () => {
+// Bug fix (2 Jan 2027), Bug 74: this test used to assert buff.turns === 1,
+// baking in the exact bug -- tickPlayerBuffs (beginTurn) always
+// decrements turns before that round's own retaliation resolves, so a
+// turns:1 buff granted here (after THIS cast's own beginTurn already
+// ran) was deleted by the PLAYER'S NEXT action's beginTurn before that
+// next round's retaliation ever read it, leaving it with zero actual
+// effect. turns:2 is what "for 1 round" needs given that tick timing --
+// see the new FLICKER-STEP-AGILITY-SURVIVES... test below for the real,
+// end-to-end proof this matters.
+record("FLICKER-STEP-GRANTS-PLUS15-AGILITY-FOR-1-ROUND-AFTER-BLADE-CHANNEL-01", "casting Blade Channel with Flicker Step learned stashes the +15 Agility buff, set to survive exactly one more beginTurn tick", () => {
   const sb = buildSandbox(true);
   const s = freshMageInCombat(sb);
   learn(s, "blade_channel", 1);
   learn(s, "flicker_step", 1);
   withForcedHit(sb, () => sb.G("useTreeAbility")(s, "blade_channel"));
   const buff = s.combat.player.playerBuffs.agi;
-  return { pass: !!buff && buff.amount === 15 && buff.turns === 1, buff };
+  return { pass: !!buff && buff.amount === 15 && buff.turns === 2, buff };
+});
+// Bug fix (2 Jan 2027), Bug 74: the real end-to-end proof -- the buff
+// must still be present (and still effectivePlayerAgility-visible)
+// during the NEXT round's own beginTurn-then-retaliation cycle, the one
+// round it's actually supposed to protect, then gone for the round
+// after that.
+record("FLICKER-STEP-AGILITY-SURVIVES-INTO-THE-NEXT-ROUNDS-OWN-BEGINTURN-TICK-01", "the buff is still present after the next action's own beginTurn call (the round it's meant to protect), and gone one action after that", () => {
+  const sb = buildSandbox(true);
+  const s = freshMageInCombat(sb);
+  learn(s, "blade_channel", 1);
+  learn(s, "flicker_step", 1);
+  withForcedHit(sb, () => sb.G("useTreeAbility")(s, "blade_channel"));
+  // One more playerAttack -> exactly one beginTurn tick (the same tick
+  // that, at turns:1, used to delete the buff before this very round's
+  // own retaliation). It must still be here, with its +15 intact.
+  withForcedHit(sb, () => sb.G("playerAttack")(s));
+  const buffAfterProtectedRound = s.combat.player.playerBuffs.agi;
+  const agiDuringProtectedRound = sb.G("effectivePlayerAgility")(s);
+  // A second playerAttack -> a second tick. Now it should be gone.
+  withForcedHit(sb, () => sb.G("playerAttack")(s));
+  const buffAfterSecondRound = s.combat.player.playerBuffs.agi;
+  return {
+    pass: !!buffAfterProtectedRound && buffAfterProtectedRound.amount === 15 && agiDuringProtectedRound >= s.agility + 15 && !buffAfterSecondRound,
+    baseAgility: s.agility, buffAfterProtectedRound, agiDuringProtectedRound, buffAfterSecondRound,
+  };
 });
 record("FLICKER-STEP-DOES-NOT-FIRE-WITHOUT-THE-NODE-LEARNED-01", "casting Blade Channel without Flicker Step learned grants no Agility buff", () => {
   const sb = buildSandbox(true);
