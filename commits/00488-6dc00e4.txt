@@ -1,0 +1,24 @@
+range: 7c7d621e95811c7a4a5684feca194a6a673c09cd..6dc00e4515ac6c78bc96864718b3a4b12c83ecca
+=== 6dc00e4515ac6c78bc96864718b3a4b12c83ecca 2027-01-01 20:44:43 +0000
+Fix bug 84: Hard Lessons' Exhaustion mitigation covered the wrong round
+handleInput's own mustSkipNextAction intercept cleared the flag BEFORE
+calling resolveSkippedPlayerAction, which immediately runs beginTurn
+to resolve the enemy's attack for that round. Hard Lessons' own
+mustSkipNextAction gate (abilitytrees.js) was reading that flag while
+it was already false for the entire round the player is actually
+unable to act -- its mitigation was only ever live for the round the
+exhausting cast itself happened in (the round before the skip, when
+the player wasn't vulnerable yet).
+
+The flag is now cleared only after resolveSkippedPlayerAction returns.
+This still prevents a later, separate action from being skipped twice
+-- that function never re-enters handleInput's own dispatch, so there
+is no risk of the same skip firing again before the clear runs.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/engine/parser.js                      | 30 ++++++++++----
+ tools/tests/bruise_wildcasting_ledger.js | 67 ++++++++++++++++++++++++++++++--
+ 2 files changed, 85 insertions(+), 12 deletions(-)
