@@ -1,0 +1,31 @@
+range: f6b59cc3fc22dda270d64858ef0dc176b19f9187..04e30c85e2adb4c08691d52ca100abbe1e63afa0
+=== 04e30c85e2adb4c08691d52ca100abbe1e63afa0 2027-01-01 14:35:40 +0000
+Fix bug 60: Elemental Ward did nothing on a companion
+An enemy's hit on an ally never told calculateIncomingDamage what kind of
+damage it was -- ctx.damageType was always undefined at both ally-target
+call sites in js/data/actions.js, so Elemental Ward/Elemental Skin's own
+calculateDamage.incoming entry (ctx.damageType !== entry.damageType) always
+found a mismatch and did nothing for a companion.
+
+Threaded the hit's real damage type into both ally-target branches. The
+ability-driven flat branch already resolves one correctly via
+resolveDamageType when an ability sets it. The bare elemental magic branch
+(COMBAT_UNIFY.U1) needed its own fix: resolveDamageType's "fromCreature"
+path only reads creature.elementType when action.damageType or
+creatureAttackType is literally the string "fromCreature", which is never
+true for this ability-less hit, so it always fell through to the generic
+"blunt" fallback regardless of the creature's real element -- resolved
+directly off the branch's own already-guaranteed creature.element instead,
+the same translation Elemental Skin's own cast-time stash already uses.
+
+The player-target magic branch has the identical, symmetric defect
+(confirmed, not fixed here -- out of this bug's companion-only scope,
+flagged to Tyler).
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/actions.js                          | 22 ++++++++++++--------
+ tools/tests/combat_unify_switches_ledger.js | 31 +++++++++++++++++++++++++++++
+ 2 files changed, 45 insertions(+), 8 deletions(-)
