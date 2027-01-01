@@ -1,0 +1,34 @@
+range: 771ea0339db5db708642d5e30112812f5acd7538..4d678564c3c02f657e6137994d105c96cf81d86f
+=== 4d678564c3c02f657e6137994d105c96cf81d86f 2027-01-01 02:27:49 +0000
+Fix bug 49: Aunel's buff clearing Concealment preempted Nightblade's own rule
+rollPlayerDamageCoreForPipeline cleared combat.player.concealed
+directly, unconditionally, at the exact point an attack consumed
+Aunel's pendingNextAttackBuff -- a holdover from before Nightblade
+existed, when Aunel was the only source of Concealed and nothing else
+ever broke it. That ran BEFORE maybeBreakNightbladeConcealmentOnAttack
+(the real generic rule, a few lines later in the same function) ever
+saw .concealed was still true, so:
+  - Twice the Knife's follow-up never armed after an Aunel-buffed
+    attack, since maybeBreakNightbladeConcealmentOnAttack's own early
+    return (`if (!state.combat.player.concealed) return;`) fired on
+    an already-false flag instead of doing its real job.
+  - Master of Shadows/Gone in the Mist's "cannot break" exemption was
+    never consulted at all for this specific clear, so landing an
+    Aunel-buffed attack during either window forced Concealment to
+    end right then, well before the window's own turn counter did.
+
+Removed the inline clear from both of rollPlayerDamageCoreForPipeline's
+branches (spell and physical); maybeBreakNightbladeConcealmentOnAttack,
+which already runs a few lines after in both, is now the sole place
+Concealment ever breaks on an attack, Aunel's buffed one included.
+Feint/Red Tithe's own grants never set .concealed in the first place,
+so removing this is a no-op for them.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/modifiers.js                   |  2 +-
+ js/engine/pipeline.js                  | 27 +++++++++++++-----
+ tools/tests/scout_nightblade_ledger.js | 52 ++++++++++++++++++++++++++++++++++
+ 3 files changed, 73 insertions(+), 8 deletions(-)

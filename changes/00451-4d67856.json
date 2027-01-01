@@ -1,0 +1,14 @@
+[
+ {
+  "reg": "MODIFIERS",
+  "id": "tree:predators_way:aunel",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "notes",
+    "old": "Aunel: on a kill, your next attack deals +40/60% damage, can't be countered, and strikes from Concealment. Rides the SAME pendingNextAttackBuff slot Red Tithe/Feint already consume (rollPlayerDamageCoreForPipeline, pipeline.js) -- 'ends when you attack' is free, since that's exactly when the slot is cleared. cannotBeCountered is a new field on that slot, read by riposteCounterOnPlayer/arenaRiposteCounterOnPlayer (combat.js) -- this engine's only two enemy-counters-the-player mechanisms. combat.player.concealed is the real Tier 2 item 2 field (its own comment names Aunel as the reason it exists) -- cleared at the exact same consumption point as the buff, both in pipeline.js.",
+    "new": "Aunel: on a kill, your next attack deals +40/60% damage, can't be countered, and strikes from Concealment. Rides the SAME pendingNextAttackBuff slot Red Tithe/Feint already consume (rollPlayerDamageCoreForPipeline, pipeline.js) -- 'ends when you attack' is free, since that's exactly when the slot is cleared. cannotBeCountered is a new field on that slot, read by riposteCounterOnPlayer/arenaRiposteCounterOnPlayer (combat.js) -- this engine's only two enemy-counters-the-player mechanisms. combat.player.concealed is the real Tier 2 item 2 field (its own comment names Aunel as the reason it exists); Bug fix (2 Jan 2027, Bug 49): breaking it used to be hard-coded at the buff's own consumption point in pipeline.js, which preempted maybeBreakNightbladeConcealmentOnAttack's own, later check of the same flag (the generic rule Nightblade's Shadow Step/Vanishing Act added) -- so an Aunel-buffed attack never armed Twice the Knife and could force Master of Shadows' Concealment to end early. maybeBreakNightbladeConcealmentOnAttack is now the sole place that break happens, for this attack included."
+   }
+  ]
+ }
+]
