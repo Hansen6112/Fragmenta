@@ -2715,7 +2715,13 @@ function enemyIncomingDamage(creature, state, preMitigation, sangMitLegacy, atta
   const enemySlot = state.combat && state.combat.enemies.find((e) => e.creatureObj === creature);
   const coverMit = coverIncomingMitigation(attackerDelivery || "melee", "enemy", enemySlot && enemySlot.position, state);
   if (COMBAT_UNIFY.R3) {
-    return Math.max(1, calculateIncomingDamage(creature, "enemy", { state, holder: creature, role: "enemy", edmg: preMitigation }, (creature.dmgReduction || 0) + coverMit).edmg);
+    // Bug fix (2 Jan 2027), Bug 54: enemySlot (already computed just
+    // above) threaded into ctx -- weakenedHostDirectApply (modifiers.js)
+    // needs it to read the enemy's own status bag, which lives on the
+    // roster SLOT (enemySlot.statuses), not on ctx.holder (the bare
+    // creatureObj this whole function's own header comment already
+    // explains statuses never live on).
+    return Math.max(1, calculateIncomingDamage(creature, "enemy", { state, holder: creature, role: "enemy", edmg: preMitigation, enemySlot }, (creature.dmgReduction || 0) + coverMit).edmg);
   }
   return Math.max(1, Math.round(preMitigation * enemyCombinedDmgReductionRatio(creature.dmgReduction, coverMit) * sangMitLegacy));
 }

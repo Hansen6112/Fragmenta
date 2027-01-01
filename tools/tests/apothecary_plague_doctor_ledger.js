@@ -269,17 +269,24 @@ record("BITTER-CURE-WITH-NOTHING-TO-MOVE-IS-A-SAFE-NO-OP-01", "an empty status b
 });
 
 // ---- Weakened Host ----
+// Bug fix (2 Jan 2027), Bug 54: all three tests below used to pass
+// `holder: enemy` (the roster SLOT) directly into a synthetic ctx --
+// that happened to make ctx.holder.statuses read correctly, but it
+// never matched the REAL call site (enemyIncomingDamage, combat.js),
+// which dispatches with holder: creature (the bare creatureObj, which
+// never carries a status bag) and now threads the slot in separately as
+// ctx.enemySlot. These three now build ctx the same (real) way, plus an
+// end-to-end test below that drives enemyIncomingDamage itself.
 record("WEAKENED-HOST-ADDS-10-PCT-DAMAGE-WITH-2-PLUS-PLAYER-STATUSES-ON-THE-TARGET-01", "calculateDamage.incoming's directApply multiplies edmg by 1.10 once the enemy carries 2+ player-applied statuses, regardless of source", () => {
   const sb = plainSandbox();
   const s = freshApothecaryInCombat(sb);
   learn(s, "weakened_host", 1);
   const enemy = sb.G("activeEnemySlot")(s.combat);
+  const creature = enemy.creatureObj;
   enemy.statuses = { venom: { appliedBy: "player" } };
-  const oneStatus = sb.G("MODIFIERS")["tree:apothecary:weakened_host"].behavior
-    ? null : null; // behavior dispatch is exercised via runHook below, not read directly
-  const resultOneStatus = sb.G("runHook")("calculateDamage.incoming", s, "enemy", { state: s, holder: enemy, role: "enemy", edmg: 100 });
+  const resultOneStatus = sb.G("runHook")("calculateDamage.incoming", s, "enemy", { state: s, holder: creature, role: "enemy", edmg: 100, enemySlot: enemy });
   enemy.statuses.chilled = { appliedBy: "player" };
-  const resultTwoStatuses = sb.G("runHook")("calculateDamage.incoming", s, "enemy", { state: s, holder: enemy, role: "enemy", edmg: 100 });
+  const resultTwoStatuses = sb.G("runHook")("calculateDamage.incoming", s, "enemy", { state: s, holder: creature, role: "enemy", edmg: 100, enemySlot: enemy });
   const oneVal = resultOneStatus.find((r) => r.key === "tree:apothecary:weakened_host").result;
   const twoVal = resultTwoStatuses.find((r) => r.key === "tree:apothecary:weakened_host").result;
   return { pass: oneVal === 100 && twoVal === 110, oneVal, twoVal };
@@ -289,8 +296,9 @@ record("WEAKENED-HOST-IGNORES-STATUSES-NOT-APPLIED-BY-THE-PLAYER-01", "two statu
   const s = freshApothecaryInCombat(sb);
   learn(s, "weakened_host", 1);
   const enemy = sb.G("activeEnemySlot")(s.combat);
+  const creature = enemy.creatureObj;
   enemy.statuses = { venom: { appliedBy: "enemy" }, chilled: { appliedBy: "enemy" } };
-  const result = sb.G("runHook")("calculateDamage.incoming", s, "enemy", { state: s, holder: enemy, role: "enemy", edmg: 100 });
+  const result = sb.G("runHook")("calculateDamage.incoming", s, "enemy", { state: s, holder: creature, role: "enemy", edmg: 100, enemySlot: enemy });
   const val = result.find((r) => r.key === "tree:apothecary:weakened_host").result;
   return { pass: val === 100, val };
 });
@@ -298,10 +306,27 @@ record("WEAKENED-HOST-INERT-WITHOUT-THE-NODE-LEARNED-01", "gated by hand on stat
   const sb = plainSandbox();
   const s = freshApothecaryInCombat(sb);
   const enemy = sb.G("activeEnemySlot")(s.combat);
+  const creature = enemy.creatureObj;
   enemy.statuses = { venom: { appliedBy: "player" }, chilled: { appliedBy: "player" } };
-  const result = sb.G("runHook")("calculateDamage.incoming", s, "enemy", { state: s, holder: enemy, role: "enemy", edmg: 100 });
+  const result = sb.G("runHook")("calculateDamage.incoming", s, "enemy", { state: s, holder: creature, role: "enemy", edmg: 100, enemySlot: enemy });
   const val = result.find((r) => r.key === "tree:apothecary:weakened_host").result;
   return { pass: val === 100, val };
+});
+// Bug 54, end-to-end: the REAL call site (enemyIncomingDamage, combat.js
+// -- what rollPlayerDamage's own enemy branch actually calls) with a
+// live enemy slot, no synthetic ctx at all. This is what the bug report
+// describes: Weakened Host "never does anything" in a real fight.
+record("WEAKENED-HOST-REAL-CALL-SITE-BOOSTS-ENEMYINCOMINGDAMAGE-01", "enemyIncomingDamage itself (not a synthetic runHook ctx) returns more damage once the real enemy slot carries 2+ player-applied statuses", () => {
+  const sb = plainSandbox();
+  const s = freshApothecaryInCombat(sb);
+  learn(s, "weakened_host", 1);
+  const enemy = sb.G("activeEnemySlot")(s.combat);
+  const creature = enemy.creatureObj;
+  enemy.statuses = {};
+  const baseline = sb.G("enemyIncomingDamage")(creature, s, 100, 1, "melee");
+  enemy.statuses = { venom: { appliedBy: "player" }, chilled: { appliedBy: "player" } };
+  const boosted = sb.G("enemyIncomingDamage")(creature, s, 100, 1, "melee");
+  return { pass: boosted > baseline, baseline, boosted };
 });
 
 // ---- Spreading Sickness ----
