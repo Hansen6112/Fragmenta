@@ -1328,6 +1328,14 @@ function cmdTrain(arg, state) {
     if (!node) continue;
     const result = learnNode(state, state.class, tree.id, node.id);
     if (!result.ok) return [result.reason];
+    // Bug fix (2 Jan 2027), Bug 75: learnNode never called recomputeStats
+    // itself, so a flatStatBonusByRank node's bonus (Kabal Training's
+    // own Magic bonus, state.js's treeFlatStatBonus) only showed up
+    // whenever something UNRELATED happened to trigger the next
+    // recompute (a kill, a level-up, a gear change) -- same gap on the
+    // respec side below, where the stale (too-high) value then lingered
+    // post-respec until one of those same unrelated triggers fired.
+    state.recomputeStats(true);
     const lines = [`${node.name} advances to rank ${result.rank}/${node.maxRank}. (Ability points remaining: ${state.abilityPoints})`];
     // Twin Attunement (23 Dec): learnNode just set the flag -- surface
     // the one-time choice prompt right here, the same way cmdTrain is
@@ -1373,6 +1381,12 @@ function cmdRespec(state) {
   state.inventory.splice(idx, 1);
   state.gold -= cost;
   const refund = respecAbilityTrees(state);
+  // Bug fix (2 Jan 2027), Bug 75: same missing recompute as cmdTrain
+  // above -- without it, a flatStatBonusByRank bonus (Kabal Training's
+  // own Magic bonus) that was active before this respec lingers at its
+  // stale, too-high value until some unrelated kill/level/gear-change
+  // happens to trigger the next recomputeStats.
+  state.recomputeStats(true);
   return [`You respec your ability trees. ${refund} point(s) refunded (${state.abilityPoints} ability points available). Your discoveries remain.`];
 }
 

@@ -144,6 +144,38 @@ record("KABAL-TRAINING-GRANTS-FLAT-MAGIC-BY-RANK-01", "each rank adds a larger f
   const r3 = s.magic;
   return { pass: r1 === baseline + 2 * scale && r3 === baseline + 6 * scale, baseline, r1, r3, scale };
 });
+// Bug fix (2 Jan 2027), Bug 75: the two tests above both call
+// s.recomputeStats(...) by hand right after learn()/the level-up trigger,
+// which masked this bug entirely -- the REAL path (cmdTrain -> learnNode,
+// cmdRespec -> respecAbilityTrees) never called recomputeStats itself,
+// so the Magic bonus only showed up/went away whenever something
+// UNRELATED (a kill, a level-up, a gear change) happened to trigger the
+// next recompute. These two go through the real commands end to end.
+record("KABAL-TRAINING-VIA-THE-REAL-TRAIN-COMMAND-APPLIES-MAGIC-IMMEDIATELY-01", "cmdTrain itself applies Kabal Training's Magic bonus right away, with no separate recompute trigger needed", () => {
+  const sb = plainSandbox();
+  const s = sb.makePlayer("mage", 20);
+  s.primaryElement = "fire";
+  s.recomputeStats(false);
+  const baseline = s.magic;
+  s.abilityPoints = 5;
+  const cmdTrain = sb.G("cmdTrain");
+  const lines = cmdTrain("Kabal Training", s);
+  return { pass: s.magic > baseline && /advances to rank/i.test(lines.join(" ")), baseline, magicAfter: s.magic, lines };
+});
+record("KABAL-TRAINING-VIA-THE-REAL-RESPEC-COMMAND-REMOVES-MAGIC-IMMEDIATELY-01", "cmdRespec itself removes Kabal Training's Magic bonus right away, with no separate recompute trigger needed", () => {
+  const sb = plainSandbox();
+  const s = sb.makePlayer("mage", 20);
+  s.primaryElement = "fire";
+  s.recomputeStats(false);
+  const baseline = s.magic;
+  s.abilityPoints = 5;
+  sb.G("cmdTrain")("Kabal Training", s);
+  const magicWithBonus = s.magic;
+  s.inventory.push("a respec token");
+  s.gold = 100 * s.level;
+  const lines = sb.G("cmdRespec")(s);
+  return { pass: magicWithBonus > baseline && s.magic === baseline, baseline, magicWithBonus, magicAfterRespec: s.magic, lines };
+});
 record("KABAL-TRAINING-SUPERSEDES-THE-OLD-LEVEL-15-BOOST-CHOICE-01", "the retired pendingLevel15Choice trigger never fires for a Mage at level 15 -- magicBoost stays 0", () => {
   const sb = plainSandbox();
   const s = sb.makePlayer("mage", 14);
