@@ -267,6 +267,29 @@ record("BITTER-CURE-WITH-NOTHING-TO-MOVE-IS-A-SAFE-NO-OP-01", "an empty status b
   const lines = sb.G("applyTreeUtilityAbilityEffect")(s, node, 1, enemy.creatureObj, null);
   return { pass: /nothing to cure/i.test(lines.join(" ")) && Object.keys(enemy.statuses || {}).length === 0, lines };
 });
+// Bug fix (2 Jan 2027), Bug 59: every Bitter Cure test above calls
+// applyTreeUtilityAbilityEffect directly, already passing its own
+// `ally` argument in by hand -- none of them go through the real
+// dispatch path (matchTreeAbilityVerb/useTreeUtilityAbility) that
+// resolves "on <ally>" from the player's own typed command, which is
+// exactly where this bug lived: neither function's own friendly-
+// targeted gate listed moveStatusToEnemy, so the ally name was
+// silently dropped before ally resolution ever ran, and a cure "on
+// Ally" always landed on the caster instead. This drives the real
+// dispatch end to end.
+record("BITTER-CURE-ON-ALLY-REACHES-THE-NAMED-ALLY-THROUGH-REAL-DISPATCH-01", "matchTreeAbilityVerb recognizes \"bitter cure on ally\" and useTreeUtilityAbility's own ally resolution actually moves the ALLY's own Bleed, not the caster's", () => {
+  const sb = plainSandbox();
+  const s = freshApothecaryInCombat(sb);
+  learn(s, "bitter_cure", 1);
+  s.combat.player.playerStatuses = { bleed: { turnsLeft: 3, stacks: 1, dotPerTurn: 10 } };
+  const ally = addAlly(s, { statuses: { bleed: { turnsLeft: 3, stacks: 1, dotPerTurn: 10 } } });
+  const parsed = sb.G("matchTreeAbilityVerb")("bitter cure on ally", s);
+  const lines = sb.G("useTreeUtilityAbility")(s, "bitter_cure", "on ally");
+  return {
+    pass: !!parsed && parsed.nodeId === "bitter_cure" && !ally.statuses.bleed && !!s.combat.player.playerStatuses.bleed,
+    parsed, lines, allyStatuses: ally.statuses, selfStatuses: s.combat.player.playerStatuses,
+  };
+});
 
 // ---- Weakened Host ----
 // Bug fix (2 Jan 2027), Bug 54: all three tests below used to pass
@@ -631,6 +654,32 @@ record("TRANSFUSION-WITH-NO-ALLY-NAMED-HEALS-SELF-01", "healTarget falls back to
   const node = sb.G("findAnyClassTreeNode")("transfusion");
   sb.G("applyTreeUtilityAbilityEffect")(s, node, 1, null, null);
   return { pass: s.health === 700, selfHealth: s.health };
+});
+// Bug fix (2 Jan 2027), Bug 59: same gap BITTER-CURE-ON-ALLY-REACHES-
+// THE-NAMED-ALLY-THROUGH-REAL-DISPATCH-01 (above) found and fixed for
+// Bitter Cure -- every TRANSFUSION test above calls
+// applyTreeUtilityAbilityEffect directly with its own `ally` argument,
+// never through the real dispatch matchTreeAbilityVerb/
+// useTreeUtilityAbility use to resolve "on <ally>" from a typed
+// command; selfHealthCostThenHealFriendly was missing from both
+// functions' own friendly-targeted gates the same way
+// moveStatusToEnemy was.
+record("TRANSFUSION-ON-ALLY-REACHES-THE-NAMED-ALLY-THROUGH-REAL-DISPATCH-01", "matchTreeAbilityVerb recognizes \"transfusion on ally\" and useTreeUtilityAbility's own ally resolution actually heals the ALLY, not the caster", () => {
+  const sb = plainSandbox();
+  const s = freshApothecaryInCombat(sb);
+  learn(s, "transfusion", 1);
+  s.health = 1000; s.maxHealth = 1000;
+  const ally = addAlly(s, { health: 400, maxHealth: 1000 });
+  const parsed = sb.G("matchTreeAbilityVerb")("transfusion on ally", s);
+  // Health alone isn't a safe check here -- useTreeUtilityAbility's
+  // real dispatch also resolves the rest of the round (the enemy's own
+  // counter-hits), which can outweigh the heal -- so this checks the
+  // printed line itself names the ally, not the caster.
+  const lines = sb.G("useTreeUtilityAbility")(s, "transfusion", "on ally");
+  return {
+    pass: !!parsed && parsed.nodeId === "transfusion" && /Transfusion mends Ally's wounds/.test(lines.join(" ")),
+    parsed, lines,
+  };
 });
 record("TRANSFUSIONS-SELF-COST-CAN-END-THE-FIGHT-AND-THE-HEAL-BRANCH-SKIPS-SAFELY-01", "applySelfHealthCost has no floor of its own -- same as Volatility's precedent, a low-Health caster can be taken all the way to a solo wipe by its own cost -- and the guarded `state.combat && state.health > 0` check (combat.js) skips the follow-up heal cleanly rather than crashing on a null combat", () => {
   const sb = plainSandbox();

@@ -10512,7 +10512,13 @@ function useTreeUtilityAbility(holder, nodeId, targetArg) {
   // a loner, clear of Remedies and Warding"), so they skip ally
   // resolution entirely rather than letting an "on <name>" arg redirect
   // a friendly-targeted ability the way every other one here can.
-  if (!node.ability.selfOnly && (node.ability.healFriendly || node.ability.cleanseFriendly || node.ability.buffFriendly || node.ability.tempHealthFriendly || node.ability.elementalWardFriendly || node.ability.stepBetween || node.ability.infuseElementFriendly || node.ability.elementalWardFriendlyChoice)) {
+  // Bug fix (2 Jan 2027), Bug 59: moveStatusToEnemy (Bitter Cure) and
+  // selfHealthCostThenHealFriendly (Transfusion) added -- both branches
+  // further down this function already read `ally` (the real target)
+  // correctly; this gate just never let either field reach that `ally`
+  // resolution at all, so it stayed null on every cast, same gap
+  // matchTreeAbilityVerb's own friendlyTargeted list (parser.js) had.
+  if (!node.ability.selfOnly && (node.ability.healFriendly || node.ability.cleanseFriendly || node.ability.buffFriendly || node.ability.tempHealthFriendly || node.ability.elementalWardFriendly || node.ability.stepBetween || node.ability.infuseElementFriendly || node.ability.elementalWardFriendlyChoice || node.ability.moveStatusToEnemy || node.ability.selfHealthCostThenHealFriendly)) {
     // Elementist's Infuse Weapon/Elemental Ward (24 Dec): the ally name
     // and the element choice both live in the SAME rest tail ("on Aria
     // as frost") -- widened to optionally capture a trailing " as
