@@ -22,7 +22,6 @@ namespace Fragmenta.Engine
             bool known = id == State.Element || Trailblazing || (id == "transportation" && State.Equipment.HasEffect("world_walker"));
             if (!known) return new List<string> { $"You haven't opened yourself to {element.Name}." };
             if (!KnowsEnough(element)) return new List<string> { $"You don't have the Knowledge for that yet. (needs Knowledge {element.KnowledgeRequired}+)" };
-            if (AlreadyCorroded(id)) return new List<string> { "It's already lost whatever defenses you could corrode." };
             if (CooldownOf(id) > 0) return new List<string> { $"{element.Ability} is still recovering — {CooldownOf(id)} more turn(s)." };
 
             Pipeline pipeline = NewPipeline();
@@ -52,14 +51,12 @@ namespace Fragmenta.Engine
             return lines;
         }
 
-        private bool CanCast(string id) => KnowsEnough(_data.Elements[id]) && !AlreadyCorroded(id) && CooldownOf(id) <= 0;
+        private bool CanCast(string id) => KnowsEnough(_data.Elements[id]) && CooldownOf(id) <= 0;
 
         // Trailblazer: the first ability of a fight ignores every limit but its cooldown.
         private bool Trailblazing => State.Equipment.HasEffect("trailblazer") && !State.Combat!.TrailblazerUsed;
 
         private bool KnowsEnough(Element element) => State.Knowledge >= element.KnowledgeRequired || Trailblazing;
-
-        private bool AlreadyCorroded(string id) => id == "acid" && State.Combat!.Target.Status("corrosion") != null && !Trailblazing;
 
         private int CooldownOf(string id) => State.Combat!.Cooldowns.TryGetValue(id, out int left) ? left : 0;
 

@@ -23,7 +23,7 @@
 const fs = require("fs");
 const path = require("path");
 const { buildSandbox } = require("../sim/sim_common.js");
-const { COMPANION_PORTED_EFFECTS, companionInertEffects, PORTED_EFFECTS, PORTED_SET_BONUSES, PARTY_EFFECTS, SPELL_EFFECTS, SPELL_SET_BONUSES, TREE_EFFECTS, TREE_SET_BONUSES, setBonuses, firstUnportedTier, effectsPorted } = require("./ported_gear.js");
+const { COMPANION_PORTED_EFFECTS, companionInertEffects, companionFirstUnportedTier, PORTED_EFFECTS, PORTED_SET_BONUSES, PARTY_EFFECTS, SPELL_EFFECTS, SPELL_SET_BONUSES, TREE_EFFECTS, TREE_SET_BONUSES, setBonuses, firstUnportedTier, effectsPorted } = require("./ported_gear.js");
 
 const DIR = path.join(__dirname, "..", "..", "engine-cs", "transcripts");
 const SOLITARY = "gloomhawk";
@@ -397,7 +397,7 @@ async function recordCompanionGear(count, masterSeed) {
   const quest = [...Object.values(G("HADRIAN_ASCENSION_MAP")), "The Roll of the Ferratum", "Astra Sa'Lahru's Broken Crest"];
   const items = Object.entries(G("ITEM_DEFS")).filter(([name, d]) => G("EQUIP_SLOTS").includes(d.slot) && !quest.includes(name)
     && (d.effects || []).every((e) => allowed.has(e)));
-  const exclusive = (name) => { const { set } = G("ITEM_DEFS")[name]; return set && G("SETS")[set] && G("SETS")[set].exclusive ? set : null; };
+  const exclusive = (name) => { const { set } = G("ITEM_DEFS")[name]; return set && G("SETS")[set] && companionFirstUnportedTier(G("SETS")[set]) ? set : null; };
   const deepCut = items.filter(([, d]) => (d.effects || []).includes("deep_cut") && effectsPorted(d) && !d.set);
   for (const focus of [...COMPANION_PORTED_EFFECTS, ...Object.keys(COMPANION_SET_BONUSES)]) {
     const found = Object.entries(G("SETS")).flatMap(([name, set]) => Object.entries(set.bonuses).filter(([, b]) => setBonuses(b).includes(focus)).map(([tier]) => ({ name, tier: Number(tier) })))[0];

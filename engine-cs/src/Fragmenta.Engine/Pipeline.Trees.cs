@@ -110,9 +110,9 @@ namespace Fragmenta.Engine
                 Strike(next, swing.With(attack.Others == null ? swing.Attack : At(attack.Others, rank)), damage => ForceCatches(next, damage), lines);
             }
             if (others.Count > 0 || hits > 1) return true;
-            for (int i = 0, deaths = _deaths; i < attack.FollowUps && _deaths == deaths; i++) FollowUp(_combat.Target, swing.With(At(attack.FollowUp!, rank)), lines);
+            for (int i = 0, deaths = _deaths; i < attack.FollowUps && _deaths == deaths; i++) FollowUp(swing.With(At(attack.FollowUp!, rank)), lines);
             if (attack.FollowUps > 0) return true;
-            if (_combat.OnslaughtTurns > 0) FollowUp(_combat.Target, swing.With(ByRank("unending_onslaught", 0.5, 0.7)), lines);
+            if (_combat.OnslaughtTurns > 0) FollowUp(swing.With(ByRank("unending_onslaught", 0.5, 0.7)), lines);
             return true;
         }
 
@@ -138,34 +138,32 @@ namespace Fragmenta.Engine
         }
 
         /// <summary>What comes with a basic attack: the off-hand weapon, or a second strike during Unending Onslaught.</summary>
-        private void AfterBasicHit(Enemy target, Swing swing, List<string> lines)
+        private void AfterBasicHit(Swing swing, List<string> lines)
         {
             if (_state.Combat == null) return;
             if (Rank("dual_wield_training") > 0 && _state.Equipment.HasOffhandWeapon)
-                FollowUp(target, swing.With(ByRank("dual_wield_training", 0.15, 0.25, 0.35), _state.Equipment.Offhand!.DamageType), lines);
-            else if (_combat.OnslaughtTurns > 0) FollowUp(target, swing.With(ByRank("unending_onslaught", 0.5, 0.7)), lines);
+                FollowUp(swing.With(ByRank("dual_wield_training", 0.15, 0.25, 0.35), _state.Equipment.Offhand!.DamageType), lines);
+            else if (_combat.OnslaughtTurns > 0) FollowUp(swing.With(ByRank("unending_onslaught", 0.5, 0.7)), lines);
         }
 
-        // JAVASCRIPT BUG, copied: when the basic attack killed, this hurts the
-        // next enemy with the name and Defense of `target`, who is dead
-        // (`creatureObj` in playerAttack). Abilities get it right.
-        private void FollowUp(Enemy target, Swing swing, List<string> lines)
+        // At the next enemy when the first hit killed.
+        private void FollowUp(Swing swing, List<string> lines)
         {
             if (_state.Combat == null) return;
-            Strike(target, swing, damage => $"A follow-up blow catches {Text.WithThe(target.Template.Name)} for {damage} damage.", lines, _combat.Target);
+            Enemy target = _combat.Target;
+            Strike(target, swing, damage => $"A follow-up blow catches {Text.WithThe(target.Template.Name)} for {damage} damage.", lines);
         }
 
-        private void Strike(Enemy target, Swing swing, Func<int, string> line, List<string> lines, Enemy? hurt = null)
+        private void Strike(Enemy target, Swing swing, Func<int, string> line, List<string> lines)
         {
             int damage = RollWeapon(target, swing);
             if (swing.Delivery != null) damage = OpeningReach(damage);
-            hurt ??= target;
-            Hurt(hurt, damage, "physical");
+            Hurt(target, damage, "physical");
             lines.Add(line(damage));
-            if (hurt.Hp <= 0)
+            if (target.Hp <= 0)
             {
                 _deaths += 1;
-                KillOne(hurt, lines);
+                KillOne(target, lines);
                 return;
             }
             WeaponEffects(target, lines);
@@ -277,7 +275,8 @@ namespace Fragmenta.Engine
                     lines.Add($"{node.Name} draws on your own blood for {cost} Health -- your next attack strikes harder and burns.");
                     break;
                 case "war_chant":
-                    // JAVASCRIPT BUG, copied: companions get nothing out of this.
+                    // JAVASCRIPT BUG, copied: Hadrian's own attacks and companions' ripostes
+                    // don't get stronger (`ally.atk` in js/data/actions.js).
                     GiveParty(BuffKind.Attack, self, At(ability.Allies!, rank), turns, ability.HealthCost);
                     lines.Add($"{node.Name} surges through the party -- everyone's Attack rises {Percent(self)}% for {turns} round(s), paid for in your own blood.");
                     break;
@@ -424,8 +423,7 @@ namespace Fragmenta.Engine
         }
 
         // Interpose and The Last Wall: the player takes a blow meant for a
-        // companion. JAVASCRIPT BUG, copied: nothing checks here whether that
-        // takes the player's last Health.
+        // companion.
         private int TakeTheBlow(Companion companion, int damage, List<string> lines)
         {
             if (damage <= 0 || _state.Health <= 0 || !_state.Equipment.HasShield) return damage;

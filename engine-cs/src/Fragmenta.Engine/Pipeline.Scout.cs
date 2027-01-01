@@ -216,7 +216,7 @@ namespace Fragmenta.Engine
                         lines.Add("You have no one to call on.");
                         return true;
                     }
-                    _combat.StrikeBonus = AtLeastOne((companion.Atk + (companion.SiegeCharge ? 2 : 0)) * self);
+                    _combat.StrikeBonus = AtLeastOne(CompanionAtk(companion) * self);
                     lines.Add($"You call out to {companion.Name} -- the two of you strike as one.");
                     return true;
                 case "run_them_down":

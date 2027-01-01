@@ -95,7 +95,7 @@ const COMPANION_UNPORTED_EFFECTS = [
 ];
 // Anything else a companion wears changes nothing in the fights ported so far.
 const companionInertEffects = (all) => all.filter((e) => !COMPANION_PORTED_EFFECTS.includes(e) && !COMPANION_UNPORTED_EFFECTS.includes(e));
-// Sets add no stats for a companion, only their other bonuses.
-const companionFirstUnportedTier = (set) => (set.exclusive ? Math.min(...Object.keys(set.bonuses).map(Number)) : null);
+// Sets add no stats for a companion, only their other bonuses. `god` is a Divine Regalia.
+const companionFirstUnportedTier = (set) => (set.exclusive || set.god ? Math.min(...Object.keys(set.bonuses).map(Number)) : null);
 
 module.exports = { COMPANION_PORTED_EFFECTS, companionInertEffects, companionFirstUnportedTier, PORTED_EFFECTS, PARTY_EFFECTS, SPELL_EFFECTS, TREE_EFFECTS, INERT_EFFECTS, PORTED_SET_BONUSES, SPELL_SET_BONUSES, TREE_SET_BONUSES, INERT_SET_BONUSES, setBonuses, firstUnportedTier, effectsPorted };
