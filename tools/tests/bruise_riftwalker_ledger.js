@@ -58,6 +58,17 @@ function record(code, description, fn) {
   }
   ledger.push({ code, description, pass: passed && errors === 0, errors, detail });
 }
+// record() calls fn() synchronously and checks "pass" in ok -- an
+// async fn would leave ok as an unresolved Promise, so passed would
+// always end up true regardless of the real assertion (a genuine,
+// pre-existing gap in this shared pattern elsewhere in the suite).
+// recordAsync stashes the pending promise and the tail-of-file summary
+// block (rewritten below into an async IIFE) awaits each one before
+// tallying, same fix already established in bruise_wildcasting_ledger.js
+// and bruise_hedgecraft_ledger.js for the identical need.
+function recordAsync(code, description, asyncFn) {
+  ledger.push({ code, description, pass: false, errors: 0, detail: null, _pending: asyncFn() });
+}
 
 function freshBruiseInCombat(sb, L) {
   const s = sb.makePlayer("bruise", L || 20);
@@ -215,6 +226,30 @@ record("STEP-BETWEEN-WITH-NO-ALLY-NAMED-RETURNS-A-PLAIN-LINE-01", "no target res
   learn(s, "step_between", 1);
   const lines = sb.G("useTreeUtilityAbility")(s, "step_between", "");
   return { pass: lines.length > 0 && !s.combat.player.swapped, lines };
+});
+// Bug fix (2 Jan 2027), Bug 87: the two tests above both call
+// useTreeUtilityAbility directly with targetArg already split out
+// ("on kessa"), bypassing matchTreeAbilityVerb (parser.js) entirely --
+// the real player-facing dispatch, and the thing that was actually
+// broken: stepBetween was missing from that function's own
+// friendlyTargeted/takesRestArg list, so "step between on kessa"
+// never matched takesRestArg at all, leaving only the bare phrase
+// (which always resolves to a null ally) reachable in real play.
+recordAsync("STEP-BETWEEN-ON-ALLY-WORKS-THROUGH-THE-REAL-VERB-DISPATCH-01", "\"step between on kessa\" (the real player-facing command) swaps the player and the named ally, not just a direct useTreeUtilityAbility call", async () => {
+  const sb = buildSandbox(true);
+  const s = freshBruiseInCombat(sb);
+  s.recruitAlly("kessa");
+  const ally = s.party[0];
+  ally.alive = true;
+  ally.position = s.combat.player.position === "F1" ? "B1" : "F1";
+  const playerBefore = s.combat.player.position;
+  const allyBefore = ally.position;
+  learn(s, "step_between", 1);
+  const lines = await sb.G("handleInput")("step between on kessa", s);
+  return {
+    pass: s.combat.player.position === allyBefore && ally.position === playerBefore && lines.length > 0,
+    lines, playerBefore, allyBefore, playerAfter: s.combat.player.position, allyAfter: ally.position,
+  };
 });
 
 // ---- Untouchable Footing ----
@@ -417,12 +452,26 @@ record("REND-THE-VEIL-WINDOW-DECAYS-PLAINLY-EACH-ROUND-01", "beginTurn's own dec
   return { pass: s.combat.player.rendTheVeilTurns === 0, turns: s.combat.player.rendTheVeilTurns };
 });
 
-const pass = ledger.filter((e) => e.pass).length;
-console.log(JSON.stringify(ledger, null, 2));
-console.log(`\n${pass}/${ledger.length} passed`);
-if (pass !== ledger.length) {
-  console.log("FAILURES:");
-  for (const e of ledger) if (!e.pass) console.log(`  ${e.code}: ${e.description}\n    detail: ${JSON.stringify(e.detail)}`);
-}
-console.log(`RESULT: ${pass}/${ledger.length}`);
-process.exitCode = pass === ledger.length ? 0 : 1;
+(async () => {
+  for (const entry of ledger) {
+    if (!entry._pending) continue;
+    try {
+      const ok = await entry._pending;
+      entry.pass = ok && typeof ok === "object" && "pass" in ok ? !!ok.pass : !!ok;
+      entry.detail = ok;
+    } catch (e) {
+      entry.errors = 1;
+      entry.detail = { error: e.message, stack: (e.stack || "").split("\n").slice(0, 5).join(" / ") };
+    }
+    delete entry._pending;
+  }
+  const pass = ledger.filter((e) => e.pass).length;
+  console.log(JSON.stringify(ledger, null, 2));
+  console.log(`\n${pass}/${ledger.length} passed`);
+  if (pass !== ledger.length) {
+    console.log("FAILURES:");
+    for (const e of ledger) if (!e.pass) console.log(`  ${e.code}: ${e.description}\n    detail: ${JSON.stringify(e.detail)}`);
+  }
+  console.log(`RESULT: ${pass}/${ledger.length}`);
+  process.exitCode = pass === ledger.length ? 0 : 1;
+})();
