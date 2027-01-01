@@ -46,7 +46,7 @@ const KNOWN_ATTACK_FIELDS = [
   "doublesBelowCasterHpPct", "secondaryAtkPctByRank", "selfBarrierPctOfDamageDealtByRankOfNode",
   "addsWildcastingStrain", "spendsWildcastingStrain", "addsStashedMagicPctBonus", "boltCountRange", "changesRow", "turnsTheTables", "oldMagicRunePctByRank",
   "cannotBeCountered",
-  "unmakingConditionalBonus", // Never does anything: see Pipeline.Mage.cs.
+  "unmakingConditionalBonus",
   "ignoresCover", // Every ability does, because none has a delivery.
 ];
 const KNOWN_ABILITY_FIELDS = [

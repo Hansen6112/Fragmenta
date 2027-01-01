@@ -54,7 +54,7 @@ namespace Fragmenta.Engine
             int damage = RollSpellDamage(enemy, swing.DamageType!, swing.Used, part, swing.AttackToo > 0 ? JsMath.Round(PlayerAtk * swing.AttackToo) : 0);
             AfterDamageRoll(damage);
             AfterApothecaryHit(enemy, damage, swing.DamageType);
-            return damage + FromUnifiedTheory;
+            return swing.IsSpell ? damage : damage + FromUnifiedTheory;
         }
 
         // The status an enemy has that this kind of damage sets off.
@@ -90,8 +90,6 @@ namespace Fragmenta.Engine
         }
 
         // Weakened Host: an enemy with two of the player's statuses takes more damage.
-        // JAVASCRIPT BUG, copied: only from free strikes, because every other attack leaves this
-        // out (`rollPlayerDamageCoreForPipeline` never calls `calculateIncomingDamage`).
         private double Weakened(Enemy enemy, double damage) => Rank("weakened_host") > 0 && enemy.Statuses.Count >= 2 ? JsMath.Round(damage * 1.1) : damage;
 
         private void React(Enemy enemy, EnemyStatus status, int damage, string damageType, List<string> lines)
@@ -306,9 +304,8 @@ namespace Fragmenta.Engine
                         int damage = status.Effect.Dot == null ? 0 : AtLeastOne(MaxHealthOf(friend) * status.Effect.Dot.PctMaxHp * status.Stacks);
                         Afflict(target, status.Id, status.TurnsLeft, damage, status.Stacks, source: node.Name);
                     }
-                    // JAVASCRIPT BUG, copied: for a companion it says "The Kessa Vire nothing to cure."
                     lines.Add(moved.Count > 0 ? $"{node.Name} draws the sickness from {whom} and lashes it onto {name}."
-                        : $"{(friend == null ? "You have" : Text.WithThe(friend.Name, capitalize: true))} nothing to cure.");
+                        : $"{(friend == null ? "You have" : Text.WithThe(friend.Name, capitalize: true) + " has")} nothing to cure.");
                     Bloodletting(friend, moved.Select(s => s.Id).ToList(), lines);
                     return true;
                 case "pandemic":

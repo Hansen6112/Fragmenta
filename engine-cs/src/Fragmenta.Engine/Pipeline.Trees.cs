@@ -14,10 +14,10 @@ namespace Fragmenta.Engine
         {
             /// <summary>The part of the player's Attack it uses.</summary>
             public double Attack = 1;
-            /// <summary>A free strike, such as Riposte.</summary>
-            public bool IsFree;
             /// <summary>Instead, the part of their Magic.</summary>
             public double? Magic;
+            /// <summary>Meant to use their Magic, and not just because a Bruise's attacks are all spells.</summary>
+            public bool IsSpell;
             /// <summary>The same as a random number between two.</summary>
             public double[]? AttackRange;
             /// <summary>Null for the weapon's own.</summary>
@@ -89,7 +89,7 @@ namespace Fragmenta.Engine
             {
                 Attack = attack.Damage == null ? 1 : At(attack.Damage, rank),
                 AttackBonus = attack.DamagePerRage == null ? 0 : _rageSpent * At(attack.DamagePerRage, rank),
-                AttackRange = attack.DamageRange, DamageType = element ?? attack.DamageType, Magic = attack.Magic == null ? (double?)null : At(attack.Magic, rank),
+                AttackRange = attack.DamageRange, DamageType = element ?? attack.DamageType, Magic = attack.Magic == null ? (double?)null : At(attack.Magic, rank), IsSpell = attack.Magic != null,
                 IgnoresDefense = attack.IgnoresDefense == null ? 0 : At(attack.IgnoresDefense, rank),
                 SpendsRage = attack.SpendsRage, CritMultiplier = attack.CritMultiplier,
                 ExecutesBelow = attack.ExecutesBelow == null ? 0 : At(attack.ExecutesBelow, rank), OnHit = OnHit(attack, rank, element),
@@ -230,7 +230,8 @@ namespace Fragmenta.Engine
                 }
                 else if (attack.Special == "raiseTargetCooldownsOnHit") Suppress(enemy, lines);
                 else if (attack.Special == "riftwalkerSeveringCut") Sever(enemy, lines);
-                else if (attack.Special != "raiseTargetCooldownIfAny") throw new NotSupportedException($"{attack.Name}: {attack.Special} is not ported yet.");
+                else if (attack.Special == "raiseTargetCooldownIfAny") Unmake(enemy, lines);
+                else throw new NotSupportedException($"{attack.Name}: {attack.Special} is not ported yet.");
                 if (spell) SpellHits(attack, enemy, damage, lines);
             };
         }
@@ -381,6 +382,7 @@ namespace Fragmenta.Engine
             if (_combat.SingleTauntTurns == 0) _combat.SingleTaunt = null;
             _combat.OnslaughtTurns = Math.Max(0, _combat.OnslaughtTurns - 1);
             _combat.HandTurns = Math.Max(0, _combat.HandTurns - 1);
+            _combat.AvatarTurns = Math.Max(0, _combat.AvatarTurns - 1);
             if (_combat.ChosenTurns > 0 && --_combat.ChosenTurns == 0) PayHealth((int)Math.Ceiling(_state.MaxHealth * 0.2), lines);
             NextBruiseRound();
             NextScoutRound();

@@ -26,7 +26,7 @@ namespace Fragmenta.Engine
             _pointBuy = pointBuy ?? new StatTable();
             if (_class.IsMage != (element != null)) throw new ArgumentException(_class.IsMage ? $"A {_class.Name} needs an element." : $"A {_class.Name} has no element.", nameof(element));
             if (element != null && !data.Elements.ContainsKey(element)) throw new ArgumentException($"There is no element called {element}.", nameof(element));
-            Element = element;
+            Element = ActiveElement = element;
             Class = characterClass;
             Level = level;
             Gold = _origin.Gold;
@@ -43,6 +43,9 @@ namespace Fragmenta.Engine
 
         /// <summary>A second one, from Twin Attunement.</summary>
         public string? SecondElement { get; internal set; }
+
+        /// <summary>The one that spells from trees are made of. The player can change it.</summary>
+        public string? ActiveElement { get; internal set; }
 
         /// <summary>A Mage still has to choose it.</summary>
         public bool PendingElementChoice { get; internal set; }
@@ -79,8 +82,6 @@ namespace Fragmenta.Engine
         public HashSet<string> StoryMoments { get; } = new HashSet<string>();
         internal HashSet<string> ImmuneTo { get; } = new HashSet<string>();
         private int _healthFromTrees;
-        // JAVASCRIPT BUG, copied: it only counts from the next time the stats are worked out, such as
-        // after a kill, and stays as long after a respec (`cmdTrain`, `cmdRespec`).
         private int _magicFromTrees, _speedFromTrees;
 
         internal int Rank(string node) => Learned.TryGetValue(node, out int rank) ? rank : 0;
@@ -94,20 +95,21 @@ namespace Fragmenta.Engine
             if (node.MagicBonus != null) _magicFromTrees = node.MagicBonus[Rank(node.Id) - 1];
             if (node.SpeedBonus != null) _speedFromTrees = node.SpeedBonus[Rank(node.Id) - 1];
             ImmuneTo.UnionWith(node.ImmuneTo);
-            if (node.MaxHealthPctBonus == 0) return;
-            int bonus = JsMath.Round(MaxHealth * node.MaxHealthPctBonus);
-            AddMaxHealth(bonus);
-            _healthFromTrees += bonus;
+            _healthFromTrees += JsMath.Round(MaxHealth * node.MaxHealthPctBonus);
+            RecomputeStats();
         }
 
         /// <summary>Gives every point back. Returns how many that was.</summary>
         internal int ForgetEverything()
         {
             int refund = Learned.Values.Sum();
-            // JAVASCRIPT BUG, copied: a second element still to be chosen can be chosen afterwards,
-            // and then it is free and stays (`respecAbilityTrees` leaves `pendingTwinAttunementChoice`).
-            // A Bruise always keeps the one from Borrowed Element.
-            if (Rank("twin_attunement") > 0) SecondElement = null;
+            // JAVASCRIPT BUG, copied: a Bruise keeps the one from Borrowed Element, or can still choose it. And
+            // whoever made the second one active keeps using it (`respecAbilityTrees` leaves `activeElement`).
+            if (Rank("twin_attunement") > 0)
+            {
+                SecondElement = null;
+                PendingElementChoice = false;
+            }
             Attuned = null;
             _magicFromTrees = _speedFromTrees = 0;
             AddMaxHealth(-_healthFromTrees);
@@ -115,6 +117,7 @@ namespace Fragmenta.Engine
             AbilityPoints += refund;
             Learned.Clear();
             ImmuneTo.Clear();
+            RecomputeStats();
             return refund;
         }
 

@@ -153,10 +153,7 @@ namespace Fragmenta.Engine
         public List<SelfDebuff> SelfDebuffs { get; } = new List<SelfDebuff>();
 
         /// <summary>Its Defense at the moment, before its statuses. Can be below 0.</summary>
-        public int Def => Stats.Def + Dispelled + SelfDebuffs.Sum(d => d.Def);
-
-        /// <summary>What Dispel took away from the list, but not from its Defense.</summary>
-        public int Dispelled { get; set; }
+        public int Def => Stats.Def + SelfDebuffs.Sum(d => d.Def);
 
         /// <summary>What the player has given it, in the order it is listed.</summary>
         public List<EnemyStatus> Statuses { get; } = new List<EnemyStatus>();
