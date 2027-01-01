@@ -1,0 +1,59 @@
+diff --git a/js/engine/combat.js b/js/engine/combat.js
+index cedc77e..b0cc854 100644
+--- a/js/engine/combat.js
++++ b/js/engine/combat.js
+@@ -7972,7 +7972,7 @@ function availableActionNames(state) {
+ // gets passed here) is silently a no-op; the caller's own cast still
+ // resolves normally either way, same as moveOrSwapPosition's own
+ // documented failure contract.
+-function performPlayerRowChange(state) {
++function performPlayerRowChange(state, opts) {
+   if (!state.combat) return { moved: false, lines: [] };
+   const playerUnit = { kind: "player" };
+   const from = getUnitPosition(playerUnit, state);
+@@ -7984,7 +7984,25 @@ function performPlayerRowChange(state) {
+   if (blurRank > 0) {
+     const amount = [10, 15, 20][Math.min(blurRank, 3) - 1];
+     const existing = state.combat.player.playerBuffs.agi;
+-    state.combat.player.playerBuffs.agi = { amount: Math.max(existing ? existing.amount : 0, amount), turns: 1 };
++    // Bug fix (2 Jan 2027), Bug 86: same defect, same fix, as Bug 74's
++    // own identical turns:1 write on this exact playerBuffs.agi key
++    // (Blade Channel's Flicker Step grant, above) -- tickPlayerBuffs
++    // (beginTurn) always decrements turns BEFORE that round's own
++    // attack/retaliation resolves, so a turns:1 buff was always ticked
++    // to 0 and deleted before anyone could act under it. turns:2 is
++    // the right fix for every caller EXCEPT Passing Strike: Slip
++    // (applyTreeUtilityAbilityEffect) and the free "shift" verb
++    // (useShift, which never calls beginTurn at all) both reach here
++    // with no beginTurn of THIS action still to come, same as Flicker
++    // Step's own post-cast grant above -- but Passing Strike's
++    // changesRow call (useTreeAbility's pre-cast block) runs BEFORE
++    // usePlayerAction's beginTurn for this SAME cast, so that one
++    // extra tick already happens before anyone could even read the
++    // buff once. opts.preBeginTurn (set only by that one call site)
++    // grants turns:3 to absorb it, landing at the same turns:2
++    // (one full surviving round) every other caller gets for free.
++    const turns = (opts && opts.preBeginTurn) ? 3 : 2;
++    state.combat.player.playerBuffs.agi = { amount: Math.max(existing ? existing.amount : 0, amount), turns };
+   }
+   notifyPlayerPositionChanged(state);
+   return { moved: true, lines: [] };
+@@ -8280,7 +8298,7 @@ function useTreeAbility(state, nodeId, targetArg) {
+     // shared performPlayerRowChange choke point (combat.js) every
+     // other row-change source uses.
+     if (node.ability.action.changesRow) {
+-      performPlayerRowChange(state);
++      performPlayerRowChange(state, { preBeginTurn: true });
+     }
+     // Hedgecraft's Turn the Tables (24 Dec): reads state.combat.
+     // lastEnemyAbilityUsed (captured in resolveEnemyAction, same file)
+@@ -8437,8 +8455,7 @@ function useTreeAbility(state, nodeId, targetArg) {
+     // retaliation) and is cleared by the round after that -- exactly
+     // "for 1 round," given ticks always land before that round's own
+     // combat resolves. (Blur/performPlayerRowChange's own identical
+-    // turns:1 write has this same defect -- tracked separately as its
+-    // own bug, not touched here.)
++    // turns:1 write had this same defect -- fixed the same way, Bug 86.)
+     if (nodeId === "blade_channel" && state.learnedNodes.flicker_step && state.combat) {
+       const existing = state.combat.player.playerBuffs.agi;
+       state.combat.player.playerBuffs.agi = { amount: Math.max(existing ? existing.amount : 0, 15), turns: 2 };

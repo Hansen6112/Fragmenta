@@ -1,0 +1,35 @@
+range: f719a0f39092d7e143e7cbcd8316700477acd207..a8be9ed07dab2fcebcebaf343cda599069e785ad
+=== a8be9ed07dab2fcebcebaf343cda599069e785ad 2027-01-01 21:01:57 +0000
+Bug 86: Blur's Agility buff never survives to be used
+performPlayerRowChange (combat.js) is the shared choke point Slip,
+Passing Strike, and the free "shift" verb all route through, granting
+Blur's "+Agility for 1 round" as a turns:1 playerBuffs.agi entry --
+the same defect Bug 74 already fixed for Flicker Step's identical
+write: tickPlayerBuffs (beginTurn) always decrements turns before that
+round's own attack/retaliation resolves, so turns:1 was always ticked
+to 0 and deleted before anyone could act under it.
+
+turns:2 (Bug 74's own fix) is right for Slip and "shift", which both
+reach performPlayerRowChange with no beginTurn of the current action
+still to come. But Passing Strike's changesRow call runs in
+useTreeAbility's pre-cast block, before usePlayerAction's own
+beginTurn for that same cast -- one extra tick already happens before
+the buff could be read even once. performPlayerRowChange now takes an
+opts.preBeginTurn flag (set only by that one call site) granting
+turns:3 to absorb it, landing every caller at the same one full
+surviving round.
+
+Strengthened the existing rank-comparison Blur test to also check
+turns, and added real end-to-end tests driving Passing Strike and
+"shift" through to the next action's own beginTurn tick (mirroring
+mage_spellblade_ledger.js's Flicker Step tests for Bug 74). Toggle-
+verified against a stash of the combat.js fix: 23/26 without it,
+26/26 with it restored.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/engine/combat.js                     | 27 +++++++++++++----
+ tools/tests/bruise_slipstream_ledger.js | 51 +++++++++++++++++++++++++++++++--
+ 2 files changed, 71 insertions(+), 7 deletions(-)
