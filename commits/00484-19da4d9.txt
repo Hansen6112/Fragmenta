@@ -1,0 +1,72 @@
+range: 80483f6d9c0a4bc25fef250e783284ab0d6b9b94..19da4d93880ac037b0f967aeb6b7943bf010a1aa
+=== 19da4d93880ac037b0f967aeb6b7943bf010a1aa 2027-01-01 20:16:00 +0000
+Fix bugs 109 and 110: activeElement left stranded after respec or Offerendi swap
+Bug 109: respecAbilityTrees clears secondaryElement (Twin Attunement's
+wholesale un-learn) and can restore primaryElement (Offerendi/
+Necromancer's attunement undo), but never touched activeElement -- a
+Mage who had switched onto the now-gone element (switch <element>,
+bug 67) kept casting/computing damage with it after the respec, even
+though useElementAbility's own gate would already refuse to let them
+actually cast that element's signature ability. Falls back to
+primaryElement, the same default state.js already uses for a null
+activeElement at character creation and save-load.
+
+Bug 110: switchActiveElement's own `known` list only ever checked
+primaryElement/secondaryElement/tertiaryElement -- the same gap
+useElementAbility's gate had before bug 69, just never fixed here.
+Once Offerendi/Necromancer's tier-3 swap overwrites primaryElement
+with a non-castable attunement key (divine/necrotic), switching TO
+the real secondary element still worked, but switching back to the
+real starting element (stashed at attunementOverride.originalElement)
+always refused with "You haven't opened yourself to <it>" -- the
+switch to the second element could never be undone.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/engine/abilitytrees.js                   | 13 +++++++++++++
+ js/engine/combat.js                         | 12 +++++++++++-
+ tools/tests/mage_kabal_discipline_ledger.js | 25 +++++++++++++++++++++++++
+ tools/tests/mage_offerendi_ledger.js        | 25 +++++++++++++++++++++++++
+ 4 files changed, 74 insertions(+), 1 deletion(-)
+=== 65ab94d8470208c547b3b17b3672e0e705045887 2027-01-01 20:04:29 +0000
+Fix bug 108: Arcane Bleed applied to the faced enemy, not the one hit
+applyAndReactPlayerActor's Arcane Bleed block wrote to
+activeEnemySlot(state.combat) -- whichever enemy is merely FACED
+(combat.activeIndex) -- instead of enemySlot (this function's own
+target.store, the real per-hit target, already used a few lines above
+for this same hit's hp/lastDamageType writes). Wrong the instant an
+action lands on an enemy other than the one currently faced (a splash
+hit, or any other multi-target action). Same bug, same fix, as every
+xOnHit hook already got for bug 68 -- the comment this replaced had
+the staleness argument backwards: target.store is this function's own
+proven-live reference, not the stale one.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/engine/pipeline.js                  | 16 ++++++++++------
+ tools/tests/bruise_old_magic_ledger.js | 27 +++++++++++++++++++++++++++
+ 2 files changed, 37 insertions(+), 6 deletions(-)
+=== 589ed9e6a90b319ae1b416283d7b0cb06cf70060 2027-01-01 20:02:25 +0000
+Merge remote-tracking branch 'origin/claude/playable-game-world-2z7goo' into claude/playable-game-world-2z7goo
+
+=== e93271f264219e23d9a3a3d14c4b22c11258d85a 2027-01-01 20:02:15 +0000
+Fix bug 111: bug 82's fix missed Ignite and the other base element abilities
+Unified Theory's gate excluded a real elemental cast only via
+ctx.action.magicPctByRank, which covers ranked tree spells like Raw
+Bolt but not the 9 base element abilities (Ignite included) -- their
+action, built by pipelinedElementAction (js/data/elementabilities.js),
+declares no magicPctByRank at all (they're single-rank, not ranked by
+node) and instead carries tags: ["elementAbility"]. Widened the gate
+to exclude on either signal.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/modifiers.js                   | 22 ++++++++++++++--------
+ tools/tests/bruise_old_magic_ledger.js | 30 ++++++++++++++++++++++++++++++
+ 2 files changed, 44 insertions(+), 8 deletions(-)
