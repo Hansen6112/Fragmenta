@@ -35,16 +35,16 @@ namespace Fragmenta.Engine
             (enemy.Status("stagger") != null ? ByRank("exploit_the_gap", 0.2, 0.35) : 0) + (_combat.WeakPointCrit == true ? 0.25 : 0);
 
         // Weak Point has to know whether a hit is critical before its damage is rolled.
-        private void DecideCrit(Swing swing)
+        private void DecideCrit(Enemy enemy, Swing swing)
         {
             if (swing.CritMultiplier > 0) _combat.CritMultiplier = swing.CritMultiplier;
-            if (Rank("weak_point") > 0 && _state.AttacksFromAfar) _combat.WeakPointCrit = _rng.Next() < (_combat.RunsDownTarget ? 1 : CritChance());
+            if (Rank("weak_point") > 0 && _state.AttacksFromAfar) _combat.WeakPointCrit = _rng.Next() < (_combat.RunsDown(enemy) ? 1 : CritChance());
         }
 
-        private bool RollCrit()
+        private bool RollCrit(Enemy enemy)
         {
             // What Weak Point and Deadeye decided stays for the next hit.
-            if (_combat.RunsDownTarget) return true;
+            if (_combat.RunsDown(enemy)) return true;
             bool? decided = _combat.WeakPointCrit;
             double chance = CritChance();
             _combat.WeakPointCrit = null;
@@ -95,8 +95,11 @@ namespace Fragmenta.Engine
 
         private int Finish(Enemy enemy, int damage, Swing swing)
         {
-            double below = swing.ExecutesBelow > 0 ? swing.ExecutesBelow + (_combat.StruckFromHiding ? ByRank("shrouded_execution", 0.05, 0.1) : 0) : 0;
-            if ((double)enemy.Hp / enemy.Stats.Hp < below) return Math.Max(damage, enemy.Hp);
+            if (swing.ExecutesBelow > 0)
+            {
+                double below = swing.ExecutesBelow + (_combat.StruckFromHiding ? ByRank("shrouded_execution", 0.05, 0.1) : 0);
+                if ((double)enemy.Hp / enemy.Stats.Hp < below) return Math.Max(damage, enemy.Hp);
+            }
             // Apex Hunter: the marked enemy stops at a fifth of its Health, once or twice.
             int floor = JsMath.Round(enemy.Stats.Hp * 0.2);
             if (_combat.Marked != enemy || _combat.ApexUses >= Rank("apex_predator") || enemy.Hp - damage >= floor) return damage;
@@ -219,6 +222,11 @@ namespace Fragmenta.Engine
                     lines.Add($"You become Untouchable -- for {turns} round(s), you're far harder to hit, and every dodge answers with Countercut at full force.");
                     return true;
                 case "hunters_mark":
+                    if (!_combat.Target.Alive)
+                    {
+                        lines.Add("There's nothing here to Mark.");
+                        return true;
+                    }
                     _combat.Marked = _combat.Target;
                     lines.Add($"You Mark {Text.WithThe(_combat.Target.Template.Name)} -- your every strike against it will find true.");
                     return true;

@@ -527,6 +527,7 @@ const USED_TOGETHER = {
   compound_toxicity: ["venom_vial", "sleeping_draught", "binding_resin"], tempered_blood: TONICS, double_dose: TONICS, long_brew: TONICS, critical_care: ["mending_draught"], lingering_salve: ["mending_draught", "panacea"],
   resonance: ["infuse_weapon", "catalyst_vial", "reagent_flask"], infuse_weapon: ["infuse_weapon"], elemental_ward: ["elemental_ward"], elemental_communion: ["elemental_communion"], purge: ["purge"], black_remedy: ["black_remedy"], sleeping_draught: ["sleeping_draught"], bitter_cure: ["bitter_cure"], bloodletting: ["bitter_cure", "field_triage"], strong_brew: ["venom_vial", "reagent_flask"],
   shrouded_execution: ["rau_mael", "shadow_step", "vanishing_act"],
+  run_them_down: ["hunters_mark", "volley", "set_the_spear"],
 };
 
 // Fights with abilities from trees: `count` for each ability, by characters who
@@ -557,7 +558,7 @@ async function recordTrees(count, masterSeed, classId) {
     const weapon = { marksman: "bow", lancer: "polearm", hunt_master: pick(["bow", "polearm"]) }[tree.id];
     if (weapon && below(6)) wear(having((d) => d.weaponCategory === weapon));
     // A free strike still gets Purge's bonus.
-    if (together.includes("purge")) wear(having((d) => (d.effects || []).includes("riposte")));
+    if (together.includes("purge") || together.includes("set_the_spear")) wear(having((d) => (d.effects || []).includes("riposte")));
     const style = tree.id === "bulwark" || tree.id === "juggernaut" ? pick([0, 0, 0, 1, 3]) : tree.id === "breaker" ? pick([0, 1, 1, 1, 3]) : tree.id === "onslaught" ? pick([1, 2, 2, 2, 3]) : below(4);
     if (style === 0) wear(having((d) => d.weaponCategory === "shield"));
     if (style === 1) wear(having((d) => d.slot === "mainhand" && G("TWO_HANDED_WEAPON_CATEGORIES").includes(d.weaponCategory)));
@@ -604,6 +605,12 @@ async function recordTrees(count, masterSeed, classId) {
       const [name, d] = pick(having((d) => !d.set && (d.effects || []).some((e) => e === "hunters_instinct" || e === "executioner") && d.effects.every((e) => COMPANION_PORTED_EFFECTS.includes(e))));
       if (d && !gear.includes(name)) { character.items.push(name); presents.push(`give ${name.toLowerCase()} to ${character.companions[0]}`); }
     }
+    // Companions strike back with War-Chant's Attack.
+    if (focus.node.id === "war_chant" && i % 2 && character.companions) {
+      const [name] = pick(having((d) => (d.effects || []).includes("riposte") && d.effects.every((e) => COMPANION_PORTED_EFFECTS.includes(e))));
+      if (!gear.includes(name)) { character.items.push(name); presents.push(`give ${name.toLowerCase()} to ${character.companions[0]}`); }
+      character.pointBuy.health = 200 + below(200);
+    }
     const hasTrailblazer = gear.some((name) => (G("ITEM_DEFS")[name].effects || []).includes("trailblazer"));
     const setup = trees.filter((t) => t.kind !== "visible" && below(6)).map((t) => (t.kind === "secret" ? `discover ${t.id}` : `moment ${t.unlock.storyFlag}`));
     const toEquip = gear.map((n) => n.toLowerCase());
@@ -639,6 +646,8 @@ async function recordTrees(count, masterSeed, classId) {
       const known = Object.keys(s.learnedNodes).map((id) => all.find((x) => x.node.id === id).node).filter((n) => n.ability);
       const ready = known.filter((n) => !(s.combat.cooldowns[n.id] > 0));
       const combined = ready.filter((n) => n.id === focus.node.id || together.includes(n.id));
+      // Running down an enemy, but facing another.
+      if (together.includes("set_the_spear") && s.combat.player.runThemDownTurns > 0 && below(2)) return pickTarget(s, below);
       if (together.length && combined.length && below(4)) return withChoices(s, pick(combined));
       const roll = below(40);
       if (roll === 0) return pick(["trees", "respec", "train shield"]);

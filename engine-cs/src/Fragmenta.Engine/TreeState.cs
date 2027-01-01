@@ -199,8 +199,8 @@ namespace Fragmenta.Engine
 
         /// <summary>Once a round.</summary>
 
-        /// <summary>The player faces the enemy they run down: every attack hits, and is critical.</summary>
-        internal bool RunsDownTarget => RunDownTurns > 0 && Target == Marked;
+        /// <summary>The player runs this enemy down: every attack on it hits, and is critical.</summary>
+        internal bool RunsDown(Enemy enemy) => RunDownTurns > 0 && enemy == Marked;
 
         // ---- The Apothecary ----
 

@@ -88,11 +88,9 @@ In the Scout's ability trees:
 
 - When a hit from hiding doesn't kill, the next kill by a companion or a free
   strike gives Grim Harvest's reward instead (`wasConcealedThisAttack`).
-
-In the Warrior's ability trees:
-
-- War-Chant makes a companion's basic attack stronger, but not Hadrian's attacks
-  or anyone's ripostes: those read `ally.atk` (`js/data/actions.js`).
+- During Run Them Down, whether a free strike is always critical depends on the
+  enemy the player faces, not the one it hits (`rollPlayerDamage` leaves out
+  `targetIndex`).
 
 ## Checking it
 

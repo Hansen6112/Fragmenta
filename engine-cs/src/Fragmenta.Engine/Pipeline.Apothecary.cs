@@ -240,7 +240,7 @@ namespace Fragmenta.Engine
                 case "fortify":
                 case "quickening_draught":
                     // JAVASCRIPT BUG, copied: Defense does nothing for a companion, here and from
-                    // Elixir of the Unbroken (`effectiveAllyDef`). For Attack, see War-Chant.
+                    // Elixir of the Unbroken (`effectiveAllyDef`).
                     BuffKind kind = node.Id == "rousing_tonic" ? BuffKind.Attack : node.Id == "fortify" ? BuffKind.Defense : BuffKind.Agility;
                     bool both = friend != null && ability.SecondDose > 0 && Rank("double_dose") >= ability.SecondDose;
                     foreach (Companion? each in both ? new[] { null, friend } : new[] { friend })

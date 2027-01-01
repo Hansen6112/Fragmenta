@@ -14,6 +14,8 @@ namespace Fragmenta.Engine
         {
             /// <summary>The part of the player's Attack it uses.</summary>
             public double Attack = 1;
+            /// <summary>A free strike, such as Riposte.</summary>
+            public bool IsFree;
             /// <summary>Instead, the part of their Magic.</summary>
             public double? Magic;
             /// <summary>The same as a random number between two.</summary>
@@ -293,8 +295,6 @@ namespace Fragmenta.Engine
                     lines.Add($"{node.Name} draws on your own blood for {cost} Health -- your next attack strikes harder and burns.");
                     break;
                 case "war_chant":
-                    // JAVASCRIPT BUG, copied: Hadrian's own attacks and companions' ripostes
-                    // don't get stronger (`ally.atk` in js/data/actions.js).
                     GiveParty(BuffKind.Attack, self, At(ability.Allies!, rank), turns, ability.HealthCost);
                     lines.Add($"{node.Name} surges through the party -- everyone's Attack rises {Percent(self)}% for {turns} round(s), paid for in your own blood.");
                     break;

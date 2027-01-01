@@ -111,13 +111,13 @@ namespace Fragmenta.Engine
         // Before what each kind of free strike makes of it.
         private int FreeStrike(Enemy enemy)
         {
-            int damage = AtLeastOne(RollPlayerDamage(enemy, new Swing(), WeaponDamageType, out bool critical) * (1 - CoverReduction(enemy)));
+            int damage = AtLeastOne(RollPlayerDamage(enemy, new Swing { IsFree = true }, WeaponDamageType, out bool critical) * (1 - CoverReduction(enemy)));
             AfterDamageRoll(damage);
             AfterHitFromTrees(enemy, damage, null, critical);
             return damage + AddedToHit();
         }
 
-        private bool PlayerHits(Enemy enemy) => _combat.RunsDownTarget || RollToHit(PlayerAccuracy + AimFromTrees + CoverAccuracy(_combat.PlayerPosition), enemy.Agility);
+        private bool PlayerHits(Enemy enemy) => _combat.RunsDown(enemy) || RollToHit(PlayerAccuracy + AimFromTrees + CoverAccuracy(_combat.PlayerPosition), enemy.Agility);
 
         private static void Hurt(Enemy enemy, int damage, string by)
         {
@@ -133,7 +133,7 @@ namespace Fragmenta.Engine
         {
             double opening = OpeningAct();
             StrikeFromHiding(enemy);
-            DecideCrit(swing);
+            DecideCrit(enemy, swing);
             string damageType = _combat.NextAttack != null && _combat.NextAttackBurns ? "fire" : swing.DamageType ?? WeaponDamageType;
             bool melee = swing.Delivery == "melee";
             int damage = AtLeastOne(RollPlayerDamage(enemy, swing, damageType, out bool critical) * (melee ? 1 - CoverReduction(_combat.Target) : 1));
@@ -160,7 +160,7 @@ namespace Fragmenta.Engine
             _combat.SiegeCharge = false;
             double defense = Math.Max(0, enemy.Defense - (Has("armor_crack") ? HasSet("siegecorps_armorcrack_4") ? 4 : 2 : 0)) * (1 - swing.IgnoresDefense) * (1 - (IgnoredByScout(enemy) + (swing.SpendsRage ? ByRank("bonebreaker", 0.15, 0.25) : 0)));
             double dealt = Mitigate(_rng.Int(Math.Max(1, attack - 2), attack + 2), EnemyResistance(enemy, damageType, defense));
-            return dealt * DamageBonuses(enemy, swing.Used, defense > attack, isSpell: false, damageType, out critical);
+            return dealt * DamageBonuses(enemy, swing.Used, defense > attack, isSpell: false, damageType, out critical, swing.IsFree);
         }
 
         private enum BonusKind
@@ -187,7 +187,7 @@ namespace Fragmenta.Engine
             }
         }
 
-        private double DamageBonuses(Enemy enemy, BonusesUsed used, bool defenseIsHigher, bool isSpell, string? damageType, out bool critical)
+        private double DamageBonuses(Enemy enemy, BonusesUsed used, bool defenseIsHigher, bool isSpell, string? damageType, out bool critical, bool isFree = false)
         {
             // Bonuses of one kind add up, and the kinds multiply each other.
             // Written as 1.2 - 1 because 0.2 rounds differently.
@@ -245,7 +245,9 @@ namespace Fragmenta.Engine
             if (Has("temporal_echo")) Add(burst, _combat.Round > 0 && _combat.Round % 5 == 0 ? 1 : 0);
             if (Has("arcane_overflow") && isSpell) Add(burst, 1.5 - 1);
             double multiplier = 1;
-            critical = RollCrit();
+            // JAVASCRIPT BUG, copied: whether a free strike is critical during Run Them Down depends on the
+            // enemy the player faces, not the one it hits (`rollPlayerDamage` leaves out `targetIndex`).
+            critical = RollCrit(isFree ? faced : enemy);
             if (critical) multiplier *= 1.5;
             foreach (BonusKind kind in kinds) multiplier *= 1 + used.Take(kind, sums[(int)kind], _data.DamageBonusCaps);
             return multiplier;
