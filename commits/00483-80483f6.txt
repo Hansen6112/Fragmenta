@@ -1,0 +1,62 @@
+range: f6e968ac66f9fc97b3b7834a929ed6ef7036adbd..80483f6d9c0a4bc25fef250e783284ab0d6b9b94
+=== 80483f6d9c0a4bc25fef250e783284ab0d6b9b94 2027-01-01 14:56:36 -0500
+Merge pull request #15 from Hansen6112/claude/csharp-match-64-80
+Match JavaScript fixes 64 to 80, 82, 93, 94, 104 and 105 in C#
+=== 711ecb56a7de69ccf8021729f59e586f281f1e77 2027-01-01 19:45:00 +0000
+Match JavaScript fixes 82 and 105 in C#
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Qa3eCs4LULDfwjNBJQrYK1
+
+
+ engine-cs/README.md                                   | 6 ++----
+ engine-cs/src/Fragmenta.Engine/Pipeline.Apothecary.cs | 5 ++---
+ engine-cs/src/Fragmenta.Engine/Pipeline.Bruise.cs     | 4 ++--
+ engine-cs/src/Fragmenta.Engine/Pipeline.Trees.cs      | 5 +++--
+ engine-cs/transcripts/apothecary-trees.jsonl          | 4 ++--
+ engine-cs/transcripts/bruise-trees.jsonl              | 6 +++---
+ 6 files changed, 14 insertions(+), 16 deletions(-)
+=== 80fd895a9f2d5e1a1568fdf0b49abc04c41a8ffa 2027-01-01 19:42:13 +0000
+Merge branch 'claude/playable-game-world-2z7goo' of https://github.com/Hansen6112/Fragmenta into claude/csharp-match-64-80
+
+=== 2aca020cd218f51cefbd97d3147ce804b0f28a61 2027-01-01 19:41:51 +0000
+Save fights that notice the new rules, and update the README
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Qa3eCs4LULDfwjNBJQrYK1
+
+
+ engine-cs/README.md                         | 63 +++++------------------------
+ engine-cs/src/Fragmenta.Engine/GameState.cs |  7 +---
+ engine-cs/transcripts/bruise-trees.jsonl    |  4 ++
+ engine-cs/transcripts/mage-trees.jsonl      | 11 +++++
+ engine-cs/transcripts/scout-trees.jsonl     |  1 +
+ 5 files changed, 27 insertions(+), 59 deletions(-)
+=== 1bf1bdc5f12252121d6fcb82c5a43c25facc95c1 2027-01-01 19:07:45 +0000
+Match JavaScript fixes 64 to 80, 93, 94 and 104 in C#
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Qa3eCs4LULDfwjNBJQrYK1
+
+
+ engine-cs/src/Fragmenta.Engine/CombatState.cs      |   5 +-
+ engine-cs/src/Fragmenta.Engine/Game.Spells.cs      |  29 +++-
+ engine-cs/src/Fragmenta.Engine/Game.Trees.cs       |   4 +-
+ engine-cs/src/Fragmenta.Engine/Game.cs             |   7 +-
+ engine-cs/src/Fragmenta.Engine/GameState.cs        |  30 ++--
+ .../src/Fragmenta.Engine/Pipeline.Apothecary.cs    |   2 -
+ engine-cs/src/Fragmenta.Engine/Pipeline.Bruise.cs  |  17 +--
+ .../src/Fragmenta.Engine/Pipeline.Companions.cs    |   5 +-
+ engine-cs/src/Fragmenta.Engine/Pipeline.Mage.cs    |  53 ++++---
+ engine-cs/src/Fragmenta.Engine/Pipeline.Scout.cs   |   4 +-
+ engine-cs/src/Fragmenta.Engine/Pipeline.Spells.cs  |   1 +
+ engine-cs/src/Fragmenta.Engine/Pipeline.Summons.cs |   6 +-
+ engine-cs/src/Fragmenta.Engine/Pipeline.Trees.cs   |   5 +-
+ engine-cs/src/Fragmenta.Engine/Pipeline.cs         |  19 ++-
+ engine-cs/src/Fragmenta.Engine/TreeState.cs        |  11 +-
+ .../tests/Fragmenta.Engine.Tests/Transcript.cs     |   6 +-
+ engine-cs/transcripts/apothecary-trees.jsonl       |  10 +-
+ engine-cs/transcripts/bruise-trees.jsonl           | 118 +++++++--------
+ engine-cs/transcripts/mage-trees.jsonl             | 160 ++++++++++-----------
+ engine-cs/transcripts/scout-trees.jsonl            |  16 +--
+ engine-cs/transcripts/summons.jsonl                |  94 ++++++------
+ tools/unity/export_data.js                         |   2 +-
+ tools/unity/record_fights.js                       |  25 ++--
+ 23 files changed, 323 insertions(+), 306 deletions(-)
