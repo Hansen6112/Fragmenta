@@ -190,7 +190,12 @@ record("S4-A4-NO-RAW-TRANSPORTATION-LOOKUP-01", "No remaining inline '=== \"tran
 record("S4-A5-ROLLPLAYERDAMAGE-GATED-SOURCE-01", "rollPlayerDamage's spell branch reads DAMAGE_TYPES_V2 (no longer an unconditional old-cycle matchup)", () => {
   const fs2 = require("fs");
   const src = fs2.readFileSync(path.join(ROOT, "js/engine/combat.js"), "utf8");
-  const fnStart = src.indexOf("function rollPlayerDamage(state, creature, activeElement)");
+  // Bug fix (2 Jan 2027), Bug 65: rollPlayerDamage gained a 4th param,
+  // targetIndex (combat.js), so the old 3-param literal signature string
+  // no longer occurs verbatim -- matched by prefix only, now that the
+  // full parameter list isn't load-bearing for what this test actually
+  // checks (the matchup/dmgTagMultiplierForAttacker lines below).
+  const fnStart = src.indexOf("function rollPlayerDamage(state, creature, activeElement");
   if (fnStart < 0) throw new Error("rollPlayerDamage not found");
   const nextFn = src.indexOf("\nfunction ", fnStart + 10);
   const fnBody = src.slice(fnStart, nextFn > 0 ? nextFn : fnStart + 10000);

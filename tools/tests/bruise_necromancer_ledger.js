@@ -461,6 +461,30 @@ record("ATTUNED-NECROTIC-PRIMARY-ELEMENT-DISPLAYS-WITHOUT-CRASHING-01", "element
   return { pass: name === "Necrotic", name };
 });
 
+// Bug fix (2 Jan 2027), Bug 94's PR description (#12) also flags: "The
+// Ouroboros Loop also stops the game with an error for a Bruise with
+// Necrotic magic, as it does with Offerendi's divine magic
+// (genericSynergy)." -- the same root cause and fix as Bug 80
+// (data/synergy.js's genericSynergy, now elementDisplayName instead of
+// a raw ELEMENTS[...].name read) covers this Necromancer-side case too,
+// checked directly here rather than only via the Mage-side test.
+record("GETSYNERGY-WITH-NECROTIC-ATTUNEMENT-PLUS-OUROBOROS-LOOP-DOES-NOT-CRASH-01", "casting the real secondary element, with primaryElement swapped to necrotic and The Ouroboros Loop equipped, resolves a generic synergy instead of throwing", () => {
+  const sb = buildSandbox(true);
+  const s = freshBruiseInCombat(sb, "frost", 20);
+  s.abilityPoints = 20;
+  spendIntoNecromancer(sb, s, ["withering_touch", "withering_touch", "grave_learning", "grave_learning", "grave_learning", "raise_sul_keth", "raise_sul_keth", "old_ways"]);
+  s.secondaryElement = "water";
+  s.equipment.rings = "The Ouroboros Loop";
+  s.combat.player.lastElementUsed = null;
+  let synergy;
+  try {
+    synergy = sb.G("getSynergy")(s, "water");
+  } catch (e) {
+    return { pass: false, error: e.message };
+  }
+  return { pass: synergy !== null && typeof synergy.message === "function" && typeof synergy.message() === "string", synergy: synergy && { name: synergy.name, dmgMultiplier: synergy.dmgMultiplier, message: synergy.message() } };
+});
+
 const passed = ledger.filter((l) => l.pass).length;
 console.log(ledger.map((l) => `${l.pass ? "PASS" : "FAIL"} ${l.code}: ${l.description}${l.pass ? "" : ` -- ${JSON.stringify(l.detail)}`}`).join("\n"));
 console.log(`RESULT: ${passed}/${ledger.length}`);

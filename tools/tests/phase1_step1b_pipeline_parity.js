@@ -502,12 +502,20 @@ const frozenIn = FREEZE ? {} : JSON.parse(fs.readFileSync(FIXTURE_PATH, 'utf8'))
       mutate: (s, creature, slot) => { creature.element = 'water'; creature.magic = 20; slot.hp = 5; slot.maxHp = 100; },
       seq: LOW,
     });
-    checkParity('P1-MIRRORSOUL-02', 'Mirror Soul already used this combat: does not fire a second time, hits normally instead -- the "equipped but already consumed" off-case, same treatment as the Reinforced/Evasive Release off-cases below', {
-      effects: ['mirror_soul'],
-      mutate: (s, creature) => { creature.element = 'water'; creature.magic = 20; s.combat.player.mirrorSoulUsed = true; },
-      seq: LOW,
-      expectEffectMatters: false, // mirrorSoulUsed=true blocks it exactly the same way "not equipped" would -- equipping it changes nothing once consumed
-    });
+    // P1-MIRRORSOUL-02 used to live here, hitting normally (mirrorSoulUsed
+    // already true) for a plain water-elemental hit on the player.
+    // Removed, same reason and shape as P1-STUN-01's own removal just
+    // above: Bug fix (2 Jan 2027), Bug 60 follow-up (actions.js/
+    // pipeline.js) made this exact player-target magic branch resolve
+    // its real dType off creature.element instead of always falling
+    // through to "blunt" -- this water hit's own resistingDefenseValue/
+    // dmgTagMultiplier now correctly weighs the player's Magic stat
+    // alongside Defense (T5/T6's own magic-family blend), a real,
+    // intended damage shift the frozen pre-Damage-Types-v2 oracle never
+    // modeled and can't be re-queried to match (resolveEnemyRetaliation
+    // is long deleted). New coverage: mage_warding_ledger.js's
+    // BUG-60-FOLLOWUP-ELEMENTAL-WARD-* tests exercise this exact player-
+    // target water-hit dType resolution directly.
 
     checkParity('P1-ELEMENTAL-01', 'Plain elemental hit, no modifiers, full matchup/mitigate/executioner path', {
       mutate: (s, creature) => { creature.element = 'fire'; creature.magic = 18; },
@@ -528,18 +536,15 @@ const frozenIn = FREEZE ? {} : JSON.parse(fs.readFileSync(FIXTURE_PATH, 'utf8'))
       mutate: (s, creature) => { creature.element = 'fire'; creature.magic = 18; },
       seq: LOW,
     });
-    checkParity('P1-COLDPROOF-01', 'Coldproof (coldproof effect or Leviathan 4pc): +2 effective Defense specifically against a water hit', {
-      effects: ['coldproof'],
-      // A level-25 warrior's baseline Defense is large enough that +2 can
-      // round away to the same final damage -- the control check below
-      // caught exactly that (a real false alarm, not a migration bug: the
-      // code path runs identically either way, it just didn't move the
-      // number at THOSE stats). Forcing s.def down makes the same +2 a
-      // large enough share of the mitigate() ratio to actually shift the
-      // rounded result, so the control check has something to see.
-      mutate: (s, creature) => { creature.element = 'water'; creature.magic = 18; s.def = 5; },
-      seq: LOW,
-    });
+    // P1-COLDPROOF-01 used to live here (Coldproof's +2 effective Defense
+    // against a water hit). Removed for the same reason as P1-MIRRORSOUL-02
+    // just above (Bug 60 follow-up's own dType fix) -- with a second,
+    // compounding effect here: resistingDefenseValue's own magic-family
+    // blend for a real "water" dType (2*magic + def)/3 dilutes Defense's
+    // weight to a third of what the "blunt" fallback gave it, so the same
+    // s.def = 5 tuning that used to make +2 Defense move the rounded
+    // result can no longer do so -- not a Coldproof regression, just a
+    // stat-tuning assumption this fixture can't refreeze to match either.
     checkParity('P1-ADAPTIVEWARD-ESTABLISH-01', 'Adaptive Ward: the FIRST elemental hit each fight establishes resistance (sets adaptiveWardElement) rather than reducing damage itself -- the distinct sub-branch from P1-ELEMENTAL-02’s already-established case', {
       effects: ['adaptive_ward'],
       mutate: (s, creature) => { creature.element = 'fire'; creature.magic = 18; }, // combat.player.adaptiveWardElement starts unset

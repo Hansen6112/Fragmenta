@@ -425,6 +425,33 @@ record("RESPEC-RESTORES-THE-ORIGINAL-ELEMENT-AFTER-DIVINE-ATTUNEMENT-01", "respe
   sb.G("respecAbilityTrees")(s);
   return { pass: s.primaryElement === "water" && !s.flags.attunementOverride, primaryElement: s.primaryElement, override: s.flags.attunementOverride };
 });
+// Bug fix (2 Jan 2027), Bug 80: getSynergy's River Harmony branch (The
+// Ouroboros Loop, data/synergy.js) can pair the current cast with
+// primaryElement even when it's "divine" (this file's own attunement
+// swap above) -- a real entry in `known`, just not in ELEMENTS (same
+// non-castable attunement key elements.js's own elementDisplayName
+// header comment already flags). With no curated SYNERGY_COMBOS entry
+// for "divine"+<anything>, this fell through to genericSynergy, whose
+// direct ELEMENTS[elementA].name read crashed instead of falling back
+// via elementDisplayName, same fix shape as Bug 79's Twinned Cast
+// flavorLine.
+record("GETSYNERGY-WITH-DIVINE-ATTUNEMENT-PLUS-OUROBOROS-LOOP-DOES-NOT-CRASH-01", "casting the real secondary element, with primaryElement swapped to divine and The Ouroboros Loop equipped, resolves a generic synergy instead of throwing", () => {
+  const sb = buildSandbox(true);
+  const s = freshMageInCombat(sb, "frost", 20);
+  s.abilityPoints = 20;
+  spendIntoOfferendi(sb, s, ["offering", "offering", "offering", "fervor", "fervor", "duress", "duress", "benediction"]);
+  s.secondaryElement = "water"; // a real, castable second element alongside the swapped-to-divine primary
+  s.equipment.rings = "The Ouroboros Loop"; // effects: ["river_harmony"]
+  s.combat.player.lastElementUsed = null; // first cast this fight -- forces River Harmony's own "pair with whichever other known element exists" branch
+  let synergy;
+  try {
+    synergy = sb.G("getSynergy")(s, "water");
+  } catch (e) {
+    return { pass: false, error: e.message };
+  }
+  return { pass: synergy !== null && typeof synergy.message === "function" && typeof synergy.message() === "string", synergy: synergy && { name: synergy.name, dmgMultiplier: synergy.dmgMultiplier, message: synergy.message() } };
+});
+
 record("BELOW-TIER3-NEVER-SWAPS-THE-ELEMENT-01", "spending fewer than 8 points in Offerendi never touches primaryElement", () => {
   const sb = buildSandbox(true);
   const s = freshMageInCombat(sb, "acid", 20);

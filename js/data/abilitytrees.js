@@ -3392,7 +3392,23 @@ const CLASS_TREES = {
               twinElementAttack: { magicPctByRank: [0.70, 0.85] },
               appliesRiderChance: 1,
               missLine: (state, creature) => [`Your twin bolts go wide — ${withThe(creature.name, false)} isn't where you expected.`],
-              flavorLine: (state, creature) => [`Bolts of ${elementDisplayName(state.primaryElement)} and ${ELEMENTS[state.secondaryElement].name} converge on ${withThe(creature.name, false)}.`],
+              // Bug fix (2 Jan 2027), Bug 79: Twin Attunement
+              // (grantsSecondaryElementChoice) only OPENS the second
+              // element slot -- state.secondaryElement itself stays
+              // null until the player actually types "choose
+              // <element>" (cmdChoose, parser.js), and Twinned Cast's
+              // own prereq chain only requires Twin Attunement
+              // LEARNED, not the choice already made. This line's
+              // direct ELEMENTS[state.secondaryElement].name read
+              // crashed the instant Twinned Cast was cast in that
+              // window -- exactly the crash elementDisplayName's own
+              // header comment (elements.js) already warned every
+              // other ELEMENTS[...].name read about. Falls back to
+              // primaryElement, same convention
+              // resolveTwinElementAttack (resolver.js) already uses
+              // for the cast's own real damage when secondaryElement
+              // is unset.
+              flavorLine: (state, creature) => [`Bolts of ${elementDisplayName(state.primaryElement)} and ${elementDisplayName(state.secondaryElement || state.primaryElement)} converge on ${withThe(creature.name, false)}.`],
               onHitEffectsForm: "gated",
               runsLowHealthChecks: true,
               followupForm: "gated",

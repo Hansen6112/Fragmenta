@@ -33,6 +33,18 @@
 // that overrides this file's older, general-purpose "never regenerate"
 // convention for exactly these 4 entries -- every other code in this
 // file is untouched and still compared against its original 1h-i
+//
+// 2 Jan 2027 exception, same authority and same shape as the 25 Dec
+// exception just above: P1E-I-SPELL-ELEMENTMULT-01's frozen fixture
+// (already one of the 25 Dec's 4 regenerated entries) moved again.
+// Bug fix, Bug 60 follow-up (actions.js/pipeline.js): the enemy's
+// retaliation hit embedded in this same scenario's result ("The
+// Stoneback Beetle answers with water of its own...") now resolves
+// its real dType off creature.element instead of always falling
+// through to "blunt" -- a real, approved damage-calculation fix, not
+// a migration regression, so this entry was regenerated from the
+// current, already-independently-verified-correct code (1 damage ->
+// 2 damage) rather than left frozen against the bug's own old output.
 // capture.
 const { chromium } = require('playwright');
 const { seedPageRandom } = require('./seed_rng');

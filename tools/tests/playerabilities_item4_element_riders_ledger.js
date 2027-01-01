@@ -179,6 +179,44 @@ record("EVERY-ELEMENT-ABILITYS-OWN-WORD-RESOLVES-THROUGH-THE-PARSER-01", "every 
   return { pass: broken.length === 0, broken };
 });
 
+// ---- Bug fix (2 Jan 2027), Bug 66 ----
+// availableActionNames' and buildCombatMenu's own isMage branch used to
+// return/continue right after the element-ability list, never falling
+// through to the same learnedActiveAbilities call every other class's
+// own branch already makes -- so a Mage's six tree actives (Evocation,
+// Warding, Kabal Discipline, Offerendi, Spellblade, Kabal Inquisitor)
+// never showed up in the prompt or on the buttons, only by typing the
+// ability's own name directly (matchTreeAbilityVerb, unaffected by
+// either list).
+record("MAGE-TREE-ACTIVE-APPEARS-IN-AVAILABLEACTIONNAMES-01", "a learned Mage tree active (Evoker's Lance) shows up in availableActionNames alongside the element abilities, not instead of them", () => {
+  const sb = buildSandbox(true);
+  const s = sb.makePlayer("mage", 20);
+  s.primaryElement = "fire";
+  s.secondaryElement = null;
+  s.recomputeStats(false);
+  sb.G("startCombat")(s, "stoneback_beetle", 20);
+  s.learnedNodes.evokers_lance = 1;
+  if (!Array.isArray(s.passives)) s.passives = [];
+  s.passives.push("evokers_lance");
+  const names = sb.G("availableActionNames")(s);
+  return { pass: names.includes("evoker's lance") && names.includes(sb.G("ELEMENT_ABILITIES").fire.name.toLowerCase()), names };
+});
+
+record("MAGE-TREE-ACTIVE-GETS-A-BUTTON-IN-BUILDCOMBATMENU-01", "a learned Mage tree active (Evoker's Lance) gets its own button in buildCombatMenu's attack stage alongside the element-ability buttons, not instead of them", () => {
+  const sb = buildSandbox(true);
+  const s = sb.makePlayer("mage", 20);
+  s.primaryElement = "fire";
+  s.secondaryElement = null;
+  s.recomputeStats(false);
+  sb.G("startCombat")(s, "stoneback_beetle", 20);
+  s.learnedNodes.evokers_lance = 1;
+  if (!Array.isArray(s.passives)) s.passives = [];
+  s.passives.push("evokers_lance");
+  const options = sb.G("buildCombatMenu")(s, "attack");
+  const labels = options.map((o) => o.label);
+  return { pass: labels.includes("Evoker's Lance") && labels.includes(sb.G("ELEMENT_ABILITIES").fire.name), labels };
+});
+
 const passed = ledger.filter((l) => l.pass).length;
 console.log(ledger.map((l) => `${l.pass ? "PASS" : "FAIL"} ${l.code}: ${l.description}${l.pass ? "" : ` -- ${JSON.stringify(l.detail)}`}`).join("\n"));
 console.log(`RESULT: ${passed}/${ledger.length}`);

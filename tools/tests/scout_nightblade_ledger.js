@@ -460,6 +460,46 @@ record("GRIM-HARVEST-REFUNDS-ON-A-REAL-KILL-THAT-BREAKS-ITS-OWN-CONCEALMENT-01",
   };
 });
 
+// Bug fix (2 Jan 2027), Bug 64: wasConcealedThisAttack is a transient
+// marker, only ever CLEARED by grimHarvestOnKill itself (modifiers.js),
+// which only runs on an actual kill -- so a Concealed attack that
+// didn't kill left it stuck true, and a LATER, unrelated kill by a
+// free strike or an ally (resolveKill's own applyAndReact.onKill
+// dispatch always runs with holder: state, i.e. the player, for EVERY
+// kill in the game) wrongly inherited Grim Harvest's cooldown refund.
+// Fixed by clearing the flag at the top of resolveRiposteCounterPlayer/
+// resolveCountercutCounterPlayer/resolveSetTheSpearCounter (pipeline.js)
+// and resolveOneAllyAction (combat.js) -- same "clear the stale marker
+// before your own kill can dispatch" convention Bug 52's
+// actionIdInFlight fix already established.
+record("GRIM-HARVEST-DOES-NOT-LEAK-INTO-A-LATER-FREE-STRIKE-KILL-01", "a stale wasConcealedThisAttack left true by an earlier non-killing Concealed attack does not hand Grim Harvest's refund to a later Riposte free strike's own kill", () => {
+  const sb = buildSandbox(true);
+  const s = freshScoutInCombat(sb);
+  learn(s, "grim_harvest", 1);
+  const slot = sb.G("activeEnemySlot")(s.combat);
+  s.combat.player.wasConcealedThisAttack = true; // stale leftover from an earlier Concealed attack that didn't kill
+  s.combat.player.concealed = false; // this free strike is not itself thrown while Concealed
+  s.combat.cooldowns.shadow_step = 3;
+  s.combat.cooldowns.vanishing_act = 5;
+  slot.hp = 1; slot.maxHp = 100; // any connecting hit kills outright
+  withForcedHit(sb, () => sb.G("resolveRiposteCounterPlayer")(s, slot.creatureObj));
+  return { pass: slot.alive === false && s.combat.cooldowns.shadow_step === 3 && s.combat.cooldowns.vanishing_act === 5, alive: slot.alive, shadowStep: s.combat.cooldowns.shadow_step, vanishingAct: s.combat.cooldowns.vanishing_act };
+});
+record("GRIM-HARVEST-DOES-NOT-LEAK-INTO-A-LATER-ALLY-KILL-01", "the same stale wasConcealedThisAttack does not hand Grim Harvest's refund to a later ally kill", () => {
+  const sb = buildSandbox(true);
+  const s = freshScoutInCombat(sb);
+  const ally = s.recruitAlly("kessa");
+  learn(s, "grim_harvest", 1);
+  const slot = sb.G("activeEnemySlot")(s.combat);
+  s.combat.player.wasConcealedThisAttack = true;
+  s.combat.player.concealed = false;
+  s.combat.cooldowns.shadow_step = 3;
+  s.combat.cooldowns.vanishing_act = 5;
+  slot.hp = 1; slot.maxHp = 100;
+  withForcedHit(sb, () => sb.G("resolveOneAllyAction")(s, ally));
+  return { pass: slot.alive === false && s.combat.cooldowns.shadow_step === 3 && s.combat.cooldowns.vanishing_act === 5, alive: slot.alive, shadowStep: s.combat.cooldowns.shadow_step, vanishingAct: s.combat.cooldowns.vanishing_act };
+});
+
 // ---- Master of Shadows ----
 record("MASTER-OF-SHADOWS-HOLDS-CONCEALED-TRUE-AND-SURVIVES-AN-ATTACK-01", "casting sets masterOfShadowsTurnsLeft+concealed, and an attack during the window doesn't break it", () => {
   const sb = buildSandbox(true);

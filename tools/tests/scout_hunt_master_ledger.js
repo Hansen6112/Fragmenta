@@ -623,6 +623,62 @@ record("RUN-THEM-DOWN-FORCES-A-CRIT-AGAINST-THE-MARKED-TARGET-ONLY-01", "critMul
   }
   return { pass: marked > 1 && unmarked === 1, marked, unmarked };
 });
+// Bug fix (2 Jan 2027), Bug 65: rollPlayerDamage (combat.js) -- the only
+// live caller of which is the three free-strike formulas (actions.js:
+// riposteCounterPlayer/countercutCounterPlayer/setTheSpearCounter) --
+// never threaded a targetIndex through to its own two
+// calculateOutgoingMultiplier calls, so a free strike landing on a
+// Marked enemy the player wasn't currently facing fell back to
+// combat.activeIndex inside critMultiplier's own gate and missed Run
+// Them Down's guaranteed crit, exactly the practical case
+// RUN-THEM-DOWN-FORCES-A-HIT-AGAINST-THE-MARKED-TARGET-EVEN-WHEN-ITS-
+// NOT-THE-FACED-ONE-01 above already proves for the to-hit side. Fixed
+// by adding an optional 4th targetIndex param to rollPlayerDamage,
+// threaded into both outgoing-multiplier calls, with each of the three
+// free-strike formulas now passing their own real target.index.
+record("RUN-THEM-DOWN-FORCES-A-CRIT-ON-A-FREE-STRIKES-OWN-ROLLPLAYERDAMAGE-AGAINST-THE-MARKED-TARGET-EVEN-WHEN-ITS-NOT-THE-FACED-ONE-01", "rollPlayerDamage's own targetIndex (now threaded in from each free strike's real target) guarantees Run Them Down's crit against a Marked enemy that isn't the currently faced one, where omitting it (the old bug's behavior) falls back to combat.activeIndex and misses the guarantee", () => {
+  const sb = buildSandbox(true);
+  const s = freshScoutInCombat(sb);
+  const template = sb.G("BESTIARY").stoneback_beetle;
+  const creature2 = sb.G("buildFightCreature")(template, 20, template.dangerClass, "stoneback_beetle");
+  const record2 = sb.G("buildSummonedEnemyRecord")("stoneback_beetle", creature2, "test", false, null, true);
+  s.combat.enemies.push(record2);
+  const markedIdx = s.combat.enemies.indexOf(record2);
+  learn(s, "hunters_mark", 1);
+  learn(s, "run_them_down", 1);
+  s.combat.activeIndex = markedIdx;
+  sb.G("useTreeAbility")(s, "hunters_mark"); // huntersMarkTargetIndex = markedIdx
+  s.combat.activeIndex = 0; // now FACING a different, unmarked enemy (enemies[0])
+  s.combat.player.runThemDownTurns = 3;
+  sb.G("__savedMathRandom6 = Math.random; Math.random = () => 0.999;"); // would normally never crit
+  let withTargetIndex;
+  try {
+    withTargetIndex = sb.G("rollPlayerDamage")(s, record2.creatureObj, undefined, markedIdx);
+  } finally {
+    sb.G("Math.random = __savedMathRandom6;");
+  }
+
+  const sb2 = buildSandbox(true);
+  const s2 = freshScoutInCombat(sb2);
+  const creature2b = sb2.G("buildFightCreature")(template, 20, template.dangerClass, "stoneback_beetle");
+  const record2b = sb2.G("buildSummonedEnemyRecord")("stoneback_beetle", creature2b, "test", false, null, true);
+  s2.combat.enemies.push(record2b);
+  const markedIdx2 = s2.combat.enemies.indexOf(record2b);
+  learn(s2, "hunters_mark", 1);
+  learn(s2, "run_them_down", 1);
+  s2.combat.activeIndex = markedIdx2;
+  sb2.G("useTreeAbility")(s2, "hunters_mark");
+  s2.combat.activeIndex = 0;
+  s2.combat.player.runThemDownTurns = 3;
+  sb2.G("__savedMathRandom7 = Math.random; Math.random = () => 0.999;");
+  let withoutTargetIndex;
+  try {
+    withoutTargetIndex = sb2.G("rollPlayerDamage")(s2, record2b.creatureObj); // old shape: no targetIndex, falls back to combat.activeIndex (the unmarked faced enemy)
+  } finally {
+    sb2.G("Math.random = __savedMathRandom7;");
+  }
+  return { pass: withTargetIndex > withoutTargetIndex, withTargetIndex, withoutTargetIndex };
+});
 record("RUN-THEM-DOWN-FORCES-A-CRIT-AGAINST-THE-MARKED-TARGET-EVEN-WHEN-ITS-NOT-THE-FACED-ONE-01", "a Volley/Sweep/Impaler-style splash hit against a Marked enemy that isn't the currently faced one still guarantees the crit -- critMultiplier's own targetIndex param, not combat.activeIndex", () => {
   const sb = buildSandbox(true);
   const s = freshScoutInCombat(sb);

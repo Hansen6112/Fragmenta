@@ -256,6 +256,39 @@ record("SUM1-END-FALL-OWNER-DESTROYS-ALL-SUMMONS-01", "when the owner falls (pla
   return { pass: con.alive === false && fam.alive === false };
 });
 
+// Bug fix (2 Jan 2027), Bug 93: with only a summon left beside the
+// player (no real companion), falling used to wrongly go "down" (as if
+// a companion could carry the fight), then the fight's own wipe check
+// kept seeing that same summon as "standing" too -- right up until
+// fallOwnerSummons killed it a moment later, by which point
+// playerDowned was already stuck true with nothing left that could
+// ever act again. combat.js's resolvePlayerDefeatOrDowned and
+// checkPartyWipeOnLastAllyDown now both read standingRealAllies
+// (excludes a.summon) instead of standingAllies for this exact
+// decision -- buildInitiativeOrder and the failed-flee skip loop are
+// untouched, since a summon still needs its own turn there.
+record("SUM1-BUG93-NO-REAL-ALLY-ONLY-SUMMON-DOES-NOT-GO-DOWN-01", "with only a summon standing (no real ally), a lethal hit goes straight to real defeat instead of the player wrongly going 'down' as if a companion could carry the fight", () => {
+  const sb = buildSandbox(true);
+  const s = makeState(sb);
+  sb.seedRandom(1);
+  sb.G("startCombat")(s, "gloomhawk", 20);
+  sb.G("createSummon")(s, STUB_CONSTRUCT);
+  s.health = 0;
+  const msg = sb.G("resolvePlayerDefeatOrDowned")(s);
+  return { pass: s.playerDowned === false && typeof msg === "string" && msg.length > 0, playerDowned: s.playerDowned, msg };
+});
+
+record("SUM1-BUG93-PARTY-WIPE-FIRES-WITH-ONLY-A-SUMMON-LEFT-01", "checkPartyWipeOnLastAllyDown fires the party wipe once the last REAL ally is gone even with a summon still alive, instead of waiting on standingAllies to see the summon itself fall", () => {
+  const sb = buildSandbox(true);
+  const s = makeState(sb);
+  sb.seedRandom(1);
+  sb.G("startCombat")(s, "gloomhawk", 20);
+  sb.G("createSummon")(s, STUB_CONSTRUCT);
+  s.playerDowned = true;
+  const lines = sb.G("checkPartyWipeOnLastAllyDown")(s);
+  return { pass: lines !== null && s.combat === null, lines, combatAfter: s.combat };
+});
+
 record("SUM1-END-EXPIRY-REMOVES-AT-ZERO-ROUNDS-01", "a timed summon (expiresInRounds) is destroyed once its counter reaches 0; a non-timed summon is untouched by the same tick", () => {
   const sb = buildSandbox(true);
   const s = makeState(sb);

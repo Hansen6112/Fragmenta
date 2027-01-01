@@ -196,6 +196,55 @@ record("ELEMENTAL-SKIN-WARD-TARGETS-A-NAMED-ALLY-VIA-ON-01", "'on <ally>' stashe
   withForcedMiss(sb, () => sb.G("useTreeAbility")(s, "elemental_skin", "on kessa"));
   return { pass: !!ally.buffs.elementalWardPct && ally.buffs.elementalWardPct.damageType === "fire" && !s.combat.player.playerBuffs.elementalWardPct, allyBuff: ally.buffs.elementalWardPct };
 });
+// Bug 60 follow-up (2 Jan 2027): Bug 60 itself only fixed the ALLY-target
+// magic branch's own resolveDamageType-falls-through-to-"blunt" gap
+// (actions.js) -- the player-target branch had the byte-identical
+// defect, both there (dType, feeding dmgTagMultiplier/resistingDefenseValue)
+// and in pipeline.js's own incomingDamageType/playerLastHitType (the
+// value that actually reaches this elemental_skin modifier's own
+// ctx.damageType check below). DAMAGE_TYPES_V2 is the live committed
+// value (true), not the "off by default" most of this file's own
+// comments describe, so this was a real, live gap, not a dormant one.
+record("BUG-60-FOLLOWUP-ELEMENTAL-WARD-REDUCES-A-MATCHING-ELEMENTAL-HIT-ON-THE-PLAYER-01", "a Fire-warded player takes less damage from a Fire-elemental enemy's own attack than the same player unwarded, same forced RNG -- proves ctx.damageType now reaches calculateDamage.incoming for the player target too", () => {
+  const sb = buildSandbox(true);
+  const s = freshMageInCombat(sb, "fire", 20);
+  const creature = sb.G("activeEnemySlot")(s.combat).creatureObj;
+  creature.element = "fire"; creature.elementType = "fire"; creature.magic = 40; creature.atk = 10;
+  sb.G("__savedRandomBug60FU = Math.random; Math.random = () => 0.5;");
+  let unwardedDmg, wardedDmg;
+  try {
+    const hpBefore = s.health;
+    withForcedHit(sb, () => sb.G("resolveEnemyAttackOnPlayer")(s, creature, 2, 0, null, false, 0));
+    unwardedDmg = hpBefore - s.health;
+    s.health = hpBefore;
+    s.combat.player.playerBuffs.elementalWardPct = { amount: 0.25, turns: 3, damageType: "fire" };
+    withForcedHit(sb, () => sb.G("resolveEnemyAttackOnPlayer")(s, creature, 2, 0, null, false, 0));
+    wardedDmg = hpBefore - s.health;
+  } finally {
+    sb.G("Math.random = __savedRandomBug60FU;");
+  }
+  return { pass: wardedDmg > 0 && wardedDmg < unwardedDmg, wardedDmg, unwardedDmg };
+});
+record("BUG-60-FOLLOWUP-ELEMENTAL-WARD-DOES-NOTHING-AGAINST-A-NON-MATCHING-ELEMENT-ON-THE-PLAYER-01", "a Fire ward doesn't reduce a Frost-elemental hit on the player -- the ward's own damageType gate, not a blanket reduction", () => {
+  const sb = buildSandbox(true);
+  const s = freshMageInCombat(sb, "fire", 20);
+  const creature = sb.G("activeEnemySlot")(s.combat).creatureObj;
+  creature.element = "frost"; creature.elementType = "frost"; creature.magic = 40; creature.atk = 10;
+  sb.G("__savedRandomBug60FU2 = Math.random; Math.random = () => 0.5;");
+  let unwardedDmg, wardedDmg;
+  try {
+    const hpBefore = s.health;
+    withForcedHit(sb, () => sb.G("resolveEnemyAttackOnPlayer")(s, creature, 2, 0, null, false, 0));
+    unwardedDmg = hpBefore - s.health;
+    s.health = hpBefore;
+    s.combat.player.playerBuffs.elementalWardPct = { amount: 0.25, turns: 3, damageType: "fire" };
+    withForcedHit(sb, () => sb.G("resolveEnemyAttackOnPlayer")(s, creature, 2, 0, null, false, 0));
+    wardedDmg = hpBefore - s.health;
+  } finally {
+    sb.G("Math.random = __savedRandomBug60FU2;");
+  }
+  return { pass: wardedDmg === unwardedDmg, wardedDmg, unwardedDmg };
+});
 
 // ---- Binding Glyph (active) ----
 record("BINDING-GLYPH-DEALS-MAGIC-SCALING-DAMAGE-AND-ALWAYS-APPLIES-THE-RIDER-01", "appliesRiderChance: 1 means Fire's Burning lands every cast, alongside real damage", () => {
@@ -279,6 +328,52 @@ record("RETALIATING-WARD-NEVER-FIRES-WITHOUT-THE-NODE-LEARNED-01", "the exact sa
   window.pickEnemyAttackTarget = origPick;
   const enemyHpAfter = sb.G("activeEnemySlot")(s.combat).hp;
   return { pass: enemyHpAfter === enemyHpBefore, enemyHpBefore, enemyHpAfter };
+});
+
+// Bug fix (2 Jan 2027), Bug 94: when the SAME hit that would kill the
+// player (Last Stand equipped) also breaks a Mage-placed barrier whose
+// Retaliating Ward reflect (just above) kills the last enemy standing,
+// that kill's own victory resolution already nulled state.combat before
+// pipeline.js's own post-hit lethal check runs checkDeathPrevention --
+// whose lastStandSave (and every other cheatDeath behavior) used to
+// read ctx.holder.combat.player unconditionally, crashing instead of
+// just finding no fight left to save. Fixed by bailing out of both
+// checkDeathPrevention and resolvePlayerDefeatOrDowned (combat.js) the
+// instant state.combat is already gone.
+record("LAST-STAND-WARD-SHATTER-KILLING-THE-LAST-ENEMY-DOES-NOT-CRASH-01", "a lethal hit that also breaks a Retaliating-Ward-protected barrier and kills the only enemy standing resolves without throwing, and leaves no fight behind to re-enter", () => {
+  const sb = buildSandbox(true);
+  const s = freshMageInCombat(sb, "fire", 20);
+  // A single-enemy encounter: the default stoneback_beetle swarm (5
+  // enemies) would leave 4 others standing after this one falls, never
+  // actually ending the fight and never exercising the gap.
+  s.combat.enemies = [s.combat.enemies[s.combat.activeIndex]];
+  s.combat.activeIndex = 0;
+  learn(s, "retaliating_ward", 3);
+  s.equipment.trinkets = ["Soldier's Final Letter"]; // effects: ["last_stand"]
+  s.combat.player.tempHealth = 1;
+  s.combat.player.tempHealthPlacedByMage = true;
+  s.health = 1; // this same incoming hit will be lethal
+  sb.G("activeEnemySlot")(s.combat).hp = 1; // the reflected Retaliating Ward damage alone kills it
+  const window = sb.G("window");
+  const origAC = window.attackConnects;
+  const origPick = window.pickEnemyAttackTarget;
+  window.attackConnects = () => true;
+  window.pickEnemyAttackTarget = () => ({ kind: "player" });
+  const creature = sb.G("activeEnemySlot")(s.combat).creatureObj;
+  let lines;
+  try {
+    lines = sb.G("resolveEnemyAction")(s, creature, 0, 0);
+  } catch (e) {
+    return { pass: false, error: e.message };
+  } finally {
+    window.attackConnects = origAC;
+    window.pickEnemyAttackTarget = origPick;
+  }
+  // The fight already ended (won) the instant the reflect killed the
+  // last enemy -- there's nothing left for Last Stand to save, so it
+  // correctly does NOT fire (no save message, no combat left to hold
+  // lastStandUsed on).
+  return { pass: s.combat === null && !lines.lines.some((l) => l.includes("Last Stand")), combatAfter: s.combat, lines };
 });
 
 // ---- Dispel (active) ----

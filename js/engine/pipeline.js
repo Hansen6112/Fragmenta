@@ -1023,9 +1023,19 @@ function applyAndReact(actor, target, dmgInfo, ctx, action) {
   // engine tracks pre-V2), "physical" kind hits have no elemental type
   // under V1 and stay the literal string "physical", same as every
   // other V1 fallback in this file.
-  const incomingDamageType = DAMAGE_TYPES_V2
-    ? resolveDamageType(action, equipmentWeaponDamageType(creature), creature.attackType, creature.elementType)
-    : (dmgInfo.kind === "magic" ? creature.element : "physical");
+  // Bug fix (2 Jan 2027), Bug 60 follow-up: resolveDamageType's own
+  // signature never takes creature.element at all (only the separate,
+  // almost-always-unset creature.elementType), so a "magic" kind hit --
+  // a bare elemental enemy attack on the player, creature.element set --
+  // fell through to "blunt" under DAMAGE_TYPES_V2 (the live, committed
+  // value), same root cause as the ally-target branch Bug 60 fixed.
+  // Resolved directly off creature.element for a magic hit, same as
+  // that fix's own allyIncomingDamageType, ungated like it; a non-magic
+  // hit is unaffected (no creature.element to lose, resolveDamageType's
+  // real job) and keeps its own V1/V2 behavior untouched.
+  const incomingDamageType = dmgInfo.kind === "magic"
+    ? elementKeyToDamageType(creature.element)
+    : (DAMAGE_TYPES_V2 ? resolveDamageType(action, equipmentWeaponDamageType(creature), creature.attackType, creature.elementType) : "physical");
   const tempBeforePlayer = combat.player.tempHealth || 0;
   const hitResult = mitigateAndApplyHitOnPlayer(state, edmg, dmgInfo.kind, action.delivery, incomingDamageType);
   edmg = hitResult.edmg;
@@ -1044,14 +1054,15 @@ function applyAndReact(actor, target, dmgInfo, ctx, action) {
   absorbLines.push(...triggerIronMountainIfPlatingBroke(state, combat.player, tempBeforePlayer));
 
   if (dmgInfo.kind === "magic") {
-    // Damage Types v2 (off by default): record the real resolved
-    // damage type for the injury roll instead of the raw element key --
-    // re-derived the same way enemyCore's own player-target magic
-    // branch resolved it in step 4.
+    // Damage Types v2: record the real resolved damage type for the
+    // injury roll instead of the raw element key -- re-derived the same
+    // way enemyCore's own player-target magic branch resolved it in
+    // step 4. Bug fix (2 Jan 2027), Bug 60 follow-up: same
+    // resolveDamageType-falls-through-to-blunt gap as incomingDamageType
+    // above, same fix -- ungated, always elementKeyToDamageType(creature.element)
+    // for a magic hit.
     if (edmg > 0) {
-      combat.player.playerLastHitType = DAMAGE_TYPES_V2
-        ? resolveDamageType(action, equipmentWeaponDamageType(creature), creature.attackType, creature.elementType)
-        : creature.element;
+      combat.player.playerLastHitType = elementKeyToDamageType(creature.element);
     }
     const lines = [edmg > 0 ? `${withThe(creature.name, true)} answers with ${dmgInfo.elName} of its own, for ${edmg} damage.` : `Its ${dmgInfo.elName} washes over you harmlessly.`, ...absorbLines];
     if (state.health <= 0) {
@@ -2034,6 +2045,18 @@ function resolveRiposteCounterPlayer(state, creature) {
   // own hit roll too. Stamped with this reaction's own identity here,
   // same convention as every other real action.
   state.combat.player.actionIdInFlight = "riposte";
+  // Bug fix (2 Jan 2027), Bug 64: same stale-flag shape as the
+  // actionIdInFlight leak just above, but for Grim Harvest's own
+  // wasConcealedThisAttack -- that flag is only ever CLEARED by
+  // grimHarvestOnKill itself (modifiers.js), which only runs on an
+  // actual kill, so a Concealed attack that didn't kill left it true
+  // indefinitely, and this free strike's own later kill (applyAndReact
+  // below) wrongly inherited the stale "it was a Concealed hit"
+  // reward. A free strike never breaks or interacts with Concealment
+  // (see Shrouded Execution/Grim Harvest's own doc) -- cleared here,
+  // before this reaction's own kill can dispatch, same as every real
+  // action already does at rollPlayerDamageCoreForPipeline.
+  state.combat.player.wasConcealedThisAttack = false;
   const actor = makePlayerCombatant(state);
   const target = findEnemyCombatant(state, creature);
   const action = {
@@ -2070,6 +2093,10 @@ function resolveCountercutCounterPlayer(state, creature, pct) {
   // resolveRiposteCounterPlayer just above -- see that function's own
   // comment.
   state.combat.player.actionIdInFlight = "countercut";
+  // Bug fix (2 Jan 2027), Bug 64: same wasConcealedThisAttack leak as
+  // resolveRiposteCounterPlayer above -- see that function's own
+  // comment.
+  state.combat.player.wasConcealedThisAttack = false;
   const actor = makePlayerCombatant(state);
   const target = findEnemyCombatant(state, creature);
   const action = {
@@ -2112,6 +2139,10 @@ function resolveSetTheSpearCounter(state, creature, pct) {
   // resolveRiposteCounterPlayer above -- see that function's own
   // comment.
   state.combat.player.actionIdInFlight = "set_the_spear";
+  // Bug fix (2 Jan 2027), Bug 64: same wasConcealedThisAttack leak as
+  // resolveRiposteCounterPlayer above -- see that function's own
+  // comment.
+  state.combat.player.wasConcealedThisAttack = false;
   const actor = makePlayerCombatant(state);
   const target = findEnemyCombatant(state, creature);
   const action = {
@@ -2891,6 +2922,23 @@ function rollPlayerDamageCoreForPipeline(actor, target, ctx, activeElement, acti
     outgoing = calculateOutgoingMultiplier(state, "player", { state, holder: state, role: "player", creature, isSpell: true, damageType: spellDType, defenderHp: activeEnemySlot(state.combat).hp, defenderMaxHp: activeEnemySlot(state.combat).maxHp, bucketTotals: action._bucketTotals || (action._bucketTotals = {}), targetIndex: target.index });
     const preMitigation = Math.round(mitigate(spellPower, spellMitigateDef) * matchup * outgoing.total);
     dmg = Math.max(1, Math.round(preMitigation * enemyCombinedDmgReductionRatio(creature.dmgReduction, coverMit) * sangMit));
+    // Bug fix (2 Jan 2027), Bug 104 (fix for Bug 54 was incomplete):
+    // Weakened Host (tree:apothecary:weakened_host, modifiers.js) is a
+    // directApply calculateDamage.incoming entry, which
+    // calculateEnemyIncomingMultiplier (sangMit, just above) explicitly
+    // skips (see that function's own header) -- and this function's own
+    // dmg math never calls calculateIncomingDamage at all (the
+    // enemyCombinedDmgReductionRatio call just above is its non-bucketed,
+    // pre-existing-gap stand-in, per that function's own header), unlike
+    // enemyIncomingDamage (combat.js's rollPlayerDamage, used only by
+    // Riposte/Countercut/Set the Spear's free strikes), which does. So an
+    // ordinary player attack or spell never dispatched Weakened Host at
+    // all -- only a free strike did. Applied here at the exact same point
+    // enemyIncomingDamage applies it (right after dmgReduction/cover/sang,
+    // before the dmgTagMultiplier step just below), by calling its own
+    // registered behavior directly rather than the full combinator (which
+    // would also re-run sang/cover and double-mitigate).
+    dmg = MODIFIER_BEHAVIORS.weakenedHostDirectApply({ state, edmg: dmg, enemySlot });
     // A3 (off by default): Avatar of Knowledge shifts the TARGET's own
     // tag one step better for the attacker, read here instead of the
     // plain dmgTagMultiplier every other caller uses.
@@ -3016,6 +3064,11 @@ function rollPlayerDamageCoreForPipeline(actor, target, ctx, activeElement, acti
     // own comment for the full reasoning.
     outgoing = calculateOutgoingMultiplier(state, "player", { state, holder: state, role: "player", creature, isSpell: false, action, atk, effDef, damageType: weaponDType, defenderHp: activeEnemySlot(state.combat).hp, defenderMaxHp: activeEnemySlot(state.combat).maxHp, bucketTotals: action._bucketTotals || (action._bucketTotals = {}), targetIndex: target.index });
     dmg = Math.max(1, Math.round(base * outgoing.total * enemyCombinedDmgReductionRatio(creature.dmgReduction, coverMit) * sangMit));
+    // Bug fix (2 Jan 2027), Bug 104: see the spell branch's own identical
+    // comment just above -- this physical branch has the exact same gap
+    // (an ordinary basic attack/physical tree active never dispatched
+    // Weakened Host), fixed the same way at the same relative point.
+    dmg = MODIFIER_BEHAVIORS.weakenedHostDirectApply({ state, edmg: dmg, enemySlot });
     if (DAMAGE_TYPES_V2) dmg = Math.round(dmg * dmgTagMultiplier(creature, weaponDType));
     if (state.combat.player.avatarOfCreationTurns > 0) {
       state.combat.player.avatarOfCreationAtkStacks = (state.combat.player.avatarOfCreationAtkStacks || 0) + 2;

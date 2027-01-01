@@ -131,9 +131,18 @@ function genericSynergyMultiplier(holder) {
   return sourceActiveOn(holder, { kind: "set", setName: "Pre-Kabal", tier: 6 }) ? 1.4 : GENERIC_SYNERGY_MULTIPLIER;
 }
 
+// Bug fix (2 Jan 2027), Bug 80: getSynergy's own River Harmony branch
+// (below) can pair the cast with prev = "divine"/"necrotic" (Offerendi's
+// attunementAtTier swaps state.primaryElement to one of those non-
+// castable attunement keys, per elements.js's own elementDisplayName
+// header comment -- they're real entries in `known`, just not in
+// ELEMENTS) whenever SYNERGY_COMBOS has no curated entry for that pair,
+// falling through to this function -- the direct ELEMENTS[...].name
+// read crashed exactly the way that same header comment already warned
+// about for every other raw ELEMENTS[state.primaryElement].name call.
 function genericSynergy(state, elementA, elementB) {
-  const nameA = ELEMENTS[elementA].name;
-  const nameB = ELEMENTS[elementB].name;
+  const nameA = elementDisplayName(elementA);
+  const nameB = elementDisplayName(elementB);
   return {
     name: null,
     message: () => `Your mastery of ${nameA} and ${nameB} resonates — this cast lands harder.`,

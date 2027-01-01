@@ -352,6 +352,76 @@ record("WEAKENED-HOST-REAL-CALL-SITE-BOOSTS-ENEMYINCOMINGDAMAGE-01", "enemyIncom
   return { pass: boosted > baseline, baseline, boosted };
 });
 
+// Bug fix (2 Jan 2027), Bug 104: the fix for Bug 54 just above only ever
+// reached enemyIncomingDamage (combat.js's rollPlayerDamage) -- the
+// free-strike-only formula (Riposte/Countercut/Set the Spear). An
+// ORDINARY attack (basic attack or any physical/spell tree active) goes
+// through rollPlayerDamageCoreForPipeline (pipeline.js) instead, which
+// never called calculateIncomingDamage at all (a pre-existing, separately
+// tracked gap -- see that function's own header) and whose sangMit helper
+// (calculateEnemyIncomingMultiplier) explicitly skips directApply entries
+// like this one, so Weakened Host silently never fired for a basic
+// attack. Fixed by calling the same registered behavior directly at the
+// analogous point in both of that function's branches. Two tests: the
+// physical branch (an Apothecary's own basic weapon attack) and the spell
+// branch (a Mage's basic elemental cast) -- each branch had its own,
+// separately-missed call, so each needs its own proof.
+record("WEAKENED-HOST-BOOSTS-AN-ORDINARY-PHYSICAL-BASIC-ATTACK-TOO-01", "playerAttack's physical branch (rollPlayerDamageCoreForPipeline) now also dispatches Weakened Host, not just a free strike", () => {
+  // Forced hit (withForcedHit) and inert, made-up status ids -- unlike
+  // every earlier test in this file, this one runs the REAL hit-chance
+  // roll (playerAttack, not a synthetic ctx/enemyIncomingDamage direct
+  // call), so a real status like chilled (Bug 25: improves the player's
+  // own hit chance) would confound the comparison by changing whether
+  // the attack even lands, not just Weakened Host's own 10%. Only
+  // appliedBy:"player" and the 2+ count matter to weakenedHostDirectApply.
+  const sbBase = plainSandbox();
+  const base = freshApothecaryInCombat(sbBase);
+  learn(base, "weakened_host", 1);
+  sbBase.G("activeEnemySlot")(base.combat).statuses = {};
+  sbBase.seedRandom(1);
+  withForcedHit(sbBase, () => sbBase.G("playerAttack")(base));
+  const baseline = 100000 - sbBase.G("activeEnemySlot")(base.combat).hp;
+
+  const sbBoost = plainSandbox();
+  const boosted = freshApothecaryInCombat(sbBoost);
+  learn(boosted, "weakened_host", 1);
+  sbBoost.G("activeEnemySlot")(boosted.combat).statuses = { testStatusA: { appliedBy: "player" }, testStatusB: { appliedBy: "player" } };
+  sbBoost.seedRandom(1);
+  withForcedHit(sbBoost, () => sbBoost.G("playerAttack")(boosted));
+  const boostedDmg = 100000 - sbBoost.G("activeEnemySlot")(boosted.combat).hp;
+  return { pass: boostedDmg > baseline, baseline, boostedDmg };
+});
+record("WEAKENED-HOST-BOOSTS-AN-ORDINARY-SPELL-BASIC-ATTACK-TOO-01", "a Mage's basic elemental cast (rollPlayerDamageCoreForPipeline's spell branch) also dispatches Weakened Host once learned -- the node is gated purely on state.learnedNodes, not on class, same as every other enemy-holder entry keyed this way", () => {
+  const sbBase = buildSandbox(true);
+  const baseS = sbBase.makePlayer("mage", 20);
+  baseS.flags.isMage = true; baseS.primaryElement = "fire";
+  baseS.recomputeStats(false);
+  sbBase.G("startCombat")(baseS, "stoneback_beetle", 20);
+  baseS.health = 1000; baseS.maxHealth = 1000;
+  sbBase.G("activeEnemySlot")(baseS.combat).hp = 100000;
+  sbBase.G("activeEnemySlot")(baseS.combat).maxHp = 100000;
+  learn(baseS, "weakened_host", 1);
+  sbBase.G("activeEnemySlot")(baseS.combat).statuses = {};
+  sbBase.seedRandom(1);
+  withForcedHit(sbBase, () => sbBase.G("playerAttack")(baseS));
+  const baseline = 100000 - sbBase.G("activeEnemySlot")(baseS.combat).hp;
+
+  const sbBoost = buildSandbox(true);
+  const boostS = sbBoost.makePlayer("mage", 20);
+  boostS.flags.isMage = true; boostS.primaryElement = "fire";
+  boostS.recomputeStats(false);
+  sbBoost.G("startCombat")(boostS, "stoneback_beetle", 20);
+  boostS.health = 1000; boostS.maxHealth = 1000;
+  sbBoost.G("activeEnemySlot")(boostS.combat).hp = 100000;
+  sbBoost.G("activeEnemySlot")(boostS.combat).maxHp = 100000;
+  learn(boostS, "weakened_host", 1);
+  sbBoost.G("activeEnemySlot")(boostS.combat).statuses = { testStatusA: { appliedBy: "player" }, testStatusB: { appliedBy: "player" } };
+  sbBoost.seedRandom(1);
+  withForcedHit(sbBoost, () => sbBoost.G("playerAttack")(boostS));
+  const boostedDmg = 100000 - sbBoost.G("activeEnemySlot")(boostS.combat).hp;
+  return { pass: boostedDmg > baseline, baseline, boostedDmg };
+});
+
 // ---- Spreading Sickness ----
 record("SPREADING-SICKNESS-COPIES-VENOM-TO-OTHER-ENEMIES-IN-THE-SAME-ROW-ON-KILL-01", "resolveKill's own onKill hook spreads the dying enemy's player-applied Venom to 1 other alive enemy in its row at rank 1", () => {
   const sb = plainSandbox();

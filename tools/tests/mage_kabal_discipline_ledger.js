@@ -390,6 +390,34 @@ record("TWINNED-CAST-RANK2-DEALS-MORE-THAN-RANK1-01", "85% Magic (rank 2) outdam
   return { pass: dmg2 > dmg1, dmg1, dmg2 };
 });
 
+// Bug fix (2 Jan 2027), Bug 79: Twin Attunement's
+// grantsSecondaryElementChoice only OPENS the second element slot --
+// secondaryElement itself stays null until the player actually types
+// "choose <element>" (cmdChoose) -- and twinned_cast's prereq chain
+// only requires twin_attunement LEARNED, not the choice already made
+// (TWIN-ATTUNEMENT-CHOOSE-REJECTS-THE-PRIMARY-ELEMENT-ITSELF-01 above
+// shows the choice itself can still be pending). Casting in that
+// window used to crash (ELEMENTS[null].name inside Twinned Cast's own
+// flavorLine, abilitytrees.js) instead of just casting the primary
+// element twice, same fallback resolveTwinElementAttack's real damage
+// already used.
+record("TWINNED-CAST-BEFORE-THE-SECOND-ELEMENT-IS-CHOSEN-DOES-NOT-CRASH-01", "casting Twinned Cast with twin_attunement learned but secondaryElement still null (no 'choose' yet) doesn't throw, and deals damage as if both hits were the primary element", () => {
+  const sb = plainSandbox();
+  const s = freshMageInCombat(sb, "fire", 20);
+  learn(s, "twin_attunement", 1);
+  learn(s, "twinned_cast", 1);
+  s.secondaryElement = null; // Twin Attunement learned, but the player never typed "choose <element>"
+  const before = sb.G("activeEnemySlot")(s.combat).hp;
+  let lines;
+  try {
+    lines = withForcedHit(sb, () => sb.G("useTreeAbility")(s, "twinned_cast"));
+  } catch (e) {
+    return { pass: false, error: e.message };
+  }
+  const after = sb.G("activeEnemySlot")(s.combat).hp;
+  return { pass: after < before && s.activeElement === "fire", dmg: before - after, lines };
+});
+
 // ---- Kabal Composure (passive) ----
 record("KABAL-COMPOSURE-BOOSTS-SPELL-DAMAGE-ABOVE-HALF-HEALTH-01", "the registered calculateDamage.outgoing entry returns 0.10 at rank 3 while isSpell and above 50% Health, 0 at/below 50%", () => {
   const sb = plainSandbox();
