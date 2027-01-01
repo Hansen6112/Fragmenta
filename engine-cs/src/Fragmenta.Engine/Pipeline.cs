@@ -227,7 +227,7 @@ namespace Fragmenta.Engine
             if (_state.AttacksFromAfar) Add(conditional, ByRank("bow_training", 0.05, 0.1, 0.15));
             if (Rank("elemental_reaction") > 0 && ReactsTo(faced, damageType) != null) Add(conditional, ByRank("elemental_reaction", 0.2, 0.3));
             if (_combat.LastAttack == "purge") Add(burst, _combat.PurgeBonus);
-            if (_state.Element != null) AddMageBonuses(enemy, isSpell, amount => Add(conditional, amount));
+            if (_state.Element != null) AddMageBonuses(enemy, isSpell, damageType, amount => Add(conditional, amount));
             if (_combat.Aimed) Add(stacking, 0.1);
             _combat.Aimed = false;
             Add(stacking, _combat.Draw * ByRank("patient_draw", 0.1, 0.12, 0.15));
@@ -428,6 +428,7 @@ namespace Fragmenta.Engine
             {
                 _state.Downed = true;
                 _combat.Downs.Add(_combat.LastHitType ?? "physical");
+                SummonsFallWithPlayer();
                 lines.Add(Text.PlayerDown);
             }
             else lines.Add(Text.PlayerFalls);
@@ -537,8 +538,8 @@ namespace Fragmenta.Engine
         private double PlayerResistance(string damageType, int extraDefense) => Resistance(damageType, PlayerDefense + extraDefense, _state.Magic);
 
         // Magic does most of the work against anything that isn't physical.
-        private double Resistance(string damageType, double defense, int magic) =>
-            _data.DamageFamilies[damageType] == "physical" ? defense : (2 * magic + defense) / 3;
+        private double Resistance(string damageType, double defense, int magic, bool magicIsDefense = false) =>
+            _data.DamageFamilies[damageType] == "physical" || magicIsDefense ? defense : (2 * magic + defense) / 3;
 
         private static string DamageTypeOf(Enemy enemy, EnemyAbility? ability) =>
             ability == null || ability.DamageType == "inherit" ? enemy.Template.AttackType : ability.DamageType;

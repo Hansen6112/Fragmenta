@@ -75,6 +75,7 @@ namespace Fragmenta.Engine
 
         private double CompanionDefense(Companion companion)
         {
+            if (companion.Kind != null) return companion.SummonDefense + StatusTotal(companion.Statuses, d => d.Def);
             double extra = (companion.Kit != null && companion.Kit.BonusDefTurns > 0 ? companion.Kit.BonusDef : 0) + companion.CarapaceStacks;
             return companion.Def + _state.Scaled(extra) + (companion.HoldTheLineTurns > 0 ? _state.Scaled(6) : 0) + StatusTotal(companion.Statuses, d => d.Def);
         }

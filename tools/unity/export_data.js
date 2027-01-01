@@ -29,12 +29,10 @@ const ENEMY_STATUS_IDS = [
   "sunder_armor_r1", "sunder_armor_r2", "heavy_mastery_sunder",
   "pinned", "slowed", "rooted", "fear", "intimidated", "off_balance", "creeping_dread", "creeping_dread_2",
   "relentless_tracking_r1", "relentless_tracking_r2", "lancer_disarm_r1", "lancer_disarm_r2",
-  "venom", "drowsy", "asleep", "disoriented", "obscured", "drenched", "crushed", "unsteady", "arcane_bleed",
+  "venom", "drowsy", "asleep", "disoriented", "obscured", "drenched", "crushed", "unsteady", "arcane_bleed", "blight", "corpse_rot",
 ];
 // Classes whose ability trees are ported.
 const TREE_CLASS_IDS = ["warrior", "scout", "apothecary", "mage", "bruise"];
-// They call creatures to the player's side, and those aren't ported.
-const UNPORTED_TREES = ["summoner", "necromancer"];
 // Every field of an ability in a ported tree that the C# has, or that says
 // what every ported attack does. Anything else stops the export.
 const KNOWN_ATTACK_FIELDS = [
@@ -59,7 +57,7 @@ const KNOWN_ABILITY_FIELDS = [
   "infuseElementFriendly", "elementalWardFriendlyChoice", "infuseElementParty", "triggersElementistReactionOnEveryMarked", "waivesActionCostIfLearned",
   "elementalWardFriendly", "dispelEnemy", "tempHealthParty", "counterspellArm", "selfHarmChanceThenNextAttackBuff", "grantsRecurringSelfBarrier", "raiseAllEnemyCooldownsByRank",
   "selfOnly", "inflictOnEnemy", "purloinEnemy", "changesRow", "nextIncomingAttackAccDebuffByRank", "recollectsLastElementalAbility", "recollectsLastThreeElementalAbilities",
-  "stepBetween", "unboundStep",
+  "stepBetween", "unboundStep", "summonConstructForPlayer", "summonFamiliarsForPlayer", "raiseSkeletonFromCorpse", "raiseSkeletonsFromAllCorpses", "inflictOnEnemyRow",
 ];
 
 // The text comes from functions that take a creature. This name keeps its
@@ -94,6 +92,7 @@ function abilityData(node) {
   const present = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v != null));
   const hit = act.onHitChanceEffect || {}, onCast = act.selfDebuffOnCast || {};
   if (onCast.key && !["incomingDmgIncreasePct", "dodgeChanceBuff"].includes(onCast.key)) throw new Error(`${node.id}: ${onCast.key} isn't ported`);
+  const raised = a.raiseSkeletonFromCorpse || a.raiseSkeletonsFromAllCorpses || {};
   const perRank = Array(node.maxRank).fill(0);
   return present({
     cooldown: a.cooldown, cooldowns: a.cooldownByRank, needsShield: a.requiresShield || act.requiresShield, needsRage: a.requiresRage, freeAction: a.freeAction, oncePerFight: a.oncePerFight,
@@ -104,10 +103,10 @@ function abilityData(node) {
     elements: a.action ? null : elements(choice), defaultElement: a.action || !choice ? null : choice.default,
     self: other.pctByRank || other.healPctByRank || other.amountByRank || other.countByRank || other.durationScaleByRank || a.raiseAllEnemyCooldownsByRank || rounds.selfPctByRank || rounds.maxHealthPctByRank || a.atkBuffPctByRank || a.defBuffPctByRank || (a.selfHealthCostThenNextAttackBuff || a.selfHarmChanceThenNextAttackBuff || a.nextAttackBuff || a.coordinatedStrike || {}).pctByRank
       || a.dodgeChanceBuffPctByRank || (a.entersConcealed || {}).chancePctByRank || a.nextIncomingAttackAccDebuffByRank || (a.recollectsLastElementalAbility || {}).pctByRank
-      || (a.recollectsLastThreeElementalAbilities && [a.recollectsLastThreeElementalAbilities.pct]),
+      || (a.recollectsLastThreeElementalAbilities && [a.recollectsLastThreeElementalAbilities.pct]) || raised.healthPctByRank,
     healthCost: (a.selfHealthCostThenNextAttackBuff || a.selfHarmChanceThenNextAttackBuff || {}).costPct || other.costPct || rounds.selfDrainMaxHpPctPerTurn,
     chance: (a.selfHarmChanceThenNextAttackBuff || {}).chancePct, ward: ward.pctByRank, barrier: (a.tempHealthParty || a.grantsRecurringSelfBarrier || {}).pctByRank,
-    allies: rounds.allyPctByRank, takesMore: (a.incomingDmgIncreasePctByRank || [])[0],
+    allies: rounds.allyPctByRank || raised.atkPctByRank, takesMore: (a.incomingDmgIncreasePctByRank || [])[0],
     attack: a.action && present({
       name: act.name, missLine: act.missLine && act.missLine(null, { name: target })[0], neverMisses: act.toHit === "none" || null, hitLine: act.flavorLine(caster, { name: target })[0],
       damageType: ["inherit", "fromElementChoice", "fromActiveElement", "fromLastTurnedAbility"].includes(act.damageType) ? null : act.damageType, magic,
@@ -176,12 +175,11 @@ function buildData(G) {
     }];
   }));
   Object.assign(G("ELEMENTS"), elementStandIns);
-  const trees = Object.fromEntries(TREE_CLASS_IDS.map((classId) => [classId, G("getClassTrees")(classId).filter((tree) => tree.kind === "secret" || !UNPORTED_TREES.includes(tree.id)).map((tree) => ({
+  const trees = Object.fromEntries(TREE_CLASS_IDS.map((classId) => [classId, G("getClassTrees")(classId).map((tree) => ({
     id: tree.id, name: tree.name, kind: tree.kind, ...(tree.kind === "advanced" ? pick(tree.unlock, ["storyFlag", "baseTrees", "basePoints"]) : {}),
     tierPoints: { ...G("TREE_TIER_GATES"), ...tree.tierGates },
     ...(tree.attunementAtTier ? { attunement: { ...tree.attunementAtTier, name: G("elementDisplayName")(tree.attunementAtTier.element), weakTo: G("ATTUNEMENT_TAG_PAIRS")[tree.attunementAtTier.element].weak } } : {}),
-    // A secret one is listed before it is found, so it is here without anything to learn.
-    nodes: (UNPORTED_TREES.includes(tree.id) ? [] : tree.nodes).map((n) => ({
+    nodes: tree.nodes.map((n) => ({
       ...pick(n, ["id", "name", "tier", "maxRank"]),
       ...Object.fromEntries(["prereq", "fork", "crossTreePrereq", "exclusiveWith", "maxHealthPctBonus"].filter((k) => n[k]).map((k) => [k, n[k]])),
       ...(n.flatStatBonusByRank ? statBonus(n) : {}), ...(n.immuneTo ? { immuneTo: n.immuneTo } : {}), ...(n.ability ? { ability: abilityData(n) } : {}),

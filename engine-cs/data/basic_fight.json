@@ -1716,6 +1716,25 @@
    "turns": 3,
    "maxStacks": 1,
    "debuff": {}
+  },
+  "blight": {
+   "id": "blight",
+   "name": "Blight",
+   "damageType": "necrotic",
+   "turns": 3,
+   "maxStacks": 1,
+   "debuff": {
+    "def": -5
+   }
+  },
+  "corpse_rot": {
+   "id": "corpse_rot",
+   "name": "Corpse Rot",
+   "turns": 3,
+   "maxStacks": 1,
+   "debuff": {
+    "def": -5
+   }
   }
  },
  "trees": {
@@ -5014,6 +5033,149 @@
     ]
    },
    {
+    "id": "summoner",
+    "name": "Summoner",
+    "kind": "advanced",
+    "storyFlag": "summoner_awakening",
+    "baseTrees": [
+     "kabal_discipline",
+     "warding"
+    ],
+    "basePoints": 8,
+    "tierPoints": {
+     "1": 0,
+     "2": 3,
+     "3": 6,
+     "4": 8
+    },
+    "nodes": [
+     {
+      "id": "binding_sigil",
+      "name": "Binding Sigil",
+      "tier": 1,
+      "maxRank": 1
+     },
+     {
+      "id": "summon_construct",
+      "name": "Summon Construct",
+      "tier": 1,
+      "maxRank": 2,
+      "prereq": "binding_sigil",
+      "fork": "constructs",
+      "ability": {
+       "oncePerFight": true
+      }
+     },
+     {
+      "id": "bind_familiars",
+      "name": "Bind Familiars",
+      "tier": 1,
+      "maxRank": 2,
+      "prereq": "binding_sigil",
+      "fork": "familiars",
+      "ability": {
+       "oncePerFight": true
+      }
+     },
+     {
+      "id": "reinforced_carvings",
+      "name": "Reinforced Carvings",
+      "tier": 2,
+      "maxRank": 2,
+      "prereq": "summon_construct",
+      "fork": "constructs",
+      "crossTreePrereq": {
+       "treeId": "warding",
+       "points": 8
+      }
+     },
+     {
+      "id": "standing_guard",
+      "name": "Standing Guard",
+      "tier": 2,
+      "maxRank": 1,
+      "prereq": "summon_construct",
+      "fork": "constructs",
+      "crossTreePrereq": {
+       "treeId": "warding",
+       "points": 8
+      }
+     },
+     {
+      "id": "elemental_carvings",
+      "name": "Elemental Carvings",
+      "tier": 3,
+      "maxRank": 2,
+      "prereq": "reinforced_carvings",
+      "fork": "constructs",
+      "crossTreePrereq": {
+       "treeId": "warding",
+       "points": 8
+      }
+     },
+     {
+      "id": "twin_sentinels",
+      "name": "Twin Sentinels",
+      "tier": 4,
+      "maxRank": 2,
+      "prereq": "elemental_carvings",
+      "fork": "constructs",
+      "crossTreePrereq": {
+       "treeId": "warding",
+       "points": 8
+      }
+     },
+     {
+      "id": "shared_sight",
+      "name": "Shared Sight",
+      "tier": 2,
+      "maxRank": 1,
+      "prereq": "bind_familiars",
+      "fork": "familiars",
+      "crossTreePrereq": {
+       "treeId": "evocation",
+       "points": 8
+      }
+     },
+     {
+      "id": "deepened_bond",
+      "name": "Deepened Bond",
+      "tier": 2,
+      "maxRank": 2,
+      "prereq": "bind_familiars",
+      "fork": "familiars",
+      "crossTreePrereq": {
+       "treeId": "evocation",
+       "points": 8
+      }
+     },
+     {
+      "id": "breath_that_remains",
+      "name": "Breath That Remains",
+      "tier": 3,
+      "maxRank": 2,
+      "prereq": "deepened_bond",
+      "fork": "familiars",
+      "crossTreePrereq": {
+       "treeId": "evocation",
+       "points": 8
+      }
+     },
+     {
+      "id": "swarm_of_echoes",
+      "name": "Swarm of Echoes",
+      "tier": 4,
+      "maxRank": 2,
+      "prereq": "breath_that_remains",
+      "fork": "familiars",
+      "crossTreePrereq": {
+       "treeId": "evocation",
+       "points": 8
+      }
+     }
+    ]
+   },
+   {
     "id": "kabal_inquisitor",
     "name": "Kabal Inquisitor",
     "kind": "advanced",
@@ -5574,7 +5736,105 @@
      "name": "Necrotic",
      "weakTo": "divine"
     },
-    "nodes": []
+    "nodes": [
+     {
+      "id": "withering_touch",
+      "name": "Withering Touch",
+      "tier": 1,
+      "maxRank": 2,
+      "ability": {
+       "cooldown": 2,
+       "attack": {
+        "name": "Withering Touch",
+        "missLine": "Your withering grip finds nothing but air -- the {target} isn't where you expected.",
+        "hitLine": "Your hand withers with grave-cold rot as you press it against the {target}.",
+        "damageType": "necrotic",
+        "magic": [
+         1.1,
+         1.3
+        ],
+        "statuses": [
+         "blight",
+         "blight"
+        ],
+        "holdsTheLine": true
+       }
+      }
+     },
+     {
+      "id": "grave_learning",
+      "name": "Grave Learning",
+      "tier": 1,
+      "maxRank": 3
+     },
+     {
+      "id": "raise_sul_keth",
+      "name": "Raise Sul-Keth",
+      "tier": 2,
+      "maxRank": 2,
+      "prereq": "withering_touch",
+      "ability": {
+       "oncePerFight": true,
+       "self": [
+        0.4,
+        0.55
+       ],
+       "allies": [
+        0.3,
+        0.4
+       ]
+      }
+     },
+     {
+      "id": "old_ways",
+      "name": "Old Ways",
+      "tier": 2,
+      "maxRank": 2,
+      "prereq": "grave_learning"
+     },
+     {
+      "id": "sigil_bone",
+      "name": "Sigil Bone",
+      "tier": 3,
+      "maxRank": 2,
+      "prereq": "raise_sul_keth"
+     },
+     {
+      "id": "rot",
+      "name": "Rot",
+      "tier": 3,
+      "maxRank": 2,
+      "prereq": "old_ways",
+      "ability": {
+       "cooldown": 4
+      }
+     },
+     {
+      "id": "bone_burst",
+      "name": "Bone Burst",
+      "tier": 3,
+      "maxRank": 1,
+      "prereq": "sigil_bone"
+     },
+     {
+      "id": "ossuary",
+      "name": "Ossuary",
+      "tier": 4,
+      "maxRank": 2,
+      "prereq": "bone_burst",
+      "ability": {
+       "cooldown": 6,
+       "self": [
+        0.5,
+        0.7
+       ],
+       "allies": [
+        0.5,
+        0.7
+       ]
+      }
+     }
+    ]
    },
    {
     "id": "old_magic",

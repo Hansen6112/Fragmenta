@@ -206,6 +206,11 @@ namespace Fragmenta.Engine
         /// <summary>The player runs this enemy down: every attack on it hits, and is critical.</summary>
         internal bool RunsDown(Enemy enemy) => RunDownTurns > 0 && enemy == Marked;
 
+        // ---- The Necromancer ----
+
+        /// <summary>Enemies who died in this fight and haven't been raised.</summary>
+        public int Corpses { get; set; }
+
         // ---- The Apothecary ----
 
         /// <summary>Bombs thrown, up to 5.</summary>

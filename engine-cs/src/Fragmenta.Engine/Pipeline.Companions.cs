@@ -74,15 +74,19 @@ namespace Fragmenta.Engine
 
         private void CompanionAttack(Companion companion, List<string> lines)
         {
-            Enemy target = _combat.Target;
-            if (!target.Alive) return;
+            if (_combat.Target.Alive) CompanionAttack(companion, _combat.Target, melee: true, lines);
+        }
+
+        // Returns the damage, or null for a miss.
+        private int? CompanionAttack(Companion companion, Enemy target, bool melee, List<string> lines)
+        {
             if (!CompanionHits(companion, target))
             {
                 lines.Add($"{companion.Name} lunges at {Text.WithThe(target.Template.Name)} and misses.");
-                return;
+                return null;
             }
-            int damage = WithGear(companion, target, CompanionDamage(companion, target, CompanionAtk(companion)));
-            if (_combat.IsCovered(companion.Position) && !_combat.IgnoresRows) damage = AtLeastOne(damage * (1 - _data.Formation.BackRowMeleePenalty));
+            int damage = WithGear(companion, target, CompanionDamage(companion, target, CompanionAtk(companion), melee));
+            if (melee && _combat.IsCovered(companion.Position) && !_combat.IgnoresRows) damage = AtLeastOne(damage * (1 - _data.Formation.BackRowMeleePenalty));
             Hurt(target, damage, StruckBy(companion));
             companion.SiegeCharge = false;
             target.HitsByCompanions += 1;
@@ -90,21 +94,22 @@ namespace Fragmenta.Engine
             InfusedStrike(companion, target, damage, lines);
             if (companion.Equipment.HasEffect("guarded_strike")) companion.GuardedStrike = 2;
             if (target.Hp <= 0) _kill(target, lines);
+            return damage;
         }
 
         private bool CompanionHits(Companion companion, Enemy target, double extraChance = 0) =>
-            RollToHit(companion.Accuracy + StatusTotal(companion.Statuses, d => d.Acc) + CoverAccuracy(companion.Position), target.Agility, extraChance);
+            RollToHit(companion.Kind != null ? 0 : companion.Accuracy + StatusTotal(companion.Statuses, d => d.Acc) + CoverAccuracy(companion.Position), target.Agility, extraChance);
 
         private static int CompanionAtk(Companion companion) =>
             Strengthened(companion, companion.Atk + (companion.SiegeCharge ? 2 : 0));
 
         private static int Strengthened(Companion companion, int attack) => JsMath.Round(attack * (1 + companion.Buffs.Of(BuffKind.Attack)));
 
-        private int CompanionDamage(Companion companion, Enemy target, int attack)
+        private int CompanionDamage(Companion companion, Enemy target, int attack, bool melee = true)
         {
             CheckDamageType(companion.Equipment, target);
             double power = _rng.Int(JsMath.Round(attack * 0.85), JsMath.Round(attack * 1.15));
-            return AtLeastOne(Mitigate(power, target.Defense) * (1 - CoverReduction(target)));
+            return AtLeastOne(Mitigate(power, target.Defense) * (1 - (melee ? CoverReduction(target) : 0)));
         }
 
         // ---- Being attacked ----
@@ -113,12 +118,14 @@ namespace Fragmenta.Engine
         /// Who an enemy goes for, or null for the player. Not even, because the
         /// player draws more attention than one companion does.
         /// </summary>
-        private Companion? PickTarget(Enemy enemy, string delivery)
+        private Companion? PickTarget(Enemy enemy, string delivery) => StandGuard(PickAnyTarget(enemy, delivery));
+
+        private Companion? PickAnyTarget(Enemy enemy, string delivery)
         {
             if (_combat.TauntTurns > 0 || _combat.SingleTaunt == enemy) return null;
             Companion? taunting = _state.Party.Find(c => c.Alive && c.Kit != null && c.Kit.TauntTurns > 0);
             if (taunting != null) return taunting;
-            List<Companion> companions = _state.Party.FindAll(c => c.Alive);
+            List<Companion> companions = WithOneFamiliar(_state.Party.FindAll(c => c.Alive));
             if (companions.Count == 0) return null;
 
             double weight = companions.Count(c => !c.Fading);
@@ -140,9 +147,9 @@ namespace Fragmenta.Engine
             foreach (Companion c in companions)
             {
                 sum += TargetWeight(c, delivery);
-                if (at < sum) return c;
+                if (at < sum) return AnyFamiliar(c);
             }
-            return companions[companions.Count - 1];
+            return AnyFamiliar(companions[companions.Count - 1]);
         }
 
         private double TargetWeight(Companion c, string delivery) => (c.Fading ? c.Template.FadingTargetWeight : 1) * PositionFactor(c.Position, delivery);
@@ -157,7 +164,7 @@ namespace Fragmenta.Engine
         {
             string name = Text.WithThe(enemy.Template.Name, capitalize: true);
             bool covered = _combat.IsCovered(enemy);
-            if (!RollToHit(enemy.Accuracy + (ability?.AccBonus ?? 0) + (covered ? _data.Formation.CoverAccuracyBonus : 0), companion.Agility + companion.Buffs.Of(BuffKind.Agility)))
+            if (!RollToHit(enemy.Accuracy + (ability?.AccBonus ?? 0) + (covered ? _data.Formation.CoverAccuracyBonus : 0), companion.Kind != null ? 0 : companion.Agility + companion.Buffs.Of(BuffKind.Agility)))
             {
                 lines.Add($"{name} lunges at {companion.Name} and misses.");
                 CompanionRiposte(companion, enemy, lines);
@@ -171,7 +178,7 @@ namespace Fragmenta.Engine
             }
 
             string damageType = DamageTypeOf(enemy, ability);
-            double defense = Resistance(damageType, CompanionDefense(companion) + companion.GuardedStrike + companion.Brace + companion.Formation, companion.Magic);
+            double defense = Resistance(damageType, CompanionDefense(companion) + companion.GuardedStrike + companion.Brace + companion.Formation, companion.Magic, magicIsDefense: companion.Kind != null);
             companion.GuardedStrike = 0;
             companion.Brace = 0;
             companion.Formation = 0;
@@ -246,6 +253,11 @@ namespace Fragmenta.Engine
 
         private void CompanionHurt(Companion companion, string damageType, List<string> lines)
         {
+            if (companion.Kind != null)
+            {
+                if (companion.Alive && companion.Health <= 0) EndSummon(companion, $"{companion.Name} is destroyed.", destroyed: true, lines);
+                return;
+            }
             if (companion.Fading)
             {
                 if (companion.Resolve > 0)
@@ -292,7 +304,7 @@ namespace Fragmenta.Engine
         {
             if (!_state.Downed || _state.Combat == null || _state.Party.Exists(c => c.Standing)) return false;
             _state.Downed = false;
-            _state.Combat = null;
+            _state.EndCombat();
             lines.Add("Through the haze, you watch the last of them go down. There's no one left to carry you out of this, and nothing left in you to carry yourself.");
             return true;
         }

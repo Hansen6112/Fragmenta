@@ -6,8 +6,7 @@ namespace Fragmenta.Engine
 {
     // Ability trees (js/engine/abilitytrees.js, js/data/abilitytrees.js):
     // spending points on them, and using what they teach. What an ability does
-    // when it is used is in Pipeline.Trees.cs. The Mage's Summoner and the
-    // Bruise's Necromancer aren't ported.
+    // when it is used is in Pipeline.Trees.cs.
     public sealed partial class Game
     {
         private const string RespecToken = "a respec token";
@@ -17,11 +16,7 @@ namespace Fragmenta.Engine
         private AbilityTree Tree(string id) => Trees.Find(t => t.Id == id)!;
 
         /// <summary>Opens a secret tree. What does this in the world isn't ported.</summary>
-        public void DiscoverTree(string id)
-        {
-            if (Trees.Exists(t => t.Id == id && t.Nodes.Count == 0)) throw new NotSupportedException($"{Tree(id).Name} is not ported yet.");
-            State.DiscoveredTrees.Add(id);
-        }
+        public void DiscoverTree(string id) => State.DiscoveredTrees.Add(id);
 
         /// <summary>Marks a story moment that an advanced tree waits for. What does this in the world isn't ported.</summary>
         public void ReachStoryMoment(string id) => State.StoryMoments.Add(id);

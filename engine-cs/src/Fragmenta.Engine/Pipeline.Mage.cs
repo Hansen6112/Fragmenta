@@ -110,10 +110,11 @@ namespace Fragmenta.Engine
             }
         }
 
-        private void AddMageBonuses(Enemy enemy, bool isSpell, Action<double> add)
+        private void AddMageBonuses(Enemy enemy, bool isSpell, string? damageType, Action<double> add)
         {
             if (enemy.Template.DmgTags.TryGetValue(DamageTypeOf(ActiveElement!), out string? tag) && tag == "weak") add(ByRank("exploit_attunement", 0.1, 0.15, 0.2));
             if (isSpell && _combat.HandTurns > 0) add(ByRank("hand_of_the_kabal", 0.15, 0.25));
+            if (damageType == "necrotic") add(0.05 * Rank("grave_learning"));
             if (enemy.UsedAbility) add(0.1 * Rank("kabal_writ"));
             if (enemy.Template.Actives.Exists(id => _data.Abilities[id].DamageType != "inherit" && IsMagical(_data.Abilities[id].DamageType))) add(ByRank("mage_hunter", 0.1, 0.2));
         }
@@ -356,7 +357,7 @@ namespace Fragmenta.Engine
                     lines.Add(_combat.Living.Any(e => e.Template.Actives.Count > 0) ? $"{node.Name} unravels every enemy's readiness at once." : $"{node.Name} finds nothing left to delay.");
                     return true;
                 default:
-                    return UseBruiseTactic(node, self, turns, lines);
+                    return UseBruiseTactic(node, self, turns, lines) || UseSummonerTactic(node, ability, rank, self, lines);
             }
         }
     }

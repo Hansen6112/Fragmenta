@@ -154,6 +154,13 @@ namespace Fragmenta.Engine
         /// <summary>The fight in progress, or null.</summary>
         public CombatState? Combat { get; set; }
 
+        /// <summary>Ends the fight. Whoever was summoned for it is gone.</summary>
+        internal void EndCombat()
+        {
+            Combat = null;
+            Party.RemoveAll(c => c.Kind != null);
+        }
+
         /// <summary>Forest Guardian: Regrowth has healed, so the next fight starts with extra Defense.</summary>
         public bool ForestGuardianReady { get; set; }
 

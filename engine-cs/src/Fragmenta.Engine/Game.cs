@@ -188,6 +188,12 @@ namespace Fragmenta.Engine
             }
             if (State.Combat == null) return lines;
             if (!target.Alive) target = combat.Target;
+            pipeline.SummonsAct(lines);
+            if (State.Combat == null)
+            {
+                lines.Add(Prompt());
+                return lines;
+            }
             FinishRound(pipeline, target, GuardAfter(hit), lines, afterAttack: true);
             return lines;
         }
@@ -230,6 +236,7 @@ namespace Fragmenta.Engine
             }
 
             if (afterAttack || PromptExtras().Count > 0) lines.Add(Prompt());
+            if (afterAttack && State.Combat != null) pipeline.EndSummonsRound(lines);
             // The JavaScript game checks for defeat again after the prompt, so
             // falling to an enemy that acts after the player prints this line twice.
             if (State.Health <= 0)
@@ -384,7 +391,7 @@ namespace Fragmenta.Engine
             if (_rng.Next() < chance)
             {
                 CombatState fled = State.Combat!;
-                State.Combat = null;
+                State.EndCombat();
                 lines.Add($"You break away from {Text.WithThe(enemy.Template.Name)} and put distance between you.");
                 CountTheCost(fled, lines);
                 Regrow(lines);
@@ -539,6 +546,7 @@ namespace Fragmenta.Engine
             if (combat.LastAttack == "breaking_point") combat.Cooldowns["breaking_point"] = 0;
             lines.Add($"{DeathLine(enemy, dead.LastHurtBy)} {template.CombatNotes}".Trim());
             NewPipeline().SpreadSickness(dead, lines);
+            combat.Corpses += 1;
 
             int gold = JsMath.Round(_rng.Int(1, 4) * Math.Ceiling(enemy.Level / 5.0) * danger * enemy.Stats.RewardMult);
             State.Gold += gold;
@@ -565,7 +573,7 @@ namespace Fragmenta.Engine
             }
             else
             {
-                State.Combat = null;
+                State.EndCombat();
                 if (State.Downed)
                 {
                     State.Downed = false;

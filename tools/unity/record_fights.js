@@ -64,7 +64,7 @@ function snapshot(s) {
     out.trees = { learned: Object.entries(s.learnedNodes).map(([id, rank]) => `${id} ${rank}`) };
     if (s.primaryElement) out.trees.elements = [s.primaryElement, s.secondaryElement || null, !!s.flags.pendingTwinAttunementChoice];
     if (s.combat) {
-      const p = s.combat.player, buffs = (bag) => Object.entries(bag || {}).map(([id, b]) => [id, b.amount ?? b.healPctPerTurn ?? b.pctBonus ?? b.barrierPctPerTurn ?? 0, b.turns, b.damageType, b.statusId].filter((x) => x != null).join(" "));
+      const p = s.combat.player, buffs = (bag) => Object.entries(bag || {}).map(([id, b]) => [id, b.amount ?? b.healPctPerTurn ?? b.pctBonus ?? b.barrierPctPerTurn ?? 0, b.turns === null ? 0 : b.turns, b.damageType, b.statusId].filter((x) => x != null).join(" "));
       Object.assign(out.trees, {
         cooldowns: { ...s.combat.cooldowns }, advance: p.pressingAdvanceStacks || 0, blocks: p.punishingBlockStacks || 0, rage: p.rage, shield: p.tempHealth || 0,
         turns: [p.tauntTurnsLeft || 0, p.singleTauntTurnsLeft || 0, p.unendingOnslaughtTurnsLeft || 0, p.karMhalChosenTurnsLeft || 0, p.frenzyTurnsLeft || 0, p.bracedForImpactTurns || 0, p.ironMountainTurns || 0, p.titansStrideTurns || 0],
@@ -87,7 +87,7 @@ function snapshot(s) {
       if (s.class === "bruise") {
         out.trees.bruise = {
           strain: p.wildcastingStrain || 0, exhausted: !!p.mustSkipNextAction, turns: [p.unboundTurnsLeft, p.goneInTheMistTurnsLeft, p.rendTheVeilTurns || 0], concealed: !!p.concealed, position: p.position,
-          oldTricksUsed: p.oldTricksUsed || 0, slipped: p.pendingSlipAccDebuffPts, partingShot: p.pendingPartingShotCritPct || 0, stepsUnbound: !!p.unboundStepPendingExtraAction,
+          oldTricksUsed: p.oldTricksUsed || 0, slipped: p.pendingSlipAccDebuffPts, partingShot: p.pendingPartingShotCritPct || 0, stepsUnbound: !!p.unboundStepPendingExtraAction, corpses: (s.combat.corpses || []).filter((c) => !c.used).length,
           remembered: (p.lastElementalAbilitiesUsed || []).map((e) => `${e.name} ${e.damageDealt}`),
         };
       }
@@ -104,7 +104,10 @@ function snapshot(s) {
     out.party = {
       downed: !!s.playerDowned, injuries: injuries(s.injuries), position: s.combat ? s.combat.player.position : null,
       disrupted: s.combat ? s.combat.enemies.map((e) => e.enemyAtkPenalty || 0) : null,
-      companions: s.party.map((a) => ({
+      companions: s.party.map((a) => (a.summon ? {
+        summon: a.summonKind, name: a.name, alive: a.alive, position: a.position, health: a.health, maxHealth: a.maxHealth, atk: a.atk, def: a.def, staysFor: a.expiresInRounds,
+        statuses: Object.entries(a.statuses || {}).map(([id, st]) => ({ id, turnsLeft: st.turnsLeft, stacks: st.stacks })),
+      } : {
         id: a.defId, stance: a.stance, alive: a.alive, fading: a.fading, resolve: a.resolve, position: a.position || null,
         health: a.health, maxHealth: a.maxHealth, atk: a.atk, def: a.def, magic: a.magic, knowledge: a.knowledge,
         speed: a.speed, accuracy: a.accuracy, agility: a.agility, level: a.level,
@@ -556,6 +559,9 @@ const USED_TOGETHER = {
   recollection: ["recollection", "raw_bolt", "scattershot"], twin_casting: ["raw_bolt", "scattershot"], arcane_bleed: ["raw_bolt", "scattershot", "wild_surge"], grand_recollection: ["grand_recollection", "raw_bolt", "scattershot"],
   battle_scholar: ["passing_strike", "wild_surge"], rend_the_veil: ["rend_the_veil", "slip"], improvised_rune: ["improvised_rune"], step_between: ["step_between"], rift_strike: ["rift_strike"], parting_shot: ["slip", "passing_strike", "step_between"], unbound_step: ["unbound_step"],
   severing_cut: ["severing_cut"], momentary_absence: ["slip"], untouchable_footing: ["slip"],
+  binding_sigil: ["summon_construct"], summon_construct: ["summon_construct"], reinforced_carvings: ["summon_construct"], standing_guard: ["summon_construct"], elemental_carvings: ["summon_construct"], twin_sentinels: ["summon_construct"],
+  bind_familiars: ["bind_familiars"], shared_sight: ["bind_familiars"], deepened_bond: ["bind_familiars"], breath_that_remains: ["bind_familiars"], swarm_of_echoes: ["bind_familiars"],
+  withering_touch: ["withering_touch"], grave_learning: ["withering_touch"], old_ways: ["withering_touch"], rot: ["rot", "withering_touch"], raise_sul_keth: ["raise_sul_keth"], sigil_bone: ["raise_sul_keth", "ossuary"], bone_burst: ["raise_sul_keth", "ossuary"], ossuary: ["ossuary", "raise_sul_keth"],
   run_them_down: ["hunters_mark", "volley", "set_the_spear"],
 };
 
@@ -569,7 +575,7 @@ async function recordTrees(count, masterSeed, classId) {
   const effects = [...TREE_EFFECTS, ...SPELL_EFFECTS.filter((e) => /hourglass|swift|feinting|brace|patient|living_forge|trailblazer/.test(e)), "guarded_strike", "opening_reach", "deep_cut", "hamstring", "riposte", "momentum", "hunters_instinct", "executioner", "soul_leech", "crushing_impact", "armor_crack"];
   const sets = Object.entries(G("SETS")).filter(([, set]) => Object.values(set.bonuses).some((b) => setBonuses(b).some((x) => [...TREE_SET_BONUSES, "stonewarden_first_hit_75", "legion_shield_wall", "bleed_exploitation"].includes(x)))).map(([name]) => name);
   const SYNERGY_SET = Object.keys(G("SETS")).find((name) => Object.values(G("SETS")[name].bonuses).some((b) => setBonuses(b).includes("prekabal_generic_synergy_140")));
-  const trees = G("getClassTrees")(classId).filter((tree) => !["summoner", "necromancer"].includes(tree.id)), all = trees.flatMap((tree) => tree.nodes.map((node) => ({ tree, node })));
+  const trees = G("getClassTrees")(classId), all = trees.flatMap((tree) => tree.nodes.map((node) => ({ tree, node })));
   for (const focus of all) for (let i = 0; i < count; i++) {
     const { tree } = focus;
     const others = tree.kind === "advanced" ? [...tree.unlock.baseTrees] : below(3) ? [] : [pick(trees).id];

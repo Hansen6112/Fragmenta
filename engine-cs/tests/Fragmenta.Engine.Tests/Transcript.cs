@@ -170,7 +170,7 @@ public sealed class Transcript
                 snapshot["trees"]!["bruise"] = JObject.FromObject(new
                 {
                     strain = c.Strain, exhausted = c.Exhausted, turns = new[] { c.UnboundTurns, c.MistTurns, c.VeilTurns }, concealed = c.Concealed, position = c.PlayerPosition,
-                    oldTricksUsed = c.OldTricksUsed, slipped = c.Slipped, partingShot = c.PartingShot, stepsUnbound = c.StepsUnbound,
+                    oldTricksUsed = c.OldTricksUsed, slipped = c.Slipped, partingShot = c.PartingShot, stepsUnbound = c.StepsUnbound, corpses = c.Corpses,
                     remembered = c.Remembered.Select(r => $"{r.Name} {r.Damage}"),
                 });
             }
@@ -187,7 +187,11 @@ public sealed class Transcript
         snapshot["party"] = JObject.FromObject(new
         {
             downed = s.Downed, injuries = Injuries(s.Injuries), position = s.Combat?.PlayerPosition, disrupted = s.Combat?.Enemies.Select(e => e.Disrupted),
-            companions = s.Party.Select(c => new
+            companions = s.Party.Select(c => c.Kind != null ? (object)new
+            {
+                summon = c.Kind.ToString()!.ToLowerInvariant(), name = c.Name, alive = c.Alive, position = c.Position, health = c.Health, maxHealth = c.MaxHealth, atk = c.Atk, def = c.SummonDefense, staysFor = c.StaysFor,
+                statuses = c.Statuses.Select(p => new { id = p.Id, turnsLeft = p.TurnsLeft, stacks = p.Stacks }),
+            } : new
             {
                 id = c.Id, stance = c.Stance, alive = c.Alive, fading = c.Fading, resolve = c.Resolve, position = c.Position,
                 health = c.Health, maxHealth = c.MaxHealth, atk = c.Atk, def = c.Def, magic = c.Magic, knowledge = c.Knowledge,

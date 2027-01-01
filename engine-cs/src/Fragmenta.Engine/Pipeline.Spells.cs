@@ -43,6 +43,7 @@ namespace Fragmenta.Engine
         {
             double multiplier = _data.DamageTagMultiplier(enemy.Template, damageType);
             if (multiplier < 1) multiplier += (1 - multiplier) * ByRank("trained_penetration", 0.25, 0.5);
+            if (multiplier < 1 && damageType == "necrotic") multiplier += (1 - multiplier) * ByRank("old_ways", 0.2, 0.4);
             if (multiplier == 1 || !HasSet("fragmenta_tag_override")) return multiplier;
             return multiplier > 1 ? 1.75 : 0.75;
         }
