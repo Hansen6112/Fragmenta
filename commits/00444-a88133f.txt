@@ -1,0 +1,20 @@
+range: 901445089b0788058633725e089ab2b8c59044af..a88133fdbc1fccf5740add0b87dab27fa441db06
+=== a88133fdbc1fccf5740add0b87dab27fa441db06 2027-01-01 01:44:17 +0000
+Fix bug 42: Pack Instinct and Kill Zone doubled damage instead of adding 10%/15%/25%
+calculateOutgoingMultiplier's own dispatch already adds the 1 itself for
+a "conditional" bucket entry (factor = 1 + v, where v is the entry's own
+value() return) -- the same convention set:Drake Hunter:6/set:Bonecaller:6
+already follow by subtracting 1 off their own multiplier function before
+returning it. Pack Instinct and Kill Zone's value() functions both
+returned the full ratio (1.10, 1.15/1.25) instead of the bare delta, so
+the dispatcher's own +1 landed on top of that a second time (1 + 1.10 =
+2.10), roughly doubling the bonus's effect on every hit.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/abilitytrees.js                 |  8 ++++-
+ js/data/modifiers.js                    | 12 ++++++-
+ tools/tests/scout_hunt_master_ledger.js | 57 ++++++++++++++++++++++++++++++---
+ 3 files changed, 71 insertions(+), 6 deletions(-)
