@@ -59,6 +59,13 @@ const PER_ENEMY_FIELDS = [
   "enemyAtkPenalty", "enemyDefPenalty",
   "reinforcedAttackCount", "lastDamageType",
   "actedEarlyThisRound",
+  // Bug fix (2 Jan 2027), Bug 106: one-shot marker set when this
+  // enemy's "asleep" status is consumed by its own skipped turn
+  // (consumeEnemySleepCharge, enemystatus.js) -- survives that, so the
+  // player's next hit still reads a guaranteed crit (critMultiplier/
+  // peekPlayerCritChance, below) even though "asleep" itself is gone
+  // by then.
+  "sureCritPending",
   // Enemy status system, spec v0.2: the real status bag — keyed by status
   // id, each entry { turnsLeft, stacks, appliedBy, source, dotPerTurn,
   // appliedThisTurn } — see js/engine/enemystatus.js. Step 2 migrated
@@ -1990,6 +1997,17 @@ function critMultiplier(state, isSpell, targetIndex) {
   if (asleepTargetSlot && asleepTargetSlot.statuses && asleepTargetSlot.statuses.asleep) {
     return combat.player.avatarOfFateTurns > 0 ? 2.0 : 1.5;
   }
+  // Bug fix (2 Jan 2027), Bug 106: consumeEnemySleepCharge (enemystatus.js)
+  // already deletes "asleep" the instant this enemy's own turn is
+  // skipped, which always happens before the player's next attack --
+  // sureCritPending is the one-shot marker that survives that, so the
+  // guaranteed crit still lands on the player's actual next hit. Cleared
+  // here (not in the peek function below) since this is the function
+  // that actually commits to the result.
+  if (asleepTargetSlot && asleepTargetSlot.sureCritPending) {
+    asleepTargetSlot.sureCritPending = false;
+    return combat.player.avatarOfFateTurns > 0 ? 2.0 : 1.5;
+  }
   // Marksman's Weak Point (23 Dec): "critical hits ignore 25% Defense"
   // needs this hit's crit status decided BEFORE effective Defense is
   // computed (pipeline.js's own physical branch, well before this
@@ -2053,6 +2071,14 @@ function peekPlayerCritChance(state, isSpell, targetIndex) {
   // critMultiplier's own identical block above.
   const peekAsleepTargetSlot = combat.enemies[targetIndex !== undefined ? targetIndex : combat.activeIndex];
   if (peekAsleepTargetSlot && peekAsleepTargetSlot.statuses && peekAsleepTargetSlot.statuses.asleep) return 1;
+  // Bug fix (2 Jan 2027), Bug 106: same sureCritPending check as
+  // critMultiplier's own identical block above -- consumed here too,
+  // since this function's only caller (pipeline.js's Weak Point preroll)
+  // always commits to the hit it peeked for, never speculatively.
+  if (peekAsleepTargetSlot && peekAsleepTargetSlot.sureCritPending) {
+    peekAsleepTargetSlot.sureCritPending = false;
+    return 1;
+  }
   let chance = sumNumeric(runHook("stat.critChance", state, "player", { state, holder: state, role: "player", isSpell }));
   if (combat.player.avatarOfChaosTurns > 0) chance *= 2;
   if (combat.player.pendingCritChanceMultiplier && combat.player.pendingCritChanceMultiplier !== 1) {

@@ -281,6 +281,37 @@ record("ASLEEP-GUARANTEES-A-CRIT-AGAINST-THAT-ENEMY-01", "both critMultiplier an
   const multAwake = sb.G("critMultiplier")(s, false, 0);
   return { pass: mult > 1 && chance === 1 && multAwake === 1, mult, chance, multAwake };
 });
+// Bug fix (2 Jan 2027), Bug 106: the enemy's own turn always resolves
+// (and consumes "asleep") before the player's next attack, so the
+// guaranteed crit above never had a real turn where it actually fires
+// in play -- sureCritPending (enemystatus.js/combat.js) is the marker
+// that survives the turn-skip so the player's actual next hit still
+// gets it, consumed exactly once.
+record("ASLEEP-GUARANTEED-CRIT-SURVIVES-THE-ENEMYS-OWN-SKIPPED-TURN-01", "after the enemy's turn is resolved (consuming the live asleep status), the player's next hit against it still reads a guaranteed crit via sureCritPending -- and that guarantee is gone for the hit after that", () => {
+  const sb = buildSandbox(true);
+  const s = freshApothecaryInCombat(sb, 20);
+  const enemySlot = sb.G("activeEnemySlot")(s.combat);
+  const creature = enemySlot.creatureObj;
+  enemySlot.statuses.asleep = { turnsLeft: 1, stacks: 1, appliedBy: "player" };
+  const enemyTurn = sb.G("resolveEnemyAction")(s, creature, 2, 0);
+  const firstHitMult = sb.G("critMultiplier")(s, false, 0);
+  const secondHitMult = sb.G("critMultiplier")(s, false, 0);
+  return {
+    pass: enemyTurn.damage === 0 && !enemySlot.statuses.asleep && firstHitMult > 1 && secondHitMult === 1,
+    enemyTurn, firstHitMult, secondHitMult, sureCritPendingAfterFirstHit: enemySlot.sureCritPending,
+  };
+});
+record("ASLEEP-GUARANTEED-CRIT-VIA-PEEKPLAYERCRITCHANCE-ALSO-SURVIVES-THE-SKIPPED-TURN-01", "peekPlayerCritChance (Weak Point's early-decide path) reads and consumes the same sureCritPending marker, independent of critMultiplier's own path", () => {
+  const sb = buildSandbox(true);
+  const s = freshApothecaryInCombat(sb, 20);
+  const enemySlot = sb.G("activeEnemySlot")(s.combat);
+  const creature = enemySlot.creatureObj;
+  enemySlot.statuses.asleep = { turnsLeft: 1, stacks: 1, appliedBy: "player" };
+  sb.G("resolveEnemyAction")(s, creature, 2, 0);
+  const firstPeek = sb.G("peekPlayerCritChance")(s, false, 0);
+  const secondPeek = sb.G("peekPlayerCritChance")(s, false, 0);
+  return { pass: firstPeek === 1 && secondPeek !== 1, firstPeek, secondPeek };
+});
 record("SLEEPING-DRAUGHT-RANK-1-DOES-NOT-APPLY-DISORIENTED-01", "extraStatusIdMinRank:2 keeps the extra -10 Accuracy effect off at rank 1", () => {
   const sb = buildSandbox(true);
   const s = freshApothecaryInCombat(sb, 20);
