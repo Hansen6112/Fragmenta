@@ -521,7 +521,7 @@ namespace Fragmenta.Engine
             combat.StepInCooldown = Math.Max(0, combat.StepInCooldown - 1);
             Pipeline pipeline = NewPipeline();
             pipeline.NextTreeRound(lines);
-            foreach (Companion companion in State.Party) if (companion.Alive) pipeline.StartCompanionRound(companion, lines);
+            foreach (Companion companion in State.Party.ToArray()) if (companion.Alive) pipeline.StartCompanionRound(companion, lines);
             if (!FightGoesOn) return;
             pipeline.NextKitRound();
 

@@ -580,6 +580,9 @@ async function recordTrees(count, masterSeed, classId) {
     const { tree } = focus;
     const others = tree.kind === "advanced" ? [...tree.unlock.baseTrees] : below(3) ? [] : [pick(trees).id];
     const together = i % 2 ? USED_TOGETHER[focus.node.id] || [] : [];
+    // What also asks for points in a third tree, so those come first and one base tree is enough.
+    const third = (focus.node.crossTreePrereq || {}).treeId;
+    if (third && !others.includes(third)) others.splice(0, others.length, third, pick(tree.unlock.baseTrees));
     if (together.length) others.push(...trees.filter((t) => t.nodes.some((n) => together.includes(n.id))).map((t) => t.id));
     const gear = [], full = {};
     const wear = (pool) => {
