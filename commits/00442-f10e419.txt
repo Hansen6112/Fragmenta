@@ -1,0 +1,108 @@
+range: d06bc5171529c08b866a9e86e62949bb96e9a3d6..f10e41954624a2cbe5387cfa8f2dd33ac02fb629
+=== f10e41954624a2cbe5387cfa8f2dd33ac02fb629 2026-12-31 20:29:33 -0500
+Merge pull request #6 from Hansen6112/claude/csharp-scout-trees
+Add the Scout's ability trees to the C# engine
+=== d740040e17a26a57683fffeb8765c1bcee6d2a7a 2027-01-01 00:06:04 +0000
+Match tonight's armor weight and Endure the Storm fixes in C#
+Iron Hide gives half as much again in heavy armor, Sidestep works in light
+armor, and damage over time uses half the Plating with Endure the Storm.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Qa3eCs4LULDfwjNBJQrYK1
+
+
+ engine-cs/README.md                              |   5 +-
+ engine-cs/data/items.json                        | 344 +++++++++++------------
+ engine-cs/src/Fragmenta.Engine/Equipment.cs      |   2 +
+ engine-cs/src/Fragmenta.Engine/Game.cs           |   2 +-
+ engine-cs/src/Fragmenta.Engine/GameData.cs       |   2 +
+ engine-cs/src/Fragmenta.Engine/Pipeline.Scout.cs |   2 +-
+ engine-cs/src/Fragmenta.Engine/Pipeline.Trees.cs |  10 +-
+ engine-cs/src/Fragmenta.Engine/Pipeline.cs       |   4 +-
+ engine-cs/transcripts/scout-trees.jsonl          |   4 +
+ engine-cs/transcripts/trees.jsonl                |   7 +-
+ tools/unity/export_data.js                       |   2 -
+ tools/unity/record_fights.js                     |   1 +
+ 12 files changed, 198 insertions(+), 187 deletions(-)
+=== f9e3dd4cbc9385cceab3287fa01bc348c267b225 2027-01-01 00:00:41 +0000
+Merge branch 'claude/playable-game-world-2z7goo' of https://github.com/Hansen6112/Fragmenta into claude/csharp-scout-trees
+
+=== f614a22fa6fd64230c667a31707b91b0cdd3a412 2027-01-01 00:00:32 +0000
+Add the Scout's ability trees to the C# engine
+All six trees, 52 abilities, with 67 saved fights that fail when one of
+their rules is wrong. Agility no longer goes below 0 in a fight, as in
+JavaScript.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Qa3eCs4LULDfwjNBJQrYK1
+
+
+ engine-cs/README.md                                |  40 +-
+ engine-cs/data/basic_fight.json                    | 898 ++++++++++++++++++++-
+ engine-cs/src/Fragmenta.Engine/CombatState.cs      |   4 +-
+ engine-cs/src/Fragmenta.Engine/Equipment.cs        |   2 +
+ engine-cs/src/Fragmenta.Engine/Game.Trees.cs       |  13 +-
+ engine-cs/src/Fragmenta.Engine/Game.cs             |  21 +-
+ engine-cs/src/Fragmenta.Engine/GameData.cs         |  24 +-
+ engine-cs/src/Fragmenta.Engine/GameState.cs        |   2 +-
+ .../src/Fragmenta.Engine/Pipeline.Companions.cs    |   5 +-
+ engine-cs/src/Fragmenta.Engine/Pipeline.Scout.cs   | 246 ++++++
+ engine-cs/src/Fragmenta.Engine/Pipeline.Trees.cs   |  32 +-
+ engine-cs/src/Fragmenta.Engine/Pipeline.cs         |  71 +-
+ engine-cs/src/Fragmenta.Engine/Rng.cs              |   3 +
+ engine-cs/src/Fragmenta.Engine/TreeState.cs        |  52 +-
+ .../Fragmenta.Engine.Tests/RecordedFightTests.cs   |   1 +
+ .../tests/Fragmenta.Engine.Tests/Transcript.cs     |  10 +-
+ engine-cs/transcripts/scout-trees.jsonl            |  67 ++
+ engine-cs/transcripts/trees.jsonl                  |   1 +
+ tools/unity/export_data.js                         |  46 +-
+ tools/unity/record_fights.js                       |  49 +-
+ 20 files changed, 1504 insertions(+), 83 deletions(-)
+=== f8f35d8364b82ef756cd89264e1da4e2ce2f178a 2026-12-31 22:44:41 +0000
+Match the fixes for bugs 3 to 36 in the C# engine
+Also refreshes the saved fights and adds 18 that notice rules the old ones
+no longer showed.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Qa3eCs4LULDfwjNBJQrYK1
+
+
+ engine-cs/README.md                                |  73 +++-------
+ engine-cs/data/basic_fight.json                    |   8 ++
+ engine-cs/src/Fragmenta.Engine/CombatState.cs      |   4 +-
+ engine-cs/src/Fragmenta.Engine/Companion.cs        |  10 +-
+ engine-cs/src/Fragmenta.Engine/Game.Spells.cs      |   3 +-
+ engine-cs/src/Fragmenta.Engine/Game.Trees.cs       |  10 +-
+ engine-cs/src/Fragmenta.Engine/Game.cs             |  31 ++--
+ engine-cs/src/Fragmenta.Engine/GameData.cs         |   2 +
+ engine-cs/src/Fragmenta.Engine/GameState.cs        |  26 +---
+ .../src/Fragmenta.Engine/Pipeline.CompanionGear.cs |  33 +++--
+ .../src/Fragmenta.Engine/Pipeline.Companions.cs    |  17 +--
+ engine-cs/src/Fragmenta.Engine/Pipeline.Kit.cs     |  19 +--
+ engine-cs/src/Fragmenta.Engine/Pipeline.Spells.cs  |   2 +-
+ engine-cs/src/Fragmenta.Engine/Pipeline.Trees.cs   |  99 ++++++-------
+ engine-cs/src/Fragmenta.Engine/Pipeline.cs         |  45 +++---
+ engine-cs/src/Fragmenta.Engine/TreeState.cs        |   6 +-
+ engine-cs/transcripts/companions.jsonl             |  40 +++---
+ engine-cs/transcripts/gear-effects.jsonl           |  11 +-
+ engine-cs/transcripts/spells.jsonl                 |  38 ++---
+ engine-cs/transcripts/trees.jsonl                  | 156 +++++++++++----------
+ tools/unity/export_data.js                         |   2 +-
+ tools/unity/record_fights.js                       |  25 ++--
+ 22 files changed, 307 insertions(+), 353 deletions(-)
+=== 352fe150cad7c7260418531852171fa2a87deafe 2026-12-31 21:54:45 +0000
+Merge remote-tracking branch 'origin/claude/playable-game-world-2z7goo' into claude/csharp-match-rage-fix
+
+=== 16fdd57dc5f797d3e75a5fbd266cf1b00dd1a13d 2026-12-31 15:36:23 +0000
+Match the JavaScript Rage fix (cc84657) in the C# engine
+Work in progress: recordings match, but the saved fights haven't been
+rechecked against broken Rage rules yet.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Qa3eCs4LULDfwjNBJQrYK1
+
+
+ engine-cs/README.md                          |  4 +--
+ engine-cs/src/Fragmenta.Engine/Game.Trees.cs | 10 +++++--
+ engine-cs/transcripts/trees.jsonl            | 44 ++++++++++++++--------------
+ 3 files changed, 31 insertions(+), 27 deletions(-)
