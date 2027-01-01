@@ -1,0 +1,21 @@
+range: 0df44d155979e213ff86ca27f4963b8f01b89ba2..e80aacd21eef8030989222c29e16b8a8130a790d
+=== e80aacd21eef8030989222c29e16b8a8130a790d 2027-01-01 22:21:27 +0000
+Bug 91: enemy killed by an Old Magic echo still acts before falling
+Old Magic's Recollection/Grand Recollection replay past hits through
+resolveOldMagicElementalProc, whose action carries deferKillCheck:
+true -- by design, one caller is expected to check hp<=0 once, right
+after, and resolve the kill (useElementAbility does this for Spell
+Echo). useTreeUtilityAbility, Recollection's real dispatch path, never
+was that caller: an enemy an echo had already dropped to 0 HP stayed
+alive and took a full retaliation turn before ever falling. Added the
+missing kill check right after applyTreeUtilityAbilityEffect returns,
+mirroring the same pre-cast kill-check/resync shape this function
+already uses elsewhere.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/engine/combat.js                    | 22 ++++++++++++++++
+ tools/tests/bruise_old_magic_ledger.js | 46 ++++++++++++++++++++++++++++++++++
+ 2 files changed, 68 insertions(+)
