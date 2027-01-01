@@ -53,14 +53,7 @@ pieces of one Divine Regalia and Hadrian's quest rewards are refused.
 ## JavaScript bugs it copies
 
 It has to match the JavaScript game, so these are the same in both. Fix them in
-`js/` first, then here:
-
-- Opening Reach, Hunter's Instinct and Hold the Line should work once a fight,
-  but for a companion they work once ever (`startCombat` in
-  `js/engine/combat.js` doesn't reset `firstPhysicalAttackDone`,
-  `actionCounter` and `holdTheLineUsed` for them).
-- The bonus against bleeding enemies counts for Hadrian when the enemy the player
-  faces is bleeding, not the one he hits (`bleedExploitationMultiplier`).
+`js/` first, then here.
 
 In the Scout's ability trees:
 
@@ -97,18 +90,8 @@ In the Scout's ability trees:
 
 In the Warrior's ability trees:
 
-- When a basic attack kills, the follow-up blow of Dual Wield Training or
-  Unending Onslaught lands on the next enemy with the name and Defense of the
-  dead one (`creatureObj` in `playerAttack`, `js/engine/pipeline.js`).
-- Bleeding from Deep Cut and the weakness from Hamstring go to the enemy the
-  player faces when Cleave or Storm of Steel hits another one (`js/engine/pipeline.js`).
-  The line names the one that was hit.
-- War-Chant does nothing for companions (`applyTreeUtilityAbilityEffect`).
-- Interpose and The Last Wall can take the player's last Health without the
-  player falling at that moment (`interposeRedirectedDamage`).
-
-The description of Corrode says that using it again makes it last longer, but
-the game refuses to use it on an enemy that is already corroded.
+- War-Chant makes a companion's basic attack stronger, but not Hadrian's attacks
+  or anyone's ripostes: those read `ally.atk` (`js/data/actions.js`).
 
 ## Checking it
 

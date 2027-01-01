@@ -40,9 +40,7 @@ namespace Fragmenta.Engine
             double conditional = 0;
             bool widened = gear.HasSetBonus("vanguard_executioner_40") || gear.HasSetBonus("contracthunter_executioner_40") || gear.HasSetBonus("drakehunter_executioner_40");
             if (gear.HasEffect("executioner") && target.Hp <= target.Stats.Hp * (widened ? 0.4 : 0.3)) conditional += 0.2;
-            // JAVASCRIPT BUG, copied: this looks at whoever the player faces
-            // (`bleedExploitationMultiplier`), and Hadrian picks his own target.
-            if (gear.HasSetBonus("bleed_exploitation") && _combat.Target.Status("bleed") != null) conditional += 1.2 - 1;
+            if (gear.HasSetBonus("bleed_exploitation") && target.Status("bleed") != null) conditional += 1.2 - 1;
             if (gear.HasEffect("hunters_instinct") && companion.RoundsFought == 1) conditional += 1.3 - 1;
             double burst = gear.HasEffect("temporal_echo") && companion.RoundsFought % 5 == 0 ? 1 : 0;
             return JsMath.Round(damage * ((1 + Math.Min(conditional, _data.DamageBonusCaps.Conditional)) * (1 + Math.Min(burst, _data.DamageBonusCaps.Burst))));

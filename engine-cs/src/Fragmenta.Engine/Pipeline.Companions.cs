@@ -81,7 +81,7 @@ namespace Fragmenta.Engine
                 lines.Add($"{companion.Name} lunges at {Text.WithThe(target.Template.Name)} and misses.");
                 return;
             }
-            int damage = WithGear(companion, target, CompanionDamage(companion, target));
+            int damage = WithGear(companion, target, CompanionDamage(companion, target, CompanionAtk(companion)));
             if (_combat.IsCovered(companion.Position)) damage = AtLeastOne(damage * (1 - _data.Formation.BackRowMeleePenalty));
             Hurt(target, damage, "physical");
             companion.SiegeCharge = false;
@@ -94,10 +94,13 @@ namespace Fragmenta.Engine
         private bool CompanionHits(Companion companion, Enemy target, double extraChance = 0) =>
             RollToHit(companion.Accuracy + StatusTotal(companion.Statuses, d => d.Acc) + CoverAccuracy(companion.Position), target.Agility, extraChance);
 
-        private int CompanionDamage(Companion companion, Enemy target)
+        // A companion with abilities attacks without War-Chant: see UseTactic.
+        private static int CompanionAtk(Companion companion) =>
+            JsMath.Round((companion.Atk + (companion.SiegeCharge ? 2 : 0)) * (1 + companion.Buffs.Of(BuffKind.Attack)));
+
+        private int CompanionDamage(Companion companion, Enemy target, int attack)
         {
             CheckDamageType(companion.Equipment, target);
-            int attack = companion.Atk + (companion.SiegeCharge ? 2 : 0);
             double power = _rng.Int(JsMath.Round(attack * 0.85), JsMath.Round(attack * 1.15));
             return AtLeastOne(Mitigate(power, target.Defense) * (1 - CoverReduction(target)));
         }
@@ -183,6 +186,7 @@ namespace Fragmenta.Engine
             var saved = new List<string>();
             damage = StepIn(companion, damage, saved);
             damage = TakeTheBlow(companion, damage, saved);
+            if (_state.Health <= 0) PlayerFalls(saved);
             if (companion.Kit != null) damage = SoftenForKit(companion, damage, saved);
             companion.Health = Math.Max(0, companion.Health - damage);
             if (Rank("alphas_resolve") > 0 && (double)companion.Health / companion.MaxHealth < 0.3) _combat.Buffs.Give(BuffKind.Defense, 0.15, 2);

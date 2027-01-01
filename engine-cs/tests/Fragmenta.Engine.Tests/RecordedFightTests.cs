@@ -97,6 +97,17 @@ public sealed class RecordedFightTests
         Assert.That(state.Inventory, Does.Contain(item));
     }
 
+    [Test]
+    public void A_second_piece_of_Divine_Regalia_is_refused_for_a_companion()
+    {
+        var state = new GameState(Data, "human", "human_legionary", "warrior");
+        state.Recruit("kessa");
+        state.Inventory.AddRange(new[] { "Wayfinder's Compass", "Windstep Boots" });
+        var game = new Game(Data, state, new Rng(1));
+        game.Give("Wayfinder's Compass", "kessa");
+        Assert.That(() => game.Give("Windstep Boots", "kessa"), Throws.InstanceOf<NotSupportedException>());
+    }
+
     [TestCase("mage", null)]
     [TestCase("bruise", "plasma")]
     [TestCase("warrior", "fire")]
