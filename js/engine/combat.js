@@ -11626,7 +11626,13 @@ function applyTreeUtilityAbilityEffect(state, node, rank, creature, ally) {
     }
     lines.push(movedIds.length
       ? `${node.name} draws the sickness from ${ally ? ally.name : "you"} and lashes it onto ${withThe(creature.name, false)}.`
-      : `${ally ? withThe(ally.name, true) : "You have"} nothing to cure.`);
+      // Bug fix (2 Jan 2027), Bug 105: withThe only ever returns the
+      // article + name ("The Kessa Vire") -- this line never added a
+      // verb after it for the ally case, reading "The Kessa Vire
+      // nothing to cure." The self case already reads correctly
+      // ("You have nothing to cure.") since "You have" bakes its own
+      // verb in.
+      : `${ally ? `${withThe(ally.name, true)} has` : "You have"} nothing to cure.`);
     lines.push(...maybeTriggerBloodletting(state, ally, movedIds));
   }
   // Plague Doctor's Pandemic (24 Dec capstone): "copies every status of

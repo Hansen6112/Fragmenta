@@ -7331,13 +7331,30 @@ registerModifier("tree:bruise:unified_theory", {
   hook: "calculateDamage.outgoingFlatBonus", order: 15, bucket: null,
   value: (ctx) => {
     const rank = (ctx.holder.learnedNodes && ctx.holder.learnedNodes.unified_theory) || 0;
-    if (rank < 1 || ctx.isSpell) return 0;
+    // Bug fix (2 Jan 2027), Bugs 81/82: ctx.isSpell was never actually
+    // populated on this hook's own ctx (a separate gap, now fixed at
+    // both call sites), so this check always silently passed and the
+    // bonus applied to every hit, spell or not -- the literal symptom
+    // of Bug 82. Simply wiring ctx.isSpell in properly would have
+    // swung the other way: Bruise is flagged isMage:true (shares the
+    // Mage's active-element/rider machinery), so state.flags.isMage &&
+    // state.primaryElement -- the class-wide isSpell/isPhysical
+    // determination every basic attack and tree cast shares -- is
+    // always true for Bruise, spell or weapon swing alike (Bug 81's own
+    // report). Tyler's call: leave that class-wide determination
+    // untouched and gate THIS node on a narrower, already-existing
+    // signal instead -- whether the actual action being resolved
+    // declares its own magicPctByRank (the same field that marks every
+    // real elemental ability, Raw Bolt included, apart from
+    // basic_attack, which declares none). A real cast excludes the
+    // bonus; a weapon swing (no magicPctByRank) still gets it.
+    if (rank < 1 || (ctx.action && ctx.action.magicPctByRank)) return 0;
     const gap = Math.max(0, (ctx.holder.magic || 0) - (ctx.holder.atk || 0));
     const pct = [0.50, 0.75][Math.min(rank, 2) - 1];
     return Math.round(gap * pct);
   },
   behavior: null, params: null, when: null, holders: ["player"], state: null,
-  notes: "Unified Theory: melee attacks (!ctx.isSpell) gain 50%/75% of the player's own (Magic - Attack) gap as flat bonus damage.",
+  notes: "Unified Theory: a hit whose own action declares no magicPctByRank (a weapon swing, not a real elemental cast) gains 50%/75% of the player's own (Magic - Attack) gap as flat bonus damage.",
 });
 
 // ================= Riftwalker (24 Dec, Bruise advanced) =================

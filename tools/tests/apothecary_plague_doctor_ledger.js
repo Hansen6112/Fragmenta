@@ -267,6 +267,22 @@ record("BITTER-CURE-WITH-NOTHING-TO-MOVE-IS-A-SAFE-NO-OP-01", "an empty status b
   const lines = sb.G("applyTreeUtilityAbilityEffect")(s, node, 1, enemy.creatureObj, null);
   return { pass: /nothing to cure/i.test(lines.join(" ")) && Object.keys(enemy.statuses || {}).length === 0, lines };
 });
+// Bug fix (2 Jan 2027), Bug 105: the ally branch of this same message
+// read `${withThe(ally.name, true)} nothing to cure.` -- withThe only
+// ever returns the article + name ("The Kessa Vire"), never a verb, so
+// this read "The Kessa Vire nothing to cure." instead of "The Kessa
+// Vire has nothing to cure." The self-case variant just above was
+// never affected ("You have" already bakes its own verb in).
+record("BITTER-CURE-WITH-NOTHING-TO-MOVE-ON-AN-ALLY-READS-AS-A-REAL-SENTENCE-01", "an ally with an empty status bag reports \"<ally> has nothing to cure,\" not a dangling noun phrase", () => {
+  const sb = plainSandbox();
+  const s = freshApothecaryInCombat(sb);
+  learn(s, "bitter_cure", 1);
+  const ally = addAlly(s, { name: "Kessa Vire", statuses: {} });
+  const node = sb.G("findAnyClassTreeNode")("bitter_cure");
+  const enemy = sb.G("activeEnemySlot")(s.combat);
+  const lines = sb.G("applyTreeUtilityAbilityEffect")(s, node, 1, enemy.creatureObj, ally);
+  return { pass: /the kessa vire has nothing to cure/i.test(lines.join(" ")), lines };
+});
 // Bug fix (2 Jan 2027), Bug 59: every Bitter Cure test above calls
 // applyTreeUtilityAbilityEffect directly, already passing its own
 // `ally` argument in by hand -- none of them go through the real

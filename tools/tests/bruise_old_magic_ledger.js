@@ -426,6 +426,61 @@ record("UNIFIED-THEORY-GIVES-NOTHING-WHEN-ATK-MEETS-OR-BEATS-MAGIC-01", "a non-n
   const bonus = sb.G("sumNumeric")(sb.G("runHook")("calculateDamage.outgoingFlatBonus", s, "player", { state: s, holder: s, role: "player", creature, dmg: 50 }));
   return { pass: bonus === 0, bonus };
 });
+// Bug fix (2 Jan 2027), Bugs 81/82: ctx.isSpell was never actually
+// populated on this hook's own ctx at either real call site
+// (combat.js/pipeline.js), so Unified Theory's old `ctx.isSpell` gate
+// silently never excluded anything -- the bonus applied to a real
+// elemental cast too, not just a weapon swing, exactly Bug 82's own
+// report. Re-gated on ctx.action.magicPctByRank (the field that marks
+// a real elemental ability apart from basic_attack, which declares
+// none) instead of the class-wide isSpell/isPhysical determination,
+// which stays untouched per Tyler's own ruling (Bug 81's "every Bruise
+// attack counts as a spell" is a separate, broader class-design
+// question, deliberately left alone here).
+record("UNIFIED-THEORY-EXCLUDES-A-REAL-ELEMENTAL-CAST-VIA-ACTION-MAGICPCTBYRANK-01", "an action that declares magicPctByRank (a real spell, e.g. Raw Bolt) gets no bonus even though ctx.isSpell is absent from this hook's own ctx", () => {
+  const sb = buildSandbox(true);
+  const s = freshBruiseInCombat(sb, "fire");
+  s.magic = 100; s.atk = 40;
+  const creature = { magic: 0, element: null };
+  learn(s, "unified_theory", 2);
+  const spellAction = { magicPctByRank: [1.2, 1.3, 1.4] };
+  const bonus = sb.G("sumNumeric")(sb.G("runHook")("calculateDamage.outgoingFlatBonus", s, "player", { state: s, holder: s, role: "player", creature, dmg: 50, action: spellAction }));
+  return { pass: bonus === 0, bonus };
+});
+record("UNIFIED-THEORY-STILL-APPLIES-TO-A-WEAPON-SWING-ACTION-WITH-NO-MAGICPCTBYRANK-01", "an action with no magicPctByRank (a weapon swing) still gets the bonus", () => {
+  const sb = buildSandbox(true);
+  const s = freshBruiseInCombat(sb, "fire");
+  s.magic = 100; s.atk = 40;
+  const creature = { magic: 0, element: null };
+  learn(s, "unified_theory", 2);
+  const weaponAction = { name: "Attack" };
+  const bonus = sb.G("sumNumeric")(sb.G("runHook")("calculateDamage.outgoingFlatBonus", s, "player", { state: s, holder: s, role: "player", creature, dmg: 50, action: weaponAction }));
+  return { pass: bonus === 45, bonus };
+});
+record("UNIFIED-THEORY-REAL-BASIC-ATTACK-GETS-THE-BONUS-REAL-RAW-BOLT-CAST-DOES-NOT-01", "end to end, fixed RNG throughout: a real basic attack (no magicPctByRank on its action) gains more flat damage with Unified Theory than without, while a real Raw Bolt cast (a genuine magicPctByRank elemental ability) gains none", () => {
+  const dmgOf = (learnUT) => {
+    const sb = buildSandbox(true);
+    const s = freshBruiseInCombat(sb, "fire");
+    s.magic = 200; s.atk = 40;
+    if (learnUT) learn(s, "unified_theory", 2);
+    const lines = withForcedHit(sb, () => withForcedChance(sb, 0.5, () => sb.G("playerAttack")(s)));
+    const m = lines.join(" ").match(/for (\d+) damage/);
+    return Number(m[1]);
+  };
+  const rawBoltDmgOf = (learnUT) => {
+    const sb = buildSandbox(true);
+    const s = freshBruiseInCombat(sb, "fire");
+    s.magic = 200; s.atk = 40;
+    learn(s, "raw_bolt", 1);
+    if (learnUT) learn(s, "unified_theory", 2);
+    const lines = withForcedHit(sb, () => withForcedChance(sb, 0.5, () => sb.G("useTreeAbility")(s, "raw_bolt")));
+    const m = lines.join(" ").match(/for (\d+) damage/);
+    return Number(m[1]);
+  };
+  const dmgNoUT = dmgOf(false), dmgWithUT = dmgOf(true);
+  const rawBoltNoUT = rawBoltDmgOf(false), rawBoltWithUT = rawBoltDmgOf(true);
+  return { pass: dmgWithUT > dmgNoUT && rawBoltWithUT === rawBoltNoUT, dmgNoUT, dmgWithUT, rawBoltNoUT, rawBoltWithUT };
+});
 
 const passed = ledger.filter((l) => l.pass).length;
 console.log(ledger.map((l) => `${l.pass ? "PASS" : "FAIL"} ${l.code}: ${l.description}${l.pass ? "" : ` -- ${JSON.stringify(l.detail)}`}`).join("\n"));
