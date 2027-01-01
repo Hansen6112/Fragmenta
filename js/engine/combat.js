@@ -10760,6 +10760,23 @@ function useTreeUtilityAbility(holder, nodeId, targetArg) {
   if (node.ability.requiresRage && (state.combat.player.rage || 0) < node.ability.requiresRage) {
     return [`${node.name} needs at least ${node.ability.requiresRage} Rage.`];
   }
+  // Bug fix (2 Jan 2027), Bug 88: Unbound Step's own a.unboundStep
+  // branch (applyTreeUtilityAbilityEffect, below) used to be the ONLY
+  // place that set unboundStepPendingExtraAction -- fine for the
+  // freeAction/waivesActionCostIfLearned branches just below (neither
+  // ever calls resolveSpeedInitiative for THIS cast), but Unbound
+  // Step itself is a real, cooldown-bearing cast that reaches the main
+  // branch further down, where resolveSpeedInitiative for THIS SAME
+  // cast runs BEFORE applyTreeUtilityAbilityEffect ever does -- the
+  // flag was always still false at the one moment that's actually
+  // supposed to read it, so the round ended normally on this cast and
+  // the (wrongly delayed) flag instead hijacked the player's next,
+  // genuinely separate action. Setting it here, before any of the
+  // three branches run, means resolveSpeedInitiative always sees it in
+  // time no matter which path this cast takes.
+  if (node.ability.unboundStep) {
+    state.combat.player.unboundStepPendingExtraAction = true;
+  }
   // Remedies (23 Dec): a friendly-targeted ability resolves its target
   // this way -- an empty/no "on ..." arg means self, a match means that
   // ally, no match is a real error (never silently falls back to self).
@@ -10863,6 +10880,19 @@ function useTreeUtilityAbility(holder, nodeId, targetArg) {
   // hp<=0 check above -- a stale `creature` here would carry the dead
   // enemy's stats into applyTreeUtilityAbilityEffect/maybeRiposte below.
   creature = getCombatCreature(state);
+  // Bug fix (2 Jan 2027), Bug 88: resolveSpeedInitiative's own
+  // unboundStepPendingExtraAction short-circuit (see that function's
+  // header) only ever skips its OWN body -- the early-strike loop and
+  // this round's per-round resets -- it was never enough on its own:
+  // resolveRemainingInitiativeActions below is a separate, unconditional
+  // call that resolves the enemy's real retaliation for this same
+  // action, with no knowledge of this flag at all. Captured here,
+  // before the call consumes (clears) it, so that retaliation can be
+  // skipped too when this cast is the one that just short-circuited --
+  // otherwise the enemy still got a full turn in between Unbound Step's
+  // two granted actions, exactly the "doesn't grant a second action"
+  // symptom reported.
+  const unboundStepShortCircuitedThisCast = !!state.combat.player.unboundStepPendingExtraAction;
   out.push(...resolveSpeedInitiative(state, creature));
   if (!state.combat || state.health <= 0) return out;
   // Same resync, same reason: resolveSpeedInitiative just above can
@@ -10885,6 +10915,17 @@ function useTreeUtilityAbility(holder, nodeId, targetArg) {
   out.push(...applyTreeUtilityAbilityEffect(state, node, rank, creature, ally));
 
   if (!state.combat || state.health <= 0) return out;
+  // Bug fix (2 Jan 2027), Bug 88: resolveRemainingInitiativeActions is
+  // the other half of this round's enemy turn (resolveSpeedInitiative,
+  // above, only covers the early-strike loop) -- skipped entirely when
+  // THIS cast is the one Unbound Step just short-circuited, same "the
+  // round genuinely hasn't ended" contract that function's own header
+  // already establishes for its own half. Deliberately does NOT call
+  // consumeRetaliationDefBonus either: a banked Brace/Guarded Strike/
+  // Legion:6 bonus meant to answer a retaliation that isn't happening
+  // this action should carry over to the action that actually has one,
+  // not be spent for nothing.
+  if (unboundStepShortCircuitedThisCast) return checkReflectDeath(state, out);
   // Items gear-fix (24 Dec): same fix as this function's own other
   // branches' identical call -- a literal 0 here meant Brace/Legion:6's
   // newly-granted braceBonusDef/legion6BonusDef never actually mitigated
@@ -11064,8 +11105,14 @@ function applyTreeUtilityAbilityEffect(state, node, rank, creature, ally) {
   // formation.js) for this one round only, via the pending-extra-action
   // flag itself -- no separate timer needed since both halves share the
   // identical one-round lifetime.
+  // Bug fix (2 Jan 2027), Bug 88: the flag itself is now set by
+  // useTreeUtilityAbility's own top-of-function check (before any of
+  // its three dispatch branches run, see that comment) -- setting it
+  // again here too would re-arm it for the main branch's real cast,
+  // which by this point has already had resolveSpeedInitiative consume
+  // it once, hijacking a THIRD action instead of granting just one
+  // extra. This branch only owns the flavor line now.
   if (a.unboundStep) {
-    state.combat.player.unboundStepPendingExtraAction = true;
     lines.push(`Reality shears open around you -- you can act again this round, unbound by row or position.`);
   }
   // Slipstream's Slip (24 Dec): both of its own two declared effects

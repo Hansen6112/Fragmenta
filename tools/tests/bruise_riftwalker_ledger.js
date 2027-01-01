@@ -343,17 +343,21 @@ record("PARTING-SHOT-TRIGGERS-FROM-BOTH-PERFORM-PLAYER-ROW-CHANGE-AND-STEP-BETWE
 });
 
 // ---- Unbound Step ----
-record("UNBOUND-STEP-LETS-THE-PLAYER-ACT-TWICE-IN-ONE-ROUND-01", "resolveSpeedInitiative's own short-circuit no-ops the first call and runs normally the second", () => {
+// Bug fix (2 Jan 2027), Bug 88: unboundStepPendingExtraAction is now
+// set by useTreeUtilityAbility's own top-of-function gate (before any
+// of its three dispatch branches run), not by applyTreeUtilityAbilityEffect
+// itself -- moved there because the real (turn-costing) main branch
+// calls resolveSpeedInitiative for THIS SAME cast before
+// applyTreeUtilityAbilityEffect ever ran, so the old set always missed
+// its own window. A direct applyTreeUtilityAbilityEffect call no
+// longer sets it; this test now exercises the real gate instead.
+record("UNBOUND-STEP-LETS-THE-PLAYER-ACT-TWICE-IN-ONE-ROUND-01", "a real cast sets the flag early enough for THIS SAME cast's own resolveSpeedInitiative call to already consume it, leaving it false by the time the cast returns", () => {
   const sb = buildSandbox(true);
   const s = freshBruiseInCombat(sb);
   learn(s, "unbound_step", 1);
-  const node = sb.G("findAnyClassTreeNode")("unbound_step");
-  sb.G("applyTreeUtilityAbilityEffect")(s, node, 1, null, null);
+  sb.G("useTreeUtilityAbility")(s, "unbound_step");
   const flaggedAfterCast = s.combat.player.unboundStepPendingExtraAction;
-  const firstCallResult = sb.G("resolveSpeedInitiative")(s, sb.G("activeEnemySlot")(s.combat).creatureObj);
-  const flagConsumed = s.combat.player.unboundStepPendingExtraAction;
-  const roundFlagsUntouched = s.combat.enemyActedFirstThisRound === undefined || s.combat.enemyActedFirstThisRound === false;
-  return { pass: flaggedAfterCast === true && Array.isArray(firstCallResult) && firstCallResult.length === 0 && flagConsumed === false, flaggedAfterCast, firstCallResult, flagConsumed, roundFlagsUntouched };
+  return { pass: flaggedAfterCast === false, flaggedAfterCast };
 });
 record("UNBOUND-STEP-BYPASSES-THE-BACK-ROW-MELEE-PENALTY-WHILE-PENDING-01", "backRowMeleeOutgoingMultiplier returns 1 (no penalty) while unboundStepPendingExtraAction is true, instead of the normal penalty from a covered back row (an ally living in the SAME column's front position)", () => {
   const sb = buildSandbox(true);
@@ -367,6 +371,36 @@ record("UNBOUND-STEP-BYPASSES-THE-BACK-ROW-MELEE-PENALTY-WHILE-PENDING-01", "bac
   s.combat.player.unboundStepPendingExtraAction = true;
   const withFlag = sb.G("backRowMeleeOutgoingMultiplier")("melee", "player", "B1", s);
   return { pass: withoutFlag < 1 && withFlag === 1, withoutFlag, withFlag };
+});
+// Bug fix (2 Jan 2027), Bug 88: the two tests above both call
+// applyTreeUtilityAbilityEffect/resolveSpeedInitiative directly, or
+// set unboundStepPendingExtraAction by hand -- never through
+// useTreeUtilityAbility's own real (turn-costing) main dispatch path,
+// which is what was actually broken two separate ways: (1) the flag
+// used to be set by applyTreeUtilityAbilityEffect, called AFTER this
+// same cast's own resolveSpeedInitiative already ran, so it was still
+// false at the one moment that was supposed to read it; (2)
+// resolveRemainingInitiativeActions (the OTHER half of a round's
+// enemy turn, uncoupled from resolveSpeedInitiative's own
+// short-circuit) ran unconditionally regardless of the flag. Together
+// they meant a real "use unbound step" always resolved a full,
+// ordinary enemy turn on the spot -- the "free second action" never
+// actually arrived free of retaliation in between.
+record("UNBOUND-STEP-VIA-REAL-DISPATCH-GRANTS-A-RETALIATION-FREE-EXTRA-ACTION-01", "a real useTreeUtilityAbility(unbound_step) cast draws no enemy retaliation at all, and the player's very next action (not Unbound Step's own) is the one that finally ends the round", () => {
+  const sb = buildSandbox(true);
+  const s = freshBruiseInCombat(sb);
+  learn(s, "unbound_step", 1);
+  const castLines = sb.G("useTreeUtilityAbility")(s, "unbound_step");
+  const noRetaliationOnCast = !castLines.some((l) => /hits? back|attacks?,/.test(l));
+  const turnTakenAfterCast = s.combat.turnTaken;
+  sb.G("__savedAttackConnects = attackConnects; attackConnects = () => true;");
+  let attackLines;
+  try { attackLines = sb.G("playerAttack")(s); } finally { sb.G("attackConnects = __savedAttackConnects;"); }
+  const retaliationOnSecondAction = attackLines.some((l) => /hits back/.test(l));
+  return {
+    pass: noRetaliationOnCast && turnTakenAfterCast === true && retaliationOnSecondAction,
+    castLines, turnTakenAfterCast, attackLines,
+  };
 });
 
 // ---- Severing Cut ----
