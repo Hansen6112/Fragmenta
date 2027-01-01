@@ -10939,9 +10939,31 @@ function useTreeUtilityAbility(holder, nodeId, targetArg) {
   out.push(...applyBraceDefenseEffects(state));
   applyPatientAimPriming(state);
   consumeTrailblazer(state);
-  if (node.ability.cooldown || node.ability.cooldownByRank) state.combat.cooldowns[nodeId] = applyFeintingEdgeDiscount(state, nodeId, resolveTreeUtilityAbilityCooldown(state, node, nodeId));
-  if (node.ability.oncePerFight) markFreeActionUsed(state.combat.player, nodeId);
-  out.push(...applyTreeUtilityAbilityEffect(state, node, rank, creature, ally));
+  // Bug fix (2 Jan 2027), Bug 100: Raise Sul-Keth/Ossuary were spent
+  // (oncePerFight flag set / cooldown started) UNCONDITIONALLY, right
+  // here, BEFORE applyTreeUtilityAbilityEffect even ran -- so casting
+  // with no unused corpse, or no free summon position, still burned
+  // Raise Sul-Keth's only use this fight or started Ossuary's 6-round
+  // cooldown for nothing. raiseCorpseAsSkeleton's own header
+  // (summons.js) is explicit that a failed raise must NOT spend a
+  // limited resource, the same rule createSummon's own position check
+  // already follows for everything else -- this cooldown/oncePerFight
+  // write was the one place that contract wasn't honored. Detected by
+  // snapshotting how many corpses are used before/after the effect
+  // runs: raiseSkeletonFromCorpse/raiseSkeletonsFromAllCorpses are the
+  // only two ability shapes that can ever ultimately do nothing here
+  // (every other utility ability's effect always succeeds), so every
+  // other node's cooldown/oncePerFight timing is unchanged.
+  const corpsesUsedBefore = (state.combat.corpses || []).filter((c) => c.used).length;
+  const effectLines = applyTreeUtilityAbilityEffect(state, node, rank, creature, ally);
+  const isRaiseAbility = !!(node.ability.raiseSkeletonFromCorpse || node.ability.raiseSkeletonsFromAllCorpses);
+  const corpsesUsedAfter = (state.combat.corpses || []).filter((c) => c.used).length;
+  const raiseDidNothing = isRaiseAbility && corpsesUsedAfter === corpsesUsedBefore;
+  if (!raiseDidNothing) {
+    if (node.ability.cooldown || node.ability.cooldownByRank) state.combat.cooldowns[nodeId] = applyFeintingEdgeDiscount(state, nodeId, resolveTreeUtilityAbilityCooldown(state, node, nodeId));
+    if (node.ability.oncePerFight) markFreeActionUsed(state.combat.player, nodeId);
+  }
+  out.push(...effectLines);
 
   if (!state.combat || state.health <= 0) return out;
   // Bug fix (2 Jan 2027), Bug 91: Old Magic's Recollection/Grand

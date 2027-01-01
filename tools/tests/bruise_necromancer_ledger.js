@@ -182,6 +182,22 @@ record("RAISE-SUL-KETH-DOES-NOTHING-WITHOUT-A-CORPSE-01", "no unused corpse this
   const lines = sb.G("useTreeUtilityAbility")(s, "raise_sul_keth");
   return { pass: Array.isArray(lines) && (s.party || []).length === before, lines, partyLen: (s.party || []).length };
 });
+// Bug fix (2 Jan 2027), Bug 100: useTreeUtilityAbility's own tail used
+// to call markFreeActionUsed UNCONDITIONALLY, before
+// applyTreeUtilityAbilityEffect even ran -- so a cast that did nothing
+// for lack of a corpse still burned Raise Sul-Keth's only use this
+// fight. raiseCorpseAsSkeleton's own header (summons.js) is explicit
+// a failed raise must not spend a limited resource.
+record("RAISE-SUL-KETH-FAILED-CAST-WITHOUT-A-CORPSE-DOES-NOT-SPEND-THE-ONCE-PER-FIGHT-USE-01", "casting with no unused corpse does nothing -- a LATER cast, once a corpse exists, must still succeed", () => {
+  const sb = buildSandbox(true);
+  const s = freshBruiseInCombat(sb, "fire", 20);
+  learn(s, "raise_sul_keth", 1);
+  sb.G("useTreeUtilityAbility")(s, "raise_sul_keth");
+  pushFakeCorpse(s, "F1");
+  const lines = sb.G("useTreeUtilityAbility")(s, "raise_sul_keth");
+  const skeleton = (s.party || []).find((a) => a.summon && a.summonKind === "skeleton");
+  return { pass: !!skeleton && !lines.some((l) => /already been spent/i.test(l)), lines, skeleton: !!skeleton };
+});
 record("RAISE-SUL-KETH-RAISES-A-SKELETON-FROM-AN-UNUSED-CORPSE-01", "an unused corpse this fight gets consumed into a living skeleton summon", () => {
   const sb = buildSandbox(true);
   const s = freshBruiseInCombat(sb, "fire", 20);
@@ -392,6 +408,20 @@ record("BONE-BURST-NEVER-FIRES-FOR-A-NON-SKELETON-SUMMON-01", "owner/summonKind 
 });
 
 // ---- Ossuary (capstone, raises from every corpse this fight, up to 3) ----
+// Bug fix (2 Jan 2027), Bug 100: same fix as Raise Sul-Keth's own --
+// Ossuary's 6-round cooldown used to start even on a cast that raised
+// nothing for lack of a corpse, leaving it stuck "still recovering"
+// for 6 whole rounds with zero benefit.
+record("OSSUARY-FAILED-CAST-WITHOUT-A-CORPSE-DOES-NOT-START-THE-COOLDOWN-01", "casting with no unused corpse does nothing -- a LATER cast, once a corpse exists, must still succeed with no cooldown refusal", () => {
+  const sb = buildSandbox(true);
+  const s = freshBruiseInCombat(sb, "fire", 20);
+  learn(s, "ossuary", 1);
+  sb.G("useTreeUtilityAbility")(s, "ossuary");
+  pushFakeCorpse(s, "F1");
+  const lines = sb.G("useTreeUtilityAbility")(s, "ossuary");
+  const skeleton = (s.party || []).find((a) => a.summon && a.summonKind === "skeleton");
+  return { pass: !!skeleton && !lines.some((l) => /still recovering/i.test(l)), lines, skeleton: !!skeleton };
+});
 record("OSSUARY-RAISES-ONE-SKELETON-PER-UNUSED-CORPSE-UP-TO-THREE-01", "three unused corpses this fight yield three skeletons", () => {
   const sb = buildSandbox(true);
   const s = freshBruiseInCombat(sb, "fire", 20);
