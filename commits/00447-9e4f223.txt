@@ -1,0 +1,18 @@
+range: 7bbb0ba5dea4cd9fce3837dcc1337c98a62d01ff..9e4f223ed7f337d8e874f37589f0bfdf9444bda4
+=== 9e4f223ed7f337d8e874f37589f0bfdf9444bda4 2027-01-01 01:58:38 +0000
+Fix bug 45: Slowed's agiPct/spdPct debuff never read for enemies
+effectiveEnemyAgility/effectiveEnemySpeed (combat.js) only ever summed
+enemyStatusFlatStatTotal for "agi"/"spd" -- the percentage sibling
+(enemyStatusPctStatTotal for "agiPct"/"spdPct") was never called from
+either function, unlike effectiveEnemyAtk/effectiveEnemyDefense, which
+already read their own atkPct/defPct percentage debuffs. Slowed's only
+effect (agiPct: -0.1, spdPct: -0.2, enemyabilities.js) is a percentage,
+so it was computed into the status bag and then never multiplied in.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/engine/combat.js                         | 15 ++++++++++--
+ tools/tests/enemystatus_item1_bag_ledger.js | 37 +++++++++++++++++++++++++++++
+ 2 files changed, 50 insertions(+), 2 deletions(-)
