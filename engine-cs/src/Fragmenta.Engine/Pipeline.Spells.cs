@@ -42,11 +42,15 @@ namespace Fragmenta.Engine
 
         private double SpellTagMultiplier(Enemy enemy, string damageType)
         {
-            double multiplier = _data.DamageTagMultiplier(enemy.Template, damageType);
-            if (multiplier < 1) multiplier += (1 - multiplier) * ByRank("trained_penetration", 0.25, 0.5);
-            if (multiplier < 1 && damageType == "necrotic") multiplier += (1 - multiplier) * ByRank("old_ways", 0.2, 0.4);
-            if (multiplier == 1 || !HasSet("fragmenta_tag_override")) return multiplier;
-            return multiplier > 1 ? 1.75 : 0.75;
+            if (!enemy.Template.DmgTags.TryGetValue(damageType, out string? tag)) return 1;
+            // Avatar of Knowledge: a step easier, before anything else changes it.
+            if (_combat.Is(DivineAvatar.Knowledge)) tag = tag == "immune" ? "resist" : tag == "resist" ? "normal" : tag;
+            double multiplier = _data.DamageTagMultipliers[tag];
+            if (tag != "weak" && tag != "resist") return multiplier;
+            if (HasSet("fragmenta_tag_override")) return tag == "weak" ? 1.75 : 0.75;
+            if (tag == "resist") multiplier += (1 - multiplier) * ByRank("trained_penetration", 0.25, 0.5);
+            if (tag == "resist" && damageType == "necrotic") multiplier += (1 - multiplier) * ByRank("old_ways", 0.2, 0.4);
+            return multiplier;
         }
 
         /// <summary>

@@ -40,6 +40,7 @@ public sealed class RecordedFightTests
     [TestCase("mage-trees.jsonl")]
     [TestCase("bruise-trees.jsonl")]
     [TestCase("summons.jsonl")]
+    [TestCase("regalia.jsonl")]
     public void Bulk_recorded_fights_play_out_the_same(string file)
     {
         string path = Environment.GetEnvironmentVariable("FRAGMENTA_FIGHTS") ?? Transcript.PathTo("transcripts", file);
