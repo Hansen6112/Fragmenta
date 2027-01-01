@@ -92,6 +92,8 @@ With summons (the Mage's Summoner and the Bruise's Necromancer):
   room (`useTreeUtilityAbility` counts the use first).
 - Blight from Withering Touch and Rot does no damage each round
   (`inflictStatusOnHit` gives an amount to Bleeding, Venom and Burning only).
+- With Elemental Carvings, a Spatial Mage's constructs still do physical damage
+  (`infusedElement` gets "transportation" instead of "spatial").
 - Nothing is printed when summons fall with the player, not even the damage
   from Bone Burst (`resolvePlayerDefeatOrDowned` drops the lines).
 
@@ -169,17 +171,9 @@ In the Apothecary's ability trees:
   `calculateIncomingDamage`).
 - Bitter Cure on a companion with nothing to cure prints "The Kessa Vire nothing
   to cure."
-- A second Sleeping Draught turns Drowsy into Asleep, which is better for the
-  enemy: nothing reads Asleep, and the penalties of Drowsy are gone.
-- Elemental Ward does nothing on a companion, because an attack on one doesn't
-  say what kind it is.
-- The Defense from Fortify and Elixir of the Unbroken does nothing for a
-  companion (`effectiveAllyDef`).
-- An infused weapon doesn't change the kind of damage, for the player or a
-  companion, so weaknesses don't matter, and a companion gets nothing from
-  Resonance. With Elemental Communion only companions' attacks give the status.
-- An element chosen for Infuse Weapon, Elemental Ward or Elemental Communion is
-  used again the next time none is chosen (`pendingUtilityElementChoice`).
+- Every hit on an enemy that is Asleep should be critical, but that never comes up:
+  it wakes when it loses its turn, before the player can attack again
+  (`consumeEnemySleepCharge`).
 
 In the Scout's ability trees:
 

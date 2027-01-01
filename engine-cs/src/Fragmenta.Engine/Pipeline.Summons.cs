@@ -118,6 +118,8 @@ namespace Fragmenta.Engine
         {
             Enemy target = TargetOf(summon);
             int carvings = summon.Kind == SummonKind.Construct ? Rank("elemental_carvings") : 0;
+            // JAVASCRIPT BUG, copied: with Spatial its attacks stay physical, because this is the element's
+            // id, "transportation", and not its kind of damage (`elementKeyToDamageType`).
             if (carvings > 0) summon.Buffs.Replace(new Buff(BuffKind.Infused, 0, 0, element: ActiveElement));
             // JAVASCRIPT BUG, copied: when a familiar kills someone else than the enemy the player faces, the
             // one the player faces dies instead (`resolveKill` only knows `activeIndex`).
