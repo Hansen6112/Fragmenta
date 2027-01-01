@@ -1,0 +1,43 @@
+range: 8c1eceaeede4dd387521bcfe12d2b3d6454feac1..873ca6065b4a7359a81e806d6406eb68bf2c7638
+=== 873ca6065b4a7359a81e806d6406eb68bf2c7638 2027-01-01 21:17:59 +0000
+Bug 88: Unbound Step's free second action always ate a real retaliation
+Two separate ordering gaps in useTreeUtilityAbility, both needed for
+"this round, act twice" to actually mean no retaliation in between:
+
+1. unboundStepPendingExtraAction used to be set inside
+   applyTreeUtilityAbilityEffect's own a.unboundStep branch, called
+   AFTER this same cast's own resolveSpeedInitiative already ran (the
+   main, turn-costing dispatch branch) -- so the one moment that
+   function's short-circuit actually checks the flag always saw it
+   still false. Moved the set to the top of useTreeUtilityAbility,
+   before any of its three dispatch branches run, so it's always in
+   place in time. applyTreeUtilityAbilityEffect's own branch now only
+   owns the flavor line (re-setting it there too would hijack a THIRD
+   action instead of granting just one).
+
+2. resolveSpeedInitiative's short-circuit only ever skipped its own
+   body (the early-strike loop and this round's resets) --
+   resolveRemainingInitiativeActions, the separate call that resolves
+   the enemy's actual retaliation, had no knowledge of this flag at
+   all and ran unconditionally regardless. Captured whether the flag
+   was about to be consumed right before resolveSpeedInitiative runs,
+   and skip the retaliation call entirely when it was -- including its
+   own consumeRetaliationDefBonus side effect, so a banked Brace/
+   Guarded Strike/Legion:6 bonus carries over to the action that
+   actually has a retaliation instead of being spent on one that
+   doesn't happen.
+
+Rewrote the existing flag test to exercise the real dispatch path
+(it previously called applyTreeUtilityAbilityEffect directly, which
+no longer sets the flag by design) and added a real end-to-end test
+confirming a live cast draws zero retaliation while the player's next
+action still ends the round normally. Toggle-verified against a stash
+of the combat.js fix: 25/27 without it, 27/27 with it restored.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/engine/combat.js                     | 49 ++++++++++++++++++++++++++++++++-
+ tools/tests/bruise_riftwalker_ledger.js | 48 +++++++++++++++++++++++++++-----
+ 2 files changed, 89 insertions(+), 8 deletions(-)
