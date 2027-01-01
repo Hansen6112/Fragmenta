@@ -349,6 +349,34 @@ record("RELENTLESS-TRACKING-STACKS-A-DEFENSE-DEBUFF-ON-CRITS-VS-THE-MARKED-TARGE
   const stacksUnmarked = (slot2.statuses.relentless_tracking_r1 || {}).stacks || 0;
   return { pass: stacksAtMarked === 3 && stacksUnmarked === 0, stacksAtMarked, stacksUnmarked };
 });
+
+// Bug fix (2 Jan 2027), Bug 47: the test above only checks the bag
+// entry's own `stacks` field reaches 3 -- enemyStatusStatTotalImpl's pct
+// branch (enemystatus.js) used to ignore `entry.stacks` entirely for a
+// percentage debuff, so effectiveEnemyDefense only ever applied ONE
+// stack's -5% no matter how many had actually accumulated. This checks
+// the real Defense value scales with stack count instead.
+record("RELENTLESS-TRACKING-EACH-STACK-ACTUALLY-LOWERS-DEFENSE-01", "effectiveEnemyDefense drops by 5% of base Defense per stack of relentless_tracking_r1, not just a flat -5% regardless of stack count", () => {
+  const sb = buildSandbox(true);
+  const s = freshScoutInCombat(sb);
+  learn(s, "hunters_mark", 1);
+  learn(s, "relentless_tracking", 1);
+  sb.G("useTreeAbility")(s, "hunters_mark");
+  const slot = sb.G("activeEnemySlot")(s.combat);
+  const creature = slot.creatureObj;
+  const baseDef = sb.G("effectiveEnemyDefense")(s, creature);
+  sb.G("runHookEntry")("tree:scout:relentless_tracking", s, "player", { state: s, holder: s, role: "player", isCrit: true, creature });
+  const defAt1Stack = sb.G("effectiveEnemyDefense")(s, creature);
+  sb.G("runHookEntry")("tree:scout:relentless_tracking", s, "player", { state: s, holder: s, role: "player", isCrit: true, creature });
+  sb.G("runHookEntry")("tree:scout:relentless_tracking", s, "player", { state: s, holder: s, role: "player", isCrit: true, creature });
+  const defAt3Stacks = sb.G("effectiveEnemyDefense")(s, creature);
+  const stacks = (slot.statuses.relentless_tracking_r1 || {}).stacks || 0;
+  const expectedAt3Stacks = baseDef * 0.85;
+  return {
+    pass: stacks === 3 && defAt1Stack < baseDef && defAt3Stacks < defAt1Stack && Math.abs(defAt3Stacks - expectedAt3Stacks) < 1e-6,
+    baseDef, defAt1Stack, defAt3Stacks, stacks, expectedAt3Stacks,
+  };
+});
 record("RELENTLESS-TRACKING-RANK-2-USES-THE-8-PCT-STATUS-ID-01", "rank 2 inflicts relentless_tracking_r2, not _r1", () => {
   const sb = buildSandbox(true);
   const s = freshScoutInCombat(sb);

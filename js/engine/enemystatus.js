@@ -42,7 +42,20 @@ function enemyStatusOwnedBy(slot, statusId, who) {
 // raw per-slot penalty field it already read (enemyAtkPenalty/
 // enemyDefPenalty stay alive for Unsettling/synergy.js's own unrelated,
 // still-permanent writes; this is the NEW table-driven half of the total).
-function enemyStatusStatTotalImpl(slot, statKey, pct) {
+// Bug fix (2 Jan 2027), Bug 47: this used to take a `pct` flag and skip
+// the `* entry.stacks` multiply for a percentage debuff -- byte-identical
+// for every OTHER pct debuff in STATUS_EFFECTS (every one of them is
+// stackable: false, so entry.stacks is always 1 anyway), but Relentless
+// Tracking (relentless_tracking_r1/_r2, enemyabilities.js) is stackable
+// up to 3 with a real defPct per stack -- the modifier entry's own
+// comment (modifiers.js, "tree:scout:hunt_master:relentless_tracking")
+// already assumed this multiplied by stacks; it never did, so only the
+// FIRST of up to 3 stacks ever lowered Defense. Both branches now do the
+// identical multiply, so the flag -- and the distinction it drew -- is
+// gone; enemyStatusFlatStatTotal/enemyStatusPctStatTotal stay as two
+// named callers (statKey's own "agi" vs "agiPct" convention already
+// tells them apart) rather than being collapsed into one.
+function enemyStatusStatTotalImpl(slot, statKey) {
   const bag = slot && slot.statuses;
   let total = 0;
   if (!bag) return total;
@@ -51,15 +64,15 @@ function enemyStatusStatTotalImpl(slot, statKey, pct) {
     if (!def || !def.debuff) continue;
     const val = def.debuff[statKey];
     if (typeof val !== "number") continue;
-    total += pct ? val : val * (entry.stacks || 1);
+    total += val * (entry.stacks || 1);
   }
   return total;
 }
 function enemyStatusFlatStatTotal(slot, statKey) {
-  return enemyStatusStatTotalImpl(slot, statKey, false);
+  return enemyStatusStatTotalImpl(slot, statKey);
 }
 function enemyStatusPctStatTotal(slot, statKey) {
-  return enemyStatusStatTotalImpl(slot, statKey, true);
+  return enemyStatusStatTotalImpl(slot, statKey);
 }
 
 // §1.3: the one function every enemy-side status application goes
