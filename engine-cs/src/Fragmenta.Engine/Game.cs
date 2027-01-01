@@ -76,6 +76,7 @@ namespace Fragmenta.Engine
                 // JavaScript game still rolls for it.
                 _rng.Next();
             }
+            if (State.Combat != null) NewPipeline().ThaunsShadow(lines);
             if (State.Combat != null) lines.Add(Prompt());
             return lines;
         }
@@ -172,6 +173,7 @@ namespace Fragmenta.Engine
             CombatState combat = State.Combat!;
             Pipeline pipeline = NewPipeline();
             var lines = new List<string>();
+            combat.LastAttack = "basic_attack";
             if (!ReachPlayersTurn(pipeline, lines)) return lines;
 
             combat.PressAdvance(State, attacking: true);
@@ -207,14 +209,17 @@ namespace Fragmenta.Engine
         /// Defense until then. Only an attack always prints the prompt: after
         /// anything else, there has to be more to choose than "fight / flee".
         /// </summary>
-        private void FinishRound(Pipeline pipeline, Enemy target, int guard, List<string> lines, bool afterAttack, bool holdsTheLine = true)
+        private void FinishRound(Pipeline pipeline, Enemy target, int guard, List<string> lines, bool afterAttack, bool holdsTheLine = true, Enemy? decoyed = null)
         {
             CombatState combat = State.Combat!;
-            bool targetMissed = ActAfterPlayer(pipeline, lines, guard);
+            var after = new List<string>();
+            bool targetMissed = ActAfterPlayer(pipeline, after, guard, decoyed);
+            if (decoyed != null && State.Combat != null && decoyed.Alive) lines.Add($"{Text.WithThe(decoyed.Template.Name, capitalize: true)} wastes its attack on the decoy -- you take no damage from it this turn.");
+            lines.AddRange(after);
             if (holdsTheLine) pipeline.HoldTheLine(lines);
-            if (targetMissed && State.Combat != null && combat.Target.Hp > 0 && State.Equipment.HasEffect("riposte"))
+            if (targetMissed && State.Combat != null && combat.Target.Hp > 0)
             {
-                pipeline.Riposte(target, lines);
+                pipeline.StrikeBack(target, lines);
                 if (target.Alive && target.Hp <= 0) Kill(target, lines);
             }
 
@@ -253,6 +258,7 @@ namespace Fragmenta.Engine
         private void ActBeforePlayer(Pipeline pipeline, List<string> lines)
         {
             CombatState combat = State.Combat!;
+            pipeline.DrawPatiently();
             combat.InterposeUsed = false;
             combat.BloodiedResolveUsed = false;
             foreach (Enemy enemy in combat.Enemies)
@@ -283,8 +289,8 @@ namespace Fragmenta.Engine
             }
         }
 
-        // Everyone who hasn't acted yet. Returns whether the target attacked the player and missed.
-        private bool ActAfterPlayer(Pipeline pipeline, List<string> lines, int guard)
+        // Everyone who hasn't acted yet, except an enemy with a decoy. Returns whether the target attacked the player and missed.
+        private bool ActAfterPlayer(Pipeline pipeline, List<string> lines, int guard, Enemy? decoyed = null)
         {
             Enemy target = State.Combat!.Target;
             bool targetMissed = false;
@@ -295,7 +301,7 @@ namespace Fragmenta.Engine
                 {
                     if (companion.Alive && !companion.ActedEarly) pipeline.CompanionTurn(companion, lines);
                 }
-                else if (next is Enemy enemy && enemy.Alive)
+                else if (next is Enemy enemy && enemy.Alive && enemy != decoyed)
                 {
                     int? damage = null;
                     if (enemy.ActedEarly) lines.Add($"{Text.WithThe(enemy.Template.Name, capitalize: true)} already acted first this round and doesn't get a follow-up strike.");
@@ -375,8 +381,7 @@ namespace Fragmenta.Engine
                 if (State.Combat == null || State.Health <= 0) return lines;
             }
             Pipeline pipeline = NewPipeline();
-            // JAVASCRIPT BUG, copied: a fading companion acts here too.
-            foreach (Companion companion in State.Party.FindAll(c => c.Alive))
+            foreach (Companion companion in State.Party.FindAll(c => c.Standing))
             {
                 if (State.Combat == null || !State.Combat.Living.Any()) break;
                 pipeline.CompanionTurn(companion, lines);
@@ -388,8 +393,7 @@ namespace Fragmenta.Engine
         }
 
         // An enemy's statuses hurt it and run out. Dying of one can end the fight.
-        // Returns whether it burned to death.
-        private bool NextStatusRound(Enemy enemy, int targetIndex, List<string> lines)
+        private void NextStatusRound(Enemy enemy, int targetIndex, List<string> lines)
         {
             CombatState combat = State.Combat!;
             string name = Text.WithThe(enemy.Template.Name, capitalize: true);
@@ -408,7 +412,7 @@ namespace Fragmenta.Engine
                         combat.TargetIndex = combat.Enemies.IndexOf(enemy);
                         Kill(enemy, lines);
                         if (combat.Enemies[targetIndex].Alive) combat.TargetIndex = targetIndex;
-                        return id == "burning";
+                        return;
                     }
                 }
                 if (status.Effect.SkipsTurn) continue;
@@ -423,7 +427,6 @@ namespace Fragmenta.Engine
                 else if (id == "frozen") lines.Add($"{name} thaws out.");
                 else if (id != "burning" && id != "bleed") lines.Add($"{name}'s {status.Effect.Name} fades.");
             }
-            return false;
         }
 
         // The rest follow in the order they were given.
@@ -456,10 +459,8 @@ namespace Fragmenta.Engine
             foreach (Enemy enemy in combat.Enemies)
             {
                 if (!enemy.Alive) continue;
-                bool burnedToDeath = NextStatusRound(enemy, targetIndex, lines);
+                NextStatusRound(enemy, targetIndex, lines);
                 if (State.Combat == null) return;
-                // An enemy that burns to death keeps its cooldowns as they are.
-                if (burnedToDeath) continue;
                 enemy.SelfDebuffs.RemoveAll(d => --d.Turns <= 0);
                 foreach (string id in enemy.Cooldowns.Keys.ToArray()) enemy.Cooldowns[id] = Math.Max(0, enemy.Cooldowns[id] - 1);
                 // Killed by a blow that wasn't aimed at it: see Pipeline.Strike.
@@ -477,7 +478,8 @@ namespace Fragmenta.Engine
                     int damage = JsMath.Round(State.MaxHealth * status.Effect.Dot.PctMaxHp * status.Stacks);
                     if (damage > 0)
                     {
-                        NewPipeline().LoseHealth(damage);
+                        NewPipeline().LoseHealth(damage, overTime: true);
+                        combat.TookDamage = true;
                         lines.Add($"{status.Effect.Name} saps {damage} health.");
                         combat.LastHitType = status.Effect.DamageType;
                     }
@@ -497,7 +499,7 @@ namespace Fragmenta.Engine
 
             combat.Round += 1;
             if (combat.Round % 3 != 0) return;
-            if (State.Equipment.HasSetBonus("heartwood_vitality")) lines.Add($"Heartwood Vitality mends you for {State.HealEvenIfDown((int)Math.Ceiling(State.MaxHealth * 0.02))} health.");
+            if (State.Equipment.HasSetBonus("heartwood_vitality")) lines.Add($"Heartwood Vitality mends you for {State.Heal((int)Math.Ceiling(State.MaxHealth * 0.02))} health.");
             if (State.Equipment.HasEffect("living_steel") && combat.LivingSteel < 5)
             {
                 combat.LivingSteel += 1;
@@ -513,7 +515,7 @@ namespace Fragmenta.Engine
             Enemy dead = combat.Target;
             CreatureTemplate template = enemy.Template;
             double danger = _data.DangerClassMultipliers[template.DangerClass];
-            if (combat.LastAbility == "breaking_point") combat.Cooldowns["breaking_point"] = 0;
+            if (combat.LastAttack == "breaking_point") combat.Cooldowns["breaking_point"] = 0;
             lines.Add($"{DeathLine(enemy, dead.LastHurtBy)} {template.CombatNotes}".Trim());
 
             int gold = JsMath.Round(_rng.Int(1, 4) * Math.Ceiling(enemy.Level / 5.0) * danger * enemy.Stats.RewardMult);
@@ -528,8 +530,10 @@ namespace Fragmenta.Engine
             }
 
             if (State.Equipment.HasEffect("blood_debt") && State.Health < State.MaxHealth)
-                lines.Add($"Blood Debt repaid — you're mended for {State.HealEvenIfDown((int)Math.Ceiling(State.MaxHealth * 0.2))} health.");
+                lines.Add($"Blood Debt repaid — you're mended for {State.Heal((int)Math.Ceiling(State.MaxHealth * 0.2))} health.");
             if (State.Equipment.HasEffect("swift_passage")) State.SwiftPassageReady = true;
+            NewPipeline().AfterKill(enemy, lines);
+            GainVanguardMomentum(combat, lines);
             dead.Alive = false;
             int remaining = combat.Living.Count();
             if (remaining > 0)
@@ -551,7 +555,6 @@ namespace Fragmenta.Engine
                 Regrow(lines);
             }
             State.RecomputeStats();
-            GainVanguardMomentum(combat, lines);
             lines.AddRange(State.GainXp(JsMath.Round(enemy.Level * 3 * danger * enemy.Stats.RewardMult)));
         }
 
@@ -582,12 +585,9 @@ namespace Fragmenta.Engine
         private void GainVanguardMomentum(CombatState combat, List<string> lines)
         {
             if (!State.Equipment.HasSetBonus("vanguard_momentum")) return;
-            bool fightOver = State.Combat == null;
-            int stacks = 1 + (fightOver ? State.VanguardMomentumAfterFights : combat.VanguardMomentum);
-            if (stacks > 5) return;
-            if (fightOver) State.VanguardMomentumAfterFights = stacks;
-            else combat.VanguardMomentum = stacks;
-            lines.Add($"Vanguard Momentum — the fight sharpens you; +{State.Scaled(1)} Attack ({stacks}/5 this streak).");
+            if (combat.VanguardMomentum == 5) return;
+            combat.VanguardMomentum += 1;
+            lines.Add($"Vanguard Momentum — the fight sharpens you; +{State.Scaled(1)} Attack ({combat.VanguardMomentum}/5 this streak).");
         }
 
         private string? RollLoot(CreatureTemplate template, double danger)

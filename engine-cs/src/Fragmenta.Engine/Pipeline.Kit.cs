@@ -111,14 +111,14 @@ namespace Fragmenta.Engine
                 lines.Add($"{companion.Name} lunges at {name} and misses.");
                 return;
             }
-            int damage = CompanionDamage(companion, target);
-            KitStrike(target, damage, $"{companion.Name} strikes {name} for {damage} damage.", lines);
+            int damage = WithBonuses(companion, target, CompanionDamage(companion, target));
+            KitStrike(companion, target, damage, $"{companion.Name} strikes {name} for {damage} damage.", lines);
         }
 
         private void UseKitAbility(Companion companion, KitAbility ability, List<Enemy> enemies, List<string> lines)
         {
             KitState kit = companion.Kit!;
-            kit.Cooldowns[ability.Id] = CooldownWithGear(companion, ability.Cooldown);
+            kit.Cooldowns[ability.Id] = CooldownWithGear(companion, ability.Id, ability.Cooldown);
             if (ability.TauntTurns > 0)
             {
                 kit.TauntTurns = ability.TauntTurns;
@@ -155,14 +155,14 @@ namespace Fragmenta.Engine
                 attack *= 1 + kit.Empowered;
                 kit.EmpoweredTurns = 0;
             }
-            int damage = KitAbilityDamage(companion, target, attack * ability.AtkMult, target.Def * (1 - ability.DefIgnorePct));
-            KitStrike(target, damage, $"{companion.Name} lands {ability.Name} on {Text.WithThe(target.Template.Name)} for {damage} damage.", lines);
+            int damage = WithBonuses(companion, target, KitAbilityDamage(companion, target, attack * ability.AtkMult, target.Defense * (1 - ability.DefIgnorePct)));
+            KitStrike(companion, target, damage, $"{companion.Name} lands {ability.Name} on {Text.WithThe(target.Template.Name)} for {damage} damage.", lines);
             if (!ability.SplashAll) return;
             foreach (Enemy other in enemies.Where(e => e != target))
             {
-                damage = KitAbilityDamage(companion, other, attack * ability.SplashAtkMult, other.Def);
+                damage = KitAbilityDamage(companion, other, attack * ability.SplashAtkMult, other.Defense);
                 Stagger(other, ability);
-                KitStrike(other, damage, $"The blow's shockwave catches {Text.WithThe(other.Template.Name)} for {damage} damage.", lines);
+                KitStrike(companion, other, damage, $"The blow's shockwave catches {Text.WithThe(other.Template.Name)} for {damage} damage.", lines);
             }
             if (target.Alive) Stagger(target, ability);
         }
@@ -173,10 +173,11 @@ namespace Fragmenta.Engine
             return AtLeastOne(Mitigate(power, defense) * (1 - CoverReduction(target)));
         }
 
-        private void KitStrike(Enemy target, int damage, string line, List<string> lines)
+        private void KitStrike(Companion companion, Enemy target, int damage, string line, List<string> lines)
         {
             Hurt(target, damage, "physical");
             if (damage > 0) target.HitsByCompanions += 1;
+            if (companion.Equipment.HasEffect("guarded_strike")) companion.GuardedStrike = 2;
             lines.Add(line);
             if (target.Hp > 0 || !target.Alive) return;
             KillOne(target, lines);
@@ -228,7 +229,7 @@ namespace Fragmenta.Engine
             KitState kit = companion.Kit!;
             if (kit.RetaliateTurns <= 0 || !attacker.Alive) return;
             int damage = AtLeastOne(Mitigate(companion.Atk * (kit.Retaliate + Veteran(companion)), attacker.Def) * (1 - CoverReduction(attacker)));
-            KitStrike(attacker, damage, $"{companion.Name} answers the blow, retaliating against {Text.WithThe(attacker.Template.Name)} for {damage} damage.", lines);
+            KitStrike(companion, attacker, damage, $"{companion.Name} answers the blow, retaliating against {Text.WithThe(attacker.Template.Name)} for {damage} damage.", lines);
         }
 
         // Veteran of a Hundred Battles: a better aim and harder retaliation for every tenth of Health lost.

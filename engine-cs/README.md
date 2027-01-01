@@ -22,6 +22,8 @@ Street Bandit and Hired Blade.
 - the Warrior's six ability trees (Bulwark, Breaker, Onslaught, Kar'Mhal's Rite,
   Berserker, Juggernaut): finding a tree, points, learning, forks, starting
   over, and all 52 abilities in a fight
+- the Scout's six (Marksman, Skirmisher, Lancer, The Predator's Way, Hunt
+  Master, Nightblade), also with 52 abilities
 - each enemy's abilities, with Bleeding, Venomed, Disoriented, Drowsy, Asleep
   and Defense penalties
 - putting gear on and taking it off, two-handed weapons, what items and sets
@@ -33,7 +35,7 @@ Street Bandit and Hired Blade.
 
 ## What doesn't yet
 
-The ability trees of the other four classes, a second element, the 12 Divine Regalia sets, First Sword's
+The ability trees of the other three classes, a second element, the 12 Divine Regalia sets, First Sword's
 Regalia at six pieces, using items, treating injuries, recruiting companions,
 what becomes of a dead one, Hadrian's quest and its rewards, enemies that attack from range or have passives, elites and bosses.
 The engine stops with an error on a class, enemy, item or data field it doesn't
@@ -53,68 +55,60 @@ pieces of one Divine Regalia and Hadrian's quest rewards are refused.
 It has to match the JavaScript game, so these are the same in both. Fix them in
 `js/` first, then here:
 
-- Vanguard Momentum from the kill that ends a fight is counted apart from the
-  rest, carries on between fights and never adds Attack (`modifierStateHost`).
-- What gear should do once a fight, a companion does once ever: Opening Reach,
-  Hunter's Instinct, Hold the Line. Carapace Adaptation's Defense is never lost
-  (`startCombat` resets these for the player only).
-- When the only companion left is fading, enemies always attack them and never
-  the player (`pickEnemyAttackTargetCore`, a division by zero).
-- A fading companion still acts when an escape fails (`attemptFlee`).
-- Rend hits a companion harder when the player is bleeding, not the companion.
-- Attack bonuses and Guarded Strike from gear do nothing for Hadrian. Neither do
-  Disciplined Formation (Legion) and Siege Corps' six pieces for any companion.
-- Feinting Edge shortens every cooldown of Hadrian's, not the first of each.
-- The Agility an enemy loses to Chilled and Frozen doesn't help the player's
-  attacks and abilities hit it, only ripostes and companions (`playerAttack` and
-  `useElementAbility` pass on a copy of the enemy without its statuses).
-- The Defense an enemy loses to Corrode and Concuss doesn't help companions
-  (`stat` in `js/engine/combatant.js`).
-- Living Forge, Blood Debt and Heartwood Vitality heal a player who is down, and
-  they stay down (`healFighter`, where other healing uses `applyHeal`).
-- An enemy that burns to death doesn't move its cooldowns on. Nothing shows it.
+- Opening Reach, Hunter's Instinct and Hold the Line should work once a fight,
+  but for a companion they work once ever (`startCombat` in
+  `js/engine/combat.js` doesn't reset `firstPhysicalAttackDone`,
+  `actionCounter` and `holdTheLineUsed` for them).
+- The bonus against bleeding enemies counts for Hadrian when the enemy the player
+  faces is bleeding, not the one he hits (`bleedExploitationMultiplier`).
+
+In the Scout's ability trees:
+
+- With Pack Instinct or Kill Zone, a basic attack or a free strike (Riposte,
+  Countercut, Set the Spear) that hits stops the game with an error:
+  `applyOpeningReach` and the others leave `state` out of what they pass to
+  `calculateLateOutgoingMultiplier`. This is the one thing the C# doesn't copy.
+  Recordings end just before it.
+- Pack Instinct and Kill Zone double the damage instead of adding 10% and 15% or
+  25%. Their values are 1.1 and 1.15 where 0.1 and 0.15 belong.
+- Balanced Grip and Light Step do nothing, because nothing reads the Agility and
+  Speed they give (`effectivePlayerAgility`).
+- Hiding does nothing without a companion. Enemies should lose 25 Accuracy, but
+  nothing reads `concealedAccuracyPenalty`.
+- Shrouded Execution only works during Master of Shadows, because attacking has
+  already ended hiding when it looks. So does Grim Harvest, except that with
+  Aunel, which hides the player after a kill, it always works.
+- An attack strengthened by Feint or Aunel ends hiding before the Nightblade's
+  own rule does, so Twice the Knife gets nothing, and Master of Shadows ends
+  early.
+- Exploit the Gap needs a Staggered enemy, but nothing the Scout has Staggers
+  one. Only Concuss, from an item with Trailblazer, does.
+- Relentless Tracking counts up to three stacks, but only one lowers Defense
+  (`enemyStatusStatTotalImpl`).
+- Slowed doesn't slow enemies: nothing reads `spdPct` and `agiPct` for them.
+- The Bleed from Thoren does no damage (`inflictStatusOnHit` gives it no
+  amount).
+- When Volley, Sweep or Impaler hits several enemies, Apex Hunter limits the
+  damage to all of them by the Health of the one the player faces.
+- Aimed Shot's Accuracy also counts for Riposte, Countercut and Set the Spear
+  until the next attack.
+- Master of Shadows prints the line of Unending Onslaught: its own is outside
+  `selfTimedField`.
 
 In the Warrior's ability trees:
 
-- Nothing checks that there is enough Rage for an ability (`useTreeAbility` in
-  `js/engine/combat.js`).
-- War-Chant, Frenzy and Kar'Mhal's Chosen raise Attack only once stats are worked
-  out again, such as after a kill. For companions War-Chant never does
-  (`applyTreeUtilityAbilityEffect`).
-- The Health from Thick-Skinned and Titan's Stride is lost when stats are worked
-  out again, and then taken away a second time by starting over or when Titan's
-  Stride ends (`recomputeStats` doesn't add it).
-- Shield Training and Throw Caution change Defense twice.
-- The extra hits of Butcher's Gamble do full damage (`resolvePlayerExtraHits`).
-- A follow-up blow after a kill lands on the next enemy, with the name and
-  Defense of the dead one. If it kills, the dead one pays out again, and the one
-  that really died stays in the fight until the next round starts
-  (`applyAndReactPlayerActor` in `js/engine/pipeline.js`).
-- Press the Gap and Breaking Point still change basic attacks after them,
-  because `actionIdInFlight` isn't cleared.
-- The limits on damage bonuses are shared by all hits of one action
-  (`ctx.bucketTotals`).
-- Bonebreaker, Endure the Storm and the passive half of Unending Onslaught do
-  nothing. Mountain's Weight only adds to ripostes. Iron Hide's bonus for heavy
-  armor never applies, because no item is heavy.
-- Brace for Impact never doubles Plating: it runs out just before Plating is
-  added (`beginTurn` in `js/engine/combat.js`).
-- Burning from Ash and Ember and Bleeding from Heavy Mastery do no damage.
-- While Kar'Mhal's Chosen lasts, Soul Leech heals 10% of what it healed instead
-  of 10% of the damage (`calculateHealIncoming` overwrites `ctx.edmg`).
+- When a basic attack kills, the follow-up blow of Dual Wield Training or
+  Unending Onslaught lands on the next enemy with the name and Defense of the
+  dead one (`creatureObj` in `playerAttack`, `js/engine/pipeline.js`).
+- Bleeding from Deep Cut and the weakness from Hamstring go to the enemy the
+  player faces when Cleave or Storm of Steel hits another one (`js/engine/pipeline.js`).
+  The line names the one that was hit.
+- War-Chant does nothing for companions (`applyTreeUtilityAbilityEffect`).
 - Interpose and The Last Wall can take the player's last Health without the
   player falling at that moment (`interposeRedirectedDamage`).
-- Frenzy prints the message of Unending Onslaught.
 
-One isn't copied: the JavaScript game crashes when Wild Swings or Twin Fury kills
-with a swing after the first (`chooseTargets` gives that swing the index -1, and
-`applyAndReactPlayerActor` uses it). Here the enemy just dies. Recordings end
-before the crash.
-
-Three descriptions in the game promise something the rules don't do. Flurry says
-two strikes, but it is one. Concuss says the enemy loses its next action, but it
-only gets slower and loses Defense. Corrode says its effect is permanent, but it
-lasts three turns.
+The description of Corrode says that using it again makes it last longer, but
+the game refuses to use it on an enemy that is already corroded.
 
 ## Checking it
 
@@ -138,7 +132,7 @@ FRAGMENTA_FIGHTS=/tmp/fights.jsonl dotnet test engine-cs
 12 item effects, and `--sets 100` 100 for each of the others and each set bonus. `--companions
 5000` records fights beside companions, and `--companion-gear 100` 100 for each
 effect and set bonus that does something for them. `--trees 40` records 40 for
-each ability of the Warrior's trees. `--spells 60` records 60 for
+each ability of the Warrior's trees, and with `--class scout` of the Scout's. `--spells 60` records 60 for
 each element and for each effect and set bonus that matters to them.
 
 ## When the JavaScript game changes

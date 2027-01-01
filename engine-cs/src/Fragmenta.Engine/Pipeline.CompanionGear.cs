@@ -7,12 +7,11 @@ namespace Fragmenta.Engine
     // What a companion's items and sets do besides adding to their stats. Some
     // of what these do for the player doesn't work for a companion in the
     // JavaScript game either, so it is left out here:
-    //  - The attack bonuses and Guarded Strike do nothing for a companion with
-    //    abilities, not even on an ordinary attack.
-    //  - Brace only counts for the defensive and support stances of a companion
-    //    without abilities.
-    //  - Disciplined Formation (6 pieces of Legion) and the Attack from 6 pieces
-    //    of Siege Corps are granted but never used.
+    //  - Opening Reach does nothing for a companion with abilities, and no
+    //    attack bonus counts for the shockwave of Groundbreaker.
+    //  - Brace, Disciplined Formation (6 pieces of Legion) and the Attack from 6
+    //    pieces of Siege Corps only come from the defensive and support stances
+    //    of a companion without abilities.
     internal sealed partial class Pipeline
     {
         /// <summary>What happens to a companion at the start of each round.</summary>
@@ -32,11 +31,18 @@ namespace Fragmenta.Engine
             if (!companion.FirstHitLanded && gear.HasEffect("opening_reach"))
                 damage = JsMath.Round(damage * (1 + ((gear.HasSetBonus("norrvael_silent_hunter") ? 1.3 : 1.15) - 1)));
             companion.FirstHitLanded = true;
+            return WithBonuses(companion, target, damage);
+        }
 
+        private int WithBonuses(Companion companion, Enemy target, int damage)
+        {
+            Equipment gear = companion.Equipment;
             double conditional = 0;
             bool widened = gear.HasSetBonus("vanguard_executioner_40") || gear.HasSetBonus("contracthunter_executioner_40") || gear.HasSetBonus("drakehunter_executioner_40");
             if (gear.HasEffect("executioner") && target.Hp <= target.Stats.Hp * (widened ? 0.4 : 0.3)) conditional += 0.2;
-            if (gear.HasSetBonus("bleed_exploitation") && target.Status("bleed") != null) conditional += 1.2 - 1;
+            // JAVASCRIPT BUG, copied: this looks at whoever the player faces
+            // (`bleedExploitationMultiplier`), and Hadrian picks his own target.
+            if (gear.HasSetBonus("bleed_exploitation") && _combat.Target.Status("bleed") != null) conditional += 1.2 - 1;
             if (gear.HasEffect("hunters_instinct") && companion.RoundsFought == 1) conditional += 1.3 - 1;
             double burst = gear.HasEffect("temporal_echo") && companion.RoundsFought % 5 == 0 ? 1 : 0;
             return JsMath.Round(damage * ((1 + Math.Min(conditional, _data.DamageBonusCaps.Conditional)) * (1 + Math.Min(burst, _data.DamageBonusCaps.Burst))));
@@ -44,13 +50,16 @@ namespace Fragmenta.Engine
 
         private static void Brace(Companion companion)
         {
-            if (companion.Equipment.HasEffect("brace")) companion.Brace = companion.Equipment.HasSetBonus("stonewarden_brace_5") ? 5 : 3;
+            Equipment gear = companion.Equipment;
+            if (gear.HasSetBonus("legion_disciplined_formation")) companion.Formation = 3;
+            if (!gear.HasEffect("brace")) return;
+            companion.Brace = gear.HasSetBonus("stonewarden_brace_5") ? 5 : 3;
+            if (gear.HasSetBonus("siegecorps_brace_atk")) companion.SiegeCharge = true;
         }
 
-        private int CooldownWithGear(Companion companion, int cooldown)
+        private int CooldownWithGear(Companion companion, string ability, int cooldown)
         {
-            // JAVASCRIPT BUG, copied: for the player this is only the first use of each ability in a fight.
-            if (companion.Equipment.HasEffect("feinting_edge")) cooldown = Math.Max(0, cooldown - 1);
+            if (companion.Equipment.HasEffect("feinting_edge") && companion.Feinted.Add(ability)) cooldown -= 1;
             if (cooldown > 0 && !companion.TacticalMemoryUsed && companion.Equipment.HasEffect("tactical_memory") && _rng.Next() < 0.2)
             {
                 companion.TacticalMemoryUsed = true;
@@ -75,7 +84,7 @@ namespace Fragmenta.Engine
             companion.Ripostes += 1;
             double power = _rng.Int(Math.Max(1, JsMath.Round(companion.Atk * 0.85)), JsMath.Round(companion.Atk * 1.15));
             int damage = AtLeastOne(Mitigate(power, attacker.Def) * 0.5 * (1 - CoverReduction(attacker)));
-            KitStrike(attacker, damage, $"{companion.Name} seizes the opening — a free riposte on {Text.WithThe(attacker.Template.Name)} for {damage} damage.", lines);
+            KitStrike(companion, attacker, damage, $"{companion.Name} seizes the opening — a free riposte on {Text.WithThe(attacker.Template.Name)} for {damage} damage.", lines);
         }
 
         private void CompanionHoldsTheLine(Companion companion, List<string> lines)

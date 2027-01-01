@@ -29,6 +29,9 @@ namespace Fragmenta.Engine
         }
 
         /// <summary>A whole number from min to max, both included.</summary>
+        /// <summary>The same between numbers that aren't whole: a whole step up from `min`.</summary>
+        public double Between(double min, double max) => Math.Floor(Next() * (max - min + 1)) + min;
+
         public int Int(double min, double max) => (int)(Math.Floor(Next() * (max - min + 1)) + min);
 
         /// <summary>A position in a list of this length.</summary>
