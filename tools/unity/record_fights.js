@@ -93,7 +93,7 @@ function snapshot(s) {
       }
       if (s.class === "apothecary") {
         out.trees.apothecary = {
-          volatility: p.deepfireVolatilityStacks, unbound: p.pendingGethakUnboundBonusPct, purge: p.pendingPurgeBonusPct || 0, element: p.pendingUtilityElementChoice || null,
+          volatility: p.deepfireVolatilityStacks, unbound: p.pendingGethakUnboundBonusPct, purge: p.pendingPurgeBonusPct || 0,
           shields: s.party.map((a) => a.tempHealth || 0), freeActionsUsed: Object.keys(p.freeActionsUsed || {}),
         };
       }

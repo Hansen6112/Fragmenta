@@ -178,7 +178,7 @@ public sealed class Transcript
             {
                 snapshot["trees"]!["apothecary"] = JObject.FromObject(new
                 {
-                    volatility = c.Volatility, unbound = c.UnboundBonus, purge = c.PurgeBonus, element = c.ChosenElement,
+                    volatility = c.Volatility, unbound = c.UnboundBonus, purge = c.PurgeBonus,
                     shields = s.Party.Select(p => p.TempHealth), freeActionsUsed = c.Spent,
                 });
             }

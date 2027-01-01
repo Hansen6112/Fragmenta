@@ -133,7 +133,7 @@ namespace Fragmenta.Engine
             double opening = OpeningAct();
             StrikeFromHiding(enemy);
             DecideCrit(enemy, swing);
-            string damageType = _combat.NextAttack != null && _combat.NextAttackBurns ? "fire" : swing.DamageType ?? WeaponDamageType;
+            string damageType = _combat.NextAttack != null && _combat.NextAttackBurns ? "fire" : swing.DamageType ?? _combat.Buffs.Find(BuffKind.Infused)?.Element ?? WeaponDamageType;
             bool melee = swing.Delivery == "melee";
             int damage = AtLeastOne(RollPlayerDamage(enemy, swing, damageType, out bool critical) * (melee ? 1 - CoverReduction(_combat.Target) : 1));
             damage = JsMath.Round(damage * _data.DamageTagMultiplier(enemy.Template, damageType));
@@ -234,7 +234,7 @@ namespace Fragmenta.Engine
             _combat.Draw = 0;
             if (_combat.Buffs.Find(BuffKind.Infused) is Buff infused)
             {
-                if (Rank("resonance") > 0 && infused.Element == damageType && enemy.Template.DmgTags.TryGetValue(damageType!, out string? tag) && tag == "weak") Add(conditional, 0.05);
+                Add(conditional, Resonance(_combat.Buffs, damageType));
                 Add(conditional, infused.Amount);
             }
             Add(conditional, Math.Min(3, faced.Statuses.Count) * ByRank("compound_toxicity", 0.05, 0.08, 0.1));
@@ -279,11 +279,17 @@ namespace Fragmenta.Engine
         public int? EnemyAttack(Enemy enemy, List<string> lines, int extraDefense = 0)
         {
             string name = Text.WithThe(enemy.Template.Name, capitalize: true);
-            EnemyStatus? stunned = enemy.Statuses.Find(s => s.Effect.SkipsTurn);
+            EnemyStatus? stunned = enemy.Status("stunned");
             if (stunned != null)
             {
                 if (--stunned.Stacks <= 0) enemy.Statuses.Remove(stunned);
                 lines.Add($"{name} is still reeling and doesn't attack.");
+                return 0;
+            }
+            if (enemy.Status("asleep") is EnemyStatus asleep)
+            {
+                enemy.Statuses.Remove(asleep);
+                lines.Add($"{name} is fast asleep and doesn't attack.");
                 return 0;
             }
             EnemyAbility? ability = ChooseAbility(enemy);

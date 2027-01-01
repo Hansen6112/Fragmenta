@@ -220,12 +220,6 @@ namespace Fragmenta.Engine
         public double UnboundBonus { get; set; }
         public double PurgeBonus { get; set; }
 
-        /// <summary>
-        /// The element last chosen for an Elementist's ability that isn't an attack.
-        /// JAVASCRIPT BUG, copied: it stays, so choosing none repeats it instead of using
-        /// the ability's usual one (`pendingUtilityElementChoice`).
-        /// </summary>
-        public string? ChosenElement { get; set; }
 
         // ---- The Mage ----
 

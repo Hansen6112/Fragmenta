@@ -196,9 +196,9 @@ namespace Fragmenta.Engine
                 companion = State.Party.Find(c => c.Alive && Matches(c.Name, friend));
                 if (companion == null) return new List<string> { $"No one in your party matches \"{friend}\"." };
             }
-            if (ability.Elements != null && element != null) combat.ChosenElement = element;
 
             Pipeline pipeline = NewPipeline();
+            pipeline.ChosenElement = element;
             var lines = new List<string>();
             int rank = State.Rank(node.Id);
             int? cooldown = CooldownOf(node, rank);

@@ -109,7 +109,7 @@ namespace Fragmenta.Engine
         {
             CheckDamageType(companion.Equipment, target);
             double power = _rng.Int(JsMath.Round(attack * 0.85), JsMath.Round(attack * 1.15));
-            return AtLeastOne(Mitigate(power, target.Defense) * (1 - (melee ? CoverReduction(target) : 0)));
+            return AtLeastOne(Mitigate(power, EnemyResistance(target, DamageTypeOf(companion), target.Defense)) * (1 - (melee ? CoverReduction(target) : 0)));
         }
 
         // ---- Being attacked ----
@@ -187,7 +187,7 @@ namespace Fragmenta.Engine
             bool melee = (ability?.Delivery ?? enemy.Template.Delivery) == "melee";
             if (covered && melee) damage = JsMath.Round(damage * (1 - _data.Formation.BackRowMeleePenalty));
             if (companion.Equipment.HasSetBonus("legion_shield_wall")) damage = JsMath.Round(damage * 0.9);
-            double less = (melee && _combat.IsCovered(companion.Position) ? _data.Formation.CoverDamageReduction : 0) + companion.Buffs.Of(BuffKind.TakesLess) + TemperedBlood(companion.Buffs);
+            double less = (melee && _combat.IsCovered(companion.Position) ? _data.Formation.CoverDamageReduction : 0) + companion.Buffs.Of(BuffKind.TakesLess) + TemperedBlood(companion.Buffs) + WardAgainst(companion.Buffs, damageType);
             damage = JsMath.Round(damage * (1 - Math.Min(less, _data.DamageBonusCaps.IncomingMitigation)));
 
             var saved = new List<string>();

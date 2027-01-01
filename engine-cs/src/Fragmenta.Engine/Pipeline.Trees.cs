@@ -183,6 +183,7 @@ namespace Fragmenta.Engine
             Hurt(target, damage, "physical");
             lines.Add(line(damage));
             TellAfterHit(lines);
+            if (target.Hp > 0) InfusedStrike(null, target, damage, lines);
             if (target.Hp <= 0)
             {
                 _deaths += 1;
@@ -245,8 +246,6 @@ namespace Fragmenta.Engine
 
         // One it already has lasts as long as the longer of the two.
         // Some turn into another one instead.
-        // JAVASCRIPT BUG, copied: an enemy that falls asleep loses nothing by it, and is no longer
-        // drowsy either, because nothing reads Asleep.
         private void Afflict(Enemy enemy, string id, int? turns = null, int damage = 0, int? stacks = null, int? maxStacks = null, string? source = null)
         {
             EnemyStatusEffect effect = _data.EnemyStatuses[id];
@@ -445,7 +444,7 @@ namespace Fragmenta.Engine
             if (_combat.Exhausted) less += 1 - (1 - ByRank("hard_lessons", 0.15, 0.3));
             if (damageType == "fire") less += 1 - (1 - ByRank("skrel", 0.15, 0.3));
             if (Rank("attunement_mastery") > 0 && damageType == DamageTypeOf(ActiveElement!)) less += 0.25;
-            less += WardAgainst(damageType);
+            less += WardAgainst(_combat.Buffs, damageType);
             if (IsMagical(damageType)) less += 1 - (1 - _combat.Buffs.Of(BuffKind.NullField));
             less = Math.Min(less, Math.Max(0, _data.DamageBonusCaps.IncomingMitigation - used));
             return JsMath.Round(damage * (1 - less));

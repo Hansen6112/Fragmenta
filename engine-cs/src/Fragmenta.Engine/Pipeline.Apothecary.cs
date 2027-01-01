@@ -205,10 +205,8 @@ namespace Fragmenta.Engine
         // Written as 1 - (1 - x), like the JavaScript, so that it rounds the same way.
         private double TemperedBlood(Buffs buffs) => buffs.All.Any(b => b.Tonic) ? 1 - (1 - ByRank("tempered_blood", 0.05, 0.08, 0.1)) : 0;
 
-        // JAVASCRIPT BUG, copied: Elemental Ward does nothing on a companion, because an
-        // attack on one doesn't say what kind it is (`calculateIncomingDamage` in js/data/actions.js).
-        private double WardAgainst(string? damageType) =>
-            _combat.Buffs.Find(BuffKind.Ward) is Buff ward && ward.Element == damageType ? 1 - (1 - ward.Amount) : 0;
+        private static double WardAgainst(Buffs buffs, string? damageType) =>
+            buffs.Find(BuffKind.Ward) is Buff ward && ward.Element == damageType ? 1 - (1 - ward.Amount) : 0;
 
         /// <summary>Takes this from Temporary Health first. Returns what is left.</summary>
         private static int AbsorbFor(Companion companion, int damage, List<string> lines)
@@ -220,26 +218,35 @@ namespace Fragmenta.Engine
             return damage - absorbed;
         }
 
-        // ---- A companion whose weapon is infused ----
+        // ---- An infused weapon ----
 
-        // JAVASCRIPT BUG, copied: it only changes how an enemy's death is described. The attack
-        // is still of the weapon's kind, so weaknesses don't matter, and neither does Resonance.
+        /// <summary>The kind of damage a companion's attacks do.</summary>
+        private static string DamageTypeOf(Companion companion) => companion.Buffs.Find(BuffKind.Infused)?.Element ?? companion.Equipment.Mainhand?.DamageType ?? "blunt";
+
+        // Resonance: a little more when the enemy is weak to the element.
+        private double Resonance(Buffs buffs, string? damageType) =>
+            Rank("resonance") > 0 && buffs.Find(BuffKind.Infused)?.Element == damageType && _combat.Target.Template.DmgTags.TryGetValue(damageType!, out string? tag) && tag == "weak" ? 0.05 : 0;
+
+        // How an enemy's death is described.
         private static string StruckBy(Companion companion) => companion.Buffs.Find(BuffKind.Infused)?.Element ?? "physical";
 
         // Elemental Communion, which Infuse Weapon is the same as but without this.
-        private void InfusedStrike(Companion companion, Enemy enemy, int damage, List<string> lines)
+        private void InfusedStrike(Companion? companion, Enemy enemy, int damage, List<string> lines)
         {
-            string? status = companion.Buffs.Find(BuffKind.Infused)?.Status;
+            string? status = BuffsOf(companion).Find(BuffKind.Infused)?.Status;
             if (status == null || damage <= 0) return;
             Afflict(enemy, status, 1);
-            lines.Add($"{companion.Name}'s infused strike leaves {Text.WithThe(enemy.Template.Name)} {_data.EnemyStatuses[status].Name}.");
+            lines.Add($"{(companion == null ? "Your" : companion.Name + "'s")} infused strike leaves {Text.WithThe(enemy.Template.Name)} {_data.EnemyStatuses[status].Name}.");
         }
 
         // ---- Everything else ----
 
-        /// <summary>The element an ability that isn't an attack uses.</summary>
-        private string ChosenElement(TreeAbility ability) =>
-            _combat.ChosenElement != null && ability.Elements!.ContainsKey(_combat.ChosenElement) ? _combat.ChosenElement : ability.DefaultElement!;
+        /// <summary>The element chosen for an ability that isn't an attack.</summary>
+        public string? ChosenElement { get; set; }
+
+        // Or the ability's usual one.
+        private string ElementFor(TreeAbility ability) =>
+            ChosenElement != null && ability.Elements!.ContainsKey(ChosenElement) ? ChosenElement : ability.DefaultElement!;
 
         private static string Capitalized(string element) => char.ToUpperInvariant(element[0]) + element.Substring(1);
 
@@ -269,8 +276,6 @@ namespace Fragmenta.Engine
                 case "rousing_tonic":
                 case "fortify":
                 case "quickening_draught":
-                    // JAVASCRIPT BUG, copied: Defense does nothing for a companion, here and from
-                    // Elixir of the Unbroken (`effectiveAllyDef`).
                     BuffKind kind = node.Id == "rousing_tonic" ? BuffKind.Attack : node.Id == "fortify" ? BuffKind.Defense : BuffKind.Agility;
                     bool both = friend != null && ability.SecondDose > 0 && Rank("double_dose") >= ability.SecondDose;
                     foreach (Companion? each in both ? new[] { null, friend } : new[] { friend })
@@ -329,19 +334,17 @@ namespace Fragmenta.Engine
                     if (marked.Count == 0) lines.Add("Nothing out there is primed to react.");
                     return true;
                 case "infuse_weapon":
-                    // JAVASCRIPT BUG, copied: the player's attacks get stronger but stay of their own
-                    // kind, and Elemental Communion's don't give the status either.
-                    string element = ChosenElement(ability);
+                    string element = ElementFor(ability);
                     BuffsOf(friend).Replace(new Buff(BuffKind.Infused, self, turns, element: element));
                     lines.Add($"{(friend == null ? "Your" : friend.Name + "'s")} weapon hums with infused {Capitalized(element)}, for {turns} round(s).");
                     return true;
                 case "elemental_ward":
-                    element = ChosenElement(ability);
+                    element = ElementFor(ability);
                     BuffsOf(friend).Give(BuffKind.Ward, self, turns, element: element);
                     lines.Add($"A ward of {Capitalized(element)} settles over {whom}, for {turns} round(s).");
                     return true;
                 case "elemental_communion":
-                    element = ChosenElement(ability);
+                    element = ElementFor(ability);
                     foreach (Companion? each in Everyone()) BuffsOf(each).Replace(new Buff(BuffKind.Infused, self, turns, element: element, status: ability.Elements![element]));
                     lines.Add($"{node.Name} infuses the whole party with {Capitalized(element)}, for {turns} round(s).");
                     return true;

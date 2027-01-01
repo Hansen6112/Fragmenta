@@ -257,7 +257,7 @@ function buildData(G) {
     // Nothing reads selfBuffOnKill yet.
     abilities: Object.fromEntries(abilityIds.map((id) => [id, without(ENEMY_ABILITIES[id], ["selfBuffOnKill"])])),
     // The player's statuses escalate on the first reapply: escalatesAt is for enemies only.
-    statuses: Object.fromEntries([...allStatusIds].map((id) => [id, without(G("getStatusEffect")(id), ["v2", "escalatesAt"])])),
+    statuses: Object.fromEntries([...allStatusIds].map((id) => [id, without(G("getStatusEffect")(id), ["v2", "escalatesAt", "consumedByAction"])])),
     elements, enemyStatuses, trees,
     damageTagMultipliers: G("DAMAGE_TAG_MULTIPLIER"),
     spellPowerDivisor: G("SPELL_POWER_DIVISOR"),

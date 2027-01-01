@@ -38,13 +38,15 @@ namespace Fragmenta.Engine
         private void DecideCrit(Enemy enemy, Swing swing)
         {
             if (swing.CritMultiplier > 0) _combat.CritMultiplier = swing.CritMultiplier;
-            if (Rank("weak_point") > 0 && _state.AttacksFromAfar) _combat.WeakPointCrit = _rng.Next() < (_combat.RunsDown(enemy) ? 1 : CritChance());
+            if (Rank("weak_point") > 0 && _state.AttacksFromAfar) _combat.WeakPointCrit = _rng.Next() < (CertainlyCritical(enemy) ? 1 : CritChance());
         }
+
+        private bool CertainlyCritical(Enemy enemy) => _combat.RunsDown(enemy) || enemy.Status("asleep") != null;
 
         private bool RollCrit(Enemy enemy)
         {
             // What Weak Point and Deadeye decided stays for the next hit.
-            if (_combat.RunsDown(enemy)) return true;
+            if (CertainlyCritical(enemy)) return true;
             bool? decided = _combat.WeakPointCrit;
             double chance = CritChance();
             _combat.WeakPointCrit = null;

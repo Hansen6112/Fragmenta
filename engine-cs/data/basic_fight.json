@@ -1655,7 +1655,8 @@
    "name": "Asleep",
    "turns": 1,
    "maxStacks": 1,
-   "debuff": {}
+   "debuff": {},
+   "skipsTurn": true
   },
   "disoriented": {
    "id": "disoriented",
