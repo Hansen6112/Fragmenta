@@ -1,0 +1,23 @@
+range: a2c57b0808df96c7e0f6feed2d02caa4f181c341..6a6efdcd763d66053f8e05ab6bc56532ec7d6f1d
+=== 6a6efdcd763d66053f8e05ab6bc56532ec7d6f1d 2027-01-01 16:37:44 +0000
+Fix bug 75: Kabal Training's Magic bonus was delayed and lingered after respec
+cmdTrain/learnNode and cmdRespec/respecAbilityTrees never called
+recomputeStats themselves. A flatStatBonusByRank node's bonus (Kabal
+Training's own Magic bonus, treeFlatStatBonus in state.js) is read only
+inside recomputeStats, so it only actually applied -- or, after a
+respec, actually disappeared -- whenever something unrelated (a kill, a
+level-up, a gear change) happened to trigger the next recompute. Added
+the missing recomputeStats(true) call to both commands, matching every
+other stat-affecting command in parser.js.
+
+The two existing Kabal Training tests called s.recomputeStats() by hand
+right after learn(), masking this entirely; added two new tests that go
+through the real cmdTrain/cmdRespec commands end to end.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/engine/parser.js                         | 14 +++++++++++++
+ tools/tests/mage_kabal_discipline_ledger.js | 32 +++++++++++++++++++++++++++++
+ 2 files changed, 46 insertions(+)
