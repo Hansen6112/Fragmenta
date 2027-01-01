@@ -282,6 +282,33 @@ record("ARCANE-BLEED-APPLIES-A-DOT-WORTH-15-OR-25-PCT-OF-THE-HIT-01", "rank 2 (2
 
   return { pass: !!dot1 && !!dot2 && dot2.dotPerTurn > dot1.dotPerTurn, dot1: dot1 && dot1.dotPerTurn, dot2: dot2 && dot2.dotPerTurn };
 });
+// Bug fix (2 Jan 2027), Bug 108: this block wrote to
+// activeEnemySlot(state.combat) -- whichever enemy is merely FACED --
+// instead of enemySlot (this function's own target.store, the real hit
+// target), the exact same bug already fixed for every xOnHit hook
+// under Bug 68. stoneback_beetle's own startCombat spawns a group, so
+// the faced enemy and "some other enemy in the fight" are reliably two
+// different slots here -- same setup PA4's own Bug 68 regression test
+// uses. Drives applyAndReactPlayerActor directly (the real function
+// Arcane Bleed's block lives in), same level this file's one other
+// direct-call test (Mountain's Weight's sibling, calculateDamage.
+// outgoingFlatBonus, in bruise_old_magic_ledger.js) already sits at.
+record("ARCANE-BLEED-APPLIES-TO-THE-REAL-HIT-TARGET-NOT-THE-FACED-ENEMY-01", "arcane_bleed lands on enemySlot (the enemy this hit actually struck), not whichever enemy merely happens to be faced", () => {
+  const sb = buildSandbox(true);
+  const s = freshBruiseInCombat(sb, "fire");
+  learn(s, "arcane_bleed", 1);
+  const faced = sb.G("activeEnemySlot")(s.combat);
+  const other = s.combat.enemies.find((e) => e !== faced);
+  faced.hp = 100000; other.hp = 100000;
+  const actor = sb.G("makePlayerCombatant")(s);
+  const target = sb.G("findEnemyCombatant")(s, other.creatureObj);
+  const action = { damageType: "fromActiveElement", name: "Raw Bolt", flavorLine: () => [] };
+  const dmgInfo = { edmg: 50, isPhysical: false, reportPhysical: false, activeElement: "fire" };
+  sb.G("applyAndReactPlayerActor")(actor, target, dmgInfo, { state: s }, action);
+  const facedGotIt = sb.G("enemyHasStatus")(faced, "arcane_bleed");
+  const otherGotIt = sb.G("enemyHasStatus")(other, "arcane_bleed");
+  return { pass: otherGotIt && !facedGotIt, facedGotIt, otherGotIt };
+});
 
 // ---- Grand Recollection ----
 record("GRAND-RECOLLECTION-REPLAYS-UP-TO-THREE-DISTINCT-ABILITIES-AT-50-PCT-01", "three distinct captured abilities each deal half their own damage again", () => {

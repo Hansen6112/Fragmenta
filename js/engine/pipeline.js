@@ -3667,12 +3667,16 @@ function applyAndReactPlayerActor(actor, target, dmgInfo, ctx, action) {
     const bleedRank = (state.learnedNodes && state.learnedNodes.arcane_bleed) || 0;
     if (bleedRank > 0) {
       const pct = [0.15, 0.25][Math.min(bleedRank, 2) - 1];
-      // enemySlot (this function's own target.store) is a snapshot taken
-      // before this hit's own resolution, not the live slot -- fireOnHit's
-      // own burning write (just above, this same function) goes through
-      // activeEnemySlot(state.combat) for exactly this reason, and this
-      // status write follows that same proven-live reference instead.
-      applyEnemyStatus(activeEnemySlot(state.combat), "arcane_bleed", { turns: 3, appliedBy: "player", dotPerTurn: Math.max(1, Math.round(edmg * pct)) });
+      // Bug fix (2 Jan 2027), Bug 108: activeEnemySlot(state.combat) is
+      // whichever enemy is merely FACED (combat.activeIndex) -- wrong
+      // the instant this hit's real target (enemySlot, this function's
+      // own target.store, already used above for the elementOnHit
+      // branch's own hp/lastDamageType writes) is a different enemy.
+      // Same bug, same fix, as every xOnHit hook already got for Bug
+      // 68 -- the comment this replaced had the reasoning backwards:
+      // enemySlot/target.store is this exact function's own proven-live
+      // reference for the real hit target, not a stale snapshot.
+      applyEnemyStatus(enemySlot, "arcane_bleed", { turns: 3, appliedBy: "player", dotPerTurn: Math.max(1, Math.round(edmg * pct)) });
     }
   }
   // Old Magic, Root: Flicker of the Old Ways ("melee attacks have a 15%
