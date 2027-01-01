@@ -1,0 +1,31 @@
+diff --git a/js/engine/combat.js b/js/engine/combat.js
+index 9c249d7..66edcff 100644
+--- a/js/engine/combat.js
++++ b/js/engine/combat.js
+@@ -1820,8 +1820,24 @@ function dragonslayerMultiplier(state, creature) {
+ // Bleed Exploitation (Bonecaller 6pc): +20% damage while the TARGET is
+ // currently bleeding (state.combat.bleed is the Deep Cut DoT the player
+ // already inflicted on it).
+-function bleedExploitationMultiplier(state) {
+-  if (!state.combat || !activeEnemySlot(state.combat).statuses.bleed) return 1;
++// Bug fix (1 Jan 2027), Bug 38: used to check activeEnemySlot
++// unconditionally -- "whoever the attacker is currently facing" --
++// instead of the real creature this specific hit landed on, the exact
++// same gap Bug 37's deepCutApply/hamstringApply fix just closed. A
++// splash/multi-target hit (Cleave, Storm of Steel, Hadrian's own
++// packSplash actives) can land on some OTHER enemy while activeIndex
++// stays pointed at the primary, so this read the primary's bleed status
++// instead of the one the hit actually connected with. Widened to take
++// the real creature, same shape as dragonslayerMultiplier(holder,
++// creature) right above it (the sibling entry on this exact hook that
++// already reads ctx.creature correctly) -- enemySlotForCreature first,
++// falling back to activeEnemySlot only if the creature's own slot can't
++// be found, so an ordinary non-splash hit (creature IS the active
++// enemy) stays byte-identical.
++function bleedExploitationMultiplier(state, creature) {
++  if (!state.combat) return 1;
++  const slot = (creature && enemySlotForCreature(state, creature)) || activeEnemySlot(state.combat);
++  if (!slot.statuses.bleed) return 1;
+   // 2g: see applyShieldWall's own note above -- only called from
+   // modifiers.js's own value fn for set:Bonecaller:6, already gated on
+   // source presence before this ever runs.

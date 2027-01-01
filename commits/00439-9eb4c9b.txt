@@ -1,0 +1,27 @@
+range: 795a7673385617c133208e9707578e92ab872cb8..9eb4c9b62a08ab105e73103b0132fb0a5b4aa59b
+=== 9eb4c9b62a08ab105e73103b0132fb0a5b4aa59b 2027-01-01 00:27:01 +0000
+Fix bug 38: Bleed Exploitation checked the enemy being faced, not the one hit
+bleedExploitationMultiplier(state) unconditionally read
+activeEnemySlot(state.combat).statuses.bleed -- "whoever the attacker
+is currently facing" -- even though the registry entry's own ctx
+already carries the real target as ctx.creature (the same field
+Dragonslayer's sibling entry on this exact hook already reads
+correctly). A splash/multi-target hit (Cleave, Storm of Steel,
+Hadrian's own packSplash actives) can land on some OTHER enemy while
+activeIndex stays pointed at the one being faced, so Bonecaller 6pc's
++20% bonus checked the wrong creature's bleed status. Widened
+bleedExploitationMultiplier to take the real creature and resolve its
+own slot via enemySlotForCreature (the same lookup
+effectiveEnemyDefense/Weight of Iron/Bug 37's deepCutApply fix already
+use for this identical reason), falling back to activeEnemySlot only
+when the creature's own slot can't be found, so an ordinary non-splash
+hit stays byte-identical.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/modifiers.js                               |  4 ++--
+ js/engine/combat.js                                | 20 ++++++++++++++--
+ ...scurrent_timelessguard_overflow_proof_ledger.js | 27 ++++++++++++++++++++++
+ 3 files changed, 47 insertions(+), 4 deletions(-)
