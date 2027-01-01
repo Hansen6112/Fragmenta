@@ -27,12 +27,14 @@ Street Bandit and Hired Blade.
 - the Apothecary's six (Remedies, Tonics, Toxins, Deepfire Alchemy, Plague
   Doctor, Elementist), with another 52: healing, tonics, vials and bombs, and
   passing statuses and elements around
-- six of the Mage's seven (Evocation, Warding, Kabal Discipline, Offerendi,
-  Spellblade, Kabal Inquisitor), with another 53, a second element, and what
-  two elements do after each other
-- five of the Bruise's six (Wildcasting, Slipstream, Hedgecraft, Old Magic,
-  Riftwalker), with another 45: Strain and Exhaustion, changing rows, and
-  spells that echo
+- the Mage's seven (Evocation, Warding, Kabal Discipline, Offerendi,
+  Spellblade, Kabal Inquisitor, Summoner), with another 64, a second element,
+  and what two elements do after each other
+- the Bruise's six (Wildcasting, Slipstream, Hedgecraft, Old Magic,
+  Riftwalker, Necromancer), with another 53: Strain and Exhaustion, changing
+  rows, and spells that echo
+- summons: constructs, familiars and Sul-Keth, where they appear, when they
+  attack, who enemies go for, and how they end
 - each enemy's abilities, with Bleeding, Venomed, Disoriented, Drowsy, Asleep
   and Defense penalties
 - putting gear on and taking it off, two-handed weapons, what items and sets
@@ -44,7 +46,7 @@ Street Bandit and Hired Blade.
 
 ## What doesn't yet
 
-Summons, and so the Mage's Summoner and the Bruise's Necromancer. A third
+Enemies that summon others. A third
 element (from the Ring of Endless Rivers), the 12 Divine Regalia sets, First Sword's
 Regalia at six pieces, using items, treating injuries, recruiting companions,
 what becomes of a dead one, Hadrian's quest and its rewards, enemies that attack from range or have passives, elites and bosses.
@@ -64,6 +66,34 @@ pieces of one Divine Regalia and Hadrian's quest rewards are refused.
 
 It has to match the JavaScript game, so these are the same in both. Fix them in
 `js/` first, then here.
+
+With summons (the Mage's Summoner and the Bruise's Necromancer):
+
+- When the player falls with only summons beside them, they go down instead of
+  losing. The summons fall too, so nobody is left. Nothing the player does works
+  and no enemy can finish them, so the fight never ends (`standingAllies`
+  counts summons).
+- When a familiar kills an enemy other than the one the player faces, the one
+  the player faces dies instead, whatever Health it has left. The other fights on
+  without any (`resolveKill` only knows `activeIndex`). It is rare, because
+  familiars rarely hit and do little damage.
+- Summons have 0 Accuracy and 0 Agility, whatever changes them: `createSummon`
+  calls them `acc` and `agi`, and they are read as `accuracy` and `agility`.
+- Reinforced Carvings and Sigil Bone don't protect a summon, and the second rank
+  of Swarm of Echoes doesn't make familiars hit harder. They are only looked up
+  for someone who has learned them (`modifiersFor`).
+- Summons attack twice in a round in which the player uses a basic attack: right
+  after the player, and when it is a companion's turn (`buildInitiativeOrder`).
+- After an ability or an element, a construct isn't repaired and the time Ossuary's
+  skeletons have doesn't pass. Only `playerAttack` does that.
+- A construct that is destroyed never comes back after 5 rounds: `destroySummon`
+  doesn't pass on why it fell.
+- Raise Sul-Keth and Ossuary are spent even if there is no body to raise, or no
+  room (`useTreeUtilityAbility` counts the use first).
+- Blight from Withering Touch and Rot does no damage each round, like the Venom
+  and Burning below.
+- Nothing is printed when summons fall with the player, not even the damage
+  from Bone Burst (`resolvePlayerDefeatOrDowned` drops the lines).
 
 In the Bruise's ability trees:
 
@@ -124,9 +154,13 @@ In the Mage's ability trees:
   but don't (`enemyStunned`).
 - Null Field, and the ward from Elemental Skin, do nothing for companions.
 
-Two stop the JavaScript with an error, and aren't copied: Twinned Cast before a
-second element is chosen, and an elemental ability with The Ouroboros Loop,
-divine magic and a second element.
+Three stop the JavaScript with an error, and aren't copied:
+
+- Twinned Cast before a second element is chosen.
+- An attack that would kill a player with Last Stand, when their shattered ward
+  kills the last enemy first (`lastStandSave` needs a fight).
+- An elemental ability with The Ouroboros Loop, divine or necrotic magic and a
+  second element.
 
 In the Apothecary's ability trees:
 

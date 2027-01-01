@@ -471,7 +471,7 @@ namespace Fragmenta.Engine
                 null => $"{name} falls.",
                 "physical" => $"{name} falls, its wounds finally too much to survive.",
                 "bleed" => $"{name} finally bleeds out.",
-                _ => Text.About(_data.Elements[hurtBy].DeathLine, enemy),
+                _ => _data.Elements.TryGetValue(hurtBy, out Element? element) ? Text.About(element.DeathLine, enemy) : $"{name} falls.",
             };
         }
 

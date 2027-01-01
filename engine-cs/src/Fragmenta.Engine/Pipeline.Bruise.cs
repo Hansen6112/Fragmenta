@@ -88,11 +88,12 @@ namespace Fragmenta.Engine
             else lines.Add("There's nothing to turn against them yet.");
         }
 
-        /// <summary>To the other row, in the same column. Whoever is there changes places with the player.</summary>
+        /// <summary>To the other row, in the same column. Whoever is there changes
+        /// places with the player, or the last of them if a summon stands over someone who has fallen.</summary>
         public void ChangeRow()
         {
             string from = _combat.PlayerPosition, to = (from[0] == 'F' ? "B" : "F") + from.Substring(1);
-            Companion? there = _state.Party.Find(c => c.Alive && c.Position == to);
+            Companion? there = _state.Party.FindLast(c => c.Alive && c.Position == to);
             if (there != null) there.Position = from;
             _combat.PlayerPosition = to;
             if (Rank("blur") > 0) _combat.Buffs.Give(BuffKind.Agility, ByRank("blur", 10, 15, 20), 1);
@@ -127,13 +128,13 @@ namespace Fragmenta.Engine
             if (!attack.OfElement)
             {
                 Flicker(enemy, damage, lines);
-                if (attack.Rune != null) Echo(enemy, damage, At(attack.Rune, Rank("improvised_rune")), more => $"The rune you scrawled flares, for {more} more damage.", lines);
+                if (attack.Rune != null) Echo(enemy, damage, At(attack.Rune, Rank("improvised_rune")), _state.FirstElement!, more => $"The rune you scrawled flares, for {more} more damage.", lines);
                 return;
             }
             _combat.Remembered.RemoveAll(spell => spell.Name == attack.Name);
             _combat.Remembered.Insert(0, (attack.Name, damage));
             if (_combat.Remembered.Count > 3) _combat.Remembered.RemoveAt(3);
-            if (Rank("twin_casting") > 0 && _rng.Next() < ByRank("twin_casting", 0.1, 0.18)) Echo(enemy, damage, 0.4, more => $"The cast echoes of its own accord for {more} more damage.", lines);
+            if (Rank("twin_casting") > 0 && _rng.Next() < ByRank("twin_casting", 0.1, 0.18)) Echo(enemy, damage, 0.4, ActiveElement!, more => $"The cast echoes of its own accord for {more} more damage.", lines);
             // JAVASCRIPT BUG, copied: the same as for the elements, see ElementAnswers.
             if (Rank("arcane_bleed") > 0) Afflict(_combat.Target, "arcane_bleed", 3, AtLeastOne(damage * ByRank("arcane_bleed", 0.15, 0.25)));
         }
@@ -146,19 +147,19 @@ namespace Fragmenta.Engine
         // Flicker of the Old Ways, after anything that isn't of the player's element.
         private void Flicker(Enemy enemy, int damage, List<string> lines)
         {
-            if (Rank("flicker_of_the_old_ways") > 0 && _rng.Next() < 0.15) Echo(enemy, damage, 0.5, more => $"A flicker of the old ways answers, for {more} more damage.", lines);
+            if (Rank("flicker_of_the_old_ways") > 0 && _rng.Next() < 0.15) Echo(enemy, damage, 0.5, _state.FirstElement!, more => $"A flicker of the old ways answers, for {more} more damage.", lines);
         }
 
         // An enemy that dies of it falls when the next round starts.
-        private void Echo(Enemy enemy, int damage, double part, Func<int, string> line, List<string> lines)
+        private void Echo(Enemy enemy, int damage, double part, string element, Func<int, string> line, List<string> lines)
         {
             int more = AtLeastOne(damage * part);
-            Hurt(enemy, more, ActiveElement!);
+            Hurt(enemy, more, element);
             lines.Add(line(more));
         }
 
         private void Recall(int damage, double part, List<string> lines) =>
-            Echo(_combat.Target, damage, part, more => $"A trace of {NameOf(ActiveElement!).ToLowerInvariant()} lashes out for {more} more damage.", lines);
+            Echo(_combat.Target, damage, part, ActiveElement!, more => $"A trace of {NameOf(ActiveElement!).ToLowerInvariant()} lashes out for {more} more damage.", lines);
 
         // ---- Everything else ----
 

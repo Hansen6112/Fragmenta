@@ -35,7 +35,7 @@ const BULK_COUNT = 250;
 // --out file. Refreshing them plays the same commands again. Some of the
 // Scout's came from plans changed for a rare combination, like an execution
 // during Master of Shadows.
-const CHOSEN = ["gear-effects.jsonl", "companions.jsonl", "spells.jsonl", "trees.jsonl", "scout-trees.jsonl", "apothecary-trees.jsonl", "mage-trees.jsonl", "bruise-trees.jsonl"];
+const CHOSEN = ["gear-effects.jsonl", "companions.jsonl", "spells.jsonl", "trees.jsonl", "scout-trees.jsonl", "apothecary-trees.jsonl", "mage-trees.jsonl", "bruise-trees.jsonl", "summons.jsonl"];
 const BULK_SEED = 20261230;
 
 const sb = buildSandbox(true);
@@ -647,6 +647,12 @@ async function recordTrees(count, masterSeed, classId) {
       if (together.length) character.pointBuy.magic = pick([-90, -40, -20]); // So that enemies last.
       if (together.includes("severing_cut")) character.pointBuy.speed = -20; // The enemy has to act first.
     }
+    // Someone weak, so that they fall with only summons beside them.
+    const summons = /^(summon_construct|bind_familiars|raise_sul_keth|ossuary)$/;
+    if (together.some((id) => summons.test(id)) && i % 3 === 1) character.pointBuy.health = pick([-12, 0, 40]);
+    if (focus.node.id === "old_ways" && i % 2) character.pretend = { resists: "necrotic" };
+    // Enough companions and bodies to run out of room.
+    if (focus.node.id === "ossuary" && i % 3 === 2) { character.companions = ["kessa", "hadrian"]; character.pointBuy.health = 350; character.pointBuy.magic = 10; }
     if (together.length && classId === "mage") {
       if (/^(duress|overreach|martyrs_resolve)$/.test(focus.node.id) && below(3)) character.pointBuy.health = pick([-12, 0, 40]);
       if (/^(dispel|siphon_ward)$/.test(focus.node.id)) character.pointBuy.speed = -20; // The enemy has to act first.
@@ -685,7 +691,7 @@ async function recordTrees(count, masterSeed, classId) {
     const hasTrailblazer = gear.some((name) => (G("ITEM_DEFS")[name].effects || []).includes("trailblazer"));
     const setup = trees.filter((t) => t.kind !== "visible" && below(6)).map((t) => (t.kind === "secret" ? `discover ${t.id}` : `moment ${t.unlock.storyFlag}`));
     const toEquip = gear.map((n) => n.toLowerCase());
-    let fights = 1 + below(4), tries = 70, asked = !below(4), rested = false;
+    let fights = 1 + below(4), stuck = 0, tries = 70, asked = !below(4), rested = false;
     const oneRank = !below(3); // Stop at the first rank of what this is about.
     const nextLesson = (s) => {
       if (!below(15)) return `train ${pick(all).node.name.toLowerCase().replace(/^the /, "")}`;
@@ -701,6 +707,8 @@ async function recordTrees(count, masterSeed, classId) {
     };
     out.push(await record(`${focus.node.id}-${i}`, below(4294967296), character, (s, turn) => {
       if ((s.health <= 0 && !s.playerDowned) || turn > 150) return null;
+      // Down with only summons, who fall too: this fight never ends.
+      if (s.playerDowned && !s.party.some((a) => a.alive) && ++stuck > 3) return null;
       if (caster && (s.flags.pendingTwinAttunementChoice ? !below(3) : !below(200))) return `choose ${below(8) ? G("ELEMENTS")[pair && below(6) ? pair[1] : pick(MAGIC)].name.toLowerCase() : pick(["cheese", character.element])}`;
       if (!s.combat) {
         if (setup.length) return setup.shift();
@@ -723,6 +731,7 @@ async function recordTrees(count, masterSeed, classId) {
       if (strains && recalls && known.some((n) => n.id === "wild_surge") && below(6)) return "wild surge";
       // Running down an enemy, but facing another.
       if (together.includes("set_the_spear") && s.combat.player.runThemDownTurns > 0 && below(2)) return pickTarget(s, below);
+      if (focus.node.id === "ossuary" && i % 3 === 2 && (s.combat.corpses || []).length < 4 && s.combat.enemies.length > 4 && below(12)) return "attack";
       if (together.length && combined.length && below(4)) return withChoices(s, pick(combined));
       if (pair && s.combat && s.secondaryElement && below(3)) {
         const next = pair.find((id) => id !== s.combat.player.lastElementUsed && !(s.combat.cooldowns[id] > 0));
