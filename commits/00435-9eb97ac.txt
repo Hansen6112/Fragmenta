@@ -1,0 +1,25 @@
+range: 4ea18d3f20600eee9e0813317037a0ec6e215821..9eb97ac5552e16951aa5a21e0adff6d11ca1c8c5
+=== 9eb97ac5552e16951aa5a21e0adff6d11ca1c8c5 2027-01-01 00:04:45 +0000
+Fix bug 11 follow-up: playerAttack's own shim had the same dead-enemy gap
+The original Bug 11 fix (ae209ba) made creatureObj a live getter on
+usePlayerAction's own enemySlot shim (resolver.js). playerAttack
+(pipeline.js), the separate orchestrator for a plain basic attack, has
+its own dedicated enemySlot shim that was never touched -- it had the
+identical gap: creatureObj was a frozen plain field while hp/maxHp/
+lastDamageType/position/statuses were already live getters. Dual-Wield
+Training's and Unending Onslaught's own follow-up hits
+(resolvePlayerExtraHits) reuse this one shim across every hit in a
+basic attack, so if the primary hit kills the target and resolveKill
+moves activeIndex to a survivor, a later hit's damage landed on the
+survivor (the live .hp setter) but was mitigated against the dead
+enemy's own Defense (effectiveEnemyDefense looks a slot up by
+creatureObj identity). Made creatureObj a live getter here too, same
+convention as every other field on this shim.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/engine/pipeline.js                   | 14 +++++++++-
+ tools/tests/warrior_onslaught_ledger.js | 45 +++++++++++++++++++++++++++++++++
+ 2 files changed, 58 insertions(+), 1 deletion(-)
