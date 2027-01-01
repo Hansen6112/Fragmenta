@@ -166,6 +166,8 @@ namespace Fragmenta.Engine
         public int Cooldown;
         public double DmgMult;
         public int AccBonus;
+        /// <summary>Set the Spear answers it.</summary>
+        public bool ChargeOrPounce;
         public Inflict? Inflict;
         /// <summary>Hits harder when the player has this status.</summary>
         public BonusVsStatus? BonusVsStatus;
@@ -261,6 +263,7 @@ namespace Fragmenta.Engine
         public int Atk, Def, Acc, Agi, Spd;
         /// <summary>The part of its Defense it loses, such as -0.15.</summary>
         public double DefPct;
+        public double AtkPct;
     }
 
     public sealed class Item
@@ -271,6 +274,8 @@ namespace Fragmenta.Engine
         public List<string> Effects = new List<string>();
         public string? Set;
         public string? WeaponCategory;
+        /// <summary>"light" or "heavy", for some armor worn on the chest.</summary>
+        public string? ArmorWeight;
         public string? DamageType;
         /// <summary>For something that gets a fallen companion or player back up: the part of their Health they get.</summary>
         public double? RallyPct;
@@ -341,11 +346,15 @@ namespace Fragmenta.Engine
     public sealed class TreeAbility
     {
         public int? Cooldown;
+        /// <summary>Instead, when it depends on the rank.</summary>
+        public List<int>? Cooldowns;
         public bool NeedsShield, OncePerFight;
         /// <summary>Using it doesn't take the player's turn.</summary>
         public bool FreeAction;
         public int NeedsRage;
         public int Turns;
+        /// <summary>Instead, when it depends on the rank.</summary>
+        public List<int>? TurnsByRank;
         /// <summary>It lasts a round longer when this is learned.</summary>
         public string? BonusTurnsFrom;
         public List<bool>? TauntsAll;
@@ -373,28 +382,45 @@ namespace Fragmenta.Engine
         public List<double>? Others;
         public bool HitsOthers;
         public double? OthersBelowHealth;
-        /// <summary>A second hit.</summary>
+        /// <summary>The others are only those in the front row, or only whoever stands behind the target.</summary>
+        public bool OthersInFront, OthersBehind;
+        /// <summary>What each hit after the first does, and how many there are.</summary>
         public List<double>? FollowUp;
+        public int FollowUps;
         /// <summary>The number of swings, each at a random enemy, and what each does.</summary>
         public List<int>? Spread;
         public double SpreadDamage;
         /// <summary>The number of hits on one enemy.</summary>
         public List<int>? Hits;
         public List<string>? Statuses;
+        /// <summary>Null for as long as the status usually lasts.</summary>
         public List<int>? StatusTurns;
+        /// <summary>One more status, which isn't mentioned.</summary>
+        public string? AlsoStatus;
         /// <summary>The name of a rule that is written in C#.</summary>
         public string? Special;
         /// <summary>How much more damage the player takes for a round.</summary>
         public double TakesMore;
+        /// <summary>A better chance to dodge for a round.</summary>
+        public double Dodge;
         /// <summary>A Legion set can answer low Health after it, as after a basic attack.</summary>
         public bool HoldsTheLine;
         public int RageCost;
+        /// <summary>Bonebreaker makes it ignore some Defense.</summary>
+        public bool SpendsRage;
         /// <summary>Spends all Rage for this much damage each, if there is enough.</summary>
         public List<double>? DamagePerRage;
         public int LeastRage;
         /// <summary>Spends all Rage for one hit for every so many.</summary>
         public int RagePerHit;
         public double CritChance;
+        /// <summary>What it multiplies the chance of a critical hit by, if anything.</summary>
+        public double CritMultiplier;
+        public bool NeverMisses;
+        /// <summary>The target doesn't act after it this round.</summary>
+        public bool Decoys;
+        /// <summary>It kills an enemy with less than this part of its Health.</summary>
+        public List<double>? ExecutesBelow;
         /// <summary>Rounds that every enemy is staggered for.</summary>
         public int StaggersAll;
     }

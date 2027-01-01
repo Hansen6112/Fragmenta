@@ -55,7 +55,7 @@ namespace Fragmenta.Engine
             target.LastHurtBy = id;
 
             if (element.MissLine == null) return Stoneskin(twin, focus > 1, surge > 1, lines);
-            if (!PlayerHits(target, target.Stats.Agi))
+            if (!PlayerHits(target))
             {
                 lines.Add(Text.About(element.MissLine, target));
                 return 0;

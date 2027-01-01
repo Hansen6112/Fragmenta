@@ -81,7 +81,7 @@ namespace Fragmenta.Engine
         /// <summary>Abilities that Surging Conduit will still strengthen.</summary>
         public int SurgesLeft { get; set; }
 
-        /// <summary>Elements whose first cooldown Feinting Edge has shortened.</summary>
+        /// <summary>Abilities whose first cooldown Feinting Edge has shortened.</summary>
         public HashSet<string> Feinted { get; } = new HashSet<string>();
 
         /// <summary>Patient Aim: the next damage roll is higher.</summary>
@@ -153,13 +153,13 @@ namespace Fragmenta.Engine
         public List<SelfDebuff> SelfDebuffs { get; } = new List<SelfDebuff>();
 
         /// <summary>Its Defense at the moment, before its statuses. Can be below 0.</summary>
-        // JAVASCRIPT BUG, copied: companions attack this and not Defense, so
-        // they get nothing out of Corrode and Concuss (`stat` in combatant.js).
         public int Def => Stats.Def + SelfDebuffs.Sum(d => d.Def);
 
         /// <summary>What the player has given it, in the order it is listed.</summary>
         public List<EnemyStatus> Statuses { get; } = new List<EnemyStatus>();
 
+        // JAVASCRIPT BUG, copied: for a part of its Defense or Attack, the number of stacks
+        // doesn't count (`enemyStatusStatTotalImpl`), so Relentless Tracking never adds up.
         public double Defense => Math.Max(0, Def * (1 + Statuses.Sum(s => s.Effect.Debuff.DefPct))) + StatusTotal(d => d.Def);
 
         /// <summary>Hits by companions since the round began, for Press the Gap.</summary>
@@ -168,7 +168,7 @@ namespace Fragmenta.Engine
         public int Agility => Math.Max(0, Stats.Agi + StatusTotal(d => d.Agi));
         public int Speed => Math.Max(0, Stats.Spd + StatusTotal(d => d.Spd));
 
-        public int StatusTotal(Func<EnemyDebuff, int> stat) => Statuses.Sum(s => stat(s.Effect.Debuff));
+        public int StatusTotal(Func<EnemyDebuff, int> stat) => Statuses.Sum(s => stat(s.Effect.Debuff) * s.Stacks);
 
         public EnemyStatus? Status(string id) => Statuses.Find(s => s.Effect.Id == id);
 

@@ -10,6 +10,7 @@
  *   node tools/unity/record_fights.js --effects 500 --seed 5 --out /tmp/f.jsonl
  *                                               the same for item effects, 500 for each
  *   --sets, --companions, --companion-gear, --spells and --trees work the same way
+ *   --trees 40 --class scout                    for a class other than the Warrior
  *
  * A transcript is a character, a seed, and a list of steps. After each command
  * it keeps the printed lines, how many random numbers the fight has used so
@@ -31,8 +32,10 @@ const CLASS_IDS = ["warrior", "scout", "apothecary"];
 const BULK_COUNT = 250;
 // Each of these fights fails if some rule is wrong in C#. They were chosen from
 // thousands made with the options above: to add one, append its line from the
-// --out file. Refreshing them plays the same commands again.
-const CHOSEN = ["gear-effects.jsonl", "companions.jsonl", "spells.jsonl", "trees.jsonl"];
+// --out file. Refreshing them plays the same commands again. Some of the
+// Scout's came from plans changed for a rare combination, like an execution
+// during Master of Shadows.
+const CHOSEN = ["gear-effects.jsonl", "companions.jsonl", "spells.jsonl", "trees.jsonl", "scout-trees.jsonl"];
 const BULK_SEED = 20261230;
 
 const sb = buildSandbox(true);
@@ -66,6 +69,13 @@ function snapshot(s) {
         turns: [p.tauntTurnsLeft || 0, p.singleTauntTurnsLeft || 0, p.unendingOnslaughtTurnsLeft || 0, p.karMhalChosenTurnsLeft || 0, p.frenzyTurnsLeft || 0, p.bracedForImpactTurns || 0, p.ironMountainTurns || 0, p.titansStrideTurns || 0],
         nextAttack: p.pendingNextAttackBuff ? p.pendingNextAttackBuff.pct : null, buffs: buffs(p.playerBuffs), companionBuffs: s.party.map((a) => buffs(a.buffs)),
       });
+      if (s.class === "scout") {
+        out.trees.scout = {
+          concealed: p.concealed, marked: p.huntersMarkTargetIndex, turns: [p.untouchableTurnsLeft, p.masterOfShadowsTurnsLeft, p.runThemDownTurns],
+          hurt: p.tookDamageThisRound, draw: p.patientDrawStacks, strikeBonus: p.pendingCoordinatedStrikeBonusDmg, packBonus: p.packInstinctBonusPct,
+          secondKnife: !!p.pendingTwiceTheKnifeFollowup, apexUses: p.apexPredatorUsedThisFight,
+        };
+      }
     }
   }
   if (s.party.length) {
@@ -133,12 +143,11 @@ async function record(name, seed, character, choose) {
         : command.startsWith("discover ") ? (G("discoverTree")(s, command.slice(9)), [])
         : command.startsWith("moment ") ? (G("setAdvancedStoryFlag")(s, command.slice(7)), [])
         : await G("handleInput")(command, s);
-    } catch (error) {
-      // JAVASCRIPT BUG: the game crashes when Wild Swings or Twin Fury kills
-      // with a swing after the first (chooseTargets gives that one the index
-      // -1). The recording ends before that.
-      if (!["wild swings", "twin fury"].includes(command) || !/reading 'position'/.test(error.message)) throw error;
-      break;
+    } catch (e) {
+      // JAVASCRIPT BUG: with Pack Instinct, a basic attack or free strike that hits
+      // stops the game with an error. The recording ends before it.
+      if (s.learnedNodes.pack_instinct && /reading 'party'/.test(e.message)) break;
+      throw e;
     }
     steps.push({ command, lines: [...lines], draws, state: snapshot(s) });
   }
@@ -379,7 +388,7 @@ async function recordCompanions(count, masterSeed) {
 // The same with gear on the companions: `count` recordings for each effect and
 // set bonus that does something for a companion.
 const COMPANION_SET_BONUSES = {
-  legion_shield_wall: null, hold_the_line: null, heartwood_vitality: null, carapace_adaptation: null, bleed_exploitation: null, stonewarden_brace_5: "brace",
+  legion_shield_wall: null, hold_the_line: null, heartwood_vitality: null, carapace_adaptation: null, bleed_exploitation: null, stonewarden_brace_5: "brace", siegecorps_brace_atk: "brace", legion_disciplined_formation: null,
   vanguard_executioner_40: "executioner", contracthunter_executioner_40: "executioner", drakehunter_executioner_40: "executioner",
 };
 async function recordCompanionGear(count, masterSeed) {
@@ -413,12 +422,13 @@ async function recordCompanionGear(count, masterSeed) {
       };
       const commands = gifts.map(([name, id]) => `give ${name.toLowerCase()} to ${id}`);
       if (focus === "bleed_exploitation") { const [name] = pick(deepCut); character.items.push(name); commands.push(`equip ${name.toLowerCase()}`); }
-      for (const id of companions) commands.push(`stance ${id} ${pick(focus.includes("brace") ? ["defensive", "support", "aggressive"] : ["aggressive", "aggressive", "defensive", "support"])}`);
+      for (const id of companions) commands.push(`stance ${id} ${pick(focus.includes("brace") || focus.includes("formation") ? ["defensive", "support", "aggressive"] : ["aggressive", "aggressive", "defensive", "support"])}`);
       let fights = 1 + below(4);
       out.push(await record(`companion_${focus}-${i}`, below(4294967296), character, (s, turn) => {
         if (commands.length) return commands.shift();
         if ((s.health <= 0 && !s.playerDowned) || turn > 70) return null;
         if (!s.combat) return fights-- > 0 ? `encounter ${below(8) ? pick(GROUPED) : SOLITARY}` : null;
+        if (["siegecorps_brace_atk", "legion_disciplined_formation"].includes(focus) && !below(4)) return `stance ${pick(companions)} ${pick(["defensive", "support", "aggressive", "aggressive"])}`;
         return below(10) ? "attack" : below(3) ? pickTarget(s, below) : "flee";
       }));
     }
@@ -504,13 +514,13 @@ async function recordSpells(count, masterSeed) {
 // Fights with abilities from trees: `count` for each ability, by characters who
 // have learned it and others on the way. They learn before a fight and between
 // fights, and sometimes try something they can't.
-async function recordTrees(count, masterSeed) {
+async function recordTrees(count, masterSeed, classId) {
   const below = planner(masterSeed), out = [], pick = (list) => list[below(list.length)];
   const items = Object.entries(G("ITEM_DEFS")).filter(([, d]) => G("EQUIP_SLOTS").includes(d.slot) && effectsPorted(d));
   const having = (test) => items.filter(([, d]) => test(d));
   const effects = [...TREE_EFFECTS, ...SPELL_EFFECTS.filter((e) => /hourglass|swift|feinting|brace|patient|living_forge|trailblazer/.test(e)), "guarded_strike", "opening_reach", "deep_cut", "hamstring", "riposte", "momentum", "hunters_instinct", "executioner", "soul_leech", "crushing_impact", "armor_crack"];
   const sets = Object.entries(G("SETS")).filter(([, set]) => Object.values(set.bonuses).some((b) => setBonuses(b).some((x) => [...TREE_SET_BONUSES, "stonewarden_first_hit_75", "legion_shield_wall", "bleed_exploitation"].includes(x)))).map(([name]) => name);
-  const trees = G("getClassTrees")("warrior"), all = trees.flatMap((tree) => tree.nodes.map((node) => ({ tree, node })));
+  const trees = G("getClassTrees")(classId), all = trees.flatMap((tree) => tree.nodes.map((node) => ({ tree, node })));
   for (const focus of all) for (let i = 0; i < count; i++) {
     const { tree } = focus;
     const others = tree.kind === "advanced" ? tree.unlock.baseTrees : below(3) ? [] : [pick(trees).id];
@@ -523,6 +533,9 @@ async function recordTrees(count, masterSeed) {
       full[d.slot] = (full[d.slot] || 0) + 1;
       gear.push(name);
     };
+    // What the tree is about: bows for a Marksman, polearms for a Lancer.
+    const weapon = { marksman: "bow", lancer: "polearm", hunt_master: pick(["bow", "polearm"]) }[tree.id];
+    if (weapon && below(6)) wear(having((d) => d.weaponCategory === weapon));
     const style = tree.id === "bulwark" || tree.id === "juggernaut" ? pick([0, 0, 0, 1, 3]) : tree.id === "breaker" ? pick([0, 1, 1, 1, 3]) : tree.id === "onslaught" ? pick([1, 2, 2, 2, 3]) : below(4);
     if (style === 0) wear(having((d) => d.weaponCategory === "shield"));
     if (style === 1) wear(having((d) => d.slot === "mainhand" && G("TWO_HANDED_WEAPON_CATEGORIES").includes(d.weaponCategory)));
@@ -531,25 +544,27 @@ async function recordTrees(count, masterSeed) {
     if (!below(3)) for (let n = 1 + below(3); n > 0; n--) { const effect = pick(effects); wear(having((d) => (d.effects || []).includes(effect))); }
     if (!below(8)) { const set = pick(sets); for (let n = 12; n > 0; n--) wear(having((d) => d.set === set)); }
     if (!below(4)) for (let n = below(5); n > 0; n--) wear(items);
+    if (below(2)) wear(having((d) => d.armorWeight)); // for Iron Hide and Sidestep
     // Twin Fury lets a mainhand weapon be used in the other hand.
     const second = focus.node.fork === "reckless" && below(4) ? pick(having((d) => d.slot === "mainhand" && (!below(6) || !G("TWO_HANDED_WEAPON_CATEGORIES").includes(d.weaponCategory))))[0] : null;
-    const companions = below(["interpose", "the_last_wall", "press_the_gap", "hold_fast", "challenge", "war_chant"].includes(focus.node.id) ? 8 : 3) ? pick([["kessa"], ["hadrian"], ["kessa", "hadrian"]]) : undefined;
+    const companions = below(["interpose", "the_last_wall", "press_the_gap", "hold_fast", "challenge", "war_chant"].includes(focus.node.id) || ["hunt_master", "nightblade"].includes(tree.id) ? 8 : 3) ? pick([["kessa"], ["hadrian"], ["kessa", "hadrian"]]) : undefined;
     const alone = !companions || !below(3) || !["interpose", "the_last_wall", "press_the_gap", "hold_fast"].includes(focus.node.id);
     const level = below(3) ? 8 + below(17) : 1 + below(8);
     const character = {
-      race: "human", origin: "human_legionary", class: "warrior", level, xp: below(3) ? 0 : level * 100 - 5, hour: below(24),
+      race: "human", origin: "human_legionary", class: classId, level, xp: below(3) ? 0 : level * 100 - 5, hour: below(24),
       items: [...gear, ...(second && !gear.includes(second) ? [second] : []), ...(below(2) ? ["a respec token"] : []), ...(below(6) ? [] : ["smelling salts"])], ...(companions && !(alone && below(2)) ? { companions } : {}),
       abilityPoints: 3 + below(38), ...(below(4) ? { gold: 100 * level + 100 * below(12) } : {}),
       pointBuy: { health: [-12, 0, 60, 200, 350][below(5)], atk: [-90, -40, -20, 0, 10][below(5)], def: below(3) ? 0 : -10 + below(30), accuracy: below(3) ? 15 : 0, agility: [0, 0, 12, 25][below(4)], speed: below(3) ? 0 : 8 },
     };
     const hasTrailblazer = gear.some((name) => (G("ITEM_DEFS")[name].effects || []).includes("trailblazer"));
-    const setup = [...(below(6) ? ["discover karmhals_rite"] : []), ...(below(6) ? ["moment berserker_awakening"] : []), ...(below(6) ? ["moment juggernaut_awakening"] : [])];
+    const setup = trees.filter((t) => t.kind !== "visible" && below(6)).map((t) => (t.kind === "secret" ? `discover ${t.id}` : `moment ${t.unlock.storyFlag}`));
     const toEquip = gear.map((n) => n.toLowerCase());
     let fights = 1 + below(4), tries = 70, asked = !below(4), rested = false;
+    const oneRank = !below(3); // Stop at the first rank of what this is about.
     const nextLesson = (s) => {
       if (!below(15)) return `train ${pick(all).node.name.toLowerCase().replace(/^the /, "")}`;
       if (!below(150)) return "train nothing like this";
-      const can = all.filter((x) => G("canLearnNode")(s, "warrior", x.tree.id, x.node.id).ok);
+      const can = all.filter((x) => G("canLearnNode")(s, classId, x.tree.id, x.node.id).ok && !(oneRank && x.node.id === focus.node.id && s.learnedNodes[x.node.id]));
       const wanted = can.filter((x) => x.node.id === focus.node.id);
       if (wanted.length) return `train ${wanted[0].node.name.toLowerCase().replace(/^the /, "")}`;
       const same = can.filter((x) => x.tree.id === tree.id && (!x.node.fork || !focus.node.fork || x.node.fork === focus.node.fork));
@@ -580,6 +595,8 @@ async function recordTrees(count, masterSeed) {
         if (focus.node.ability && s.learnedNodes[focus.node.id] && below(2)) return focus.node.name.toLowerCase();
         return pick(ready.length && below(8) ? ready : known).name.toLowerCase();
       }
+      // Attacking would end most recordings: see the bug in record().
+      if (s.learnedNodes.pack_instinct && below(10)) return ready.length ? pick(ready).name.toLowerCase() : "flee";
       return "attack";
     }));
   }
@@ -608,7 +625,7 @@ const jsonl = (list) => list.map((x) => JSON.stringify(x)).join("\n") + "\n";
   if (["--bulk", "--effects", "--sets", "--companions", "--companion-gear", "--spells", "--trees"].some(arg)) {
     if (!arg("--out")) throw new Error("--bulk, --effects, --sets, --companions, --companion-gear, --spells and --trees need --out <file>");
     const seed = Number(arg("--seed") || BULK_SEED);
-    const list = arg("--trees") ? await recordTrees(Number(arg("--trees")), seed) : arg("--spells") ? await recordSpells(Number(arg("--spells")), seed) : arg("--companion-gear") ? await recordCompanionGear(Number(arg("--companion-gear")), seed) : arg("--companions") ? await recordCompanions(Number(arg("--companions")), seed) : arg("--sets") ? await recordSetBonuses(Number(arg("--sets")), seed) : arg("--bulk") ? await recordBulk(Number(arg("--bulk")), seed) : await recordEffects(Number(arg("--effects")), seed);
+    const list = arg("--trees") ? await recordTrees(Number(arg("--trees")), seed, arg("--class") || "warrior") : arg("--spells") ? await recordSpells(Number(arg("--spells")), seed) : arg("--companion-gear") ? await recordCompanionGear(Number(arg("--companion-gear")), seed) : arg("--companions") ? await recordCompanions(Number(arg("--companions")), seed) : arg("--sets") ? await recordSetBonuses(Number(arg("--sets")), seed) : arg("--bulk") ? await recordBulk(Number(arg("--bulk")), seed) : await recordEffects(Number(arg("--effects")), seed);
     fs.writeFileSync(arg("--out"), jsonl(list));
     console.log(`wrote ${list.length} transcripts to ${arg("--out")}`);
     return;

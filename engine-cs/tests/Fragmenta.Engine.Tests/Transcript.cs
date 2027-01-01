@@ -89,7 +89,7 @@ public sealed class Transcript
 
     private static readonly Dictionary<BuffKind, string> BuffNames = new()
     {
-        [BuffKind.TakesLess] = "incomingDmgReductionPct", [BuffKind.TakesMore] = "incomingDmgIncreasePct", [BuffKind.Attack] = "atkPctBuff", [BuffKind.Defense] = "defPctBuff",
+        [BuffKind.TakesLess] = "incomingDmgReductionPct", [BuffKind.TakesMore] = "incomingDmgIncreasePct", [BuffKind.Attack] = "atkPctBuff", [BuffKind.Defense] = "defPctBuff", [BuffKind.Dodge] = "dodgeChanceBuff",
     };
 
     private static IEnumerable<string> Shown(Buffs buffs) => buffs.All.Select(b => FormattableString.Invariant($"{BuffNames[b.Kind]} {b.Amount} {b.TurnsLeft}"));
@@ -115,6 +115,14 @@ public sealed class Transcript
                 turns = new[] { c.TauntTurns, c.SingleTauntTurns, c.OnslaughtTurns, c.ChosenTurns, c.FrenzyTurns, c.BracedTurns, c.IronMountainTurns, c.TitanTurns },
                 nextAttack = c.NextAttack, buffs = Shown(c.Buffs), companionBuffs = s.Party.Select(p => Shown(p.Buffs)),
             });
+            if (c != null && s.Class == "scout")
+            {
+                snapshot["trees"]!["scout"] = JObject.FromObject(new
+                {
+                    concealed = c.Concealed, marked = c.Marked == null ? (int?)null : c.Enemies.IndexOf(c.Marked), turns = new[] { c.UntouchableTurns, c.ShadowTurns, c.RunDownTurns },
+                    hurt = c.TookDamage, draw = c.Draw, strikeBonus = c.StrikeBonus, packBonus = c.PackBonus, secondKnife = c.SecondKnife, apexUses = c.ApexUses,
+                });
+            }
         }
         if (s.Party.Count == 0) return snapshot;
         snapshot["party"] = JObject.FromObject(new
