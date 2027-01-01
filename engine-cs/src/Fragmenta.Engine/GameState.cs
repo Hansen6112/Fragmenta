@@ -95,12 +95,7 @@ namespace Fragmenta.Engine
             if (node.MagicBonus != null) _magicFromTrees = node.MagicBonus[Rank(node.Id) - 1];
             if (node.SpeedBonus != null) _speedFromTrees = node.SpeedBonus[Rank(node.Id) - 1];
             ImmuneTo.UnionWith(node.ImmuneTo);
-            if (node.MaxHealthPctBonus != 0)
-            {
-                int bonus = JsMath.Round(MaxHealth * node.MaxHealthPctBonus);
-                AddMaxHealth(bonus);
-                _healthFromTrees += bonus;
-            }
+            _healthFromTrees += JsMath.Round(MaxHealth * node.MaxHealthPctBonus);
             RecomputeStats();
         }
 

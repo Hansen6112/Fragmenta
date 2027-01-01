@@ -69,10 +69,6 @@ It has to match the JavaScript game, so these are the same in both. Fix them in
 
 With summons (the Mage's Summoner and the Bruise's Necromancer):
 
-- When the player falls with only summons beside them, they go down instead of
-  losing. The summons fall too, so nobody is left. Nothing the player does works
-  and no enemy can finish them, so the fight never ends (`standingAllies`
-  counts summons).
 - When a familiar kills an enemy other than the one the player faces, the one
   the player faces dies instead, whatever Health it has left. The other fights on
   without any (`resolveKill` only knows `activeIndex`). It is rare, because
@@ -101,8 +97,7 @@ In the Bruise's ability trees:
 
 - Every attack of a Bruise's is a spell, so Improvised Rune, Rift Strike and
   Severing Cut use their Magic instead of their Attack, and a higher rank does
-  no more damage. Scrapper never applies (`isSpell` in
-  `rollPlayerDamageCoreForPipeline`).
+  no more damage (`isSpell` in `rollPlayerDamageCoreForPipeline`).
 - Unified Theory, meant for attacks with a weapon, adds its damage to every
   spell (`calculateDamage.outgoingFlatBonus` isn't told what is a spell).
 - Strain also goes down in the round it is gained, so 1 from Raw Bolt or
@@ -111,7 +106,6 @@ In the Bruise's ability trees:
   of nothing but these attacks and Wild Surge (`currentWildcastingStrain`).
 - Hard Lessons helps in the round that ends in Exhaustion, but not in the one
   that is lost to it (`mustSkipNextAction` is cleared first).
-- Patchwork Casting never applies, because nothing changes the active element.
 - Blur does nothing for Passing Strike or `shift`: the next round starts, and
   ends it, before anyone attacks (`performPlayerRowChange`).
 - Step Between can't be used: the game doesn't understand it with a name after
@@ -122,66 +116,29 @@ In the Bruise's ability trees:
 - Rend the Veil only helps companions, and Grounding Rift nobody: both are about
   a weapon's hit and rows, and a Bruise's spells ignore those.
 - The second element from Borrowed Element stays after starting over
-  (`respecAbilityTrees` only knows Twin Attunement), and the Speed from
-  Quickstep has the same delay as Kabal Training below.
-- Severing Cut makes what it removes permanent, like Dispel below.
+  (`respecAbilityTrees` only knows Twin Attunement).
+- Arcane Bleed always happens to the enemy the player faces, also when the spell
+  hit another (`activeEnemySlot` in `applyAndReactPlayerActor`).
 - An enemy that dies of Twin Casting, a Flicker of the Old Ways, Improvised Rune
   or a Recollection still acts, and falls when the next round starts
   (`deferKillCheck` in `resolveOldMagicElementalProc`).
-- What the Mage's list says about the prompt goes for the Bruise too.
 
 In the Mage's ability trees:
 
-- The abilities from trees can be typed, but never show up in the prompt or on
-  the buttons (`availableActionNames`, `buildCombatMenu`).
-- Nothing lets the player change which of their two elements is active
-  (`switchActiveElement` is never called).
-- What an element does to an enemy always happens to the one the player faces,
-  also when the spell hit another.
-- Once Offerendi makes their magic divine, the ability of the element they
-  started with is refused.
-- Suppress and Unmaking don't delay an enemy's abilities: the rounds are added
-  to a copy of the enemy. Unmaking's extra damage never applies either
-  (`rollPlayerDamageCoreForPipeline` isn't told which ability it is).
-- Dispel makes what it removes permanent: it forgets when it ends, but leaves
-  the change to the enemy's stats (`removeEnemySelfBuff`).
-- Elemental Avatar lasts until the fight ends, not 3 rounds.
-- Flicker Step does nothing: its Agility comes after everyone has acted and is
-  gone before anyone acts again.
-- The Magic from Kabal Training only counts from the next kill, level or change
-  of gear, and stays as long after starting over.
-- Starting over before choosing a second element leaves the choice open, so the
-  element is free and stays.
-- Lightning with water, and force with lightning or spatial, are meant to stun
-  but don't (`enemyStunned`).
-- Null Field, and the ward from Elemental Skin, do nothing for companions.
-
-Three stop the JavaScript with an error, and aren't copied:
-
-- Twinned Cast before a second element is chosen.
-- An attack that would kill a player with Last Stand, when their shattered ward
-  kills the last enemy first (`lastStandSave` needs a fight).
-- An elemental ability with The Ouroboros Loop, divine or necrotic magic and a
-  second element.
+- Starting over leaves the second element active when it was, although the Mage
+  no longer has it, so their spells keep using it (`respecAbilityTrees` leaves
+  `activeElement`).
+- Once Offerendi makes their magic divine, a Mage who changes to their second
+  element can't change back to the one they started with (`switchActiveElement`
+  doesn't know `originalElement`). The same goes for a Bruise with Necromancer.
 
 In the Apothecary's ability trees:
 
-- Weakened Host only makes free strikes, like a riposte, stronger. Every other
-  attack leaves it out (`rollPlayerDamageCoreForPipeline` never calls
-  `calculateIncomingDamage`).
 - Bitter Cure on a companion with nothing to cure prints "The Kessa Vire nothing
   to cure."
 - Every hit on an enemy that is Asleep should be critical, but that never comes up:
   it wakes when it loses its turn, before the player can attack again
   (`consumeEnemySleepCharge`).
-
-In the Scout's ability trees:
-
-- When a hit from hiding doesn't kill, the next kill by a companion or a free
-  strike gives Grim Harvest's reward instead (`wasConcealedThisAttack`).
-- During Run Them Down, whether a free strike is always critical depends on the
-  enemy the player faces, not the one it hits (`rollPlayerDamage` leaves out
-  `targetIndex`).
 
 ## Checking it
 
