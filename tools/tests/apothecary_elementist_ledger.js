@@ -299,6 +299,26 @@ record("CHAIN-REACTION-SPLASHES-HALF-THE-BONUS-TO-OTHER-ROW-ENEMIES-01", "with C
   const notSplashed = before2 - rowmate2.hp;
   return { pass: splashed > 0 && notSplashed === 0, splashed, notSplashed };
 });
+// Bug fix (2 Jan 2027), Bug 57: both tests above only check the real
+// side effects (damage, statuses) that elementalReactionConsume causes
+// -- they never check that its own returned lines ("...erupts into a
+// reaction!", Chain Reaction's own "The reaction arcs out...") reach
+// the player. rollPlayerDamageCoreForPipeline's own runReactionHook
+// call (pipeline.js) used to discard applyAndReact.onHitDealt's return
+// outright, so those lines never printed even though the splash damage
+// landed for real. This checks the lines useTreeAbility itself returns
+// from a real cast.
+record("ELEMENTAL-REACTION-AND-CHAIN-REACTION-LINES-ACTUALLY-PRINT-ON-A-REAL-CAST-01", "a real Catalyst Vial cast that triggers a reaction (with Chain Reaction learned) returns both the reaction's own line and its splash line, not just the vial's own flavor line", () => {
+  const sb = buildSandbox(true);
+  const s = freshApothecaryInCombat(sb, 20);
+  learn(sb, s, "catalyst_vial", 2); learn(sb, s, "elemental_reaction", 2); learn(sb, s, "chain_reaction", 1);
+  const primary = sb.G("activeEnemySlot")(s.combat);
+  sb.G("applyEnemyStatus")(primary, "drenched", { turns: 3, appliedBy: "player" });
+  addEnemy(sb, s, "F2");
+  const lines = withForcedHitNoVariance(sb, () => sb.G("useTreeAbility")(s, "catalyst_vial", "as air"));
+  const joined = lines.join(" ");
+  return { pass: /erupts into a reaction/.test(joined) && /reaction arcs out/.test(joined), lines };
+});
 record("UNSTABLE-COMPOUND-APPLIES-TWO-DIFFERENT-ELEMENTAL-STATUSES-01", "Unstable Compound lands both Drenched and Crushed on a single cast", () => {
   const sb = buildSandbox(true);
   const s = freshApothecaryInCombat(sb, 20);

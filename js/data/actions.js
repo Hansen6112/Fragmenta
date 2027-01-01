@@ -431,7 +431,14 @@ const PIPELINE_HOOKS = {
     // inflictStatusOnHit never passed dotPerTurn at all, so Thoren's
     // Bleed landed but dealt no damage. Same "worth 20% of the hit"
     // convention heavyMasteryOnHit already established.
-    const dotPerTurn = resolvedStatusId === "bleed" ? Math.max(1, Math.round((h.edmg || 0) * 0.2)) : undefined;
+    // Bug fix (2 Jan 2027), Bug 56: the identical gap, for the same
+    // reason, hits every "venom" and "burning" caller of this hook too
+    // (Venom Vial/Tainted Cloud/Plague Draught, Velth Charge/Valdrek
+    // Charge) -- STATUS_EFFECTS.venom/burning's own dot.pctMaxHp is
+    // equally party-only, so they need the identical flat dotPerTurn
+    // Bug 46 already gave "bleed", at the same 20%-of-the-hit rate.
+    const dotPerTurn = resolvedStatusId === "bleed" || resolvedStatusId === "venom" || resolvedStatusId === "burning"
+      ? Math.max(1, Math.round((h.edmg || 0) * 0.2)) : undefined;
     const result = applyEnemyStatus(slot, resolvedStatusId, {
       turns: festeringExtends ? festeringBaseTurns + 1 : resolvedTurns,
       appliedBy: "player",

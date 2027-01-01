@@ -120,6 +120,24 @@ record("VENOM-VIAL-APPLIES-VENOM-STATUS-TO-THE-ENEMY-01", "the inflictStatusOnHi
   const enemy = sb.G("activeEnemySlot")(s.combat);
   return { pass: !!(enemy.statuses && enemy.statuses.venom), statuses: enemy.statuses };
 });
+// Bug fix (2 Jan 2027), Bug 56: the test above only checks that Venom
+// LANDS -- inflictStatusOnHit used to apply it with no dotPerTurn at
+// all (same gap Bug 46 already found and fixed for Thoren's own Bleed,
+// scout_predators_way_ledger.js), so it landed and then silently ticked
+// for 0 every round. This checks the bag entry's own dotPerTurn
+// directly, and that a real tick actually deals damage.
+record("VENOM-VIAL-VENOM-HAS-A-REAL-DOTPERTURN-AND-ACTUALLY-TICKS-01", "Venom Vial's own Venom carries a nonzero dotPerTurn (20% of the hit that applied it), and a real tick deals damage from it", () => {
+  const sb = buildSandbox(true);
+  const s = freshApothecaryInCombat(sb, 20);
+  s.learnedNodes.venom_vial = 1;
+  withForcedHit(sb, () => sb.G("useTreeAbility")(s, "venom_vial"));
+  const enemySlot = sb.G("activeEnemySlot")(s.combat);
+  const dotPerTurn = enemySlot.statuses.venom && enemySlot.statuses.venom.dotPerTurn;
+  const beforeTick = enemySlot.hp;
+  sb.G("tickEnemyStatusBag")(s, enemySlot, s.combat.enemies.indexOf(enemySlot), 0);
+  const afterTick = enemySlot.hp;
+  return { pass: dotPerTurn > 0 && afterTick < beforeTick, dotPerTurn, beforeTick, afterTick };
+});
 
 // ---- Strong Brew (passive) ----
 record("STRONG-BREW-BOOSTS-ONLY-TOXINS-VIAL-ACTIONS-BY-RANK-01", "+5/10/15% damage when actionIdInFlight is a Toxins vial action, zero on basic_attack or with no action in flight", () => {

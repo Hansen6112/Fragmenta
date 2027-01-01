@@ -2715,7 +2715,13 @@ function enemyIncomingDamage(creature, state, preMitigation, sangMitLegacy, atta
   const enemySlot = state.combat && state.combat.enemies.find((e) => e.creatureObj === creature);
   const coverMit = coverIncomingMitigation(attackerDelivery || "melee", "enemy", enemySlot && enemySlot.position, state);
   if (COMBAT_UNIFY.R3) {
-    return Math.max(1, calculateIncomingDamage(creature, "enemy", { state, holder: creature, role: "enemy", edmg: preMitigation }, (creature.dmgReduction || 0) + coverMit).edmg);
+    // Bug fix (2 Jan 2027), Bug 54: enemySlot (already computed just
+    // above) threaded into ctx -- weakenedHostDirectApply (modifiers.js)
+    // needs it to read the enemy's own status bag, which lives on the
+    // roster SLOT (enemySlot.statuses), not on ctx.holder (the bare
+    // creatureObj this whole function's own header comment already
+    // explains statuses never live on).
+    return Math.max(1, calculateIncomingDamage(creature, "enemy", { state, holder: creature, role: "enemy", edmg: preMitigation, enemySlot }, (creature.dmgReduction || 0) + coverMit).edmg);
   }
   return Math.max(1, Math.round(preMitigation * enemyCombinedDmgReductionRatio(creature.dmgReduction, coverMit) * sangMitLegacy));
 }
@@ -10506,7 +10512,13 @@ function useTreeUtilityAbility(holder, nodeId, targetArg) {
   // a loner, clear of Remedies and Warding"), so they skip ally
   // resolution entirely rather than letting an "on <name>" arg redirect
   // a friendly-targeted ability the way every other one here can.
-  if (!node.ability.selfOnly && (node.ability.healFriendly || node.ability.cleanseFriendly || node.ability.buffFriendly || node.ability.tempHealthFriendly || node.ability.elementalWardFriendly || node.ability.stepBetween || node.ability.infuseElementFriendly || node.ability.elementalWardFriendlyChoice)) {
+  // Bug fix (2 Jan 2027), Bug 59: moveStatusToEnemy (Bitter Cure) and
+  // selfHealthCostThenHealFriendly (Transfusion) added -- both branches
+  // further down this function already read `ally` (the real target)
+  // correctly; this gate just never let either field reach that `ally`
+  // resolution at all, so it stayed null on every cast, same gap
+  // matchTreeAbilityVerb's own friendlyTargeted list (parser.js) had.
+  if (!node.ability.selfOnly && (node.ability.healFriendly || node.ability.cleanseFriendly || node.ability.buffFriendly || node.ability.tempHealthFriendly || node.ability.elementalWardFriendly || node.ability.stepBetween || node.ability.infuseElementFriendly || node.ability.elementalWardFriendlyChoice || node.ability.moveStatusToEnemy || node.ability.selfHealthCostThenHealFriendly)) {
     // Elementist's Infuse Weapon/Elemental Ward (24 Dec): the ally name
     // and the element choice both live in the SAME rest tail ("on Aria
     // as frost") -- widened to optionally capture a trailing " as
