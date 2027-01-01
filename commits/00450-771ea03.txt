@@ -1,0 +1,38 @@
+range: 3988a1234ff9c03ff4361953a666c2b8d34faf6a..771ea0339db5db708642d5e30112812f5acd7538
+=== 771ea0339db5db708642d5e30112812f5acd7538 2027-01-01 02:22:48 +0000
+Fix bug 48: Shrouded Execution/Grim Harvest read Concealed after it broke
+Both checked combat.player.concealed at a point AFTER the same attack
+had already cleared it (maybeBreakNightbladeConcealmentOnAttack,
+pipeline.js, runs earlier in the same hit's resolution) -- so outside
+Master of Shadows (which exempts the break), neither could ever see
+Concealed true, even for an attack genuinely thrown while Concealed.
+Grim Harvest's own onKill check happened to pass anyway once Aunel was
+also learned, since Aunel's own onKill entry (order 85, runs before
+Grim Harvest's order 95) re-hides the player right after a kill --
+coincidental, not because Grim Harvest was checking the right thing.
+
+wasConcealedThisAttack snapshots .concealed at the very top of
+rollPlayerDamageCoreForPipeline, before either branch can break it.
+Shrouded Execution's threshold bonus now reads that snapshot instead
+of the live flag. Grim Harvest's onKill hook reads the same snapshot
+and clears it immediately, so a kill that never goes through this
+function at all (Riposte/Countercut/Set the Spear, which never touch
+Concealment) can't see a stale value left over from an earlier attack.
+
+Added the new field to the phase1 parity tests' shared omit-list
+(alongside its Nightblade siblings, e.g. masterOfShadowsTurnsLeft) --
+it's new pipeline-only transient state the legacy oracle never had.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/modifiers.js                               | 21 ++++++++-
+ js/engine/pipeline.js                              | 19 +++++++-
+ tools/tests/phase1_step1b_pipeline_parity.js       |  2 +-
+ tools/tests/phase1_step1c_ally_pipeline_parity.js  |  2 +-
+ .../phase1_step1d_ally_attack_pipeline_parity.js   |  2 +-
+ ...hase1_step1e_i_player_attack_pipeline_parity.js |  2 +-
+ .../phase1_step1e_iii_elements_pipeline_parity.js  |  2 +-
+ tools/tests/scout_nightblade_ledger.js             | 55 ++++++++++++++++++++++
+ 8 files changed, 98 insertions(+), 7 deletions(-)

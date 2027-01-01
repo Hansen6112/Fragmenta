@@ -1,0 +1,37 @@
+diff --git a/js/engine/pipeline.js b/js/engine/pipeline.js
+index eab5219..08fb330 100644
+--- a/js/engine/pipeline.js
++++ b/js/engine/pipeline.js
+@@ -2532,6 +2532,23 @@ function maybeBreakNightbladeConcealmentOnAttack(state) {
+ function rollPlayerDamageCoreForPipeline(actor, target, ctx, activeElement, action) {
+   const state = ctx.state;
+   maybeStashNightbladeOpeningActBonus(state);
++  // Bug fix (2 Jan 2027), Bug 48: snapshotted BEFORE either branch below
++  // calls maybeBreakNightbladeConcealmentOnAttack (or consumes a
++  // pendingNextAttackBuff that clears .concealed directly, Aunel/Feint's
++  // own grant) -- Shrouded Execution's own threshold check, later in
++  // this same function, used to read the LIVE .concealed flag AFTER
++  // this attack had already broken it, so outside Master of Shadows
++  // (which exempts the break) it could never see Concealed true at all.
++  // Stashed onto combat.player (not just a local) so Grim Harvest's own
++  // onKill hook (modifiers.js, dispatched by this function's caller
++  // AFTER it returns) can read the same "was Concealed when this attack
++  // was thrown" answer -- grimHarvestOnKill clears it the instant it
++  // reads it, so a kill that never goes through this function at all
++  // (Riposte/Countercut/Set the Spear, combat.js's own rollPlayerDamage,
++  // which never breaks Concealment itself) can never see a stale value
++  // left over from an earlier, unrelated attack.
++  const wasConcealedForThisAttack = state.combat.player.concealed;
++  state.combat.player.wasConcealedThisAttack = wasConcealedForThisAttack;
+   const enemySlot = target.store;
+   const creature = enemySlot.creatureObj;
+   // Formation spec v0.1 step 3 (18 Dec), §1.4: folded into the SAME
+@@ -3043,7 +3060,7 @@ function rollPlayerDamageCoreForPipeline(actor, target, ctx, activeElement, acti
+     // purpose numeric reads elsewhere in this engine do (Twin
+     // Attunement's secondaryElement, Butcher's Gamble's hit count) when
+     // no existing bucket fits.
+-    const shroudedExecutionBonus = state.combat.player.concealed && state.learnedNodes.shrouded_execution
++    const shroudedExecutionBonus = wasConcealedForThisAttack && state.learnedNodes.shrouded_execution
+       ? [0.05, 0.10][Math.min(state.learnedNodes.shrouded_execution, 2) - 1] : 0;
+     const thresholdPct = action.executeFallback.thresholdPctByRank[execRank - 1] + shroudedExecutionBonus;
+     const execResult = resolveExecute(activeEnemySlot(state.combat), thresholdPct);
