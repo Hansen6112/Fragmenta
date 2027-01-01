@@ -1296,6 +1296,7 @@
   "air": {
    "name": "Air",
    "damageType": "air",
+   "weakTo": "frost",
    "verb": "You summon a lashing gust that slams into the {target}",
    "deathLine": "The {target} crumples as the gust passes through it.",
    "ability": "Windcut",
@@ -1307,6 +1308,7 @@
   "water": {
    "name": "Water",
    "damageType": "water",
+   "weakTo": "lightning",
    "verb": "You crush the {target} beneath a coiling wave",
    "deathLine": "The {target} goes still, waterlogged and broken.",
    "ability": "Torrent",
@@ -1318,6 +1320,7 @@
   "fire": {
    "name": "Fire",
    "damageType": "fire",
+   "weakTo": "water",
    "verb": "You engulf the {target} in a lance of white-hot flame",
    "deathLine": "The {target} collapses, still smoldering.",
    "ability": "Ignite",
@@ -1329,6 +1332,7 @@
   "earth": {
    "name": "Earth",
    "damageType": "earth",
+   "weakTo": "acid",
    "verb": "You drive a fist of stone up through the ground into the {target}",
    "deathLine": "The {target} falls, crushed by stone.",
    "ability": "Stoneskin",
@@ -1339,6 +1343,7 @@
   "lightning": {
    "name": "Lightning",
    "damageType": "lightning",
+   "weakTo": "earth",
    "verb": "You arc a bolt of lightning through the {target}",
    "deathLine": "The {target} collapses, still twitching from the current.",
    "ability": "Flurry",
@@ -1350,6 +1355,7 @@
   "acid": {
    "name": "Acid",
    "damageType": "acid",
+   "weakTo": "air",
    "verb": "You splash a corrosive arc of acid across the {target}",
    "deathLine": "The {target} dissolves where it falls.",
    "ability": "Corrode",
@@ -1361,6 +1367,7 @@
   "transportation": {
    "name": "Spatial",
    "damageType": "spatial",
+   "weakTo": "force",
    "verb": "You wrench the space around the {target} sideways, through air that wasn't there a moment ago",
    "deathLine": "The {target} doesn't fully reappear before it stops moving.",
    "ability": "Blink",
@@ -1372,6 +1379,7 @@
   "force": {
    "name": "Force",
    "damageType": "force",
+   "weakTo": "spatial",
    "verb": "You drive an unseen wall of pure force into the {target}",
    "deathLine": "The {target} is thrown backward and doesn't rise again.",
    "ability": "Concuss",
@@ -1383,6 +1391,7 @@
   "frost": {
    "name": "Frost",
    "damageType": "frost",
+   "weakTo": "fire",
    "verb": "You drive a shard of killing frost into the {target}",
    "deathLine": "The {target} falls.",
    "ability": "Rime",
@@ -1646,7 +1655,8 @@
    "name": "Asleep",
    "turns": 1,
    "maxStacks": 1,
-   "debuff": {}
+   "debuff": {},
+   "skipsTurn": true
   },
   "disoriented": {
    "id": "disoriented",
@@ -1698,6 +1708,33 @@
    "debuff": {
     "spd": -5,
     "acc": -8
+   }
+  },
+  "arcane_bleed": {
+   "id": "arcane_bleed",
+   "name": "Arcane Bleed",
+   "damageType": "force",
+   "turns": 3,
+   "maxStacks": 1,
+   "debuff": {}
+  },
+  "blight": {
+   "id": "blight",
+   "name": "Blight",
+   "damageType": "necrotic",
+   "turns": 3,
+   "maxStacks": 1,
+   "debuff": {
+    "def": -5
+   }
+  },
+  "corpse_rot": {
+   "id": "corpse_rot",
+   "name": "Corpse Rot",
+   "turns": 3,
+   "maxStacks": 1,
+   "debuff": {
+    "def": -5
    }
   }
  },
@@ -3922,6 +3959,7 @@
       "maxRank": 2,
       "ability": {
        "cooldown": 3,
+       "onFriend": true,
        "self": [
         1,
         2
@@ -4028,6 +4066,7 @@
       "fork": "leechcraft",
       "ability": {
        "cooldown": 4,
+       "onFriend": true,
        "self": [
         0.2,
         0.3
@@ -4277,6 +4316,1826 @@
      }
     ]
    }
+  ],
+  "mage": [
+   {
+    "id": "evocation",
+    "name": "Evocation",
+    "kind": "visible",
+    "tierPoints": {
+     "1": 0,
+     "2": 3,
+     "3": 8,
+     "4": 14
+    },
+    "nodes": [
+     {
+      "id": "evokers_lance",
+      "name": "Evoker's Lance",
+      "tier": 1,
+      "maxRank": 3,
+      "ability": {
+       "cooldown": 2,
+       "attack": {
+        "name": "Evoker's Lance",
+        "missLine": "Your spell goes wide — the {target} isn't where you expected.",
+        "hitLine": "{verb}.",
+        "magic": [
+         1.3,
+         1.4,
+         1.5
+        ],
+        "ofElement": true,
+        "elementHits": 1,
+        "holdsTheLine": true
+       }
+      }
+     },
+     {
+      "id": "channeling",
+      "name": "Channeling",
+      "tier": 1,
+      "maxRank": 3
+     },
+     {
+      "id": "elemental_burst",
+      "name": "Elemental Burst",
+      "tier": 2,
+      "maxRank": 2,
+      "prereq": "evokers_lance",
+      "ability": {
+       "cooldown": 4,
+       "attack": {
+        "name": "Elemental Burst",
+        "missLine": "Your spell goes wide — the {target} isn't where you expected.",
+        "hitLine": "You release a burst of raw {element} across the row.",
+        "magic": [
+         0.7,
+         0.85
+        ],
+        "ofElement": true,
+        "elementHits": 0.5,
+        "elementHitsSurely": {
+         "node": "deepened_element",
+         "rank": 2
+        },
+        "others": [
+         0.7,
+         0.85
+        ],
+        "hitsOthers": true,
+        "othersInRow": true,
+        "holdsTheLine": true
+       }
+      }
+     },
+     {
+      "id": "deepened_element",
+      "name": "Deepened Element",
+      "tier": 2,
+      "maxRank": 2,
+      "prereq": "channeling"
+     },
+     {
+      "id": "elemental_barrage",
+      "name": "Elemental Barrage",
+      "tier": 3,
+      "maxRank": 2,
+      "prereq": "elemental_burst",
+      "ability": {
+       "cooldown": 4,
+       "attack": {
+        "name": "Elemental Barrage",
+        "missLine": "Your spell goes wide — the {target} isn't where you expected.",
+        "hitLine": "You loose a scattering of {element} bolts.",
+        "magic": [
+         0.5,
+         0.6
+        ],
+        "bolts": 3,
+        "ofElement": true,
+        "elementHits": 0.3,
+        "others": [
+         0.5,
+         0.6
+        ],
+        "holdsTheLine": true
+       }
+      }
+     },
+     {
+      "id": "exploit_attunement",
+      "name": "Exploit Attunement",
+      "tier": 3,
+      "maxRank": 3,
+      "prereq": "deepened_element"
+     },
+     {
+      "id": "attunement_mastery",
+      "name": "Attunement Mastery",
+      "tier": 3,
+      "maxRank": 1,
+      "prereq": "deepened_element"
+     },
+     {
+      "id": "elemental_apex",
+      "name": "Elemental Apex",
+      "tier": 4,
+      "maxRank": 2,
+      "prereq": "elemental_barrage",
+      "ability": {
+       "cooldown": 6,
+       "attack": {
+        "name": "Elemental Apex",
+        "missLine": "Your spell goes wide — the {target} isn't where you expected.",
+        "hitLine": "You pour everything you have into a single, overwhelming strike — {verb}.",
+        "magic": [
+         2.5,
+         3
+        ],
+        "ofElement": true,
+        "elementHits": 1,
+        "elementTurns": 2,
+        "holdsTheLine": true
+       }
+      }
+     }
+    ]
+   },
+   {
+    "id": "warding",
+    "name": "Warding",
+    "kind": "visible",
+    "tierPoints": {
+     "1": 0,
+     "2": 3,
+     "3": 8,
+     "4": 14
+    },
+    "nodes": [
+     {
+      "id": "ward",
+      "name": "Ward",
+      "tier": 1,
+      "maxRank": 3,
+      "ability": {
+       "cooldown": 3,
+       "onFriend": true,
+       "self": [
+        0.12,
+        0.15,
+        0.18
+       ]
+      }
+     },
+     {
+      "id": "steady_will",
+      "name": "Steady Will",
+      "tier": 1,
+      "maxRank": 3
+     },
+     {
+      "id": "elemental_skin",
+      "name": "Elemental Skin",
+      "tier": 2,
+      "maxRank": 2,
+      "prereq": "ward",
+      "ability": {
+       "cooldown": 4,
+       "turns": 3,
+       "onFriend": true,
+       "self": [
+        0.15,
+        0.25
+       ],
+       "ward": [
+        0.25,
+        0.25
+       ]
+      }
+     },
+     {
+      "id": "binding_glyph",
+      "name": "Binding Glyph",
+      "tier": 2,
+      "maxRank": 2,
+      "prereq": "steady_will",
+      "ability": {
+       "cooldown": 4,
+       "attack": {
+        "name": "Binding Glyph",
+        "missLine": "Your glyph fizzles — the {target} isn't where you expected.",
+        "hitLine": "A binding glyph of {element} locks around the {target}.",
+        "magic": [
+         0.6,
+         0.6
+        ],
+        "ofElement": true,
+        "elementHits": 1,
+        "statuses": [
+         "rooted",
+         "rooted"
+        ],
+        "statusTurns": [
+         1,
+         2
+        ],
+        "holdsTheLine": true
+       }
+      }
+     },
+     {
+      "id": "retaliating_ward",
+      "name": "Retaliating Ward",
+      "tier": 3,
+      "maxRank": 3,
+      "prereq": "elemental_skin"
+     },
+     {
+      "id": "dispel",
+      "name": "Dispel",
+      "tier": 3,
+      "maxRank": 2,
+      "prereq": "binding_glyph",
+      "ability": {
+       "cooldown": 5
+      }
+     },
+     {
+      "id": "warded_mind",
+      "name": "Warded Mind",
+      "tier": 3,
+      "maxRank": 1,
+      "prereq": "binding_glyph",
+      "immuneTo": [
+       "disoriented",
+       "intimidated"
+      ]
+     },
+     {
+      "id": "sanctum",
+      "name": "Sanctum",
+      "tier": 4,
+      "maxRank": 2,
+      "prereq": "retaliating_ward",
+      "ability": {
+       "cooldown": 6,
+       "turns": 2,
+       "self": [
+        0.1,
+        0.1
+       ],
+       "barrier": [
+        0.1,
+        0.13
+       ],
+       "allies": [
+        0.1,
+        0.1
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "id": "kabal_discipline",
+    "name": "Kabal Discipline",
+    "kind": "visible",
+    "tierPoints": {
+     "1": 0,
+     "2": 3,
+     "3": 8,
+     "4": 14
+    },
+    "nodes": [
+     {
+      "id": "kabal_training",
+      "name": "Kabal Training",
+      "tier": 1,
+      "maxRank": 3,
+      "magicBonus": [
+       2,
+       4,
+       6
+      ]
+     },
+     {
+      "id": "focused_mind",
+      "name": "Focused Mind",
+      "tier": 1,
+      "maxRank": 1
+     },
+     {
+      "id": "practiced_forms",
+      "name": "Practiced Forms",
+      "tier": 2,
+      "maxRank": 2,
+      "prereq": "kabal_training"
+     },
+     {
+      "id": "counterspell",
+      "name": "Counterspell",
+      "tier": 2,
+      "maxRank": 2,
+      "prereq": "focused_mind",
+      "ability": {
+       "cooldowns": [
+        5,
+        4
+       ]
+      }
+     },
+     {
+      "id": "trained_penetration",
+      "name": "Trained Penetration",
+      "tier": 2,
+      "maxRank": 2,
+      "prereq": "kabal_training"
+     },
+     {
+      "id": "twin_attunement",
+      "name": "Twin Attunement",
+      "tier": 3,
+      "maxRank": 1,
+      "prereq": "counterspell"
+     },
+     {
+      "id": "twinned_cast",
+      "name": "Twinned Cast",
+      "tier": 3,
+      "maxRank": 2,
+      "prereq": "twin_attunement",
+      "ability": {
+       "cooldown": 5,
+       "attack": {
+        "name": "Twinned Cast",
+        "missLine": "Your twin bolts go wide — the {target} isn't where you expected.",
+        "hitLine": "Bolts of {primary} and {secondary} converge on the {target}.",
+        "magic": [
+         0.7,
+         0.85
+        ],
+        "twin": true,
+        "ofElement": true,
+        "elementHits": 1,
+        "holdsTheLine": true
+       }
+      }
+     },
+     {
+      "id": "kabal_composure",
+      "name": "Kabal Composure",
+      "tier": 3,
+      "maxRank": 3,
+      "prereq": "trained_penetration"
+     },
+     {
+      "id": "hand_of_the_kabal",
+      "name": "Hand of the Kabal",
+      "tier": 4,
+      "maxRank": 2,
+      "prereq": "twinned_cast",
+      "ability": {
+       "cooldown": 6,
+       "turns": 3
+      }
+     }
+    ]
+   },
+   {
+    "id": "offerendi",
+    "name": "Offerendi, the Path of Faith",
+    "kind": "secret",
+    "tierPoints": {
+     "1": 0,
+     "2": 3,
+     "3": 8,
+     "4": 14
+    },
+    "attunement": {
+     "tier": 3,
+     "element": "divine",
+     "name": "Divine",
+     "weakTo": "spirit"
+    },
+    "nodes": [
+     {
+      "id": "offering",
+      "name": "Offering",
+      "tier": 1,
+      "maxRank": 3,
+      "ability": {
+       "cooldown": 2,
+       "attack": {
+        "name": "Offering",
+        "missLine": "Your offering goes unanswered — the {target} isn't touched.",
+        "hitLine": "A shard of pale light falls upon the {target}.",
+        "damageType": "divine",
+        "magic": [
+         0.9,
+         1.05,
+         1.2
+        ],
+        "holdsTheLine": true
+       }
+      }
+     },
+     {
+      "id": "fervor",
+      "name": "Fervor",
+      "tier": 1,
+      "maxRank": 2
+     },
+     {
+      "id": "duress",
+      "name": "Duress",
+      "tier": 2,
+      "maxRank": 2,
+      "prereq": "fervor"
+     },
+     {
+      "id": "benediction",
+      "name": "Benediction",
+      "tier": 2,
+      "maxRank": 2,
+      "prereq": "offering",
+      "ability": {
+       "cooldown": 4,
+       "onFriend": true,
+       "self": [
+        0.15,
+        0.25
+       ]
+      }
+     },
+     {
+      "id": "judgment",
+      "name": "Judgment",
+      "tier": 3,
+      "maxRank": 2,
+      "prereq": "duress",
+      "ability": {
+       "cooldown": 5,
+       "attack": {
+        "name": "Judgment",
+        "missLine": "Your judgment falls short — the {target} isn't where you expected.",
+        "hitLine": "Judgment descends on the {target}.",
+        "damageType": "divine",
+        "magic": [
+         1.1,
+         1.3
+        ],
+        "magicPerMissingTenth": [
+         0.06,
+         0.09
+        ],
+        "holdsTheLine": true
+       }
+      }
+     },
+     {
+      "id": "overreach",
+      "name": "Overreach",
+      "tier": 3,
+      "maxRank": 2,
+      "prereq": "benediction",
+      "ability": {
+       "cooldown": 4,
+       "self": [
+        0.4,
+        0.6
+       ],
+       "healthCost": 0.15,
+       "chance": 0.35
+      }
+     },
+     {
+      "id": "martyrs_resolve",
+      "name": "Martyr's Resolve",
+      "tier": 3,
+      "maxRank": 1,
+      "prereq": "benediction"
+     },
+     {
+      "id": "answered_prayer",
+      "name": "Answered Prayer",
+      "tier": 4,
+      "maxRank": 2,
+      "prereq": "judgment",
+      "ability": {
+       "cooldown": 7,
+       "attack": {
+        "name": "Answered Prayer",
+        "missLine": "Your prayer goes unanswered — the {target} isn't where you expected.",
+        "hitLine": "Divine light erupts across the battlefield, falling hardest on the {target}.",
+        "damageType": "divine",
+        "magic": [
+         1.7,
+         2
+        ],
+        "doublesBelowHealth": 0.25,
+        "others": [
+         1.7,
+         2
+        ],
+        "hitsOthers": true,
+        "holdsTheLine": true
+       }
+      }
+     }
+    ]
+   },
+   {
+    "id": "spellblade",
+    "name": "Spellblade",
+    "kind": "advanced",
+    "storyFlag": "spellblade_awakening",
+    "baseTrees": [
+     "evocation",
+     "warding"
+    ],
+    "basePoints": 8,
+    "tierPoints": {
+     "1": 0,
+     "2": 3,
+     "3": 6,
+     "4": 8
+    },
+    "nodes": [
+     {
+      "id": "spellstrike",
+      "name": "Spellstrike",
+      "tier": 1,
+      "maxRank": 1
+     },
+     {
+      "id": "blade_channel",
+      "name": "Blade Channel",
+      "tier": 1,
+      "maxRank": 2,
+      "ability": {
+       "cooldown": 3,
+       "attack": {
+        "name": "Blade Channel",
+        "missLine": "Your blade goes wide — the {target} isn't where you expected.",
+        "hitLine": "Steel and {element} meet as you drive the blow home against the {target}.",
+        "magic": [
+         0.8,
+         1
+        ],
+        "ofElement": true,
+        "attackToo": [
+         1,
+         1
+        ],
+        "elementHits": 1,
+        "shieldFrom": [
+         0.2,
+         0.3
+        ],
+        "holdsTheLine": true
+       }
+      }
+     },
+     {
+      "id": "arc_edge",
+      "name": "Arc Edge",
+      "tier": 2,
+      "maxRank": 2,
+      "prereq": "blade_channel",
+      "fork": "bladecaller",
+      "crossTreePrereq": {
+       "treeId": "evocation",
+       "points": 8
+      }
+     },
+     {
+      "id": "flicker_step",
+      "name": "Flicker Step",
+      "tier": 2,
+      "maxRank": 1,
+      "prereq": "blade_channel",
+      "fork": "bladecaller",
+      "crossTreePrereq": {
+       "treeId": "evocation",
+       "points": 8
+      }
+     },
+     {
+      "id": "storm_of_blades",
+      "name": "Storm of Blades",
+      "tier": 3,
+      "maxRank": 2,
+      "prereq": "arc_edge",
+      "fork": "bladecaller",
+      "crossTreePrereq": {
+       "treeId": "evocation",
+       "points": 8
+      },
+      "ability": {
+       "cooldown": 4,
+       "attack": {
+        "name": "Storm of Blades",
+        "missLine": "Your blade goes wide — the {target} isn't where you expected.",
+        "hitLine": "You carve a storm of {element}-touched steel across the row.",
+        "magic": [
+         0.7,
+         0.85
+        ],
+        "ofElement": true,
+        "attackToo": [
+         1,
+         1
+        ],
+        "others": [
+         0.7,
+         0.85
+        ],
+        "hitsOthers": true,
+        "othersInRow": true,
+        "holdsTheLine": true
+       }
+      }
+     },
+     {
+      "id": "elemental_avatar",
+      "name": "Elemental Avatar",
+      "tier": 4,
+      "maxRank": 2,
+      "prereq": "storm_of_blades",
+      "fork": "bladecaller",
+      "crossTreePrereq": {
+       "treeId": "evocation",
+       "points": 8
+      },
+      "ability": {
+       "cooldown": 6,
+       "turns": 3
+      }
+     },
+     {
+      "id": "self_ward",
+      "name": "Self-Ward",
+      "tier": 2,
+      "maxRank": 2,
+      "prereq": "blade_channel",
+      "fork": "aegis",
+      "crossTreePrereq": {
+       "treeId": "warding",
+       "points": 8
+      }
+     },
+     {
+      "id": "warded_strikes",
+      "name": "Warded Strikes",
+      "tier": 2,
+      "maxRank": 2,
+      "prereq": "blade_channel",
+      "fork": "aegis",
+      "crossTreePrereq": {
+       "treeId": "warding",
+       "points": 8
+      }
+     },
+     {
+      "id": "unbroken_focus",
+      "name": "Unbroken Focus",
+      "tier": 3,
+      "maxRank": 1,
+      "prereq": "self_ward",
+      "fork": "aegis",
+      "crossTreePrereq": {
+       "treeId": "warding",
+       "points": 8
+      }
+     },
+     {
+      "id": "bastion_of_the_rivers",
+      "name": "Bastion of the Rivers",
+      "tier": 4,
+      "maxRank": 2,
+      "prereq": "unbroken_focus",
+      "fork": "aegis",
+      "crossTreePrereq": {
+       "treeId": "warding",
+       "points": 8
+      },
+      "ability": {
+       "cooldown": 6,
+       "turns": 3,
+       "tauntsAll": [
+        true,
+        true
+       ],
+       "barrier": [
+        0.1,
+        0.15
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "id": "summoner",
+    "name": "Summoner",
+    "kind": "advanced",
+    "storyFlag": "summoner_awakening",
+    "baseTrees": [
+     "kabal_discipline",
+     "warding"
+    ],
+    "basePoints": 8,
+    "tierPoints": {
+     "1": 0,
+     "2": 3,
+     "3": 6,
+     "4": 8
+    },
+    "nodes": [
+     {
+      "id": "binding_sigil",
+      "name": "Binding Sigil",
+      "tier": 1,
+      "maxRank": 1
+     },
+     {
+      "id": "summon_construct",
+      "name": "Summon Construct",
+      "tier": 1,
+      "maxRank": 2,
+      "prereq": "binding_sigil",
+      "fork": "constructs",
+      "ability": {
+       "oncePerFight": true
+      }
+     },
+     {
+      "id": "bind_familiars",
+      "name": "Bind Familiars",
+      "tier": 1,
+      "maxRank": 2,
+      "prereq": "binding_sigil",
+      "fork": "familiars",
+      "ability": {
+       "oncePerFight": true
+      }
+     },
+     {
+      "id": "reinforced_carvings",
+      "name": "Reinforced Carvings",
+      "tier": 2,
+      "maxRank": 2,
+      "prereq": "summon_construct",
+      "fork": "constructs",
+      "crossTreePrereq": {
+       "treeId": "warding",
+       "points": 8
+      }
+     },
+     {
+      "id": "standing_guard",
+      "name": "Standing Guard",
+      "tier": 2,
+      "maxRank": 1,
+      "prereq": "summon_construct",
+      "fork": "constructs",
+      "crossTreePrereq": {
+       "treeId": "warding",
+       "points": 8
+      }
+     },
+     {
+      "id": "elemental_carvings",
+      "name": "Elemental Carvings",
+      "tier": 3,
+      "maxRank": 2,
+      "prereq": "reinforced_carvings",
+      "fork": "constructs",
+      "crossTreePrereq": {
+       "treeId": "warding",
+       "points": 8
+      }
+     },
+     {
+      "id": "twin_sentinels",
+      "name": "Twin Sentinels",
+      "tier": 4,
+      "maxRank": 2,
+      "prereq": "elemental_carvings",
+      "fork": "constructs",
+      "crossTreePrereq": {
+       "treeId": "warding",
+       "points": 8
+      }
+     },
+     {
+      "id": "shared_sight",
+      "name": "Shared Sight",
+      "tier": 2,
+      "maxRank": 1,
+      "prereq": "bind_familiars",
+      "fork": "familiars",
+      "crossTreePrereq": {
+       "treeId": "evocation",
+       "points": 8
+      }
+     },
+     {
+      "id": "deepened_bond",
+      "name": "Deepened Bond",
+      "tier": 2,
+      "maxRank": 2,
+      "prereq": "bind_familiars",
+      "fork": "familiars",
+      "crossTreePrereq": {
+       "treeId": "evocation",
+       "points": 8
+      }
+     },
+     {
+      "id": "breath_that_remains",
+      "name": "Breath That Remains",
+      "tier": 3,
+      "maxRank": 2,
+      "prereq": "deepened_bond",
+      "fork": "familiars",
+      "crossTreePrereq": {
+       "treeId": "evocation",
+       "points": 8
+      }
+     },
+     {
+      "id": "swarm_of_echoes",
+      "name": "Swarm of Echoes",
+      "tier": 4,
+      "maxRank": 2,
+      "prereq": "breath_that_remains",
+      "fork": "familiars",
+      "crossTreePrereq": {
+       "treeId": "evocation",
+       "points": 8
+      }
+     }
+    ]
+   },
+   {
+    "id": "kabal_inquisitor",
+    "name": "Kabal Inquisitor",
+    "kind": "advanced",
+    "storyFlag": "kabal_inquisitor_awakening",
+    "baseTrees": [
+     "kabal_discipline",
+     "warding"
+    ],
+    "basePoints": 8,
+    "tierPoints": {
+     "1": 0,
+     "2": 3,
+     "3": 7,
+     "4": 8
+    },
+    "nodes": [
+     {
+      "id": "suppress",
+      "name": "Suppress",
+      "tier": 1,
+      "maxRank": 2,
+      "ability": {
+       "cooldown": 4,
+       "attack": {
+        "name": "Suppress",
+        "missLine": "Your suppression fizzles -- the {target} isn't where you expected.",
+        "hitLine": "A binding word of power settles over the {target}, smothering its next casting.",
+        "magic": [
+         0.7,
+         0.7
+        ],
+        "ofElement": true,
+        "elementHits": 1,
+        "special": "raiseTargetCooldownsOnHit",
+        "holdsTheLine": true
+       }
+      }
+     },
+     {
+      "id": "kabal_writ",
+      "name": "Kabal Writ",
+      "tier": 1,
+      "maxRank": 1
+     },
+     {
+      "id": "null_field",
+      "name": "Null Field",
+      "tier": 2,
+      "maxRank": 2,
+      "prereq": "kabal_writ",
+      "fork": "nullifier",
+      "crossTreePrereq": {
+       "treeId": "warding",
+       "points": 8
+      },
+      "ability": {
+       "cooldown": 5,
+       "turns": 2,
+       "self": [
+        0.15,
+        0.25
+       ],
+       "allies": [
+        0.15,
+        0.25
+       ]
+      }
+     },
+     {
+      "id": "siphon_ward",
+      "name": "Siphon Ward",
+      "tier": 2,
+      "maxRank": 2,
+      "prereq": "kabal_writ",
+      "fork": "nullifier",
+      "crossTreePrereq": {
+       "treeId": "warding",
+       "points": 8
+      }
+     },
+     {
+      "id": "insulated",
+      "name": "Insulated",
+      "tier": 3,
+      "maxRank": 1,
+      "prereq": "null_field",
+      "fork": "nullifier",
+      "immuneTo": [
+       "shocked",
+       "chilled"
+      ]
+     },
+     {
+      "id": "edict_of_silence",
+      "name": "Edict of Silence",
+      "tier": 4,
+      "maxRank": 2,
+      "prereq": "insulated",
+      "fork": "nullifier",
+      "ability": {
+       "cooldown": 6,
+       "self": [
+        1,
+        2
+       ]
+      }
+     },
+     {
+      "id": "reflective_counter",
+      "name": "Reflective Counter",
+      "tier": 2,
+      "maxRank": 2,
+      "prereq": "kabal_writ",
+      "fork": "spellbreaker",
+      "crossTreePrereq": {
+       "treeId": "kabal_discipline",
+       "points": 8
+      }
+     },
+     {
+      "id": "mage_hunter",
+      "name": "Mage Hunter",
+      "tier": 2,
+      "maxRank": 2,
+      "prereq": "kabal_writ",
+      "fork": "spellbreaker",
+      "crossTreePrereq": {
+       "treeId": "kabal_discipline",
+       "points": 8
+      }
+     },
+     {
+      "id": "quickened_counter",
+      "name": "Quickened Counter",
+      "tier": 3,
+      "maxRank": 1,
+      "prereq": "reflective_counter",
+      "fork": "spellbreaker"
+     },
+     {
+      "id": "unmaking",
+      "name": "Unmaking",
+      "tier": 4,
+      "maxRank": 2,
+      "prereq": "quickened_counter",
+      "fork": "spellbreaker",
+      "ability": {
+       "cooldown": 6,
+       "attack": {
+        "name": "Unmaking",
+        "missLine": "Your unmaking unravels early -- the {target} isn't where you expected.",
+        "hitLine": "You speak the {target}'s undoing, and the air itself seems to agree.",
+        "magic": [
+         2,
+         2.4
+        ],
+        "ofElement": true,
+        "elementHits": 1,
+        "special": "raiseTargetCooldownIfAny",
+        "holdsTheLine": true
+       }
+      }
+     }
+    ]
+   }
+  ],
+  "bruise": [
+   {
+    "id": "wildcasting",
+    "name": "Wildcasting",
+    "kind": "visible",
+    "tierPoints": {
+     "1": 0,
+     "2": 3,
+     "3": 8,
+     "4": 14
+    },
+    "nodes": [
+     {
+      "id": "raw_bolt",
+      "name": "Raw Bolt",
+      "tier": 1,
+      "maxRank": 3,
+      "ability": {
+       "cooldown": 2,
+       "attack": {
+        "name": "Raw Bolt",
+        "missLine": "Your bolt goes wide — the {target} isn't where you expected.",
+        "hitLine": "{verb}.",
+        "magic": [
+         1.2,
+         1.3,
+         1.4
+        ],
+        "ofElement": true,
+        "strain": 1,
+        "elementHits": 1,
+        "holdsTheLine": true
+       }
+      }
+     },
+     {
+      "id": "untamed",
+      "name": "Untamed",
+      "tier": 1,
+      "maxRank": 3
+     },
+     {
+      "id": "wild_surge",
+      "name": "Wild Surge",
+      "tier": 2,
+      "maxRank": 2,
+      "prereq": "raw_bolt",
+      "ability": {
+       "cooldown": 4,
+       "attack": {
+        "name": "Wild Surge",
+        "missLine": "Your surge goes wide — the {target} isn't where you expected.",
+        "hitLine": "Raw {element} tears loose across the row, half out of your control.",
+        "magic": [
+         0.7,
+         0.85
+        ],
+        "ofElement": true,
+        "strain": 2,
+        "elementHits": 1,
+        "others": [
+         0.7,
+         0.85
+        ],
+        "hitsOthers": true,
+        "othersInRow": true,
+        "holdsTheLine": true
+       }
+      }
+     },
+     {
+      "id": "hard_lessons",
+      "name": "Hard Lessons",
+      "tier": 2,
+      "maxRank": 2,
+      "prereq": "untamed"
+     },
+     {
+      "id": "overflow",
+      "name": "Overflow",
+      "tier": 3,
+      "maxRank": 2,
+      "prereq": "wild_surge",
+      "ability": {
+       "cooldown": 5,
+       "attack": {
+        "name": "Overflow",
+        "missLine": "Overflow slips from your grasp — the {target} isn't where you expected.",
+        "hitLine": "Every scrap of raw {element} you're holding pours out at once.",
+        "magic": [
+         0.6,
+         0.6
+        ],
+        "ofElement": true,
+        "spendsStrain": true,
+        "elementHits": 1,
+        "holdsTheLine": true
+       }
+      }
+     },
+     {
+      "id": "ragged_conduit",
+      "name": "Ragged Conduit",
+      "tier": 3,
+      "maxRank": 2,
+      "prereq": "hard_lessons"
+     },
+     {
+      "id": "scattershot",
+      "name": "Scattershot",
+      "tier": 3,
+      "maxRank": 2,
+      "prereq": "wild_surge",
+      "ability": {
+       "cooldown": 4,
+       "attack": {
+        "name": "Scattershot",
+        "missLine": "Your bolts scatter wide — the {target} isn't where you expected.",
+        "hitLine": "A wild spray of {element} bolts leaps from your hands.",
+        "magic": [
+         0.4,
+         0.5
+        ],
+        "boltRange": [
+         3,
+         5
+        ],
+        "ofElement": true,
+        "strain": 1,
+        "elementHits": 0.25,
+        "others": [
+         0.4,
+         0.5
+        ],
+        "holdsTheLine": true
+       }
+      }
+     },
+     {
+      "id": "unbound",
+      "name": "Unbound",
+      "tier": 4,
+      "maxRank": 2,
+      "prereq": "overflow",
+      "ability": {
+       "cooldown": 6,
+       "turnsByRank": [
+        2,
+        3
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "id": "slipstream",
+    "name": "Slipstream",
+    "kind": "visible",
+    "tierPoints": {
+     "1": 0,
+     "2": 3,
+     "3": 8,
+     "4": 14
+    },
+    "nodes": [
+     {
+      "id": "quickstep",
+      "name": "Quickstep",
+      "tier": 1,
+      "maxRank": 3,
+      "speedBonus": [
+       2,
+       4,
+       6
+      ]
+     },
+     {
+      "id": "slip",
+      "name": "Slip",
+      "tier": 1,
+      "maxRank": 2,
+      "prereq": "quickstep",
+      "ability": {
+       "cooldown": 2,
+       "self": [
+        25,
+        35
+       ]
+      }
+     },
+     {
+      "id": "fleetfoot_escape",
+      "name": "Fleetfoot Escape",
+      "tier": 2,
+      "maxRank": 2,
+      "prereq": "slip"
+     },
+     {
+      "id": "passing_strike",
+      "name": "Passing Strike",
+      "tier": 2,
+      "maxRank": 3,
+      "prereq": "slip",
+      "ability": {
+       "cooldown": 3,
+       "attack": {
+        "name": "Passing Strike",
+        "missLine": "You reposition, but your strike goes wide — the {target} isn't where you expected.",
+        "hitLine": "You slide to the other row and {verb}.",
+        "magic": [
+         0.9,
+         1,
+         1.1
+        ],
+        "ofElement": true,
+        "changesRow": true,
+        "elementHits": 1,
+        "holdsTheLine": true
+       }
+      }
+     },
+     {
+      "id": "first_move",
+      "name": "First Move",
+      "tier": 3,
+      "maxRank": 2,
+      "prereq": "fleetfoot_escape"
+     },
+     {
+      "id": "hard_to_pin",
+      "name": "Hard to Pin",
+      "tier": 3,
+      "maxRank": 1,
+      "prereq": "passing_strike",
+      "immuneTo": [
+       "rooted",
+       "slowed",
+       "pinned"
+      ]
+     },
+     {
+      "id": "blur",
+      "name": "Blur",
+      "tier": 3,
+      "maxRank": 3,
+      "prereq": "first_move"
+     },
+     {
+      "id": "gone_in_the_mist",
+      "name": "Gone in the Mist",
+      "tier": 4,
+      "maxRank": 2,
+      "prereq": "blur",
+      "ability": {
+       "cooldown": 6,
+       "turnsByRank": [
+        1,
+        2
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "id": "hedgecraft",
+    "name": "Hedgecraft",
+    "kind": "visible",
+    "tierPoints": {
+     "1": 0,
+     "2": 3,
+     "3": 8,
+     "4": 14
+    },
+    "nodes": [
+     {
+      "id": "hedge_mending",
+      "name": "Hedge Mending",
+      "tier": 1,
+      "maxRank": 2,
+      "ability": {
+       "cooldown": 3,
+       "self": [
+        0.12,
+        0.18
+       ]
+      }
+     },
+     {
+      "id": "flash",
+      "name": "Flash",
+      "tier": 1,
+      "maxRank": 2,
+      "ability": {
+       "cooldown": 3,
+       "turnsByRank": [
+        1,
+        2
+       ]
+      }
+     },
+     {
+      "id": "purloin",
+      "name": "Purloin",
+      "tier": 2,
+      "maxRank": 2,
+      "prereq": "flash",
+      "ability": {
+       "cooldown": 4
+      }
+     },
+     {
+      "id": "jury_rigged_ward",
+      "name": "Jury-Rigged Ward",
+      "tier": 2,
+      "maxRank": 2,
+      "prereq": "hedge_mending",
+      "ability": {
+       "cooldown": 4,
+       "self": [
+        0.1,
+        0.15
+       ]
+      }
+     },
+     {
+      "id": "scrapper",
+      "name": "Scrapper",
+      "tier": 2,
+      "maxRank": 2,
+      "prereq": "hedge_mending"
+     },
+     {
+      "id": "borrowed_element",
+      "name": "Borrowed Element",
+      "tier": 3,
+      "maxRank": 1,
+      "prereq": "scrapper"
+     },
+     {
+      "id": "old_tricks",
+      "name": "Old Tricks",
+      "tier": 3,
+      "maxRank": 2,
+      "prereq": "purloin"
+     },
+     {
+      "id": "patchwork_casting",
+      "name": "Patchwork Casting",
+      "tier": 3,
+      "maxRank": 3,
+      "prereq": "jury_rigged_ward"
+     },
+     {
+      "id": "turn_the_tables",
+      "name": "Turn the Tables",
+      "tier": 4,
+      "maxRank": 2,
+      "prereq": "patchwork_casting",
+      "ability": {
+       "cooldown": 6,
+       "attack": {
+        "name": "Turn the Tables",
+        "missLine": "Your stolen gambit goes wide — the {target} isn't where you expected.",
+        "hitLine": "You hurl the {target}'s own trick back at it.",
+        "magic": [
+         0,
+         0
+        ],
+        "turned": [
+         0.6,
+         0.8
+        ],
+        "holdsTheLine": true
+       }
+      }
+     }
+    ]
+   },
+   {
+    "id": "necromancer",
+    "name": "Necromancer",
+    "kind": "secret",
+    "tierPoints": {
+     "1": 0,
+     "2": 3,
+     "3": 8,
+     "4": 14
+    },
+    "attunement": {
+     "tier": 3,
+     "element": "necrotic",
+     "name": "Necrotic",
+     "weakTo": "divine"
+    },
+    "nodes": [
+     {
+      "id": "withering_touch",
+      "name": "Withering Touch",
+      "tier": 1,
+      "maxRank": 2,
+      "ability": {
+       "cooldown": 2,
+       "attack": {
+        "name": "Withering Touch",
+        "missLine": "Your withering grip finds nothing but air -- the {target} isn't where you expected.",
+        "hitLine": "Your hand withers with grave-cold rot as you press it against the {target}.",
+        "damageType": "necrotic",
+        "magic": [
+         1.1,
+         1.3
+        ],
+        "statuses": [
+         "blight",
+         "blight"
+        ],
+        "holdsTheLine": true
+       }
+      }
+     },
+     {
+      "id": "grave_learning",
+      "name": "Grave Learning",
+      "tier": 1,
+      "maxRank": 3
+     },
+     {
+      "id": "raise_sul_keth",
+      "name": "Raise Sul-Keth",
+      "tier": 2,
+      "maxRank": 2,
+      "prereq": "withering_touch",
+      "ability": {
+       "oncePerFight": true,
+       "self": [
+        0.4,
+        0.55
+       ],
+       "allies": [
+        0.3,
+        0.4
+       ]
+      }
+     },
+     {
+      "id": "old_ways",
+      "name": "Old Ways",
+      "tier": 2,
+      "maxRank": 2,
+      "prereq": "grave_learning"
+     },
+     {
+      "id": "sigil_bone",
+      "name": "Sigil Bone",
+      "tier": 3,
+      "maxRank": 2,
+      "prereq": "raise_sul_keth"
+     },
+     {
+      "id": "rot",
+      "name": "Rot",
+      "tier": 3,
+      "maxRank": 2,
+      "prereq": "old_ways",
+      "ability": {
+       "cooldown": 4
+      }
+     },
+     {
+      "id": "bone_burst",
+      "name": "Bone Burst",
+      "tier": 3,
+      "maxRank": 1,
+      "prereq": "sigil_bone"
+     },
+     {
+      "id": "ossuary",
+      "name": "Ossuary",
+      "tier": 4,
+      "maxRank": 2,
+      "prereq": "bone_burst",
+      "ability": {
+       "cooldown": 6,
+       "self": [
+        0.5,
+        0.7
+       ],
+       "allies": [
+        0.5,
+        0.7
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "id": "old_magic",
+    "name": "Old Magic",
+    "kind": "advanced",
+    "storyFlag": "old_magic_awakening",
+    "baseTrees": [
+     "wildcasting",
+     "hedgecraft"
+    ],
+    "basePoints": 8,
+    "tierPoints": {
+     "1": 0,
+     "2": 3,
+     "3": 7,
+     "4": 8
+    },
+    "nodes": [
+     {
+      "id": "flicker_of_the_old_ways",
+      "name": "Flicker of the Old Ways",
+      "tier": 1,
+      "maxRank": 1
+     },
+     {
+      "id": "latent_reservoir",
+      "name": "Latent Reservoir",
+      "tier": 1,
+      "maxRank": 2
+     },
+     {
+      "id": "recollection",
+      "name": "Recollection",
+      "tier": 2,
+      "maxRank": 2,
+      "prereq": "flicker_of_the_old_ways",
+      "fork": "echoes",
+      "crossTreePrereq": {
+       "treeId": "wildcasting",
+       "points": 8
+      },
+      "ability": {
+       "cooldown": 4,
+       "self": [
+        0.6,
+        0.75
+       ]
+      }
+     },
+     {
+      "id": "twin_casting",
+      "name": "Twin Casting",
+      "tier": 2,
+      "maxRank": 2,
+      "prereq": "flicker_of_the_old_ways",
+      "fork": "echoes",
+      "crossTreePrereq": {
+       "treeId": "wildcasting",
+       "points": 8
+      }
+     },
+     {
+      "id": "arcane_bleed",
+      "name": "Arcane Bleed",
+      "tier": 2,
+      "maxRank": 2,
+      "prereq": "flicker_of_the_old_ways",
+      "fork": "echoes",
+      "crossTreePrereq": {
+       "treeId": "wildcasting",
+       "points": 8
+      }
+     },
+     {
+      "id": "grand_recollection",
+      "name": "Grand Recollection",
+      "tier": 4,
+      "maxRank": 1,
+      "prereq": "recollection",
+      "fork": "echoes",
+      "ability": {
+       "cooldown": 6,
+       "self": [
+        0.5
+       ]
+      }
+     },
+     {
+      "id": "battle_scholar",
+      "name": "Battle Scholar",
+      "tier": 2,
+      "maxRank": 2,
+      "prereq": "latent_reservoir",
+      "fork": "scholars_grip",
+      "crossTreePrereq": {
+       "treeId": "hedgecraft",
+       "points": 8
+      }
+     },
+     {
+      "id": "improvised_rune",
+      "name": "Improvised Rune",
+      "tier": 2,
+      "maxRank": 2,
+      "prereq": "latent_reservoir",
+      "fork": "scholars_grip",
+      "crossTreePrereq": {
+       "treeId": "hedgecraft",
+       "points": 8
+      },
+      "ability": {
+       "cooldown": 3,
+       "attack": {
+        "name": "Improvised Rune",
+        "missLine": "You scrawl at the air, but the rune never catches -- the {target} isn't where you expected.",
+        "hitLine": "You carve a hasty rune into your weapon's edge and strike the {target}.",
+        "damageType": "physical",
+        "rune": [
+         0.5,
+         0.7
+        ],
+        "damage": [
+         1,
+         1
+        ],
+        "holdsTheLine": true
+       }
+      }
+     },
+     {
+      "id": "waste_not",
+      "name": "Waste Not",
+      "tier": 3,
+      "maxRank": 2,
+      "prereq": "improvised_rune",
+      "fork": "scholars_grip"
+     },
+     {
+      "id": "unified_theory",
+      "name": "Unified Theory",
+      "tier": 4,
+      "maxRank": 2,
+      "prereq": "waste_not",
+      "fork": "scholars_grip"
+     }
+    ]
+   },
+   {
+    "id": "riftwalker",
+    "name": "Riftwalker",
+    "kind": "advanced",
+    "storyFlag": "riftwalker_awakening",
+    "baseTrees": [
+     "slipstream",
+     "hedgecraft"
+    ],
+    "basePoints": 8,
+    "tierPoints": {
+     "1": 0,
+     "2": 2,
+     "3": 5,
+     "4": 6
+    },
+    "nodes": [
+     {
+      "id": "step_between",
+      "name": "Step Between",
+      "tier": 1,
+      "maxRank": 1,
+      "ability": {
+       "cooldown": 2,
+       "freeAction": true
+      }
+     },
+     {
+      "id": "untouchable_footing",
+      "name": "Untouchable Footing",
+      "tier": 1,
+      "maxRank": 1
+     },
+     {
+      "id": "rift_strike",
+      "name": "Rift Strike",
+      "tier": 2,
+      "maxRank": 2,
+      "prereq": "step_between",
+      "fork": "severance",
+      "crossTreePrereq": {
+       "treeId": "slipstream",
+       "points": 8
+      },
+      "ability": {
+       "cooldown": 4,
+       "attack": {
+        "name": "Rift Strike",
+        "missLine": "You blink -- and land nowhere near the {target}.",
+        "hitLine": "You blink behind the {target} and strike from where they never see you coming.",
+        "damageType": "physical",
+        "uncounterable": true,
+        "damage": [
+         1.5,
+         1.75
+        ],
+        "holdsTheLine": true
+       }
+      }
+     },
+     {
+      "id": "momentary_absence",
+      "name": "Momentary Absence",
+      "tier": 2,
+      "maxRank": 2,
+      "prereq": "step_between",
+      "fork": "severance",
+      "crossTreePrereq": {
+       "treeId": "slipstream",
+       "points": 8
+      }
+     },
+     {
+      "id": "parting_shot",
+      "name": "Parting Shot",
+      "tier": 3,
+      "maxRank": 2,
+      "prereq": "rift_strike",
+      "fork": "severance"
+     },
+     {
+      "id": "unbound_step",
+      "name": "Unbound Step",
+      "tier": 4,
+      "maxRank": 2,
+      "prereq": "parting_shot",
+      "fork": "severance",
+      "ability": {
+       "cooldown": 5
+      }
+     },
+     {
+      "id": "severing_cut",
+      "name": "Severing Cut",
+      "tier": 2,
+      "maxRank": 1,
+      "prereq": "untouchable_footing",
+      "fork": "anchor_breaker",
+      "crossTreePrereq": {
+       "treeId": "hedgecraft",
+       "points": 8
+      },
+      "ability": {
+       "attack": {
+        "name": "Severing Cut",
+        "missLine": "Your cut goes wide -- the {target} isn't where you expected.",
+        "hitLine": "You carve a severing cut across the {target}.",
+        "damageType": "physical",
+        "damage": [
+         1,
+         1
+        ],
+        "special": "riftwalkerSeveringCut",
+        "holdsTheLine": true
+       }
+      }
+     },
+     {
+      "id": "grounding_rift",
+      "name": "Grounding Rift",
+      "tier": 2,
+      "maxRank": 2,
+      "prereq": "untouchable_footing",
+      "fork": "anchor_breaker",
+      "crossTreePrereq": {
+       "treeId": "hedgecraft",
+       "points": 8
+      }
+     },
+     {
+      "id": "echo_of_elsewhere",
+      "name": "Echo of Elsewhere",
+      "tier": 3,
+      "maxRank": 1,
+      "prereq": "grounding_rift",
+      "fork": "anchor_breaker"
+     },
+     {
+      "id": "rend_the_veil",
+      "name": "Rend the Veil",
+      "tier": 4,
+      "maxRank": 1,
+      "prereq": "echo_of_elsewhere",
+      "fork": "anchor_breaker",
+      "ability": {
+       "cooldown": 6,
+       "turns": 3
+      }
+     }
+    ]
+   }
   ]
  },
  "damageTagMultipliers": {
@@ -4287,6 +6146,8 @@
  },
  "spellPowerDivisor": 150,
  "damageFamilies": {
+  "divine": "metaphysical",
+  "necrotic": "metaphysical",
   "piercing": "physical",
   "slashing": "physical",
   "blunt": "physical",
@@ -5088,7 +6949,8 @@
     "6": {}
    },
    "specials": {
-    "prekabal_focus_120": 4
+    "prekabal_focus_120": 4,
+    "prekabal_generic_synergy_140": 6
    },
    "firstUnportedTier": null,
    "companionFirstUnportedTier": null
@@ -5202,10 +7064,8 @@
   "overwhelming_force",
   "second_wind",
   "kingslayer",
-  "evasive_guard",
   "evasive_release",
   "conduit_ascendant",
-  "river_harmony",
   "adaptive_ward",
   "mirror_soul",
   "titans_endurance",

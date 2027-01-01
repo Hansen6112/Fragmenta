@@ -39,18 +39,15 @@ namespace Fragmenta.Engine
         {
             Enemy target = _combat.Target;
             string name = Text.WithThe(target.Template.Name);
+            string? id = PickElement();
             if (!PlayerHits(target))
             {
                 lines.Add($"Your attack goes wide — {name} isn't where you expected.");
                 return false;
             }
-            if (_state.Element != null)
+            if (id != null)
             {
-                Element element = _data.Elements[_state.Element];
-                int spell = RollSpellDamage(target, element.DamageType, new BonusesUsed());
-                AfterDamageRoll(spell);
-                Hurt(target, spell, _state.Element);
-                lines.Add($"{Text.About(element.Verb, target)} for {spell} damage.");
+                BasicSpell(target, id, lines);
                 return true;
             }
             var swing = new Swing { Delivery = _state.AttacksFromAfar ? "ranged" : "melee" };
@@ -93,8 +90,9 @@ namespace Fragmenta.Engine
             int full;
             if (_state.Element != null)
             {
-                full = RollSpellDamage(enemy, _data.Elements[_state.Element].DamageType, new BonusesUsed());
+                full = RollSpellDamage(enemy, null, new BonusesUsed(), isFree: true);
                 AfterDamageRoll(full);
+                full += FromUnifiedTheory;
             }
             else
             {
@@ -111,9 +109,10 @@ namespace Fragmenta.Engine
         // Before what each kind of free strike makes of it.
         private int FreeStrike(Enemy enemy)
         {
-            int damage = AtLeastOne(RollPlayerDamage(enemy, new Swing { IsFree = true }, WeaponDamageType, out bool critical) * (1 - CoverReduction(enemy)));
+            int damage = AtLeastOne(Weakened(enemy, RollPlayerDamage(enemy, new Swing { IsFree = true }, WeaponDamageType, out bool critical)) * (1 - CoverReduction(enemy)));
             AfterDamageRoll(damage);
             AfterHitFromTrees(enemy, damage, null, critical);
+            _afterHit.Clear(); // Nothing is said about it.
             return damage + AddedToHit();
         }
 
@@ -134,7 +133,7 @@ namespace Fragmenta.Engine
             double opening = OpeningAct();
             StrikeFromHiding(enemy);
             DecideCrit(enemy, swing);
-            string damageType = _combat.NextAttack != null && _combat.NextAttackBurns ? "fire" : swing.DamageType ?? WeaponDamageType;
+            string damageType = _combat.NextAttack != null && _combat.NextAttackBurns ? "fire" : swing.DamageType ?? _combat.Buffs.Find(BuffKind.Infused)?.Element ?? WeaponDamageType;
             bool melee = swing.Delivery == "melee";
             int damage = AtLeastOne(RollPlayerDamage(enemy, swing, damageType, out bool critical) * (melee ? 1 - CoverReduction(_combat.Target) : 1));
             damage = JsMath.Round(damage * _data.DamageTagMultiplier(enemy.Template, damageType));
@@ -155,13 +154,15 @@ namespace Fragmenta.Engine
             CheckDamageType(_state.Equipment, enemy);
 
             double part = (swing.AttackRange == null ? swing.Attack : swing.AttackRange[0] + _rng.Next() * (swing.AttackRange[1] - swing.AttackRange[0])) + swing.AttackBonus;
-            int additive = _state.Atk + _state.Scaled(BalanceStacks + _combat.AtkStacks + PairedSteel + (_combat.SiegeCharge ? 2 : 0));
-            int attack = JsMath.Round(Math.Max(1, JsMath.Round(additive * (1 + _combat.Buffs.Of(BuffKind.Attack)))) * part);
+            int attack = JsMath.Round(PlayerAtk * part);
             _combat.SiegeCharge = false;
             double defense = Math.Max(0, enemy.Defense - (Has("armor_crack") ? HasSet("siegecorps_armorcrack_4") ? 4 : 2 : 0)) * (1 - swing.IgnoresDefense) * (1 - (IgnoredByScout(enemy) + (swing.SpendsRage ? ByRank("bonebreaker", 0.15, 0.25) : 0)));
             double dealt = Mitigate(_rng.Int(Math.Max(1, attack - 2), attack + 2), EnemyResistance(enemy, damageType, defense));
             return dealt * DamageBonuses(enemy, swing.Used, defense > attack, isSpell: false, damageType, out critical, swing.IsFree);
         }
+
+        private int PlayerAtk =>
+            Math.Max(1, JsMath.Round((_state.Atk + _state.Scaled(BalanceStacks + _combat.AtkStacks + PairedSteel + (_combat.SiegeCharge ? 2 : 0))) * (1 + _combat.Buffs.Of(BuffKind.Attack))));
 
         private enum BonusKind
         {
@@ -212,26 +213,32 @@ namespace Fragmenta.Engine
                 Add(stacking, _combat.Blocks * ByRank("punishing_block", 0.1, 0.15, 0.2));
                 _combat.Blocks = 0;
             }
+            Add(stacking, isSpell ? ByRank("channeling", 0.05, 0.1, 0.15) : 0);
+            if (isSpell && Rank("untamed") > 0) Add(stacking, StrainNow() * ByRank("untamed", 0.04, 0.06, 0.08));
             Add(conditional, _combat.SworeNotToFlee ? 0.15 : 0);
             if (Rank("attuned_reagents") > 0 && Array.IndexOf(Reactive, damageType) >= 0) Add(conditional, 0.05);
             if (LastUsed(Vials)) Add(conditional, ByRank("strong_brew", 0.05, 0.1, 0.15));
             if (LastUsed(Bombs)) Add(stacking, _combat.Volatility * ByRank("volatility", 0.02, 0.03, 0.04));
+            Add(conditional, Duress);
             if (_combat.LastAttack == "gethak_unbound") Add(burst, _combat.UnboundBonus);
             if (Rank("ash_and_ember") > 0) Add(conditional, damageType == "fire" ? ByRank("ash_and_ember", 0.1, 0.15, 0.2) : 0);
             if (Rank("scent_of_blood") > 0) Add(conditional, faced.Hp < faced.Stats.Hp * 0.5 ? 0.15 : 0);
+            if (isSpell && _state.Health > _state.MaxHealth * 0.5) Add(conditional, ByRank("kabal_composure", 0.04, 0.07, 0.1));
+            if (Rank("first_move") > 1 && _combat.Round == 1) Add(conditional, 0.1);
             if (_state.AttacksFromAfar) Add(conditional, ByRank("bow_training", 0.05, 0.1, 0.15));
             if (Rank("elemental_reaction") > 0 && ReactsTo(faced, damageType) != null) Add(conditional, ByRank("elemental_reaction", 0.2, 0.3));
-            if (_combat.LastAttack == "purge") Add(burst, _combat.PurgeBonus);
+            if (_state.Element != null) AddMageBonuses(enemy, isSpell, damageType, amount => Add(conditional, amount));
             if (_combat.Aimed) Add(stacking, 0.1);
             _combat.Aimed = false;
             Add(stacking, _combat.Draw * ByRank("patient_draw", 0.1, 0.12, 0.15));
             _combat.Draw = 0;
             if (_combat.Buffs.Find(BuffKind.Infused) is Buff infused)
             {
-                if (Rank("resonance") > 0 && infused.Element == damageType && enemy.Template.DmgTags.TryGetValue(damageType!, out string? tag) && tag == "weak") Add(conditional, 0.05);
+                Add(conditional, Resonance(_combat.Buffs, damageType));
                 Add(conditional, infused.Amount);
             }
             Add(conditional, Math.Min(3, faced.Statuses.Count) * ByRank("compound_toxicity", 0.05, 0.08, 0.1));
+            if (isSpell && _combat.TempHealth > 0) Add(conditional, 0.1 * Rank("unbroken_focus"));
             if (Has("hunters_instinct")) Add(conditional, _combat.Round == 1 ? 1.3 - 1 : 0);
             if (_state.Equipment.IsTwoHanded) Add(conditional, 0.05 * Rank("two_handed_training"));
             if (enemy.Status("stagger") != null) Add(conditional, ByRank("weight_of_iron", 0.1, 0.15, 0.2));
@@ -272,15 +279,29 @@ namespace Fragmenta.Engine
         public int? EnemyAttack(Enemy enemy, List<string> lines, int extraDefense = 0)
         {
             string name = Text.WithThe(enemy.Template.Name, capitalize: true);
-            EnemyStatus? stunned = enemy.Statuses.Find(s => s.Effect.SkipsTurn);
+            EnemyStatus? stunned = enemy.Status("stunned");
             if (stunned != null)
             {
                 if (--stunned.Stacks <= 0) enemy.Statuses.Remove(stunned);
                 lines.Add($"{name} is still reeling and doesn't attack.");
                 return 0;
             }
+            if (enemy.Status("asleep") is EnemyStatus asleep)
+            {
+                enemy.Statuses.Remove(asleep);
+                lines.Add($"{name} is fast asleep and doesn't attack.");
+                return 0;
+            }
             EnemyAbility? ability = ChooseAbility(enemy);
             if (ability?.SelfDebuff != null) enemy.SelfDebuffs.Add(new SelfDebuff { Def = ability.SelfDebuff.Def, Turns = ability.SelfDebuff.Turns });
+
+            if (ability != null) _combat.LastEnemyAbility = (ability.DmgMult * BonusAgainst(ability, _combat.PlayerStatuses), ability.DamageType ?? "physical");
+
+            if (ability != null && _combat.Counterspell)
+            {
+                Unravel(enemy, ability, lines);
+                return null;
+            }
 
             string delivery = ability?.Delivery ?? enemy.Template.Delivery;
             Companion? companion = PickTarget(enemy, delivery);
@@ -292,33 +313,44 @@ namespace Fragmenta.Engine
 
             if (ability != null && ability.ChargeOrPounce && Rank("set_the_spear") > 0 && SetTheSpear(enemy, lines)) return 0;
             bool covered = _combat.IsCovered(enemy);
-            int accuracyBonus = (ability?.AccBonus ?? 0) - HarderToHit(delivery) - HiddenFrom + (covered ? _data.Formation.CoverAccuracyBonus : 0);
-            if (!RollToHit(enemy.Accuracy + accuracyBonus, PlayerAgility, -ChanceToDodge))
-            {
-                lines.Add($"{name} attacks, but you're not where it expected you to be.");
-                return 0;
-            }
+            int accuracyBonus = (ability?.AccBonus ?? 0) - HarderToHit(delivery) - HiddenFrom - _combat.Slipped + (covered ? _data.Formation.CoverAccuracyBonus : 0);
+            _combat.Slipped = 0;
+            if (!RollToHit(enemy.Accuracy + accuracyBonus, PlayerAgility, -ChanceToDodge)) return Missed($"{name} attacks, but you're not where it expected you to be.");
             if (Has("guardian_spirit") && !_combat.FirstBlowBlocked)
             {
                 _combat.FirstBlowBlocked = true;
-                lines.Add("Guardian Spirit turns the first blow aside completely.");
-                return 0;
+                return Missed("Guardian Spirit turns the first blow aside completely.");
+            }
+            if (Rank("momentary_absence") > 0 && _rng.Next() < ByRank("momentary_absence", 0.2, 0.35)) return Missed("You blink a half-step out of the attack's way entirely.");
+            if (_combat.EvasionTurns > 0 && _rng.Next() < 0.5)
+            {
+                if (Has("evasive_guard")) _combat.EvasiveGuard = Math.Min(3, _combat.EvasiveGuard + 1);
+                return Missed($"You slip past {Text.WithThe(enemy.Template.Name)}'s counter entirely.");
             }
 
             string damageType = DamageTypeOf(enemy, ability);
             int damage = AtLeastOne(Mitigate(ability != null ? AbilityPower(EnemyAtk(enemy), ability, null) : BasicPower(EnemyAtk(enemy), 2), PlayerResistance(damageType, extraDefense)));
+            damage = JsMath.Round(damage * ElementTagMultiplier(damageType));
             damage = SoftenFirstHit(damage, out double softened);
             // Rounded twice, as in the JavaScript game.
             if (covered && delivery == "melee") damage = AtLeastOne(damage * (1 - _data.Formation.BackRowMeleePenalty));
             int plating = _combat.TempHealth;
             var absorbed = new List<string>();
             damage = HitPlayer(damage, delivery, damageType, softened, absorbed);
+            if (_combat.Warded && plating > 0 && _combat.TempHealth == 0) _combat.Warded = !LashBack(enemy, absorbed);
             PlatingAnswers(enemy, plating, delivery, absorbed);
             lines.Add(ability != null ? $"{name} uses {ability.Name} on you for {damage} damage." : $"{name} hits back for {damage} damage.");
             lines.AddRange(absorbed);
             if (ability?.Inflict != null) TryInflict(ability.Inflict, enemy, lines);
             if (_state.Health <= 0) PlayerFalls(lines);
             return damage;
+
+            int Missed(string line)
+            {
+                lines.Add(line);
+                if (Rank("echo_of_elsewhere") > 0) EchoStrikes(enemy, lines);
+                return 0;
+            }
         }
 
         /// <summary>
@@ -389,12 +421,20 @@ namespace Fragmenta.Engine
                 lines.Add($"Last Stand — you refuse to fall. 1 Health, and +{_state.Scaled(5)} Attack for what's left of this fight.");
                 return;
             }
+            if (!_combat.SavedFromDeath && Rank("martyrs_resolve") > 0)
+            {
+                _combat.SavedFromDeath = true;
+                _state.Health = 1;
+                lines.Add("Martyr's Resolve — your faith refuses to let this be the end. 1 Health.");
+                return;
+            }
             if (_state.Downed) return;
             if (Injury.Load(_state.Injuries) + _combat.Downs.Count >= _data.Injuries.MaxLoad) lines.Add(Text.InjuriesKill);
             else if (_state.Party.Exists(c => c.Standing))
             {
                 _state.Downed = true;
                 _combat.Downs.Add(_combat.LastHitType ?? "physical");
+                SummonsFallWithPlayer();
                 lines.Add(Text.PlayerDown);
             }
             else lines.Add(Text.PlayerFalls);
@@ -420,6 +460,7 @@ namespace Fragmenta.Engine
             string chosen = ready[_rng.Index(ready.Count)];
             EnemyAbility ability = _data.Abilities[chosen];
             enemy.Cooldowns[chosen] = ability.Cooldown;
+            enemy.UsedAbility = true;
             return ability;
         }
 
@@ -503,8 +544,8 @@ namespace Fragmenta.Engine
         private double PlayerResistance(string damageType, int extraDefense) => Resistance(damageType, PlayerDefense + extraDefense, _state.Magic);
 
         // Magic does most of the work against anything that isn't physical.
-        private double Resistance(string damageType, double defense, int magic) =>
-            _data.DamageFamilies[damageType] == "physical" ? defense : (2 * magic + defense) / 3;
+        private double Resistance(string damageType, double defense, int magic, bool magicIsDefense = false) =>
+            _data.DamageFamilies[damageType] == "physical" || magicIsDefense ? defense : (2 * magic + defense) / 3;
 
         private static string DamageTypeOf(Enemy enemy, EnemyAbility? ability) =>
             ability == null || ability.DamageType == "inherit" ? enemy.Template.AttackType : ability.DamageType;
@@ -522,7 +563,7 @@ namespace Fragmenta.Engine
 
         public double PlayerAccuracy => Math.Max(0, _state.Accuracy + StatusTotal(d => d.Acc));
 
-        private double ChanceToDodge => Math.Min(0.75, (_state.Equipment.ArmorWeight == "light" ? ByRank("sidestep", 0.05, 0.08, 0.12) : 0) + _combat.Buffs.Of(BuffKind.Dodge));
+        private double ChanceToDodge => Math.Min(0.75, (_state.Equipment.ArmorWeight == "light" ? ByRank("sidestep", 0.05, 0.08, 0.12) : 0) + (_combat.PlayerPosition[0] == 'B' ? ByRank("untouchable_footing", 0.1) : 0) + _combat.Buffs.Of(BuffKind.Dodge));
 
         private double PlayerAgility => Math.Max(0, _state.Agility + AgilityFromTrees + _combat.Buffs.Of(BuffKind.Agility));
 
@@ -549,11 +590,12 @@ namespace Fragmenta.Engine
 
         private double AbilityPower(double atk, EnemyAbility ability, Companion? companion)
         {
-            BonusVsStatus? bonus = ability.BonusVsStatus;
-            List<ActiveStatus> statuses = companion?.Statuses ?? _combat.PlayerStatuses;
-            double multiplier = ability.DmgMult * (bonus != null && statuses.Exists(s => s.Id == bonus.Status) ? bonus.Mult : 1);
+            double multiplier = ability.DmgMult * BonusAgainst(ability, companion?.Statuses ?? _combat.PlayerStatuses);
             return atk * multiplier * (0.9 + _rng.Next() * 0.2);
         }
+
+        private static double BonusAgainst(EnemyAbility ability, List<ActiveStatus> statuses) =>
+            ability.BonusVsStatus is BonusVsStatus bonus && statuses.Exists(s => s.Id == bonus.Status) ? bonus.Mult : 1;
 
         private static double Mitigate(double power, double defense) => power > 0 ? power * power / (power + Math.Max(0, defense)) : 0;
 

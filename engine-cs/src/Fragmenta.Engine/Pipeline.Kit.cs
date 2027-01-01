@@ -161,6 +161,7 @@ namespace Fragmenta.Engine
             foreach (Enemy other in enemies.Where(e => e != target))
             {
                 damage = KitAbilityDamage(companion, other, attack * ability.SplashAtkMult, other.Defense);
+                damage = JsMath.Round(damage * _data.DamageTagMultiplier(other.Template, DamageTypeOf(companion)));
                 Stagger(other, ability);
                 KitStrike(companion, other, damage, $"The blow's shockwave catches {Text.WithThe(other.Template.Name)} for {damage} damage.", lines);
             }
@@ -170,7 +171,7 @@ namespace Fragmenta.Engine
         private int KitAbilityDamage(Companion companion, Enemy target, double power, double defense)
         {
             CheckDamageType(companion.Equipment, target);
-            return AtLeastOne(Mitigate(power, defense) * (1 - CoverReduction(target)));
+            return AtLeastOne(Mitigate(power, EnemyResistance(target, DamageTypeOf(companion), defense)) * (1 - CoverReduction(target)));
         }
 
         private void KitStrike(Companion companion, Enemy target, int damage, string line, List<string> lines)

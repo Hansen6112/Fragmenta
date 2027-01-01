@@ -238,6 +238,8 @@ namespace Fragmenta.Engine
     public sealed class Element
     {
         public string Name = "", DamageType = "";
+        /// <summary>The kind of damage that someone with this element takes more of.</summary>
+        public string WeakTo = "";
         /// <summary>The start of the line for a hit, up to the damage.</summary>
         public string Verb = "";
         public string DeathLine = "";
@@ -316,6 +318,8 @@ namespace Fragmenta.Engine
         public string? StoryFlag;
         public List<string> BaseTrees = new List<string>();
         public int BasePoints;
+        /// <summary>Points in a tier of it change the element of the player's magic.</summary>
+        public Attunement? Attunement;
         /// <summary>Tier to the points in this tree that open it.</summary>
         public Dictionary<int, int> TierPoints = new Dictionary<int, int>();
         public List<TreeNode> Nodes = new List<TreeNode>();
@@ -333,10 +337,28 @@ namespace Fragmenta.Engine
         public List<string> ExclusiveWith = new List<string>();
         public PointsNeeded? CrossTreePrereq;
         public double MaxHealthPctBonus;
+        /// <summary>Magic it adds at each rank, before it is scaled.</summary>
+        public List<int>? MagicBonus;
+        /// <summary>The same for Speed, which isn't scaled.</summary>
+        public List<int>? SpeedBonus;
         /// <summary>Statuses nobody can give the player any more.</summary>
         public List<string> ImmuneTo = new List<string>();
         /// <summary>Null for a passive one.</summary>
         public TreeAbility? Ability;
+    }
+
+    public sealed class Attunement
+    {
+        public int Tier;
+        public string Element = "", Name = "";
+        /// <summary>The kind of damage it makes the player take more of.</summary>
+        public string WeakTo = "";
+    }
+
+    public sealed class RankNeeded
+    {
+        public string Node = "";
+        public int Rank;
     }
 
     public sealed class PointsNeeded
@@ -367,6 +389,12 @@ namespace Fragmenta.Engine
         public double HealthCost;
         /// <summary>How much more damage the player takes.</summary>
         public double TakesMore;
+        /// <summary>How likely it is to cost that Health.</summary>
+        public double Chance;
+        /// <summary>How much less damage of the player's element it lets someone take.</summary>
+        public List<double>? Ward;
+        /// <summary>The part of maximum Health that is given as Temporary Health.</summary>
+        public List<double>? Barrier;
         /// <summary>It can be used on a companion instead. For Panacea, which heals everyone, that changes nothing.</summary>
         public bool OnFriend;
         /// <summary>One of the Apothecary's tonics, which Long Brew makes last longer.</summary>
@@ -395,6 +423,40 @@ namespace Fragmenta.Engine
         public double[]? DamageRange;
         /// <summary>Instead, the part of their Magic, which makes it a spell. `Others` is then too.</summary>
         public List<double>? Magic;
+        /// <summary>The Mage's: one hit for each of their two elements.</summary>
+        public bool Twin;
+        /// <summary>How many bolts, the first at the target and the others at anyone.</summary>
+        public int Bolts;
+        /// <summary>Instead, a random number of them between two.</summary>
+        public int[]? BoltRange;
+        /// <summary>Its damage is of the player's element, and not of a kind of its own.</summary>
+        public bool OfElement;
+        /// <summary>The Strain it adds.</summary>
+        public int Strain;
+        /// <summary>It spends all Strain, for more damage.</summary>
+        public bool SpendsStrain;
+        /// <summary>An enemy can't counter it. No ported enemy counters.</summary>
+        public bool Uncounterable;
+        /// <summary>The player changes rows before it.</summary>
+        public bool ChangesRow;
+        /// <summary>The part of the last enemy ability's strength that it uses, with the same kind of damage.</summary>
+        public List<double>? Turned;
+        /// <summary>The part of its damage that the player's element adds after it.</summary>
+        public List<double>? Rune;
+        /// <summary>More Magic for every tenth of the player's Health that is missing.</summary>
+        public List<double>? MagicPerMissingTenth;
+        /// <summary>It uses twice the Magic when the player has less than this part of their Health.</summary>
+        public double DoublesBelowHealth;
+        /// <summary>The part of their Attack that is added to their Magic.</summary>
+        public List<double>? AttackToo;
+        /// <summary>The chance that the player's element does to an enemy what its own ability would.</summary>
+        public double? ElementHits;
+        /// <summary>It always does when this is learned.</summary>
+        public RankNeeded? ElementHitsSurely;
+        /// <summary>What that lasts is multiplied by this.</summary>
+        public double ElementTurns = 1;
+        /// <summary>With Warded Strikes, the part of the damage that becomes Temporary Health.</summary>
+        public List<double>? ShieldFrom;
         /// <summary>The elements to choose its damage from, each with its status.</summary>
         public Dictionary<string, string?>? Elements;
         public string? DefaultElement;
@@ -410,6 +472,8 @@ namespace Fragmenta.Engine
         public double? OthersBelowHealth;
         /// <summary>The others are only those in the front row, or only whoever stands behind the target.</summary>
         public bool OthersInFront, OthersBehind;
+        /// <summary>The others are only those in the same row.</summary>
+        public bool OthersInRow;
         /// <summary>What each hit after the first does, and how many there are.</summary>
         public List<double>? FollowUp;
         public int FollowUps;

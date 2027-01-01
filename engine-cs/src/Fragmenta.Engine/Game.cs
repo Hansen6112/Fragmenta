@@ -30,6 +30,7 @@ namespace Fragmenta.Engine
         /// </summary>
         public List<string> StartFight(string creatureId)
         {
+            if (State.SecondElement != null && State.Equipment.HasEffect("conduit_ascendant")) throw new NotSupportedException("A third element is not ported yet.");
             CreatureTemplate template = _data.Creatures[creatureId];
             int highest = State.Level <= _data.NoHigherEnemiesThroughLevel ? 0 : 3;
             int rolled = Math.Max(1, State.Level + _rng.Int(-3, highest));
@@ -77,6 +78,7 @@ namespace Fragmenta.Engine
                 _rng.Next();
             }
             if (State.Combat != null) NewPipeline().ThaunsShadow(lines);
+            if (State.Combat != null) NewPipeline().WeaveSelfWard(lines);
             if (State.Combat != null) lines.Add(Prompt());
             return lines;
         }
@@ -85,7 +87,7 @@ namespace Fragmenta.Engine
         /// <summary>`inOffhand` holds a second one-handed weapon, which takes Twin Fury.</summary>
         public List<string> Equip(string name, bool inOffhand = false)
         {
-            if (State.Combat != null) return State.Downed ? DownedRound() : Busy();
+            if (State.Combat != null) return LosesTurn ? LostTurn() : Busy();
             string? item = State.Inventory.Find(i => Matches(i, name));
             if (item == null) return new List<string> { $"You aren't carrying \"{name}\"." };
             _data.Items.TryGetValue(item, out Item? defined);
@@ -130,7 +132,7 @@ namespace Fragmenta.Engine
         /// <summary>Takes off the first worn item whose name contains this text.</summary>
         public List<string> Unequip(string name)
         {
-            if (State.Combat != null) return State.Downed ? DownedRound() : Busy();
+            if (State.Combat != null) return LosesTurn ? LostTurn() : Busy();
             foreach (EquipSlot slot in _data.EquipSlots)
             {
                 string? item = State.Equipment.In(slot.Id).FirstOrDefault(i => Matches(i, name));
@@ -164,7 +166,7 @@ namespace Fragmenta.Engine
         public List<string> Attack()
         {
             CombatState combat = RequireFight();
-            if (State.Downed) return DownedRound();
+            if (LosesTurn) return LostTurn();
             return (combat.FrenzyTurns > 0 ? SeizedByFrenzy() : null) ?? BasicAttack();
         }
 
@@ -179,9 +181,19 @@ namespace Fragmenta.Engine
             combat.PressAdvance(State, attacking: true);
             Enemy target = combat.Target;
             bool hit = pipeline.PlayerAttack(lines);
-            if (hit && State.Element != null && combat.Target.Hp <= 0) Kill(target, lines);
+            if (hit && State.Element != null)
+            {
+                if (combat.Target.Hp <= 0) Kill(target, lines);
+                else pipeline.AfterBasicSpell(target, lines);
+            }
             if (State.Combat == null) return lines;
             if (!target.Alive) target = combat.Target;
+            pipeline.SummonsAct(lines);
+            if (State.Combat == null)
+            {
+                lines.Add(Prompt());
+                return lines;
+            }
             FinishRound(pipeline, target, GuardAfter(hit), lines, afterAttack: true);
             return lines;
         }
@@ -224,6 +236,7 @@ namespace Fragmenta.Engine
             }
 
             if (afterAttack || PromptExtras().Count > 0) lines.Add(Prompt());
+            if (afterAttack && State.Combat != null) pipeline.EndSummonsRound(lines);
             // The JavaScript game checks for defeat again after the prompt, so
             // falling to an enemy that acts after the player prints this line twice.
             if (State.Health <= 0)
@@ -233,12 +246,15 @@ namespace Fragmenta.Engine
             }
         }
 
-        /// <summary>Whatever the player tries while down, the others fight a round without them.</summary>
-        private List<string> DownedRound()
+        private bool LosesTurn => State.Downed || State.Combat!.Exhausted;
+
+        /// <summary>Whatever the player tries while down or Exhausted, the others fight a round without them.</summary>
+        private List<string> LostTurn()
         {
             CombatState combat = State.Combat!;
             Pipeline pipeline = NewPipeline();
-            var lines = new List<string> { "You can only watch — the fight isn't yours to finish anymore." };
+            var lines = new List<string> { State.Downed ? "You can only watch — the fight isn't yours to finish anymore." : "You're Exhausted — your body won't answer this round." };
+            if (!State.Downed) combat.Exhausted = false;
             Enemy target = combat.Target;
             StartRound(lines);
             if (State.Combat == null) return lines;
@@ -258,6 +274,15 @@ namespace Fragmenta.Engine
         private void ActBeforePlayer(Pipeline pipeline, List<string> lines)
         {
             CombatState combat = State.Combat!;
+            // JAVASCRIPT BUG, copied: this only keeps faster enemies from going first. They all still act
+            // after the player, in this round and the one before, so the player doesn't get to act twice.
+            // A companion who went first in the round before doesn't act at all, because that is forgotten
+            // only here (`unboundStepPendingExtraAction` in `resolveSpeedInitiative`).
+            if (combat.StepsUnbound)
+            {
+                combat.StepsUnbound = false;
+                return;
+            }
             pipeline.DrawPatiently();
             combat.InterposeUsed = false;
             combat.BloodiedResolveUsed = false;
@@ -331,7 +356,8 @@ namespace Fragmenta.Engine
             foreach (Companion c in State.Party) if (c.Standing) turns.Add((c, Pipeline.CompanionSpeed(c), false));
             turns.Add((null, NewPipeline().PlayerSpeed, false));
             foreach (Enemy e in State.Combat!.Living) turns.Add((e, e.Speed, true));
-            return turns.OrderByDescending(t => t.Speed).ThenBy(t => t.IsEnemy).Select(t => t.Who).ToList();
+            bool first = State.Combat.Round == 1 && State.Rank("first_move") > 0;
+            return turns.OrderByDescending(t => first && t.Who == null).ThenByDescending(t => t.Speed).ThenBy(t => t.IsEnemy).Select(t => t.Who).ToList();
         }
 
         private bool FightGoesOn => State.Combat != null && (State.Health > 0 || State.Downed) && State.Combat.Living.Any();
@@ -343,7 +369,7 @@ namespace Fragmenta.Engine
         public List<string> Target(string? name)
         {
             CombatState combat = RequireFight();
-            if (State.Downed) return DownedRound();
+            if (LosesTurn) return LostTurn();
             List<Enemy> living = combat.Living.ToList();
             if (living.Count <= 1) return new List<string> { "There's only one thing to fight here." };
             if (name == null) return living.Select(e => $"{(e == combat.Target ? "-> " : "   ")}{e.Template.Name} ({e.Hp}/{e.Stats.Hp} HP){StatusTag(e)}").ToList();
@@ -357,15 +383,15 @@ namespace Fragmenta.Engine
         public List<string> Flee()
         {
             Enemy enemy = RequireFight().Target;
-            if (State.Downed) return DownedRound();
+            if (LosesTurn) return LostTurn();
             if (State.Combat!.SworeNotToFlee) return new List<string> { "You swore the Oath of Conviction — there is no fleeing this fight now." };
             var lines = new List<string>();
             double dangerPenalty = (_data.DangerClassMultipliers[enemy.Template.DangerClass] - 1) * 0.1;
-            double chance = JsMath.Clamp(0.6 - (enemy.Level - State.Level) * 0.03 - dangerPenalty + State.StealthMod, 0.05, 0.9);
+            double chance = JsMath.Clamp(0.6 - (enemy.Level - State.Level) * 0.03 - dangerPenalty + State.StealthMod + (State.Rank("fleetfoot_escape") == 0 ? 0 : State.Rank("fleetfoot_escape") == 1 ? 0.2 : 0.35), 0.05, 0.9);
             if (_rng.Next() < chance)
             {
                 CombatState fled = State.Combat!;
-                State.Combat = null;
+                State.EndCombat();
                 lines.Add($"You break away from {Text.WithThe(enemy.Template.Name)} and put distance between you.");
                 CountTheCost(fled, lines);
                 Regrow(lines);
@@ -445,7 +471,7 @@ namespace Fragmenta.Engine
                 null => $"{name} falls.",
                 "physical" => $"{name} falls, its wounds finally too much to survive.",
                 "bleed" => $"{name} finally bleeds out.",
-                _ => Text.About(_data.Elements[hurtBy].DeathLine, enemy),
+                _ => _data.Elements.TryGetValue(hurtBy, out Element? element) ? Text.About(element.DeathLine, enemy) : $"{name} falls.",
             };
         }
 
@@ -455,7 +481,9 @@ namespace Fragmenta.Engine
         {
             CombatState combat = State.Combat!;
             int targetIndex = combat.TargetIndex;
+            combat.Counterspell = false;
             CoolDown(combat, lines);
+            combat.EvasionTurns = Math.Max(0, combat.EvasionTurns - 1);
             if (combat.DefenseBuffTurns > 0) combat.DefenseBuffTurns -= 1;
             foreach (Enemy enemy in combat.Enemies)
             {
@@ -493,7 +521,7 @@ namespace Fragmenta.Engine
             combat.StepInCooldown = Math.Max(0, combat.StepInCooldown - 1);
             Pipeline pipeline = NewPipeline();
             pipeline.NextTreeRound(lines);
-            foreach (Companion companion in State.Party) if (companion.Alive) pipeline.StartCompanionRound(companion, lines);
+            foreach (Companion companion in State.Party.ToArray()) if (companion.Alive) pipeline.StartCompanionRound(companion, lines);
             if (!FightGoesOn) return;
             pipeline.NextKitRound();
 
@@ -518,6 +546,7 @@ namespace Fragmenta.Engine
             if (combat.LastAttack == "breaking_point") combat.Cooldowns["breaking_point"] = 0;
             lines.Add($"{DeathLine(enemy, dead.LastHurtBy)} {template.CombatNotes}".Trim());
             NewPipeline().SpreadSickness(dead, lines);
+            combat.Corpses += 1;
 
             int gold = JsMath.Round(_rng.Int(1, 4) * Math.Ceiling(enemy.Level / 5.0) * danger * enemy.Stats.RewardMult);
             State.Gold += gold;
@@ -544,7 +573,7 @@ namespace Fragmenta.Engine
             }
             else
             {
-                State.Combat = null;
+                State.EndCombat();
                 if (State.Downed)
                 {
                     State.Downed = false;
@@ -606,8 +635,9 @@ namespace Fragmenta.Engine
         {
             var extras = new List<string>();
             if (State.Combat == null) return extras;
-            if (State.Element != null && CanCast(State.Element)) extras.Add(_data.Elements[State.Element].Ability.ToLowerInvariant());
-            extras.AddRange(ReadyAbilities());
+            foreach (string? id in new[] { State.FirstElement, State.SecondElement }) if (State.Element != null && CanCast(id)) extras.Add(_data.Elements[id!].Ability.ToLowerInvariant());
+            // JAVASCRIPT BUG, copied: a Mage's abilities from trees can be used, but are never offered (`availableActionNames`).
+            if (State.Element == null) extras.AddRange(ReadyAbilities());
             if (State.Combat.Living.Count() > 1) extras.Add("target");
             if (HasConsumable) extras.Add("use");
             return extras;

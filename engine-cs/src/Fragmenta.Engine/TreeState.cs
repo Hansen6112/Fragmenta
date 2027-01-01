@@ -23,6 +23,10 @@ namespace Fragmenta.Engine
         Infused,
         /// <summary>Takes this much less damage of one element.</summary>
         Ward,
+        /// <summary>Takes this much less damage that isn't physical or corrosive.</summary>
+        NullField,
+        /// <summary>Gives this part of maximum Health as Temporary Health each round.</summary>
+        RiverLight,
     }
 
     public sealed class Buff
@@ -202,6 +206,11 @@ namespace Fragmenta.Engine
         /// <summary>The player runs this enemy down: every attack on it hits, and is critical.</summary>
         internal bool RunsDown(Enemy enemy) => RunDownTurns > 0 && enemy == Marked;
 
+        // ---- The Necromancer ----
+
+        /// <summary>Enemies who died in this fight and haven't been raised.</summary>
+        public int Corpses { get; set; }
+
         // ---- The Apothecary ----
 
         /// <summary>Bombs thrown, up to 5.</summary>
@@ -211,12 +220,64 @@ namespace Fragmenta.Engine
         public double UnboundBonus { get; set; }
         public double PurgeBonus { get; set; }
 
+
+        // ---- The Mage ----
+
+        // Rounds left.
+        public int HandTurns { get; set; }
+        public int EvasionTurns { get; set; }
+
         /// <summary>
-        /// The element last chosen for an Elementist's ability that isn't an attack.
-        /// JAVASCRIPT BUG, copied: it stays, so choosing none repeats it instead of using
-        /// the ability's usual one (`pendingUtilityElementChoice`).
+        /// JAVASCRIPT BUG, copied: it is meant to last 3 rounds, but nothing counts them
+        /// down, so it lasts until the fight ends (`elementalAvatarTurnsLeft`).
         /// </summary>
-        public string? ChosenElement { get; set; }
+        public bool IsAvatar { get; set; }
+
+        /// <summary>The next ability of an enemy this round does nothing.</summary>
+        public bool Counterspell { get; set; }
+
+        /// <summary>Ward or Sanctum gave the player Temporary Health, for Retaliating Ward.</summary>
+        public bool Warded { get; set; }
+
+        /// <summary>The element of the last elemental ability.</summary>
+        public string? LastCast { get; set; }
+
+        // ---- The Bruise ----
+
+        /// <summary>What wild spells build up. It goes down every round, and at the limit the player is Exhausted.</summary>
+        public double Strain { get; internal set; }
+
+        /// <summary>The round that Strain last went down in.</summary>
+        internal int StrainRound { get; set; }
+
+        /// <summary>The player loses the next thing they try to do.</summary>
+        public bool Exhausted { get; internal set; }
+
+        // Rounds left.
+        public int UnboundTurns { get; internal set; }
+        public int MistTurns { get; internal set; }
+        public int VeilTurns { get; internal set; }
+
+        /// <summary>How often Old Tricks has kept the player from being Exhausted.</summary>
+        public int OldTricksUsed { get; internal set; }
+
+        /// <summary>Accuracy that the next enemy to attack the player loses, from Slip.</summary>
+        public int Slipped { get; internal set; }
+
+        /// <summary>Parting Shot: added to the chance that the next hit is critical.</summary>
+        public double PartingShot { get; internal set; }
+
+        /// <summary>Melee hits from the back row aren't weaker.</summary>
+        internal bool IgnoresRows => VeilTurns > 0 || StepsUnbound;
+
+        /// <summary>Unbound Step: nobody acts before the player in the next round.</summary>
+        public bool StepsUnbound { get; internal set; }
+
+        /// <summary>The last ability an enemy used: how strong it was, and its kind of damage.</summary>
+        internal (double Strength, string DamageType)? LastEnemyAbility { get; set; }
+
+        /// <summary>The last three different spells that hurt someone, newest first, for Old Magic.</summary>
+        public List<(string Name, int Damage)> Remembered { get; } = new List<(string Name, int Damage)>();
 
         internal void PressAdvance(GameState state, bool attacking)
         {
