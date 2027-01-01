@@ -333,6 +333,27 @@ record("DESTROYED-CONSTRUCT-RESUMMONS-AFTER-EXACTLY-5-ROUNDS-01", "triggerConstr
   const after5 = s.party.filter((a) => a.summon && a.summonKind === "construct" && a.alive).length;
   return { pass: after4.every((c) => c === 0) && after5 === 1, after4, after5 };
 });
+// Bug fix (2 Jan 2027), Bug 99: the test above calls destroySummon
+// directly with an explicit { reason: "health" } -- but the REAL
+// in-combat death path (resolveAllyHitOutcome, combat.js, called from
+// pipeline.js's own ally-damage sites) calls destroySummon(state,
+// ally) with NO opts object at all, leaving opts.reason undefined.
+// triggerConstructResummonTimerIfConstructFell's own check used to
+// compare that raw undefined against the literal string "health"
+// (true mismatch), never against destroySummon's own opts.reason ||
+// "health" default -- so a construct that actually died from combat
+// damage never got a resummon timer at all.
+record("CONSTRUCT-KILLED-BY-REAL-COMBAT-DAMAGE-STILL-STARTS-A-RESUMMON-TIMER-01", "resolveAllyHitOutcome's own 0-HP branch calls destroySummon with no opts -- the timer must still start", () => {
+  const sb = buildSandbox(true);
+  const s = freshMageInCombat(sb, "fire", 20);
+  learn(s, "summon_construct", 1);
+  sb.G("useTreeUtilityAbility")(s, "summon_construct");
+  const construct = s.party.find((a) => a.summon && a.summonKind === "construct");
+  construct.health = 0;
+  sb.G("resolveAllyHitOutcome")(s, construct, "physical");
+  const timers = s.combat.player.constructResummonTimers;
+  return { pass: Array.isArray(timers) && timers.length === 1 && timers[0].roundsLeft === 5, timers };
+});
 record("CONSTRUCT-LOST-WHEN-OWNER-FALLS-NEVER-STARTS-A-RESUMMON-TIMER-01", "opts.reason 'ownerFell', not 'health' -- no benefit to a resummon if the owner is down", () => {
   const sb = buildSandbox(true);
   const s = freshMageInCombat(sb, "fire", 20);
