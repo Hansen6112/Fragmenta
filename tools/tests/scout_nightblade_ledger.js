@@ -124,6 +124,35 @@ record("SHADOW-STEP-HAS-A-3-ROUND-COOLDOWN-01", "cooldown is set to 3 immediatel
   sb.G("useTreeAbility")(s, "shadow_step");
   return { pass: s.combat.cooldowns.shadow_step === 3, cooldown: s.combat.cooldowns.shadow_step };
 });
+// Bug fix (2 Jan 2027), Bug 50, per Tyler: Exploit the Gap's own
+// precondition (a Staggered enemy) had no Scout-side source at all --
+// only a Warrior ally's Shield Slam/Skullsplitter ever applied Stagger.
+// Tyler's call: Shadow Step/Vanishing Act now also queue a Stagger for
+// the next hit landed from that Concealment (pendingConcealedStagger,
+// consumed by rollPlayerDamageCoreForPipeline, pipeline.js).
+record("SHADOW-STEP-QUEUES-A-STAGGER-THAT-LANDS-ON-THE-NEXT-HIT-01", "casting Shadow Step, then landing a hit while still Concealed, Staggers the target for 2 rounds", () => {
+  const sb = buildSandbox(true);
+  const s = freshScoutInCombat(sb);
+  learn(s, "shadow_step", 1);
+  sb.G("useTreeAbility")(s, "shadow_step");
+  const queued = s.combat.player.pendingConcealedStagger;
+  const slot = sb.G("activeEnemySlot")(s.combat);
+  withForcedHit(sb, () => sb.G("playerAttack")(s));
+  return {
+    pass: queued === true && sb.G("enemyHasStatus")(slot, "stagger") === true && s.combat.player.pendingConcealedStagger === false,
+    queued, hasStagger: sb.G("enemyHasStatus")(slot, "stagger"), stillQueued: s.combat.player.pendingConcealedStagger,
+  };
+});
+record("SHADOW-STEPS-QUEUED-STAGGER-DOES-NOT-LEAK-INTO-A-LATER-UNCONCEALED-HIT-01", "if Concealment is gone by the time the next hit lands, the queued Stagger is dropped, not held for a future attack", () => {
+  const sb = buildSandbox(true);
+  const s = freshScoutInCombat(sb);
+  learn(s, "shadow_step", 1);
+  sb.G("useTreeAbility")(s, "shadow_step");
+  s.combat.player.concealed = false; // Concealment broke some other way before the next hit
+  const slot = sb.G("activeEnemySlot")(s.combat);
+  withForcedHit(sb, () => sb.G("playerAttack")(s));
+  return { pass: sb.G("enemyHasStatus")(slot, "stagger") === false, hasStagger: sb.G("enemyHasStatus")(slot, "stagger") };
+});
 record("SILENT-RELOAD-IS-A-LEARNABLE-BARE-PASSIVE-01", "no reload mechanic exists in this engine to hook -- learning it is a safe no-op today", () => {
   const sb = buildSandbox(true);
   const s = freshScoutInCombat(sb);
@@ -167,6 +196,15 @@ record("VANISHING-ACT-ENTERS-CONCEALED-ON-A-SUCCESSFUL-ROLL-01", "a roll under t
   withForcedChance(sb, 0.1, () => sb.G("useTreeAbility")(s, "vanishing_act"));
   return { pass: s.combat.player.concealed === true, concealed: s.combat.player.concealed };
 });
+record("VANISHING-ACT-ALSO-QUEUES-A-STAGGER-THAT-LANDS-ON-THE-NEXT-HIT-01", "a successful Vanishing Act roll queues the same Stagger-on-next-hit Shadow Step does", () => {
+  const sb = buildSandbox(true);
+  const s = freshScoutInCombat(sb);
+  learn(s, "vanishing_act", 1);
+  withForcedChance(sb, 0.1, () => sb.G("useTreeAbility")(s, "vanishing_act"));
+  const slot = sb.G("activeEnemySlot")(s.combat);
+  withForcedHit(sb, () => sb.G("playerAttack")(s));
+  return { pass: sb.G("enemyHasStatus")(slot, "stagger") === true, hasStagger: sb.G("enemyHasStatus")(slot, "stagger") };
+});
 record("VANISHING-ACT-FAILS-THE-ROLL-ABOVE-ITS-OWN-CHANCE-01", "a roll over the rank's own chance does not enter Concealed", () => {
   const sb = buildSandbox(true);
   const s = freshScoutInCombat(sb);
@@ -197,6 +235,21 @@ record("EXPLOIT-THE-GAP-IGNORES-DEFENSE-AGAINST-A-STAGGERED-ENEMY-BY-RANK-01", "
   const ignore2 = sb.G("calculateDefenseIgnoreMultiplier")(s, "player", { ...ctx1, isSpell: false });
   return { pass: ignore2.total < ignore1.total && ignore1.total < 1, ignore1: ignore1.total, ignore2: ignore2.total };
 });
+// Bug fix (2 Jan 2027), Bug 50, per Tyler: closes the loop end-to-end --
+// a Shadow Step-Staggered enemy is a real Staggered enemy, so Exploit
+// the Gap engages off a purely Scout-side setup, no Warrior ally
+// needed.
+record("EXPLOIT-THE-GAP-ENGAGES-OFF-A-SHADOW-STEP-QUEUED-STAGGER-01", "Shadow Step into a hit that lands Stagger, then Exploit the Gap's own Defense-ignore reads that same Stagger", () => {
+  const sb = buildSandbox(true);
+  const s = freshScoutInCombat(sb);
+  learn(s, "shadow_step", 1);
+  learn(s, "exploit_the_gap", 1);
+  sb.G("useTreeAbility")(s, "shadow_step");
+  const slot = sb.G("activeEnemySlot")(s.combat);
+  withForcedHit(sb, () => sb.G("playerAttack")(s));
+  const ignore = sb.G("calculateDefenseIgnoreMultiplier")(s, "player", { holder: s, creature: slot.creatureObj, role: "player", isSpell: false });
+  return { pass: sb.G("enemyHasStatus")(slot, "stagger") === true && ignore.total < 1, hasStagger: sb.G("enemyHasStatus")(slot, "stagger"), ignore: ignore.total };
+});
 record("EXPLOIT-THE-GAP-DOES-NOTHING-AGAINST-A-NON-STAGGERED-ENEMY-01", "no Stagger on the target means no Defense ignore from this node", () => {
   const sb = buildSandbox(true);
   const s = freshScoutInCombat(sb);
@@ -223,6 +276,58 @@ record("ATTACKING-BREAKS-CONCEALMENT-BY-DEFAULT-01", "the generic new rule: a pl
   s.combat.player.concealed = true;
   withForcedHit(sb, () => sb.G("playerAttack")(s));
   return { pass: s.combat.player.concealed === false, concealed: s.combat.player.concealed };
+});
+// Bug fix (2 Jan 2027), Bug 49: Aunel (Predator's Way) grants its
+// +40/60% buff ALONGSIDE concealed = true (aunelOnKill, modifiers.js)
+// -- the same pendingNextAttackBuff slot Red Tithe/Feint also use, but
+// theirs never touches .concealed. rollPlayerDamageCoreForPipeline
+// used to clear .concealed unconditionally, right at that buff's own
+// consumption point, BEFORE maybeBreakNightbladeConcealmentOnAttack
+// (the generic rule, a few lines later in the same function) ever got
+// a chance to see it was still true -- so Twice the Knife's follow-up
+// never armed after an Aunel-buffed attack, even though that attack
+// really was thrown from Concealment. Simulates Aunel's own grant
+// directly (pendingNextAttackBuff + concealed = true) rather than
+// routing through a real kill, since Aunel itself lives in a different
+// tree (Predator's Way) -- this test only needs the exact state Aunel
+// is documented to leave behind.
+record("TWICE-THE-KNIFE-ARMS-AFTER-AN-AUNEL-BUFFED-ATTACK-BREAKS-CONCEALMENT-01", "an attack that consumes Aunel's own pendingNextAttackBuff (which also set concealed=true) still arms Twice the Knife's follow-up, exactly like any other Concealed attack would", () => {
+  const sb = buildSandbox(true);
+  const s = freshScoutInCombat(sb);
+  learn(s, "twice_the_knife", 1);
+  s.combat.player.pendingNextAttackBuff = { pct: 0.4, cannotBeCountered: true };
+  s.combat.player.concealed = true;
+  withForcedHit(sb, () => sb.G("playerAttack")(s));
+  return {
+    pass: s.combat.player.pendingTwiceTheKnifeFollowup === 1 && s.combat.player.concealed === false && s.combat.player.pendingNextAttackBuff === null,
+    armed: s.combat.player.pendingTwiceTheKnifeFollowup, concealedAfter: s.combat.player.concealed, buffAfter: s.combat.player.pendingNextAttackBuff,
+  };
+});
+// Bug fix (2 Jan 2027), Bug 49 (second half): the SAME unconditional
+// clear also ignored Master of Shadows/Gone in the Mist's own "cannot
+// break" exemption entirely (maybeBreakNightbladeConcealmentOnAttack
+// already checks masterOfShadowsTurnsLeft/goneInTheMistTurnsLeft, but
+// this ran before it, with no check of its own) -- so landing an
+// Aunel-buffed attack during Master of Shadows forced Concealment to
+// end right then, well before the window's own turn counter ran out.
+record("MASTER-OF-SHADOWS-SURVIVES-AN-AUNEL-BUFFED-ATTACK-TOO-01", "an attack that consumes Aunel's own pendingNextAttackBuff during Master of Shadows does not end Concealment early -- same exemption a plain attack already gets", () => {
+  const sb = buildSandbox(true);
+  const s = freshScoutInCombat(sb);
+  learn(s, "master_of_shadows", 1);
+  withForcedHit(sb, () => sb.G("useTreeAbility")(s, "master_of_shadows"));
+  const turnsBeforeAttack = s.combat.player.masterOfShadowsTurnsLeft;
+  s.combat.player.pendingNextAttackBuff = { pct: 0.4, cannotBeCountered: true };
+  withForcedHit(sb, () => sb.G("playerAttack")(s));
+  // playerAttack's own round still ticks beginTurn's normal decrement
+  // (3 -> 2, same as the pre-existing MASTER-OF-SHADOWS-HOLDS-CONCEALED-
+  // TRUE-AND-SURVIVES-AN-ATTACK-01 test just above never asserts
+  // otherwise) -- what this test actually guards is that the buffed
+  // attack itself doesn't ALSO force it to 0/concealed false early, on
+  // top of that one normal tick.
+  return {
+    pass: s.combat.player.concealed === true && s.combat.player.masterOfShadowsTurnsLeft === turnsBeforeAttack - 1 && s.combat.player.pendingNextAttackBuff === null,
+    concealedAfter: s.combat.player.concealed, turnsBeforeAttack, turnsAfterAttack: s.combat.player.masterOfShadowsTurnsLeft, buffAfter: s.combat.player.pendingNextAttackBuff,
+  };
 });
 
 // ---- Creeping Dread ----
@@ -277,13 +382,43 @@ record("SHROUDED-EXECUTION-RAISES-RAU-MAELS-OWN-THRESHOLD-WHILE-CONCEALED-01", "
   const result = sb.G("resolveExecute")(slot, 0.25 + 0.10);
   return { pass: result.executed === true, result };
 });
+// Bug fix (2 Jan 2027), Bug 48: the test above calls resolveExecute
+// directly, with .concealed set by the test itself right before the
+// read -- it never exercises a REAL attack, so it couldn't have caught
+// the actual bug: rollPlayerDamageCoreForPipeline's own
+// maybeBreakNightbladeConcealmentOnAttack already clears .concealed
+// EARLIER in the SAME hit's resolution, before pipeline.js's own
+// executeFallback call site ever reads it, so outside Master of Shadows
+// a real concealed attack never saw the bonus at all. This throws Rau-
+// Mael (Predator's Way) for real while Concealed and checks the target
+// actually dies once Shrouded Execution's bonus is folded in.
+record("SHROUDED-EXECUTION-APPLIES-TO-A-REAL-ATTACK-THAT-BREAKS-ITS-OWN-CONCEALMENT-01", "a real Rau-Mael cast while Concealed still gets Shrouded Execution's +10 threshold, even though that same attack ends Concealment before it returns", () => {
+  const sb = buildSandbox(true);
+  const s = freshScoutInCombat(sb);
+  learn(s, "rau_mael", 1);
+  learn(s, "shrouded_execution", 2); // +10 points
+  s.combat.player.concealed = true;
+  const slot = sb.G("activeEnemySlot")(s.combat);
+  slot.maxHp = 1000; slot.hp = 330; // 33% -- above Rau-Mael rank 1's 25%, below 25+10=35%
+  slot.creatureObj.dangerClass = "normal";
+  withForcedHit(sb, () => sb.G("useTreeAbility")(s, "rau_mael"));
+  return { pass: slot.alive === false, alive: slot.alive, hp: slot.hp, concealedAfter: s.combat.player.concealed };
+});
 
 // ---- Grim Harvest ----
 record("GRIM-HARVEST-REFUNDS-BOTH-COOLDOWNS-ON-A-KILL-WHILE-CONCEALED-01", "a kill lands while Concealed and both cooldowns (nonzero beforehand) reset to 0", () => {
   const sb = buildSandbox(true);
   const s = freshScoutInCombat(sb);
   learn(s, "grim_harvest", 1);
+  // Bug fix (2 Jan 2027), Bug 48: resolveKill is called directly here,
+  // bypassing rollPlayerDamageCoreForPipeline entirely -- the one place
+  // that sets wasConcealedThisAttack, which grimHarvestOnKill now reads
+  // instead of the live .concealed flag (see that fix's own comment,
+  // modifiers.js). .concealed alone is kept too since it's still the
+  // field a real Concealed state lives on; this test's own fiction is
+  // "the attack that landed this kill was thrown while Concealed."
   s.combat.player.concealed = true;
+  s.combat.player.wasConcealedThisAttack = true;
   s.combat.cooldowns.shadow_step = 3;
   s.combat.cooldowns.vanishing_act = 5;
   sb.G("resolveKill")(s, sb.G("activeEnemySlot")(s.combat).creatureObj);
@@ -298,6 +433,31 @@ record("GRIM-HARVEST-DOES-NOTHING-ON-A-KILL-WHILE-NOT-CONCEALED-01", "the same k
   s.combat.cooldowns.vanishing_act = 5;
   sb.G("resolveKill")(s, sb.G("activeEnemySlot")(s.combat).creatureObj);
   return { pass: s.combat.cooldowns.shadow_step === 3 && s.combat.cooldowns.vanishing_act === 5, shadowStep: s.combat.cooldowns.shadow_step, vanishingAct: s.combat.cooldowns.vanishing_act };
+});
+// Bug fix (2 Jan 2027), Bug 48: same gap as Shrouded Execution's own
+// fix just above -- resolveKill called directly, with .concealed set
+// by the test right before the call, never exercises a real attack.
+// grimHarvestOnKill used to read the LIVE .concealed flag at onKill
+// time, by which point a real attack (outside Master of Shadows) had
+// already broken it earlier in its own resolution -- so a genuinely
+// concealed kill through the normal pipeline never refunded anything.
+record("GRIM-HARVEST-REFUNDS-ON-A-REAL-KILL-THAT-BREAKS-ITS-OWN-CONCEALMENT-01", "a real Rau-Mael kill thrown while Concealed still refunds both cooldowns, even though landing the kill ends Concealment before onKill dispatches", () => {
+  const sb = buildSandbox(true);
+  const s = freshScoutInCombat(sb);
+  learn(s, "rau_mael", 1);
+  learn(s, "grim_harvest", 1);
+  s.combat.player.concealed = true;
+  s.combat.cooldowns.shadow_step = 3;
+  s.combat.cooldowns.vanishing_act = 5;
+  const slot = sb.G("activeEnemySlot")(s.combat);
+  slot.maxHp = 1000; slot.hp = 200; // 20% < 25% threshold -- a clean execute, no Shrouded Execution needed
+  slot.creatureObj.dangerClass = "normal";
+  withForcedHit(sb, () => sb.G("useTreeAbility")(s, "rau_mael"));
+  return {
+    pass: slot.alive === false && s.combat.cooldowns.shadow_step === 0 && s.combat.cooldowns.vanishing_act === 0,
+    alive: slot.alive, shadowStep: s.combat.cooldowns.shadow_step, vanishingAct: s.combat.cooldowns.vanishing_act,
+    concealedAfter: s.combat.player.concealed,
+  };
 });
 
 // ---- Master of Shadows ----
@@ -326,6 +486,17 @@ record("MASTER-OF-SHADOWS-RANK-2-SAME-3-ROUND-WINDOW-01", "both ranks share the 
   learn(s, "master_of_shadows", 2);
   withForcedHit(sb, () => sb.G("useTreeAbility")(s, "master_of_shadows"));
   return { pass: s.combat.player.masterOfShadowsTurnsLeft === 3, turns: s.combat.player.masterOfShadowsTurnsLeft };
+});
+record("MASTER-OF-SHADOWS-PRINTS-ITS-OWN-MESSAGE-NOT-UNENDING-ONSLAUGHTS-01", "useTreeAbility's generic selfTimedField dispatch (combat.js) only reads a message nested inside selfTimedField itself -- Master of Shadows' own line has to live there, not as a sibling of selfTimedField, or it falls through to Unending Onslaught's hardcoded fallback text (\"every attack strikes twice\")", () => {
+  const sb = buildSandbox(true);
+  const s = freshScoutInCombat(sb);
+  learn(s, "master_of_shadows", 1);
+  const lines = withForcedHit(sb, () => sb.G("useTreeAbility")(s, "master_of_shadows"));
+  const text = lines.join(" ");
+  return {
+    pass: text.includes("comes from the dark") && !text.includes("strikes twice"),
+    text,
+  };
 });
 
 const passed = ledger.filter((l) => l.pass).length;

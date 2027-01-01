@@ -453,10 +453,21 @@ function enemySlotForCreature(state, creature) {
 // already set for Disarm's own attack penalty. Takes the enemy's own
 // PER_ENEMY_FIELDS wrapper (NOT creatureObj) -- see the comment above.
 function effectiveEnemyAgility(enemySlot) {
-  return Math.max(0, (enemySlot.creatureObj.agi || 0) + enemyStatusFlatStatTotal(enemySlot, "agi") + enemyPassiveAgility(enemySlot));
+  // Bug fix (2 Jan 2027), Bug 45: Slowed's own agiPct/spdPct (-0.1/-0.2,
+  // enemyabilities.js) were declared from the very first enemy status
+  // system commit but never actually read for an enemy here -- same
+  // "declared but never read" gap Disarm's atkPct/Sunder Armor's defPct
+  // (effectiveEnemyAtk/effectiveEnemyDefense, just above) already had
+  // before their own fixes. Applied as a multiplier on the creature's
+  // own base stat, same point pctPenalty lands in those two siblings.
+  const pctPenalty = enemyStatusPctStatTotal(enemySlot, "agiPct");
+  return Math.max(0, (enemySlot.creatureObj.agi || 0) * (1 + pctPenalty) + enemyStatusFlatStatTotal(enemySlot, "agi") + enemyPassiveAgility(enemySlot));
 }
 function effectiveEnemySpeed(enemySlot) {
-  return Math.max(0, (enemySlot.creatureObj.spd || 0) + enemyStatusFlatStatTotal(enemySlot, "spd"));
+  // Bug fix (2 Jan 2027), Bug 45: same spdPct gap as effectiveEnemyAgility's
+  // own agiPct fix just above.
+  const pctPenalty = enemyStatusPctStatTotal(enemySlot, "spdPct");
+  return Math.max(0, (enemySlot.creatureObj.spd || 0) * (1 + pctPenalty) + enemyStatusFlatStatTotal(enemySlot, "spd"));
 }
 function effectiveEnemyAccuracy(enemySlot) {
   return Math.max(0, (enemySlot.creatureObj.acc || 0) + enemyStatusFlatStatTotal(enemySlot, "acc") + (enemySlot.passiveAttackMods ? enemySlot.passiveAttackMods.acc : 0));
@@ -739,7 +750,14 @@ function statusStatPctTotalFor(holder, holderRole, statKey) {
 }
 function effectivePlayerAgility(state) {
   const pct = playerStatusStatPctTotal(state, "agiPct");
-  const base = state.agility + playerStatusStatTotal(state, "agi") + playerBuffStatTotal(state, "agi");
+  // Bug fix (2 Jan 2027), Bug 43: Balanced Grip/Light Step's Agility half
+  // (tree:lancer:balanced_grip, tree:skirmisher:light_step_agi,
+  // modifiers.js) are registered as "stat.agi" statBonus entries, same
+  // shape as Perfect Balance/Expanding Mind on "stat.atk"/"stat.magic" --
+  // but unlike effectivePlayerAtk/effectivePlayerMagic, nothing here ever
+  // called calculateStatBonus for "agi", so both nodes' own bonus was
+  // computed by calculateStatBonus and then simply discarded.
+  const base = state.agility + playerStatusStatTotal(state, "agi") + playerBuffStatTotal(state, "agi") + calculateStatBonus(state, "player", "agi", { holder: state, role: "player" });
   // dungeonTorchRationMultiplier (engine/dungeon.js): Dungeon Delve's
   // torchless debuff — a no-op (returns 1) outside an active dungeon run.
   return Math.max(0, Math.round(base * (1 + pct) * dungeonTorchRationMultiplier(state, "agility") * sovereigntyMultiplier(state)));
@@ -827,7 +845,11 @@ function peekPlayerAtk(state) {
 }
 function effectivePlayerSpeedForInitiative(state) {
   const pct = playerStatusStatPctTotal(state, "spdPct");
-  const base = state.speed + playerStatusStatTotal(state, "spd") + playerBuffStatTotal(state, "spd");
+  // Bug fix (2 Jan 2027), Bug 43: same gap as effectivePlayerAgility just
+  // above -- Light Step's Speed half (tree:skirmisher:light_step_spd,
+  // modifiers.js) is a "stat.spd" statBonus entry, but nothing here ever
+  // called calculateStatBonus for "spd".
+  const base = state.speed + playerStatusStatTotal(state, "spd") + playerBuffStatTotal(state, "spd") + calculateStatBonus(state, "player", "spd", { holder: state, role: "player" });
   return Math.max(0, Math.round(base * (1 + pct) * sovereigntyMultiplier(state)));
 }
 
@@ -3096,8 +3118,22 @@ function applyActiveElementRider(ctx) {
 // precedent as Executioner's own Amendment 1 gap close. `holders`
 // already covers player/ally/enemy (exactly what these two functions'
 // own callers already reached), so this is not a widening.
+// Bug fix (2 Jan 2027), Bug 41: calculateLateOutgoingMultiplier's own
+// modifiersForHook call re-evaluates EVERY "calculateDamage.outgoing"
+// entry's `when` for the player, not just entries in this function's
+// own "openingReach" group (the group filter only narrows the RESULT,
+// after every when() has already run) -- so Hunt Master's Pack
+// Instinct (`when: aliveAllies(ctx.state)...`) and Kill Zone
+// (`when: ctx.state.combat...`) both need a real ctx.state here, same
+// as every other player-role call of this function (Riposte/Countercut/
+// Set the Spear in actions.js; the ambush/borrowedSeconds groups in
+// pipeline.js). Without it, learning either node turned any hit that
+// reaches this point into a crash (ctx.state undefined) -- the ctx's
+// own `holder` field is this exact state for player role already, but
+// nothing here was named `state`, which is the only name either node's
+// own `when` reads.
 function applyOpeningReach(state, dmg) {
-  return calculateLateOutgoingMultiplier(state, "player", { holder: state, role: "player", edmg: dmg }, "openingReach").edmg;
+  return calculateLateOutgoingMultiplier(state, "player", { holder: state, role: "player", state, edmg: dmg }, "openingReach").edmg;
 }
 
 // Generalized Opening Reach, for an enemy or ally attacker -- see
@@ -3736,9 +3772,13 @@ function resolveEnemySingleTargetAttempt(state, creatureObj, atkSpread, extraDef
     }
   }
   const target = pickEnemyAttackTarget(state, enemyAttackDelivery(creatureObj, abilityCtx), creatureObj);
+  // Bug fix (2 Jan 2027), Bug 44: target.concealedAccuracyPenalty used to
+  // be computed by pickEnemyAttackTarget (Tier 2 item 2's own Concealed
+  // exclusion) and then dropped right here -- threaded through to both
+  // resolvers now, which plumb it into rollToHit's own accBonus.
   const result = target.kind === "ally"
-    ? resolveEnemyAttackOnAlly(state, creatureObj, target.ally, abilityCtx, basicFirstBonus)
-    : resolveEnemyAttackOnPlayer(state, creatureObj, atkSpread, extraDef, abilityCtx, basicFirstBonus);
+    ? resolveEnemyAttackOnAlly(state, creatureObj, target.ally, abilityCtx, basicFirstBonus, target.concealedAccuracyPenalty)
+    : resolveEnemyAttackOnPlayer(state, creatureObj, atkSpread, extraDef, abilityCtx, basicFirstBonus, target.concealedAccuracyPenalty);
   runReactionHook("attempt.end", creatureObj, "enemy", { state, holder: creatureObj, role: "enemy", creature: creatureObj, result });
   return result;
 }
@@ -10618,6 +10658,15 @@ function applyTreeUtilityAbilityEffect(state, node, rank, creature, ally) {
       : Math.random() < a.entersConcealed.chancePctByRank[Math.min(rank, a.entersConcealed.chancePctByRank.length) - 1];
     if (entered) {
       state.combat.player.concealed = true;
+      // Bug fix (2 Jan 2027), Bug 50, per Tyler: Shadow Step and
+      // Vanishing Act both declare alsoQueuesStaggerOnNextHit --
+      // queues a one-shot flag consumed by rollPlayerDamageCoreForPipeline
+      // (pipeline.js) the moment the next hit from this Concealment
+      // actually lands, Staggering whatever it hits. Gives Exploit the
+      // Gap's own "needs a Staggered enemy" precondition a real Scout-
+      // side source, where before only a Warrior ally's Shield Slam/
+      // Skullsplitter ever applied Stagger.
+      if (a.alsoQueuesStaggerOnNextHit) state.combat.player.pendingConcealedStagger = true;
       lines.push(`${node.name} -- you slip from sight, vanishing into Concealment.`);
     } else {
       lines.push(`${node.name} fails to find the shadows this time.`);

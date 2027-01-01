@@ -559,7 +559,11 @@ function rollToHit(actor, target, action, ctx) {
     // Formation spec v0.1 step 3 (18 Dec), §1.4: a covered enemy's own
     // attacks get +10 Accuracy too, same rule, same formula, every role.
     const enemyCoverAcc = coverAccuracyBonus("enemy", actor.ref.position, state);
-    const accBonus = baseAccBonus + markedTargetBonusAlly + attackerBonusAlly + bankedPrepBonusAlly + enemyCoverAcc;
+    // Bug fix (2 Jan 2027), Bug 44: action.concealedAccuracyPenalty
+    // (threaded through from pickEnemyAttackTarget's own result,
+    // combat.js) used to be computed and dropped -- subtracted here,
+    // same additive-bonus shape as every other term in this sum.
+    const accBonus = baseAccBonus + markedTargetBonusAlly + attackerBonusAlly + bankedPrepBonusAlly + enemyCoverAcc - (action.concealedAccuracyPenalty || 0);
     // Ability-tree engine rules, item 3 (18 Dec): dodgeChance applies
     // to the ally (and, once one exists, a summon -- item 2 -- since
     // both are just holder.kind "ally" with/without summon:true, so
@@ -642,7 +646,9 @@ function rollToHit(actor, target, action, ctx) {
   // Formation spec v0.1 step 3 (18 Dec), §1.4: see the ally-target
   // branch's own identical line, above.
   const enemyCoverAcc = coverAccuracyBonus("enemy", actor.ref.position, state);
-  const accBonus = baseAccBonus + markedTargetBonus + attackerBonus + bankedPrepBonus + enemyCoverAcc;
+  // Bug fix (2 Jan 2027), Bug 44: same concealedAccuracyPenalty subtraction
+  // as the ally-target branch above.
+  const accBonus = baseAccBonus + markedTargetBonus + attackerBonus + bankedPrepBonus + enemyCoverAcc - (action.concealedAccuracyPenalty || 0);
 
   // Ability-tree engine rules, item 3 (18 Dec): dodgeChance applies to
   // the player. No source registers it yet, so effectiveDodgeChance is
@@ -1104,14 +1110,20 @@ function applyAndReact(actor, target, dmgInfo, ctx, action) {
 // unchanged. Kept as its own small function (not inlined into
 // resolveEnemyRetaliation's old body) so the parity harness can call the
 // pipeline and the pre-migration snapshot side by side under forced RNG.
-function resolveEnemyAttackOnPlayer(state, creature, atkSpread, extraDef, abilityCtx, basicFirstBonus) {
+function resolveEnemyAttackOnPlayer(state, creature, atkSpread, extraDef, abilityCtx, basicFirstBonus, concealedAccuracyPenalty) {
   const actor = findEnemyCombatant(state, creature);
   const target = makePlayerCombatant(state);
   // Formation spec v0.1 step 3 (18 Dec), §1.4-1.6: this attack's own
   // resolved delivery -- read by enemyCore's own cover-mitigation/back-
   // row-penalty math (actions.js) and by pickEnemyAttackTarget's own
   // position-factor weighting (combat.js), both via this one field.
-  const action = { atkSpread, extraDef, abilityCtx, basicFirstBonus, formula: (abilityCtx && abilityCtx.formula) || ENEMY_BASIC_ATTACK_DEF.formula, damageType: abilityCtx && abilityCtx.damageType, delivery: enemyAttackDelivery(creature, abilityCtx) };
+  // Bug fix (2 Jan 2027), Bug 44: concealedAccuracyPenalty (pickEnemyAttackTarget's
+  // own result, combat.js -- "25 while the player is Concealed and has
+  // no living ally to split the enemy's attention with") used to be
+  // computed and then simply dropped on the floor at this function's own
+  // call site; threaded through as a real action field so rollToHit's
+  // accBonus below can actually subtract it.
+  const action = { atkSpread, extraDef, abilityCtx, basicFirstBonus, concealedAccuracyPenalty: concealedAccuracyPenalty || 0, formula: (abilityCtx && abilityCtx.formula) || ENEMY_BASIC_ATTACK_DEF.formula, damageType: abilityCtx && abilityCtx.damageType, delivery: enemyAttackDelivery(creature, abilityCtx) };
   const ctx = { state, pendingAction: action, target };
 
   // Summons and traps spec v0.2 (22 Dec), §2.1: a melee attack (basic or
@@ -1181,10 +1193,12 @@ function resolveEnemyAttackOnPlayer(state, creature, atkSpread, extraDef, abilit
 // nothing needed to change there, since this function keeps the name
 // every call site already uses; only the OLD definition had to be
 // renamed so both can exist side by side for the parity harness.
-function resolveEnemyAttackOnAlly(state, creature, ally, abilityCtx, basicFirstBonus) {
+function resolveEnemyAttackOnAlly(state, creature, ally, abilityCtx, basicFirstBonus, concealedAccuracyPenalty) {
   const actor = findEnemyCombatant(state, creature);
   const target = makeAllyCombatant(ally);
-  const action = { abilityCtx, basicFirstBonus, formula: (abilityCtx && abilityCtx.formula) || ENEMY_BASIC_ATTACK_DEF.formula, damageType: abilityCtx && abilityCtx.damageType, delivery: enemyAttackDelivery(creature, abilityCtx) };
+  // Bug fix (2 Jan 2027), Bug 44: same concealedAccuracyPenalty thread as
+  // resolveEnemyAttackOnPlayer's own copy just above.
+  const action = { abilityCtx, basicFirstBonus, concealedAccuracyPenalty: concealedAccuracyPenalty || 0, formula: (abilityCtx && abilityCtx.formula) || ENEMY_BASIC_ATTACK_DEF.formula, damageType: abilityCtx && abilityCtx.damageType, delivery: enemyAttackDelivery(creature, abilityCtx) };
   const ctx = { state, pendingAction: action, target };
 
   // Summons and traps spec v0.2 (22 Dec), §2.1: same row-trap trigger as
@@ -1992,6 +2006,18 @@ function resolveAllyDotTick(state, ally, key, rawDmg, entryName) {
 // maybeRiposte, which keeps "does the player even have Riposte, is the
 // target already dead" eligibility outside the pipeline.
 function resolveRiposteCounterPlayer(state, creature) {
+  // Bug fix (2 Jan 2027), Bug 52: same stale-actionIdInFlight gap as
+  // playerAttack/useElementAbility's own Bug 12 fix above -- this free
+  // strike runs its own real toHit:"roll" check (rollToHit ->
+  // rollToHitPlayerActor's own rollToHit.attacker hook, just above)
+  // without ever touching actionIdInFlight itself, so a leftover
+  // "aimed_shot" stamp from an earlier Aimed Shot cast stayed set
+  // (nothing overwrites it between that cast and this reaction) and
+  // silently handed Aimed Shot's own +15/+18 Accuracy (modifiers.js's
+  // tree:marksman:aimed_shot_accuracy) to this unrelated free strike's
+  // own hit roll too. Stamped with this reaction's own identity here,
+  // same convention as every other real action.
+  state.combat.player.actionIdInFlight = "riposte";
   const actor = makePlayerCombatant(state);
   const target = findEnemyCombatant(state, creature);
   const action = {
@@ -2024,6 +2050,10 @@ function resolveRiposteCounterPlayer(state, creature) {
 // trigger. Called from maybeRiposte once it's decided Countercut, not
 // Riposte, is the stronger of the two this instance.
 function resolveCountercutCounterPlayer(state, creature, pct) {
+  // Bug fix (2 Jan 2027), Bug 52: same actionIdInFlight leak as
+  // resolveRiposteCounterPlayer just above -- see that function's own
+  // comment.
+  state.combat.player.actionIdInFlight = "countercut";
   const actor = makePlayerCombatant(state);
   const target = findEnemyCombatant(state, creature);
   const action = {
@@ -2062,6 +2092,10 @@ function resolveCountercutCounterPlayer(state, creature, pct) {
 // guard state.combat the same way triggerRowTrap's own killed flag
 // already lets it.
 function resolveSetTheSpearCounter(state, creature, pct) {
+  // Bug fix (2 Jan 2027), Bug 52: same actionIdInFlight leak as
+  // resolveRiposteCounterPlayer above -- see that function's own
+  // comment.
+  state.combat.player.actionIdInFlight = "set_the_spear";
   const actor = makePlayerCombatant(state);
   const target = findEnemyCombatant(state, creature);
   const action = {
@@ -2518,8 +2552,38 @@ function maybeBreakNightbladeConcealmentOnAttack(state) {
 function rollPlayerDamageCoreForPipeline(actor, target, ctx, activeElement, action) {
   const state = ctx.state;
   maybeStashNightbladeOpeningActBonus(state);
+  // Bug fix (2 Jan 2027), Bug 48: snapshotted BEFORE either branch below
+  // calls maybeBreakNightbladeConcealmentOnAttack (or consumes a
+  // pendingNextAttackBuff that clears .concealed directly, Aunel/Feint's
+  // own grant) -- Shrouded Execution's own threshold check, later in
+  // this same function, used to read the LIVE .concealed flag AFTER
+  // this attack had already broken it, so outside Master of Shadows
+  // (which exempts the break) it could never see Concealed true at all.
+  // Stashed onto combat.player (not just a local) so Grim Harvest's own
+  // onKill hook (modifiers.js, dispatched by this function's caller
+  // AFTER it returns) can read the same "was Concealed when this attack
+  // was thrown" answer -- grimHarvestOnKill clears it the instant it
+  // reads it, so a kill that never goes through this function at all
+  // (Riposte/Countercut/Set the Spear, combat.js's own rollPlayerDamage,
+  // which never breaks Concealment itself) can never see a stale value
+  // left over from an earlier, unrelated attack.
+  const wasConcealedForThisAttack = state.combat.player.concealed;
+  state.combat.player.wasConcealedThisAttack = wasConcealedForThisAttack;
   const enemySlot = target.store;
   const creature = enemySlot.creatureObj;
+  // Bug fix (2 Jan 2027), Bug 50, per Tyler: Shadow Step/Vanishing
+  // Act's own alsoQueuesStaggerOnNextHit (combat.js) stashes
+  // pendingConcealedStagger the moment Concealment is entered --
+  // consumed right here, on the first hit actually landed while still
+  // Concealed (this function only ever runs on a confirmed hit), the
+  // same "next hit from Concealment" moment Twice the Knife's own
+  // follow-up is keyed off. Cleared unconditionally so a later,
+  // unrelated hit after Concealment breaks can never pick up a stale
+  // queued Stagger.
+  if (wasConcealedForThisAttack && state.combat.player.pendingConcealedStagger) {
+    state.combat.player.pendingConcealedStagger = false;
+    applyEnemyStatus(enemySlot, "stagger", { turns: 2, appliedBy: "player" });
+  }
   // Formation spec v0.1 step 3 (18 Dec), §1.4: folded into the SAME
   // inline `1 - dmgReduction` ratio below (both branches) via
   // enemyCombinedDmgReductionRatio -- this function's own dmg math has
@@ -2814,7 +2878,6 @@ function rollPlayerDamageCoreForPipeline(actor, target, ctx, activeElement, acti
     if (pendingNextAttackBuff) {
       dmg = Math.max(1, Math.round(dmg * (1 + pendingNextAttackBuff.pct)));
       state.combat.player.pendingNextAttackBuff = null;
-      state.combat.player.concealed = false;
     }
     // Spellblade's Elemental Avatar (24 Dec capstone): "for 3 rounds,
     // your basic attacks... deal +20/30%" -- applied here directly
@@ -2924,12 +2987,26 @@ function rollPlayerDamageCoreForPipeline(actor, target, ctx, activeElement, acti
       state.combat.player.pendingNextAttackBuff = null;
       // Predator's Way's Aunel (23 Dec): "strikes from Concealment" --
       // the real Concealed state (combat.player.concealed, Tier 2 item
-      // 2) is set alongside the buff when Aunel grants it, and "ends
-      // when you attack" is satisfied the same way the buff itself
-      // ends: right here, the moment the buffed attack actually lands.
-      // A no-op for Red Tithe/Feint's own grants, which never set
-      // .concealed in the first place.
-      state.combat.player.concealed = false;
+      // 2) is set alongside the buff when Aunel grants it. Its own "ends
+      // when you attack" USED to be hard-coded right here (an
+      // unconditional state.combat.player.concealed = false), from
+      // before Nightblade existed and maybeBreakNightbladeConcealmentOnAttack
+      // (below) was the only thing that ever broke Concealment.
+      //
+      // Bug fix (2 Jan 2027), Bug 49: that unconditional clear ran
+      // BEFORE maybeBreakNightbladeConcealmentOnAttack got a chance to,
+      // a few lines down -- so by the time that generic rule checked
+      // .concealed, it was already false, and its own early return
+      // (`if (!state.combat.player.concealed) return;`) fired instead
+      // of doing its real job: arming Twice the Knife's follow-up, AND
+      // (the other half of this bug) respecting the Master of
+      // Shadows/Gone in the Mist "cannot break" exemption it already
+      // knows how to check. A Feint/Red Tithe-granted buff never sets
+      // .concealed at all, so removing this line is a no-op for those;
+      // only Aunel's own grant (the one buff source that DOES set it)
+      // was ever affected. maybeBreakNightbladeConcealmentOnAttack is
+      // now the sole place Concealment breaks on any attack, Aunel's
+      // buffed one included.
     }
     dmg = applyNightbladeConcealedAttackBonuses(state, dmg);
     maybeBreakNightbladeConcealmentOnAttack(state);
@@ -3029,7 +3106,7 @@ function rollPlayerDamageCoreForPipeline(actor, target, ctx, activeElement, acti
     // purpose numeric reads elsewhere in this engine do (Twin
     // Attunement's secondaryElement, Butcher's Gamble's hit count) when
     // no existing bucket fits.
-    const shroudedExecutionBonus = state.combat.player.concealed && state.learnedNodes.shrouded_execution
+    const shroudedExecutionBonus = wasConcealedForThisAttack && state.learnedNodes.shrouded_execution
       ? [0.05, 0.10][Math.min(state.learnedNodes.shrouded_execution, 2) - 1] : 0;
     const thresholdPct = action.executeFallback.thresholdPctByRank[execRank - 1] + shroudedExecutionBonus;
     const execResult = resolveExecute(activeEnemySlot(state.combat), thresholdPct);
@@ -3050,14 +3127,38 @@ function rollPlayerDamageCoreForPipeline(actor, target, ctx, activeElement, acti
   // maxHp) to know how far this hit would actually push it. No existing
   // cap primitive reads current hp, so this is new, narrowly scoped to
   // the one capstone that needs it.
-  if (!realExecuteFiredThisHit && state.learnedNodes.apex_predator && state.combat.activeIndex === state.combat.player.huntersMarkTargetIndex) {
+  // Bug fix (2 Jan 2027), Bug 51: this used to gate on
+  // state.combat.activeIndex (the enemy the player is currently
+  // FACING) and then read activeEnemySlot(state.combat) for the floor
+  // -- correct for a single-target action, but Volley/Sweep/Impaler
+  // (packSplash/multi-target actions) call this same function once
+  // per enemy actually hit, each against a different real target.
+  // Against a splash, every one of those calls still shared the SAME
+  // activeIndex/activeEnemySlot, so the floor-save fired on every
+  // splash hit whenever the faced enemy happened to be Marked (even
+  // hits landing on other, unmarked enemies), and never fired for the
+  // Marked enemy if it wasn't the one currently faced.
+  //
+  // target.index (the combatant view's own field, makeEnemyCombatant,
+  // combatant.js) is this hit's real target identity -- NOT
+  // state.combat.enemies.indexOf(enemySlot): a basic attack's own
+  // target is a getter-based shim object (built once, just above this
+  // function's own call chain, to always read live off
+  // activeEnemySlot(state.combat)) that is never itself an element of
+  // combat.enemies, so indexOf(enemySlot) always returned -1 for the
+  // single-target case this capstone already had working. target.index
+  // is set correctly either way: state.combat.activeIndex for that
+  // shim, or the splash target's own real index for Volley/Sweep/
+  // Impaler's per-enemy combatants -- the same index
+  // huntersMarkTargetIndex itself is stored as (combat.js's own field
+  // comment).
+  if (!realExecuteFiredThisHit && state.learnedNodes.apex_predator && target.index === state.combat.player.huntersMarkTargetIndex) {
     const uses = state.combat.player.apexPredatorUsedThisFight || 0;
     const maxUses = state.learnedNodes.apex_predator >= 2 ? 2 : 1;
     if (uses < maxUses) {
-      const slot = activeEnemySlot(state.combat);
-      const floorHp = Math.round(slot.maxHp * 0.20);
-      if (slot.hp - dmg < floorHp) {
-        dmg = Math.max(0, slot.hp - floorHp);
+      const floorHp = Math.round(enemySlot.maxHp * 0.20);
+      if (enemySlot.hp - dmg < floorHp) {
+        dmg = Math.max(0, enemySlot.hp - floorHp);
         state.combat.player.apexPredatorUsedThisFight = uses + 1;
       }
     }
@@ -3109,7 +3210,11 @@ function calculateDamagePlayerActor(actor, target, action, ctx, hitInfo) {
   // in a bucket like every other damage multiplier (R3). Single
   // Math.round, same as the inline call it replaces; action.lateOutgoingGroup
   // is unset (and this a no-op) for every action except ambush.
-  if (action.lateOutgoingGroup) dmg = calculateLateOutgoingMultiplier(state, "player", { holder: state, role: "player", edmg: dmg, bucketTotals: action._bucketTotals || (action._bucketTotals = {}) }, action.lateOutgoingGroup).edmg;
+  // Bug fix (2 Jan 2027), Bug 41: see applyOpeningReach's own comment
+  // (combat.js) -- every player-role call of calculateLateOutgoingMultiplier
+  // needs a real ctx.state, not just `holder`, or Pack Instinct/Kill
+  // Zone's own `when` crashes the instant either is learned.
+  if (action.lateOutgoingGroup) dmg = calculateLateOutgoingMultiplier(state, "player", { holder: state, role: "player", state, edmg: dmg, bucketTotals: action._bucketTotals || (action._bucketTotals = {}) }, action.lateOutgoingGroup).edmg;
 
   const openingReach = action.openingReach || "none";
   if (openingReach === "physicalGated" ? physicalBranch : openingReach === "unconditional") {
@@ -3131,7 +3236,8 @@ function calculateDamagePlayerActor(actor, target, action, ctx, hitInfo) {
   // value function still reads borrowedSecondsActive(ctx.holder)
   // unchanged, so it's a no-op (factor 1, edmg unchanged) exactly when
   // the old inline condition was false, same single Math.round either way.
-  if (action.borrowedSecondsBonusInDamage) dmg = calculateLateOutgoingMultiplier(state, "player", { holder: state, role: "player", edmg: dmg, bucketTotals: action._bucketTotals || (action._bucketTotals = {}) }, "borrowedSeconds").edmg;
+  // Bug fix (2 Jan 2027), Bug 41: same ctx.state gap as just above.
+  if (action.borrowedSecondsBonusInDamage) dmg = calculateLateOutgoingMultiplier(state, "player", { holder: state, role: "player", state, edmg: dmg, bucketTotals: action._bucketTotals || (action._bucketTotals = {}) }, "borrowedSeconds").edmg;
 
   const reportPhysical = action.reportPhysical === "coreBranch" ? physicalBranch : true;
 

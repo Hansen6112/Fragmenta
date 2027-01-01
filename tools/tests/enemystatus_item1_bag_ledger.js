@@ -252,6 +252,43 @@ record("ES1-EFFECTIVE-AGILITY-READS-BAG-01", "effectiveEnemyAgility sums the sta
   return { pass: after === Math.max(0, before - 10), before, after };
 });
 
+// Bug fix (2 Jan 2027), Bug 45: Slowed's debuff is declared as a
+// PERCENTAGE (agiPct: -0.1, spdPct: -0.2, enemyabilities.js) -- unlike
+// Chilled's flat agi: -10 above, which enemyStatusFlatStatTotal already
+// read correctly. effectiveEnemyAgility/effectiveEnemySpeed never called
+// enemyStatusPctStatTotal at all (the atkPct/defPct siblings on
+// effectiveEnemyAtk/effectiveEnemyDefense were the only two readers),
+// so Slowed's own debuff was computed into the bag and then silently
+// never multiplied in -- "Slowed does nothing to enemies."
+record("ES1-EFFECTIVE-AGILITY-READS-BAG-SLOWED-PCT-01", "effectiveEnemyAgility applies Slowed's -10% agiPct as a multiplier on creature.agi, not just chilled's flat agi debuff", () => {
+  const sb = buildSandbox(true);
+  const s = sb.makePlayer("warrior", 10);
+  sb.seedRandom(1);
+  sb.G("startCombat")(s, "gloomhawk", 10);
+  const slot = s.combat.enemies[0];
+  const agi = slot.creatureObj.agi || 0;
+  const before = sb.G("effectiveEnemyAgility")(slot);
+  sb.G("applyEnemyStatus")(slot, "slowed", { turns: 2, appliedBy: "player" });
+  const after = sb.G("effectiveEnemyAgility")(slot);
+  // Isolates the multiplicative term from whatever additive passive
+  // agility (enemyPassiveAgility) this creature also carries -- before
+  // and after should differ by exactly 10% of the creature's own base
+  // agi, same as atkPct/defPct's own multiplicative convention.
+  return { pass: Math.abs(before - after - agi * 0.1) < 1e-9, before, after, agi };
+});
+record("ES1-EFFECTIVE-SPEED-READS-BAG-SLOWED-PCT-01", "effectiveEnemySpeed applies Slowed's -20% spdPct as a multiplier on creature.spd", () => {
+  const sb = buildSandbox(true);
+  const s = sb.makePlayer("warrior", 10);
+  sb.seedRandom(1);
+  sb.G("startCombat")(s, "gloomhawk", 10);
+  const slot = s.combat.enemies[0];
+  const spd = slot.creatureObj.spd || 0;
+  const before = sb.G("effectiveEnemySpeed")(slot);
+  sb.G("applyEnemyStatus")(slot, "slowed", { turns: 2, appliedBy: "player" });
+  const after = sb.G("effectiveEnemySpeed")(slot);
+  return { pass: Math.abs(before - after - spd * 0.2) < 1e-9, before, after, spd };
+});
+
 // ---- Bug 27: an enemy that burns to death at round start never got its
 // own cooldowns/self-buff decay ticked, unlike one that bleeds to death ----
 // This has no player-visible effect by itself (the enemy is dead either

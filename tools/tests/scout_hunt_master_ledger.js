@@ -82,6 +82,10 @@ function withForcedHit(sb, fn) {
   sb.G("__savedAttackConnects = attackConnects; attackConnects = () => true;");
   try { return fn(); } finally { sb.G("attackConnects = __savedAttackConnects;"); }
 }
+function withFixedRandom(sb, value, fn) {
+  sb.G(`__savedRandom = Math.random; Math.random = () => ${value};`);
+  try { return fn(); } finally { sb.G("Math.random = __savedRandom;"); }
+}
 function spendPointsInTree(sb, s, treeId, amount) {
   const tree = sb.G("getTreeById")("scout", treeId);
   let spent = 0;
@@ -189,7 +193,15 @@ record("HUNTERS-MARK-ACC-AND-CRIT-BONUS-ONLY-APPLY-TO-THE-MARKED-ENEMY-01", "rol
 });
 
 // ---- Pack Instinct ----
-record("PACK-INSTINCT-ADDS-10-PCT-ATTACK-ONLY-WHILE-AN-ALLY-IS-ALIVE-01", "the registered entry's own when() gates on a living ally, and its value() reads 1.10 (plus any Seize the Opening extension)", () => {
+// Bug fix (2 Jan 2027), Bug 42: this test used to assert value() === 1.10
+// -- the FULL ratio -- but calculateOutgoingMultiplier's own dispatch
+// (modifiers.js) adds the 1 itself for a "conditional" bucket entry
+// (`factor = 1 + v`), the same convention set:Drake Hunter:6/
+// set:Bonecaller:6 already follow by subtracting 1 off their own
+// multiplier function before returning. value() must return the bare
+// 0.10 delta; asserting 1.10 here was itself pinning the doubling bug
+// (1 + 1.10 = 2.10) rather than catching it.
+record("PACK-INSTINCT-ADDS-10-PCT-ATTACK-ONLY-WHILE-AN-ALLY-IS-ALIVE-01", "the registered entry's own when() gates on a living ally, and its value() reads the bare 0.10 delta (plus any Seize the Opening extension) -- calculateOutgoingMultiplier's own dispatch adds the 1", () => {
   const sb = buildSandbox(true);
   const s = freshScoutInCombat(sb);
   learn(s, "pack_instinct", 1);
@@ -199,7 +211,24 @@ record("PACK-INSTINCT-ADDS-10-PCT-ATTACK-ONLY-WHILE-AN-ALLY-IS-ALIVE-01", "the r
   const withAlly = entry.when(ctx) ? entry.value(ctx) : 1;
   s.party = [];
   const soloGated = entry.when(ctx);
-  return { pass: withAlly === 1.10 && soloGated === false, withAlly, soloGated };
+  return { pass: withAlly === 0.10 && soloGated === false, withAlly, soloGated };
+});
+// Bug fix (2 Jan 2027), Bug 42: end-to-end proof, through the real
+// dispatcher (calculateOutgoingMultiplier), not a direct read of
+// entry.value() -- confirms the ACTUAL applied multiplier on a real
+// basic attack is 1.10 (the intended +10%), not 2.10 (what "return the
+// full ratio" produced once the dispatcher's own `1 +` landed on it).
+record("PACK-INSTINCT-REAL-DAMAGE-MULTIPLIER-IS-1-10-NOT-2-10-01", "a forced-hit basic attack with Pack Instinct learned and a living ally deals exactly 10% more than the same attack without it, at a fixed random roll so crit/variance can't mask the ratio", () => {
+  const sb = buildSandbox(true);
+  const s = freshScoutInCombat(sb);
+  s.atk = 1000;
+  s.recruitAlly("kessa");
+  const creature = sb.G("activeEnemySlot")(s.combat).creatureObj;
+  const without = withFixedRandom(sb, 0.5, () => withForcedHit(sb, () => sb.G("rollPlayerDamage")(s, creature, null)));
+  learn(s, "pack_instinct", 1);
+  const withNode = withFixedRandom(sb, 0.5, () => withForcedHit(sb, () => sb.G("rollPlayerDamage")(s, creature, null)));
+  const ratio = withNode / without;
+  return { pass: Math.abs(ratio - 1.10) < 0.02, without, withNode, ratio };
 });
 
 // ---- Snare Shot ----
@@ -217,7 +246,12 @@ record("SNARE-SHOT-ROOTS-THE-TARGET-AND-DEALS-DAMAGE-01", "a successful cast inf
 });
 
 // ---- Kill Zone ----
-record("KILL-ZONE-ADDS-15-OR-25-PCT-DAMAGE-VS-ROOTED-STAGGERED-OR-SLOWED-01", "the node-embedded modifier's value() reads 1.25 at rank 2 only once the active enemy carries one of the three statuses", () => {
+// Bug fix (2 Jan 2027), Bug 42: this test used to assert value() === 1.25
+// -- the FULL ratio -- but calculateOutgoingMultiplier's own dispatch
+// (modifiers.js) adds the 1 itself for a "conditional" bucket entry.
+// value() must return the bare 0.25 delta; asserting 1.25 here was
+// itself pinning the doubling bug (1 + 1.25 = 2.25).
+record("KILL-ZONE-ADDS-15-OR-25-PCT-DAMAGE-VS-ROOTED-STAGGERED-OR-SLOWED-01", "the node-embedded modifier's value() reads the bare 0.25 delta at rank 2 only once the active enemy carries one of the three statuses -- calculateOutgoingMultiplier's own dispatch adds the 1", () => {
   const sb = buildSandbox(true);
   const s = freshScoutInCombat(sb);
   learn(s, "kill_zone", 2);
@@ -228,7 +262,69 @@ record("KILL-ZONE-ADDS-15-OR-25-PCT-DAMAGE-VS-ROOTED-STAGGERED-OR-SLOWED-01", "t
   sb.G("applyEnemyStatus")(slot, "slowed", { turns: 2, appliedBy: "player" });
   const after = entry.when(ctx);
   const value = entry.value(ctx);
-  return { pass: before === false && after === true && value === 1.25, before, after, value };
+  return { pass: before === false && after === true && value === 0.25, before, after, value };
+});
+// Bug fix (2 Jan 2027), Bug 42: end-to-end proof through the real
+// dispatcher, same reasoning as Pack Instinct's own sibling test above.
+record("KILL-ZONE-REAL-DAMAGE-MULTIPLIER-IS-1-25-NOT-2-25-01", "a forced-hit basic attack against a Slowed enemy, with Kill Zone rank 2 learned, deals exactly 25% more than the same attack without it", () => {
+  const sb = buildSandbox(true);
+  const s = freshScoutInCombat(sb);
+  s.atk = 1000;
+  const slot = sb.G("activeEnemySlot")(s.combat);
+  sb.G("applyEnemyStatus")(slot, "slowed", { turns: 5, appliedBy: "player" });
+  const creature = slot.creatureObj;
+  const without = withFixedRandom(sb, 0.5, () => withForcedHit(sb, () => sb.G("rollPlayerDamage")(s, creature, null)));
+  learn(s, "kill_zone", 2);
+  const withNode = withFixedRandom(sb, 0.5, () => withForcedHit(sb, () => sb.G("rollPlayerDamage")(s, creature, null)));
+  const ratio = withNode / without;
+  return { pass: Math.abs(ratio - 1.25) < 0.02, without, withNode, ratio };
+});
+
+// Bug fix (2 Jan 2027), Bug 41: Pack Instinct's own `when`
+// (aliveAllies(ctx.state)...) and Kill Zone's own `when`
+// (ctx.state.combat...) are both re-evaluated by EVERY player-role call
+// of calculateLateOutgoingMultiplier, not just the group each belongs
+// to -- modifiersForHook's own `when` pass runs before the late-group
+// filter narrows anything. Every one of those call sites (a basic
+// attack's own openingReach check in pipeline.js; Riposte/Countercut/
+// Set the Spear in actions.js) built its ctx with `holder` but no
+// `state`, so simply having either node learned turned any qualifying
+// hit into a crash. These go through the REAL dispatch (usePlayerAction/
+// resolveRiposteCounterPlayer/resolveCountercutCounterPlayer/
+// resolveSetTheSpearCounter), not a direct call to either registry
+// entry, so they exercise the actual ctx these functions build --
+// record()'s own try/catch turns a crash into a failing `errors>0`
+// entry, which is the signal under test here.
+record("PACK-INSTINCT-DOES-NOT-CRASH-A-REAL-BASIC-ATTACK-01", "with Pack Instinct learned and a living ally (satisfying its own when()), a forced-hit basic attack runs through calculateLateOutgoingMultiplier's openingReach group without throwing", () => {
+  const sb = buildSandbox(true);
+  const s = freshScoutInCombat(sb);
+  learn(s, "pack_instinct", 1);
+  s.recruitAlly("kessa");
+  const before = sb.G("activeEnemySlot")(s.combat).hp;
+  withForcedHit(sb, () => sb.G("usePlayerAction")(s, "basic_attack"));
+  const after = sb.G("activeEnemySlot")(s.combat).hp;
+  return { pass: after < before, before, after };
+});
+record("KILL-ZONE-DOES-NOT-CRASH-A-REAL-BASIC-ATTACK-01", "with Kill Zone learned, a forced-hit basic attack runs through calculateLateOutgoingMultiplier's openingReach group without throwing, even against an enemy with none of Rooted/Staggered/Slowed (when() reads ctx.state.combat before it ever checks the statuses)", () => {
+  const sb = buildSandbox(true);
+  const s = freshScoutInCombat(sb);
+  learn(s, "kill_zone", 2);
+  const before = sb.G("activeEnemySlot")(s.combat).hp;
+  withForcedHit(sb, () => sb.G("usePlayerAction")(s, "basic_attack"));
+  const after = sb.G("activeEnemySlot")(s.combat).hp;
+  return { pass: after < before, before, after };
+});
+record("KILL-ZONE-DOES-NOT-CRASH-A-REAL-RIPOSTE-COUNTERCUT-OR-SET-THE-SPEAR-01", "the same ctx.state gap reached through the three free-strike orchestrators named in the bug report, not just a basic attack", () => {
+  const sb = buildSandbox(true);
+  const s = freshScoutInCombat(sb);
+  learn(s, "kill_zone", 2);
+  const creature = sb.G("activeEnemySlot")(s.combat).creatureObj;
+  const before = sb.G("activeEnemySlot")(s.combat).hp;
+  withForcedHit(sb, () => sb.G("resolveRiposteCounterPlayer")(s, creature));
+  withForcedHit(sb, () => sb.G("resolveCountercutCounterPlayer")(s, creature, 0.5));
+  withForcedHit(sb, () => sb.G("resolveSetTheSpearCounter")(s, creature, 0.5));
+  const after = sb.G("activeEnemySlot")(s.combat).hp;
+  return { pass: after < before, before, after };
 });
 
 // ---- Relentless Tracking ----
@@ -252,6 +348,34 @@ record("RELENTLESS-TRACKING-STACKS-A-DEFENSE-DEBUFF-ON-CRITS-VS-THE-MARKED-TARGE
   sb2.G("runHookEntry")("tree:scout:relentless_tracking", s2, "player", { state: s2, holder: s2, role: "player", isCrit: true, creature: slot2.creatureObj });
   const stacksUnmarked = (slot2.statuses.relentless_tracking_r1 || {}).stacks || 0;
   return { pass: stacksAtMarked === 3 && stacksUnmarked === 0, stacksAtMarked, stacksUnmarked };
+});
+
+// Bug fix (2 Jan 2027), Bug 47: the test above only checks the bag
+// entry's own `stacks` field reaches 3 -- enemyStatusStatTotalImpl's pct
+// branch (enemystatus.js) used to ignore `entry.stacks` entirely for a
+// percentage debuff, so effectiveEnemyDefense only ever applied ONE
+// stack's -5% no matter how many had actually accumulated. This checks
+// the real Defense value scales with stack count instead.
+record("RELENTLESS-TRACKING-EACH-STACK-ACTUALLY-LOWERS-DEFENSE-01", "effectiveEnemyDefense drops by 5% of base Defense per stack of relentless_tracking_r1, not just a flat -5% regardless of stack count", () => {
+  const sb = buildSandbox(true);
+  const s = freshScoutInCombat(sb);
+  learn(s, "hunters_mark", 1);
+  learn(s, "relentless_tracking", 1);
+  sb.G("useTreeAbility")(s, "hunters_mark");
+  const slot = sb.G("activeEnemySlot")(s.combat);
+  const creature = slot.creatureObj;
+  const baseDef = sb.G("effectiveEnemyDefense")(s, creature);
+  sb.G("runHookEntry")("tree:scout:relentless_tracking", s, "player", { state: s, holder: s, role: "player", isCrit: true, creature });
+  const defAt1Stack = sb.G("effectiveEnemyDefense")(s, creature);
+  sb.G("runHookEntry")("tree:scout:relentless_tracking", s, "player", { state: s, holder: s, role: "player", isCrit: true, creature });
+  sb.G("runHookEntry")("tree:scout:relentless_tracking", s, "player", { state: s, holder: s, role: "player", isCrit: true, creature });
+  const defAt3Stacks = sb.G("effectiveEnemyDefense")(s, creature);
+  const stacks = (slot.statuses.relentless_tracking_r1 || {}).stacks || 0;
+  const expectedAt3Stacks = baseDef * 0.85;
+  return {
+    pass: stacks === 3 && defAt1Stack < baseDef && defAt3Stacks < defAt1Stack && Math.abs(defAt3Stacks - expectedAt3Stacks) < 1e-6,
+    baseDef, defAt1Stack, defAt3Stacks, stacks, expectedAt3Stacks,
+  };
 });
 record("RELENTLESS-TRACKING-RANK-2-USES-THE-8-PCT-STATUS-ID-01", "rank 2 inflicts relentless_tracking_r2, not _r1", () => {
   const sb = buildSandbox(true);
@@ -304,6 +428,55 @@ record("APEX-PREDATOR-RANK-2-ALLOWS-A-SECOND-SAVE-THIS-FIGHT-01", "rank 2 raises
   slot.hp = 1000;
   withForcedHit(sb, () => sb.G("usePlayerAction")(s, "basic_attack"));
   return { pass: slot.hp === 200 && s.combat.player.apexPredatorUsedThisFight === 2, hp: slot.hp, uses: s.combat.player.apexPredatorUsedThisFight };
+});
+// Bug fix (2 Jan 2027), Bug 51: this used to gate on
+// state.combat.activeIndex === huntersMarkTargetIndex and then read
+// activeEnemySlot for the floor -- correct for a single-target hit,
+// but Volley/Sweep/Impaler (packSplash actions) call
+// rollPlayerDamageCoreForPipeline once per enemy actually hit, each
+// against its OWN real target, while activeIndex stays pinned to
+// whichever enemy the player happens to be facing throughout the
+// whole splash. Marks a SECOND enemy (not the one faced) then throws
+// Volley while still facing the first -- the floor-save must follow
+// the real per-hit target, landing on the Marked enemy specifically,
+// not on whichever enemy is merely faced.
+record("APEX-PREDATOR-FLOORS-THE-REAL-MARKED-ENEMY-IN-A-VOLLEY-SPLASH-EVEN-WHEN-ITS-NOT-THE-FACED-ONE-01", "Volley hits two enemies; the Marked one (not the faced one) floors at 20%, the faced-but-unmarked one takes the same splash hit with no floor", () => {
+  const sb = buildSandbox(true);
+  const s = freshScoutInCombat(sb);
+  s.atk = 100000; // force overkill-sized splash damage relative to the small maxHp below
+  const template = sb.G("BESTIARY").stoneback_beetle;
+  const creature2 = sb.G("buildFightCreature")(template, 20, template.dangerClass, "stoneback_beetle");
+  const record2 = sb.G("buildSummonedEnemyRecord")("stoneback_beetle", creature2, "test", false, null, true);
+  s.combat.enemies.push(record2);
+  // freshScoutInCombat's own stoneback_beetle encounter is already a
+  // multi-enemy pack (startCombat, combat.js) -- record2 lands at
+  // whatever the NEXT free index actually is, not index 1 (a prior
+  // draft of this test assumed a 1-enemy fight and wrongly marked one
+  // of the pack's own other members instead of record2). combat.enemies
+  // .indexOf(record2) is the real index, the same one Volley's own
+  // splash dispatch (chooseTargets, pipeline.js) hands to
+  // makeEnemyCombatant for this exact object.
+  const markedIdx = s.combat.enemies.indexOf(record2);
+  const facedSlot = s.combat.enemies[0];
+  // Small maxHp (not 1000) so even Volley's own real, unmitigated
+  // splash roll against a level-20 stoneback_beetle -- tens of damage,
+  // nowhere near s.atk's own 100000 -- still lands well below the 20%
+  // floor; a too-large maxHp here would never dip under the floor at
+  // all and this test would pass for the wrong reason (no floor ever
+  // attempted) on a splash-damage formula this bug isn't about.
+  facedSlot.hp = 25; facedSlot.maxHp = 50;
+  record2.hp = 25; record2.maxHp = 50;
+  learn(s, "hunters_mark", 1);
+  learn(s, "apex_predator", 1);
+  learn(s, "volley", 1);
+  s.combat.activeIndex = markedIdx; // face record2 while marking it
+  sb.G("useTreeAbility")(s, "hunters_mark"); // huntersMarkTargetIndex = markedIdx
+  s.combat.activeIndex = 0; // now facing the FIRST (unmarked) enemy when Volley is thrown
+  withForcedHit(sb, () => sb.G("useTreeAbility")(s, "volley"));
+  return {
+    pass: record2.hp === 10 && facedSlot.hp < 10,
+    markedEnemyHp: record2.hp, facedUnmarkedEnemyHp: facedSlot.hp,
+  };
 });
 
 // ---- Pre-Planned Strike ----

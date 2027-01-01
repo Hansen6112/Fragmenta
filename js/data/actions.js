@@ -421,10 +421,22 @@ const PIPELINE_HOOKS = {
     // base number to add to, so Festering resolves that same default
     // itself (getStatusEffect(id).turns) before extending it.
     const festeringBaseTurns = resolvedTurns != null ? resolvedTurns : (getStatusEffect(resolvedStatusId) || {}).turns || 2;
+    // Bug fix (2 Jan 2027), Bug 46: same gap heavyMasteryOnHit's own Bug
+    // 14 fix (just above in this file's history) found for the Slashing
+    // branch's Bleed -- STATUS_EFFECTS.bleed's dot.pctMaxHp is party-only
+    // (enemystatus.js's header), so an enemy-side Bleed needs its own
+    // flat dotPerTurn or tickEnemyStatusBag's `if (entry.dotPerTurn > 0)`
+    // gate silently skips its tick every round. Predator's Way's Thoren
+    // is this hook's own first (and, today, only) "bleed" caller --
+    // inflictStatusOnHit never passed dotPerTurn at all, so Thoren's
+    // Bleed landed but dealt no damage. Same "worth 20% of the hit"
+    // convention heavyMasteryOnHit already established.
+    const dotPerTurn = resolvedStatusId === "bleed" ? Math.max(1, Math.round((h.edmg || 0) * 0.2)) : undefined;
     const result = applyEnemyStatus(slot, resolvedStatusId, {
       turns: festeringExtends ? festeringBaseTurns + 1 : resolvedTurns,
       appliedBy: "player",
       maxStacksOverride: festeringMaxStacks,
+      dotPerTurn,
     });
     const { extraStatusId, extraStatusIdMinRank, extraStatusTurnsByRank } = h.action.onHitChanceEffect;
     // Toxins' Tainted Cloud (23 Dec): extraStatusIdMinRank (optional) --
@@ -1455,7 +1467,9 @@ const PIPELINE_FORMULAS = {
     // rollPlayerDamage*riposteMultiplier product so the single combined
     // Math.round below stays exactly where it is -- see
     // calculateLateOutgoingMultiplier's own header.
-    let edmg = calculateLateOutgoingMultiplier(state, "player", { holder: state, role: "player", edmg: rollPlayerDamage(state, creature) * riposteMultiplier(state) }, "clashOfSteel").edmg;
+    // Bug fix (2 Jan 2027), Bug 41: added `state` -- see applyOpeningReach's
+    // own comment (combat.js) for why this ctx needs it now.
+    let edmg = calculateLateOutgoingMultiplier(state, "player", { holder: state, role: "player", state, edmg: rollPlayerDamage(state, creature) * riposteMultiplier(state) }, "clashOfSteel").edmg;
     // Damage Types v2 (off by default): rollPlayerDamage's own internal
     // mitigation is untouched (it's always a flat physical counter, out
     // of this migration's scope per this formula's own header) -- only
@@ -1481,7 +1495,7 @@ const PIPELINE_FORMULAS = {
   countercutCounterPlayer(actor, target, action, ctx, hitInfo) {
     const state = ctx.state;
     const creature = target.ref.creatureObj;
-    let edmg = calculateLateOutgoingMultiplier(state, "player", { holder: state, role: "player", edmg: rollPlayerDamage(state, creature) * action.countercutPct }, "countercut").edmg;
+    let edmg = calculateLateOutgoingMultiplier(state, "player", { holder: state, role: "player", state, edmg: rollPlayerDamage(state, creature) * action.countercutPct }, "countercut").edmg;
     if (DAMAGE_TYPES_V2) {
       const dType = resolveDamageType(action, equipmentWeaponDamageType(state), null);
       edmg = Math.round(edmg * dmgTagMultiplier(creature, dType));
@@ -1496,7 +1510,7 @@ const PIPELINE_FORMULAS = {
   setTheSpearCounter(actor, target, action, ctx, hitInfo) {
     const state = ctx.state;
     const creature = target.ref.creatureObj;
-    let edmg = calculateLateOutgoingMultiplier(state, "player", { holder: state, role: "player", edmg: rollPlayerDamage(state, creature) * action.setTheSpearPct }, "setTheSpear").edmg;
+    let edmg = calculateLateOutgoingMultiplier(state, "player", { holder: state, role: "player", state, edmg: rollPlayerDamage(state, creature) * action.setTheSpearPct }, "setTheSpear").edmg;
     if (DAMAGE_TYPES_V2) {
       const dType = resolveDamageType(action, equipmentWeaponDamageType(state), null);
       edmg = Math.round(edmg * dmgTagMultiplier(creature, dType));

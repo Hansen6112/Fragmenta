@@ -95,6 +95,18 @@ record("BALANCED-GRIP-GRANTS-AGI-ONLY-WITH-A-TWO-HANDED-WEAPON-01", "+2/4/6 Agil
   const twoHanded = sb.G("isWieldingTwoHanded")(s);
   return { pass: twoHanded === true && agiOut === 6, agiOut, twoHanded };
 });
+// Bug fix (2 Jan 2027), Bug 43: same gap as Light Step's own sibling
+// test (scout_skirmisher_ledger.js) -- calculateStatBonus computing the
+// right number proved nothing by itself; effectivePlayerAgility
+// (combat.js), the real function every hit roll calls, never read it.
+record("BALANCED-GRIP-REAL-AGI-GOES-THROUGH-EFFECTIVE-PLAYER-AGILITY-01", "effectivePlayerAgility reflects Balanced Grip's own +6 Agility, not just calculateStatBonus in isolation", () => {
+  const sb = buildSandbox(true);
+  const s = freshScoutInCombat(sb);
+  const agiBefore = sb.G("effectivePlayerAgility")(s);
+  learnLancerNode(sb, s, "balanced_grip", 3);
+  const agiAfter = sb.G("effectivePlayerAgility")(s);
+  return { pass: agiAfter - agiBefore === 6, agiBefore, agiAfter };
+});
 
 // ---- Lunge ----
 record("LUNGE-IGNORES-BACK-ROW-COVER-01", "Lunge's action.ignoresCover forces coverMit to 0 even when the enemy target is a covered back-row position", () => {

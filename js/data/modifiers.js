@@ -4473,7 +4473,7 @@ registerModifier("tree:predators_way:aunel", {
   source: { kind: "always" },
   hook: "applyAndReact.onKill", order: 85, bucket: null, value: null, behavior: "aunelOnKill",
   params: null, when: null, holders: ["player"], state: null,
-  notes: "Aunel: on a kill, your next attack deals +40/60% damage, can't be countered, and strikes from Concealment. Rides the SAME pendingNextAttackBuff slot Red Tithe/Feint already consume (rollPlayerDamageCoreForPipeline, pipeline.js) -- 'ends when you attack' is free, since that's exactly when the slot is cleared. cannotBeCountered is a new field on that slot, read by riposteCounterOnPlayer/arenaRiposteCounterOnPlayer (combat.js) -- this engine's only two enemy-counters-the-player mechanisms. combat.player.concealed is the real Tier 2 item 2 field (its own comment names Aunel as the reason it exists) -- cleared at the exact same consumption point as the buff, both in pipeline.js.",
+  notes: "Aunel: on a kill, your next attack deals +40/60% damage, can't be countered, and strikes from Concealment. Rides the SAME pendingNextAttackBuff slot Red Tithe/Feint already consume (rollPlayerDamageCoreForPipeline, pipeline.js) -- 'ends when you attack' is free, since that's exactly when the slot is cleared. cannotBeCountered is a new field on that slot, read by riposteCounterOnPlayer/arenaRiposteCounterOnPlayer (combat.js) -- this engine's only two enemy-counters-the-player mechanisms. combat.player.concealed is the real Tier 2 item 2 field (its own comment names Aunel as the reason it exists); Bug fix (2 Jan 2027, Bug 49): breaking it used to be hard-coded at the buff's own consumption point in pipeline.js, which preempted maybeBreakNightbladeConcealmentOnAttack's own, later check of the same flag (the generic rule Nightblade's Shadow Step/Vanishing Act added) -- so an Aunel-buffed attack never armed Twice the Knife and could force Master of Shadows' Concealment to end early. maybeBreakNightbladeConcealmentOnAttack is now the sole place that break happens, for this attack included.",
 });
 registerBehavior("kaevenBreakerOnKill", (ctx) => {
   const rank = (ctx.holder.learnedNodes && ctx.holder.learnedNodes.kaeven_breaker) || 0;
@@ -4506,7 +4506,26 @@ registerModifier("tree:predators_way:kaeven_breaker", {
 // "ready").
 registerBehavior("grimHarvestOnKill", (ctx) => {
   const rank = (ctx.holder.learnedNodes && ctx.holder.learnedNodes.grim_harvest) || 0;
-  if (!rank || !ctx.holder.combat || !ctx.holder.combat.player.concealed) return undefined;
+  if (!rank || !ctx.holder.combat) return undefined;
+  // Bug fix (2 Jan 2027), Bug 48: this used to read the LIVE .concealed
+  // flag -- but rollPlayerDamageCoreForPipeline's own
+  // maybeBreakNightbladeConcealmentOnAttack (pipeline.js) already broke
+  // Concealment earlier in THIS SAME hit's resolution, before onKill
+  // ever dispatches, so outside Master of Shadows (which exempts the
+  // break) a normal concealed kill could never see .concealed true here
+  // -- UNLESS Aunel is also learned, whose own onKill entry (order 85,
+  // runs before this one's order 95) re-hides the player right after a
+  // kill, incidentally making this stale read pass again by accident.
+  // wasConcealedThisAttack is the same "was Concealed when this attack
+  // was thrown" snapshot Shrouded Execution's own fix now reads,
+  // stashed once per real attack by rollPlayerDamageCoreForPipeline;
+  // consumed (cleared) right here so a kill that never goes through
+  // that function at all -- Riposte/Countercut/Set the Spear, combat.js's
+  // own rollPlayerDamage, which never touches Concealment -- can't see
+  // a stale value left over from an earlier, unrelated attack.
+  const wasConcealed = !!ctx.holder.combat.player.wasConcealedThisAttack;
+  ctx.holder.combat.player.wasConcealedThisAttack = false;
+  if (!wasConcealed) return undefined;
   ctx.holder.combat.cooldowns.shadow_step = 0;
   ctx.holder.combat.cooldowns.vanishing_act = 0;
   return [`Grim Harvest answers the kill -- taken from the shadows, it pays your escape back in full.`];
@@ -7179,7 +7198,17 @@ registerModifier("tree:scout:hunters_mark_crit", {
 registerModifier("tree:scout:pack_instinct", {
   source: { kind: "always" },
   hook: "calculateDamage.outgoing", order: 56, bucket: "conditional",
-  value: (ctx) => 1 + 0.10 + (ctx.holder.combat ? (ctx.holder.combat.player.packInstinctBonusPct || 0) : 0),
+  // Bug fix (2 Jan 2027), Bug 42: calculateOutgoingMultiplier's own
+  // dispatch (modifiers.js) already adds the 1 itself for a "conditional"
+  // bucket entry (`factor = 1 + v`, where v is this function's own
+  // return) -- the same convention set:Drake Hunter:6/set:Bonecaller:6
+  // just below already follow, each subtracting 1 off their own
+  // multiplier function's full ratio before returning it. This entry
+  // used to return the FULL ratio (1.10) instead of the bare delta
+  // (0.10), so the dispatcher's own `1 +` added a second, unwanted 1 on
+  // top of it -- 1 + 1.10 = 2.10, roughly doubling the damage instead of
+  // the intended +10%.
+  value: (ctx) => 0.10 + (ctx.holder.combat ? (ctx.holder.combat.player.packInstinctBonusPct || 0) : 0),
   when: (ctx) => !!(ctx.holder.learnedNodes && ctx.holder.learnedNodes.pack_instinct) && aliveAllies(ctx.state).length > 0,
   behavior: null, params: null, holders: ["player"], state: null,
   notes: "Pack Instinct: +10% Attack while any ally is alive and acting beside you, extended permanently by Seize the Opening.",
