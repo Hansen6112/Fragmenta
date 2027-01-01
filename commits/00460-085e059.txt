@@ -1,0 +1,22 @@
+range: cfac5fab9e9809a565e3fc731dbdfd7dc1be67be..085e05914cc696cc89da37f078bb33637851cf80
+=== 085e05914cc696cc89da37f078bb33637851cf80 2027-01-01 03:25:34 +0000
+Fix bug 56: Venom and Burning ticked for 0 damage, like Bleed before it
+inflictStatusOnHit only computed a flat dotPerTurn (worth 20% of the
+hit, Bug 46's own convention for enemy-side Bleed) when the applied
+status was "bleed". Venom (Venom Vial, Tainted Cloud, Plague Draught)
+and Burning (Velth Charge, Valdrek Charge) go through this exact same
+hook but got no dotPerTurn at all, so tickEnemyStatusBag's own
+`if (entry.dotPerTurn > 0)` gate silently skipped their tick every
+round -- STATUS_EFFECTS.venom/burning's own dot.pctMaxHp is party-only,
+the same gap Bug 46 already found for bleed.
+
+Generalized the same dotPerTurn computation to "venom" and "burning".
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/actions.js                                |  9 ++++++++-
+ tools/tests/apothecary_deepfire_alchemy_ledger.js | 18 ++++++++++++++++++
+ tools/tests/apothecary_toxins_ledger.js           | 18 ++++++++++++++++++
+ 3 files changed, 44 insertions(+), 1 deletion(-)
