@@ -340,6 +340,31 @@ record("CATACLYSM-TRIGGERS-A-REACTION-ON-EVERY-MARKED-ENEMY-01", "every enemy ca
 });
 
 // ---- Infuser ----
+// Bug 63 (2 Jan 2027): pendingUtilityElementChoice (combat.js) was only
+// ever written inside the onMatch[2]/asMatch branches of
+// useTreeUtilityAbility -- a cast with no "as <element>" tail at all
+// left an earlier cast's own choice sitting there untouched, so
+// resolveUtilityElementChoice kept reusing it instead of falling back
+// to the ability's own declared default.
+record("INFUSE-WEAPON-WITH-NO-AS-FALLS-BACK-TO-ITS-OWN-DEFAULT-NOT-A-PRIOR-CHOICE-01", "casting Infuse Weapon 'as frost' then casting it again with no 'as' at all lands water (Infuse Weapon's own default), not frost", () => {
+  const sb = buildSandbox(true);
+  const s = freshApothecaryInCombat(sb, 20);
+  learn(sb, s, "infuse_weapon", 2);
+  withForcedHitNoVariance(sb, () => sb.G("useTreeUtilityAbility")(s, "infuse_weapon", "as frost"));
+  s.combat.cooldowns.infuse_weapon = 0;
+  withForcedHitNoVariance(sb, () => sb.G("useTreeUtilityAbility")(s, "infuse_weapon"));
+  const entry = s.combat.player.playerBuffs.infusedElement;
+  return { pass: !!entry && entry.damageType === "water", entry };
+});
+record("ELEMENTAL-WARD-WITH-NO-AS-DOES-NOT-REUSE-INFUSE-WEAPONS-EARLIER-CHOICE-01", "casting Infuse Weapon 'as frost' then casting Elemental Ward with no 'as' at all lands fire (Elemental Ward's own default), not frost", () => {
+  const sb = buildSandbox(true);
+  const s = freshApothecaryInCombat(sb, 20);
+  learn(sb, s, "infuse_weapon", 2); learn(sb, s, "elemental_ward", 2);
+  withForcedHitNoVariance(sb, () => sb.G("useTreeUtilityAbility")(s, "infuse_weapon", "as frost"));
+  withForcedHitNoVariance(sb, () => sb.G("useTreeUtilityAbility")(s, "elemental_ward"));
+  const bag = s.combat.player.playerBuffs;
+  return { pass: !!bag.elementalWardPct && bag.elementalWardPct.damageType === "fire", entry: bag.elementalWardPct };
+});
 record("INFUSE-WEAPON-OVERRIDES-AN-ALLYS-OWN-ATTACK-DAMAGE-TYPE-AND-ADDS-PCT-01", "casting Infuse Weapon on an ally makes their next plain attack land as the chosen element, and for more damage than the same attack unbuffed", () => {
   const sb = buildSandbox(true);
   const s = freshApothecaryInCombat(sb, 20);

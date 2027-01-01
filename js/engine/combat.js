@@ -10544,6 +10544,17 @@ function useTreeUtilityAbility(holder, nodeId, targetArg) {
   // correctly; this gate just never let either field reach that `ally`
   // resolution at all, so it stayed null on every cast, same gap
   // matchTreeAbilityVerb's own friendlyTargeted list (parser.js) had.
+  // Bug fix (2 Jan 2027), Bug 63: pendingUtilityElementChoice was only
+  // ever WRITTEN below, inside the onMatch[2]/asMatch branches -- a cast
+  // with no "as <element>" tail at all left whatever an EARLIER cast
+  // (of this ability, or any other friendly-targeted/party one) had
+  // stashed completely untouched, so resolveUtilityElementChoice kept
+  // reusing that stale element instead of falling back to the ability's
+  // own declared default. Reset unconditionally first, same always-
+  // overwrite convention usePlayerAction's own pendingElementChoiceStatusId/
+  // pendingElementChoiceDamageType already use for the identical
+  // one-shot shape.
+  state.combat.player.pendingUtilityElementChoice = null;
   if (!node.ability.selfOnly && (node.ability.healFriendly || node.ability.cleanseFriendly || node.ability.buffFriendly || node.ability.tempHealthFriendly || node.ability.elementalWardFriendly || node.ability.stepBetween || node.ability.infuseElementFriendly || node.ability.elementalWardFriendlyChoice || node.ability.moveStatusToEnemy || node.ability.selfHealthCostThenHealFriendly)) {
     // Elementist's Infuse Weapon/Elemental Ward (24 Dec): the ally name
     // and the element choice both live in the SAME rest tail ("on Aria
