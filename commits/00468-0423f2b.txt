@@ -1,0 +1,34 @@
+range: 4d566ead419e695e4a76ca2b5148edfd5d8ad43d..0423f2bbe112d702cc322bc10f9d44e3f487d5e7
+=== 0423f2bbe112d702cc322bc10f9d44e3f487d5e7 2027-01-01 10:00:59 -0500
+Merge pull request #8 from Hansen6112/claude/csharp-apothecary-trees
+Move the Apothecary's ability trees to C#
+=== ac196fb084487848111bdabfae884cda51780f17 2027-01-01 03:04:07 +0000
+Move the Apothecary's six ability trees to C#
+Healing, tonics, vials, bombs, and passing statuses and elements around,
+checked against fights recorded from the JavaScript game.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Qa3eCs4LULDfwjNBJQrYK1
+
+
+ engine-cs/README.md                                |   39 +-
+ engine-cs/data/basic_fight.json                    | 1055 +++++++++++++++++++-
+ engine-cs/src/Fragmenta.Engine/CombatState.cs      |    6 +-
+ engine-cs/src/Fragmenta.Engine/Companion.cs        |    4 +
+ engine-cs/src/Fragmenta.Engine/Game.Trees.cs       |   45 +-
+ engine-cs/src/Fragmenta.Engine/Game.cs             |    9 +-
+ engine-cs/src/Fragmenta.Engine/GameData.cs         |   29 +
+ .../src/Fragmenta.Engine/Pipeline.Apothecary.cs    |  323 ++++++
+ .../src/Fragmenta.Engine/Pipeline.CompanionGear.cs |    7 +-
+ .../src/Fragmenta.Engine/Pipeline.Companions.cs    |   13 +-
+ engine-cs/src/Fragmenta.Engine/Pipeline.Kit.cs     |    3 +-
+ engine-cs/src/Fragmenta.Engine/Pipeline.Spells.cs  |    8 +-
+ engine-cs/src/Fragmenta.Engine/Pipeline.Trees.cs   |   66 +-
+ engine-cs/src/Fragmenta.Engine/Pipeline.cs         |   18 +-
+ engine-cs/src/Fragmenta.Engine/TreeState.cs        |   53 +-
+ .../Fragmenta.Engine.Tests/RecordedFightTests.cs   |    1 +
+ .../tests/Fragmenta.Engine.Tests/Transcript.cs     |   47 +-
+ engine-cs/transcripts/apothecary-trees.jsonl       |   82 ++
+ tools/unity/export_data.js                         |   37 +-
+ tools/unity/record_fights.js                       |   74 +-
+ 20 files changed, 1838 insertions(+), 81 deletions(-)
