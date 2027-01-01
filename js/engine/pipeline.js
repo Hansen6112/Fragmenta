@@ -2845,7 +2845,6 @@ function rollPlayerDamageCoreForPipeline(actor, target, ctx, activeElement, acti
     if (pendingNextAttackBuff) {
       dmg = Math.max(1, Math.round(dmg * (1 + pendingNextAttackBuff.pct)));
       state.combat.player.pendingNextAttackBuff = null;
-      state.combat.player.concealed = false;
     }
     // Spellblade's Elemental Avatar (24 Dec capstone): "for 3 rounds,
     // your basic attacks... deal +20/30%" -- applied here directly
@@ -2955,12 +2954,26 @@ function rollPlayerDamageCoreForPipeline(actor, target, ctx, activeElement, acti
       state.combat.player.pendingNextAttackBuff = null;
       // Predator's Way's Aunel (23 Dec): "strikes from Concealment" --
       // the real Concealed state (combat.player.concealed, Tier 2 item
-      // 2) is set alongside the buff when Aunel grants it, and "ends
-      // when you attack" is satisfied the same way the buff itself
-      // ends: right here, the moment the buffed attack actually lands.
-      // A no-op for Red Tithe/Feint's own grants, which never set
-      // .concealed in the first place.
-      state.combat.player.concealed = false;
+      // 2) is set alongside the buff when Aunel grants it. Its own "ends
+      // when you attack" USED to be hard-coded right here (an
+      // unconditional state.combat.player.concealed = false), from
+      // before Nightblade existed and maybeBreakNightbladeConcealmentOnAttack
+      // (below) was the only thing that ever broke Concealment.
+      //
+      // Bug fix (2 Jan 2027), Bug 49: that unconditional clear ran
+      // BEFORE maybeBreakNightbladeConcealmentOnAttack got a chance to,
+      // a few lines down -- so by the time that generic rule checked
+      // .concealed, it was already false, and its own early return
+      // (`if (!state.combat.player.concealed) return;`) fired instead
+      // of doing its real job: arming Twice the Knife's follow-up, AND
+      // (the other half of this bug) respecting the Master of
+      // Shadows/Gone in the Mist "cannot break" exemption it already
+      // knows how to check. A Feint/Red Tithe-granted buff never sets
+      // .concealed at all, so removing this line is a no-op for those;
+      // only Aunel's own grant (the one buff source that DOES set it)
+      // was ever affected. maybeBreakNightbladeConcealmentOnAttack is
+      // now the sole place Concealment breaks on any attack, Aunel's
+      // buffed one included.
     }
     dmg = applyNightbladeConcealedAttackBonuses(state, dmg);
     maybeBreakNightbladeConcealmentOnAttack(state);

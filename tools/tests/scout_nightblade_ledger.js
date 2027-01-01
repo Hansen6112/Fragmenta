@@ -224,6 +224,58 @@ record("ATTACKING-BREAKS-CONCEALMENT-BY-DEFAULT-01", "the generic new rule: a pl
   withForcedHit(sb, () => sb.G("playerAttack")(s));
   return { pass: s.combat.player.concealed === false, concealed: s.combat.player.concealed };
 });
+// Bug fix (2 Jan 2027), Bug 49: Aunel (Predator's Way) grants its
+// +40/60% buff ALONGSIDE concealed = true (aunelOnKill, modifiers.js)
+// -- the same pendingNextAttackBuff slot Red Tithe/Feint also use, but
+// theirs never touches .concealed. rollPlayerDamageCoreForPipeline
+// used to clear .concealed unconditionally, right at that buff's own
+// consumption point, BEFORE maybeBreakNightbladeConcealmentOnAttack
+// (the generic rule, a few lines later in the same function) ever got
+// a chance to see it was still true -- so Twice the Knife's follow-up
+// never armed after an Aunel-buffed attack, even though that attack
+// really was thrown from Concealment. Simulates Aunel's own grant
+// directly (pendingNextAttackBuff + concealed = true) rather than
+// routing through a real kill, since Aunel itself lives in a different
+// tree (Predator's Way) -- this test only needs the exact state Aunel
+// is documented to leave behind.
+record("TWICE-THE-KNIFE-ARMS-AFTER-AN-AUNEL-BUFFED-ATTACK-BREAKS-CONCEALMENT-01", "an attack that consumes Aunel's own pendingNextAttackBuff (which also set concealed=true) still arms Twice the Knife's follow-up, exactly like any other Concealed attack would", () => {
+  const sb = buildSandbox(true);
+  const s = freshScoutInCombat(sb);
+  learn(s, "twice_the_knife", 1);
+  s.combat.player.pendingNextAttackBuff = { pct: 0.4, cannotBeCountered: true };
+  s.combat.player.concealed = true;
+  withForcedHit(sb, () => sb.G("playerAttack")(s));
+  return {
+    pass: s.combat.player.pendingTwiceTheKnifeFollowup === 1 && s.combat.player.concealed === false && s.combat.player.pendingNextAttackBuff === null,
+    armed: s.combat.player.pendingTwiceTheKnifeFollowup, concealedAfter: s.combat.player.concealed, buffAfter: s.combat.player.pendingNextAttackBuff,
+  };
+});
+// Bug fix (2 Jan 2027), Bug 49 (second half): the SAME unconditional
+// clear also ignored Master of Shadows/Gone in the Mist's own "cannot
+// break" exemption entirely (maybeBreakNightbladeConcealmentOnAttack
+// already checks masterOfShadowsTurnsLeft/goneInTheMistTurnsLeft, but
+// this ran before it, with no check of its own) -- so landing an
+// Aunel-buffed attack during Master of Shadows forced Concealment to
+// end right then, well before the window's own turn counter ran out.
+record("MASTER-OF-SHADOWS-SURVIVES-AN-AUNEL-BUFFED-ATTACK-TOO-01", "an attack that consumes Aunel's own pendingNextAttackBuff during Master of Shadows does not end Concealment early -- same exemption a plain attack already gets", () => {
+  const sb = buildSandbox(true);
+  const s = freshScoutInCombat(sb);
+  learn(s, "master_of_shadows", 1);
+  withForcedHit(sb, () => sb.G("useTreeAbility")(s, "master_of_shadows"));
+  const turnsBeforeAttack = s.combat.player.masterOfShadowsTurnsLeft;
+  s.combat.player.pendingNextAttackBuff = { pct: 0.4, cannotBeCountered: true };
+  withForcedHit(sb, () => sb.G("playerAttack")(s));
+  // playerAttack's own round still ticks beginTurn's normal decrement
+  // (3 -> 2, same as the pre-existing MASTER-OF-SHADOWS-HOLDS-CONCEALED-
+  // TRUE-AND-SURVIVES-AN-ATTACK-01 test just above never asserts
+  // otherwise) -- what this test actually guards is that the buffed
+  // attack itself doesn't ALSO force it to 0/concealed false early, on
+  // top of that one normal tick.
+  return {
+    pass: s.combat.player.concealed === true && s.combat.player.masterOfShadowsTurnsLeft === turnsBeforeAttack - 1 && s.combat.player.pendingNextAttackBuff === null,
+    concealedAfter: s.combat.player.concealed, turnsBeforeAttack, turnsAfterAttack: s.combat.player.masterOfShadowsTurnsLeft, buffAfter: s.combat.player.pendingNextAttackBuff,
+  };
+});
 
 // ---- Creeping Dread ----
 record("CREEPING-DREAD-APPLIES-THE-RANK-APPROPRIATE-STATUS-EACH-CONCEALED-ROUND-01", "rank 1 applies creeping_dread (-5 Acc/stack); rank 2 applies creeping_dread_2 (-8 Acc/stack)", () => {
