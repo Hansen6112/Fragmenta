@@ -1073,13 +1073,13 @@ const PIPELINE_FORMULAS = {
         const base = randInt(creature.magic - 2, creature.magic + 2);
         const coldBonus = creature.element === "water" && hasColdproof(ally) ? 2 : 0;
         const def = effectiveDef + coldBonus;
-        // Damage Types v2 (off by default, spec §3 steps 2-3): the
-        // resist-by-family defense value and the target's own tag
-        // multiplier, in place of/alongside the flat `def` this formula
-        // has always mitigated against. Off, dType is never resolved and
-        // mitigateDef === def -- no behavior change.
-        const dType = DAMAGE_TYPES_V2 ? resolveDamageType(action, equipmentWeaponDamageType(creature), creature.attackType, creature.elementType) : null;
+        // Bug 60: resolveDamageType fell through to "blunt" for this bare
+        // hit; resolved directly off this branch's own gated element
+        // instead. Ward check below is ungated like Elemental Ward's own
+        // entry (flagged to Tyler: same gap on the player branch, OOS here).
+        const dType = DAMAGE_TYPES_V2 ? elementKeyToDamageType(creature.element) : null;
         const mitigateDef = DAMAGE_TYPES_V2 ? resistingDefenseValue(dType, def, ally.magic) : def;
+        const allyIncomingDamageType = elementKeyToDamageType(creature.element);
         const enemyOutgoingMagic = calculateOutgoingMultiplier(creature, "enemy", { holder: creature, role: "enemy", creature: ally, defenderHp: ally.health, defenderMaxHp: ally.maxHealth, isSpell: true, bucketTotals });
         let edmg = Math.max(1, Math.round(mitigate(Math.max(1, base), mitigateDef) * matchup * enemyOutgoingMagic.total));
         if (DAMAGE_TYPES_V2) edmg = Math.round(edmg * dmgTagMultiplier(ally, dType));
@@ -1114,7 +1114,7 @@ const PIPELINE_FORMULAS = {
         // (edmg can be legitimately 0, e.g. creature.atk === 0's
         // intentionally-harmless case elsewhere in this formula); cover's
         // own reduction only ever shrinks edmg toward 0, never past it.
-        edmg = calculateIncomingDamage(ally, "ally", { state, holder: ally, role: "ally", kind: "magic", edmg, bucketTotals }, coverIncomingMitigation(delivery, "player", ally.position, state)).edmg;
+        edmg = calculateIncomingDamage(ally, "ally", { state, holder: ally, role: "ally", kind: "magic", edmg, bucketTotals, damageType: allyIncomingDamageType }, coverIncomingMitigation(delivery, "player", ally.position, state)).edmg;
         return { shortCircuit: false, edmg, kind: "magic", elName: ELEMENTS[creature.element].name.toLowerCase() };
       }
 
@@ -1126,6 +1126,12 @@ const PIPELINE_FORMULAS = {
       // isn't conditioned on creature.element.
       const flatDType = DAMAGE_TYPES_V2 ? resolveDamageType(action, equipmentWeaponDamageType(creature), creature.attackType, creature.elementType) : null;
       const flatMitigateDef = DAMAGE_TYPES_V2 ? resistingDefenseValue(flatDType, effectiveDef, ally.magic) : effectiveDef;
+      // Bug fix (2 Jan 2027), Bug 60: same damageType thread as the magic
+      // sub-branch's own allyIncomingDamageType just above -- "physical"
+      // is this branch's own V1 fallback, mirroring incomingDamageType's
+      // identical non-magic-kind fallback on the player-target side
+      // (pipeline.js).
+      const flatAllyIncomingDamageType = DAMAGE_TYPES_V2 ? flatDType : "physical";
       let edmg = abilityCtx
         ? (abilityCtx.dmgMult > 0 ? Math.max(1, Math.round(mitigate(abilityPower(rawAtk, abilityCtx.dmgMult), flatMitigateDef))) : 0)
         : (creature.atk !== 0 ? Math.max(1, Math.round(mitigate(randInt(Math.max(1, rawAtk - 1), rawAtk + 1), flatMitigateDef) * (basicFirstBonus ? basicFirstBonus.dmgMultBonus : 1))) : 0);
@@ -1184,7 +1190,7 @@ const PIPELINE_FORMULAS = {
       edmg = Math.round(edmg * enemyBackRowMult);
       // No Math.max(1, ...) floor here either -- see the magic sub-
       // branch's own identical note, just above.
-      edmg = calculateIncomingDamage(ally, "ally", { state, holder: ally, role: "ally", kind: "flat", edmg, bucketTotals }, coverIncomingMitigation(delivery, "player", ally.position, state)).edmg;
+      edmg = calculateIncomingDamage(ally, "ally", { state, holder: ally, role: "ally", kind: "flat", edmg, bucketTotals, damageType: flatAllyIncomingDamageType }, coverIncomingMitigation(delivery, "player", ally.position, state)).edmg;
       return { shortCircuit: false, edmg, kind: "ally" };
     }
 
