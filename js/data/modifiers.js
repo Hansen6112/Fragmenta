@@ -7590,14 +7590,14 @@ registerModifier("tree:elementist:resonance", {
 });
 // Infuse Weapon/Elemental Communion's own unconditional "+5%/8%"/
 // "+8%/12%" bonus -- unlike Resonance above, this is NOT gated on the
-// infused element matching ctx.damageType: calculateOutgoingMultiplier's
-// own ally-side call site (actions.js's allyPlain formula) never passes
-// a damageType at all (DAMAGE_TYPES_V2-gated elsewhere, off by default),
-// so a damageType check here would silently zero this out for every
-// ally hit. The damage-TYPE override itself is a separate, unconditional
-// write (allyInfusedDamageType, pipeline.js) -- this entry only ever
-// adds the flat %, regardless of whether anything downstream can even
-// see what type it ended up as.
+// infused element matching ctx.damageType, so it always applies
+// regardless of whether anything downstream can even see what type the
+// hit ended up as. (Bug fix, 2 Jan 2027, Bug 62: calculateOutgoingMultiplier's
+// ally-side call sites -- actions.js's allyPlain/kitAllyBasic/kitAllyAbility
+// formulas -- now DO pass a real damageType, via infusedWeaponDamageType;
+// Resonance's own gate above can actually fire for an ally now too. This
+// entry stays unconditional regardless, by design, not because the gap
+// that used to force it remains.)
 registerModifier("tree:elementist:infused_element_bonus", {
   source: { kind: "always" },
   hook: "calculateDamage.outgoing", order: 49, bucket: "conditional",
@@ -7630,7 +7630,13 @@ registerModifier("tree:elementist:infused_element_bonus", {
 // multiplier into a bucket that was never meant to see it.
 registerBehavior("weakenedHostDirectApply", (ctx) => {
   if (ctx.edmg <= 0 || !(ctx.state.learnedNodes && ctx.state.learnedNodes.weakened_host > 0)) return ctx.edmg;
-  const bag = ctx.holder.statuses || {};
+  // Bug fix (2 Jan 2027), Bug 54: ctx.enemySlot.statuses, not
+  // ctx.holder.statuses -- ctx.holder here is the bare creatureObj
+  // (enemyIncomingDamage, combat.js), which never carries a status bag.
+  // The real bag lives on the enemy's own roster SLOT (enemystatus.js's
+  // own enemyStatusBag/PER_ENEMY_FIELDS.statuses), threaded in as
+  // ctx.enemySlot by that same call site.
+  const bag = (ctx.enemySlot && ctx.enemySlot.statuses) || {};
   const distinct = Object.keys(bag).filter((id) => bag[id].appliedBy === "player").length;
   if (distinct < 2) return ctx.edmg;
   return Math.round(ctx.edmg * 1.10);

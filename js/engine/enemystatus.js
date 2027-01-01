@@ -347,6 +347,27 @@ function consumeEnemyStunCharge(slot) {
   if (entry.stacks <= 0) delete slot.statuses.stunned;
   return true;
 }
+// Bug fix (2 Jan 2027), Bug 58: Toxins' own Drowsy -> Asleep escalation
+// (applyEnemyStatus, above) already landed correctly, but nothing ever
+// read the "asleep" status once it did -- its own debuff:{} is empty,
+// so the enemy actually came out AHEAD (Drowsy's spd/acc penalty simply
+// vanished) the moment a second Sleeping Draught escalated it. Per
+// Tyler's own call (no doc text in this repo giving the exact numbers):
+// Asleep now skips the enemy's entire next action, same one-charge
+// shape consumeEnemyStunCharge already uses for Stunned -- not stacked
+// (asleep.stackable is false, always exactly 1 stack), so this is the
+// simpler non-decrementing half of that same contract. Getting hit
+// does NOT wake it early (no call to this from anywhere a hit lands) --
+// Asleep's own 1-round duration is what already bounds it; a second
+// call after the first skip finds nothing left to consume (consumedByAction
+// skips the normal turn-based decay entirely, enemyStatusTicksByAction,
+// so this is the ONLY thing that ever removes it).
+function consumeEnemySleepCharge(slot) {
+  const entry = slot && slot.statuses && slot.statuses.asleep;
+  if (!entry) return false;
+  delete slot.statuses.asleep;
+  return true;
+}
 
 // §1.6/1.7: effective-stat routing and display -- every combat read of an
 // enemy's own Attack/Agility/Speed/Accuracy/Defense should go through the

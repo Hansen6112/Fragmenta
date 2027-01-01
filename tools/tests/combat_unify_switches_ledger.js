@@ -133,6 +133,37 @@ const { seedPageRandom } = require('./seed_rng');
       };
     });
 
+    // Bug fix (2 Jan 2027), Bug 60: U1's own magic branch (just above)
+    // routes an elemental hit on an ally through calculateIncomingDamage
+    // (js/data/actions.js) -- but that call never told it what damage
+    // TYPE the hit was, so Elemental Ward/Elemental Skin's own
+    // calculateDamage.incoming entry (tree:warding:elemental_skin_ward,
+    // abilitytrees.js) always found ctx.damageType !== entry.damageType
+    // and did nothing. Same deterministic-RNG "on changes something"
+    // shape as U1-ON-01 just above, but here BOTH runs have U1 on (the
+    // ward needs the magic branch to even have a damage type to compare
+    // against) -- only ally.buffs.elementalWardPct differs between them.
+    record('BUG-60-ELEMENTAL-WARD-REDUCES-A-MATCHING-ELEMENTAL-HIT-ON-AN-ALLY-01', "a Fire-warded ally takes LESS damage from a Fire-elemental enemy hit than an unwarded ally does, same forced RNG -- proves ctx.damageType now reaches calculateDamage.incoming for an ally target", () => {
+      // elementType alongside element: buildFightCreature's own real
+      // elemental-variant creatures (combat.js, "creature.elementType =
+      // variant.damageType") always carry both -- resolveDamageType
+      // (damagetypes.js) resolves off elementType/action.damageType, not
+      // the old V1 element key directly, so a realistic elemental
+      // creature stub needs both fields, same as production.
+      const setup = (s, creature) => { creature.element = 'fire'; creature.elementType = 'fire'; creature.magic = 40; creature.atk = 10; };
+      const warded = runWithSwitches({ on: ['U1'], setup: (s, creature, ally) => { setup(s, creature); ally.buffs = { elementalWardPct: { amount: 0.25, turns: 3, damageType: 'fire' } }; } });
+      const unwarded = runWithSwitches({ on: ['U1'], setup });
+      const wardedDmg = warded.hpBefore - warded.hpAfter;
+      const unwardedDmg = unwarded.hpBefore - unwarded.hpAfter;
+      return { pass: wardedDmg > 0 && wardedDmg < unwardedDmg, wardedDmg, unwardedDmg };
+    });
+    record('BUG-60-ELEMENTAL-WARD-DOES-NOTHING-AGAINST-A-NON-MATCHING-ELEMENT-ON-AN-ALLY-01', "a Fire ward doesn't reduce a Frost-elemental hit on the same ally -- the ward's own damageType gate, not a blanket ally-damage reduction", () => {
+      const setup = (s, creature) => { creature.element = 'frost'; creature.elementType = 'frost'; creature.magic = 40; creature.atk = 10; };
+      const warded = runWithSwitches({ on: ['U1'], setup: (s, creature, ally) => { setup(s, creature); ally.buffs = { elementalWardPct: { amount: 0.25, turns: 3, damageType: 'fire' } }; } });
+      const unwarded = runWithSwitches({ on: ['U1'], setup });
+      return { pass: warded.hpAfter === unwarded.hpAfter, wardedHpAfter: warded.hpAfter, unwardedHpAfter: unwarded.hpAfter };
+    });
+
     // ============ U3a: Marked Target vs an ally ============
     // Checked directly against combat.player.exposedTarget's own state, not
     // through the accuracy roll's hit/miss outcome -- window.attackConnects

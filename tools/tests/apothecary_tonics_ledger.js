@@ -176,6 +176,24 @@ record("FORTIFY-BUFFS-NAMED-ALLY-VIA-ON-01", "'on <ally>' buffs that ally's own 
   withForcedMiss(sb, () => sb.G("useTreeAbility")(s, "fortify", "on kessa"));
   return { pass: ally.buffs.defPctBuff.amount === 0.20 && !s.combat.player.playerBuffs.defPctBuff };
 });
+// Bug 61 (2 Jan 2027): FORTIFY-BUFFS-NAMED-ALLY-VIA-ON-01 above only
+// checked that ally.buffs.defPctBuff was WRITTEN correctly -- same gap
+// as FORTIFY-DEF-PCT-BUFF-ACTUALLY-RAISES-EFFECTIVE-DEFENSE-01 covering
+// only the player's own read side. effectiveAllyDef (companion.js) never
+// dispatched the "stat.def" statMultiplier hook at all, so defPctBuff
+// (and Elixir of the Unbroken's identical partyBuff.secondary writer)
+// silently did nothing for a companion's actual Defense.
+record("FORTIFY-DEF-PCT-BUFF-ACTUALLY-RAISES-AN-ALLYS-EFFECTIVE-DEFENSE-01", "the defPctBuff key is a live multiplier on an ally's Defense too, not just a stored number", () => {
+  const sb = buildSandbox(true);
+  const s = freshApothecaryInCombat(sb, 20);
+  const ally = addAlly(sb, s);
+  const effectiveAllyDef = sb.G("effectiveAllyDef");
+  const before = effectiveAllyDef(ally);
+  learnTonicNode(sb, s, "fortify", 1);
+  withForcedMiss(sb, () => sb.G("useTreeAbility")(s, "fortify", "on kessa"));
+  const after = effectiveAllyDef(ally);
+  return { pass: after === Math.round(before * 1.20) && after > before, before, after };
+});
 
 // ---- Bracing Salve (active, Temp Health) ----
 record("BRACING-SALVE-GRANTS-TEMP-HEALTH-BY-RANK-01", "each rank grants a larger Temp Health buffer, equal to a % of max Health, stored on combat.player (the player's own Temp Health holder, Tier 2 item 5)", () => {
