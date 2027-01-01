@@ -183,6 +183,32 @@ record("UNTAMED-DOES-NOTHING-UNLEARNED-01", "with Untamed at rank 0, existing St
   const dmg2 = before2 - sb2.G("activeEnemySlot")(s2.combat).hp;
   return { pass: dmg1 === dmg2, dmg1, dmg2 };
 });
+// Bug fix (2 Jan 2027), Bug 83: gainWildcastingStrain's own stamp ran
+// BEFORE beginTurn's actionCounter increment (same action, just earlier
+// in useTreeAbility's pre-cast block) -- so Untamed's own damage
+// modifier, reading currentWildcastingStrain during THIS SAME cast's
+// damage resolution (which happens after beginTurn runs), saw the
+// just-gained Strain as exactly 1 round old and decayed it straight
+// back to 0 before ever applying the bonus. Starting from 0 existing
+// Strain isolates this -- the ONLY Strain in play for this cast is the
+// 1 point Raw Bolt's own cast just added.
+record("UNTAMED-SEES-THIS-SAME-CASTS-OWN-FRESH-STRAIN-GAIN-NOT-DECAYED-BACK-TO-ZERO-01", "casting Raw Bolt from 0 existing Strain with Untamed learned still deals more damage than the same cast with Untamed unlearned -- the 1 Strain this very cast adds must count for its own damage roll", () => {
+  const sb = buildSandbox(true);
+  const s1 = freshBruiseInCombat(sb, "fire", 20);
+  learn(s1, "raw_bolt", 1);
+  learn(s1, "untamed", 3);
+  const before1 = sb.G("activeEnemySlot")(s1.combat).hp;
+  withForcedHit(sb, () => withForcedChance(sb, 0.5, () => sb.G("useTreeAbility")(s1, "raw_bolt")));
+  const dmg1 = before1 - sb.G("activeEnemySlot")(s1.combat).hp;
+
+  const sb2 = buildSandbox(true);
+  const s2 = freshBruiseInCombat(sb2, "fire", 20);
+  learn(s2, "raw_bolt", 1);
+  const before2 = sb2.G("activeEnemySlot")(s2.combat).hp;
+  withForcedHit(sb2, () => withForcedChance(sb2, 0.5, () => sb2.G("useTreeAbility")(s2, "raw_bolt")));
+  const dmg2 = before2 - sb2.G("activeEnemySlot")(s2.combat).hp;
+  return { pass: dmg1 > dmg2, dmg1, dmg2 };
+});
 
 // ---- Wild Surge (active) ----
 record("WILD-SURGE-HITS-EVERY-ENEMY-IN-THE-TARGETS-ROW-NOT-OTHER-ROWS-01", "a 2nd same-row enemy takes damage, a 3rd different-row enemy does not", () => {
