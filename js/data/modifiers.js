@@ -7438,7 +7438,17 @@ registerBehavior("echoOfElsewhereRetaliate", (ctx) => {
   const enemyIndex = state.combat.enemies.indexOf(enemySlot);
   if (enemyIndex < 0) return null;
   const amount = Math.round(effectivePlayerAtk(state) * 0.3);
-  return reflectDamageToAttacker(state, enemySlot, enemyIndex, amount, () => [`A phantom copy of you lashes out from where you no longer stand, striking ${withThe(creature.name, false)} for ${amount} damage.`]).lines;
+  // Bug fix (2 Jan 2027), Bug 92: this flavorLineFn used to return an
+  // array of one string instead of a plain string, unlike every other
+  // reflectDamageToAttacker caller (Last Stand/Spiked Plating,
+  // combat.js) and resolveEnemyDotTick's own flavorLine convention in
+  // general (resolvePlayerDotTick/resolveAllyDotTick, pipeline.js).
+  // applyAndReactTickOnEnemy wraps whatever this returns in ITS OWN
+  // array (`const lines = [action.flavorLine(creature, edmg)];`), so a
+  // flavorLineFn already returning an array produced a genuinely nested
+  // array as the single "line" -- rendered as a nested list instead of
+  // plain text wherever the UI maps over a fight's own output lines.
+  return reflectDamageToAttacker(state, enemySlot, enemyIndex, amount, () => `A phantom copy of you lashes out from where you no longer stand, striking ${withThe(creature.name, false)} for ${amount} damage.`).lines;
 });
 registerModifier("tree:riftwalker:echo_of_elsewhere", {
   source: { kind: "always" },

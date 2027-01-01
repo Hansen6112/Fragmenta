@@ -477,6 +477,25 @@ record("ECHO-OF-ELSEWHERE-WIRES-APPLY-AND-REACT-ON-MISS-FOR-THE-FIRST-TIME-01", 
   const dmgDealt = hpBefore - enemy.hp;
   return { pass: dmgDealt === 30, dmgDealt, lines: result.lines };
 });
+// Bug fix (2 Jan 2027), Bug 92: the test above never checked the SHAPE
+// of result.lines' own entries -- echoOfElsewhereRetaliate's
+// flavorLineFn used to return an array of one string instead of a
+// plain string, which applyAndReactTickOnEnemy then wrapped in its own
+// array (`[action.flavorLine(creature, edmg)]`), so the "phantom copy"
+// line was genuinely a nested array, not a string -- rendered as a
+// nested list instead of a plain line wherever the UI maps over a
+// fight's own output lines.
+record("ECHO-OF-ELSEWHERE-RETALIATION-LINE-IS-A-PLAIN-STRING-NOT-A-NESTED-ARRAY-01", "every line in the result, including the phantom-copy retaliation's own, is a plain string", () => {
+  const sb = buildSandbox(true);
+  const s = freshBruiseInCombat(sb);
+  s.atk = 100;
+  learn(s, "echo_of_elsewhere", 1);
+  const enemy = sb.G("activeEnemySlot")(s.combat);
+  const result = withForcedMiss(sb, () => sb.G("resolveEnemyAttackOnPlayer")(s, enemy.creatureObj, 10, 0, null));
+  const allStrings = result.lines.every((l) => typeof l === "string");
+  const phantomLine = result.lines.find((l) => typeof l === "string" && l.includes("phantom copy"));
+  return { pass: allStrings && !!phantomLine, allStrings, lines: result.lines };
+});
 record("ECHO-OF-ELSEWHERE-DOES-NOTHING-WHEN-UNLEARNED-01", "a regular miss with no learned node reflects nothing", () => {
   const sb = buildSandbox(true);
   const s = freshBruiseInCombat(sb);
