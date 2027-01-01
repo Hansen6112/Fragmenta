@@ -4216,6 +4216,19 @@ const CLASS_TREES = {
             cooldown: 2,
             action: {
               name: "Raw Bolt", actorKinds: ["player"], actionType: "attack", targeting: "singleEnemy",
+              // Bug fix (2 Jan 2027), Bug 89: every Bruise tree-ability
+              // action lacked a delivery field entirely, so it fell
+              // through as undefined where backRowMeleeOutgoingMultiplier/
+              // coverIncomingMitigation (formation.js) check === "melee"
+              // -- the one gate Rend the Veil's bypass and Grounding
+              // Rift's reduction both key off. Tyler's own ruling:
+              // Bruise is a melee-channeled hybrid caster (not a true
+              // ranged spellcaster like Mage, which already declares
+              // delivery: "spell" on its own basic attack), so its own
+              // spells now participate in those same melee-gated
+              // mechanics like any other attack, exactly as the doc's
+              // "every attack"/"enemies you've hit" wording implies.
+              delivery: "melee",
               toHit: "roll", formula: "playerCore", damageType: "fromActiveElement",
               magicPctByRank: [1.20, 1.30, 1.40],
               appliesRiderChance: 1,
@@ -4249,6 +4262,7 @@ const CLASS_TREES = {
             cooldown: 4,
             action: {
               name: "Wild Surge", actorKinds: ["player"], actionType: "attack", targeting: "packSplash", splashSameRowOnly: true,
+              delivery: "melee", // Bug fix (2 Jan 2027), Bug 89: see Raw Bolt's own comment above
               toHit: "roll", formula: "playerCore", damageType: "fromActiveElement",
               magicPctByRank: [0.70, 0.85], splashMagicPctByRank: [0.70, 0.85],
               appliesRiderChance: 1,
@@ -4281,6 +4295,7 @@ const CLASS_TREES = {
             cooldown: 5,
             action: {
               name: "Overflow", actorKinds: ["player"], actionType: "attack", targeting: "singleEnemy",
+              delivery: "melee", // Bug fix (2 Jan 2027), Bug 89: see Raw Bolt's own comment above
               toHit: "roll", formula: "playerCore", damageType: "fromActiveElement",
               // Base 60% for both ranks; the "+30/40% per Strain spent"
               // half is this cast's own frozen addsStashedMagicPctBonus
@@ -4318,6 +4333,7 @@ const CLASS_TREES = {
             cooldown: 4,
             action: {
               name: "Scattershot", actorKinds: ["player"], actionType: "attack", targeting: "randomBolts", boltCountRange: [3, 5],
+              delivery: "melee", // Bug fix (2 Jan 2027), Bug 89: see Raw Bolt's own comment above
               toHit: "roll", formula: "playerCore", damageType: "fromActiveElement",
               magicPctByRank: [0.40, 0.50], splashMagicPctByRank: [0.40, 0.50],
               appliesRiderChance: 0.25,
@@ -4407,6 +4423,7 @@ const CLASS_TREES = {
             cooldown: 3,
             action: {
               name: "Passing Strike", actorKinds: ["player"], actionType: "attack", targeting: "singleEnemy",
+              delivery: "melee", // Bug fix (2 Jan 2027), Bug 89: see Raw Bolt's own comment above (abilitytrees.js, Wildcasting's raw_bolt)
               toHit: "roll", formula: "playerCore", damageType: "fromActiveElement",
               magicPctByRank: [0.90, 1.00, 1.10],
               appliesRiderChance: 1,
@@ -4666,6 +4683,7 @@ const CLASS_TREES = {
             // invitation to adjust.
             action: {
               name: "Turn the Tables", actorKinds: ["player"], actionType: "attack", targeting: "singleEnemy",
+              delivery: "melee", // Bug fix (2 Jan 2027), Bug 89: see Raw Bolt's own comment above (abilitytrees.js, Wildcasting's raw_bolt)
               toHit: "roll", formula: "playerCore", damageType: "fromLastTurnedAbility",
               // Base magicPctByRank stays 0 -- the real number comes
               // entirely from the stash below (turnsTheTables reads
@@ -4708,6 +4726,7 @@ const CLASS_TREES = {
             cooldown: 2,
             action: {
               name: "Withering Touch", actorKinds: ["player"], actionType: "attack", targeting: "singleEnemy",
+              delivery: "melee", // Bug fix (2 Jan 2027), Bug 89: see Raw Bolt's own comment above (abilitytrees.js, Wildcasting's raw_bolt)
               toHit: "roll", formula: "playerCore", damageType: "necrotic",
               magicPctByRank: [1.10, 1.30],
               onHitChanceEffect: { chance: 1, hookName: "inflictStatusOnHit", statusId: "blight" },
@@ -4865,6 +4884,7 @@ const CLASS_TREES = {
             cooldown: 3,
             action: {
               name: "Improvised Rune", actorKinds: ["player"], actionType: "attack", targeting: "singleEnemy",
+              delivery: "melee", // Bug fix (2 Jan 2027), Bug 89: see Raw Bolt's own comment above (abilitytrees.js, Wildcasting's raw_bolt)
               toHit: "roll", formula: "playerCore", damageType: "physical",
               atkPctByRank: [1.0, 1.0],
               oldMagicRunePctByRank: [0.50, 0.70],
@@ -4975,6 +4995,7 @@ const CLASS_TREES = {
             cooldown: 4,
             action: {
               name: "Rift Strike", actorKinds: ["player"], actionType: "attack", targeting: "singleEnemy",
+              delivery: "melee", // Bug fix (2 Jan 2027), Bug 89: see Raw Bolt's own comment above (abilitytrees.js, Wildcasting's raw_bolt)
               toHit: "roll", formula: "playerCore", damageType: "physical",
               atkPctByRank: [1.5, 1.75],
               cannotBeCountered: true,
@@ -5048,6 +5069,7 @@ const CLASS_TREES = {
           ability: {
             action: {
               name: "Severing Cut", actorKinds: ["player"], actionType: "attack", targeting: "singleEnemy",
+              delivery: "melee", // Bug fix (2 Jan 2027), Bug 89: see Raw Bolt's own comment above (abilitytrees.js, Wildcasting's raw_bolt)
               toHit: "roll", formula: "playerCore", damageType: "physical",
               atkPctByRank: [1.0, 1.0],
               onHitChanceEffect: { chance: 1, hookName: "riftwalkerSeveringCut" },

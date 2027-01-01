@@ -436,6 +436,34 @@ record("GROUNDING-RIFT-MARKS-AN-ENEMY-ON-FIRST-HIT-AND-REDUCES-ITS-OWN-COVER-ON-
   const markedAfterFirst = enemy.groundingRiftMarked;
   return { pass: markedAfterFirst === true, markedAfterFirst, firstHit };
 });
+// Bug fix (2 Jan 2027), Bug 89: the test above passes a synthetic
+// { delivery: "melee" } action literal directly to
+// rollPlayerDamageCoreForPipeline, never a real Bruise spell's own
+// action object -- so it could never have caught the real gap (every
+// Bruise tree-ability action lacked a delivery field at all, failing
+// coverIncomingMitigation's === "melee" check and leaving nothing for
+// Grounding Rift to reduce). This one passes Raw Bolt's own real,
+// registered action object (abilitytrees.js) instead of a literal:
+// once marked, coverIncomingMitigation's own reduction is only
+// observable at all if that real action's delivery field resolves to
+// "melee", exactly as Rend the Veil/Grounding Rift's doc wording
+// ("every attack"/"enemies you've hit") implies for Bruise's own spells.
+record("GROUNDING-RIFT-REDUCES-COVER-MITIGATION-FOR-RAW-BOLTS-OWN-REAL-ACTION-OBJECT-01", "Raw Bolt's own registered action, passed through untouched, gets its cover mitigation reduced against a marked enemy -- only possible because that action's own delivery field is now \"melee\"", () => {
+  const sb = buildSandbox(true);
+  const s = freshBruiseInCombat(sb);
+  learn(s, "raw_bolt", 1);
+  learn(s, "grounding_rift", 2);
+  const rawBoltAction = sb.G("findAnyClassTreeNode")("raw_bolt").ability.action;
+  const enemy = sb.G("activeEnemySlot")(s.combat);
+  enemy.position = "B1";
+  s.combat.enemies.push({ position: "F1", alive: true, hp: 100000, maxHp: 100000, creatureObj: { name: "a guard", level: 20 } });
+  const coverMitUnmarked = sb.G("coverIncomingMitigation")(rawBoltAction.delivery, "enemy", "B1", s);
+  const ctx = { state: s };
+  withForcedChance(sb, 0.99, () => sb.G("rollPlayerDamageCoreForPipeline")({}, { store: enemy }, ctx, null, rawBoltAction));
+  const markedAfterFirst = enemy.groundingRiftMarked;
+  const coverMitMarked = sb.G("coverIncomingMitigation")(rawBoltAction.delivery, "enemy", "B1", s) * (1 - [0.20, 0.35][1]);
+  return { pass: rawBoltAction.delivery === "melee" && coverMitUnmarked > 0 && markedAfterFirst === true && coverMitMarked < coverMitUnmarked, delivery: rawBoltAction.delivery, coverMitUnmarked, coverMitMarked, markedAfterFirst };
+});
 
 // ---- Echo of Elsewhere ----
 record("ECHO-OF-ELSEWHERE-WIRES-APPLY-AND-REACT-ON-MISS-FOR-THE-FIRST-TIME-01", "when a regular enemy attack against the player misses, the learned node's own registered behavior fires and reflects 30% of the player's Attack back at the attacker", () => {
@@ -475,6 +503,30 @@ record("REND-THE-VEIL-OPENS-A-3-ROUND-WINDOW-THAT-BYPASSES-THE-BACK-ROW-PENALTY-
   const turns = s.combat.player.rendTheVeilTurns;
   const withBypass = sb.G("backRowMeleeOutgoingMultiplier")("melee", "player", "B1", s);
   return { pass: turns === 3 && withPenalty < 1 && withBypass === 1, turns, withPenalty, withBypass };
+});
+// Bug fix (2 Jan 2027), Bug 89: the test above passes the literal
+// string "melee" directly as backRowMeleeOutgoingMultiplier's own
+// delivery argument, never a real Bruise spell's own action object --
+// so it could never have caught the real gap (Raw Bolt's own action
+// had no delivery field at all). This one passes Raw Bolt's own real,
+// registered action object (abilitytrees.js) instead of a literal: the
+// outgoing back-row penalty only applies to it at all -- and Rend the
+// Veil's bypass only has anything to bypass -- because that action's
+// own delivery field is now "melee".
+record("REND-THE-VEIL-BYPASSES-THE-OUTGOING-PENALTY-FOR-RAW-BOLTS-OWN-REAL-ACTION-OBJECT-01", "Raw Bolt's own registered action, passed through untouched, is penalized from a covered back row and bypasses that penalty once Rend the Veil is open -- only possible because that action's own delivery field is now \"melee\"", () => {
+  const sb = buildSandbox(true);
+  const s = freshBruiseInCombat(sb);
+  learn(s, "raw_bolt", 1);
+  const rawBoltAction = sb.G("findAnyClassTreeNode")("raw_bolt").ability.action;
+  s.recruitAlly("kessa");
+  const ally = s.party[0];
+  ally.alive = true;
+  ally.position = "F1";
+  s.combat.player.position = "B1";
+  const withPenalty = sb.G("backRowMeleeOutgoingMultiplier")(rawBoltAction.delivery, "player", "B1", s);
+  s.combat.player.rendTheVeilTurns = 3;
+  const withBypass = sb.G("backRowMeleeOutgoingMultiplier")(rawBoltAction.delivery, "player", "B1", s);
+  return { pass: rawBoltAction.delivery === "melee" && withPenalty < 1 && withBypass === 1, delivery: rawBoltAction.delivery, withPenalty, withBypass };
 });
 record("REND-THE-VEIL-WINDOW-DECAYS-PLAINLY-EACH-ROUND-01", "beginTurn's own decrement brings it to 0 after 3 ticks, same shape as ironMountainTurns", () => {
   const sb = buildSandbox(true);
