@@ -1,0 +1,26 @@
+range: 83a72e8cb4a5cfe3ca8d9d40a0dab1f744f76ffc..2ca8152d4bb77824833b850f112950ba584e1787
+=== 2ca8152d4bb77824833b850f112950ba584e1787 2027-01-01 23:17:30 +0000
+Bug 100: Raise Sul-Keth/Ossuary spent even with no body/no room
+useTreeUtilityAbility's own tail set the cast node's cooldown/
+oncePerFight flag unconditionally, before applyTreeUtilityAbilityEffect
+even ran -- so casting Raise Sul-Keth with no unused corpse burned its
+only use this fight for nothing, and Ossuary started its full 6-round
+cooldown even when it raised nothing. raiseCorpseAsSkeleton's own
+header (summons.js) already documents the intended contract: a failed
+raise (no corpse, or no free summon position) must not spend a limited
+resource, the same rule createSummon's own position check follows
+everywhere else.
+
+Fixed by running the effect first and only setting the cooldown/
+oncePerFight flag when it actually raised something, detected by
+comparing how many corpses are marked used before/after -- the only
+two ability shapes this can affect (every other utility ability's
+effect always succeeds, so their timing is unchanged).
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/engine/combat.js                      | 28 +++++++++++++++++++++++++---
+ tools/tests/bruise_necromancer_ledger.js | 30 ++++++++++++++++++++++++++++++
+ 2 files changed, 55 insertions(+), 3 deletions(-)
