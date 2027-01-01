@@ -1,0 +1,25 @@
+range: 5cbcf023fbf1c638622ec9af7cb4219d6e41f6b7..9c0785a1860ea3ac75fc570cee498e43be533d62
+=== 9c0785a1860ea3ac75fc570cee498e43be533d62 2027-01-01 20:27:27 +0000
+Fix bug 106: Asleep's guaranteed crit never had a turn to actually land
+An enemy's own turn (which Asleep skips entirely, consumeEnemySleepCharge)
+always resolves before the player's next attack, and that same turn
+resolution is what deletes the "asleep" status. So critMultiplier/
+peekPlayerCritChance's own guaranteed-crit check (reading
+statuses.asleep) never once saw it still present at the moment a player
+hit was actually being resolved -- the guarantee was structurally dead on
+arrival.
+
+Adds sureCritPending, a one-shot per-enemy marker set at the same instant
+consumeEnemySleepCharge deletes "asleep," that survives the turn-skip and
+is read by both crit functions exactly as "asleep" itself was, consumed
+the first time either one is read so it guarantees exactly one crit (the
+player's real next hit against that enemy) rather than lingering.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/engine/combat.js                     | 26 ++++++++++++++++++++++++++
+ js/engine/enemystatus.js                |  9 +++++++++
+ tools/tests/apothecary_toxins_ledger.js | 31 +++++++++++++++++++++++++++++++
+ 3 files changed, 66 insertions(+)
