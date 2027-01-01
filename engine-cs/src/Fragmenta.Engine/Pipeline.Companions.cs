@@ -11,6 +11,7 @@ namespace Fragmenta.Engine
         /// <summary>One companion's turn.</summary>
         public void CompanionTurn(Companion companion, List<string> lines)
         {
+            _combat.StruckFromHiding = false;
             if (Rally(companion, lines)) return;
             if (companion.Kit != null) KitTurn(companion, lines);
             else if (companion.Stance == Companion.Defensive) Disrupt(companion, lines);
@@ -187,7 +188,7 @@ namespace Fragmenta.Engine
             bool melee = (ability?.Delivery ?? enemy.Template.Delivery) == "melee";
             if (covered && melee) damage = JsMath.Round(damage * (1 - _data.Formation.BackRowMeleePenalty));
             if (companion.Equipment.HasSetBonus("legion_shield_wall")) damage = JsMath.Round(damage * 0.9);
-            double less = (melee && _combat.IsCovered(companion.Position) ? _data.Formation.CoverDamageReduction : 0) + companion.Buffs.Of(BuffKind.TakesLess) + TemperedBlood(companion.Buffs) + WardAgainst(companion.Buffs, damageType);
+            double less = (melee && _combat.IsCovered(companion.Position) ? _data.Formation.CoverDamageReduction : 0) + companion.Buffs.Of(BuffKind.TakesLess) + TemperedBlood(companion.Buffs) + WardAgainst(companion.Buffs, damageType) + (IsMagical(damageType) ? 1 - (1 - companion.Buffs.Of(BuffKind.NullField)) : 0);
             damage = JsMath.Round(damage * (1 - Math.Min(less, _data.DamageBonusCaps.IncomingMitigation)));
 
             var saved = new List<string>();
@@ -302,7 +303,7 @@ namespace Fragmenta.Engine
 
         private bool EndIfNobodyStands(List<string> lines)
         {
-            if (!_state.Downed || _state.Combat == null || _state.Party.Exists(c => c.Standing)) return false;
+            if (!_state.Downed || _state.Combat == null || _state.Party.Exists(c => c.Standing && c.Kind == null)) return false;
             _state.Downed = false;
             _state.EndCombat();
             lines.Add("Through the haze, you watch the last of them go down. There's no one left to carry you out of this, and nothing left in you to carry yourself.");

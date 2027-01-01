@@ -132,8 +132,6 @@ namespace Fragmenta.Engine
                     lines.Add($"{Text.WithThe(enemy.Template.Name, capitalize: true)} recoils in terror at the kill -- Feared.");
                 }
             }
-            // JAVASCRIPT BUG, copied: when a hit from hiding doesn't kill, a later kill by a companion or
-            // a free strike counts instead (`wasConcealedThisAttack` is only cleared by a kill or another hit).
             if (Rank("grim_harvest") == 0 || !_combat.StruckFromHiding) return;
             _combat.StruckFromHiding = false;
             _combat.Cooldowns["shadow_step"] = 0;
@@ -154,6 +152,7 @@ namespace Fragmenta.Engine
                 if (riposte) Riposte(enemy, lines);
                 return;
             }
+            _combat.StruckFromHiding = false;
             _combat.LastAttack = "countercut";
             if (!PlayerHits(enemy))
             {
@@ -170,6 +169,7 @@ namespace Fragmenta.Engine
         {
             // Game.EnemyTurn turns the player back.
             _combat.TargetIndex = _combat.Enemies.IndexOf(enemy);
+            _combat.StruckFromHiding = false;
             _combat.LastAttack = "set_the_spear";
             if (!PlayerHits(enemy))
             {

@@ -81,6 +81,7 @@ namespace Fragmenta.Engine
         /// <summary>Riposte: a free strike at half damage after the target misses.</summary>
         public void Riposte(Enemy enemy, List<string> lines)
         {
+            _combat.StruckFromHiding = false;
             _combat.LastAttack = "riposte";
             if (!PlayerHits(enemy))
             {
@@ -109,7 +110,7 @@ namespace Fragmenta.Engine
         // Before what each kind of free strike makes of it.
         private int FreeStrike(Enemy enemy)
         {
-            int damage = AtLeastOne(Weakened(enemy, RollPlayerDamage(enemy, new Swing { IsFree = true }, WeaponDamageType, out bool critical)) * (1 - CoverReduction(enemy)));
+            int damage = AtLeastOne(Weakened(enemy, RollPlayerDamage(enemy, new Swing(), WeaponDamageType, out bool critical)) * (1 - CoverReduction(enemy)));
             AfterDamageRoll(damage);
             AfterHitFromTrees(enemy, damage, null, critical);
             _afterHit.Clear(); // Nothing is said about it.
@@ -136,6 +137,7 @@ namespace Fragmenta.Engine
             string damageType = _combat.NextAttack != null && _combat.NextAttackBurns ? "fire" : swing.DamageType ?? _combat.Buffs.Find(BuffKind.Infused)?.Element ?? WeaponDamageType;
             bool melee = swing.Delivery == "melee";
             int damage = AtLeastOne(RollPlayerDamage(enemy, swing, damageType, out bool critical) * (melee ? 1 - CoverReduction(_combat.Target) : 1));
+            damage = (int)Weakened(enemy, damage);
             damage = JsMath.Round(damage * _data.DamageTagMultiplier(enemy.Template, damageType));
             if (_combat.NextAttack != null)
             {
@@ -158,7 +160,7 @@ namespace Fragmenta.Engine
             _combat.SiegeCharge = false;
             double defense = Math.Max(0, enemy.Defense - (Has("armor_crack") ? HasSet("siegecorps_armorcrack_4") ? 4 : 2 : 0)) * (1 - swing.IgnoresDefense) * (1 - (IgnoredByScout(enemy) + (swing.SpendsRage ? ByRank("bonebreaker", 0.15, 0.25) : 0)));
             double dealt = Mitigate(_rng.Int(Math.Max(1, attack - 2), attack + 2), EnemyResistance(enemy, damageType, defense));
-            return dealt * DamageBonuses(enemy, swing.Used, defense > attack, isSpell: false, damageType, out critical, swing.IsFree);
+            return dealt * DamageBonuses(enemy, swing.Used, defense > attack, isSpell: false, damageType, out critical);
         }
 
         private int PlayerAtk =>
@@ -188,7 +190,7 @@ namespace Fragmenta.Engine
             }
         }
 
-        private double DamageBonuses(Enemy enemy, BonusesUsed used, bool defenseIsHigher, bool isSpell, string? damageType, out bool critical, bool isFree = false)
+        private double DamageBonuses(Enemy enemy, BonusesUsed used, bool defenseIsHigher, bool isSpell, string? damageType, out bool critical)
         {
             // Bonuses of one kind add up, and the kinds multiply each other.
             // Written as 1.2 - 1 because 0.2 rounds differently.
@@ -215,6 +217,8 @@ namespace Fragmenta.Engine
             }
             Add(stacking, isSpell ? ByRank("channeling", 0.05, 0.1, 0.15) : 0);
             if (isSpell && Rank("untamed") > 0) Add(stacking, StrainNow() * ByRank("untamed", 0.04, 0.06, 0.08));
+            if (_combat.LastAttack == "basic_attack") Add(stacking, ByRank("scrapper", 0.1, 0.2));
+            if (isSpell && _combat.SwitchedFor == _combat.Round) Add(stacking, ByRank("patchwork_casting", 0.1, 0.15, 0.2));
             Add(conditional, _combat.SworeNotToFlee ? 0.15 : 0);
             if (Rank("attuned_reagents") > 0 && Array.IndexOf(Reactive, damageType) >= 0) Add(conditional, 0.05);
             if (LastUsed(Vials)) Add(conditional, ByRank("strong_brew", 0.05, 0.1, 0.15));
@@ -239,6 +243,7 @@ namespace Fragmenta.Engine
             }
             Add(conditional, Math.Min(3, faced.Statuses.Count) * ByRank("compound_toxicity", 0.05, 0.08, 0.1));
             if (isSpell && _combat.TempHealth > 0) Add(conditional, 0.1 * Rank("unbroken_focus"));
+            if (_combat.LastAttack == "unmaking" && Recovering(enemy).Any()) Add(conditional, 0.5);
             if (Has("hunters_instinct")) Add(conditional, _combat.Round == 1 ? 1.3 - 1 : 0);
             if (_state.Equipment.IsTwoHanded) Add(conditional, 0.05 * Rank("two_handed_training"));
             if (enemy.Status("stagger") != null) Add(conditional, ByRank("weight_of_iron", 0.1, 0.15, 0.2));
@@ -252,9 +257,7 @@ namespace Fragmenta.Engine
             if (Has("temporal_echo")) Add(burst, _combat.Round > 0 && _combat.Round % 5 == 0 ? 1 : 0);
             if (Has("arcane_overflow") && isSpell) Add(burst, 1.5 - 1);
             double multiplier = 1;
-            // JAVASCRIPT BUG, copied: whether a free strike is critical during Run Them Down depends on the
-            // enemy the player faces, not the one it hits (`rollPlayerDamage` leaves out `targetIndex`).
-            critical = RollCrit(isFree ? faced : enemy);
+            critical = RollCrit(enemy);
             if (critical) multiplier *= 1.5;
             foreach (BonusKind kind in kinds) multiplier *= 1 + used.Take(kind, sums[(int)kind], _data.DamageBonusCaps);
             return multiplier;
@@ -406,6 +409,8 @@ namespace Fragmenta.Engine
         /// </summary>
         public void PlayerFalls(List<string> lines)
         {
+            // A shattered ward can have won the fight first. Then Game.FinishRound has the last word.
+            if (_state.Combat == null) return;
             if (!_combat.SavedFromDeath && HasSet("elderbark_survive_1hp"))
             {
                 _combat.SavedFromDeath = true;
@@ -430,7 +435,7 @@ namespace Fragmenta.Engine
             }
             if (_state.Downed) return;
             if (Injury.Load(_state.Injuries) + _combat.Downs.Count >= _data.Injuries.MaxLoad) lines.Add(Text.InjuriesKill);
-            else if (_state.Party.Exists(c => c.Standing))
+            else if (_state.Party.Exists(c => c.Standing && c.Kind == null))
             {
                 _state.Downed = true;
                 _combat.Downs.Add(_combat.LastHitType ?? "physical");

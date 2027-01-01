@@ -227,11 +227,10 @@ namespace Fragmenta.Engine
         public int HandTurns { get; set; }
         public int EvasionTurns { get; set; }
 
-        /// <summary>
-        /// JAVASCRIPT BUG, copied: it is meant to last 3 rounds, but nothing counts them
-        /// down, so it lasts until the fight ends (`elementalAvatarTurnsLeft`).
-        /// </summary>
-        public bool IsAvatar { get; set; }
+        public int AvatarTurns { get; set; }
+
+        /// <summary>The round that the player last changed elements for: the one after it, until they act.</summary>
+        public int SwitchedFor { get; set; } = -1;
 
         /// <summary>The next ability of an enemy this round does nothing.</summary>
         public bool Counterspell { get; set; }
@@ -277,7 +276,7 @@ namespace Fragmenta.Engine
         internal (double Strength, string DamageType)? LastEnemyAbility { get; set; }
 
         /// <summary>The last three different spells that hurt someone, newest first, for Old Magic.</summary>
-        public List<(string Name, int Damage)> Remembered { get; } = new List<(string Name, int Damage)>();
+        public List<(string Name, int Damage, string Element)> Remembered { get; } = new List<(string Name, int Damage, string Element)>();
 
         internal void PressAdvance(GameState state, bool attacking)
         {

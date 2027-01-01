@@ -19,9 +19,7 @@ namespace Fragmenta.Engine
             CombatState? combat = State.Combat;
             if (combat == null) return new List<string> { $"Nothing to {element.Ability.ToLowerInvariant()} outside a fight. Try 'explore' if you're looking for one." };
             if (LosesTurn) return LostTurn();
-            // JAVASCRIPT BUG, copied: once Offerendi has made the Mage's magic divine, the ability of the
-            // element they started with is refused (`primaryElement` in `useElementAbility`).
-            bool known = id == State.FirstElement || id == State.SecondElement || Trailblazing || (id == "transportation" && State.Equipment.HasEffect("world_walker"));
+            bool known = id == State.Element || id == State.SecondElement || Trailblazing || (id == "transportation" && State.Equipment.HasEffect("world_walker"));
             if (!known) return new List<string> { $"You haven't opened yourself to {element.Name}." };
             if (!KnowsEnough(element)) return new List<string> { $"You don't have the Knowledge for that yet. (needs Knowledge {element.KnowledgeRequired}+)" };
             if (CooldownOf(id) > 0) return new List<string> { $"{element.Ability} is still recovering — {CooldownOf(id)} more turn(s)." };
@@ -53,16 +51,37 @@ namespace Fragmenta.Engine
             return lines;
         }
 
-        /// <summary>Chooses the second element that Twin Attunement gives.</summary>
+        /// <summary>Chooses the second element that Twin Attunement gives, and later which of the two is active.</summary>
         public List<string> ChooseElement(string name)
         {
-            if (!State.PendingElementChoice) return new List<string> { "There's nothing to choose right now." };
+            RefuseThirdElement();
             string? id = _data.Elements.Where(e => Is(e.Key, name) || Is(e.Value.Name, name)).Select(e => e.Key).FirstOrDefault();
+            if (!State.PendingElementChoice) return new List<string> { id == null ? "There's nothing to choose right now." : SwitchTo(id) };
             if (id == null) return new List<string> { $"Choose a second element, beyond {FirstElementName}: {AllElements}." };
             if (id == State.FirstElement) return new List<string> { "That's already your primary element. Choose a different one." };
             State.SecondElement = id;
             State.PendingElementChoice = false;
             return new List<string> { $"Twin Attunement opens a second discipline: {_data.Elements[id].Name}. Your spells can now draw from either, each carrying its own rider." };
+        }
+
+        private void RefuseThirdElement()
+        {
+            if (State.SecondElement != null && State.Equipment.HasEffect("conduit_ascendant")) throw new NotSupportedException("A third element is not ported yet.");
+        }
+
+        // Once in a round. It doesn't use up the round.
+        private string SwitchTo(string id)
+        {
+            string name = _data.Elements[id].Name;
+            if (id != State.FirstElement && id != State.SecondElement) return $"You haven't opened yourself to {name}.";
+            if (id == State.ActiveElement) return $"{name} is already your active element.";
+            if (State.Combat != null)
+            {
+                if (State.Combat.SwitchedFor == State.Combat.Round + 1) return "You've already changed your active element this turn.";
+                State.Combat.SwitchedFor = State.Combat.Round + 1;
+            }
+            State.ActiveElement = id;
+            return $"Your active element shifts to {name}.";
         }
 
         private static bool Is(string a, string b) => string.Equals(a, b.Trim(), StringComparison.OrdinalIgnoreCase);

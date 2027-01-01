@@ -15,7 +15,6 @@ namespace Fragmenta.Engine
             /// <summary>The part of the player's Attack it uses.</summary>
             public double Attack = 1;
             /// <summary>A free strike, such as Riposte.</summary>
-            public bool IsFree;
             /// <summary>Instead, the part of their Magic.</summary>
             public double? Magic;
             /// <summary>The same as a random number between two.</summary>
@@ -230,7 +229,8 @@ namespace Fragmenta.Engine
                 }
                 else if (attack.Special == "raiseTargetCooldownsOnHit") Suppress(enemy, lines);
                 else if (attack.Special == "riftwalkerSeveringCut") Sever(enemy, lines);
-                else if (attack.Special != "raiseTargetCooldownIfAny") throw new NotSupportedException($"{attack.Name}: {attack.Special} is not ported yet.");
+                else if (attack.Special == "raiseTargetCooldownIfAny") Unmake(enemy, lines);
+                else throw new NotSupportedException($"{attack.Name}: {attack.Special} is not ported yet.");
                 if (spell) SpellHits(attack, enemy, damage, lines);
             };
         }
@@ -381,6 +381,7 @@ namespace Fragmenta.Engine
             if (_combat.SingleTauntTurns == 0) _combat.SingleTaunt = null;
             _combat.OnslaughtTurns = Math.Max(0, _combat.OnslaughtTurns - 1);
             _combat.HandTurns = Math.Max(0, _combat.HandTurns - 1);
+            _combat.AvatarTurns = Math.Max(0, _combat.AvatarTurns - 1);
             if (_combat.ChosenTurns > 0 && --_combat.ChosenTurns == 0) PayHealth((int)Math.Ceiling(_state.MaxHealth * 0.2), lines);
             NextBruiseRound();
             NextScoutRound();

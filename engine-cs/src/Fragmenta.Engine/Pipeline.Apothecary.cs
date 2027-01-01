@@ -90,8 +90,6 @@ namespace Fragmenta.Engine
         }
 
         // Weakened Host: an enemy with two of the player's statuses takes more damage.
-        // JAVASCRIPT BUG, copied: only from free strikes, because every other attack leaves this
-        // out (`rollPlayerDamageCoreForPipeline` never calls `calculateIncomingDamage`).
         private double Weakened(Enemy enemy, double damage) => Rank("weakened_host") > 0 && enemy.Statuses.Count >= 2 ? JsMath.Round(damage * 1.1) : damage;
 
         private void React(Enemy enemy, EnemyStatus status, int damage, string damageType, List<string> lines)

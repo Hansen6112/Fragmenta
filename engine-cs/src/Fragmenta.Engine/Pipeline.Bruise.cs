@@ -7,9 +7,6 @@ namespace Fragmenta.Engine
     // What only the Bruise's ability trees do in a fight.
     //
     // Left out because the JavaScript game doesn't do anything with it either:
-    // - Scrapper strengthens basic attacks with a weapon, and a Bruise makes none: theirs is a
-    //   spell (`isMage` in js/data/classes.js).
-    // - Patchwork Casting waits for the player to change elements, which nothing lets them do.
     // - Grounding Rift is about a weapon's hit on someone in the back row.
     // - Purloin takes only what strengthens an enemy, and no ported enemy gives itself any of that.
     internal sealed partial class Pipeline
@@ -105,7 +102,6 @@ namespace Fragmenta.Engine
         {
             int last = enemy.SelfDebuffs.Count - 1;
             if (last < 0) return;
-            enemy.Dispelled += enemy.SelfDebuffs[last].Def;
             enemy.SelfDebuffs.RemoveAt(last);
             lines.Add($"The cut unravels something -- a buff tears away from {Text.WithThe(enemy.Template.Name)}.");
         }
@@ -132,10 +128,11 @@ namespace Fragmenta.Engine
                 return;
             }
             _combat.Remembered.RemoveAll(spell => spell.Name == attack.Name);
-            _combat.Remembered.Insert(0, (attack.Name, damage));
+            _combat.Remembered.Insert(0, (attack.Name, damage, ActiveElement!));
             if (_combat.Remembered.Count > 3) _combat.Remembered.RemoveAt(3);
             if (Rank("twin_casting") > 0 && _rng.Next() < ByRank("twin_casting", 0.1, 0.18)) Echo(enemy, damage, 0.4, ActiveElement!, more => $"The cast echoes of its own accord for {more} more damage.", lines);
-            // JAVASCRIPT BUG, copied: the same as for the elements, see ElementAnswers.
+            // JAVASCRIPT BUG, copied: this always happens to the enemy the player faces, although
+            // a spell can hit others (`activeEnemySlot` in `applyAndReactPlayerActor`).
             if (Rank("arcane_bleed") > 0) Afflict(_combat.Target, "arcane_bleed", 3, AtLeastOne(damage * ByRank("arcane_bleed", 0.15, 0.25)));
         }
 
@@ -158,8 +155,8 @@ namespace Fragmenta.Engine
             lines.Add(line(more));
         }
 
-        private void Recall(int damage, double part, List<string> lines) =>
-            Echo(_combat.Target, damage, part, ActiveElement!, more => $"A trace of {NameOf(ActiveElement!).ToLowerInvariant()} lashes out for {more} more damage.", lines);
+        private void Recall((string Name, int Damage, string Element) spell, double part, List<string> lines) =>
+            Echo(_combat.Target, spell.Damage, part, spell.Element, more => $"A trace of {NameOf(spell.Element).ToLowerInvariant()} lashes out for {more} more damage.", lines);
 
         // ---- Everything else ----
 
@@ -201,12 +198,12 @@ namespace Fragmenta.Engine
                         return true;
                     }
                     lines.Add($"You recall the shape of your last cast, and {_combat.Remembered[0].Name.ToLowerInvariant()} answers again.");
-                    Recall(_combat.Remembered[0].Damage, self, lines);
+                    Recall(_combat.Remembered[0], self, lines);
                     return true;
                 case "grand_recollection":
                     lines.Add(_combat.Remembered.Count == 0 ? "You reach back through every spell you've cast this fight, but nothing answers -- you haven't cast anything elemental yet."
                         : "You reach back through every spell you've cast this fight, and they answer in turn.");
-                    foreach ((string _, int damage) in _combat.Remembered) Recall(damage, self, lines);
+                    foreach (var spell in _combat.Remembered) Recall(spell, self, lines);
                     return true;
                 case "step_between":
                     // JAVASCRIPT BUG, copied: the game doesn't understand it with a name after it, so this is

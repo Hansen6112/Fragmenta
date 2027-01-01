@@ -176,9 +176,7 @@ namespace Fragmenta.Engine
                 }
             }
             combat.CritBonus = 0;
-            // JAVASCRIPT BUG, copied: this comes after everyone has acted and is gone before anyone
-            // acts again, so Flicker Step does nothing (`useTreeAbility`).
-            if (node.Id == "blade_channel" && State.Rank("flicker_step") > 0 && State.Combat != null) combat.Buffs.Give(BuffKind.Agility, 15, 1);
+            if (node.Id == "blade_channel" && State.Rank("flicker_step") > 0 && State.Combat != null) combat.Buffs.Give(BuffKind.Agility, 15, 2);
             return lines;
         }
 

@@ -6,18 +6,9 @@ namespace Fragmenta.Engine
 {
     // What only the Mage's ability trees do in a fight, and what using two
     // elements after each other does (js/data/synergy.js).
-    //
-    // Left out because the JavaScript game doesn't do anything with it either:
-    // - Unmaking never does more damage to an enemy whose ability isn't ready: the
-    //   calculation of a spell isn't told which ability it is (`rollPlayerDamageCoreForPipeline`).
-    //   It doesn't make that ability wait longer either, because the JavaScript looks for it
-    //   in a copy of the enemy (`raiseTargetCooldownIfAny`).
-    // - Two elements that stun together don't stun: nothing reads `enemyStunned`.
     internal sealed partial class Pipeline
     {
-        // JAVASCRIPT BUG, copied: the player can't change this. It is always the element they
-        // started with, except during Twinned Cast (nothing calls `switchActiveElement`).
-        private string? ActiveElement => _switchedTo ?? _state.Element;
+        private string? ActiveElement => _switchedTo ?? _state.ActiveElement;
 
         private string? _switchedTo;
 
@@ -42,22 +33,21 @@ namespace Fragmenta.Engine
         {
             int more = Rank("spellstrike") > 0 ? JsMath.Round(PlayerAtk * 0.75) : 0;
             int damage = RollSpellDamage(target, DamageTypeOf(element), new BonusesUsed(), 1, more);
-            if (_combat.IsAvatar) damage = AtLeastOne(damage * (1 + ByRank("elemental_avatar", 0.2, 0.3)));
+            if (_combat.AvatarTurns > 0) damage = AtLeastOne(damage * (1 + ByRank("elemental_avatar", 0.2, 0.3)));
             AfterDamageRoll(damage);
             damage += FromUnifiedTheory;
             _basicDamage = damage;
             Hurt(target, damage, element);
             lines.Add($"{Text.About(_data.Elements[element].Verb, target)} for {damage} damage.");
             if (target.Hp <= 0) return;
-            if (Rank("arc_edge") > 0 || _combat.IsAvatar) ElementAnswers(target, damage, _combat.IsAvatar ? 1 : ByRank("arc_edge", 0.15, 0.25), 1, lines);
+            if (Rank("arc_edge") > 0 || _combat.AvatarTurns > 0) ElementAnswers(target, damage, _combat.AvatarTurns > 0 ? 1 : ByRank("arc_edge", 0.15, 0.25), 1, lines);
         }
 
         // Twinned Cast: one spell of each element. If the first kills, the other goes for the next enemy.
         private bool TwinSpells(TreeAttack attack, Swing swing, List<string> lines)
         {
             bool hit = false;
-            // JAVASCRIPT BUG, not copied: using it before choosing a second element stops the
-            // JavaScript with an error. Here it uses the first one twice.
+            // Before the second one is chosen, the first is used twice.
             foreach (string element in new[] { _state.FirstElement!, _state.SecondElement ?? _state.FirstElement! })
             {
                 if (_state.Combat == null || _combat.Target.Hp <= 0) break;
@@ -88,8 +78,6 @@ namespace Fragmenta.Engine
             ElementAnswers(enemy, damage, surely ? 1 : attack.ElementHits!.Value, attack.ElementTurns, lines);
         }
 
-        // JAVASCRIPT BUG, copied: what happens to an enemy always happens to the one the player faces,
-        // although a spell can hit others and the text names those (`activeEnemySlot` in `fireOnHit` and the rest).
         private void ElementAnswers(Enemy enemy, int damage, double chance, double longer, List<string> lines)
         {
             if (_rng.Next() < chance) Answer(ActiveElement!);
@@ -97,7 +85,7 @@ namespace Fragmenta.Engine
 
             void Answer(string element)
             {
-                if (_data.Elements.TryGetValue(element, out Element? known)) ElementHits(element, _combat.Target, $"{Text.About(known.Verb, enemy)} for {damage} damage", damage, lines, longer);
+                if (_data.Elements.TryGetValue(element, out Element? known)) ElementHits(element, enemy, $"{Text.About(known.Verb, enemy)} for {damage} damage", damage, lines, longer);
             }
         }
 
@@ -125,16 +113,25 @@ namespace Fragmenta.Engine
 
         private static void Delay(Enemy enemy, string ability, int rounds) => enemy.Cooldowns[ability] = (enemy.Cooldowns.TryGetValue(ability, out int left) ? left : 0) + rounds;
 
-        // JAVASCRIPT BUG, copied: it is meant to make them wait longer, but the numbers are
-        // added to a copy of the enemy (`raiseTargetCooldownsOnHit`).
-        private static void Suppress(Enemy enemy, List<string> lines)
+        private void Suppress(Enemy enemy, List<string> lines)
         {
-            if (enemy.Template.Actives.Count > 0) lines.Add($"{Text.WithThe(enemy.Template.Name)}'s readiness falters under the suppression.");
+            if (enemy.Template.Actives.Count == 0) return;
+            foreach (string id in enemy.Template.Actives) Delay(enemy, id, Rank("suppress"));
+            lines.Add($"{Text.WithThe(enemy.Template.Name)}'s readiness falters under the suppression.");
         }
 
-        // The last thing it gave itself, or all of them.
-        // JAVASCRIPT BUG, copied: only its end is taken away, so what it did to the enemy's stats
-        // stays for the rest of the fight (`removeEnemySelfBuff`). No ported enemy gives itself
+        private static IEnumerable<string> Recovering(Enemy enemy) => enemy.Template.Actives.Where(id => enemy.Cooldowns.TryGetValue(id, out int left) && left > 0);
+
+        // Unmaking: the ability that would be ready first.
+        private static void Unmake(Enemy enemy, List<string> lines)
+        {
+            string? next = Recovering(enemy).OrderBy(id => enemy.Cooldowns[id]).FirstOrDefault();
+            if (next == null) return;
+            Delay(enemy, next, 2);
+            lines.Add($"{Text.WithThe(enemy.Template.Name)}'s unravelling readiness slips further away.");
+        }
+
+        // The last thing it gave itself, or all of them. No ported enemy gives itself
         // anything good, only less Defense for Committed Assault.
         private void Dispel(string name, bool all, List<string> lines)
         {
@@ -146,7 +143,6 @@ namespace Fragmenta.Engine
                 return;
             }
             int first = all ? 0 : gave.Count - 1;
-            _combat.Target.Dispelled += gave.Skip(first).Sum(d => d.Def);
             gave.RemoveRange(first, gave.Count - first);
             lines.Add(all ? $"{name} tears every active self-buff from {Text.WithThe(enemy)}." : $"{name} strips a self-buff from {Text.WithThe(enemy)}.");
             if (Rank("siphon_ward") == 0) return;
@@ -266,6 +262,7 @@ namespace Fragmenta.Engine
                     lines.Add("Molten rock sheathes you as it sheathes them — armor and injury from the same casting.");
                     break;
                 case "lightning+water":
+                    Afflict(enemy, "stunned", 1);
                     lines.Add($"The water carries the charge through every part of {name} at once.");
                     break;
                 case "earth+water":
@@ -277,9 +274,11 @@ namespace Fragmenta.Engine
                     lines.Add($"Stone and acid together — {name}'s defenses erode like a cliff face.");
                     break;
                 case "force+transportation":
+                    Afflict(enemy, "stunned", 1);
                     lines.Add($"You arrive already swinging — {name} is hit before it registers you've moved.");
                     break;
                 case "force+lightning":
+                    Afflict(enemy, "stunned", 1);
                     lines.Add($"Sound and force arrive on top of each other — {name} reels from both.");
                     break;
                 case "air+transportation":
@@ -287,8 +286,6 @@ namespace Fragmenta.Engine
                     lines.Add("You're already somewhere else by the time the air finishes moving.");
                     break;
                 default:
-                    // JAVASCRIPT BUG, not copied: with River Harmony and divine magic this stops the
-                    // JavaScript with an error (`genericSynergy`).
                     lines.Add($"Your mastery of {NameOf(id)} and {NameOf(other)} resonates — this cast lands harder.");
                     break;
             }
@@ -330,7 +327,7 @@ namespace Fragmenta.Engine
                     lines.Add($"Both elements blaze through your hands — for {turns} round(s), every spell carries both riders and deals {(rank == 1 ? 15 : 25)}% more damage.");
                     return true;
                 case "elemental_avatar":
-                    _combat.IsAvatar = true;
+                    _combat.AvatarTurns = turns;
                     lines.Add($"Your blade becomes an extension of the primary element — for {turns} round(s), every basic attack carries your rider and deals {(rank == 1 ? 20 : 30)}% more damage.");
                     return true;
                 case "overreach":

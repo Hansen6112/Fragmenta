@@ -156,12 +156,12 @@ public sealed class Transcript
                     staggers = c.HidingStaggers, struckFromHiding = c.StruckFromHiding,
                 });
             }
-            if (s.Element != null) snapshot["trees"]!["elements"] = new JArray(s.FirstElement!, s.SecondElement!, s.PendingElementChoice);
+            if (s.Element != null) snapshot["trees"]!["elements"] = new JArray(s.FirstElement!, s.SecondElement!, s.PendingElementChoice, s.ActiveElement!);
             if (c != null && s.Class == "mage")
             {
                 snapshot["trees"]!["mage"] = JObject.FromObject(new
                 {
-                    turns = new[] { c.HandTurns, c.EvasionTurns }, avatar = c.IsAvatar, counterspell = c.Counterspell, last = c.LastCast,
+                    turns = new[] { c.HandTurns, c.EvasionTurns }, avatar = c.AvatarTurns, counterspell = c.Counterspell, last = c.LastCast,
                     warded = new[] { c.Warded }.Concat(s.Party.Select(p => p.Warded)), shields = s.Party.Select(p => p.TempHealth), eroded = c.Enemies.Select(e => e.Eroded),
                 });
             }
@@ -171,7 +171,7 @@ public sealed class Transcript
                 {
                     strain = c.Strain, exhausted = c.Exhausted, turns = new[] { c.UnboundTurns, c.MistTurns, c.VeilTurns }, concealed = c.Concealed, position = c.PlayerPosition,
                     oldTricksUsed = c.OldTricksUsed, slipped = c.Slipped, partingShot = c.PartingShot, stepsUnbound = c.StepsUnbound, corpses = c.Corpses,
-                    remembered = c.Remembered.Select(r => $"{r.Name} {r.Damage}"),
+                    remembered = c.Remembered.Select(r => $"{r.Name} {r.Damage} {r.Element}"),
                 });
             }
             if (c != null && s.Class == "apothecary")

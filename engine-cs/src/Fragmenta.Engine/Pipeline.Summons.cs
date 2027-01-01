@@ -126,7 +126,7 @@ namespace Fragmenta.Engine
             int? damage = CompanionAttack(summon, target, summon.Kind != SummonKind.Familiar, lines);
             if (damage == null || !target.Alive) return;
             if (carvings > 0 && _rng.Next() < ByRank("elemental_carvings", 0.25, 0.5))
-                ElementHits(ActiveElement!, _combat.Target, $"{Text.About(_data.Elements[ActiveElement!].Verb, target)} for {damage} damage", damage.Value, lines);
+                ElementHits(ActiveElement!, target, $"{Text.About(_data.Elements[ActiveElement!].Verb, target)} for {damage} damage", damage.Value, lines);
             if (summon.Kind == SummonKind.Familiar && Rank("breath_that_remains") > 0 && _rng.Next() < ByRank("breath_that_remains", 0.25, 0.5))
             {
                 Afflict(target, "chilled");
@@ -222,9 +222,7 @@ namespace Fragmenta.Engine
         }
 
         // JAVASCRIPT BUG, copied: nobody is told that they fall, or what their bones do to the enemies
-        // (`resolvePlayerDefeatOrDowned` drops those lines). And with only summons beside them the player goes
-        // down instead of losing, although nobody is left to fight on. That fight can't end: nothing the
-        // player does works, and no enemy can finish them (`standingAllies` counts summons).
+        // (`resolvePlayerDefeatOrDowned` drops those lines).
         private void SummonsFallWithPlayer()
         {
             foreach (Companion summon in Summons()) EndSummon(summon, "", new List<string>());
