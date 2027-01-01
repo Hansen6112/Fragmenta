@@ -88,7 +88,8 @@ With the Divine Regalia:
   `combat.player` (`adaptiveTideGrowth`).
 - With Blessing of Creation, everything that lasts a few turns lasts 1.25, which
   is as good as 2. The 1.25 is meant for its strength
-  (`threadStatusAppliedDuration`).
+  (`threadStatusAppliedDuration`). What Avatar of Knowledge, Chaos or Endurance
+  added then also stays until the fight ends (`beginTurn` waits for exactly 0).
 - Avatar of Devotion's heal for someone saved from death also comes when nothing
   else saves them, without a word. Often that is enough to survive
   (`checkDeathPrevention`).

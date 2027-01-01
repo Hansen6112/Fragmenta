@@ -205,6 +205,7 @@ async function record(name, seed, character, choose) {
       lines = command.startsWith("encounter ") ? G("startCombat")(s, command.slice(10))
         : command.startsWith("discover ") ? (G("discoverTree")(s, command.slice(9)), [])
         : command.startsWith("hurt ") ? (s.health = Number(command.slice(5)), [])
+        : command.startsWith("souls ") ? (s.soulLedgerCount = Number(command.slice(6)), [])
         : command.startsWith("moment ") ? (G("setAdvancedStoryFlag")(s, command.slice(7)), [])
         : await G("handleInput")(command, s);
     } catch (error) {
@@ -577,7 +578,15 @@ async function recordSpells(count, masterSeed) {
 }
 
 // What heals the player themselves (water does, for a caster), and what saves them.
-const WORN_WITH_REGALIA = { cleansing_current: ["calm_waters"], calm_waters: ["cleansing_current"], avatar_of_devotion: ["last_stand", "between_worlds", "cleansing_current", "calm_waters"], avatar_of_bloom: ["cleansing_current"], overflowing_life: ["mercys_gift"], endless_current: ["cleansing_current"] };
+const WORN_WITH_REGALIA = {
+  cleansing_current: ["calm_waters"], calm_waters: ["cleansing_current"], overflowing_life: ["mercys_gift"], endless_current: ["cleansing_current"], avatar_of_bloom: ["cleansing_current"],
+  avatar_of_devotion: ["last_stand", "between_worlds", "cleansing_current", "calm_waters"],
+};
+// More that is worn together, which needs no healing.
+const ALSO_WITH_REGALIA = {
+  ordered_mind: ["natures_persistence"], natures_persistence: ["ordered_mind"], prepared_response: ["shared_burden", "stones_patience"], shared_burden: ["prepared_response"], blessing_of_stone: ["prepared_response", "shared_burden"],
+  winds_of_change: ["expanding_mind"], avatar_of_chaos: ["expanding_mind"], clash_of_steel: ["riposte"], avatar_of_fate: ["unlikely_outcome"],
+};
 
 // Fights in Divine Regalia: `count` for each effect of a piece and each bonus
 // of a set. By every class, with abilities from trees, often too weak to win
@@ -598,29 +607,33 @@ async function recordRegalia(count, masterSeed) {
         full[d.slot] = (full[d.slot] || 0) + 1;
         gear.push(name);
       };
+      // An element that some enemies resist or are weak to, or that helps to evade.
+      const special = { avatar_of_knowledge: pick(["frost", "fire"]), blessing_of_freedom: "air" }[focus];
+      const heals = /^(calm_waters|cleansing_current)$/.test(focus); // They need a status and healing at once.
       // For what answers low Health, or comes after it, most fights start with low Health.
-      const starts = /^avatar_of_|love_endures/.test(focus) ? below(4) : !below(8), helps = (WORN_WITH_REGALIA[focus] || []).filter(() => below(2));
-      const own = items.filter(([, d]) => (found ? d.set === found.name : (d.effects || []).includes(focus)));
+      const starts = /^avatar_of_|love_endures/.test(focus) ? below(4) : !below(8), helps = (WORN_WITH_REGALIA[focus] || []).filter(() => below(2)), lasts = /^(passing_whisper|victors_momentum|archive_eternal|soul_ledger)$/.test(focus) && !below(3);
+      const own = items.filter(([, d]) => (found ? d.set === found.name && !(focus === "ever_forward" && d.effects.includes("wanderers_reward")) : (d.effects || []).includes(focus)));
       const wanted = found ? found.tier + below(7 - found.tier) : 1;
       for (let tries = 0; gear.length < wanted && tries < 300; tries++) wear(own);
-      for (const effect of helps) wear(items.filter(([, d]) => (d.effects || []).includes(effect)));
+      for (const effect of [...(focus === "calm_waters" ? WORN_WITH_REGALIA[focus] : helps), ...(ALSO_WITH_REGALIA[focus] || [])]) wear(items.filter(([, d]) => (d.effects || []).includes(effect)));
       const set = !found && !below(3) ? G("ITEM_DEFS")[gear[0]].set : pick(sets)[0];
       const style = below(4); // Nothing else, two sets, any other pieces, or any other gear.
       for (let n = style === 0 ? 0 : 3 + below(20); n > 0; n--) wear(items.filter(([, d]) => (style === 1 ? d.set === set : style === 2 ? isRegalia(d) : true)));
       const manyKinds = /^(ever_forward|universal_understanding|momentum_unbound)$/.test(focus); // Attacks, an element and abilities from trees.
-      const classId = pick(helps.length || manyKinds ? ["mage", "bruise"] : ["warrior", "scout", "apothecary", "mage", "bruise"]), caster = classId === "mage" || classId === "bruise";
+      const classId = pick(helps.length || manyKinds || (special && below(3)) ? ["mage", "bruise"] : ["warrior", "scout", "apothecary", "mage", "bruise"]), caster = classId === "mage" || classId === "bruise";
       if (caster) gear.splice(0, gear.length, ...gear.filter((name) => !(G("ITEM_DEFS")[name].effects || []).includes("conduit_ascendant")));
-      const level = below(3) ? 8 + below(18) : 1 + below(10), element = helps.length && below(3) ? "water" : pick(MAGIC);
+      const level = below(3) ? 8 + below(18) : 1 + below(10), element = heals || (helps.length && below(3)) ? "water" : special && below(4) ? special : pick(MAGIC);
       const character = {
         race: "human", origin: "human_legionary", class: classId, ...(caster ? { element } : {}), level, xp: below(3) ? 0 : level * 100 - 5, hour: below(24),
         items: gear, abilityPoints: manyKinds ? 15 + below(25) : below(3) ? below(40) : 0, souls: below(3) ? 99 - below(3) : 0, ...(below(4) ? {} : { companions: pick([["kessa"], ["hadrian"], ["kessa", "hadrian"]]) }),
-        pointBuy: { health: [-60, -20, 20, 150, 150][level > 8 ? below(5) : 1 + below(4)], atk: [-60, -40, -20, 0][below(4)], magic: [-60, -40, -20, 0][below(4)], def: [-60, -40, -20, 0][below(4)], accuracy: below(3) ? 10 : 0, agility: [0, 0, 10, 25][below(4)], speed: [-10, 0, 5][below(3)], knowledge: below(3) ? 10 : 40 },
+        pointBuy: lasts ? { health: 150, atk: 60, magic: 60, def: 40, accuracy: 20, agility: 0, speed: 10, knowledge: 40 } : { health: [-60, -20, 20, 150, 150][level > 8 ? below(5) : 1 + below(4)], atk: [-60, -40, -20, 0][below(4)], magic: [-60, -40, -20, 0][below(4)], def: [-60, -40, -20, 0][below(4)], accuracy: below(3) ? 10 : 0, agility: [0, 0, 10, 25][below(4)], speed: [-10, 0, 5][below(3)], knowledge: below(3) ? 10 : 40 },
       };
       const nodes = G("getClassTrees")(classId).flatMap((tree) => tree.nodes.map((node) => ({ tree, node })));
       const toEquip = gear.map((n) => n.toLowerCase());
-      let fights = 1 + below(4), tries = 45, hurt = false;
+      let fights = lasts ? 25 : 1 + below(4), tries = 45, hurt = false;
       out.push(await record(`${focus}-${i}`, below(4294967296), character, (s, turn) => {
-        if ((s.health <= 0 && !s.playerDowned) || turn > 130) return null;
+        if ((s.health <= 0 && !s.playerDowned) || turn > (lasts ? 300 : 130)) return null;
+        if (lasts && focus === "soul_ledger" && s.soulLedgerCount > 100 && s.soulLedgerCount < 150 && !s.combat && !s.flags.pendingSoulLedgerChoice) return "souls 199";
         if (s.flags.pendingSoulLedgerChoice && !s.combat) return `choose ${pick(["health", "magic", "defense", "defense", "wisdom"])}`;
         if (caster && s.flags.pendingTwinAttunementChoice) return `choose ${G("ELEMENTS")[pick(MAGIC)].name.toLowerCase()}`;
         if (!s.combat) {
@@ -630,13 +643,15 @@ async function recordRegalia(count, masterSeed) {
             if (can.length) return `train ${pick(started.length && below(5) ? started : can).node.name.toLowerCase().replace(/^the /, "")}`;
           }
           hurt = starts;
+          if (heals && fights > 0 && below(4)) { fights -= 1; return "encounter cave_scorpion"; }
+          if (focus === "avatar_of_knowledge" && fights > 0 && below(3)) { fights -= 1; return "encounter veilwing"; }
           return fights-- > 0 ? `encounter ${below(3) ? pick(GROUPED) : SOLITARY}` : null;
         }
         if (hurt) { hurt = false; return `hurt ${Math.ceil(s.maxHealth * (0.1 + below(20) / 100))}`; }
         const ready = nodes.filter((x) => s.learnedNodes[x.node.id] && x.node.ability && !(s.combat.cooldowns[x.node.id] > 0));
         // With these the game stops when an element's ability is used.
         const breaks = G("hasEffect")(s, "wanderers_reward") || (G("hasSetTier")(s, "Regalia of the Endless Horizon", 4) && new Set(s.combat.player.actionTypeHistory).size === 3);
-        if (caster && !breaks && below(3)) { const id = s.secondaryElement && below(2) ? s.secondaryElement : element; if (!(s.combat.cooldowns[id] > 0) || !below(6)) return verb(id); }
+        if (caster && !breaks && (below(3) || heals)) { const id = s.secondaryElement && below(2) ? s.secondaryElement : element; if (!(s.combat.cooldowns[id] > 0) || !below(6)) return verb(id); }
         if (!breaks && !below(s.combat.player.avatarOfFreedomTurns > 0 ? 3 : 25)) return verb(pick(MAGIC));
         if (ready.length && below(3)) return pick(ready).node.name.toLowerCase();
         return below(12) ? "attack" : below(3) ? pickTarget(s, below) : "flee";

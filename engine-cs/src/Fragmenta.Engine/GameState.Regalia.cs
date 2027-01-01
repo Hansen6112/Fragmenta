@@ -72,7 +72,8 @@ namespace Fragmenta.Engine
             if (Equipment.HasSetBonus("heartward_bond")) Combat!.Strengthen(turns, Scaled(2), Scaled(2), Scaled(2));
             // JAVASCRIPT BUG, copied: with Blessing of Creation everything lasts 1.25 turns, which is as
             // good as 2. Its 1.25 is meant for the amount (`threadStatusAppliedDuration`).
-            return Equipment.HasSetBonus("blessing_of_creation") ? 2 : turns;
+            Combat!.TurnsAreUneven = Equipment.HasSetBonus("blessing_of_creation");
+            return Combat.TurnsAreUneven ? 2 : turns;
         }
 
         /// <summary>Blessing of Creation: Attack, Defense, Magic or Knowledge for a few rounds is a quarter more.</summary>

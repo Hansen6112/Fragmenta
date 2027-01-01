@@ -84,6 +84,7 @@ public sealed class Transcript
         ["target", var name] => game.Target(name),
         ["discover", var id] => Quietly(() => game.DiscoverTree(id)),
         ["hurt", var health] => Quietly(() => game.State.Health = int.Parse(health)),
+        ["souls", var count] => Quietly(() => game.State.Souls = int.Parse(count)),
         ["moment", var id] => Quietly(() => game.ReachStoryMoment(id)),
         ["trees"] => game.ShowTrees(),
         ["train", var name] => game.Train(name),

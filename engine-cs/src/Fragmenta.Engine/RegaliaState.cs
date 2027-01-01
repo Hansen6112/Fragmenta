@@ -147,6 +147,9 @@ namespace Fragmenta.Engine
             }
         }
 
+        /// <summary>See GameState.LastsFor.</summary>
+        internal bool TurnsAreUneven { get; set; }
+
         /// <summary>Counts down what the Regalia gave, when a round starts.</summary>
         internal void NextRegaliaRound()
         {
@@ -160,6 +163,9 @@ namespace Fragmenta.Engine
             for (int i = 0; i < _avatarTurns.Length; i++)
             {
                 if (_avatarTurns[i] == 0 || --_avatarTurns[i] > 0) continue;
+                // JAVASCRIPT BUG, copied: what the Avatar gave then stays, because 1.25 turns never come
+                // down to exactly 0 (`beginTurn`).
+                if (TurnsAreUneven) continue;
                 if (i == (int)DivineAvatar.Knowledge) KnowledgeBuff = 0;
                 if (i == (int)DivineAvatar.Chaos) Array.Clear(Chaos, 0, Chaos.Length);
                 if (i == (int)DivineAvatar.Endurance) EnduranceStacks = 0;
