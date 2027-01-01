@@ -49,6 +49,15 @@ function record(code, description, fn) {
   }
   ledger.push({ code, description, pass: passed && errors === 0, errors, detail });
 }
+// Bug fix (2 Jan 2027), Bug 85: a dedicated async-aware sibling to
+// record, for a test that needs the real, async handleInput (parser.js)
+// dispatch rather than calling switchActiveElement directly -- pushes a
+// placeholder entry immediately and resolves it from the async IIFE at
+// the bottom of this file, right before the final tally.
+function recordAsync(code, description, asyncFn) {
+  const entry = { code, description, pass: false, errors: 0, detail: null, _pending: asyncFn() };
+  ledger.push(entry);
+}
 
 function freshBruiseInCombat(sb, element, L) {
   const s = sb.makePlayer("bruise", L || 20);
@@ -66,6 +75,10 @@ function freshBruiseInCombat(sb, element, L) {
 function withForcedHit(sb, fn) {
   sb.G("__savedAttackConnects = attackConnects; attackConnects = () => true;");
   try { return fn(); } finally { sb.G("attackConnects = __savedAttackConnects;"); }
+}
+function withForcedChance(sb, chance, fn) {
+  sb.G(`__savedRandom = Math.random; Math.random = () => ${chance};`);
+  try { return fn(); } finally { sb.G("Math.random = __savedRandom;"); }
 }
 function learn(s, nodeId, rank) {
   s.learnedNodes[nodeId] = rank;
@@ -338,6 +351,37 @@ record("PATCHWORK-CASTING-DOES-NOT-BOOST-A-BASIC-ATTACK-01", "isSpell:false neve
   const value = entry.value({ holder: s, isSpell: false });
   return { pass: value === null, value };
 });
+// Bug fix (2 Jan 2027), Bug 85: same root cause as Bug 67 -- every
+// existing Patchwork Casting test above calls switchActiveElement
+// (combat.js) directly, never through the real "attune"/"choose"/
+// "focus" verb (cmdChoose, parser.js), so none of them would have
+// caught Bug 67's own dispatch gap ("choose <element>" never reaching
+// switchActiveElement at all) even though THIS node's own doc is what
+// that gap broke end to end. Bug 67's fix already wired cmdChoose up;
+// this drives the real async handleInput dispatch (recordAsync, above)
+// to confirm Patchwork Casting's bonus actually lands through it,
+// rather than re-testing the same already-covered direct-call path.
+recordAsync("PATCHWORK-CASTING-APPLIES-THROUGH-THE-REAL-ATTUNE-VERB-DISPATCH-01", "casting Raw Bolt right after \"attune water\" (the real player-facing command, not a direct switchActiveElement call) deals more damage with Patchwork Casting learned than without", async () => {
+  const sb = buildSandbox(true);
+  const s1 = freshBruiseInCombat(sb, "fire", 20);
+  s1.secondaryElement = "water";
+  learn(s1, "raw_bolt", 1);
+  learn(s1, "patchwork_casting", 3);
+  await sb.G("handleInput")("attune water", s1);
+  const before1 = sb.G("activeEnemySlot")(s1.combat).hp;
+  withForcedHit(sb, () => withForcedChance(sb, 0.5, () => sb.G("useTreeAbility")(s1, "raw_bolt")));
+  const dmg1 = before1 - sb.G("activeEnemySlot")(s1.combat).hp;
+
+  const sb2 = buildSandbox(true);
+  const s2 = freshBruiseInCombat(sb2, "fire", 20);
+  s2.secondaryElement = "water";
+  learn(s2, "raw_bolt", 1);
+  await sb2.G("handleInput")("attune water", s2);
+  const before2 = sb2.G("activeEnemySlot")(s2.combat).hp;
+  withForcedHit(sb2, () => withForcedChance(sb2, 0.5, () => sb2.G("useTreeAbility")(s2, "raw_bolt")));
+  const dmg2 = before2 - sb2.G("activeEnemySlot")(s2.combat).hp;
+  return { pass: dmg1 > dmg2, dmg1, dmg2 };
+});
 
 // ---- Turn the Tables (capstone) ----
 record("TURN-THE-TABLES-REPLAYS-THE-LAST-CAPTURED-ENEMY-ABILITY-AT-RANK-POWER-01", "rank 2 (80% power) deals damage scaled off the captured dmgMult", () => {
@@ -395,7 +439,24 @@ record("TURN-THE-TABLES-CAPTURES-THE-LAST-NAMED-ENEMY-ABILITY-FROM-RESOLVEENEMYA
   return { pass: !!captured && captured.name === "Test Ability" && captured.dmgMult === 1.2, captured };
 });
 
-const passed = ledger.filter((l) => l.pass).length;
-console.log(ledger.map((l) => `${l.pass ? "PASS" : "FAIL"} ${l.code}: ${l.description}${l.pass ? "" : ` -- ${JSON.stringify(l.detail)}`}`).join("\n"));
-console.log(`RESULT: ${passed}/${ledger.length}`);
-if (passed !== ledger.length) process.exitCode = 1;
+// Bug fix (2 Jan 2027), Bug 85: resolve every recordAsync entry's
+// pending promise before tallying -- record's own entries have no
+// _pending field, so they're skipped untouched.
+(async () => {
+  for (const entry of ledger) {
+    if (!entry._pending) continue;
+    try {
+      const ok = await entry._pending;
+      entry.pass = ok && typeof ok === "object" && "pass" in ok ? !!ok.pass : !!ok;
+      entry.detail = ok;
+    } catch (e) {
+      entry.errors = 1;
+      entry.detail = { error: e.message, stack: (e.stack || "").split("\n").slice(0, 5).join(" / ") };
+    }
+    delete entry._pending;
+  }
+  const passed = ledger.filter((l) => l.pass).length;
+  console.log(ledger.map((l) => `${l.pass ? "PASS" : "FAIL"} ${l.code}: ${l.description}${l.pass ? "" : ` -- ${JSON.stringify(l.detail)}`}`).join("\n"));
+  console.log(`RESULT: ${passed}/${ledger.length}`);
+  if (passed !== ledger.length) process.exitCode = 1;
+})();
