@@ -1,0 +1,20 @@
+range: e80aacd21eef8030989222c29e16b8a8130a790d..38ec5595c4f6e9e3d4aca1bfef9bf01410bc3a7b
+=== 38ec5595c4f6e9e3d4aca1bfef9bf01410bc3a7b 2027-01-01 22:27:09 +0000
+Bug 92: Echo of Elsewhere's line is a nested list instead of a plain line
+echoOfElsewhereRetaliate's flavorLineFn (modifiers.js) returned an
+array of one string instead of a plain string, unlike every other
+reflectDamageToAttacker caller and resolveEnemyDotTick's own
+flavorLine convention. applyAndReactTickOnEnemy wraps whatever the
+flavorLine returns in its own array (pipeline.js), so the "phantom
+copy" line was a genuinely nested array, not a string -- rendered as
+a nested list instead of plain text wherever the UI maps over a
+fight's own output lines. Returns a plain string now, matching every
+other caller.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/modifiers.js                    | 12 +++++++++++-
+ tools/tests/bruise_riftwalker_ledger.js | 19 +++++++++++++++++++
+ 2 files changed, 30 insertions(+), 1 deletion(-)
