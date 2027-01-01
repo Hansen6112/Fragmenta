@@ -1,0 +1,33 @@
+range: 4d678564c3c02f657e6137994d105c96cf81d86f..911d722aab8cdf977a4e2360a1ddcb3f00e90c92
+=== 911d722aab8cdf977a4e2360a1ddcb3f00e90c92 2027-01-01 02:36:27 +0000
+Fix bug 50: Exploit the Gap had no real Scout-side way to reach Stagger
+Exploit the Gap's own precondition (enemyHasStatus(slot, "stagger"))
+was built correctly, but no Scout ability anywhere applied Stagger --
+only a Warrior ally's Shield Slam/Skullsplitter ever did. Checked the
+Scout design doc for a lead: its Nightblade section describes an
+unbuilt "Cutthroat" fork whose Cheap Shot would Stagger from
+Concealment, but that fork was never implemented (the shipped
+Nightblade tree uses an entirely different node set), so there's no
+existing ability to simply wire up.
+
+Per Tyler: Shadow Step and Vanishing Act, the two Nightblade actives
+that enter Concealment, now also queue a Stagger for whatever the
+next hit made from that Concealment actually lands on
+(alsoQueuesStaggerOnNextHit, a new declared ability field read
+alongside entersConcealed in applyTreeUtilityAbilityEffect, combat.js
+-- sets pendingConcealedStagger, consumed by
+rollPlayerDamageCoreForPipeline, pipeline.js, the same "next hit from
+Concealment" moment Twice the Knife's own follow-up is keyed off).
+Flat 2-round Stagger, matching Shield Slam/Skullsplitter rank 1's own
+duration -- neither node has an existing rank axis that maps onto a
+stagger-duration scale.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/abilitytrees.js                | 19 ++++++++++--
+ js/engine/combat.js                    |  9 ++++++
+ js/engine/pipeline.js                  | 13 +++++++++
+ tools/tests/scout_nightblade_ledger.js | 53 ++++++++++++++++++++++++++++++++++
+ 4 files changed, 92 insertions(+), 2 deletions(-)

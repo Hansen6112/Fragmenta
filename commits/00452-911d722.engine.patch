@@ -1,0 +1,44 @@
+diff --git a/js/engine/combat.js b/js/engine/combat.js
+index f54fc1c..73661a3 100644
+--- a/js/engine/combat.js
++++ b/js/engine/combat.js
+@@ -10658,6 +10658,15 @@ function applyTreeUtilityAbilityEffect(state, node, rank, creature, ally) {
+       : Math.random() < a.entersConcealed.chancePctByRank[Math.min(rank, a.entersConcealed.chancePctByRank.length) - 1];
+     if (entered) {
+       state.combat.player.concealed = true;
++      // Bug fix (2 Jan 2027), Bug 50, per Tyler: Shadow Step and
++      // Vanishing Act both declare alsoQueuesStaggerOnNextHit --
++      // queues a one-shot flag consumed by rollPlayerDamageCoreForPipeline
++      // (pipeline.js) the moment the next hit from this Concealment
++      // actually lands, Staggering whatever it hits. Gives Exploit the
++      // Gap's own "needs a Staggered enemy" precondition a real Scout-
++      // side source, where before only a Warrior ally's Shield Slam/
++      // Skullsplitter ever applied Stagger.
++      if (a.alsoQueuesStaggerOnNextHit) state.combat.player.pendingConcealedStagger = true;
+       lines.push(`${node.name} -- you slip from sight, vanishing into Concealment.`);
+     } else {
+       lines.push(`${node.name} fails to find the shadows this time.`);
+diff --git a/js/engine/pipeline.js b/js/engine/pipeline.js
+index 48f6ef3..4f756a0 100644
+--- a/js/engine/pipeline.js
++++ b/js/engine/pipeline.js
+@@ -2551,6 +2551,19 @@ function rollPlayerDamageCoreForPipeline(actor, target, ctx, activeElement, acti
+   state.combat.player.wasConcealedThisAttack = wasConcealedForThisAttack;
+   const enemySlot = target.store;
+   const creature = enemySlot.creatureObj;
++  // Bug fix (2 Jan 2027), Bug 50, per Tyler: Shadow Step/Vanishing
++  // Act's own alsoQueuesStaggerOnNextHit (combat.js) stashes
++  // pendingConcealedStagger the moment Concealment is entered --
++  // consumed right here, on the first hit actually landed while still
++  // Concealed (this function only ever runs on a confirmed hit), the
++  // same "next hit from Concealment" moment Twice the Knife's own
++  // follow-up is keyed off. Cleared unconditionally so a later,
++  // unrelated hit after Concealment breaks can never pick up a stale
++  // queued Stagger.
++  if (wasConcealedForThisAttack && state.combat.player.pendingConcealedStagger) {
++    state.combat.player.pendingConcealedStagger = false;
++    applyEnemyStatus(enemySlot, "stagger", { turns: 2, appliedBy: "player" });
++  }
+   // Formation spec v0.1 step 3 (18 Dec), §1.4: folded into the SAME
+   // inline `1 - dmgReduction` ratio below (both branches) via
+   // enemyCombinedDmgReductionRatio -- this function's own dmg math has
