@@ -1,0 +1,21 @@
+range: 9aec932d67b3675c093cc75bf4522ac86c58ffc1..f421dacf5e8e697ba89a36af47078f594717675b
+=== f421dacf5e8e697ba89a36af47078f594717675b 2027-01-01 16:48:38 +0000
+Fix bug 77: element-pair stun combos never actually stunned anything
+The three stun-flavored synergy combos (lightning+water Electrocute,
+force+lightning Thunderclap, force+transportation Displacement Slam)
+each wrote state.combat.enemyStunned = true -- a field nothing in the
+engine ever reads. tryApplyEnemyStun (combat.js) is the real stun
+primitive every other stun source (Concuss, Bull Rush, ...) routes
+through, applying the genuine statuses.stunned entry. Routed all three
+combos' extraEffect through it instead, and had pipeline.js's call site
+surface any lines it returns (needed for its boss-immunity message,
+previously silently dropped).
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/synergy.js                   | 20 ++++++++++--------
+ js/engine/pipeline.js                |  7 ++++++-
+ tools/tests/mage_offerendi_ledger.js | 40 ++++++++++++++++++++++++++++++++++++
+ 3 files changed, 57 insertions(+), 10 deletions(-)
