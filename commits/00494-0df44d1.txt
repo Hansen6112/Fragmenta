@@ -1,0 +1,21 @@
+range: 980b416674709a535dd5d3f8b1be034893148160..0df44d155979e213ff86ca27f4963b8f01b89ba2
+=== 0df44d155979e213ff86ca27f4963b8f01b89ba2 2027-01-01 22:09:18 +0000
+Bug 90: Borrowed Element's second element survives a respec
+respecAbilityTrees only cleared secondaryElement/pendingTwinAttunementChoice
+when learnedNodes.twin_attunement was learned, by name. Borrowed
+Element (Bruise's Hedgecraft) grants the identical second-element
+choice through the same generic node.grantsSecondaryElementChoice
+flag, but a respec never checked for it, so a Bruise who'd chosen a
+second element through Borrowed Element kept it forever after
+respeccing away every point that had granted it. Now checks the
+generic flag across every learned node, covering both nodes (and any
+future reuse) the same way learnNode's own grant-time check already
+does.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/engine/abilitytrees.js               | 16 +++++++++++++++-
+ tools/tests/bruise_hedgecraft_ledger.js | 30 ++++++++++++++++++++++++++++++
+ 2 files changed, 45 insertions(+), 1 deletion(-)
