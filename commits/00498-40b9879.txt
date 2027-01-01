@@ -1,0 +1,29 @@
+range: 0422dd42d0e8462b6434e6e8bcaa749515a964ce..40b9879f37fb1ebc5fc80e90c86dc7f4910b44f7
+=== 40b9879f37fb1ebc5fc80e90c86dc7f4910b44f7 2027-01-01 22:44:52 +0000
+Bug 96: Reinforced Carvings/Sigil Bone/Swarm of Echoes rank 2 don't affect summons
+registerClassTreeModifiers (abilitytrees.js) defaults every tree-node
+modifier's source to {kind:"passive", id: node.id}, which sourceActiveOn
+(modifiers.js) checks via holder.passives.includes(id) -- only ever
+true for the PLAYER (state.passives, synced by learnNode), never for
+an ally/summon holder, which has no passives array of its own. All
+three of these entries declare holders:["ally"], so their own value
+functions (which already do the real "is this learned, at what rank"
+check via ctx.state.learnedNodes) never even ran for a construct,
+skeleton, or familiar -- sourceActiveOn filtered them out before value()
+was ever called. Elemental Skin's own dual-holder entry already works
+around this with source:{kind:"always"}; applied the same fix here.
+
+The three pre-existing tests for each node called node.modifiers[0].value(...)
+directly, bypassing the real registry dispatch entirely, so none of
+them caught this. Added one real end-to-end test per node (through
+resolveEnemyAttackOnAlly/resolveOneSummonAction's actual calculateDamage
+dispatch) to each of mage_summoner_ledger.js and bruise_necromancer_ledger.js.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/abilitytrees.js                  | 26 +++++++++++++
+ tools/tests/bruise_necromancer_ledger.js | 32 ++++++++++++++++
+ tools/tests/mage_summoner_ledger.js      | 63 ++++++++++++++++++++++++++++++++
+ 3 files changed, 121 insertions(+)

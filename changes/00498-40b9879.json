@@ -1,0 +1,1096 @@
+[
+ {
+  "reg": "MODIFIERS",
+  "id": "tree:mage:summoner:reinforced_carvings:0",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "source",
+    "old": {
+     "kind": "passive",
+     "id": "reinforced_carvings"
+    },
+    "new": {
+     "kind": "always"
+    }
+   }
+  ]
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "tree:mage:summoner:swarm_of_echoes:0",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "source",
+    "old": {
+     "kind": "passive",
+     "id": "swarm_of_echoes"
+    },
+    "new": {
+     "kind": "always"
+    }
+   }
+  ]
+ },
+ {
+  "reg": "MODIFIERS",
+  "id": "tree:bruise:necromancer:sigil_bone:0",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "source",
+    "old": {
+     "kind": "passive",
+     "id": "sigil_bone"
+    },
+    "new": {
+     "kind": "always"
+    }
+   }
+  ]
+ },
+ {
+  "reg": "CLASS_TREES",
+  "id": "mage",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "5",
+    "old": {
+     "id": "summoner",
+     "name": "Summoner",
+     "classId": "mage",
+     "kind": "advanced",
+     "unlock": {
+      "type": "advanced",
+      "storyFlag": "summoner_awakening",
+      "baseTrees": [
+       "kabal_discipline",
+       "warding"
+      ],
+      "basePoints": 8
+     },
+     "nodes": [
+      {
+       "id": "binding_sigil",
+       "name": "Binding Sigil",
+       "tier": 1,
+       "maxRank": 1,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "summon_construct",
+       "name": "Summon Construct",
+       "tier": 1,
+       "maxRank": 2,
+       "prereq": "binding_sigil",
+       "exclusiveWith": null,
+       "fork": "constructs",
+       "modifiers": null,
+       "ability": {
+        "oncePerFight": true,
+        "summonConstructForPlayer": true
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "bind_familiars",
+       "name": "Bind Familiars",
+       "tier": 1,
+       "maxRank": 2,
+       "prereq": "binding_sigil",
+       "exclusiveWith": null,
+       "fork": "familiars",
+       "modifiers": null,
+       "ability": {
+        "oncePerFight": true,
+        "summonFamiliarsForPlayer": true
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "reinforced_carvings",
+       "name": "Reinforced Carvings",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "summon_construct",
+       "exclusiveWith": null,
+       "fork": "constructs",
+       "modifiers": [
+        {
+         "hook": "calculateDamage.incoming",
+         "order": 59,
+         "bucket": "incomingMitigation",
+         "holders": [
+          "ally"
+         ],
+         "value": "[fn]",
+         "notes": "Reinforced Carvings: your constructs take 10/20% less damage -- Sigil Bone's own exact dual-holder calculateDamage.incoming shape (Necromancer), scoped to summonKind === \"construct\" instead of \"skeleton\". The 'repair 5% Health each round' half is a separate per-round tick (tickConstructRegen, summons.js), flat regardless of rank -- the doc gives only one number for it, unlike the damage reduction's own 10/20."
+        }
+       ],
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": {
+        "treeId": "warding",
+        "points": 8
+       },
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "standing_guard",
+       "name": "Standing Guard",
+       "tier": 2,
+       "maxRank": 1,
+       "prereq": "summon_construct",
+       "exclusiveWith": null,
+       "fork": "constructs",
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": {
+        "treeId": "warding",
+        "points": 8
+       },
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "elemental_carvings",
+       "name": "Elemental Carvings",
+       "tier": 3,
+       "maxRank": 2,
+       "prereq": "reinforced_carvings",
+       "exclusiveWith": null,
+       "fork": "constructs",
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": {
+        "treeId": "warding",
+        "points": 8
+       },
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "twin_sentinels",
+       "name": "Twin Sentinels",
+       "tier": 4,
+       "maxRank": 2,
+       "prereq": "elemental_carvings",
+       "exclusiveWith": null,
+       "fork": "constructs",
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": {
+        "treeId": "warding",
+        "points": 8
+       },
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "shared_sight",
+       "name": "Shared Sight",
+       "tier": 2,
+       "maxRank": 1,
+       "prereq": "bind_familiars",
+       "exclusiveWith": null,
+       "fork": "familiars",
+       "modifiers": [
+        {
+         "hook": "rollToHit.attacker",
+         "order": 11,
+         "bucket": "conditional",
+         "holders": [
+          "player"
+         ],
+         "value": "[fn]",
+         "notes": "Shared Sight: +10 Accuracy, unconditional (not spell-gated the way Focused Mind's own rollToHit.attacker entry is -- \"seeing through their eyes\" isn't tied to casting). order 11, one past Focused Mind's own 10 -- both are flat adds, so order between them never actually matters, kept monotonic for a future reader regardless."
+        }
+       ],
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": {
+        "treeId": "evocation",
+        "points": 8
+       },
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "deepened_bond",
+       "name": "Deepened Bond",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "bind_familiars",
+       "exclusiveWith": null,
+       "fork": "familiars",
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": {
+        "treeId": "evocation",
+        "points": 8
+       },
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "breath_that_remains",
+       "name": "Breath That Remains",
+       "tier": 3,
+       "maxRank": 2,
+       "prereq": "deepened_bond",
+       "exclusiveWith": null,
+       "fork": "familiars",
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": {
+        "treeId": "evocation",
+        "points": 8
+       },
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "swarm_of_echoes",
+       "name": "Swarm of Echoes",
+       "tier": 4,
+       "maxRank": 2,
+       "prereq": "breath_that_remains",
+       "exclusiveWith": null,
+       "fork": "familiars",
+       "modifiers": [
+        {
+         "hook": "calculateDamage.outgoing",
+         "order": 47,
+         "bucket": "conditional",
+         "holders": [
+          "ally"
+         ],
+         "value": "[fn]",
+         "notes": "Swarm of Echoes rank 2: familiars deal +25%. Rank 1's own '+1 familiar' (the capstone's first half) is read directly by summonFamiliarsForPlayer (combat.js) at cast time, not here -- this entry is only the rank-2 damage bonus. ctx.state.learnedNodes read directly (Sigil Bone's own precedent) since a familiar summon has no learnedNodes of its own."
+        }
+       ],
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": {
+        "treeId": "evocation",
+        "points": 8
+       },
+       "maxHealthPctBonus": null
+      }
+     ],
+     "tierGates": {
+      "3": 6,
+      "4": 8
+     },
+     "attunementAtTier": null
+    },
+    "new": {
+     "id": "summoner",
+     "name": "Summoner",
+     "classId": "mage",
+     "kind": "advanced",
+     "unlock": {
+      "type": "advanced",
+      "storyFlag": "summoner_awakening",
+      "baseTrees": [
+       "kabal_discipline",
+       "warding"
+      ],
+      "basePoints": 8
+     },
+     "nodes": [
+      {
+       "id": "binding_sigil",
+       "name": "Binding Sigil",
+       "tier": 1,
+       "maxRank": 1,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "summon_construct",
+       "name": "Summon Construct",
+       "tier": 1,
+       "maxRank": 2,
+       "prereq": "binding_sigil",
+       "exclusiveWith": null,
+       "fork": "constructs",
+       "modifiers": null,
+       "ability": {
+        "oncePerFight": true,
+        "summonConstructForPlayer": true
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "bind_familiars",
+       "name": "Bind Familiars",
+       "tier": 1,
+       "maxRank": 2,
+       "prereq": "binding_sigil",
+       "exclusiveWith": null,
+       "fork": "familiars",
+       "modifiers": null,
+       "ability": {
+        "oncePerFight": true,
+        "summonFamiliarsForPlayer": true
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "reinforced_carvings",
+       "name": "Reinforced Carvings",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "summon_construct",
+       "exclusiveWith": null,
+       "fork": "constructs",
+       "modifiers": [
+        {
+         "source": {
+          "kind": "always"
+         },
+         "hook": "calculateDamage.incoming",
+         "order": 59,
+         "bucket": "incomingMitigation",
+         "holders": [
+          "ally"
+         ],
+         "value": "[fn]",
+         "notes": "Reinforced Carvings: your constructs take 10/20% less damage -- Sigil Bone's own exact dual-holder calculateDamage.incoming shape (Necromancer), scoped to summonKind === \"construct\" instead of \"skeleton\". The 'repair 5% Health each round' half is a separate per-round tick (tickConstructRegen, summons.js), flat regardless of rank -- the doc gives only one number for it, unlike the damage reduction's own 10/20."
+        }
+       ],
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": {
+        "treeId": "warding",
+        "points": 8
+       },
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "standing_guard",
+       "name": "Standing Guard",
+       "tier": 2,
+       "maxRank": 1,
+       "prereq": "summon_construct",
+       "exclusiveWith": null,
+       "fork": "constructs",
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": {
+        "treeId": "warding",
+        "points": 8
+       },
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "elemental_carvings",
+       "name": "Elemental Carvings",
+       "tier": 3,
+       "maxRank": 2,
+       "prereq": "reinforced_carvings",
+       "exclusiveWith": null,
+       "fork": "constructs",
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": {
+        "treeId": "warding",
+        "points": 8
+       },
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "twin_sentinels",
+       "name": "Twin Sentinels",
+       "tier": 4,
+       "maxRank": 2,
+       "prereq": "elemental_carvings",
+       "exclusiveWith": null,
+       "fork": "constructs",
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": {
+        "treeId": "warding",
+        "points": 8
+       },
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "shared_sight",
+       "name": "Shared Sight",
+       "tier": 2,
+       "maxRank": 1,
+       "prereq": "bind_familiars",
+       "exclusiveWith": null,
+       "fork": "familiars",
+       "modifiers": [
+        {
+         "hook": "rollToHit.attacker",
+         "order": 11,
+         "bucket": "conditional",
+         "holders": [
+          "player"
+         ],
+         "value": "[fn]",
+         "notes": "Shared Sight: +10 Accuracy, unconditional (not spell-gated the way Focused Mind's own rollToHit.attacker entry is -- \"seeing through their eyes\" isn't tied to casting). order 11, one past Focused Mind's own 10 -- both are flat adds, so order between them never actually matters, kept monotonic for a future reader regardless."
+        }
+       ],
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": {
+        "treeId": "evocation",
+        "points": 8
+       },
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "deepened_bond",
+       "name": "Deepened Bond",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "bind_familiars",
+       "exclusiveWith": null,
+       "fork": "familiars",
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": {
+        "treeId": "evocation",
+        "points": 8
+       },
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "breath_that_remains",
+       "name": "Breath That Remains",
+       "tier": 3,
+       "maxRank": 2,
+       "prereq": "deepened_bond",
+       "exclusiveWith": null,
+       "fork": "familiars",
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": {
+        "treeId": "evocation",
+        "points": 8
+       },
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "swarm_of_echoes",
+       "name": "Swarm of Echoes",
+       "tier": 4,
+       "maxRank": 2,
+       "prereq": "breath_that_remains",
+       "exclusiveWith": null,
+       "fork": "familiars",
+       "modifiers": [
+        {
+         "source": {
+          "kind": "always"
+         },
+         "hook": "calculateDamage.outgoing",
+         "order": 47,
+         "bucket": "conditional",
+         "holders": [
+          "ally"
+         ],
+         "value": "[fn]",
+         "notes": "Swarm of Echoes rank 2: familiars deal +25%. Rank 1's own '+1 familiar' (the capstone's first half) is read directly by summonFamiliarsForPlayer (combat.js) at cast time, not here -- this entry is only the rank-2 damage bonus. ctx.state.learnedNodes read directly (Sigil Bone's own precedent) since a familiar summon has no learnedNodes of its own."
+        }
+       ],
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": {
+        "treeId": "evocation",
+        "points": 8
+       },
+       "maxHealthPctBonus": null
+      }
+     ],
+     "tierGates": {
+      "3": 6,
+      "4": 8
+     },
+     "attunementAtTier": null
+    }
+   }
+  ]
+ },
+ {
+  "reg": "CLASS_TREES",
+  "id": "bruise",
+  "type": "changed",
+  "fields": [
+   {
+    "f": "3",
+    "old": {
+     "id": "necromancer",
+     "name": "Necromancer",
+     "classId": "bruise",
+     "kind": "secret",
+     "unlock": {
+      "type": "discovery"
+     },
+     "nodes": [
+      {
+       "id": "withering_touch",
+       "name": "Withering Touch",
+       "tier": 1,
+       "maxRank": 2,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 2,
+        "action": {
+         "name": "Withering Touch",
+         "actorKinds": [
+          "player"
+         ],
+         "actionType": "attack",
+         "targeting": "singleEnemy",
+         "delivery": "melee",
+         "toHit": "roll",
+         "formula": "playerCore",
+         "damageType": "necrotic",
+         "magicPctByRank": [
+          1.1,
+          1.3
+         ],
+         "onHitChanceEffect": {
+          "chance": 1,
+          "hookName": "inflictStatusOnHit",
+          "statusId": "blight"
+         },
+         "missLine": "[fn]",
+         "missProvokesRiposte": true,
+         "flavorLine": "[fn]",
+         "onHitEffectsForm": "gated",
+         "arenaRiposte": true,
+         "runsLowHealthChecks": true,
+         "followupForm": "gated"
+        }
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "grave_learning",
+       "name": "Grave Learning",
+       "tier": 1,
+       "maxRank": 3,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": [
+        {
+         "hook": "calculateDamage.outgoing",
+         "order": 46,
+         "bucket": "conditional",
+         "holders": [
+          "player"
+         ],
+         "value": "[fn]",
+         "notes": "Grave Learning: +5/10/15% Necrotic damage, gated on ctx.damageType (the hit's resolved damage type, same field tagValueOverride/dmgTagMultiplierForAttacker already read) rather than any action id list -- applies to Withering Touch and Rot alike, and to anything else Necrotic a future tree touch might add."
+        }
+       ],
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "raise_sul_keth",
+       "name": "Raise Sul-Keth",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "withering_touch",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "oncePerFight": true,
+        "raiseSkeletonFromCorpse": {
+         "healthPctByRank": [
+          0.4,
+          0.55
+         ],
+         "atkPctByRank": [
+          0.3,
+          0.4
+         ]
+        }
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "old_ways",
+       "name": "Old Ways",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "grave_learning",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": [
+        {
+         "hook": "calculateDamage.tags",
+         "order": 51,
+         "bucket": "conditional",
+         "holders": [
+          "player"
+         ],
+         "value": "[fn]",
+         "notes": "Old Ways: your Necrotic damage ignores 20/40% of Necrotic resistance -- Trained Penetration's own exact mechanism (Kabal Discipline), scoped to ctx.damageType === \"necrotic\" instead of \"your element\" (necrotic is never state.activeElement-derived, so this can't reuse that node's own 'whatever element I'm casting' framing). order 51 (one past Trained Penetration's own 50) since calculateDamage.tags' dispatcher reads the FIRST matching numeric entry -- both are damageType-exclusive so order between them never actually matters, but keeping each tree's own tags entries monotonic avoids surprising a future reader."
+        }
+       ],
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "sigil_bone",
+       "name": "Sigil Bone",
+       "tier": 3,
+       "maxRank": 2,
+       "prereq": "raise_sul_keth",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": [
+        {
+         "hook": "calculateDamage.incoming",
+         "order": 58,
+         "bucket": "incomingMitigation",
+         "holders": [
+          "ally"
+         ],
+         "value": "[fn]",
+         "notes": "Sigil Bone: your skeletons take 15/25% less damage. holders:[\"ally\"] only (a skeleton is a state.party entry, never the player) -- Elemental Skin's own dual-holder incoming-mitigation entry is the precedent for ctx.holder being the raw ally/summon record here, with ctx.state.learnedNodes read directly since a summon has no learnedNodes of its own."
+        }
+       ],
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "rot",
+       "name": "Rot",
+       "tier": 3,
+       "maxRank": 2,
+       "prereq": "old_ways",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 4,
+        "inflictOnEnemyRow": {
+         "statusesByRank": [
+          [
+           "blight"
+          ],
+          [
+           "blight",
+           "corpse_rot"
+          ]
+         ]
+        }
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "bone_burst",
+       "name": "Bone Burst",
+       "tier": 3,
+       "maxRank": 1,
+       "prereq": "sigil_bone",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "ossuary",
+       "name": "Ossuary",
+       "tier": 4,
+       "maxRank": 2,
+       "prereq": "bone_burst",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 6,
+        "raiseSkeletonsFromAllCorpses": {
+         "maxCount": 3,
+         "expiresInRounds": 3,
+         "healthPctByRank": [
+          0.5,
+          0.7
+         ],
+         "atkPctByRank": [
+          0.5,
+          0.7
+         ]
+        }
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      }
+     ],
+     "tierGates": null,
+     "attunementAtTier": {
+      "tier": 3,
+      "element": "necrotic"
+     }
+    },
+    "new": {
+     "id": "necromancer",
+     "name": "Necromancer",
+     "classId": "bruise",
+     "kind": "secret",
+     "unlock": {
+      "type": "discovery"
+     },
+     "nodes": [
+      {
+       "id": "withering_touch",
+       "name": "Withering Touch",
+       "tier": 1,
+       "maxRank": 2,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 2,
+        "action": {
+         "name": "Withering Touch",
+         "actorKinds": [
+          "player"
+         ],
+         "actionType": "attack",
+         "targeting": "singleEnemy",
+         "delivery": "melee",
+         "toHit": "roll",
+         "formula": "playerCore",
+         "damageType": "necrotic",
+         "magicPctByRank": [
+          1.1,
+          1.3
+         ],
+         "onHitChanceEffect": {
+          "chance": 1,
+          "hookName": "inflictStatusOnHit",
+          "statusId": "blight"
+         },
+         "missLine": "[fn]",
+         "missProvokesRiposte": true,
+         "flavorLine": "[fn]",
+         "onHitEffectsForm": "gated",
+         "arenaRiposte": true,
+         "runsLowHealthChecks": true,
+         "followupForm": "gated"
+        }
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "grave_learning",
+       "name": "Grave Learning",
+       "tier": 1,
+       "maxRank": 3,
+       "prereq": null,
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": [
+        {
+         "hook": "calculateDamage.outgoing",
+         "order": 46,
+         "bucket": "conditional",
+         "holders": [
+          "player"
+         ],
+         "value": "[fn]",
+         "notes": "Grave Learning: +5/10/15% Necrotic damage, gated on ctx.damageType (the hit's resolved damage type, same field tagValueOverride/dmgTagMultiplierForAttacker already read) rather than any action id list -- applies to Withering Touch and Rot alike, and to anything else Necrotic a future tree touch might add."
+        }
+       ],
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "raise_sul_keth",
+       "name": "Raise Sul-Keth",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "withering_touch",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "oncePerFight": true,
+        "raiseSkeletonFromCorpse": {
+         "healthPctByRank": [
+          0.4,
+          0.55
+         ],
+         "atkPctByRank": [
+          0.3,
+          0.4
+         ]
+        }
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "old_ways",
+       "name": "Old Ways",
+       "tier": 2,
+       "maxRank": 2,
+       "prereq": "grave_learning",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": [
+        {
+         "hook": "calculateDamage.tags",
+         "order": 51,
+         "bucket": "conditional",
+         "holders": [
+          "player"
+         ],
+         "value": "[fn]",
+         "notes": "Old Ways: your Necrotic damage ignores 20/40% of Necrotic resistance -- Trained Penetration's own exact mechanism (Kabal Discipline), scoped to ctx.damageType === \"necrotic\" instead of \"your element\" (necrotic is never state.activeElement-derived, so this can't reuse that node's own 'whatever element I'm casting' framing). order 51 (one past Trained Penetration's own 50) since calculateDamage.tags' dispatcher reads the FIRST matching numeric entry -- both are damageType-exclusive so order between them never actually matters, but keeping each tree's own tags entries monotonic avoids surprising a future reader."
+        }
+       ],
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "sigil_bone",
+       "name": "Sigil Bone",
+       "tier": 3,
+       "maxRank": 2,
+       "prereq": "raise_sul_keth",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": [
+        {
+         "source": {
+          "kind": "always"
+         },
+         "hook": "calculateDamage.incoming",
+         "order": 58,
+         "bucket": "incomingMitigation",
+         "holders": [
+          "ally"
+         ],
+         "value": "[fn]",
+         "notes": "Sigil Bone: your skeletons take 15/25% less damage. holders:[\"ally\"] only (a skeleton is a state.party entry, never the player) -- Elemental Skin's own dual-holder incoming-mitigation entry is the precedent for ctx.holder being the raw ally/summon record here, with ctx.state.learnedNodes read directly since a summon has no learnedNodes of its own."
+        }
+       ],
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "rot",
+       "name": "Rot",
+       "tier": 3,
+       "maxRank": 2,
+       "prereq": "old_ways",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 4,
+        "inflictOnEnemyRow": {
+         "statusesByRank": [
+          [
+           "blight"
+          ],
+          [
+           "blight",
+           "corpse_rot"
+          ]
+         ]
+        }
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "bone_burst",
+       "name": "Bone Burst",
+       "tier": 3,
+       "maxRank": 1,
+       "prereq": "sigil_bone",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": null,
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      },
+      {
+       "id": "ossuary",
+       "name": "Ossuary",
+       "tier": 4,
+       "maxRank": 2,
+       "prereq": "bone_burst",
+       "exclusiveWith": null,
+       "fork": null,
+       "modifiers": null,
+       "ability": {
+        "cooldown": 6,
+        "raiseSkeletonsFromAllCorpses": {
+         "maxCount": 3,
+         "expiresInRounds": 3,
+         "healthPctByRank": [
+          0.5,
+          0.7
+         ],
+         "atkPctByRank": [
+          0.5,
+          0.7
+         ]
+        }
+       },
+       "immuneTo": null,
+       "grantsSecondaryElementChoice": false,
+       "flatStatBonusByRank": null,
+       "crossTreePrereq": null,
+       "maxHealthPctBonus": null
+      }
+     ],
+     "tierGates": null,
+     "attunementAtTier": {
+      "tier": 3,
+      "element": "necrotic"
+     }
+    }
+   }
+  ]
+ }
+]
