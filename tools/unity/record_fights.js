@@ -771,7 +771,9 @@ async function recordTrees(count, masterSeed, classId) {
     if (classId === "bruise") {
       if (focus.node.id === "turn_the_tables" && !below(3)) character.pretend = { ...character.pretend, abilityType: pick(["fire", "frost", "force", "slashing", "poison"]) };
       if (together.length) character.pointBuy.magic = pick([-90, -40, -20]); // So that enemies last.
-      if (together.includes("severing_cut")) character.pointBuy.speed = -20; // The enemy has to act first.
+      if (together.includes("severing_cut") || (focus.node.id === "unbound_step" && i % 2)) character.pointBuy.speed = -20; // The enemy has to act first.
+      // Cover has to make a difference.
+      if (/^(grounding_rift|rend_the_veil)$/.test(focus.node.id)) Object.assign(character.pointBuy, { magic: pick([-10, 0, 10, 20]), accuracy: 15 });
     }
     // Someone weak, so that they fall with only summons beside them.
     const summons = /^(summon_construct|bind_familiars|raise_sul_keth|ossuary)$/;
