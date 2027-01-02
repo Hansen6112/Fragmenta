@@ -1,0 +1,27 @@
+range: f2f00db6e093de4e457e370a14db9a1e006af77a..578d148abf208259f7e6bfe12f11c9b202141c30
+=== 578d148abf208259f7e6bfe12f11c9b202141c30 2027-01-02 01:06:06 +0000
+Bug 102: familiar kill on non-active enemy kills the wrong (active) enemy instead
+resolveKill (combat.js) always resolves the kill against
+state.combat.enemies[state.combat.activeIndex] -- true for every
+ordinary plain-ally attack (which only ever targets the active enemy)
+but not for a familiar's own attack: pickSummonAttackTarget (summons.js)
+sends a familiar at a uniformly random ALIVE enemy, not necessarily the
+active one. applyAndReactAllyActor's plain-ally branch (pipeline.js)
+called resolveKill directly, so killing a non-active enemy resolved the
+kill against whichever enemy happened to be active instead -- a still-
+living enemy got marked dead and paid out its reward/loot, while the
+familiar's real target stayed alive:true sitting at 0 Health.
+
+killEnemyAsAlly (companion.js) already exists for exactly this --
+"point activeIndex at the real target first" -- and is already used by
+the kit-bearing ally branch in this same function. The plain-ally
+branch (shared by both ordinary plain allies and every summon) was the
+one path that never got it; switched it over.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/engine/pipeline.js               | 17 ++++++++++++++-
+ tools/tests/mage_summoner_ledger.js | 42 +++++++++++++++++++++++++++++++++++++
+ 2 files changed, 58 insertions(+), 1 deletion(-)
