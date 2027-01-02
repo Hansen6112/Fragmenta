@@ -39,6 +39,8 @@ Street Bandit and Hired Blade.
   and Defense penalties
 - putting gear on and taking it off, two-handed weapons, what items and sets
   add to stats, 47 item effects and every bonus of the 34 ordinary sets
+- the 12 Divine Regalia for the player: the bonuses of every set, such as the
+  Avatar at six pieces, and the 54 effects only their pieces have
 - Kessa and Hadrian fighting beside the player: stances, formation, who enemies
   attack, Hadrian's abilities, falling, injuries, dying, smelling salts, and
   giving them gear and taking it back
@@ -47,14 +49,14 @@ Street Bandit and Hired Blade.
 ## What doesn't yet
 
 Enemies that summon others. A third
-element (from the Ring of Endless Rivers), the 12 Divine Regalia sets, First Sword's
-Regalia at six pieces, using items, treating injuries, recruiting companions,
+element (from the Ring of Endless Rivers), First Sword's
+Regalia at six pieces, a Divine Regalia on a companion, using items, treating injuries, recruiting companions,
 what becomes of a dead one, Hadrian's quest and its rewards, enemies that attack from range or have passives, elites and bosses.
 The engine stops with an error on a class, enemy, item or data field it doesn't
 support.
 
-1,780 of the 1,842 items that can be worn work. The rest are nearly all one of a
-kind. `tools/unity/ported_gear.js` lists the effects and set bonuses that are
+1,834 of the 1,842 items that can be worn work. The other eight each have an
+effect of their own. `tools/unity/ported_gear.js` lists the effects and set bonuses that are
 ported, and those that change nothing yet because they are about travel, shops,
 other classes' ability trees or elites, or because the game only reads them for enemies.
 
@@ -66,6 +68,35 @@ pieces of one Divine Regalia and Hadrian's quest rewards are refused.
 
 It has to match the JavaScript game, so these are the same in both. Fix them in
 `js/` first, then here.
+
+With the Divine Regalia:
+
+- Two mistakes stop the JavaScript game with an error. C# goes on:
+  - Healing outside a fight, such as Regrowth after winning, with Living Current,
+    Compassion's Grace or Endless Current (`livingCurrentOnHeal`,
+    `compassionsGraceOnHeal`, `endlessCurrentOnHeal`).
+  - An element's ability with Wanderer's Reward, or with Ever Forward after three
+    different kinds of actions (`runOnActionUsed` in `useElementAbility` passes no
+    `state`).
+- For the same reason, the first element's ability in a fight counts twice for
+  Endless Study and Perfect Memory.
+- Soul Ledger counts every kill twice (`resolveKill`).
+- Blessing of Acceptance and Mercy of the Veil do nothing: they belong to a set,
+  but are looked for on a single item (`applyPlayerStatus`,
+  `checkMercyOfTheVeil`).
+- Adaptive Tide never lowers damage: it counts in `combat`, and is read from
+  `combat.player` (`adaptiveTideGrowth`).
+- With Blessing of Creation, everything that lasts a few turns lasts 1.25, which
+  is as good as 2. The 1.25 is meant for its strength
+  (`threadStatusAppliedDuration`). What Avatar of Knowledge, Chaos or Endurance
+  added then also stays until the fight ends (`beginTurn` waits for exactly 0).
+- Avatar of Devotion's heal for someone saved from death also comes when nothing
+  else saves them, without a word. Often that is enough to survive
+  (`checkDeathPrevention`).
+- Open Road eases cooldowns twice for one miss
+  (`applyEndlessHorizonEvasionBonuses`).
+- Fortune's Favor gives the Defense of Ordered Mind without it
+  (`applyPlayerStatus`).
 
 With summons (the Mage's Summoner and the Bruise's Necromancer):
 
@@ -166,7 +197,8 @@ FRAGMENTA_FIGHTS=/tmp/fights.jsonl dotnet test engine-cs
 5000` records fights beside companions, and `--companion-gear 100` 100 for each
 effect and set bonus that does something for them. `--trees 40` records 40 for
 each ability of the Warrior's trees, and with `--class scout`, `apothecary`, `mage` or `bruise` of theirs. `--spells 60` records 60 for
-each element and for each effect and set bonus that matters to them.
+each element and for each effect and set bonus that matters to them. `--regalia
+15` records 15 for each effect and bonus of the Divine Regalia.
 
 ## When the JavaScript game changes
 

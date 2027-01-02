@@ -162,7 +162,8 @@ namespace Fragmenta.Engine
             combat.LastAttack = node.Id;
             if (ReachPlayersTurn(pipeline, lines))
             {
-                combat.PressAdvance(State, attacking: true);
+                pipeline.Acts(node.Id, "attack", lines);
+                pipeline.Memorize(node.Id, lines);
                 if (Cooldown(ability, rank) is int cooldown) combat.Cooldowns[node.Id] = CooldownAfterAttack(node.Id, attack, cooldown, lines);
                 if (attack.TakesMore > 0) combat.Buffs.Give(BuffKind.TakesMore, attack.TakesMore, 1);
                 if (attack.Dodge > 0) combat.Buffs.Give(BuffKind.Dodge, attack.Dodge, 1);
@@ -206,11 +207,13 @@ namespace Fragmenta.Engine
                 if (ability.OncePerFight) combat.Spent.Add(node.Id);
                 if (quick) combat.Cooldowns[node.Id] = Feint(node.Id, cooldown!.Value);
                 pipeline.TakeAim();
+                pipeline.Memorize(node.Id, lines);
                 pipeline.UseTactic(node, ability, rank, companion, lines);
                 return lines;
             }
             if (!ReachPlayersTurn(pipeline, lines)) return lines;
-            combat.PressAdvance(State, attacking: false);
+            pipeline.Acts(node.Id, "tactic", lines);
+            pipeline.Memorize(node.Id, lines);
             int guard = pipeline.BraceForCounter(lines);
             pipeline.TakeAim();
             combat.TrailblazerUsed = true;
@@ -248,7 +251,8 @@ namespace Fragmenta.Engine
         {
             CombatState combat = State.Combat!;
             Equipment worn = State.Equipment;
-            if (worn.HasEffect("perfect_timing") && !combat.PerfectTimingUsed)
+            if (combat.Is(DivineAvatar.Time)) cooldown = 0;
+            else if (worn.HasEffect("perfect_timing") && !combat.PerfectTimingUsed)
             {
                 combat.PerfectTimingUsed = true;
                 cooldown = 0;
@@ -274,6 +278,7 @@ namespace Fragmenta.Engine
                     lines.Add($"Old instincts kick in — {attack.Name} recovers faster this time.");
                 }
             }
+            if (NewPipeline().BorrowsSeconds) cooldown = JsMath.Round(cooldown / 2.0);
             if (attack.OfElement && State.Rank("battle_scholar") > 0) cooldown = JsMath.Round(cooldown * (1 - (State.Rank("battle_scholar") == 1 ? 0.15 : 0.25)));
             if (cooldown == 0) lines.Add("Perfect Timing — this move cost nothing.");
             return Feint(id, cooldown);

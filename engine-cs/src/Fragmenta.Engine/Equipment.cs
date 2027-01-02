@@ -10,7 +10,7 @@ namespace Fragmenta.Engine
     /// </summary>
     public sealed class Equipment
     {
-        // Must match PORTED_EFFECTS, PARTY_EFFECTS, SPELL_EFFECTS and TREE_EFFECTS in tools/unity/ported_gear.js.
+        // Must match PORTED_EFFECTS, PARTY_EFFECTS, SPELL_EFFECTS, TREE_EFFECTS and REGALIA_EFFECTS in tools/unity/ported_gear.js.
         private static readonly HashSet<string> PortedEffects = new HashSet<string>
         {
             "guarded_strike", "opening_reach", "crushing_impact", "executioner", "armor_crack", "deep_cut", "regrowth", "hunters_instinct",
@@ -25,6 +25,14 @@ namespace Fragmenta.Engine
             "seedbearer", "living_forge", "hourglass_reserve", "swift_passage", "eureka", "river_harmony",
             // Only for abilities from trees.
             "perfect_recall", "tactical_memory", "perfect_timing", "master_strategist", "evasive_guard",
+            // Only on pieces of a Divine Regalia.
+            "living_current", "rooted_resolve", "flourishing_soul", "natures_persistence", "endless_bloom", "between_worlds", "passing_whisper", "soul_ledger",
+            "foreseen_strike", "every_choice_matters", "guided_footsteps", "worthy_challenge", "unbroken_line", "battle_tempered", "victors_momentum", "clash_of_steel",
+            "rally_the_line", "endless_study", "prepared_response", "expanding_mind", "archive_eternal", "compassions_grace", "shared_burden", "unwavering_devotion",
+            "faithful_heart", "calming_presence", "love_endures", "loaded_dice", "fortunes_favor", "winds_of_change", "unlikely_outcome", "never_where_expected",
+            "stones_patience", "unyielding_wall", "bedrock", "ordered_mind", "lasting_foundation", "momentum_unbound", "open_road", "wanderers_reward",
+            "tempered_steel", "reinforced", "work_refines", "master_craftsman", "flowing_waters", "cleansing_current", "adaptive_tide", "mercys_gift",
+            "patient_current", "calm_waters", "borrowed_seconds", "timeless_guard", "perfect_memory", "unhurried_step",
         };
 
         // Must match COMPANION_PORTED_EFFECTS there.
@@ -36,6 +44,10 @@ namespace Fragmenta.Engine
 
         private readonly GameData _data;
         private readonly Dictionary<string, List<string>> _worn;
+
+        private readonly HashSet<string> _effects = new HashSet<string>();
+        private readonly HashSet<string> _setBonuses = new HashSet<string>();
+        private readonly Dictionary<string, double> _bonuses = new Dictionary<string, double>();
 
         private readonly bool _forCompanion;
 
@@ -70,15 +82,16 @@ namespace Fragmenta.Engine
 
         public bool Wields(string weaponCategory) => Mainhand?.WeaponCategory == weaponCategory;
 
-        public bool HasEffect(string id) => Defined(All).Any(i => i.Effects.Contains(id));
+        public bool HasEffect(string id) => _effects.Contains(id);
 
         /// <summary>Whether enough pieces of a set are worn for one of ItemSet.Specials.</summary>
-        public bool HasSetBonus(string id) => _data.Sets.Any(s => s.Value.Specials.TryGetValue(id, out int pieces) && Pieces(s.Key) >= pieces);
+        public bool HasSetBonus(string id) => _setBonuses.Contains(id);
 
         /// <summary>What items and sets add to a stat, before it is scaled.</summary>
         public double Bonus(string stat)
         {
-            double total = ItemBonus(stat);
+            if (_bonuses.TryGetValue(stat, out double total)) return total;
+            total = ItemBonus(stat);
             foreach (KeyValuePair<string, ItemSet> set in _data.Sets)
             {
                 int pieces = Pieces(set.Key);
@@ -87,7 +100,7 @@ namespace Fragmenta.Engine
                     if (pieces >= tier.Key && tier.Value.TryGetValue(stat, out double amount)) total += amount;
                 }
             }
-            return total;
+            return _bonuses[stat] = total;
         }
 
         /// <summary>What the items add without their sets.</summary>
@@ -104,9 +117,24 @@ namespace Fragmenta.Engine
                 if (stop != null && Pieces(item.Set!) + 1 >= stop) throw new NotSupportedException($"{name}: this many pieces of the {item.Set} set are not ported yet.");
             }
             _worn[slot].Add(name);
+            FindEffects();
         }
 
-        internal void Remove(string slot, string name) => _worn[slot].Remove(name);
+        internal void Remove(string slot, string name)
+        {
+            _worn[slot].Remove(name);
+            FindEffects();
+        }
+
+        // Kept, because a single attack asks for many of them.
+        private void FindEffects()
+        {
+            _bonuses.Clear();
+            _effects.Clear();
+            _effects.UnionWith(Defined(All).SelectMany(i => i.Effects));
+            _setBonuses.Clear();
+            _setBonuses.UnionWith(_data.Sets.SelectMany(s => s.Value.Specials.Where(special => Pieces(s.Key) >= special.Value)).Select(special => special.Key));
+        }
 
         private int Pieces(string set) => Defined(All).Count(i => i.Set == set);
 

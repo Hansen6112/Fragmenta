@@ -2,7 +2,7 @@
  * FRAGMENTA -- which gear the C# engine can handle, for the exporter and the
  * recorder. engine-cs refuses to equip anything else.
  */
-// Rebuilt in C#: with the three lists below, must match PortedEffects in engine-cs Equipment.cs.
+// Rebuilt in C#: with the four lists below, must match PortedEffects in engine-cs Equipment.cs.
 const PORTED_EFFECTS = [
   "guarded_strike", "opening_reach", "crushing_impact", "executioner", "armor_crack", "deep_cut", "regrowth", "hunters_instinct",
   "momentum", "perfect_balance", "corrosionproof", "riposte",
@@ -19,6 +19,16 @@ const SPELL_EFFECTS = [
 ];
 // The same, for those that only matter to abilities from trees.
 const TREE_EFFECTS = ["perfect_recall", "tactical_memory", "perfect_timing", "master_strategist", "evasive_guard"];
+// The same, for those that only pieces of a Divine Regalia have.
+const REGALIA_EFFECTS = [
+  "living_current", "rooted_resolve", "flourishing_soul", "natures_persistence", "endless_bloom", "between_worlds", "passing_whisper", "soul_ledger",
+  "foreseen_strike", "every_choice_matters", "guided_footsteps", "worthy_challenge", "unbroken_line", "battle_tempered", "victors_momentum", "clash_of_steel",
+  "rally_the_line", "endless_study", "prepared_response", "expanding_mind", "archive_eternal", "compassions_grace", "shared_burden", "unwavering_devotion",
+  "faithful_heart", "calming_presence", "love_endures", "loaded_dice", "fortunes_favor", "winds_of_change", "unlikely_outcome", "never_where_expected",
+  "stones_patience", "unyielding_wall", "bedrock", "ordered_mind", "lasting_foundation", "momentum_unbound", "open_road", "wanderers_reward",
+  "tempered_steel", "reinforced", "work_refines", "master_craftsman", "flowing_waters", "cleansing_current", "adaptive_tide", "mercys_gift",
+  "patient_current", "calm_waters", "borrowed_seconds", "timeless_guard", "perfect_memory", "unhurried_step",
+];
 // These change nothing in the fights ported so far: they are about travel,
 // shops, or abilities, enemies and statuses that aren't ported.
 // Move one to the list above when what it affects is ported.
@@ -63,7 +73,18 @@ const SPELL_SET_BONUSES = [
 ];
 // The same, for those that only matter to abilities from trees.
 const TREE_SET_BONUSES = ["examiner_tacticalmemory_50", "firstkingdom_tacticalmemory_50", "firstkingdom_cooldowns"];
+// The same, for the twelve Divine Regalia.
+const REGALIA_SET_BONUSES = [
+  "blessing_of_renewal", "overflowing_life", "avatar_of_bloom", "blessing_of_acceptance", "mercy_of_the_veil", "avatar_of_passing",
+  "blessing_of_guidance", "threads_of_consequence", "avatar_of_fate", "blessing_of_valor", "commanding_presence", "avatar_of_war",
+  "blessing_of_insight", "universal_understanding", "avatar_of_knowledge", "blessing_of_compassion", "heartward_bond", "avatar_of_devotion",
+  "blessing_of_fortune", "twist_of_fate", "avatar_of_chaos", "blessing_of_stone", "walls_endure", "avatar_of_endurance",
+  "blessing_of_freedom", "ever_forward", "avatar_of_freedom", "blessing_of_creation", "avatar_of_creation", "blessing_of_the_tide",
+  "endless_current", "avatar_of_renewal", "blessing_of_the_hour", "keeper_of_history", "avatar_of_time",
+];
 const INERT_SET_BONUSES = [
+  // Nothing in js/ reads this.
+  "perfected_craft",
   "thraekor_heatproof_immunity", "sahrimor_merchants_eye_10", "sahrimor_trailwise_20", "master_merchant", "norrvael_ambush_sense_50",
   "scoutcorps_trailwise_20", "scoutcorps_ambush_170", "examiner_spellward_20",
   "riverwarden_spellward_20", "riverwarden_resist_magic", "mugamiirsafor_merchantseye_10",
@@ -77,10 +98,12 @@ const setBonuses = (tier) => [...(tier.special ? [tier.special] : []), ...(tier.
 function firstUnportedTier(set) {
   const tiers = Object.keys(set.bonuses).map(Number).sort((a, b) => a - b);
   if (set.exclusive) return tiers[0];
-  const tier = tiers.find((t) => setBonuses(set.bonuses[t]).some((b) => !PORTED_SET_BONUSES.includes(b) && !SPELL_SET_BONUSES.includes(b) && !TREE_SET_BONUSES.includes(b) && !INERT_SET_BONUSES.includes(b)));
+  const tier = tiers.find((t) => setBonuses(set.bonuses[t]).some((b) => !PORTED_SET_BONUSES.includes(b) && !SPELL_SET_BONUSES.includes(b) && !TREE_SET_BONUSES.includes(b) && !REGALIA_SET_BONUSES.includes(b) && !INERT_SET_BONUSES.includes(b)));
   return tier == null ? null : tier;
 }
-const effectsPorted = (item) => (item.effects || []).every((e) => [...PORTED_EFFECTS, ...PARTY_EFFECTS, ...SPELL_EFFECTS, ...TREE_EFFECTS, ...INERT_EFFECTS].includes(e));
+// Without what only a Divine Regalia has, so that older plans for fights still choose the same items.
+const isOrdinary = (item) => (item.effects || []).every((e) => [...PORTED_EFFECTS, ...PARTY_EFFECTS, ...SPELL_EFFECTS, ...TREE_EFFECTS, ...INERT_EFFECTS].includes(e));
+const effectsPorted = (item) => (item.effects || []).every((e) => REGALIA_EFFECTS.includes(e) || isOrdinary({ effects: [e] }));
 
 // Rebuilt for companions: must match CompanionPortedEffects in Equipment.cs.
 const COMPANION_PORTED_EFFECTS = [
@@ -98,4 +121,4 @@ const companionInertEffects = (all) => all.filter((e) => !COMPANION_PORTED_EFFEC
 // Sets add no stats for a companion, only their other bonuses. `god` is a Divine Regalia.
 const companionFirstUnportedTier = (set) => (set.exclusive || set.god ? Math.min(...Object.keys(set.bonuses).map(Number)) : null);
 
-module.exports = { COMPANION_PORTED_EFFECTS, companionInertEffects, companionFirstUnportedTier, PORTED_EFFECTS, PARTY_EFFECTS, SPELL_EFFECTS, TREE_EFFECTS, INERT_EFFECTS, PORTED_SET_BONUSES, SPELL_SET_BONUSES, TREE_SET_BONUSES, INERT_SET_BONUSES, setBonuses, firstUnportedTier, effectsPorted };
+module.exports = { COMPANION_PORTED_EFFECTS, companionInertEffects, companionFirstUnportedTier, PORTED_EFFECTS, PARTY_EFFECTS, SPELL_EFFECTS, TREE_EFFECTS, REGALIA_EFFECTS, INERT_EFFECTS, PORTED_SET_BONUSES, SPELL_SET_BONUSES, TREE_SET_BONUSES, REGALIA_SET_BONUSES, INERT_SET_BONUSES, setBonuses, firstUnportedTier, isOrdinary, effectsPorted };

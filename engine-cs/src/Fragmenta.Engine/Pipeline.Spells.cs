@@ -11,15 +11,15 @@ namespace Fragmenta.Engine
         // damage it is one of the player's elements. A free strike doesn't use up Overreach.
         private int RollSpellDamage(Enemy enemy, string? damageType, BonusesUsed used, double part = 1, int more = 0, bool isFree = false)
         {
-            int magic = JsMath.Round(_state.Magic * part) + more;
+            int magic = JsMath.Round(SpellMagic * part) + more;
             double power = _rng.Int(magic - 2, magic + 2);
             if (Has("arcane_convergence")) power = Math.Max(power, _rng.Int(magic - 2, magic + 2));
             for (int i = 0; i < Rank("fervor"); i++) power = Math.Max(power, _rng.Int(magic - 2, magic + 2));
-            power *= 1 + _state.Magic / _data.SpellPowerDivisor;
+            power *= 1 + SpellMagic / _data.SpellPowerDivisor;
             string kind = damageType ?? DamageTypeOf(PickElement()!);
-            double defense = Math.Max(0, enemy.Defense) * (Has("precision_formula") ? 0.7 : 1);
+            double defense = Math.Max(0, enemy.Defense) * (1 - Math.Min(1, IgnoredByRegalia + (Has("precision_formula") ? 0.3 : 0)));
             double dealt = Mitigate(power, EnemyResistance(enemy, kind, defense));
-            int damage = Math.Max(1, JsMath.Round(dealt * DamageBonuses(enemy, used, defenseIsHigher: false, isSpell: true, kind, out _)));
+            int damage = Math.Max(1, JsMath.Round(dealt * DamageBonuses(enemy, used, null, defense, kind, out _)));
             damage = (int)Weakened(enemy, damage);
             damage = JsMath.Round(damage * SpellTagMultiplier(enemy, kind));
             if (_combat.NextAttack == null || isFree) return damage;
@@ -42,11 +42,15 @@ namespace Fragmenta.Engine
 
         private double SpellTagMultiplier(Enemy enemy, string damageType)
         {
-            double multiplier = _data.DamageTagMultiplier(enemy.Template, damageType);
-            if (multiplier < 1) multiplier += (1 - multiplier) * ByRank("trained_penetration", 0.25, 0.5);
-            if (multiplier < 1 && damageType == "necrotic") multiplier += (1 - multiplier) * ByRank("old_ways", 0.2, 0.4);
-            if (multiplier == 1 || !HasSet("fragmenta_tag_override")) return multiplier;
-            return multiplier > 1 ? 1.75 : 0.75;
+            if (!enemy.Template.DmgTags.TryGetValue(damageType, out string? tag)) return 1;
+            // Avatar of Knowledge: a step easier, before anything else changes it.
+            if (_combat.Is(DivineAvatar.Knowledge)) tag = tag == "immune" ? "resist" : tag == "resist" ? "normal" : tag;
+            double multiplier = _data.DamageTagMultipliers[tag];
+            if (tag != "weak" && tag != "resist") return multiplier;
+            if (HasSet("fragmenta_tag_override")) return tag == "weak" ? 1.75 : 0.75;
+            if (tag == "resist") multiplier += (1 - multiplier) * ByRank("trained_penetration", 0.25, 0.5);
+            if (tag == "resist" && damageType == "necrotic") multiplier += (1 - multiplier) * ByRank("old_ways", 0.2, 0.4);
+            return multiplier;
         }
 
         /// <summary>
@@ -94,7 +98,7 @@ namespace Fragmenta.Engine
                 : RollWeapon(target, new Swing { DamageType = element.DamageType, Used = used });
             if (_state.Element != null)
             {
-                AfterDamageRoll(damage);
+                AfterDamageRoll(target, damage, null);
                 damage += FromUnifiedTheory;
             }
             damage = JsMath.Round(damage * element.DamageMult * (twin * focus * surge));
@@ -155,7 +159,7 @@ namespace Fragmenta.Engine
                     lines.Add($"{hit}, and the flame catches.");
                     break;
                 case "water":
-                    lines.Add($"{hit}, and the backwash mends you for {_state.Heal(JsMath.Round(damage * (HasSet("leviathan_water_heal_75") ? 0.75 : 0.5)))}.");
+                    Tend(JsMath.Round(damage * (HasSet("leviathan_water_heal_75") ? 0.75 : 0.5)), lines, healed => $"{hit}, and the backwash mends you for {healed}.", always: true);
                     break;
                 case "lightning":
                     Afflict(target, "shocked", For(2));

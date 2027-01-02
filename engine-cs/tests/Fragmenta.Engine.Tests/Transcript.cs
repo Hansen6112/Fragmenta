@@ -32,6 +32,7 @@ public sealed class Transcript
             Hour = Character.Hour,
         };
         if (Character.AbilityPoints != null) state.AbilityPoints = Character.AbilityPoints.Value;
+        if (Character.Souls != null) state.Souls = Character.Souls.Value;
         if (Character.Gold != null) state.Gold = Character.Gold.Value;
         state.Inventory.AddRange(Character.Items);
         foreach (string id in Character.Companions) state.Recruit(id);
@@ -49,7 +50,7 @@ public sealed class Transcript
                 if (expected != actual) return $"{where}, line {n + 1}\n  JavaScript: {expected}\n  C#:         {actual}";
             }
             if (rng.Draws != step.Draws) return $"{where}: JavaScript had used {step.Draws} random numbers, C# {rng.Draws}";
-            string? stateDifference = Compare(step.State, Snapshot(state), "state");
+            string? stateDifference = Compare(step.State, Snapshot(state, Character.Souls != null), "state");
             if (stateDifference != null) return $"{where}: {stateDifference}";
         }
         return null;
@@ -82,9 +83,12 @@ public sealed class Transcript
         ["target"] => game.Target(null),
         ["target", var name] => game.Target(name),
         ["discover", var id] => Quietly(() => game.DiscoverTree(id)),
+        ["hurt", var health] => Quietly(() => game.State.Health = int.Parse(health)),
+        ["souls", var count] => Quietly(() => game.State.Souls = int.Parse(count)),
         ["moment", var id] => Quietly(() => game.ReachStoryMoment(id)),
         ["trees"] => game.ShowTrees(),
         ["train", var name] => game.Train(name),
+        ["choose", "health" or "magic" or "defense" or "wisdom"] => game.ChooseGift(command[7..]),
         ["choose", var name] => game.ChooseElement(name),
         ["shift"] => game.Shift(),
         ["respec"] => game.Respec(),
@@ -127,9 +131,10 @@ public sealed class Transcript
     private static IEnumerable<string> Shown(Buffs buffs) => buffs.All.Select(b => FormattableString.Invariant($"{BuffNames[b.Kind]} {b.Amount} {b.TurnsLeft} {b.Element} {b.Status}").TrimEnd());
 
     // The same shape as snapshot() in record_fights.js.
-    private static JObject Snapshot(GameState s)
+    private static JObject Snapshot(GameState s, bool withRegalia)
     {
         JObject snapshot = SnapshotWithoutParty(s);
+        if (withRegalia) snapshot["regalia"] = Regalia(s);
         CombatState? c = s.Combat;
         if (c != null && (s.Element != null || c.Casts > 0))
         {
@@ -201,6 +206,27 @@ public sealed class Transcript
             }),
         });
         return snapshot;
+    }
+
+    private static JObject Regalia(GameState s)
+    {
+        object[] lasting = { s.VictorsMomentum, s.PassingWhisper, s.Souls, s.PendingSoulChoice, s.HealthFromSouls, s.MagicFromSouls, s.DefenseFromSouls };
+        CombatState? c = s.Combat;
+        return c == null ? JObject.FromObject(new { lasting, species = s.SpeciesRecorded }) : JObject.FromObject(new
+        {
+            lasting, species = s.SpeciesRecorded, round = c.Round, shield = c.TempHealth, cooldowns = c.Cooldowns,
+            buffs = new[] { c.AttackBuff, c.AttackBuffTurns, c.MagicBuff, c.MagicBuffTurns, c.DefenseBuff, c.DefenseBuffTurns, c.KnowledgeBuff },
+            avatars = Enum.GetValues<DivineAvatar>().Select(c.TurnsLeft),
+            stacks = new[]
+            {
+                c.LivingCurrent, c.CompassionsGrace, c.EveryChoice, c.EndlessStudy, c.PerfectMemory, c.BattleTempered, c.UnwaveringDevotion, c.WorkRefines,
+                c.WorthyChallenge, c.TemperedSteel, c.MomentumUnbound, c.Fortune, c.EndlessCurrent, c.WallsEndure, c.Reinforced, c.OrderedMind,
+                c.CreatedAttack, c.CreatedMagic, c.EnduranceStacks,
+            },
+            chaos = c.Chaos, winds = c.Winds ?? -1,
+            counters = new[] { c.CalmWaters, c.CalmWatersTurns, c.UnbrokenHits, c.UnbrokenTurns, c.TimelessGuardCooldown, c.UnyieldingWallCooldown, c.BloomTurns },
+            pending = new[] { c.ThreadsPulled, c.CertainCrit, c.EnemyActedFirst },
+        });
     }
 
     private static IEnumerable<string> Injuries(List<Injury> injuries) => (injuries.Select(i => $"{i.Id} {(i.Severe ? "severe" : "minor")}"));
@@ -275,6 +301,8 @@ public sealed class RecordedCharacter
     public Pretend? Pretend;
     public int? AbilityPoints;
     public int? Gold;
+    /// <summary>Kills that Soul Ledger has counted before. Only for fights about the Divine Regalia.</summary>
+    public int? Souls;
     public List<string> Items = new();
     public List<string> Companions = new();
 }
