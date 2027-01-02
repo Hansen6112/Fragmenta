@@ -1,0 +1,65 @@
+range: e023e9347519a7fa8d420b36e1c2e9bb49a34a5e..62cc93f1db6e826966cb76344cdf2de0d01d1081
+=== 62cc93f1db6e826966cb76344cdf2de0d01d1081 2027-01-01 20:49:35 -0500
+Merge pull request #16 from Hansen6112/claude/csharp-divine-regalia
+Move the 12 Divine Regalia sets to C#
+=== fe83e2abcb1d22317480797f8052bed2604427e3 2027-01-01 22:58:32 +0000
+Save fights for the Divine Regalia
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Qa3eCs4LULDfwjNBJQrYK1
+
+
+ .../Fragmenta.Engine.Tests/RecordedFightTests.cs   |   2 +-
+ engine-cs/transcripts/regalia.jsonl                | 105 +++++++++++++++++++++
+ 2 files changed, 106 insertions(+), 1 deletion(-)
+=== 16df0a565ea74cc7d65c9af781ddb6e56c9f26d0 2027-01-01 22:19:32 +0000
+Keep what an Avatar gave when its turns are uneven, as the JavaScript does
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Qa3eCs4LULDfwjNBJQrYK1
+
+
+ engine-cs/README.md                                |  3 +-
+ .../src/Fragmenta.Engine/GameState.Regalia.cs      |  3 +-
+ engine-cs/src/Fragmenta.Engine/RegaliaState.cs     |  6 ++++
+ .../tests/Fragmenta.Engine.Tests/Transcript.cs     |  1 +
+ tools/unity/record_fights.js                       | 35 +++++++++++++++-------
+ 5 files changed, 36 insertions(+), 12 deletions(-)
+=== db8c48a8fa16736071375e4cbd8d67cc41fa8f3c 2027-01-01 21:04:51 +0000
+Fix Avatar of Knowledge against resistant enemies; list what the Divine Regalia copies
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Qa3eCs4LULDfwjNBJQrYK1
+
+
+ engine-cs/README.md                                | 41 +++++++++++++++++++---
+ engine-cs/src/Fragmenta.Engine/Equipment.cs        | 30 +++++++++++++---
+ engine-cs/src/Fragmenta.Engine/Pipeline.Spells.cs  | 14 +++++---
+ .../Fragmenta.Engine.Tests/RecordedFightTests.cs   |  1 +
+ 4 files changed, 71 insertions(+), 15 deletions(-)
+=== 02b373a692bdfe544e24bff8bb00b585e143b5c8 2027-01-01 20:26:00 +0000
+Move the 12 Divine Regalia sets to C#
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Qa3eCs4LULDfwjNBJQrYK1
+
+
+ engine-cs/data/basic_fight.json                    | 167 ++++++--
+ engine-cs/src/Fragmenta.Engine/CombatState.cs      |   7 +-
+ engine-cs/src/Fragmenta.Engine/Equipment.cs        |  10 +-
+ engine-cs/src/Fragmenta.Engine/Game.Spells.cs      |  23 +-
+ engine-cs/src/Fragmenta.Engine/Game.Trees.cs       |  11 +-
+ engine-cs/src/Fragmenta.Engine/Game.cs             |  54 ++-
+ .../src/Fragmenta.Engine/GameState.Regalia.cs      | 115 +++++
+ engine-cs/src/Fragmenta.Engine/GameState.cs        |  21 +-
+ .../src/Fragmenta.Engine/Pipeline.Apothecary.cs    |  42 +-
+ engine-cs/src/Fragmenta.Engine/Pipeline.Bruise.cs  |   2 +-
+ .../src/Fragmenta.Engine/Pipeline.Companions.cs    |   2 +-
+ engine-cs/src/Fragmenta.Engine/Pipeline.Mage.cs    |   8 +-
+ engine-cs/src/Fragmenta.Engine/Pipeline.Regalia.cs | 463 +++++++++++++++++++++
+ engine-cs/src/Fragmenta.Engine/Pipeline.Scout.cs   |  14 +-
+ engine-cs/src/Fragmenta.Engine/Pipeline.Spells.cs  |  12 +-
+ engine-cs/src/Fragmenta.Engine/Pipeline.Trees.cs   |  14 +-
+ engine-cs/src/Fragmenta.Engine/Pipeline.cs         | 152 ++++---
+ engine-cs/src/Fragmenta.Engine/RegaliaState.cs     | 173 ++++++++
+ .../tests/Fragmenta.Engine.Tests/Transcript.cs     |  31 +-
+ tools/unity/export_data.js                         |   4 +-
+ tools/unity/ported_gear.js                         |  31 +-
+ tools/unity/record_fights.js                       | 144 ++++++-
+ 22 files changed, 1303 insertions(+), 197 deletions(-)
