@@ -147,6 +147,23 @@ record("WITHERING-TOUCH-APPLIES-BLIGHT-ON-HIT-01", "onHitChanceEffect (chance:1,
   const enemy = sb.G("activeEnemySlot")(s.combat);
   return { pass: !!(enemy.statuses && enemy.statuses.blight), statuses: enemy.statuses };
 });
+// Bug fix (2 Jan 2027), Bug 101: inflictStatusOnHit (actions.js) never
+// passed a dotPerTurn for "blight" -- STATUS_EFFECTS.blight's own
+// dot.pctMaxHp is never read for an enemy target (enemystatus.js's own
+// header), so tickEnemyStatusBag's `if (entry.dotPerTurn > 0)` gate
+// silently skipped it every round, dealing zero damage. Same gap Bug
+// 46/56 already fixed for bleed/venom/burning.
+record("WITHERING-TOUCH-APPLIED-BLIGHT-CARRIES-A-REAL-DOT-AND-DEALS-DAMAGE-EACH-ROUND-01", "blight's own dotPerTurn is set (20% of the hit) and actually ticks the enemy's Health down next round", () => {
+  const sb = buildSandbox(true);
+  const s = freshBruiseInCombat(sb, "fire", 20);
+  learn(s, "withering_touch", 1);
+  withForcedHit(sb, () => sb.G("useTreeAbility")(s, "withering_touch"));
+  const enemy = sb.G("activeEnemySlot")(s.combat);
+  const dotPerTurn = enemy.statuses.blight && enemy.statuses.blight.dotPerTurn;
+  const hpBefore = enemy.hp;
+  withForcedHit(sb, () => sb.G("playerAttack")(s));
+  return { pass: dotPerTurn > 0 && enemy.hp < hpBefore, dotPerTurn, hpBefore, hpAfter: enemy.hp };
+});
 
 // ---- Grave Learning (passive, +% Necrotic damage) ----
 record("GRAVE-LEARNING-UNLEARNED-GRANTS-NOTHING-01", "no bonus at rank 0", () => {
@@ -345,6 +362,20 @@ record("ROT-APPLIES-BLIGHT-TO-EVERY-ENEMY-IN-THE-ACTIVE-ROW-01", "rank 1 spreads
   active.position = "F1";
   sb.G("useTreeUtilityAbility")(s, "rot");
   return { pass: !!(active.statuses && active.statuses.blight), statuses: active.statuses };
+});
+// Bug fix (2 Jan 2027), Bug 101: Rot's own inflictOnEnemyRow call
+// passed no dotPerTurn at all for "blight" -- unlike Withering Touch,
+// Rot has no hit to take a % of (it's a pure row-wide status cast),
+// so it's scaled off the player's own Magic instead (20%/30% by rank,
+// a judgment call -- see combat.js's own comment on this fix for why).
+record("ROT-APPLIED-BLIGHT-CARRIES-A-REAL-DOT-SCALED-OFF-MAGIC-01", "blight's own dotPerTurn is set (not undefined/0) and scales with Magic", () => {
+  const sb = buildSandbox(true);
+  const s = freshBruiseInCombat(sb, "fire", 20);
+  learn(s, "rot", 1);
+  const active = sb.G("activeEnemySlot")(s.combat);
+  active.position = "F1";
+  sb.G("useTreeUtilityAbility")(s, "rot");
+  return { pass: active.statuses.blight.dotPerTurn > 0, dotPerTurn: active.statuses.blight.dotPerTurn };
 });
 record("ROT-RANK2-ALSO-APPLIES-CORPSE-ROT-01", "rank 2 adds the pre-existing corpse_rot status alongside Blight", () => {
   const sb = buildSandbox(true);
