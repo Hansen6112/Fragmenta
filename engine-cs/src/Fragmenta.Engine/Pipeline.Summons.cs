@@ -80,10 +80,10 @@ namespace Fragmenta.Engine
                     for (int left = 3; left > 0; left--) if (!RaiseSkeleton(self, At(ability.Allies!, rank), lines, staysFor: 3)) break;
                     return true;
                 case "rot":
+                    int blight = AtLeastOne(_state.Magic * (rank > 1 ? 0.3 : 0.2));
                     foreach (Enemy enemy in _combat.Living.Where(e => e.Position[0] == _combat.Target.Position[0]))
                     {
-                        // JAVASCRIPT BUG, copied: this Blight does no damage either, like the one from Withering Touch.
-                        Afflict(enemy, "blight");
+                        Afflict(enemy, "blight", damage: blight);
                         if (rank > 1) Afflict(enemy, "corpse_rot");
                     }
                     lines.Add($"{node.Name} spreads grave-cold rot through the row.");

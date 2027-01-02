@@ -109,8 +109,6 @@ With summons (the Mage's Summoner and the Bruise's Necromancer):
 - A round that the player loses, or in which they fail to flee, doesn't count for how
   long Ossuary's skeletons stay, a construct's repairs or its return
   (`resolveSkippedPlayerAction` has no `tickSummonUpkeep`).
-- Blight from Withering Touch and Rot does no damage each round
-  (`inflictStatusOnHit` gives an amount to Bleeding, Venom and Burning only).
 - Nothing is printed when summons fall with the player, not even the damage
   from Bone Burst (`resolvePlayerDefeatOrDowned` drops the lines).
 
@@ -131,8 +129,7 @@ In the Bruise's ability trees:
 In any class's ability trees:
 
 - An ability that isn't an attack stops the JavaScript game with an error when it
-  ends the fight, such as one that costs the player their last Health
-  (`useTreeUtilityAbility` counts the bodies after it). C# goes on.
+  ends the fight, such as a Cataclysm that kills the last enemy (`useTreeUtilityAbility` counts the bodies after it). C# goes on.
 
 ## Checking it
 

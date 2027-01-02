@@ -228,7 +228,7 @@ namespace Fragmenta.Engine
                 if (attack.Statuses != null || element != null)
                 {
                     string status = attack.Statuses != null ? At(attack.Statuses, rank) : attack.Elements![element!]!;
-                    AfflictWithFestering(enemy, status, attack.StatusTurns == null ? (int?)null : At(attack.StatusTurns, rank), status == "bleed" || status == "venom" || status == "burning" ? AtLeastOne(damage * 0.2) : 0);
+                    AfflictWithFestering(enemy, status, attack.StatusTurns == null ? (int?)null : At(attack.StatusTurns, rank), status is "bleed" or "venom" or "burning" or "blight" ? AtLeastOne(damage * 0.2) : 0);
                     if (attack.AlsoStatus != null && rank >= attack.AlsoStatusRank) Afflict(enemy, attack.AlsoStatus, attack.AlsoStatusTurns == null ? (int?)null : At(attack.AlsoStatusTurns, rank));
                     lines.Add($"{Text.WithThe(enemy.Template.Name, capitalize: true)} reels under the blow -- {_data.EnemyStatuses[status].Name} takes hold.");
                 }
