@@ -525,6 +525,48 @@ record("FAMILIARS-ARE-INDIVIDUALLY-TARGETABLE-AND-KILLABLE-01", "killing one fam
   sb.G("destroySummon")(s, familiars[0], { reason: "health" });
   return { pass: familiars[0].alive === false && familiars[1].alive === true, first: familiars[0].alive, second: familiars[1].alive };
 });
+// Bug fix (2 Jan 2027), Bug 102: resolveKill (combat.js) always killed
+// state.combat.enemies[state.combat.activeIndex] -- true for every
+// plain ally target except a familiar's own attack, which
+// pickSummonAttackTarget (summons.js) can send at a uniformly random
+// ALIVE enemy, not necessarily the active one. Killing a non-active
+// enemy through the plain-ally path (applyAndReactAllyActor,
+// pipeline.js) used to resolve the kill against whichever enemy
+// happened to be active instead -- a still-living enemy got marked
+// dead (paying its reward/loot) while the familiar's REAL target
+// stayed alive:true sitting at 0 Health. killEnemyAsAlly
+// (companion.js) is the existing fix for exactly this ("point
+// activeIndex at the real target first"), already used by the
+// kit-bearing ally branch -- this test uses a real 5-enemy fight
+// (stoneback_beetle, not freshMageInCombat's own collapsed single
+// enemy) and forces the familiar at the NON-active slot.
+record("FAMILIAR-KILLING-A-NON-ACTIVE-ENEMY-KILLS-THAT-ENEMY-NOT-THE-ACTIVE-ONE-01", "a familiar's attack on a non-active, low-Health enemy must kill THAT enemy, leaving the high-Health active one alive", () => {
+  const sb = buildSandbox(true);
+  const s = sb.makePlayer("mage", 20);
+  s.primaryElement = "fire"; s.secondaryElement = null; s.tertiaryElement = null; s.activeElement = "fire";
+  s.recomputeStats(false);
+  sb.G("startCombat")(s, "stoneback_beetle", 20);
+  s.combat.activeIndex = 0;
+  s.combat.enemies[0].hp = 100000; s.combat.enemies[0].maxHp = 100000;
+  s.combat.enemies[1].hp = 1; s.combat.enemies[1].maxHp = 50;
+  learn(s, "bind_familiars", 1);
+  // withForcedMiss: casting Bind Familiars is a real, turn-consuming
+  // action -- with 5 live enemies still in the fight, their own
+  // retaliation (resolveRemainingInitiativeActions) can otherwise kill
+  // the freshly-summoned, low-Health familiar before this test ever
+  // gets to exercise its own attack.
+  withForcedMiss(sb, () => sb.G("useTreeUtilityAbility")(s, "bind_familiars"));
+  const familiar = s.party.find((a) => a.summon && a.summonKind === "familiar");
+  sb.G("__savedPick = pickSummonAttackTarget; pickSummonAttackTarget = () => 1;");
+  const lines = withForcedHit(sb, () => sb.G("resolveOneSummonAction")(s, familiar));
+  sb.G("pickSummonAttackTarget = __savedPick;");
+  return {
+    pass: s.combat.enemies[1].alive === false && s.combat.enemies[0].alive === true,
+    activeAlive: s.combat.enemies[0].alive, activeHp: s.combat.enemies[0].hp,
+    targetAlive: s.combat.enemies[1].alive, targetHp: s.combat.enemies[1].hp,
+    lines,
+  };
+});
 record("BIND-FAMILIARS-IS-ONCE-PER-FIGHT-01", "a second cast this same fight refuses", () => {
   const sb = buildSandbox(true);
   const s = freshMageInCombat(sb, "fire", 20);

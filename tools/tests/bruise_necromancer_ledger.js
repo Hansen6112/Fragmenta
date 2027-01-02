@@ -424,6 +424,30 @@ record("BONE-BURST-A-FALLING-SKELETON-DAMAGES-ITS-OWN-ROW-01", "learned, a skele
   const after = active.hp;
   return { pass: after < before && lines.some((l) => /bursts/i.test(l)), before, after, lines };
 });
+// Bug fix (2 Jan 2027), Bug 103: resolvePlayerDefeatOrDowned's own
+// "down" branch (combat.js) called fallOwnerSummons for its side
+// effect only, discarding its return outright -- a falling skeleton's
+// own line AND Bone Burst's own explosion/damage lines both vanished,
+// even though the skeleton really did die and Bone Burst really did
+// fire. Now folded into the single string that function returns.
+record("BONE-BURST-FIRES-AND-PRINTS-WHEN-THE-SKELETON-FALLS-WITH-THE-OWNER-01", "a lethal hit that downs the player (with a standing ally to carry the fight) includes the falling skeleton's own line and Bone Burst's burst line in the returned down message", () => {
+  const sb = buildSandbox(true);
+  const s = freshBruiseInCombat(sb, "fire", 20);
+  s.recruitAlly("kessa"); // a standing ally, so the player goes DOWN rather than the fight ending outright
+  learn(s, "raise_sul_keth", 1);
+  learn(s, "bone_burst", 1);
+  pushFakeCorpse(s, "F1");
+  sb.G("useTreeUtilityAbility")(s, "raise_sul_keth");
+  const skeleton = s.party.find((a) => a.summon && a.summonKind === "skeleton");
+  const active = sb.G("activeEnemySlot")(s.combat);
+  active.position = skeleton.position;
+  s.health = 0;
+  const msg = sb.G("resolvePlayerDefeatOrDowned")(s);
+  return {
+    pass: skeleton.alive === false && typeof msg === "string" && /falls with you/i.test(msg) && /bursts apart/i.test(msg),
+    msg,
+  };
+});
 record("BONE-BURST-NEVER-FIRES-FOR-A-NON-SKELETON-SUMMON-01", "owner/summonKind are both checked -- a non-skeleton or non-player summon never bursts even when learned", () => {
   const sb = buildSandbox(true);
   const s = freshBruiseInCombat(sb, "fire", 20);

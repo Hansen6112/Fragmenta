@@ -1590,7 +1590,22 @@ function applyAndReactAllyActor(actor, target, dmgInfo, ctx, action) {
   // original, unlike the enemy/ally-as-target versions elsewhere in
   // this file).
   runReactionHook("applyAndReact.onHitDealt", ally, "ally", { state, holder: ally, role: "ally" });
-  if (enemySlot.hp <= 0 && enemySlot.alive) lines.push(...resolveKill(state, creature));
+  // Bug fix (2 Jan 2027), Bug 102: resolveKill (combat.js) reads
+  // state.combat.activeIndex to know which enemy record died -- true
+  // for every plain ally target today EXCEPT a familiar's own attack
+  // (pickSummonAttackTarget, summons.js, sends it at a uniformly
+  // random ALIVE enemy, not necessarily the active one). Calling
+  // resolveKill directly here killed whichever enemy happened to be
+  // active instead of the one that actually dropped to 0 -- the real
+  // target stayed alive:true at 0 Health, a zombie slot, while a
+  // still-living enemy got marked dead and paid out its reward/loot.
+  // killEnemyAsAlly (companion.js) is this exact same "point
+  // activeIndex at the real target first" dance, already built and
+  // already used by the kit-bearing ally branch just above in this
+  // same function -- the plain-ally branch (this one, shared by both
+  // ordinary plain allies and every summon) was the one path that
+  // never got it.
+  if (enemySlot.hp <= 0 && enemySlot.alive) lines.push(...killEnemyAsAlly(state, enemySlot));
   return { lines, damage: null };
 }
 
