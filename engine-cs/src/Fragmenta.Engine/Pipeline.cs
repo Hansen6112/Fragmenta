@@ -449,8 +449,9 @@ namespace Fragmenta.Engine
             {
                 _state.Downed = true;
                 _combat.Downs.Add(_combat.LastHitType ?? "physical");
-                SummonsFallWithPlayer();
-                lines.Add(Text.PlayerDown);
+                var fall = new List<string> { Text.PlayerDown };
+                SummonsFallWithPlayer(fall);
+                lines.Add(string.Join(" ", fall));
             }
             else lines.Add(Text.PlayerFalls);
         }

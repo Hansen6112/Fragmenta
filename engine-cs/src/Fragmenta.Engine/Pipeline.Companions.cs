@@ -94,7 +94,7 @@ namespace Fragmenta.Engine
             lines.Add($"{companion.Name} strikes {Text.WithThe(target.Template.Name)} for {damage} damage.");
             InfusedStrike(companion, target, damage, lines);
             if (companion.Equipment.HasEffect("guarded_strike")) companion.GuardedStrike = 2;
-            if (target.Hp <= 0) _kill(target, lines);
+            if (target.Hp <= 0) KillOne(target, lines);
             return damage;
         }
 

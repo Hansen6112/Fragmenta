@@ -110,8 +110,6 @@ namespace Fragmenta.Engine
             Enemy target = TargetOf(summon);
             int carvings = summon.Kind == SummonKind.Construct ? Rank("elemental_carvings") : 0;
             if (carvings > 0) summon.Buffs.Replace(new Buff(BuffKind.Infused, 0, 0, element: DamageTypeOf(ActiveElement!)));
-            // JAVASCRIPT BUG, copied: when a familiar kills someone else than the enemy the player faces, the
-            // one the player faces dies instead (`resolveKill` only knows `activeIndex`).
             int? damage = CompanionAttack(summon, target, summon.Kind != SummonKind.Familiar, lines);
             if (damage == null || !target.Alive) return;
             if (carvings > 0 && _rng.Next() < ByRank("elemental_carvings", 0.25, 0.5))
@@ -218,11 +216,9 @@ namespace Fragmenta.Engine
             }
         }
 
-        // JAVASCRIPT BUG, copied: nobody is told that they fall, or what their bones do to the enemies
-        // (`resolvePlayerDefeatOrDowned` drops those lines).
-        private void SummonsFallWithPlayer()
+        private void SummonsFallWithPlayer(List<string> lines)
         {
-            foreach (Companion summon in Summons()) EndSummon(summon, "", new List<string>());
+            foreach (Companion summon in Summons()) EndSummon(summon, $"{summon.Name} falls with you.", lines);
         }
     }
 }

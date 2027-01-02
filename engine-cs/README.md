@@ -103,14 +103,9 @@ With summons (the Mage's Summoner and the Bruise's Necromancer):
 - Summons only attack after the player's basic attack, or when they fail to flee.
   After an ability or an element they do nothing (only `playerAttack` has
   `resolveSummonActions`).
-- When a familiar kills an enemy other than the one the player faces, the one
-  the player faces dies instead, whatever Health it has left. The other fights on
-  without any (`resolveKill` only knows `activeIndex`).
 - A round that the player loses, or in which they fail to flee, doesn't count for how
   long Ossuary's skeletons stay, a construct's repairs or its return
   (`resolveSkippedPlayerAction` has no `tickSummonUpkeep`).
-- Nothing is printed when summons fall with the player, not even the damage
-  from Bone Burst (`resolvePlayerDefeatOrDowned` drops the lines).
 
 In the Bruise's ability trees:
 
