@@ -450,7 +450,14 @@ const PIPELINE_HOOKS = {
     // Charge) -- STATUS_EFFECTS.venom/burning's own dot.pctMaxHp is
     // equally party-only, so they need the identical flat dotPerTurn
     // Bug 46 already gave "bleed", at the same 20%-of-the-hit rate.
-    const dotPerTurn = resolvedStatusId === "bleed" || resolvedStatusId === "venom" || resolvedStatusId === "burning"
+    // Bug fix (2 Jan 2027), Bug 101: same gap, same reason, for
+    // Withering Touch's own "blight" (Necromancer) -- STATUS_EFFECTS.
+    // blight's dot.pctMaxHp is equally party-only/never-read-for-an-
+    // enemy (enemystatus.js's own header), so it needed the identical
+    // flat dotPerTurn too. Rot's OWN separate "blight" application
+    // (inflictOnEnemyRow, combat.js) has no hit to take a % of, so it's
+    // fixed separately there.
+    const dotPerTurn = resolvedStatusId === "bleed" || resolvedStatusId === "venom" || resolvedStatusId === "burning" || resolvedStatusId === "blight"
       ? Math.max(1, Math.round((h.edmg || 0) * 0.2)) : undefined;
     const result = applyEnemyStatus(slot, resolvedStatusId, {
       turns: festeringExtends ? festeringBaseTurns + 1 : resolvedTurns,
