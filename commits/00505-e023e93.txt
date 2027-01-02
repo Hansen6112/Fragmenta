@@ -1,0 +1,20 @@
+range: 578d148abf208259f7e6bfe12f11c9b202141c30..e023e9347519a7fa8d420b36e1c2e9bb49a34a5e
+=== e023e9347519a7fa8d420b36e1c2e9bb49a34a5e 2027-01-02 01:11:03 +0000
+Bug 103: nothing prints when summons fall with the player (incl. Bone Burst)
+resolvePlayerDefeatOrDowned's own "down" branch (combat.js) called
+fallOwnerSummons for its side effect only and discarded its return --
+each fallen summon's own line, and a falling skeleton's own Bone Burst
+explosion/damage lines, never printed even though the summon really
+did die and Bone Burst really did fire. Every one of this function's 9
+call sites only ever pushes/joins its return as a single line, so the
+summons' own narrative is now folded into that same string instead of
+being dropped.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/engine/combat.js                       | 16 ++++++++++------
+ tools/tests/bruise_necromancer_ledger.js  | 24 ++++++++++++++++++++++++
+ tools/tests/summons_item1_model_ledger.js | 21 +++++++++++++++++++++
+ 3 files changed, 55 insertions(+), 6 deletions(-)
