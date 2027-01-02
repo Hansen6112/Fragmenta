@@ -1,0 +1,80 @@
+range: 62cc93f1db6e826966cb76344cdf2de0d01d1081..2761fe21b8395e06ec8bcbf02d648266e93997f1
+=== 2761fe21b8395e06ec8bcbf02d648266e93997f1 2027-01-01 20:50:24 -0500
+Merge pull request #17 from Hansen6112/claude/csharp-js-fixes-83-111
+Match JavaScript fixes 83 to 111 in the C# engine
+=== bd3a6ddc5501c22c8981788f14bd49d9effdc99f 2027-01-02 01:50:01 +0000
+Merge branch 'claude/playable-game-world-2z7goo' of https://github.com/Hansen6112/Fragmenta into claude/csharp-js-fixes-83-111
+
+=== ed86ae1f02774168ca84af6729ac11b6e5eb7191 2027-01-02 01:11:27 +0000
+Match JavaScript fix 101: Blight does damage each round
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Qa3eCs4LULDfwjNBJQrYK1
+
+
+ engine-cs/README.md                                |  5 +----
+ engine-cs/src/Fragmenta.Engine/Pipeline.Summons.cs |  4 ++--
+ engine-cs/src/Fragmenta.Engine/Pipeline.Trees.cs   |  2 +-
+ engine-cs/transcripts/bruise-trees.jsonl           |  4 ++--
+ engine-cs/transcripts/summons.jsonl                | 10 +++++-----
+ 5 files changed, 11 insertions(+), 14 deletions(-)
+=== 47e0689493c8900204e8ff1cf0211ef7f50cf813 2027-01-02 01:03:40 +0000
+Merge branch 'claude/playable-game-world-2z7goo' of https://github.com/Hansen6112/Fragmenta into claude/csharp-js-fixes-83-111
+
+=== 17136b980cc251e055b7afb23323d8079222e71e 2027-01-02 01:03:40 +0000
+Save fights that show the JavaScript fixes
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Qa3eCs4LULDfwjNBJQrYK1
+
+
+ engine-cs/transcripts/bruise-trees.jsonl | 13 +++++++++++++
+ engine-cs/transcripts/summons.jsonl      |  2 ++
+ tools/unity/record_fights.js             |  4 +++-
+ 3 files changed, 18 insertions(+), 1 deletion(-)
+=== bab69c332af37c8a5e71152c71952d97a824d551 2027-01-02 00:49:13 +0000
+Simplify what the JavaScript fixes left
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Qa3eCs4LULDfwjNBJQrYK1
+
+
+ engine-cs/README.md                               | 77 +++++++----------------
+ engine-cs/src/Fragmenta.Engine/GameState.cs       |  2 +-
+ engine-cs/src/Fragmenta.Engine/Pipeline.Bruise.cs |  8 +--
+ tools/unity/record_fights.js                      |  3 +-
+ 4 files changed, 27 insertions(+), 63 deletions(-)
+=== 41ee00f73c8546ad731f77834072b0027058df5a 2027-01-02 00:10:35 +0000
+Match JavaScript fixes 83 to 92, 95 to 100 and 106 to 111
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Qa3eCs4LULDfwjNBJQrYK1
+
+
+ engine-cs/data/basic_fight.json                    |  13 +-
+ engine-cs/src/Fragmenta.Engine/CombatState.cs      |   6 +
+ engine-cs/src/Fragmenta.Engine/Companion.cs        |  17 +-
+ engine-cs/src/Fragmenta.Engine/Game.Spells.cs      |   2 +-
+ engine-cs/src/Fragmenta.Engine/Game.Trees.cs       |  24 ++-
+ engine-cs/src/Fragmenta.Engine/Game.cs             |  21 +--
+ engine-cs/src/Fragmenta.Engine/GameData.cs         |   2 +
+ engine-cs/src/Fragmenta.Engine/GameState.cs        |   5 +-
+ .../src/Fragmenta.Engine/Pipeline.Apothecary.cs    |   6 +-
+ engine-cs/src/Fragmenta.Engine/Pipeline.Bruise.cs  |  58 ++++---
+ .../src/Fragmenta.Engine/Pipeline.CompanionGear.cs |   1 +
+ .../src/Fragmenta.Engine/Pipeline.Companions.cs    |  11 +-
+ engine-cs/src/Fragmenta.Engine/Pipeline.Mage.cs    |   2 +-
+ engine-cs/src/Fragmenta.Engine/Pipeline.Scout.cs   |  11 +-
+ engine-cs/src/Fragmenta.Engine/Pipeline.Spells.cs  |  11 +-
+ engine-cs/src/Fragmenta.Engine/Pipeline.Summons.cs |  41 +++--
+ engine-cs/src/Fragmenta.Engine/Pipeline.Trees.cs   |  12 +-
+ engine-cs/src/Fragmenta.Engine/Pipeline.cs         |   1 +
+ engine-cs/src/Fragmenta.Engine/TreeState.cs        |  10 +-
+ .../tests/Fragmenta.Engine.Tests/Transcript.cs     |   6 +-
+ engine-cs/transcripts/apothecary-trees.jsonl       |   2 +-
+ engine-cs/transcripts/bruise-trees.jsonl           | 126 +++++++-------
+ engine-cs/transcripts/mage-trees.jsonl             | 182 ++++++++++-----------
+ engine-cs/transcripts/regalia.jsonl                |  78 ++++-----
+ engine-cs/transcripts/summons.jsonl                |  94 +++++------
+ tools/unity/export_data.js                         |   8 +-
+ tools/unity/record_fights.js                       |  17 +-
+ 27 files changed, 404 insertions(+), 363 deletions(-)
+=== d14a00e5a3cff691ed545381fb1154ee2d5a8aa4 2027-01-02 00:00:37 +0000
+Merge branch 'claude/playable-game-world-2z7goo' of https://github.com/Hansen6112/Fragmenta into claude/csharp-js-fixes-83-111
+
