@@ -196,6 +196,11 @@ namespace Fragmenta.Engine
                 if (companion == null) return new List<string> { $"No one in your party matches \"{friend}\"." };
             }
 
+            // Nobody else acts in this round, so the player does again. JAVASCRIPT BUG, copied: by then it
+            // is over, and the back row makes the second action weaker after all
+            // (`resolveSpeedInitiative` clears `unboundStepPendingExtraAction` in the first).
+            bool again = node.Id == "unbound_step";
+            List<Companion> party = State.Party.ToList();
             Pipeline pipeline = NewPipeline();
             pipeline.ChosenElement = element;
             var lines = new List<string>();
@@ -211,18 +216,29 @@ namespace Fragmenta.Engine
                 pipeline.UseTactic(node, ability, rank, companion, lines);
                 return lines;
             }
-            if (!ReachPlayersTurn(pipeline, lines)) return lines;
+            if (!ReachPlayersTurn(pipeline, lines, nobodyElse: again)) return lines;
             pipeline.Acts(node.Id, "tactic", lines);
             pipeline.Memorize(node.Id, lines);
             int guard = pipeline.BraceForCounter(lines);
             pipeline.TakeAim();
             combat.TrailblazerUsed = true;
-            if (cooldown != null) combat.Cooldowns[node.Id] = Feint(node.Id, cooldown.Value);
-            if (ability.OncePerFight) combat.Spent.Add(node.Id);
             Enemy target = combat.Target;
+            int corpses = combat.Corpses;
             pipeline.UseTactic(node, ability, rank, companion, lines);
+            if (corpses > combat.Corpses || (node.Id != "raise_sul_keth" && node.Id != "ossuary"))
+            {
+                if (cooldown != null) combat.Cooldowns[node.Id] = Feint(node.Id, cooldown.Value);
+                if (ability.OncePerFight) combat.Spent.Add(node.Id);
+            }
             if (State.Combat == null || State.Health <= 0) return lines;
-            FinishRound(pipeline, target, guard, lines, afterAttack: false);
+            if (target.Hp <= 0 && target.Alive)
+            {
+                Kill(target, lines);
+                if (State.Combat == null || State.Health <= 0) return lines;
+                target = combat.Target;
+            }
+            if (again) return lines;
+            FinishRound(pipeline, target, guard, lines, afterAttack: false, summonsBefore: party);
             return lines;
         }
 

@@ -103,14 +103,13 @@ namespace Fragmenta.Engine
         internal int ForgetEverything()
         {
             int refund = Learned.Values.Sum();
-            // JAVASCRIPT BUG, copied: a Bruise keeps the one from Borrowed Element, or can still choose it. And
-            // whoever made the second one active keeps using it (`respecAbilityTrees` leaves `activeElement`).
-            if (Rank("twin_attunement") > 0)
+            if (Rank("twin_attunement") > 0 || Rank("borrowed_element") > 0)
             {
                 SecondElement = null;
                 PendingElementChoice = false;
             }
             Attuned = null;
+            if (ActiveElement != SecondElement) ActiveElement = Element;
             _magicFromTrees = _speedFromTrees = 0;
             AddMaxHealth(-_healthFromTrees);
             _healthFromTrees = 0;

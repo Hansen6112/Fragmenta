@@ -51,7 +51,11 @@ namespace Fragmenta.Engine
             double part = swing.Magic!.Value + Math.Floor(Math.Max(0, 1 - (double)_state.Health / _state.MaxHealth) * 10) * swing.MagicPerMissingTenth;
             if ((double)_state.Health / _state.MaxHealth < swing.DoublesBelowHealth) part *= 2;
             if (_combat.LastAttack == "purge") part += _combat.PurgeBonus;
-            int damage = RollSpellDamage(enemy, swing.DamageType!, swing.Used, part, swing.AttackToo > 0 ? JsMath.Round(PlayerAtk * swing.AttackToo) : 0);
+            int damage = RollSpellDamage(enemy, swing.DamageType!, swing.Used, part, swing.AttackToo > 0 ? JsMath.Round(PlayerAtk * swing.AttackToo) : 0, cover: swing.Melee && !swing.ReachesBehindCover ? CoverReduction(enemy) * (1 - (swing.IsExtra && enemy.Grounded ? ByRank("grounding_rift", 0.2, 0.35) : 0)) : 0);
+            // JAVASCRIPT BUG, copied: for Grounding Rift, only an attack's hits on others count, before and
+            // now (`groundingRiftMarked` is written to a copy of the enemy the player faces).
+            if (swing.IsExtra) enemy.Grounded = true;
+            if (swing.Melee && _combat.VeilTurns == 0 && _combat.IsCovered(_combat.PlayerPosition)) damage = AtLeastOne(damage * (1 - _data.Formation.BackRowMeleePenalty));
             AfterDamageRoll(enemy, damage, swing.DamageType);
             return swing.IsSpell ? damage : damage + FromUnifiedTheory;
         }

@@ -77,7 +77,7 @@ namespace Fragmenta.Engine
         private string SwitchTo(string id)
         {
             string name = _data.Elements[id].Name;
-            if (id != State.FirstElement && id != State.SecondElement) return $"You haven't opened yourself to {name}.";
+            if (id != State.Element && id != State.SecondElement) return $"You haven't opened yourself to {name}.";
             if (id == State.ActiveElement) return $"{name} is already your active element.";
             if (State.Combat != null)
             {

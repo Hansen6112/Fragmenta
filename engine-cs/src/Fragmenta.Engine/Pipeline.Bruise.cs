@@ -6,28 +6,24 @@ namespace Fragmenta.Engine
 {
     // What only the Bruise's ability trees do in a fight.
     //
-    // Left out because the JavaScript game doesn't do anything with it either:
-    // - Grounding Rift is about a weapon's hit on someone in the back row.
-    // - Purloin takes only what strengthens an enemy, and no ported enemy gives itself any of that.
+    // Purloin takes only what strengthens an enemy, and no ported enemy gives itself any of that.
     internal sealed partial class Pipeline
     {
         // ---- Strain ----
 
-        // It goes down by 1 for every round since the last time it was looked at.
-        // JAVASCRIPT BUG, copied: that counts the round an attack is used in, so the 1 from Raw Bolt or
-        // Scattershot only makes up for that round, and is gone before it strengthens anything
-        // (`currentWildcastingStrain`).
+        // It goes down by 1 for every round since the last time it was looked at, or changed.
         private double StrainNow()
         {
             int rounds = _combat.Round - _combat.StrainRound;
-            if (rounds > 0) _combat.Strain = Math.Max(0, _combat.Strain - rounds * (1 - ByRank("waste_not", 0.2, 0.35)));
+            if (rounds <= 0) return _combat.Strain;
             _combat.StrainRound = _combat.Round;
-            return _combat.Strain;
+            return _combat.Strain = Math.Max(0, _combat.Strain - rounds * (1 - ByRank("waste_not", 0.2, 0.35)));
         }
 
         private void GainStrain(int amount, List<string> lines)
         {
             _combat.Strain = StrainNow() + amount;
+            _combat.StrainRound = _combat.Round + 1; // The one that is about to start.
             int limit = JsMath.Round((5 + Rank("ragged_conduit")) * (1 + ByRank("latent_reservoir", 0.15, 0.25)));
             if (_combat.UnboundTurns > 0 || _combat.Strain < limit) return;
             _combat.Strain = 0;
@@ -54,8 +50,7 @@ namespace Fragmenta.Engine
 
         // ---- Attacks ----
 
-        // For anything but a spell from a tree. JAVASCRIPT BUG, copied: that leaves the abilities of the
-        // elements, such as Ignite, which are spells too (they have no `magicPctByRank`).
+        // For anything but a spell from a tree, or the ability of an element.
         private int FromUnifiedTheory => JsMath.Round(Math.Max(0, _state.Magic - _state.Atk) * ByRank("unified_theory", 0.5, 0.75));
 
         // More of the player's Magic for one attack.
@@ -71,10 +66,9 @@ namespace Fragmenta.Engine
             {
                 _moreMagic = StrainNow() * ByRank("overflow", 0.3, 0.4);
                 _combat.Strain = 0;
+                _combat.StrainRound = _combat.Round + 1;
             }
-            // JAVASCRIPT BUG, copied: the round that starts now ends Blur at once, so Blur does nothing
-            // for Passing Strike, or for shifting in the mist (`performPlayerRowChange`).
-            if (attack.ChangesRow) ChangeRow();
+            if (attack.ChangesRow) ChangeRow(blurFor: 3); // The round that starts now counts as one.
             if (attack.Uncounterable) _combat.NextAttack ??= 0;
             if (attack.Turned == null) return;
             if (_combat.LastEnemyAbility is (double strength, string damageType))
@@ -87,13 +81,18 @@ namespace Fragmenta.Engine
 
         /// <summary>To the other row, in the same column. Whoever is there changes
         /// places with the player, or the last of them if a summon stands over someone who has fallen.</summary>
-        public void ChangeRow()
+        public void ChangeRow(int blurFor = 2)
         {
-            string from = _combat.PlayerPosition, to = (from[0] == 'F' ? "B" : "F") + from.Substring(1);
-            Companion? there = _state.Party.FindLast(c => c.Alive && c.Position == to);
-            if (there != null) there.Position = from;
-            _combat.PlayerPosition = to;
-            if (Rank("blur") > 0) _combat.Buffs.Give(BuffKind.Agility, ByRank("blur", 10, 15, 20), 1);
+            string from = _combat.PlayerPosition;
+            MoveTo((from[0] == 'F' ? "B" : "F") + from.Substring(1));
+            if (Rank("blur") > 0) _combat.Buffs.Give(BuffKind.Agility, ByRank("blur", 10, 15, 20), blurFor);
+        }
+
+        private void MoveTo(string position)
+        {
+            Companion? there = _state.Party.FindLast(c => c.Alive && c.Position == position);
+            if (there != null) there.Position = _combat.PlayerPosition;
+            _combat.PlayerPosition = position;
             _combat.PartingShot = Math.Max(_combat.PartingShot, ByRank("parting_shot", 0.15, 0.25));
         }
 
@@ -131,9 +130,7 @@ namespace Fragmenta.Engine
             _combat.Remembered.Insert(0, (attack.Name, damage, ActiveElement!));
             if (_combat.Remembered.Count > 3) _combat.Remembered.RemoveAt(3);
             if (Rank("twin_casting") > 0 && _rng.Next() < ByRank("twin_casting", 0.1, 0.18)) Echo(enemy, damage, 0.4, ActiveElement!, more => $"The cast echoes of its own accord for {more} more damage.", lines);
-            // JAVASCRIPT BUG, copied: this always happens to the enemy the player faces, although
-            // a spell can hit others (`activeEnemySlot` in `applyAndReactPlayerActor`).
-            if (Rank("arcane_bleed") > 0) Afflict(_combat.Target, "arcane_bleed", 3, AtLeastOne(damage * ByRank("arcane_bleed", 0.15, 0.25)));
+            if (Rank("arcane_bleed") > 0) Afflict(enemy, "arcane_bleed", 3, AtLeastOne(damage * ByRank("arcane_bleed", 0.15, 0.25)));
         }
 
         /// <summary>After a basic attack that didn't kill anyone.</summary>
@@ -161,7 +158,7 @@ namespace Fragmenta.Engine
         // ---- Everything else ----
 
         // `self` is the number that belongs to the ability at its rank.
-        private bool UseBruiseTactic(TreeNode node, double self, int turns, List<string> lines)
+        private bool UseBruiseTactic(TreeNode node, double self, int turns, Companion? friend, List<string> lines)
         {
             string enemy = Text.WithThe(_combat.Target.Template.Name);
             switch (node.Id)
@@ -206,17 +203,18 @@ namespace Fragmenta.Engine
                     foreach (var spell in _combat.Remembered) Recall(spell, self, lines);
                     return true;
                 case "step_between":
-                    // JAVASCRIPT BUG, copied: the game doesn't understand it with a name after it, so this is
-                    // all it ever does (`matchTreeAbilityVerb`).
-                    lines.Add("Step between whom? Try \"step between on <ally>.\"");
+                    if (friend == null) lines.Add("Step between whom? Try \"step between on <ally>.\"");
+                    else if (friend.Position == null || friend.Position == _combat.PlayerPosition) lines.Add("There's nowhere to step -- you're already there.");
+                    else
+                    {
+                        MoveTo(friend.Position);
+                        lines.Add($"You blink past {friend.Name}, trading places in an instant.");
+                    }
                     return true;
                 case "unbound_step":
-                    _combat.StepsUnbound = true;
                     lines.Add("Reality shears open around you -- you can act again this round, unbound by row or position.");
                     return true;
                 case "rend_the_veil":
-                    // JAVASCRIPT BUG, copied: this only helps companions, because no attack of a Bruise's is
-                    // weaker from the back row (`backRowMeleeOutgoingMultiplier`).
                     _combat.VeilTurns = turns;
                     lines.Add("The veil between positions tears open -- for a moment, where you stand no longer matters.");
                     return true;

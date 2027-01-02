@@ -310,6 +310,7 @@ namespace Fragmenta.Engine
             if (enemy.Status("asleep") is EnemyStatus asleep)
             {
                 enemy.Statuses.Remove(asleep);
+                enemy.CaughtAsleep = true;
                 lines.Add($"{name} is fast asleep and doesn't attack.");
                 return 0;
             }

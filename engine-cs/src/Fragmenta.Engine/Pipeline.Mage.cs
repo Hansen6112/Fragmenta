@@ -356,7 +356,7 @@ namespace Fragmenta.Engine
                     lines.Add(_combat.Living.Any(e => e.Template.Actives.Count > 0) ? $"{node.Name} unravels every enemy's readiness at once." : $"{node.Name} finds nothing left to delay.");
                     return true;
                 default:
-                    return UseBruiseTactic(node, self, turns, lines) || UseSummonerTactic(node, ability, rank, self, lines);
+                    return UseBruiseTactic(node, self, turns, friend, lines) || UseSummonerTactic(node, ability, rank, self, lines);
             }
         }
     }

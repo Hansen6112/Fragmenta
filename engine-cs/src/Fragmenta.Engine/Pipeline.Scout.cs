@@ -41,9 +41,14 @@ namespace Fragmenta.Engine
             if (Rank("weak_point") > 0 && _state.AttacksFromAfar) _combat.WeakPointCrit = _rng.Next() < (CertainlyCritical(enemy) ? 1 : CritChance());
         }
 
-        // JAVASCRIPT BUG, copied: an enemy is never Asleep when the player attacks. It wakes when it
-        // loses its turn, which comes first (`consumeEnemySleepCharge`).
-        private bool CertainlyCritical(Enemy enemy) => _combat.RunsDown(enemy) || enemy.Status("asleep") != null;
+        // An enemy that was Asleep has lost its turn and woken by then, which counts for one hit.
+        private bool CertainlyCritical(Enemy enemy)
+        {
+            if (_combat.RunsDown(enemy) || enemy.Status("asleep") != null) return true;
+            bool caught = enemy.CaughtAsleep;
+            enemy.CaughtAsleep = false;
+            return caught;
+        }
 
         private bool RollCrit(Enemy enemy, bool isSpell)
         {

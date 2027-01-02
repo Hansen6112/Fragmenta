@@ -29,13 +29,10 @@ namespace Fragmenta.Engine
         }
 
         /// <summary>
-        /// One the player has summoned, for the rest of the fight. It has the
-        /// player's Defense times a number, and doesn't fade: without Health it is gone.
+        /// One the player has summoned, for the rest of the fight. Its Defense, Accuracy and
+        /// Agility are the player's times a number, and it doesn't fade: without Health it is gone.
         /// </summary>
-        // JAVASCRIPT BUG, copied: it is given Accuracy and Agility as well, but under other names than
-        // what a companion's are read from (`acc` and `agi` in `createSummon`), so it has 0 of both,
-        // and nothing that would change them (a status, a buff or cover) does.
-        internal Companion(GameData data, SummonKind kind, string name, int maxHealth, int atk, double defense, string position)
+        internal Companion(GameData data, SummonKind kind, string name, int maxHealth, int atk, double defense, double accuracy, double agility, string position)
         {
             _data = data;
             Id = "";
@@ -45,16 +42,20 @@ namespace Fragmenta.Engine
             Health = MaxHealth = maxHealth;
             Atk = atk;
             SummonDefense = defense;
+            SummonAccuracy = accuracy;
+            SummonAgility = agility;
             Position = position;
         }
 
         /// <summary>What was summoned, or null for someone who travels with the player.</summary>
         public SummonKind? Kind { get; }
 
-        /// <summary>A summon's Defense, which isn't always a whole number.</summary>
+        /// <summary>A summon's own, which aren't always whole numbers.</summary>
         public double SummonDefense { get; }
+        public double SummonAccuracy { get; }
+        public double SummonAgility { get; }
 
-        /// <summary>How many more of the player's basic attacks it stays for, or null if it doesn't leave.</summary>
+        /// <summary>How many more rounds it stays for, or null if it doesn't leave.</summary>
         public int? StaysFor { get; internal set; }
 
         public string Id { get; }

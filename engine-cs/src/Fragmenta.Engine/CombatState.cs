@@ -163,6 +163,12 @@ namespace Fragmenta.Engine
         /// <summary>Defense it has lost to two elements that go together, for the rest of the fight.</summary>
         public int Eroded { get; set; }
 
+        /// <summary>It was Asleep when it lost its turn: the next hit by the player is critical.</summary>
+        public bool CaughtAsleep { get; set; }
+
+        /// <summary>An attack has hit it beside its target in this fight, for Grounding Rift.</summary>
+        public bool Grounded { get; set; }
+
         /// <summary>It has used an ability in this fight.</summary>
         public bool UsedAbility { get; set; }
 

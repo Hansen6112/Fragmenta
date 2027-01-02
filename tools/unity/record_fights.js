@@ -107,13 +107,13 @@ function snapshot(s) {
       if (s.class === "mage") {
         out.trees.mage = {
           turns: [p.handOfTheKabalTurnsLeft || 0, p.evasionTurns || 0], avatar: p.elementalAvatarTurnsLeft || 0, counterspell: !!p.counterspellArmed, last: p.lastElementUsed || null,
-          warded: [p, ...s.party].map((x) => !!x.tempHealthPlacedByMage), shields: s.party.map((a) => a.tempHealth || 0), eroded: s.combat.enemies.map((e) => e.enemyDefPenalty || 0),
+          warded: [p, ...s.party].map((x) => !!x.tempHealthPlacedByMage), shields: s.party.map((a) => a.tempHealth || 0), eroded: s.combat.enemies.map((e) => e.enemyDefPenalty || 0), constructsReturnIn: (p.constructResummonTimers || []).map((t) => t.roundsLeft),
         };
       }
       if (s.class === "bruise") {
         out.trees.bruise = {
           strain: p.wildcastingStrain || 0, exhausted: !!p.mustSkipNextAction, turns: [p.unboundTurnsLeft, p.goneInTheMistTurnsLeft, p.rendTheVeilTurns || 0], concealed: !!p.concealed, position: p.position,
-          oldTricksUsed: p.oldTricksUsed || 0, slipped: p.pendingSlipAccDebuffPts, partingShot: p.pendingPartingShotCritPct || 0, stepsUnbound: !!p.unboundStepPendingExtraAction, corpses: (s.combat.corpses || []).filter((c) => !c.used).length,
+          oldTricksUsed: p.oldTricksUsed || 0, slipped: p.pendingSlipAccDebuffPts, partingShot: p.pendingPartingShotCritPct || 0, corpses: (s.combat.corpses || []).filter((c) => !c.used).length, grounded: s.combat.enemies.map((e) => !!e.groundingRiftMarked),
           remembered: (p.lastElementalAbilitiesUsed || []).map((e) => `${e.name} ${e.damageDealt} ${e.elementKey}`),
         };
       }
@@ -132,7 +132,7 @@ function snapshot(s) {
       downed: !!s.playerDowned, injuries: injuries(s.injuries), position: s.combat ? s.combat.player.position : null,
       disrupted: s.combat ? s.combat.enemies.map((e) => e.enemyAtkPenalty || 0) : null,
       companions: s.party.map((a) => (a.summon ? {
-        summon: a.summonKind, name: a.name, alive: a.alive, position: a.position, health: a.health, maxHealth: a.maxHealth, atk: a.atk, def: a.def, staysFor: a.expiresInRounds,
+        summon: a.summonKind, name: a.name, alive: a.alive, position: a.position, health: a.health, maxHealth: a.maxHealth, atk: a.atk, def: a.def, accuracy: a.accuracy, agility: a.agility, staysFor: a.expiresInRounds,
         statuses: Object.entries(a.statuses || {}).map(([id, st]) => ({ id, turnsLeft: st.turnsLeft, stacks: st.stacks })),
       } : {
         id: a.defId, stance: a.stance, alive: a.alive, fading: a.fading, resolve: a.resolve, position: a.position || null,
@@ -210,11 +210,12 @@ async function record(name, seed, character, choose) {
         : await G("handleInput")(command, s);
     } catch (error) {
       // The game stops when healing counts for these after a fight, so the recording ends before that.
-      if (!s.recordsRegalia || !/at Object\.(livingCurrent|compassionsGrace|endlessCurrent)OnHeal/.test(error.stack)) throw error;
+      const healed = s.recordsRegalia && /at Object\.(livingCurrent|compassionsGrace|endlessCurrent)OnHeal/.test(error.stack);
+      // It also stops when an ability that isn't an attack ends the fight.
+      if (!healed && !(/reading 'corpses'/.test(error.message) && /at useTreeUtilityAbility/.test(error.stack))) throw error;
       break;
     }
-    // Echo of Elsewhere gives its line as a list in the list.
-    steps.push({ command, lines: [...lines].flat(), draws, state: snapshot(s) });
+    steps.push({ command, lines: [...lines], draws, state: snapshot(s) });
   }
   if (stopPretending) stopPretending();
   return { name, seed, character, steps };
@@ -679,7 +680,7 @@ const USED_TOGETHER = {
   flash: ["flash"], borrowed_element: ["raw_bolt"], old_tricks: ["wild_surge"], turn_the_tables: ["turn_the_tables"], latent_reservoir: ["wild_surge"], waste_not: ["wild_surge", "raw_bolt"],
   recollection: ["recollection", "raw_bolt", "scattershot"], twin_casting: ["raw_bolt", "scattershot"], arcane_bleed: ["raw_bolt", "scattershot", "wild_surge"], grand_recollection: ["grand_recollection", "raw_bolt", "scattershot"],
   battle_scholar: ["passing_strike", "wild_surge"], rend_the_veil: ["rend_the_veil", "slip"], improvised_rune: ["improvised_rune"], step_between: ["step_between"], rift_strike: ["rift_strike"], parting_shot: ["slip", "passing_strike", "step_between"], unbound_step: ["unbound_step"],
-  severing_cut: ["severing_cut"], momentary_absence: ["slip"], untouchable_footing: ["slip"],
+  severing_cut: ["severing_cut"], grounding_rift: ["scattershot", "wild_surge"], momentary_absence: ["slip"], untouchable_footing: ["slip"],
   binding_sigil: ["summon_construct"], summon_construct: ["summon_construct"], reinforced_carvings: ["summon_construct"], standing_guard: ["summon_construct"], elemental_carvings: ["summon_construct"], twin_sentinels: ["summon_construct"],
   bind_familiars: ["bind_familiars"], shared_sight: ["bind_familiars"], deepened_bond: ["bind_familiars"], breath_that_remains: ["bind_familiars"], swarm_of_echoes: ["bind_familiars"],
   withering_touch: ["withering_touch"], grave_learning: ["withering_touch"], old_ways: ["withering_touch"], rot: ["rot", "withering_touch"], raise_sul_keth: ["raise_sul_keth"], sigil_bone: ["raise_sul_keth", "ossuary"], bone_burst: ["raise_sul_keth", "ossuary"], ossuary: ["ossuary", "raise_sul_keth"],
@@ -792,7 +793,7 @@ async function recordTrees(count, masterSeed, classId) {
     const favorite = resonates ? character.pretend.weakTo : (below(4) && (character.pretend || {}).attackType) || pick(ELEMENTS);
     const withChoices = (s, node) => {
       const a = node.ability, phrase = node.name.toLowerCase();
-      const friendly = a.healFriendly || a.cleanseFriendly || a.buffFriendly || a.tempHealthFriendly || a.infuseElementFriendly || a.elementalWardFriendlyChoice || a.moveStatusToEnemy || a.selfHealthCostThenHealFriendly;
+      const friendly = a.healFriendly || a.cleanseFriendly || a.buffFriendly || a.tempHealthFriendly || a.infuseElementFriendly || a.elementalWardFriendlyChoice || a.moveStatusToEnemy || a.selfHealthCostThenHealFriendly || a.stepBetween;
       // Water, then frost or lightning: what the Elementist's trees are about.
       if (together === REACTIVE && below(3) && a.action && a.action.elementChoice) return `${phrase} as ${node.id === "catalyst_vial" ? "water" : pick(["frost", "frost", "lightning"])}`;
       if (resonates && ((a.action && a.action.elementChoice) || a.infuseElementFriendly) && below(8)) return `${phrase} as ${favorite}`;

@@ -167,7 +167,7 @@ public sealed class Transcript
                 snapshot["trees"]!["mage"] = JObject.FromObject(new
                 {
                     turns = new[] { c.HandTurns, c.EvasionTurns }, avatar = c.AvatarTurns, counterspell = c.Counterspell, last = c.LastCast,
-                    warded = new[] { c.Warded }.Concat(s.Party.Select(p => p.Warded)), shields = s.Party.Select(p => p.TempHealth), eroded = c.Enemies.Select(e => e.Eroded),
+                    warded = new[] { c.Warded }.Concat(s.Party.Select(p => p.Warded)), shields = s.Party.Select(p => p.TempHealth), eroded = c.Enemies.Select(e => e.Eroded), constructsReturnIn = c.ConstructsReturnIn,
                 });
             }
             if (c != null && s.Class == "bruise")
@@ -175,7 +175,7 @@ public sealed class Transcript
                 snapshot["trees"]!["bruise"] = JObject.FromObject(new
                 {
                     strain = c.Strain, exhausted = c.Exhausted, turns = new[] { c.UnboundTurns, c.MistTurns, c.VeilTurns }, concealed = c.Concealed, position = c.PlayerPosition,
-                    oldTricksUsed = c.OldTricksUsed, slipped = c.Slipped, partingShot = c.PartingShot, stepsUnbound = c.StepsUnbound, corpses = c.Corpses,
+                    oldTricksUsed = c.OldTricksUsed, slipped = c.Slipped, partingShot = c.PartingShot, corpses = c.Corpses, grounded = c.Enemies.Select(e => e.Grounded && s.Learned.ContainsKey("grounding_rift")),
                     remembered = c.Remembered.Select(r => $"{r.Name} {r.Damage} {r.Element}"),
                 });
             }
@@ -194,7 +194,7 @@ public sealed class Transcript
             downed = s.Downed, injuries = Injuries(s.Injuries), position = s.Combat?.PlayerPosition, disrupted = s.Combat?.Enemies.Select(e => e.Disrupted),
             companions = s.Party.Select(c => c.Kind != null ? (object)new
             {
-                summon = c.Kind.ToString()!.ToLowerInvariant(), name = c.Name, alive = c.Alive, position = c.Position, health = c.Health, maxHealth = c.MaxHealth, atk = c.Atk, def = c.SummonDefense, staysFor = c.StaysFor,
+                summon = c.Kind.ToString()!.ToLowerInvariant(), name = c.Name, alive = c.Alive, position = c.Position, health = c.Health, maxHealth = c.MaxHealth, atk = c.Atk, def = c.SummonDefense, accuracy = c.SummonAccuracy, agility = c.SummonAgility, staysFor = c.StaysFor,
                 statuses = c.Statuses.Select(p => new { id = p.Id, turnsLeft = p.TurnsLeft, stacks = p.Stacks }),
             } : new
             {
