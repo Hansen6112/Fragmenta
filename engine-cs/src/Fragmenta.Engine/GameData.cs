@@ -435,6 +435,8 @@ namespace Fragmenta.Engine
         public int Strain;
         /// <summary>It spends all Strain, for more damage.</summary>
         public bool SpendsStrain;
+        /// <summary>Cover and the back row make it weaker, like a weapon's hit. Only a Bruise's are.</summary>
+        public bool Melee;
         /// <summary>An enemy can't counter it. No ported enemy counters.</summary>
         public bool Uncounterable;
         /// <summary>The player changes rows before it.</summary>

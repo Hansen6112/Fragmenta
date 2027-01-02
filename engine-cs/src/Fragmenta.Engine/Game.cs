@@ -203,7 +203,7 @@ namespace Fragmenta.Engine
         private int GuardAfter(bool hit) => hit && State.Element == null && State.Equipment.HasEffect("guarded_strike") ? 2 : 0;
 
         /// <summary>Everything that happens before the player acts. Returns false if they don't get to.</summary>
-        private bool ReachPlayersTurn(Pipeline pipeline, List<string> lines)
+        private bool ReachPlayersTurn(Pipeline pipeline, List<string> lines, bool nobodyElse = false)
         {
             CombatState combat = State.Combat!;
             Enemy target = combat.Target;
@@ -214,7 +214,7 @@ namespace Fragmenta.Engine
                 Kill(target, lines);
                 if (State.Combat == null || State.Health <= 0) return false;
             }
-            ActBeforePlayer(pipeline, lines);
+            if (!nobodyElse) ActBeforePlayer(pipeline, lines);
             return State.Combat != null && State.Health > 0;
         }
 
@@ -223,7 +223,7 @@ namespace Fragmenta.Engine
         /// Defense until then. Only an attack always prints the prompt: after
         /// anything else, there has to be more to choose than "fight / flee".
         /// </summary>
-        private void FinishRound(Pipeline pipeline, Enemy target, int guard, List<string> lines, bool afterAttack, bool holdsTheLine = true, Enemy? decoyed = null)
+        private void FinishRound(Pipeline pipeline, Enemy target, int guard, List<string> lines, bool afterAttack, bool holdsTheLine = true, Enemy? decoyed = null, List<Companion>? summonsBefore = null)
         {
             CombatState combat = State.Combat!;
             var after = new List<string>();
@@ -238,6 +238,7 @@ namespace Fragmenta.Engine
                 if (target.Alive && target.Hp <= 0) Kill(target, lines);
             }
 
+            if (!afterAttack && State.Combat != null) pipeline.EndSummonsRound(lines, summonsBefore);
             if (afterAttack || PromptExtras().Count > 0) lines.Add(Prompt());
             if (afterAttack && State.Combat != null) pipeline.EndSummonsRound(lines);
             // The JavaScript game checks for defeat again after the prompt, so
@@ -257,7 +258,7 @@ namespace Fragmenta.Engine
             CombatState combat = State.Combat!;
             Pipeline pipeline = NewPipeline();
             var lines = new List<string> { State.Downed ? "You can only watch — the fight isn't yours to finish anymore." : "You're Exhausted — your body won't answer this round." };
-            if (!State.Downed) combat.Exhausted = false;
+            bool exhausted = !State.Downed;
             Enemy target = combat.Target;
             StartRound(lines);
             if (State.Combat == null) return lines;
@@ -268,6 +269,7 @@ namespace Fragmenta.Engine
             }
             ActBeforePlayer(pipeline, lines);
             if (State.Combat != null) ActAfterPlayer(pipeline, lines, 0);
+            if (exhausted) combat.Exhausted = false;
             return lines;
         }
 
@@ -277,15 +279,6 @@ namespace Fragmenta.Engine
         private void ActBeforePlayer(Pipeline pipeline, List<string> lines)
         {
             CombatState combat = State.Combat!;
-            // JAVASCRIPT BUG, copied: this only keeps faster enemies from going first. They all still act
-            // after the player, in this round and the one before, so the player doesn't get to act twice.
-            // A companion who went first in the round before doesn't act at all, because that is forgotten
-            // only here (`unboundStepPendingExtraAction` in `resolveSpeedInitiative`).
-            if (combat.StepsUnbound)
-            {
-                combat.StepsUnbound = false;
-                return;
-            }
             combat.EnemyActedFirst = false;
             pipeline.DrawPatiently();
             combat.InterposeUsed = false;
@@ -357,7 +350,7 @@ namespace Fragmenta.Engine
         private List<object?> TurnOrder()
         {
             var turns = new List<(object? Who, double Speed, bool IsEnemy)>();
-            foreach (Companion c in State.Party) if (c.Standing) turns.Add((c, Pipeline.CompanionSpeed(c), false));
+            foreach (Companion c in State.Party) if (c.Standing && c.Kind == null) turns.Add((c, Pipeline.CompanionSpeed(c), false));
             turns.Add((null, NewPipeline().PlayerSpeed, false));
             foreach (Enemy e in State.Combat!.Living) turns.Add((e, e.Speed, true));
             bool first = (State.Combat.Round == 1 && State.Rank("first_move") > 0) || State.Equipment.HasEffect("unhurried_step");

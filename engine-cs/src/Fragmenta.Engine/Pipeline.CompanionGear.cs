@@ -48,6 +48,7 @@ namespace Fragmenta.Engine
             string damageType = DamageTypeOf(companion);
             conditional += Resonance(companion.Buffs, damageType);
             conditional += companion.Buffs.Of(BuffKind.Infused);
+            if (companion.Kind == SummonKind.Familiar) conditional += ByRank("swarm_of_echoes", 0, 0.25);
             if (gear.HasEffect("hunters_instinct") && companion.RoundsFought == 1) conditional += 1.3 - 1;
             double burst = gear.HasEffect("temporal_echo") && companion.RoundsFought % 5 == 0 ? 1 : 0;
             damage = JsMath.Round(damage * ((1 + Math.Min(conditional, _data.DamageBonusCaps.Conditional)) * (1 + Math.Min(burst, _data.DamageBonusCaps.Burst))));

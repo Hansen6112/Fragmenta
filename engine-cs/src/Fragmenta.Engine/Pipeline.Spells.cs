@@ -8,8 +8,8 @@ namespace Fragmenta.Engine
     internal sealed partial class Pipeline
     {
         // With `part` of the player's Magic and a fixed amount more. Without a kind of
-        // damage it is one of the player's elements. A free strike doesn't use up Overreach.
-        private int RollSpellDamage(Enemy enemy, string? damageType, BonusesUsed used, double part = 1, int more = 0, bool isFree = false)
+        // damage it is one of the player's elements. `cover` is how much weaker that makes it. A free strike doesn't use up Overreach.
+        private int RollSpellDamage(Enemy enemy, string? damageType, BonusesUsed used, double part = 1, int more = 0, bool isFree = false, double cover = 0)
         {
             int magic = JsMath.Round(SpellMagic * part) + more;
             double power = _rng.Int(magic - 2, magic + 2);
@@ -20,6 +20,7 @@ namespace Fragmenta.Engine
             double defense = Math.Max(0, enemy.Defense) * (1 - Math.Min(1, IgnoredByRegalia + (Has("precision_formula") ? 0.3 : 0)));
             double dealt = Mitigate(power, EnemyResistance(enemy, kind, defense));
             int damage = Math.Max(1, JsMath.Round(dealt * DamageBonuses(enemy, used, null, defense, kind, out _)));
+            damage = AtLeastOne(damage * (1 - cover));
             damage = (int)Weakened(enemy, damage);
             damage = JsMath.Round(damage * SpellTagMultiplier(enemy, kind));
             if (_combat.NextAttack == null || isFree) return damage;
@@ -96,11 +97,7 @@ namespace Fragmenta.Engine
             int damage = _state.Element != null
                 ? RollSpellDamage(target, element.DamageType, used)
                 : RollWeapon(target, new Swing { DamageType = element.DamageType, Used = used });
-            if (_state.Element != null)
-            {
-                AfterDamageRoll(target, damage, null);
-                damage += FromUnifiedTheory;
-            }
+            if (_state.Element != null) AfterDamageRoll(target, damage, null);
             damage = JsMath.Round(damage * element.DamageMult * (twin * focus * surge));
             Hurt(target, damage, id);
             ElementHits(id, target, $"{Text.About(element.Verb, target)} for {damage} damage", damage, lines);

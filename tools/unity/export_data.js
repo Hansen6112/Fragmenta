@@ -47,7 +47,8 @@ const KNOWN_ATTACK_FIELDS = [
   "addsWildcastingStrain", "spendsWildcastingStrain", "addsStashedMagicPctBonus", "boltCountRange", "changesRow", "turnsTheTables", "oldMagicRunePctByRank",
   "cannotBeCountered",
   "unmakingConditionalBonus",
-  "ignoresCover", // Every ability does, because none has a delivery.
+  "delivery",
+  "ignoresCover", // Every ability without a delivery does.
 ];
 const KNOWN_ABILITY_FIELDS = [
   "cooldown", "action", "requiresShield", "requiresRage", "freeAction", "oncePerFight", "taunt", "partyBuff", "selfTimedField", "atkBuffPctByRank", "defBuffPctByRank",
@@ -74,7 +75,7 @@ function abilityData(node) {
   const unknown = [...Object.keys(a).filter((k) => !KNOWN_ABILITY_FIELDS.includes(k)), ...Object.keys(act).filter((k) => !KNOWN_ATTACK_FIELDS.includes(k))];
   if (unknown.length) throw new Error(`${node.id}: ${unknown.join(", ")} isn't ported`);
   // What an Apothecary does for one person, and for the party or the enemies.
-  const friendly = a.healFriendly || a.cleanseFriendly || a.buffFriendly || a.tempHealthFriendly || a.infuseElementFriendly || a.elementalWardFriendlyChoice || a.moveStatusToEnemy || a.selfHealthCostThenHealFriendly;
+  const friendly = a.healFriendly || a.cleanseFriendly || a.buffFriendly || a.tempHealthFriendly || a.infuseElementFriendly || a.elementalWardFriendlyChoice || a.moveStatusToEnemy || a.selfHealthCostThenHealFriendly || a.stepBetween;
   const other = friendly || a.infuseElementParty || a.copyStatusesToOtherEnemies || a.triggersElementistReactionOnEveryMarked || {};
   // Each element with the status it gives, if any. Its damage always has the same name.
   const elements = (c) => c && Object.fromEntries((Array.isArray(c.vocabulary) ? c.vocabulary.map((e) => [e, null]) : Object.entries(c.vocabulary)).map(([e, v]) => {
@@ -85,6 +86,7 @@ function abilityData(node) {
   const magic = act.twinElementAttack ? act.twinElementAttack.magicPctByRank : act.magicPctByRank, ward = a.elementalWardFriendly || {}, rider = act.appliesRiderChanceOverrideIfNodeRank;
   if (rider && rider.chance !== 1) throw new Error(`${node.id}: a better chance that isn't certain isn't ported`);
   if ((act.boltCount || act.boltCountRange) && act.splashMagicPctByRank.join() !== act.magicPctByRank.join()) throw new Error(`${node.id}: bolts that differ aren't ported`);
+  if (act.delivery && (act.delivery !== "melee" || act.ignoresCover)) throw new Error(`${node.id}: this delivery isn't ported`);
   if (act.forcesSpellBranch && !act.magicPctByRank) throw new Error(`${node.id}: a spell without magicPctByRank isn't ported`);
   const rounds = a.buffFriendly || a.infuseElementFriendly || a.elementalWardFriendlyChoice || a.infuseElementParty || a.taunt || a.partyBuff || a.selfTimedField || a.titansStride || a.runThemDown || a.inflictOnEnemy || {};
   const present = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v != null));
@@ -108,7 +110,7 @@ function abilityData(node) {
     attack: a.action && present({
       name: act.name, missLine: act.missLine && act.missLine(null, { name: target })[0], neverMisses: act.toHit === "none" || null, hitLine: act.flavorLine(caster, { name: target })[0],
       damageType: ["inherit", "fromElementChoice", "fromActiveElement", "fromLastTurnedAbility"].includes(act.damageType) ? null : act.damageType, magic,
-      twin: act.twinElementAttack ? true : null, bolts: act.boltCount, boltRange: act.boltCountRange, ofElement: act.damageType === "fromActiveElement" ? true : null, strain: act.addsWildcastingStrain, spendsStrain: act.spendsWildcastingStrain, changesRow: act.changesRow, uncounterable: act.cannotBeCountered,
+      twin: act.twinElementAttack ? true : null, bolts: act.boltCount, boltRange: act.boltCountRange, ofElement: act.damageType === "fromActiveElement" ? true : null, strain: act.addsWildcastingStrain, spendsStrain: act.spendsWildcastingStrain, changesRow: act.changesRow, uncounterable: act.cannotBeCountered, melee: act.delivery ? true : null,
       turned: act.turnsTheTables && act.turnsTheTables.magicPctByRank, rune: act.oldMagicRunePctByRank, magicPerMissingTenth: act.missingHealthMagicPctPerTenth, doublesBelowHealth: act.doublesBelowCasterHpPct, attackToo: act.secondaryAtkPctByRank,
       elementHits: act.appliesRiderChance, elementHitsSurely: rider && { node: rider.node, rank: rider.minRank }, elementTurns: act.riderDurationMultiplier, shieldFrom: act.selfBarrierPctOfDamageDealtByRankOfNode && act.selfBarrierPctOfDamageDealtByRankOfNode.pctByRank,
       elements: elements(choice), defaultElement: choice && choice.default, bomb: act.bomb, packedPowder: act.packedPowderSplashEligible, spendsVolatility: act.spendsVolatility, purges: act.cleansesAllFriendliesForPurge, damage: act.atkPctByRank, damageRange: act.perHitAtkPctRange, ignoresDefense: act.defIgnorePctByRank,

@@ -87,7 +87,7 @@ namespace Fragmenta.Engine
                 return null;
             }
             int damage = WithGear(companion, target, CompanionDamage(companion, target, CompanionAtk(companion), melee));
-            if (melee && _combat.IsCovered(companion.Position) && !_combat.IgnoresRows) damage = AtLeastOne(damage * (1 - _data.Formation.BackRowMeleePenalty));
+            if (melee && _combat.IsCovered(companion.Position) && _combat.VeilTurns == 0) damage = AtLeastOne(damage * (1 - _data.Formation.BackRowMeleePenalty));
             Hurt(target, damage, StruckBy(companion));
             companion.SiegeCharge = false;
             target.HitsByCompanions += 1;
@@ -99,7 +99,7 @@ namespace Fragmenta.Engine
         }
 
         private bool CompanionHits(Companion companion, Enemy target, double extraChance = 0) =>
-            RollToHit(companion.Kind != null ? 0 : companion.Accuracy + StatusTotal(companion.Statuses, d => d.Acc) + CoverAccuracy(companion.Position), target.Agility, extraChance);
+            RollToHit((companion.Kind != null ? companion.SummonAccuracy : companion.Accuracy) + StatusTotal(companion.Statuses, d => d.Acc) + CoverAccuracy(companion.Position), target.Agility, extraChance);
 
         private static int CompanionAtk(Companion companion) =>
             Strengthened(companion, companion.Atk + (companion.SiegeCharge ? 2 : 0));
@@ -165,7 +165,7 @@ namespace Fragmenta.Engine
         {
             string name = Text.WithThe(enemy.Template.Name, capitalize: true);
             bool covered = _combat.IsCovered(enemy);
-            if (!RollToHit(enemy.Accuracy + (ability?.AccBonus ?? 0) + (covered ? _data.Formation.CoverAccuracyBonus : 0), companion.Kind != null ? 0 : companion.Agility + companion.Buffs.Of(BuffKind.Agility)))
+            if (!RollToHit(enemy.Accuracy + (ability?.AccBonus ?? 0) + (covered ? _data.Formation.CoverAccuracyBonus : 0), (companion.Kind != null ? JsMath.Round(companion.SummonAgility) : companion.Agility) + companion.Buffs.Of(BuffKind.Agility)))
             {
                 lines.Add($"{name} lunges at {companion.Name} and misses.");
                 CompanionRiposte(companion, enemy, lines);
@@ -188,7 +188,8 @@ namespace Fragmenta.Engine
             bool melee = (ability?.Delivery ?? enemy.Template.Delivery) == "melee";
             if (covered && melee) damage = JsMath.Round(damage * (1 - _data.Formation.BackRowMeleePenalty));
             if (companion.Equipment.HasSetBonus("legion_shield_wall")) damage = JsMath.Round(damage * 0.9);
-            double less = (melee && _combat.IsCovered(companion.Position) ? _data.Formation.CoverDamageReduction : 0) + companion.Buffs.Of(BuffKind.TakesLess) + TemperedBlood(companion.Buffs) + WardAgainst(companion.Buffs, damageType) + (IsMagical(damageType) ? 1 - (1 - companion.Buffs.Of(BuffKind.NullField)) : 0);
+            double less = (melee && _combat.IsCovered(companion.Position) ? _data.Formation.CoverDamageReduction : 0) + companion.Buffs.Of(BuffKind.TakesLess) + TemperedBlood(companion.Buffs) + WardAgainst(companion.Buffs, damageType) + (IsMagical(damageType) ? 1 - (1 - companion.Buffs.Of(BuffKind.NullField)) : 0)
+                + (companion.Kind == SummonKind.Construct ? ByRank("reinforced_carvings", 1 - (1 - 0.1), 1 - (1 - 0.2)) : companion.Kind == SummonKind.Skeleton ? ByRank("sigil_bone", 1 - (1 - 0.15), 1 - (1 - 0.25)) : 0);
             damage = JsMath.Round(damage * (1 - Math.Min(less, _data.DamageBonusCaps.IncomingMitigation)));
 
             var saved = new List<string>();
@@ -256,7 +257,7 @@ namespace Fragmenta.Engine
         {
             if (companion.Kind != null)
             {
-                if (companion.Alive && companion.Health <= 0) EndSummon(companion, $"{companion.Name} is destroyed.", lines);
+                if (companion.Alive && companion.Health <= 0) DestroySummon(companion, lines);
                 return;
             }
             if (companion.Fading)

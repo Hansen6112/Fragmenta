@@ -9,13 +9,8 @@ namespace Fragmenta.Engine
     // `destroySummon` in js/engine/combat.js). A summon is in the party like a
     // companion, and enemies choose between them in the same way.
     //
-    // JAVASCRIPT BUG, copied: it acts twice in a round in which the player uses a basic attack. Once
-    // right after the player, as it should, and once more when it is a companion's turn, like in any
-    // other round (`buildInitiativeOrder` doesn't leave summons out).
-    //
-    // JAVASCRIPT BUG, copied: what abilities give a summon itself does nothing: the protection from
-    // Reinforced Carvings and Sigil Bone, and the damage from the second rank of Swarm of Echoes. They are
-    // only looked up for someone who has learned them, and a summon has learned nothing (`modifiersFor`).
+    // JAVASCRIPT BUG, copied: it only acts right after the player's basic attack, or when they fail to
+    // flee. In any other round it does nothing (only `playerAttack` has `resolveSummonActions`).
     internal sealed partial class Pipeline
     {
         private static readonly string[] FrontFirst = { "F2", "F1", "F3", "B2", "B1", "B3" }, BackFirst = { "B2", "B1", "B3", "F2", "F1", "F3" };
@@ -32,8 +27,8 @@ namespace Fragmenta.Engine
                 lines.Add($"There's no room for {name} to appear.");
                 return false;
             }
-            double defense = PlayerDefense * (kind == SummonKind.Construct ? 1 : kind == SummonKind.Familiar ? 0.3 : 0.8);
-            _state.Party.Add(new Companion(_data, kind, name, JsMath.Round(health), AtLeastOne(_state.Magic * magic), defense, position) { StaysFor = staysFor });
+            (double defense, double accuracy, double agility) = kind == SummonKind.Construct ? (1, 1, 0.5) : kind == SummonKind.Familiar ? (0.3, 1, 2.0) : (0.8, 0.9, 0.7);
+            _state.Party.Add(new Companion(_data, kind, name, JsMath.Round(health), AtLeastOne(_state.Magic * magic), PlayerDefense * defense, PlayerAccuracy * accuracy, PlayerAgility * agility, position) { StaysFor = staysFor });
             lines.Add($"{name} appears.");
             return true;
         }
@@ -52,8 +47,7 @@ namespace Fragmenta.Engine
             return Summon(SummonKind.Construct, "Animated Construct", Rank("twin_sentinels") > 1 ? health * 1.2 : health, ByRank("summon_construct", 0.3, 0.4), lines);
         }
 
-        // JAVASCRIPT BUG, copied: without a body to raise, it is still spent for the fight or has to recover
-        // (`useTreeUtilityAbility` does that first).
+        // Without a body to raise, or room for it, the ability isn't used up.
         private bool RaiseSkeleton(double health, double magic, List<string> lines, int? staysFor = null)
         {
             if (_combat.Corpses == 0)
@@ -86,10 +80,10 @@ namespace Fragmenta.Engine
                     for (int left = 3; left > 0; left--) if (!RaiseSkeleton(self, At(ability.Allies!, rank), lines, staysFor: 3)) break;
                     return true;
                 case "rot":
+                    int blight = AtLeastOne(_state.Magic * (rank > 1 ? 0.3 : 0.2));
                     foreach (Enemy enemy in _combat.Living.Where(e => e.Position[0] == _combat.Target.Position[0]))
                     {
-                        // JAVASCRIPT BUG, copied: this Blight does no damage either, like the one from Withering Touch.
-                        Afflict(enemy, "blight");
+                        Afflict(enemy, "blight", damage: blight);
                         if (rank > 1) Afflict(enemy, "corpse_rot");
                     }
                     lines.Add($"{node.Name} spreads grave-cold rot through the row.");
@@ -104,9 +98,6 @@ namespace Fragmenta.Engine
         /// <summary>Every summon attacks, right after the player's basic attack.</summary>
         public void SummonsAct(List<string> lines)
         {
-            // JAVASCRIPT BUG, copied: this only happens after a basic attack. So do the rest of a summon's
-            // round, such as how long it stays and a construct's repairs (`playerAttack` has
-            // all of these, and `usePlayerAction` and the others don't).
             foreach (Companion summon in Summons())
             {
                 if (_state.Combat == null || _state.Health <= 0 || !_combat.Living.Any()) return;
@@ -118,9 +109,7 @@ namespace Fragmenta.Engine
         {
             Enemy target = TargetOf(summon);
             int carvings = summon.Kind == SummonKind.Construct ? Rank("elemental_carvings") : 0;
-            // JAVASCRIPT BUG, copied: with Spatial its attacks stay physical, because this is the element's
-            // id, "transportation", and not its kind of damage (`elementKeyToDamageType`).
-            if (carvings > 0) summon.Buffs.Replace(new Buff(BuffKind.Infused, 0, 0, element: ActiveElement));
+            if (carvings > 0) summon.Buffs.Replace(new Buff(BuffKind.Infused, 0, 0, element: DamageTypeOf(ActiveElement!)));
             // JAVASCRIPT BUG, copied: when a familiar kills someone else than the enemy the player faces, the
             // one the player faces dies instead (`resolveKill` only knows `activeIndex`).
             int? damage = CompanionAttack(summon, target, summon.Kind != SummonKind.Familiar, lines);
@@ -148,17 +137,20 @@ namespace Fragmenta.Engine
             return living[_rng.Index(living.Count)];
         }
 
-        /// <summary>The end of a round in which the player used a basic attack.</summary>
-        public void EndSummonsRound(List<string> lines)
+        /// <summary>The end of a round. Those who came in this round, unlike `before`, aren't affected by it yet.</summary>
+        public void EndSummonsRound(List<string> lines, List<Companion>? before = null)
         {
             foreach (Companion summon in Summons())
             {
+                if (before != null && !before.Contains(summon)) continue;
                 if (summon.StaysFor == null || --summon.StaysFor > 0) continue;
                 EndSummon(summon, $"{summon.Name}'s time is up, and it crumbles away.", lines);
             }
             if (_state.Combat == null) return;
+            for (int i = 0; i < _combat.ConstructsReturnIn.Count; i++) _combat.ConstructsReturnIn[i] -= 1;
+            for (int due = _combat.ConstructsReturnIn.RemoveAll(rounds => rounds <= 0); due > 0; due--) SummonConstruct(lines);
             if (Rank("reinforced_carvings") == 0) return;
-            foreach (Companion construct in Summons().Where(c => c.Kind == SummonKind.Construct && c.Health < c.MaxHealth))
+            foreach (Companion construct in Summons().Where(c => c.Kind == SummonKind.Construct && c.Health < c.MaxHealth && before?.Contains(c) != false))
             {
                 int repaired = AtLeastOne(construct.MaxHealth * 0.05);
                 construct.Heal(repaired);
@@ -195,6 +187,13 @@ namespace Fragmenta.Engine
 
         // ---- Ending ----
 
+        // One that enemies destroy can come back.
+        private void DestroySummon(Companion summon, List<string> lines)
+        {
+            EndSummon(summon, $"{summon.Name} is destroyed.", lines);
+            if (_state.Combat != null && summon.Kind == SummonKind.Construct) _combat.ConstructsReturnIn.Add(5);
+        }
+
         private void EndSummon(Companion summon, string line, List<string> lines)
         {
             summon.Alive = false;
@@ -202,8 +201,6 @@ namespace Fragmenta.Engine
             lines.Add(line);
             if (_state.Combat == null) return;
             if (summon.Kind == SummonKind.Skeleton && Rank("bone_burst") > 0) BurstApart(summon, lines);
-            // JAVASCRIPT BUG, copied: a new one never comes. It should after 5 rounds, but that only starts
-            // for a reason nobody gives (`destroySummon` passes its `opts` on without the default reason).
         }
 
         private void BurstApart(Companion skeleton, List<string> lines)

@@ -30,8 +30,12 @@ namespace Fragmenta.Engine
             public bool SpendsRage;
             public double CritMultiplier;
             public double ExecutesBelow;
-            /// <summary>"melee" is weaker against and from behind cover. Abilities aren't: they have none.</summary>
+            /// <summary>A basic attack's. "melee" is weaker against and from behind cover.</summary>
             public string? Delivery;
+            /// <summary>The same for an ability. Only a Bruise's are, and Spatial reaches behind cover.</summary>
+            public bool Melee, ReachesBehindCover;
+            /// <summary>It hits someone else than the enemy the attack is aimed at, or is another bolt.</summary>
+            public bool IsExtra;
             /// <summary>What the ability does to someone it hits.</summary>
             public Action<Enemy, int, List<string>>? OnHit;
             public BonusesUsed Used = new BonusesUsed();
@@ -103,6 +107,8 @@ namespace Fragmenta.Engine
             if (attack.MagicPerMissingTenth != null) swing.MagicPerMissingTenth = At(attack.MagicPerMissingTenth, rank);
             if (attack.AttackToo != null) swing.AttackToo = At(attack.AttackToo, rank);
             swing.DoublesBelowHealth = attack.DoublesBelowHealth;
+            swing.Melee = attack.Melee;
+            swing.ReachesBehindCover = attack.ElementHits != null && ActiveElement == "transportation";
             if (attack.Twin) return TwinSpells(attack, swing, lines);
             if (attack.Spread != null) return RandomSwings(attack, swing, At(attack.Spread, rank), lines);
 
@@ -123,7 +129,9 @@ namespace Fragmenta.Engine
             {
                 if (_state.Combat == null) return true;
                 if (other.Hp <= 0) continue;
-                Strike(other, swing.With(powder > 0 ? swing.Magic!.Value * powder : At(attack.Others!, rank)), damage => ForceCatches(other, damage), lines);
+                Swing extra = swing.With(powder > 0 ? swing.Magic!.Value * powder : At(attack.Others!, rank));
+                extra.IsExtra = true;
+                Strike(other, extra, damage => ForceCatches(other, damage), lines);
             }
             for (int i = 1; i < hits && _state.Combat != null; i++)
             {
@@ -220,7 +228,7 @@ namespace Fragmenta.Engine
                 if (attack.Statuses != null || element != null)
                 {
                     string status = attack.Statuses != null ? At(attack.Statuses, rank) : attack.Elements![element!]!;
-                    AfflictWithFestering(enemy, status, attack.StatusTurns == null ? (int?)null : At(attack.StatusTurns, rank), status == "bleed" || status == "venom" || status == "burning" ? AtLeastOne(damage * 0.2) : 0);
+                    AfflictWithFestering(enemy, status, attack.StatusTurns == null ? (int?)null : At(attack.StatusTurns, rank), status is "bleed" or "venom" or "burning" or "blight" ? AtLeastOne(damage * 0.2) : 0);
                     if (attack.AlsoStatus != null && rank >= attack.AlsoStatusRank) Afflict(enemy, attack.AlsoStatus, attack.AlsoStatusTurns == null ? (int?)null : At(attack.AlsoStatusTurns, rank));
                     lines.Add($"{Text.WithThe(enemy.Template.Name, capitalize: true)} reels under the blow -- {_data.EnemyStatuses[status].Name} takes hold.");
                 }

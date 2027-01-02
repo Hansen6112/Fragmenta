@@ -211,6 +211,9 @@ namespace Fragmenta.Engine
         /// <summary>Enemies who died in this fight and haven't been raised.</summary>
         public int Corpses { get; set; }
 
+        /// <summary>For each construct that was destroyed, the rounds until another takes its place.</summary>
+        public List<int> ConstructsReturnIn { get; } = new List<int>();
+
         // ---- The Apothecary ----
 
         /// <summary>Bombs thrown, up to 5.</summary>
@@ -255,6 +258,7 @@ namespace Fragmenta.Engine
         // Rounds left.
         public int UnboundTurns { get; internal set; }
         public int MistTurns { get; internal set; }
+        /// <summary>Melee hits from the back row aren't weaker.</summary>
         public int VeilTurns { get; internal set; }
 
         /// <summary>How often Old Tricks has kept the player from being Exhausted.</summary>
@@ -265,12 +269,6 @@ namespace Fragmenta.Engine
 
         /// <summary>Parting Shot: added to the chance that the next hit is critical.</summary>
         public double PartingShot { get; internal set; }
-
-        /// <summary>Melee hits from the back row aren't weaker.</summary>
-        internal bool IgnoresRows => VeilTurns > 0 || StepsUnbound;
-
-        /// <summary>Unbound Step: nobody acts before the player in the next round.</summary>
-        public bool StepsUnbound { get; internal set; }
 
         /// <summary>The last ability an enemy used: how strong it was, and its kind of damage.</summary>
         internal (double Strength, string DamageType)? LastEnemyAbility { get; set; }
