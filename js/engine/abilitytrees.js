@@ -101,7 +101,21 @@ function respecAbilityTrees(state) {
   // choice it replaces) -- a respec un-learns it too, same wholesale
   // treatment as statusImmune below. Checked BEFORE learnedNodes is
   // wiped so this never touches a secondaryElement set any other way.
-  if (state.learnedNodes.twin_attunement > 0) {
+  // Bug fix (2 Jan 2027), Bug 90: this used to check only
+  // learnedNodes.twin_attunement by name -- Borrowed Element (Bruise's
+  // Wildcasting) grants the exact same secondary-element choice via the
+  // same generic node.grantsSecondaryElementChoice flag (the one
+  // learnNode's own branch above actually reads), but a respec never
+  // checked for IT, so a Bruise who'd chosen a second element through
+  // Borrowed Element kept it forever, with no points left in anything
+  // that grants it. Checking the generic flag, across every learned
+  // node, covers both (and any future reuse) the same way learnNode's
+  // own check already does.
+  const hadSecondaryElementNode = Object.keys(state.learnedNodes).some((nodeId) => {
+    const node = state.learnedNodes[nodeId] > 0 && findAnyClassTreeNode(nodeId);
+    return node && node.grantsSecondaryElementChoice;
+  });
+  if (hadSecondaryElementNode) {
     state.secondaryElement = null;
     // Bug fix (2 Jan 2027), Bug 76: a respec BEFORE the player ever
     // ran "choose <element>" left pendingTwinAttunementChoice true
@@ -138,6 +152,19 @@ function respecAbilityTrees(state) {
   state.learnedNodes = {};
   state.passives = [];
   state.statusImmune = []; // Steadfast (23 Dec): a respec un-learns any immunity node too
+  // Bug fix (2 Jan 2027), Bug 109: Twin Attunement's own wipe just above
+  // clears secondaryElement, and Offerendi/Necromancer's own wipe can
+  // change primaryElement back -- neither ever touched activeElement,
+  // so a player who had switched onto the now-gone element (switch
+  // <element>, Bug 67) kept casting/computing damage with it after the
+  // respec, even though useElementAbility's own gate would already
+  // refuse to let them actually CAST that element's own signature
+  // ability. Falls back to primaryElement, the one element every
+  // character always keeps, same default state.js's own character
+  // creation and save-load already use for a null activeElement.
+  if (state.activeElement !== state.primaryElement && state.activeElement !== state.secondaryElement && state.activeElement !== state.tertiaryElement) {
+    state.activeElement = state.primaryElement;
+  }
   return refund;
 }
 

@@ -59,6 +59,13 @@ const PER_ENEMY_FIELDS = [
   "enemyAtkPenalty", "enemyDefPenalty",
   "reinforcedAttackCount", "lastDamageType",
   "actedEarlyThisRound",
+  // Bug fix (2 Jan 2027), Bug 106: one-shot marker set when this
+  // enemy's "asleep" status is consumed by its own skipped turn
+  // (consumeEnemySleepCharge, enemystatus.js) -- survives that, so the
+  // player's next hit still reads a guaranteed crit (critMultiplier/
+  // peekPlayerCritChance, below) even though "asleep" itself is gone
+  // by then.
+  "sureCritPending",
   // Enemy status system, spec v0.2: the real status bag — keyed by status
   // id, each entry { turnsLeft, stacks, appliedBy, source, dotPerTurn,
   // appliedThisTurn } — see js/engine/enemystatus.js. Step 2 migrated
@@ -1990,6 +1997,17 @@ function critMultiplier(state, isSpell, targetIndex) {
   if (asleepTargetSlot && asleepTargetSlot.statuses && asleepTargetSlot.statuses.asleep) {
     return combat.player.avatarOfFateTurns > 0 ? 2.0 : 1.5;
   }
+  // Bug fix (2 Jan 2027), Bug 106: consumeEnemySleepCharge (enemystatus.js)
+  // already deletes "asleep" the instant this enemy's own turn is
+  // skipped, which always happens before the player's next attack --
+  // sureCritPending is the one-shot marker that survives that, so the
+  // guaranteed crit still lands on the player's actual next hit. Cleared
+  // here (not in the peek function below) since this is the function
+  // that actually commits to the result.
+  if (asleepTargetSlot && asleepTargetSlot.sureCritPending) {
+    asleepTargetSlot.sureCritPending = false;
+    return combat.player.avatarOfFateTurns > 0 ? 2.0 : 1.5;
+  }
   // Marksman's Weak Point (23 Dec): "critical hits ignore 25% Defense"
   // needs this hit's crit status decided BEFORE effective Defense is
   // computed (pipeline.js's own physical branch, well before this
@@ -2053,6 +2071,14 @@ function peekPlayerCritChance(state, isSpell, targetIndex) {
   // critMultiplier's own identical block above.
   const peekAsleepTargetSlot = combat.enemies[targetIndex !== undefined ? targetIndex : combat.activeIndex];
   if (peekAsleepTargetSlot && peekAsleepTargetSlot.statuses && peekAsleepTargetSlot.statuses.asleep) return 1;
+  // Bug fix (2 Jan 2027), Bug 106: same sureCritPending check as
+  // critMultiplier's own identical block above -- consumed here too,
+  // since this function's only caller (pipeline.js's Weak Point preroll)
+  // always commits to the hit it peeked for, never speculatively.
+  if (peekAsleepTargetSlot && peekAsleepTargetSlot.sureCritPending) {
+    peekAsleepTargetSlot.sureCritPending = false;
+    return 1;
+  }
   let chance = sumNumeric(runHook("stat.critChance", state, "player", { state, holder: state, role: "player", isSpell }));
   if (combat.player.avatarOfChaosTurns > 0) chance *= 2;
   if (combat.player.pendingCritChanceMultiplier && combat.player.pendingCritChanceMultiplier !== 1) {
@@ -3093,7 +3119,17 @@ function pickElement(state) {
 function switchActiveElement(state, elementId) {
   const def = ELEMENTS[elementId];
   if (!def) return { ok: false, lines: [`There's no such element.`] };
-  const known = [state.primaryElement, state.secondaryElement, state.tertiaryElement].filter(Boolean);
+  // Bug fix (2 Jan 2027), Bug 110: Offerendi/Necromancer's own
+  // tree.attunementAtTier swap overwrites primaryElement with a
+  // non-castable attunement key (divine/necrotic), stashing the real
+  // starting element at state.flags.attunementOverride.originalElement
+  // -- useElementAbility's own gate (Bug 69) already knows about this
+  // stash; this one never did, so switching back to the original
+  // element once it was no longer the literal primaryElement always
+  // refused with "You haven't opened yourself to <it>," even though
+  // the player could still CAST that element's own signature ability.
+  const originalElement = state.flags.attunementOverride && state.flags.attunementOverride.originalElement;
+  const known = [state.primaryElement, state.secondaryElement, state.tertiaryElement, originalElement].filter(Boolean);
   if (!known.includes(elementId)) return { ok: false, lines: [`You haven't opened yourself to ${def.name}.`] };
   if (elementId === state.activeElement) return { ok: false, lines: [`${def.name} is already your active element.`] };
   const combat = state.combat;
@@ -3337,7 +3373,19 @@ function buildInitiativeOrder(state) {
   // Phase 4 4a §1: "[a fading ally] doesn't act. It's skipped in
   // initiative, like a dead ally is today." -- standingAllies, not
   // aliveAllies.
+  // Bug fix (2 Jan 2027), Bug 97: standingAllies (below) includes a
+  // summon (state.party entries carry a.summon true, engine/summons.js),
+  // but a summon's own turn is NOT speed-based -- it already gets one,
+  // unconditionally, right after its owner's action, via summons.js's
+  // own resolveSummonActions (playerAttack, pipeline.js; see that call
+  // site's own "a summon's timing is NOT speed-based" comment). Without
+  // this exclusion, a summon also got a SECOND, independent turn here
+  // every round a speed-ordered ally action actually ran (resolveSpeedInitiative's
+  // own early-actor pass, or resolveRemainingInitiativeActions' own
+  // main pass right after resolveSummonActions) -- a real live summon
+  // attacking twice for every one player basic attack.
   for (const ally of standingAllies(state)) {
+    if (ally.summon) continue;
     entries.push({ kind: "ally", ref: ally, group: 0, speed: effectiveAllySpeed(ally), actsFirst: !!ally.actsFirst });
   }
   // M2 close-out (30 Nov): `state` genuinely means the whole combat
@@ -5326,7 +5374,14 @@ function destroySummon(state, summon, opts = {}) {
 // tickSummonExpiries (pipeline.js).
 function triggerConstructResummonTimerIfConstructFell(state, summon, opts) {
   if (!state.combat || summon.owner !== "player" || summon.summonKind !== "construct") return [];
-  if ((opts && opts.reason) !== "health") return [];
+  // Bug fix (2 Jan 2027), Bug 99: the normal 0-HP death path
+  // (combat.js's own health<=0 branch above) calls destroySummon(state,
+  // ally) with NO opts argument at all, so opts.reason is undefined --
+  // not the literal string "health" destroySummon's own Events.emit
+  // line defaults it to. That raw undefined !== "health" comparison
+  // rejected EVERY ordinary in-combat construct death, the one case
+  // this timer exists for, so a destroyed construct never resummoned.
+  if (((opts && opts.reason) || "health") !== "health") return [];
   if (!((state.learnedNodes && state.learnedNodes.summon_construct) > 0)) return [];
   state.combat.player.constructResummonTimers = state.combat.player.constructResummonTimers || [];
   state.combat.player.constructResummonTimers.push({ roundsLeft: 5 });
@@ -6790,7 +6845,18 @@ function gainWildcastingStrain(state, amount) {
   currentWildcastingStrain(state);
   const p = state.combat.player;
   const result = gainCounter(p, "wildcastingStrain", amount, wildcastingStrainCap(state));
-  p.wildcastingStrainLastRound = p.actionCounter;
+  // Bug fix (2 Jan 2027), Bug 83: this runs from useTreeAbility's own
+  // pre-cast block, BEFORE usePlayerAction's beginTurn() increments
+  // actionCounter for this action (same "hasn't been incremented for
+  // THIS round yet" gap applyHeartwoodVitality's own comment already
+  // documents) -- stamping with the stale p.actionCounter here made
+  // THIS round's own fresh gain look exactly 1 round old the instant
+  // beginTurn ran moments later, so any same-action read of Strain
+  // (Volatility's own per-Strain damage bonus, abilitytrees.js) decayed
+  // it right back down before ever using it. +1 predicts the value
+  // beginTurn is about to set, the same predictive shape Blessing of
+  // the Hour's own extra-decrement check already uses for this exact gap.
+  p.wildcastingStrainLastRound = p.actionCounter + 1;
   if (result.atCap) {
     resetCounter(p, "wildcastingStrain");
     const oldTricksRank = (state.learnedNodes && state.learnedNodes.old_tricks) || 0;
@@ -7925,7 +7991,7 @@ function availableActionNames(state) {
 // gets passed here) is silently a no-op; the caller's own cast still
 // resolves normally either way, same as moveOrSwapPosition's own
 // documented failure contract.
-function performPlayerRowChange(state) {
+function performPlayerRowChange(state, opts) {
   if (!state.combat) return { moved: false, lines: [] };
   const playerUnit = { kind: "player" };
   const from = getUnitPosition(playerUnit, state);
@@ -7937,7 +8003,25 @@ function performPlayerRowChange(state) {
   if (blurRank > 0) {
     const amount = [10, 15, 20][Math.min(blurRank, 3) - 1];
     const existing = state.combat.player.playerBuffs.agi;
-    state.combat.player.playerBuffs.agi = { amount: Math.max(existing ? existing.amount : 0, amount), turns: 1 };
+    // Bug fix (2 Jan 2027), Bug 86: same defect, same fix, as Bug 74's
+    // own identical turns:1 write on this exact playerBuffs.agi key
+    // (Blade Channel's Flicker Step grant, above) -- tickPlayerBuffs
+    // (beginTurn) always decrements turns BEFORE that round's own
+    // attack/retaliation resolves, so a turns:1 buff was always ticked
+    // to 0 and deleted before anyone could act under it. turns:2 is
+    // the right fix for every caller EXCEPT Passing Strike: Slip
+    // (applyTreeUtilityAbilityEffect) and the free "shift" verb
+    // (useShift, which never calls beginTurn at all) both reach here
+    // with no beginTurn of THIS action still to come, same as Flicker
+    // Step's own post-cast grant above -- but Passing Strike's
+    // changesRow call (useTreeAbility's pre-cast block) runs BEFORE
+    // usePlayerAction's beginTurn for this SAME cast, so that one
+    // extra tick already happens before anyone could even read the
+    // buff once. opts.preBeginTurn (set only by that one call site)
+    // grants turns:3 to absorb it, landing at the same turns:2
+    // (one full surviving round) every other caller gets for free.
+    const turns = (opts && opts.preBeginTurn) ? 3 : 2;
+    state.combat.player.playerBuffs.agi = { amount: Math.max(existing ? existing.amount : 0, amount), turns };
   }
   notifyPlayerPositionChanged(state);
   return { moved: true, lines: [] };
@@ -8219,7 +8303,10 @@ function useTreeAbility(state, nodeId, targetArg) {
     if (node.ability.action.spendsWildcastingStrain) {
       currentWildcastingStrain(state);
       const strainSpent = spendAllCounter(state.combat.player, "wildcastingStrain").spent;
-      state.combat.player.wildcastingStrainLastRound = state.combat.player.actionCounter;
+      // Bug fix (2 Jan 2027), Bug 83: same pre-beginTurn staleness as
+      // gainWildcastingStrain's own identical stamp -- see that
+      // function's comment.
+      state.combat.player.wildcastingStrainLastRound = state.combat.player.actionCounter + 1;
       const rank = state.learnedNodes[nodeId] || 1;
       const pctPerStrain = [0.30, 0.40][Math.min(rank, 2) - 1];
       state.combat.player.pendingOverflowMagicPctBonus = strainSpent * pctPerStrain;
@@ -8230,7 +8317,7 @@ function useTreeAbility(state, nodeId, targetArg) {
     // shared performPlayerRowChange choke point (combat.js) every
     // other row-change source uses.
     if (node.ability.action.changesRow) {
-      performPlayerRowChange(state);
+      performPlayerRowChange(state, { preBeginTurn: true });
     }
     // Hedgecraft's Turn the Tables (24 Dec): reads state.combat.
     // lastEnemyAbilityUsed (captured in resolveEnemyAction, same file)
@@ -8387,8 +8474,7 @@ function useTreeAbility(state, nodeId, targetArg) {
     // retaliation) and is cleared by the round after that -- exactly
     // "for 1 round," given ticks always land before that round's own
     // combat resolves. (Blur/performPlayerRowChange's own identical
-    // turns:1 write has this same defect -- tracked separately as its
-    // own bug, not touched here.)
+    // turns:1 write had this same defect -- fixed the same way, Bug 86.)
     if (nodeId === "blade_channel" && state.learnedNodes.flicker_step && state.combat) {
       const existing = state.combat.player.playerBuffs.agi;
       state.combat.player.playerBuffs.agi = { amount: Math.max(existing ? existing.amount : 0, 15), turns: 2 };
@@ -10665,6 +10751,16 @@ function useTreeUtilityAbility(holder, nodeId, targetArg) {
   const node = findAnyClassTreeNode(nodeId);
   if (!node || !node.ability || (!node.ability.taunt && !node.ability.partyBuff && !node.ability.selfTimedField && !node.ability.freeAction && !node.ability.oncePerFight && !node.ability.selfHealthCostThenNextAttackBuff && !node.ability.selfHarmChanceThenNextAttackBuff && !node.ability.nextAttackBuff && !node.ability.oathOfConviction && !node.ability.healFriendly && !node.ability.cleanseFriendly && !node.ability.buffFriendly && !node.ability.tempHealthFriendly && !node.ability.tempHealthParty && !node.ability.elementalWardFriendly && !node.ability.dispelEnemy && !node.ability.counterspellArm && !node.ability.changesRow && !node.ability.nextIncomingAttackAccDebuffByRank && !node.ability.purloinEnemy && !node.ability.inflictOnEnemy && !node.ability.inflictOnEnemyRow && !node.ability.raiseSkeletonFromCorpse && !node.ability.raiseSkeletonsFromAllCorpses && !node.ability.titansStride && !node.ability.entersConcealed && !node.ability.huntersMark && !node.ability.coordinatedStrike && !node.ability.runThemDown && !node.ability.recollectsLastElementalAbility && !node.ability.recollectsLastThreeElementalAbilities && !node.ability.stepBetween && !node.ability.unboundStep && !node.ability.moveStatusToEnemy && !node.ability.copyStatusesToOtherEnemies && !node.ability.selfHealthCostThenHealFriendly && !node.ability.infuseElementFriendly && !node.ability.elementalWardFriendlyChoice && !node.ability.infuseElementParty && !node.ability.triggersElementistReactionOnEveryMarked && !node.ability.raiseAllEnemyCooldownsByRank)) return ["Nothing to use."];
   if (!state.combat) return ["There's nothing here to use that on."];
+  // Bug fix (2 Jan 2027), Bug 98: snapshotted BEFORE this action's own
+  // effect runs (below), so tickSummonUpkeep's own call at this
+  // function's tail -- far below -- can exclude a summon this SAME
+  // cast just created (Summon Construct/Bind Familiars/Raise Sul-Keth/
+  // Ossuary all route through this function). Without this, a
+  // freshly-created timed summon would have its brand-new
+  // expiresInRounds ticked down by 1 on the very action that created
+  // it -- the OSSUARY-SKELETONS-EXPIRE-AFTER-3-ROUNDS-01 ledger test's
+  // own "still 3 right after casting" premise.
+  const summonOrderBeforeThisAction = state.combat.nextSummonOrder || 0;
   const rank = state.learnedNodes[nodeId] || 0;
   if (rank < 1) return ["You haven't learned that yet."];
   // Kar'Mhal's Rite's Oath of Conviction/Kar'Mhal's Chosen (23 Dec):
@@ -10692,6 +10788,23 @@ function useTreeUtilityAbility(holder, nodeId, targetArg) {
   // dispatch path. Same generic gate requiresShield just above uses.
   if (node.ability.requiresRage && (state.combat.player.rage || 0) < node.ability.requiresRage) {
     return [`${node.name} needs at least ${node.ability.requiresRage} Rage.`];
+  }
+  // Bug fix (2 Jan 2027), Bug 88: Unbound Step's own a.unboundStep
+  // branch (applyTreeUtilityAbilityEffect, below) used to be the ONLY
+  // place that set unboundStepPendingExtraAction -- fine for the
+  // freeAction/waivesActionCostIfLearned branches just below (neither
+  // ever calls resolveSpeedInitiative for THIS cast), but Unbound
+  // Step itself is a real, cooldown-bearing cast that reaches the main
+  // branch further down, where resolveSpeedInitiative for THIS SAME
+  // cast runs BEFORE applyTreeUtilityAbilityEffect ever does -- the
+  // flag was always still false at the one moment that's actually
+  // supposed to read it, so the round ended normally on this cast and
+  // the (wrongly delayed) flag instead hijacked the player's next,
+  // genuinely separate action. Setting it here, before any of the
+  // three branches run, means resolveSpeedInitiative always sees it in
+  // time no matter which path this cast takes.
+  if (node.ability.unboundStep) {
+    state.combat.player.unboundStepPendingExtraAction = true;
   }
   // Remedies (23 Dec): a friendly-targeted ability resolves its target
   // this way -- an empty/no "on ..." arg means self, a match means that
@@ -10796,6 +10909,19 @@ function useTreeUtilityAbility(holder, nodeId, targetArg) {
   // hp<=0 check above -- a stale `creature` here would carry the dead
   // enemy's stats into applyTreeUtilityAbilityEffect/maybeRiposte below.
   creature = getCombatCreature(state);
+  // Bug fix (2 Jan 2027), Bug 88: resolveSpeedInitiative's own
+  // unboundStepPendingExtraAction short-circuit (see that function's
+  // header) only ever skips its OWN body -- the early-strike loop and
+  // this round's per-round resets -- it was never enough on its own:
+  // resolveRemainingInitiativeActions below is a separate, unconditional
+  // call that resolves the enemy's real retaliation for this same
+  // action, with no knowledge of this flag at all. Captured here,
+  // before the call consumes (clears) it, so that retaliation can be
+  // skipped too when this cast is the one that just short-circuited --
+  // otherwise the enemy still got a full turn in between Unbound Step's
+  // two granted actions, exactly the "doesn't grant a second action"
+  // symptom reported.
+  const unboundStepShortCircuitedThisCast = !!state.combat.player.unboundStepPendingExtraAction;
   out.push(...resolveSpeedInitiative(state, creature));
   if (!state.combat || state.health <= 0) return out;
   // Same resync, same reason: resolveSpeedInitiative just above can
@@ -10813,11 +10939,66 @@ function useTreeUtilityAbility(holder, nodeId, targetArg) {
   out.push(...applyBraceDefenseEffects(state));
   applyPatientAimPriming(state);
   consumeTrailblazer(state);
-  if (node.ability.cooldown || node.ability.cooldownByRank) state.combat.cooldowns[nodeId] = applyFeintingEdgeDiscount(state, nodeId, resolveTreeUtilityAbilityCooldown(state, node, nodeId));
-  if (node.ability.oncePerFight) markFreeActionUsed(state.combat.player, nodeId);
-  out.push(...applyTreeUtilityAbilityEffect(state, node, rank, creature, ally));
+  // Bug fix (2 Jan 2027), Bug 100: Raise Sul-Keth/Ossuary were spent
+  // (oncePerFight flag set / cooldown started) UNCONDITIONALLY, right
+  // here, BEFORE applyTreeUtilityAbilityEffect even ran -- so casting
+  // with no unused corpse, or no free summon position, still burned
+  // Raise Sul-Keth's only use this fight or started Ossuary's 6-round
+  // cooldown for nothing. raiseCorpseAsSkeleton's own header
+  // (summons.js) is explicit that a failed raise must NOT spend a
+  // limited resource, the same rule createSummon's own position check
+  // already follows for everything else -- this cooldown/oncePerFight
+  // write was the one place that contract wasn't honored. Detected by
+  // snapshotting how many corpses are used before/after the effect
+  // runs: raiseSkeletonFromCorpse/raiseSkeletonsFromAllCorpses are the
+  // only two ability shapes that can ever ultimately do nothing here
+  // (every other utility ability's effect always succeeds), so every
+  // other node's cooldown/oncePerFight timing is unchanged.
+  const corpsesUsedBefore = (state.combat.corpses || []).filter((c) => c.used).length;
+  const effectLines = applyTreeUtilityAbilityEffect(state, node, rank, creature, ally);
+  const isRaiseAbility = !!(node.ability.raiseSkeletonFromCorpse || node.ability.raiseSkeletonsFromAllCorpses);
+  const corpsesUsedAfter = (state.combat.corpses || []).filter((c) => c.used).length;
+  const raiseDidNothing = isRaiseAbility && corpsesUsedAfter === corpsesUsedBefore;
+  if (!raiseDidNothing) {
+    if (node.ability.cooldown || node.ability.cooldownByRank) state.combat.cooldowns[nodeId] = applyFeintingEdgeDiscount(state, nodeId, resolveTreeUtilityAbilityCooldown(state, node, nodeId));
+    if (node.ability.oncePerFight) markFreeActionUsed(state.combat.player, nodeId);
+  }
+  out.push(...effectLines);
 
   if (!state.combat || state.health <= 0) return out;
+  // Bug fix (2 Jan 2027), Bug 91: Old Magic's Recollection/Grand
+  // Recollection (applyTreeUtilityAbilityEffect's own
+  // recollectsLastElementalAbility/recollectsLastThreeElementalAbilities
+  // branches) replay past hits through resolveOldMagicElementalProc
+  // (pipeline.js), whose action carries deferKillCheck: true --
+  // applyAndReactReactionOnEnemy's own header explains why: it expects
+  // ONE caller, right after the real damage is dealt, to check hp<=0
+  // once and resolve the kill -- useElementAbility (the main-cast-plus-
+  // maybe-echo orchestrator Spell Echo was built for) is that caller for
+  // every other use of deferKillCheck, but this function never was one
+  // for Old Magic's reuse of the same primitive. With nothing here ever
+  // calling resolveKill, an enemy an echo had already dropped to 0 HP
+  // stayed alive: true and fully able to act in the retaliation just
+  // below, exactly the "killed by an echo but still acts before
+  // falling" symptom reported. Same resync-after-a-kill shape this
+  // function's own pre-cast check (above, beginTurn's burn tick) and
+  // resolveSpeedInitiative's own post-call check already use.
+  if (activeEnemySlot(state.combat).hp <= 0 && activeEnemySlot(state.combat).alive) {
+    out.push(...resolveKill(state, creature));
+    if (!state.combat || state.health <= 0) return out;
+    creature = getCombatCreature(state);
+  }
+  // Bug fix (2 Jan 2027), Bug 88: resolveRemainingInitiativeActions is
+  // the other half of this round's enemy turn (resolveSpeedInitiative,
+  // above, only covers the early-strike loop) -- skipped entirely when
+  // THIS cast is the one Unbound Step just short-circuited, same "the
+  // round genuinely hasn't ended" contract that function's own header
+  // already establishes for its own half. Deliberately does NOT call
+  // consumeRetaliationDefBonus either: a banked Brace/Guarded Strike/
+  // Legion:6 bonus meant to answer a retaliation that isn't happening
+  // this action should carry over to the action that actually has one,
+  // not be spent for nothing.
+  if (unboundStepShortCircuitedThisCast) return checkReflectDeath(state, out);
   // Items gear-fix (24 Dec): same fix as this function's own other
   // branches' identical call -- a literal 0 here meant Brace/Legion:6's
   // newly-granted braceBonusDef/legion6BonusDef never actually mitigated
@@ -10827,6 +11008,15 @@ function useTreeUtilityAbility(holder, nodeId, targetArg) {
   if (state.health > 0) out.push(...lowHealthTriggerChecks(state));
   if (retaliation.damage === 0 && state.combat) out.push(...applyDodgeBlockNegateBonuses(state), ...applyLaughingGaleMissBonuses(state), ...applyEndlessHorizonEvasionBonuses(state));
   if ((retaliation.damage === 0 || (state.combat && state.combat.player.avatarOfWarTurns > 0)) && state.combat) out.push(...maybeRiposte(state, creature));
+  // Bug fix (2 Jan 2027), Bug 98: see tickSummonUpkeep's own header
+  // (summons.js) -- playerAttack's identical call (pipeline.js) was
+  // the only end-of-turn tail that ever ticked these. NOT added to
+  // the unboundStepShortCircuitedThisCast branch above -- that one's
+  // own header is explicit the round hasn't genuinely ended there.
+  // summonOrderBeforeThisAction (snapshotted at this function's own
+  // top, before the ability's own effect ran) excludes a summon this
+  // SAME cast just created from being ticked on its own creation action.
+  out.push(...tickSummonUpkeep(state, "player", summonOrderBeforeThisAction));
   const tl = tacticsLine(state);
   if (tl) out.push(tl);
   return checkReflectDeath(state, out);
@@ -10997,8 +11187,14 @@ function applyTreeUtilityAbilityEffect(state, node, rank, creature, ally) {
   // formation.js) for this one round only, via the pending-extra-action
   // flag itself -- no separate timer needed since both halves share the
   // identical one-round lifetime.
+  // Bug fix (2 Jan 2027), Bug 88: the flag itself is now set by
+  // useTreeUtilityAbility's own top-of-function check (before any of
+  // its three dispatch branches run, see that comment) -- setting it
+  // again here too would re-arm it for the main branch's real cast,
+  // which by this point has already had resolveSpeedInitiative consume
+  // it once, hijacking a THIRD action instead of granting just one
+  // extra. This branch only owns the flavor line now.
   if (a.unboundStep) {
-    state.combat.player.unboundStepPendingExtraAction = true;
     lines.push(`Reality shears open around you -- you can act again this round, unbound by row or position.`);
   }
   // Slipstream's Slip (24 Dec): both of its own two declared effects

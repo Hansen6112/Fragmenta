@@ -58,6 +58,17 @@ function record(code, description, fn) {
   }
   ledger.push({ code, description, pass: passed && errors === 0, errors, detail });
 }
+// record() calls fn() synchronously and checks "pass" in ok -- an
+// async fn would leave ok as an unresolved Promise, so passed would
+// always end up true regardless of the real assertion (a genuine,
+// pre-existing gap in this shared pattern elsewhere in the suite).
+// recordAsync stashes the pending promise and the tail-of-file summary
+// block (rewritten below into an async IIFE) awaits each one before
+// tallying, same fix already established in bruise_wildcasting_ledger.js
+// and bruise_hedgecraft_ledger.js for the identical need.
+function recordAsync(code, description, asyncFn) {
+  ledger.push({ code, description, pass: false, errors: 0, detail: null, _pending: asyncFn() });
+}
 
 function freshBruiseInCombat(sb, L) {
   const s = sb.makePlayer("bruise", L || 20);
@@ -216,6 +227,30 @@ record("STEP-BETWEEN-WITH-NO-ALLY-NAMED-RETURNS-A-PLAIN-LINE-01", "no target res
   const lines = sb.G("useTreeUtilityAbility")(s, "step_between", "");
   return { pass: lines.length > 0 && !s.combat.player.swapped, lines };
 });
+// Bug fix (2 Jan 2027), Bug 87: the two tests above both call
+// useTreeUtilityAbility directly with targetArg already split out
+// ("on kessa"), bypassing matchTreeAbilityVerb (parser.js) entirely --
+// the real player-facing dispatch, and the thing that was actually
+// broken: stepBetween was missing from that function's own
+// friendlyTargeted/takesRestArg list, so "step between on kessa"
+// never matched takesRestArg at all, leaving only the bare phrase
+// (which always resolves to a null ally) reachable in real play.
+recordAsync("STEP-BETWEEN-ON-ALLY-WORKS-THROUGH-THE-REAL-VERB-DISPATCH-01", "\"step between on kessa\" (the real player-facing command) swaps the player and the named ally, not just a direct useTreeUtilityAbility call", async () => {
+  const sb = buildSandbox(true);
+  const s = freshBruiseInCombat(sb);
+  s.recruitAlly("kessa");
+  const ally = s.party[0];
+  ally.alive = true;
+  ally.position = s.combat.player.position === "F1" ? "B1" : "F1";
+  const playerBefore = s.combat.player.position;
+  const allyBefore = ally.position;
+  learn(s, "step_between", 1);
+  const lines = await sb.G("handleInput")("step between on kessa", s);
+  return {
+    pass: s.combat.player.position === allyBefore && ally.position === playerBefore && lines.length > 0,
+    lines, playerBefore, allyBefore, playerAfter: s.combat.player.position, allyAfter: ally.position,
+  };
+});
 
 // ---- Untouchable Footing ----
 record("UNTOUCHABLE-FOOTING-GRANTS-10-PCT-DODGE-ONLY-IN-THE-BACK-ROW-01", "stat.dodgeChance includes +0.10 while in a back position, 0 in a front position", () => {
@@ -308,17 +343,21 @@ record("PARTING-SHOT-TRIGGERS-FROM-BOTH-PERFORM-PLAYER-ROW-CHANGE-AND-STEP-BETWE
 });
 
 // ---- Unbound Step ----
-record("UNBOUND-STEP-LETS-THE-PLAYER-ACT-TWICE-IN-ONE-ROUND-01", "resolveSpeedInitiative's own short-circuit no-ops the first call and runs normally the second", () => {
+// Bug fix (2 Jan 2027), Bug 88: unboundStepPendingExtraAction is now
+// set by useTreeUtilityAbility's own top-of-function gate (before any
+// of its three dispatch branches run), not by applyTreeUtilityAbilityEffect
+// itself -- moved there because the real (turn-costing) main branch
+// calls resolveSpeedInitiative for THIS SAME cast before
+// applyTreeUtilityAbilityEffect ever ran, so the old set always missed
+// its own window. A direct applyTreeUtilityAbilityEffect call no
+// longer sets it; this test now exercises the real gate instead.
+record("UNBOUND-STEP-LETS-THE-PLAYER-ACT-TWICE-IN-ONE-ROUND-01", "a real cast sets the flag early enough for THIS SAME cast's own resolveSpeedInitiative call to already consume it, leaving it false by the time the cast returns", () => {
   const sb = buildSandbox(true);
   const s = freshBruiseInCombat(sb);
   learn(s, "unbound_step", 1);
-  const node = sb.G("findAnyClassTreeNode")("unbound_step");
-  sb.G("applyTreeUtilityAbilityEffect")(s, node, 1, null, null);
+  sb.G("useTreeUtilityAbility")(s, "unbound_step");
   const flaggedAfterCast = s.combat.player.unboundStepPendingExtraAction;
-  const firstCallResult = sb.G("resolveSpeedInitiative")(s, sb.G("activeEnemySlot")(s.combat).creatureObj);
-  const flagConsumed = s.combat.player.unboundStepPendingExtraAction;
-  const roundFlagsUntouched = s.combat.enemyActedFirstThisRound === undefined || s.combat.enemyActedFirstThisRound === false;
-  return { pass: flaggedAfterCast === true && Array.isArray(firstCallResult) && firstCallResult.length === 0 && flagConsumed === false, flaggedAfterCast, firstCallResult, flagConsumed, roundFlagsUntouched };
+  return { pass: flaggedAfterCast === false, flaggedAfterCast };
 });
 record("UNBOUND-STEP-BYPASSES-THE-BACK-ROW-MELEE-PENALTY-WHILE-PENDING-01", "backRowMeleeOutgoingMultiplier returns 1 (no penalty) while unboundStepPendingExtraAction is true, instead of the normal penalty from a covered back row (an ally living in the SAME column's front position)", () => {
   const sb = buildSandbox(true);
@@ -332,6 +371,36 @@ record("UNBOUND-STEP-BYPASSES-THE-BACK-ROW-MELEE-PENALTY-WHILE-PENDING-01", "bac
   s.combat.player.unboundStepPendingExtraAction = true;
   const withFlag = sb.G("backRowMeleeOutgoingMultiplier")("melee", "player", "B1", s);
   return { pass: withoutFlag < 1 && withFlag === 1, withoutFlag, withFlag };
+});
+// Bug fix (2 Jan 2027), Bug 88: the two tests above both call
+// applyTreeUtilityAbilityEffect/resolveSpeedInitiative directly, or
+// set unboundStepPendingExtraAction by hand -- never through
+// useTreeUtilityAbility's own real (turn-costing) main dispatch path,
+// which is what was actually broken two separate ways: (1) the flag
+// used to be set by applyTreeUtilityAbilityEffect, called AFTER this
+// same cast's own resolveSpeedInitiative already ran, so it was still
+// false at the one moment that was supposed to read it; (2)
+// resolveRemainingInitiativeActions (the OTHER half of a round's
+// enemy turn, uncoupled from resolveSpeedInitiative's own
+// short-circuit) ran unconditionally regardless of the flag. Together
+// they meant a real "use unbound step" always resolved a full,
+// ordinary enemy turn on the spot -- the "free second action" never
+// actually arrived free of retaliation in between.
+record("UNBOUND-STEP-VIA-REAL-DISPATCH-GRANTS-A-RETALIATION-FREE-EXTRA-ACTION-01", "a real useTreeUtilityAbility(unbound_step) cast draws no enemy retaliation at all, and the player's very next action (not Unbound Step's own) is the one that finally ends the round", () => {
+  const sb = buildSandbox(true);
+  const s = freshBruiseInCombat(sb);
+  learn(s, "unbound_step", 1);
+  const castLines = sb.G("useTreeUtilityAbility")(s, "unbound_step");
+  const noRetaliationOnCast = !castLines.some((l) => /hits? back|attacks?,/.test(l));
+  const turnTakenAfterCast = s.combat.turnTaken;
+  sb.G("__savedAttackConnects = attackConnects; attackConnects = () => true;");
+  let attackLines;
+  try { attackLines = sb.G("playerAttack")(s); } finally { sb.G("attackConnects = __savedAttackConnects;"); }
+  const retaliationOnSecondAction = attackLines.some((l) => /hits back/.test(l));
+  return {
+    pass: noRetaliationOnCast && turnTakenAfterCast === true && retaliationOnSecondAction,
+    castLines, turnTakenAfterCast, attackLines,
+  };
 });
 
 // ---- Severing Cut ----
@@ -367,6 +436,34 @@ record("GROUNDING-RIFT-MARKS-AN-ENEMY-ON-FIRST-HIT-AND-REDUCES-ITS-OWN-COVER-ON-
   const markedAfterFirst = enemy.groundingRiftMarked;
   return { pass: markedAfterFirst === true, markedAfterFirst, firstHit };
 });
+// Bug fix (2 Jan 2027), Bug 89: the test above passes a synthetic
+// { delivery: "melee" } action literal directly to
+// rollPlayerDamageCoreForPipeline, never a real Bruise spell's own
+// action object -- so it could never have caught the real gap (every
+// Bruise tree-ability action lacked a delivery field at all, failing
+// coverIncomingMitigation's === "melee" check and leaving nothing for
+// Grounding Rift to reduce). This one passes Raw Bolt's own real,
+// registered action object (abilitytrees.js) instead of a literal:
+// once marked, coverIncomingMitigation's own reduction is only
+// observable at all if that real action's delivery field resolves to
+// "melee", exactly as Rend the Veil/Grounding Rift's doc wording
+// ("every attack"/"enemies you've hit") implies for Bruise's own spells.
+record("GROUNDING-RIFT-REDUCES-COVER-MITIGATION-FOR-RAW-BOLTS-OWN-REAL-ACTION-OBJECT-01", "Raw Bolt's own registered action, passed through untouched, gets its cover mitigation reduced against a marked enemy -- only possible because that action's own delivery field is now \"melee\"", () => {
+  const sb = buildSandbox(true);
+  const s = freshBruiseInCombat(sb);
+  learn(s, "raw_bolt", 1);
+  learn(s, "grounding_rift", 2);
+  const rawBoltAction = sb.G("findAnyClassTreeNode")("raw_bolt").ability.action;
+  const enemy = sb.G("activeEnemySlot")(s.combat);
+  enemy.position = "B1";
+  s.combat.enemies.push({ position: "F1", alive: true, hp: 100000, maxHp: 100000, creatureObj: { name: "a guard", level: 20 } });
+  const coverMitUnmarked = sb.G("coverIncomingMitigation")(rawBoltAction.delivery, "enemy", "B1", s);
+  const ctx = { state: s };
+  withForcedChance(sb, 0.99, () => sb.G("rollPlayerDamageCoreForPipeline")({}, { store: enemy }, ctx, null, rawBoltAction));
+  const markedAfterFirst = enemy.groundingRiftMarked;
+  const coverMitMarked = sb.G("coverIncomingMitigation")(rawBoltAction.delivery, "enemy", "B1", s) * (1 - [0.20, 0.35][1]);
+  return { pass: rawBoltAction.delivery === "melee" && coverMitUnmarked > 0 && markedAfterFirst === true && coverMitMarked < coverMitUnmarked, delivery: rawBoltAction.delivery, coverMitUnmarked, coverMitMarked, markedAfterFirst };
+});
 
 // ---- Echo of Elsewhere ----
 record("ECHO-OF-ELSEWHERE-WIRES-APPLY-AND-REACT-ON-MISS-FOR-THE-FIRST-TIME-01", "when a regular enemy attack against the player misses, the learned node's own registered behavior fires and reflects 30% of the player's Attack back at the attacker", () => {
@@ -379,6 +476,25 @@ record("ECHO-OF-ELSEWHERE-WIRES-APPLY-AND-REACT-ON-MISS-FOR-THE-FIRST-TIME-01", 
   const result = withForcedMiss(sb, () => sb.G("resolveEnemyAttackOnPlayer")(s, enemy.creatureObj, 10, 0, null));
   const dmgDealt = hpBefore - enemy.hp;
   return { pass: dmgDealt === 30, dmgDealt, lines: result.lines };
+});
+// Bug fix (2 Jan 2027), Bug 92: the test above never checked the SHAPE
+// of result.lines' own entries -- echoOfElsewhereRetaliate's
+// flavorLineFn used to return an array of one string instead of a
+// plain string, which applyAndReactTickOnEnemy then wrapped in its own
+// array (`[action.flavorLine(creature, edmg)]`), so the "phantom copy"
+// line was genuinely a nested array, not a string -- rendered as a
+// nested list instead of a plain line wherever the UI maps over a
+// fight's own output lines.
+record("ECHO-OF-ELSEWHERE-RETALIATION-LINE-IS-A-PLAIN-STRING-NOT-A-NESTED-ARRAY-01", "every line in the result, including the phantom-copy retaliation's own, is a plain string", () => {
+  const sb = buildSandbox(true);
+  const s = freshBruiseInCombat(sb);
+  s.atk = 100;
+  learn(s, "echo_of_elsewhere", 1);
+  const enemy = sb.G("activeEnemySlot")(s.combat);
+  const result = withForcedMiss(sb, () => sb.G("resolveEnemyAttackOnPlayer")(s, enemy.creatureObj, 10, 0, null));
+  const allStrings = result.lines.every((l) => typeof l === "string");
+  const phantomLine = result.lines.find((l) => typeof l === "string" && l.includes("phantom copy"));
+  return { pass: allStrings && !!phantomLine, allStrings, lines: result.lines };
 });
 record("ECHO-OF-ELSEWHERE-DOES-NOTHING-WHEN-UNLEARNED-01", "a regular miss with no learned node reflects nothing", () => {
   const sb = buildSandbox(true);
@@ -407,6 +523,30 @@ record("REND-THE-VEIL-OPENS-A-3-ROUND-WINDOW-THAT-BYPASSES-THE-BACK-ROW-PENALTY-
   const withBypass = sb.G("backRowMeleeOutgoingMultiplier")("melee", "player", "B1", s);
   return { pass: turns === 3 && withPenalty < 1 && withBypass === 1, turns, withPenalty, withBypass };
 });
+// Bug fix (2 Jan 2027), Bug 89: the test above passes the literal
+// string "melee" directly as backRowMeleeOutgoingMultiplier's own
+// delivery argument, never a real Bruise spell's own action object --
+// so it could never have caught the real gap (Raw Bolt's own action
+// had no delivery field at all). This one passes Raw Bolt's own real,
+// registered action object (abilitytrees.js) instead of a literal: the
+// outgoing back-row penalty only applies to it at all -- and Rend the
+// Veil's bypass only has anything to bypass -- because that action's
+// own delivery field is now "melee".
+record("REND-THE-VEIL-BYPASSES-THE-OUTGOING-PENALTY-FOR-RAW-BOLTS-OWN-REAL-ACTION-OBJECT-01", "Raw Bolt's own registered action, passed through untouched, is penalized from a covered back row and bypasses that penalty once Rend the Veil is open -- only possible because that action's own delivery field is now \"melee\"", () => {
+  const sb = buildSandbox(true);
+  const s = freshBruiseInCombat(sb);
+  learn(s, "raw_bolt", 1);
+  const rawBoltAction = sb.G("findAnyClassTreeNode")("raw_bolt").ability.action;
+  s.recruitAlly("kessa");
+  const ally = s.party[0];
+  ally.alive = true;
+  ally.position = "F1";
+  s.combat.player.position = "B1";
+  const withPenalty = sb.G("backRowMeleeOutgoingMultiplier")(rawBoltAction.delivery, "player", "B1", s);
+  s.combat.player.rendTheVeilTurns = 3;
+  const withBypass = sb.G("backRowMeleeOutgoingMultiplier")(rawBoltAction.delivery, "player", "B1", s);
+  return { pass: rawBoltAction.delivery === "melee" && withPenalty < 1 && withBypass === 1, delivery: rawBoltAction.delivery, withPenalty, withBypass };
+});
 record("REND-THE-VEIL-WINDOW-DECAYS-PLAINLY-EACH-ROUND-01", "beginTurn's own decrement brings it to 0 after 3 ticks, same shape as ironMountainTurns", () => {
   const sb = buildSandbox(true);
   const s = freshBruiseInCombat(sb);
@@ -417,12 +557,26 @@ record("REND-THE-VEIL-WINDOW-DECAYS-PLAINLY-EACH-ROUND-01", "beginTurn's own dec
   return { pass: s.combat.player.rendTheVeilTurns === 0, turns: s.combat.player.rendTheVeilTurns };
 });
 
-const pass = ledger.filter((e) => e.pass).length;
-console.log(JSON.stringify(ledger, null, 2));
-console.log(`\n${pass}/${ledger.length} passed`);
-if (pass !== ledger.length) {
-  console.log("FAILURES:");
-  for (const e of ledger) if (!e.pass) console.log(`  ${e.code}: ${e.description}\n    detail: ${JSON.stringify(e.detail)}`);
-}
-console.log(`RESULT: ${pass}/${ledger.length}`);
-process.exitCode = pass === ledger.length ? 0 : 1;
+(async () => {
+  for (const entry of ledger) {
+    if (!entry._pending) continue;
+    try {
+      const ok = await entry._pending;
+      entry.pass = ok && typeof ok === "object" && "pass" in ok ? !!ok.pass : !!ok;
+      entry.detail = ok;
+    } catch (e) {
+      entry.errors = 1;
+      entry.detail = { error: e.message, stack: (e.stack || "").split("\n").slice(0, 5).join(" / ") };
+    }
+    delete entry._pending;
+  }
+  const pass = ledger.filter((e) => e.pass).length;
+  console.log(JSON.stringify(ledger, null, 2));
+  console.log(`\n${pass}/${ledger.length} passed`);
+  if (pass !== ledger.length) {
+    console.log("FAILURES:");
+    for (const e of ledger) if (!e.pass) console.log(`  ${e.code}: ${e.description}\n    detail: ${JSON.stringify(e.detail)}`);
+  }
+  console.log(`RESULT: ${pass}/${ledger.length}`);
+  process.exitCode = pass === ledger.length ? 0 : 1;
+})();

@@ -272,13 +272,14 @@ record("HARD-TO-PIN-GRANTS-IMMUNITY-TO-ROOTED-SLOWED-PINNED-01", "learning the n
 });
 
 // ---- Blur (passive) ----
-record("BLUR-GRANTS-AGILITY-BUFF-AFTER-A-ROW-CHANGE-BY-RANK-01", "rank 3 (+20 Agility) grants more than rank 1 (+10 Agility)", () => {
+record("BLUR-GRANTS-AGILITY-BUFF-AFTER-A-ROW-CHANGE-BY-RANK-01", "rank 3 (+20 Agility) grants more than rank 1 (+10 Agility), each set to survive exactly one more beginTurn tick", () => {
   const sb = buildSandbox(true);
   const s1 = freshBruiseInCombat(sb, "fire", 20);
   learn(s1, "blur", 1);
   s1.combat.player.position = "F1";
   sb.G("performPlayerRowChange")(s1);
   const amount1 = s1.combat.player.playerBuffs.agi.amount;
+  const turns1 = s1.combat.player.playerBuffs.agi.turns;
 
   const sb2 = buildSandbox(true);
   const s2 = freshBruiseInCombat(sb2, "fire", 20);
@@ -286,7 +287,8 @@ record("BLUR-GRANTS-AGILITY-BUFF-AFTER-A-ROW-CHANGE-BY-RANK-01", "rank 3 (+20 Ag
   s2.combat.player.position = "F1";
   sb2.G("performPlayerRowChange")(s2);
   const amount2 = s2.combat.player.playerBuffs.agi.amount;
-  return { pass: amount1 === 10 && amount2 === 20, amount1, amount2 };
+  const turns2 = s2.combat.player.playerBuffs.agi.turns;
+  return { pass: amount1 === 10 && amount2 === 20 && turns1 === 2 && turns2 === 2, amount1, amount2, turns1, turns2 };
 });
 record("BLUR-DOES-NOTHING-UNLEARNED-01", "with Blur at rank 0, a row change grants no Agility buff", () => {
   const sb = buildSandbox(true);
@@ -294,6 +296,51 @@ record("BLUR-DOES-NOTHING-UNLEARNED-01", "with Blur at rank 0, a row change gran
   s.combat.player.position = "F1";
   sb.G("performPlayerRowChange")(s);
   return { pass: !s.combat.player.playerBuffs.agi, buff: s.combat.player.playerBuffs.agi };
+});
+// Bug fix (2 Jan 2027), Bug 86: Passing Strike's own changesRow dispatch
+// (useTreeAbility) calls performPlayerRowChange before THIS SAME cast's
+// own beginTurn call -- a turns:1 buff (the pre-fix value) is ticked to
+// 0 and deleted by that very call, before the player's next action ever
+// sees it. The real end-to-end proof: the buff must still be present
+// (and effectivePlayerAgility-visible) through the next action's own
+// beginTurn-then-resolution cycle, then gone one action after that --
+// same shape as mage_spellblade_ledger.js's FLICKER-STEP-AGILITY-
+// SURVIVES... test for the identical defect (Bug 74).
+record("BLUR-AGILITY-SURVIVES-PASSING-STRIKES-OWN-CAST-AND-ONE-MORE-ACTION-01", "casting Passing Strike (which changes rows internally) leaves the Blur buff live through the very next action, then gone", () => {
+  const sb = buildSandbox(true);
+  const s = freshBruiseInCombat(sb, "fire", 20);
+  learn(s, "passing_strike", 1);
+  learn(s, "blur", 1);
+  s.combat.player.position = "F1";
+  withForcedHit(sb, () => sb.G("useTreeAbility")(s, "passing_strike"));
+  const buffRightAfterCast = s.combat.player.playerBuffs.agi;
+  withForcedHit(sb, () => sb.G("playerAttack")(s));
+  const buffAfterNextAction = s.combat.player.playerBuffs.agi;
+  const agiDuringNextAction = sb.G("effectivePlayerAgility")(s);
+  withForcedHit(sb, () => sb.G("playerAttack")(s));
+  const buffAfterSecondAction = s.combat.player.playerBuffs.agi;
+  return {
+    pass: !!buffRightAfterCast && !!buffAfterNextAction && buffAfterNextAction.amount === 10 && agiDuringNextAction >= s.agility + 10 && !buffAfterSecondAction,
+    buffRightAfterCast, buffAfterNextAction, agiDuringNextAction, baseAgility: s.agility, buffAfterSecondAction,
+  };
+});
+record("BLUR-AGILITY-VIA-SHIFT-SURVIVES-THE-NEXT-ACTIONS-OWN-BEGINTURN-TICK-01", "the free \"shift\" verb's own Blur grant (useShift, which never calls beginTurn itself) is still live through the player's next real action, then gone", () => {
+  const sb = buildSandbox(true);
+  const s = freshBruiseInCombat(sb, "fire", 20);
+  learn(s, "blur", 2);
+  s.combat.player.goneInTheMistTurnsLeft = 5;
+  s.combat.player.position = "F1";
+  sb.G("useShift")(s);
+  const buffRightAfterShift = s.combat.player.playerBuffs.agi;
+  withForcedHit(sb, () => sb.G("playerAttack")(s));
+  const buffAfterNextAction = s.combat.player.playerBuffs.agi;
+  const agiDuringNextAction = sb.G("effectivePlayerAgility")(s);
+  withForcedHit(sb, () => sb.G("playerAttack")(s));
+  const buffAfterSecondAction = s.combat.player.playerBuffs.agi;
+  return {
+    pass: !!buffRightAfterShift && !!buffAfterNextAction && buffAfterNextAction.amount === 15 && agiDuringNextAction >= s.agility + 15 && !buffAfterSecondAction,
+    buffRightAfterShift, buffAfterNextAction, agiDuringNextAction, baseAgility: s.agility, buffAfterSecondAction,
+  };
 });
 
 // ---- Gone in the Mist (capstone) ----

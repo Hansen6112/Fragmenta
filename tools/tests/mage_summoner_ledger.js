@@ -104,6 +104,10 @@ function withForcedHit(sb, fn) {
   sb.G("__savedAttackConnects = attackConnects; attackConnects = () => true;");
   try { return fn(); } finally { sb.G("attackConnects = __savedAttackConnects;"); }
 }
+function withForcedMiss(sb, fn) {
+  sb.G("__savedAttackConnects = attackConnects; attackConnects = () => false;");
+  try { return fn(); } finally { sb.G("attackConnects = __savedAttackConnects;"); }
+}
 function spendPointsInTree(sb, s, treeId, amount) {
   const tree = sb.G("getTreeById")("mage", treeId);
   let spent = 0;
@@ -254,6 +258,31 @@ record("SUMMON-CONSTRUCT-WITH-NO-ROOM-FAILS-GRACEFULLY-01", "every formation pos
   const lines = sb.G("useTreeUtilityAbility")(s, "summon_construct");
   return { pass: Array.isArray(lines) && s.party.length === before, lines, partyLen: s.party.length };
 });
+// Bug fix (2 Jan 2027), Bug 97: buildInitiativeOrder (combat.js) used
+// to include a summon among its own "ally" entries, even though a
+// summon already gets its own unconditional turn right after the
+// player's action via resolveSummonActions (summons.js, called from
+// playerAttack, pipeline.js). Every real ally action this SAME
+// buildInitiativeOrder feeds (resolveSpeedInitiative's early-actor
+// pass, or resolveRemainingInitiativeActions' own main pass, both
+// called from playerAttack too) then gave the summon a SECOND,
+// independent attack through the generic ally-turn path
+// (resolveOneAllyAction -> allyAggressiveAction) -- a live construct
+// attacked twice for every one player basic attack. Both paths
+// dispatch the exact same default flavor line (no action.flavorLine
+// override on either), so counting its occurrences in a single
+// playerAttack's own output is the precise signal: exactly once with
+// the fix, twice without.
+record("SUMMON-CONSTRUCT-ATTACKS-ONLY-ONCE-PER-PLAYER-BASIC-ATTACK-01", "a construct's own automatic turn (resolveSummonActions) fires exactly once per playerAttack, not a second time through the generic speed-ordered ally-turn path", () => {
+  const sb = buildSandbox(true);
+  const s = freshMageInCombat(sb, "fire", 20);
+  learn(s, "summon_construct", 1);
+  sb.G("useTreeUtilityAbility")(s, "summon_construct");
+  const construct = s.party.find((a) => a.summon && a.summonKind === "construct");
+  const lines = withForcedHit(sb, () => sb.G("playerAttack")(s));
+  const strikeCount = lines.filter((l) => l.includes(`${construct.name} strikes`)).length;
+  return { pass: strikeCount === 1, strikeCount, lines };
+});
 record("TWIN-SENTINELS-DOUBLES-THE-CAST-COUNT-TO-TWO-01", "Summon Construct calls a second construct once Twin Sentinels is learned at any rank", () => {
   const sb = buildSandbox(true);
   const s = freshMageInCombat(sb, "fire", 20);
@@ -304,6 +333,27 @@ record("DESTROYED-CONSTRUCT-RESUMMONS-AFTER-EXACTLY-5-ROUNDS-01", "triggerConstr
   const after5 = s.party.filter((a) => a.summon && a.summonKind === "construct" && a.alive).length;
   return { pass: after4.every((c) => c === 0) && after5 === 1, after4, after5 };
 });
+// Bug fix (2 Jan 2027), Bug 99: the test above calls destroySummon
+// directly with an explicit { reason: "health" } -- but the REAL
+// in-combat death path (resolveAllyHitOutcome, combat.js, called from
+// pipeline.js's own ally-damage sites) calls destroySummon(state,
+// ally) with NO opts object at all, leaving opts.reason undefined.
+// triggerConstructResummonTimerIfConstructFell's own check used to
+// compare that raw undefined against the literal string "health"
+// (true mismatch), never against destroySummon's own opts.reason ||
+// "health" default -- so a construct that actually died from combat
+// damage never got a resummon timer at all.
+record("CONSTRUCT-KILLED-BY-REAL-COMBAT-DAMAGE-STILL-STARTS-A-RESUMMON-TIMER-01", "resolveAllyHitOutcome's own 0-HP branch calls destroySummon with no opts -- the timer must still start", () => {
+  const sb = buildSandbox(true);
+  const s = freshMageInCombat(sb, "fire", 20);
+  learn(s, "summon_construct", 1);
+  sb.G("useTreeUtilityAbility")(s, "summon_construct");
+  const construct = s.party.find((a) => a.summon && a.summonKind === "construct");
+  construct.health = 0;
+  sb.G("resolveAllyHitOutcome")(s, construct, "physical");
+  const timers = s.combat.player.constructResummonTimers;
+  return { pass: Array.isArray(timers) && timers.length === 1 && timers[0].roundsLeft === 5, timers };
+});
 record("CONSTRUCT-LOST-WHEN-OWNER-FALLS-NEVER-STARTS-A-RESUMMON-TIMER-01", "opts.reason 'ownerFell', not 'health' -- no benefit to a resummon if the owner is down", () => {
   const sb = buildSandbox(true);
   const s = freshMageInCombat(sb, "fire", 20);
@@ -346,6 +396,39 @@ record("REINFORCED-CARVINGS-DOES-NOT-REDUCE-DAMAGE-TO-A-SKELETON-OR-FAMILIAR-01"
   const familiarMult = node.modifiers[0].value({ holder: { summon: true, summonKind: "familiar", owner: "player" }, state: s });
   return { pass: skeletonMult === 1 && familiarMult === 1, skeletonMult, familiarMult };
 });
+// Bug fix (2 Jan 2027), Bug 96: the 3 tests above all call
+// node.modifiers[0].value(...) directly, bypassing the real registry
+// dispatch (modifiersForHook -> sourceActiveOn) entirely -- so none of
+// them would have caught that the entry's default source
+// ({kind:"passive", id:"reinforced_carvings"}, registerClassTreeModifiers'
+// own fallback) gated it on construct.passives.includes("reinforced_carvings"),
+// which a construct never has (only the PLAYER's state.passives is
+// ever populated). This test goes through the real end-to-end path
+// (resolveEnemyAttackOnAlly -> calculateDamage -> the actual registry
+// dispatch) instead.
+record("REINFORCED-CARVINGS-REAL-DISPATCH-REDUCES-DAMAGE-TAKEN-BY-A-REAL-CONSTRUCT-01", "an enemy attack on a real construct summon (through the actual modifier registry dispatch, not a direct node.modifiers[0].value call) takes less damage with rank 2 learned than with the node unlearned", () => {
+  const sb = buildSandbox(true);
+  const s = freshMageInCombat(sb, "fire", 20);
+  learn(s, "summon_construct", 1);
+  const creature = sb.G("activeEnemySlot")(s.combat).creatureObj;
+  const resolveEnemyAttackOnAlly = sb.G("resolveEnemyAttackOnAlly");
+  const createSummon = sb.G("createSummon");
+
+  sb.seedRandom(7);
+  const baseline = createSummon(s, { kind: "construct", name: "Baseline Construct", health: 100000, maxHealth: 100000, atk: 30, ownerRole: "player" }).summon;
+  const hpBeforeBaseline = baseline.health;
+  withForcedHit(sb, () => resolveEnemyAttackOnAlly(s, creature, baseline, null, 0));
+  const baselineDamage = hpBeforeBaseline - baseline.health;
+
+  learn(s, "reinforced_carvings", 2);
+  sb.seedRandom(7);
+  const ranked = createSummon(s, { kind: "construct", name: "Ranked Construct", health: 100000, maxHealth: 100000, atk: 30, ownerRole: "player" }).summon;
+  const hpBeforeRanked = ranked.health;
+  withForcedHit(sb, () => resolveEnemyAttackOnAlly(s, creature, ranked, null, 0));
+  const rankedDamage = hpBeforeRanked - ranked.health;
+
+  return { pass: baselineDamage > 0 && rankedDamage > 0 && rankedDamage < baselineDamage, baselineDamage, rankedDamage };
+});
 record("REINFORCED-CARVINGS-REPAIRS-5PCT-HEALTH-EACH-ROUND-FLAT-REGARDLESS-OF-RANK-01", "tickConstructRegen -- only one number in the doc for this half, unlike the 10/20 damage reduction", () => {
   const sb = buildSandbox(true);
   const s = freshMageInCombat(sb, "fire", 20);
@@ -356,6 +439,24 @@ record("REINFORCED-CARVINGS-REPAIRS-5PCT-HEALTH-EACH-ROUND-FLAT-REGARDLESS-OF-RA
   construct.health = Math.round(construct.maxHealth * 0.5);
   const before = construct.health;
   sb.G("tickConstructRegen")(s, "player");
+  const expected = before + Math.max(1, Math.round(construct.maxHealth * 0.05));
+  return { pass: construct.health === expected, before, after: construct.health, expected };
+});
+// Bug fix (2 Jan 2027), Bug 98: tickConstructRegen used to be called
+// only from playerAttack's own end-of-turn tail (pipeline.js), so a
+// construct never repaired on a round where the player cast an
+// element ability instead of a plain basic attack. tickSummonUpkeep
+// (summons.js) is now also called from useElementAbility's own tail.
+record("REINFORCED-CARVINGS-REGEN-STILL-TICKS-ON-A-NON-BASIC-ATTACK-ACTION-01", "casting an element ability (not playerAttack) still repairs the construct's flat 5% Health", () => {
+  const sb = buildSandbox(true);
+  const s = freshMageInCombat(sb, "fire", 20);
+  learn(s, "summon_construct", 1);
+  learn(s, "reinforced_carvings", 1);
+  sb.G("useTreeUtilityAbility")(s, "summon_construct");
+  const construct = s.party.find((a) => a.summon && a.summonKind === "construct");
+  construct.health = Math.round(construct.maxHealth * 0.5);
+  const before = construct.health;
+  withForcedMiss(sb, () => sb.G("useElementAbility")(s, "fire"));
   const expected = before + Math.max(1, Math.round(construct.maxHealth * 0.05));
   return { pass: construct.health === expected, before, after: construct.health, expected };
 });
@@ -397,7 +498,7 @@ record("BIND-FAMILIARS-RANK1-CREATES-ONE-FAMILIAR-AT-15PCT-HEALTH-2X-AGILITY-01"
   sb.G("useTreeUtilityAbility")(s, "bind_familiars");
   const familiars = s.party.filter((a) => a.summon && a.summonKind === "familiar");
   const expectedHealth = Math.max(1, Math.round(s.maxHealth * 0.15));
-  return { pass: familiars.length === 1 && familiars[0].maxHealth === expectedHealth && Math.abs(familiars[0].agi - playerAgi * 2.0) < 1e-6, count: familiars.length, maxHealth: familiars[0] && familiars[0].maxHealth, expectedHealth, agi: familiars[0] && familiars[0].agi, playerAgi };
+  return { pass: familiars.length === 1 && familiars[0].maxHealth === expectedHealth && Math.abs(familiars[0].agility - playerAgi * 2.0) < 1e-6, count: familiars.length, maxHealth: familiars[0] && familiars[0].maxHealth, expectedHealth, agi: familiars[0] && familiars[0].agility, playerAgi };
 });
 record("BIND-FAMILIARS-RANK2-CREATES-TWO-FAMILIARS-01", "1/2 spirit familiars by rank", () => {
   const sb = buildSandbox(true);
@@ -453,6 +554,36 @@ record("SWARM-OF-ECHOES-RANK2-GRANTS-PLUS-25PCT-FAMILIAR-DAMAGE-01", "a flat out
   learn(s, "swarm_of_echoes", 2);
   const rank2 = node.modifiers[0].value({ holder: familiar, state: s });
   return { pass: rank1 === 0 && rank2 === 0.25, rank1, rank2 };
+});
+// Bug fix (2 Jan 2027), Bug 96: same real-dispatch gap as Reinforced
+// Carvings' own identical fix above -- the test above calls
+// node.modifiers[0].value(...) directly, bypassing the registry's own
+// sourceActiveOn gate, which never matched a familiar's (nonexistent)
+// passives array. This goes through the real end-to-end path
+// (resolveOneSummonAction -> calculateDamage -> calculateOutgoingMultiplier's
+// actual registry dispatch) instead.
+record("SWARM-OF-ECHOES-REAL-DISPATCH-RANK2-DEALS-MORE-DAMAGE-THAN-RANK1-01", "a real familiar's own attack (through the actual modifier registry dispatch, not a direct node.modifiers[0].value call) deals more damage with rank 2 learned than with rank 1", () => {
+  const sb = buildSandbox(true);
+  const s = freshMageInCombat(sb, "fire", 20);
+  const createSummon = sb.G("createSummon");
+  const resolveOneSummonAction = sb.G("resolveOneSummonAction");
+
+  learn(s, "swarm_of_echoes", 1);
+  sb.seedRandom(7);
+  const enemy1 = sb.G("activeEnemySlot")(s.combat);
+  const hpBefore1 = enemy1.hp;
+  const familiar1 = createSummon(s, { kind: "familiar", name: "Rank1 Familiar", health: 100, maxHealth: 100, atk: 200, ownerRole: "player" }).summon;
+  withForcedHit(sb, () => resolveOneSummonAction(s, familiar1));
+  const rank1Damage = hpBefore1 - enemy1.hp;
+
+  learn(s, "swarm_of_echoes", 2);
+  sb.seedRandom(7);
+  enemy1.hp = hpBefore1;
+  const familiar2 = createSummon(s, { kind: "familiar", name: "Rank2 Familiar", health: 100, maxHealth: 100, atk: 200, ownerRole: "player" }).summon;
+  withForcedHit(sb, () => resolveOneSummonAction(s, familiar2));
+  const rank2Damage = hpBefore1 - enemy1.hp;
+
+  return { pass: rank1Damage > 0 && rank2Damage > rank1Damage, rank1Damage, rank2Damage };
 });
 
 // ---- Shared Sight / Deepened Bond / Breath That Remains (Familiars fork passives) ----
@@ -524,6 +655,30 @@ record("ELEMENTAL-CARVINGS-WITHOUT-THE-NODE-LEAVES-A-CONSTRUCT-PHYSICAL-01", "no
   const construct = s.party.find((a) => a.summon && a.summonKind === "construct");
   sb.G("resolveSummonActions")(s, "player");
   return { pass: sb.G("allyInfusedDamageType")(construct) === "physical", damageType: sb.G("allyInfusedDamageType")(construct) };
+});
+// Bug fix (2 Jan 2027), Bug 107: this wrote state.activeElement
+// straight into infusedElement.damageType, unconverted -- every other
+// call site of this same damage-type field (dmgTags, DAMAGE_TYPES_
+// FAMILIES) expects the real damage-type-family key, which for
+// "transportation" is "spatial" (elementKeyToDamageType, js/data/
+// damagetypes.js). A Spatial Mage's construct stored "transportation"
+// itself, matching no family at all, so its hits fell through to
+// physical instead of Spatial.
+record("ELEMENTAL-CARVINGS-CONVERTS-TRANSPORTATION-TO-SPATIAL-FOR-A-CONSTRUCT-01", "a Spatial Mage's construct reads its infused damage type as \"spatial,\" the real family key -- not the raw \"transportation\" element key", () => {
+  const sb = buildSandbox(true);
+  const s = freshMageInCombat(sb, "transportation", 20);
+  learn(s, "summon_construct", 1);
+  learn(s, "elemental_carvings", 1);
+  sb.G("useTreeUtilityAbility")(s, "summon_construct");
+  const construct = s.party.find((a) => a.summon && a.summonKind === "construct");
+  const savedRandom = Math.random;
+  Math.random = () => 0.99; // never roll the rider chance, isolating the damage-type override
+  try {
+    sb.G("resolveSummonActions")(s, "player");
+  } finally {
+    Math.random = savedRandom;
+  }
+  return { pass: sb.G("allyInfusedDamageType")(construct) === "spatial", damageType: sb.G("allyInfusedDamageType")(construct) };
 });
 record("ELEMENTAL-CARVINGS-CAN-APPLY-THE-ACTIVE-ELEMENTS-RIDER-ON-A-CHANCE-01", "25%/50% chance, forced to fire -- Burning, the player's own real fireOnHit hook, applied via a construct's hit", () => {
   const sb = buildSandbox(true);

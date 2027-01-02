@@ -366,6 +366,15 @@ function consumeEnemySleepCharge(slot) {
   const entry = slot && slot.statuses && slot.statuses.asleep;
   if (!entry) return false;
   delete slot.statuses.asleep;
+  // Bug fix (2 Jan 2027), Bug 106: this enemy's turn is always resolved
+  // before the player's next attack, so by the time that attack can
+  // land, the "asleep" status this same line just deleted is already
+  // gone and critMultiplier/peekPlayerCritChance's own asleep check
+  // (combat.js) never sees it -- the guaranteed crit never actually
+  // has a turn where it's both still asleep AND being hit. A separate
+  // one-shot marker survives the turn-skip and is read by those same
+  // two functions; critMultiplier clears it once it's actually used.
+  slot.sureCritPending = true;
   return true;
 }
 

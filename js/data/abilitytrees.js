@@ -3933,6 +3933,20 @@ const CLASS_TREES = {
           id: "reinforced_carvings", name: "Reinforced Carvings", tier: 2, maxRank: 2, prereq: "summon_construct", fork: "constructs",
           crossTreePrereq: { treeId: "warding", points: 8 },
           modifiers: [{
+            // Bug fix (2 Jan 2027), Bug 96: registerClassTreeModifiers
+            // (below, this file) defaults every tree-node entry's source
+            // to {kind:"passive", id: node.id}, which sourceActiveOn
+            // (modifiers.js) checks via holder.passives.includes(id) --
+            // only ever true for the PLAYER (state.passives, synced by
+            // learnNode), never for an ally/summon holder, which has no
+            // passives array of its own. With holders including "ally",
+            // this entry's own value function (below) never even ran for
+            // a construct. Elemental Skin's own dual-holder entry
+            // (above) is the precedent: source:"always" bypasses that
+            // gate entirely, since the real "is this learned, at what
+            // rank" check already happens inside value() via
+            // ctx.state.learnedNodes.
+            source: { kind: "always" },
             hook: "calculateDamage.incoming", order: 59, bucket: "incomingMitigation", holders: ["ally"],
             value: (ctx) => {
               if (!ctx.holder.summon || ctx.holder.summonKind !== "construct" || ctx.holder.owner !== "player") return 1;
@@ -3994,6 +4008,12 @@ const CLASS_TREES = {
           id: "swarm_of_echoes", name: "Swarm of Echoes", tier: 4, maxRank: 2, prereq: "breath_that_remains", fork: "familiars",
           crossTreePrereq: { treeId: "evocation", points: 8 },
           modifiers: [{
+            // Bug fix (2 Jan 2027), Bug 96: see Reinforced Carvings' own
+            // identical fix/comment (above, constructs fork) -- same
+            // holders:["ally"] entry, same default source:{kind:"passive"}
+            // that can never match an ally/summon holder's own
+            // (nonexistent) passives array.
+            source: { kind: "always" },
             hook: "calculateDamage.outgoing", order: 47, bucket: "conditional", holders: ["ally"],
             value: (ctx) => {
               if (!ctx.holder.summon || ctx.holder.summonKind !== "familiar" || ctx.holder.owner !== "player") return 0;
@@ -4216,6 +4236,19 @@ const CLASS_TREES = {
             cooldown: 2,
             action: {
               name: "Raw Bolt", actorKinds: ["player"], actionType: "attack", targeting: "singleEnemy",
+              // Bug fix (2 Jan 2027), Bug 89: every Bruise tree-ability
+              // action lacked a delivery field entirely, so it fell
+              // through as undefined where backRowMeleeOutgoingMultiplier/
+              // coverIncomingMitigation (formation.js) check === "melee"
+              // -- the one gate Rend the Veil's bypass and Grounding
+              // Rift's reduction both key off. Tyler's own ruling:
+              // Bruise is a melee-channeled hybrid caster (not a true
+              // ranged spellcaster like Mage, which already declares
+              // delivery: "spell" on its own basic attack), so its own
+              // spells now participate in those same melee-gated
+              // mechanics like any other attack, exactly as the doc's
+              // "every attack"/"enemies you've hit" wording implies.
+              delivery: "melee",
               toHit: "roll", formula: "playerCore", damageType: "fromActiveElement",
               magicPctByRank: [1.20, 1.30, 1.40],
               appliesRiderChance: 1,
@@ -4249,6 +4282,7 @@ const CLASS_TREES = {
             cooldown: 4,
             action: {
               name: "Wild Surge", actorKinds: ["player"], actionType: "attack", targeting: "packSplash", splashSameRowOnly: true,
+              delivery: "melee", // Bug fix (2 Jan 2027), Bug 89: see Raw Bolt's own comment above
               toHit: "roll", formula: "playerCore", damageType: "fromActiveElement",
               magicPctByRank: [0.70, 0.85], splashMagicPctByRank: [0.70, 0.85],
               appliesRiderChance: 1,
@@ -4281,6 +4315,7 @@ const CLASS_TREES = {
             cooldown: 5,
             action: {
               name: "Overflow", actorKinds: ["player"], actionType: "attack", targeting: "singleEnemy",
+              delivery: "melee", // Bug fix (2 Jan 2027), Bug 89: see Raw Bolt's own comment above
               toHit: "roll", formula: "playerCore", damageType: "fromActiveElement",
               // Base 60% for both ranks; the "+30/40% per Strain spent"
               // half is this cast's own frozen addsStashedMagicPctBonus
@@ -4318,6 +4353,7 @@ const CLASS_TREES = {
             cooldown: 4,
             action: {
               name: "Scattershot", actorKinds: ["player"], actionType: "attack", targeting: "randomBolts", boltCountRange: [3, 5],
+              delivery: "melee", // Bug fix (2 Jan 2027), Bug 89: see Raw Bolt's own comment above
               toHit: "roll", formula: "playerCore", damageType: "fromActiveElement",
               magicPctByRank: [0.40, 0.50], splashMagicPctByRank: [0.40, 0.50],
               appliesRiderChance: 0.25,
@@ -4407,6 +4443,7 @@ const CLASS_TREES = {
             cooldown: 3,
             action: {
               name: "Passing Strike", actorKinds: ["player"], actionType: "attack", targeting: "singleEnemy",
+              delivery: "melee", // Bug fix (2 Jan 2027), Bug 89: see Raw Bolt's own comment above (abilitytrees.js, Wildcasting's raw_bolt)
               toHit: "roll", formula: "playerCore", damageType: "fromActiveElement",
               magicPctByRank: [0.90, 1.00, 1.10],
               appliesRiderChance: 1,
@@ -4666,6 +4703,7 @@ const CLASS_TREES = {
             // invitation to adjust.
             action: {
               name: "Turn the Tables", actorKinds: ["player"], actionType: "attack", targeting: "singleEnemy",
+              delivery: "melee", // Bug fix (2 Jan 2027), Bug 89: see Raw Bolt's own comment above (abilitytrees.js, Wildcasting's raw_bolt)
               toHit: "roll", formula: "playerCore", damageType: "fromLastTurnedAbility",
               // Base magicPctByRank stays 0 -- the real number comes
               // entirely from the stash below (turnsTheTables reads
@@ -4708,6 +4746,7 @@ const CLASS_TREES = {
             cooldown: 2,
             action: {
               name: "Withering Touch", actorKinds: ["player"], actionType: "attack", targeting: "singleEnemy",
+              delivery: "melee", // Bug fix (2 Jan 2027), Bug 89: see Raw Bolt's own comment above (abilitytrees.js, Wildcasting's raw_bolt)
               toHit: "roll", formula: "playerCore", damageType: "necrotic",
               magicPctByRank: [1.10, 1.30],
               onHitChanceEffect: { chance: 1, hookName: "inflictStatusOnHit", statusId: "blight" },
@@ -4756,6 +4795,12 @@ const CLASS_TREES = {
         makeNode({
           id: "sigil_bone", name: "Sigil Bone", tier: 3, maxRank: 2, prereq: "raise_sul_keth",
           modifiers: [{
+            // Bug fix (2 Jan 2027), Bug 96: see Reinforced Carvings' own
+            // identical fix/comment above -- same holders:["ally"]
+            // entry, same default source:{kind:"passive"} that can
+            // never match an ally/summon holder's own (nonexistent)
+            // passives array.
+            source: { kind: "always" },
             hook: "calculateDamage.incoming", order: 58, bucket: "incomingMitigation", holders: ["ally"],
             value: (ctx) => {
               if (!ctx.holder.summon || ctx.holder.summonKind !== "skeleton" || ctx.holder.owner !== "player") return 1;
@@ -4865,6 +4910,7 @@ const CLASS_TREES = {
             cooldown: 3,
             action: {
               name: "Improvised Rune", actorKinds: ["player"], actionType: "attack", targeting: "singleEnemy",
+              delivery: "melee", // Bug fix (2 Jan 2027), Bug 89: see Raw Bolt's own comment above (abilitytrees.js, Wildcasting's raw_bolt)
               toHit: "roll", formula: "playerCore", damageType: "physical",
               atkPctByRank: [1.0, 1.0],
               oldMagicRunePctByRank: [0.50, 0.70],
@@ -4975,6 +5021,7 @@ const CLASS_TREES = {
             cooldown: 4,
             action: {
               name: "Rift Strike", actorKinds: ["player"], actionType: "attack", targeting: "singleEnemy",
+              delivery: "melee", // Bug fix (2 Jan 2027), Bug 89: see Raw Bolt's own comment above (abilitytrees.js, Wildcasting's raw_bolt)
               toHit: "roll", formula: "playerCore", damageType: "physical",
               atkPctByRank: [1.5, 1.75],
               cannotBeCountered: true,
@@ -5048,6 +5095,7 @@ const CLASS_TREES = {
           ability: {
             action: {
               name: "Severing Cut", actorKinds: ["player"], actionType: "attack", targeting: "singleEnemy",
+              delivery: "melee", // Bug fix (2 Jan 2027), Bug 89: see Raw Bolt's own comment above (abilitytrees.js, Wildcasting's raw_bolt)
               toHit: "roll", formula: "playerCore", damageType: "physical",
               atkPctByRank: [1.0, 1.0],
               onHitChanceEffect: { chance: 1, hookName: "riftwalkerSeveringCut" },

@@ -49,7 +49,7 @@ record("SUM1-STATS-CONSTRUCT-FACTORS-01", "a construct's def/acc/agi are the own
   const expectedAcc = stat(s, playerCombatant, "acc");
   const expectedAgi = stat(s, playerCombatant, "agi") * 0.5;
   const result = sb.G("createSummon")(s, STUB_CONSTRUCT);
-  return { pass: result.created && result.summon.def === expectedDef && result.summon.acc === expectedAcc && result.summon.agi === expectedAgi, result, expectedDef, expectedAcc, expectedAgi };
+  return { pass: result.created && result.summon.def === expectedDef && result.summon.accuracy === expectedAcc && result.summon.agility === expectedAgi, result, expectedDef, expectedAcc, expectedAgi };
 });
 
 record("SUM1-STATS-FAMILIAR-FACTORS-01", "a familiar's def/acc/agi use the familiar factor (0.3/1.0/2.0) -- very high Agility, low Defense", () => {
@@ -62,7 +62,7 @@ record("SUM1-STATS-FAMILIAR-FACTORS-01", "a familiar's def/acc/agi use the famil
   const expectedDef = stat(s, playerCombatant, "def") * 0.3;
   const expectedAgi = stat(s, playerCombatant, "agi") * 2.0;
   const result = sb.G("createSummon")(s, STUB_FAMILIAR);
-  return { pass: result.created && result.summon.def === expectedDef && result.summon.agi === expectedAgi, result };
+  return { pass: result.created && result.summon.def === expectedDef && result.summon.agility === expectedAgi, result };
 });
 
 record("SUM1-STATS-SKELETON-FACTORS-01", "a skeleton's def/acc/agi use the skeleton factor (0.8/0.9/0.7)", () => {
@@ -76,7 +76,7 @@ record("SUM1-STATS-SKELETON-FACTORS-01", "a skeleton's def/acc/agi use the skele
   const expectedAcc = stat(s, playerCombatant, "acc") * 0.9;
   const expectedAgi = stat(s, playerCombatant, "agi") * 0.7;
   const result = sb.G("createSummon")(s, STUB_SKELETON);
-  return { pass: result.created && result.summon.def === expectedDef && result.summon.acc === expectedAcc && result.summon.agi === expectedAgi, result };
+  return { pass: result.created && result.summon.def === expectedDef && result.summon.accuracy === expectedAcc && result.summon.agility === expectedAgi, result };
 });
 
 record("SUM1-STATS-HEALTH-ATK-FROM-ABILITY-NOT-DERIVED-01", "Health/Attack come straight from the ability's own opts, untouched by any kind factor", () => {
@@ -347,6 +347,34 @@ record("SUM1-END-FIGHT-END-VIA-FLEE-CLEARS-SUMMONS-01", "a real fight-end path (
     attemptFlee(s);
   }
   return { pass: !s.combat && s.party.every((a) => !a.summon), stillInCombat: !!s.combat };
+});
+
+// Bug fix (2 Jan 2027), Bug 95: a summon's Accuracy/Agility used to be
+// stored under the abbreviated acc/agi keys, but stat()'s ally branch
+// (combatant.js) reads a summon (a plain ally with summon:true) through
+// effectiveAllyAcc/effectiveAllyAgility (companion.js), which read
+// ally.accuracy/ally.agility -- always undefined for a summon, so
+// stat(state, summonCombatant, "acc"/"agi") -- the actual combat-facing
+// accessor any real attack-roll/dodge-roll code would call -- came back
+// 0/NaN regardless of the owner's real stats, even though the snapshot
+// itself (SUM1-STATS-*-FACTORS-01 above) was always computed correctly.
+record("SUM1-BUG95-SUMMON-ACCURACY-AGILITY-READABLE-THROUGH-STAT-01", "stat(state, summonCombatant, \"acc\"/\"agi\") -- the real combat-facing accessor -- returns the owner's snapshotted Accuracy/Agility for a summon, not 0/NaN", () => {
+  const sb = buildSandbox(true);
+  const s = makeState(sb);
+  sb.seedRandom(1);
+  sb.G("startCombat")(s, "gloomhawk", 20);
+  const stat = sb.G("stat");
+  const playerCombatant = sb.G("makePlayerCombatant")(s);
+  const expectedAcc = stat(s, playerCombatant, "acc");
+  // effectiveAllyAgility (companion.js) rounds its own result -- same
+  // Math.round the snapshot itself goes through when read back via
+  // stat(), unlike effectiveAllyAcc, which doesn't round.
+  const expectedAgi = Math.round(stat(s, playerCombatant, "agi") * 0.5);
+  const result = sb.G("createSummon")(s, STUB_CONSTRUCT);
+  const summonCombatant = { kind: "ally", ref: result.summon };
+  const acc = stat(s, summonCombatant, "acc");
+  const agi = stat(s, summonCombatant, "agi");
+  return { pass: result.created && acc === expectedAcc && agi === expectedAgi && acc > 0 && agi > 0, acc, agi, expectedAcc, expectedAgi };
 });
 
 const passed = ledger.filter((l) => l.pass).length;

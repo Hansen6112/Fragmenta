@@ -182,6 +182,22 @@ record("RAISE-SUL-KETH-DOES-NOTHING-WITHOUT-A-CORPSE-01", "no unused corpse this
   const lines = sb.G("useTreeUtilityAbility")(s, "raise_sul_keth");
   return { pass: Array.isArray(lines) && (s.party || []).length === before, lines, partyLen: (s.party || []).length };
 });
+// Bug fix (2 Jan 2027), Bug 100: useTreeUtilityAbility's own tail used
+// to call markFreeActionUsed UNCONDITIONALLY, before
+// applyTreeUtilityAbilityEffect even ran -- so a cast that did nothing
+// for lack of a corpse still burned Raise Sul-Keth's only use this
+// fight. raiseCorpseAsSkeleton's own header (summons.js) is explicit
+// a failed raise must not spend a limited resource.
+record("RAISE-SUL-KETH-FAILED-CAST-WITHOUT-A-CORPSE-DOES-NOT-SPEND-THE-ONCE-PER-FIGHT-USE-01", "casting with no unused corpse does nothing -- a LATER cast, once a corpse exists, must still succeed", () => {
+  const sb = buildSandbox(true);
+  const s = freshBruiseInCombat(sb, "fire", 20);
+  learn(s, "raise_sul_keth", 1);
+  sb.G("useTreeUtilityAbility")(s, "raise_sul_keth");
+  pushFakeCorpse(s, "F1");
+  const lines = sb.G("useTreeUtilityAbility")(s, "raise_sul_keth");
+  const skeleton = (s.party || []).find((a) => a.summon && a.summonKind === "skeleton");
+  return { pass: !!skeleton && !lines.some((l) => /already been spent/i.test(l)), lines, skeleton: !!skeleton };
+});
 record("RAISE-SUL-KETH-RAISES-A-SKELETON-FROM-AN-UNUSED-CORPSE-01", "an unused corpse this fight gets consumed into a living skeleton summon", () => {
   const sb = buildSandbox(true);
   const s = freshBruiseInCombat(sb, "fire", 20);
@@ -287,6 +303,38 @@ record("SIGIL-BONE-NEVER-TOUCHES-A-NON-SKELETON-ALLY-01", "a real ally, or a dif
   const construct = { summon: true, summonKind: "construct", owner: "player" };
   return { pass: node.modifiers[0].value({ holder: realAlly, state: s }) === 1 && node.modifiers[0].value({ holder: construct, state: s }) === 1 };
 });
+// Bug fix (2 Jan 2027), Bug 96: the 3 tests above all call
+// node.modifiers[0].value(...) directly, bypassing the real registry
+// dispatch (modifiersForHook -> sourceActiveOn) entirely -- so none of
+// them would have caught that the entry's default source
+// ({kind:"passive", id:"sigil_bone"}, registerClassTreeModifiers' own
+// fallback) gated it on the skeleton's own passives.includes("sigil_bone"),
+// which a skeleton never has (only the PLAYER's state.passives is
+// ever populated). This test goes through the real end-to-end path
+// (resolveEnemyAttackOnAlly -> calculateDamage -> the actual registry
+// dispatch) instead.
+record("SIGIL-BONE-REAL-DISPATCH-REDUCES-DAMAGE-TAKEN-BY-A-REAL-SKELETON-01", "an enemy attack on a real skeleton summon (through the actual modifier registry dispatch, not a direct node.modifiers[0].value call) takes less damage with rank 2 learned than with the node unlearned", () => {
+  const sb = buildSandbox(true);
+  const s = freshBruiseInCombat(sb, "fire", 20);
+  const creature = sb.G("activeEnemySlot")(s.combat).creatureObj;
+  const resolveEnemyAttackOnAlly = sb.G("resolveEnemyAttackOnAlly");
+  const createSummon = sb.G("createSummon");
+
+  sb.seedRandom(7);
+  const baseline = createSummon(s, { kind: "skeleton", name: "Baseline Skeleton", health: 100000, maxHealth: 100000, atk: 30, ownerRole: "player" }).summon;
+  const hpBeforeBaseline = baseline.health;
+  withForcedHit(sb, () => resolveEnemyAttackOnAlly(s, creature, baseline, null, 0));
+  const baselineDamage = hpBeforeBaseline - baseline.health;
+
+  learn(s, "sigil_bone", 2);
+  sb.seedRandom(7);
+  const ranked = createSummon(s, { kind: "skeleton", name: "Ranked Skeleton", health: 100000, maxHealth: 100000, atk: 30, ownerRole: "player" }).summon;
+  const hpBeforeRanked = ranked.health;
+  withForcedHit(sb, () => resolveEnemyAttackOnAlly(s, creature, ranked, null, 0));
+  const rankedDamage = hpBeforeRanked - ranked.health;
+
+  return { pass: baselineDamage > 0 && rankedDamage > 0 && rankedDamage < baselineDamage, baselineDamage, rankedDamage };
+});
 
 // ---- Rot (active, row-wide Blight, rank 2 also Corpse Rot) ----
 record("ROT-APPLIES-BLIGHT-TO-EVERY-ENEMY-IN-THE-ACTIVE-ROW-01", "rank 1 spreads Blight across the active enemy's row", () => {
@@ -360,6 +408,20 @@ record("BONE-BURST-NEVER-FIRES-FOR-A-NON-SKELETON-SUMMON-01", "owner/summonKind 
 });
 
 // ---- Ossuary (capstone, raises from every corpse this fight, up to 3) ----
+// Bug fix (2 Jan 2027), Bug 100: same fix as Raise Sul-Keth's own --
+// Ossuary's 6-round cooldown used to start even on a cast that raised
+// nothing for lack of a corpse, leaving it stuck "still recovering"
+// for 6 whole rounds with zero benefit.
+record("OSSUARY-FAILED-CAST-WITHOUT-A-CORPSE-DOES-NOT-START-THE-COOLDOWN-01", "casting with no unused corpse does nothing -- a LATER cast, once a corpse exists, must still succeed with no cooldown refusal", () => {
+  const sb = buildSandbox(true);
+  const s = freshBruiseInCombat(sb, "fire", 20);
+  learn(s, "ossuary", 1);
+  sb.G("useTreeUtilityAbility")(s, "ossuary");
+  pushFakeCorpse(s, "F1");
+  const lines = sb.G("useTreeUtilityAbility")(s, "ossuary");
+  const skeleton = (s.party || []).find((a) => a.summon && a.summonKind === "skeleton");
+  return { pass: !!skeleton && !lines.some((l) => /still recovering/i.test(l)), lines, skeleton: !!skeleton };
+});
 record("OSSUARY-RAISES-ONE-SKELETON-PER-UNUSED-CORPSE-UP-TO-THREE-01", "three unused corpses this fight yield three skeletons", () => {
   const sb = buildSandbox(true);
   const s = freshBruiseInCombat(sb, "fire", 20);
@@ -388,6 +450,24 @@ record("OSSUARY-SKELETONS-EXPIRE-AFTER-3-ROUNDS-01", "expiresInRounds: 3, unlike
   sb.G("useTreeUtilityAbility")(s, "ossuary");
   const skeleton = s.party.find((a) => a.summon && a.summonKind === "skeleton");
   return { pass: skeleton.expiresInRounds === 3, expiresInRounds: skeleton.expiresInRounds };
+});
+// Bug fix (2 Jan 2027), Bug 98: tickSummonExpiries used to be called
+// only from playerAttack's own end-of-turn tail (pipeline.js), so a
+// timed summon's own countdown never moved on a round where the
+// player cast an element ability instead of a plain basic attack.
+// tickSummonUpkeep (summons.js) is now also called from
+// useElementAbility's own tail -- this casts "ignite" (a real element
+// ability, not "fight") and confirms the timer still ticked.
+record("OSSUARY-SKELETON-EXPIRY-STILL-TICKS-ON-A-NON-BASIC-ATTACK-ACTION-01", "casting an element ability (not playerAttack) still ticks the skeleton's own expiresInRounds countdown", () => {
+  const sb = buildSandbox(true);
+  const s = freshBruiseInCombat(sb, "fire", 20);
+  learn(s, "ossuary", 1);
+  pushFakeCorpse(s, "F1");
+  sb.G("useTreeUtilityAbility")(s, "ossuary");
+  const skeleton = s.party.find((a) => a.summon && a.summonKind === "skeleton");
+  const before = skeleton.expiresInRounds;
+  sb.G("useElementAbility")(s, "fire");
+  return { pass: before === 3 && skeleton.expiresInRounds === 2, before, after: skeleton.expiresInRounds };
 });
 record("OSSUARY-RANK2-GRANTS-MORE-HEALTH-AND-ATTACK-THAN-RANK1-01", "50%/70% power by rank", () => {
   const sb = buildSandbox(true);

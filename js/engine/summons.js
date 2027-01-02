@@ -139,8 +139,22 @@ function createSummon(state, opts) {
     maxHealth: opts.maxHealth,
     atk: opts.atk,
     def: snapshotted.def,
-    acc: snapshotted.acc,
-    agi: snapshotted.agi,
+    // Bug fix (2 Jan 2027), Bug 95: a summon lives on state.party as a
+    // plain ally (this file's own header comment), so its Accuracy/
+    // Agility are read through stat()'s ally branch -- effectiveAllyAcc/
+    // effectiveAllyAgility (companion.js), which read ally.accuracy/
+    // ally.agility, the same full field names every real recruited ally
+    // (state.js's recruitAlly) already uses. This object used to store
+    // the snapshot under the abbreviated acc/agi keys instead (matching
+    // SUMMON_KIND_FACTORS' own naming, fine as scratch-object keys, but
+    // wrong as the summon's own stored fields) -- ally.accuracy/
+    // ally.agility were always undefined for a summon, so every
+    // summon's own attack rolls and defense checks read 0/NaN
+    // Accuracy/Agility regardless of the owner's real stats. def is
+    // unaffected: effectiveAllyDef already reads the same abbreviated
+    // ally.def every other ally uses.
+    accuracy: snapshotted.acc,
+    agility: snapshotted.agi,
     delivery: opts.delivery || SUMMON_KIND_DEFAULT_DELIVERY[opts.kind],
     damageType: opts.damageType || SUMMON_KIND_DEFAULT_DAMAGE_TYPE[opts.kind],
     position,
@@ -217,7 +231,18 @@ function resolveOneSummonAction(state, summon) {
   const elementalCarvingsRank = (summon.summonKind === "construct" && summon.owner === "player") ? ((state.learnedNodes && state.learnedNodes.elemental_carvings) || 0) : 0;
   if (elementalCarvingsRank > 0 && state.activeElement) {
     summon.buffs = summon.buffs || {};
-    summon.buffs.infusedElement = { damageType: state.activeElement, pctBonus: 0, turns: null, statusId: null, appliesStatusOnHit: false };
+    // Bug fix (2 Jan 2027), Bug 107: infusedElement.damageType is a
+    // real damage-type-family key (e.g. "spatial"), read back by
+    // allyInfusedDamageType/Resonance/infused_element_bonus against
+    // dmgTags and DAMAGE_TYPES_FAMILIES -- NOT the raw element key
+    // (e.g. "transportation"), which Infuse Weapon/Elemental
+    // Communion's own writers (combat.js) never have to convert only
+    // because neither of their curated vocabularies happens to include
+    // a Spatial-family element. state.activeElement is the full set,
+    // so a Spatial Mage's construct stored the unconverted
+    // "transportation" here, which matched no damage-type family at
+    // all and fell through to physical.
+    summon.buffs.infusedElement = { damageType: elementKeyToDamageType(state.activeElement), pctBonus: 0, turns: null, statusId: null, appliesStatusOnHit: false };
   }
 
   const chosen = chooseAction(actor, ctx);
@@ -285,9 +310,20 @@ function fallOwnerSummons(state, ownerRole) {
 // resolveSummonActions so an expiring summon still gets its final
 // round's own attack first). A non-timed summon (expiresInRounds null)
 // is untouched.
-function tickSummonExpiries(state, ownerRole) {
+// maxSummonOrder (Bug fix, 2 Jan 2027, Bug 98): optional -- when set,
+// skips any summon created AFTER that point (summonOrder is assigned
+// once, at creation, strictly increasing -- see nextSummonOrder above).
+// useTreeUtilityAbility's own tail (combat.js) passes its pre-ability
+// snapshot here so a summon this SAME cast just created (Summon
+// Construct/Bind Familiars/Raise Sul-Keth/Ossuary all route through
+// it) isn't immediately ticked down on its own creation action.
+// playerAttack/useElementAbility/usePlayerAction never create a
+// summon mid-call, so they never pass this -- undefined skips no one,
+// exactly today's behavior.
+function tickSummonExpiries(state, ownerRole, maxSummonOrder) {
   const lines = [];
   for (const summon of livingSummonsForOwner(state, ownerRole)) {
+    if (maxSummonOrder != null && summon.summonOrder > maxSummonOrder) continue;
     if (summon.expiresInRounds == null) continue;
     summon.expiresInRounds -= 1;
     if (summon.expiresInRounds <= 0) {
@@ -315,10 +351,14 @@ function tickSummonExpiries(state, ownerRole) {
 // calculateDamage.incoming entry, abilitytrees.js); gated on rank > 0
 // so either rank grants it. Ticked alongside the other two per-round
 // summon effects (same pipeline.js call site).
-function tickConstructRegen(state, ownerRole) {
+// maxSummonOrder: see tickSummonExpiries' own header just above --
+// same exclusion, same reason (a construct Summon Construct itself
+// just created shouldn't repair on that same cast).
+function tickConstructRegen(state, ownerRole, maxSummonOrder) {
   if (!((state.learnedNodes && state.learnedNodes.reinforced_carvings) > 0)) return [];
   const lines = [];
   for (const summon of livingSummonsForOwner(state, ownerRole)) {
+    if (maxSummonOrder != null && summon.summonOrder > maxSummonOrder) continue;
     if (summon.summonKind !== "construct") continue;
     if (summon.health >= summon.maxHealth) continue;
     const healed = Math.max(1, Math.round(summon.maxHealth * 0.05));
@@ -345,6 +385,26 @@ function tickConstructResummonTimers(state, ownerRole) {
   }
   state.combat.player.constructResummonTimers = remaining;
   return lines;
+}
+
+// Bug fix (2 Jan 2027), Bug 98: tickSummonExpiries/tickConstructResummonTimers/
+// tickConstructRegen were only ever called from ONE place -- playerAttack's
+// own end-of-turn tail (pipeline.js) -- so a timed summon (Ossuary
+// skeletons) never expired, a destroyed construct's resummon timer
+// never counted down, and a construct never repaired its flat 5%
+// Health, on any round where the player cast an element ability or a
+// tree ability instead of a plain basic attack. Factored into one
+// shared per-round upkeep call, now also invoked at the other 3 real
+// end-of-round exit points (useElementAbility/pipeline.js,
+// usePlayerAction/resolver.js, useTreeUtilityAbility/combat.js) --
+// everywhere playerAttack's own tacticsLine/checkReflectDeath tail is
+// independently duplicated. NOT called from useTreeUtilityAbility's
+// own Unbound Step short-circuit (unboundStepShortCircuitedThisCast),
+// since that branch's own header is explicit the round hasn't
+// genuinely ended there.
+function tickSummonUpkeep(state, ownerRole, maxSummonOrder) {
+  if (!state.combat) return [];
+  return [...tickSummonExpiries(state, ownerRole, maxSummonOrder), ...tickConstructResummonTimers(state, ownerRole), ...tickConstructRegen(state, ownerRole, maxSummonOrder)];
 }
 
 // §1.6 row 4: "the fight ends -- all summons removed." Silent (no

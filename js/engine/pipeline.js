@@ -3122,6 +3122,15 @@ function rollPlayerDamageCoreForPipeline(actor, target, ctx, activeElement, acti
   // cover mitigation above, which is about the DEFENDER. A spell-
   // delivery attack never reaches this (backRowMeleeOutgoingMultiplier
   // returns 1 unless action.delivery === "melee").
+  // Bug fix (2 Jan 2027), Bug 89: Bruise's own tree-ability actions
+  // (Raw Bolt, etc.) now declare delivery: "melee" (abilitytrees.js,
+  // see raw_bolt's own comment) -- Tyler's own ruling that Bruise is a
+  // melee-channeled hybrid caster, unlike Mage's true ranged spells
+  // (delivery: "spell", still exempt here) -- so this line, and
+  // coverIncomingMitigation's identical gate a few lines above, both
+  // start doing real work for Bruise's own spells too, which is what
+  // lets Rend the Veil's bypass and Grounding Rift's reduction
+  // actually affect them.
   dmg = Math.max(1, Math.round(dmg * backRowMeleeOutgoingMultiplier(action && action.delivery, "player", state.combat.player.position, state)));
   // M2 close-out (30 Nov): same by-key dispatch as combat.js's own
   // identical block (rollPlayerDamage) -- see that block's own comment.
@@ -3667,12 +3676,16 @@ function applyAndReactPlayerActor(actor, target, dmgInfo, ctx, action) {
     const bleedRank = (state.learnedNodes && state.learnedNodes.arcane_bleed) || 0;
     if (bleedRank > 0) {
       const pct = [0.15, 0.25][Math.min(bleedRank, 2) - 1];
-      // enemySlot (this function's own target.store) is a snapshot taken
-      // before this hit's own resolution, not the live slot -- fireOnHit's
-      // own burning write (just above, this same function) goes through
-      // activeEnemySlot(state.combat) for exactly this reason, and this
-      // status write follows that same proven-live reference instead.
-      applyEnemyStatus(activeEnemySlot(state.combat), "arcane_bleed", { turns: 3, appliedBy: "player", dotPerTurn: Math.max(1, Math.round(edmg * pct)) });
+      // Bug fix (2 Jan 2027), Bug 108: activeEnemySlot(state.combat) is
+      // whichever enemy is merely FACED (combat.activeIndex) -- wrong
+      // the instant this hit's real target (enemySlot, this function's
+      // own target.store, already used above for the elementOnHit
+      // branch's own hp/lastDamageType writes) is a different enemy.
+      // Same bug, same fix, as every xOnHit hook already got for Bug
+      // 68 -- the comment this replaced had the reasoning backwards:
+      // enemySlot/target.store is this exact function's own proven-live
+      // reference for the real hit target, not a stale snapshot.
+      applyEnemyStatus(enemySlot, "arcane_bleed", { turns: 3, appliedBy: "player", dotPerTurn: Math.max(1, Math.round(edmg * pct)) });
     }
   }
   // Old Magic, Root: Flicker of the Old Ways ("melee attacks have a 15%
@@ -3919,13 +3932,15 @@ function playerAttack(state) {
   // §1.6 row 3: a timed summon (Ossuary skeletons) expires at the END
   // of the owner's turn -- after its own final action above, not
   // before. No-ops for a summon with no expiresInRounds set.
-  if (state.combat) out.push(...tickSummonExpiries(state, "player"));
   // Summoner's Construct path (Mage advanced, 24 Dec): the resummon-
-  // after-5-rounds timer ticks alongside the expiry check just above,
-  // same end-of-turn timing -- see tickConstructResummonTimers' own
-  // header (summons.js).
-  if (state.combat) out.push(...tickConstructResummonTimers(state, "player"));
-  if (state.combat) out.push(...tickConstructRegen(state, "player"));
+  // after-5-rounds timer ticks alongside the expiry check, same
+  // end-of-turn timing -- see tickConstructResummonTimers' own header
+  // (summons.js). Bug fix (2 Jan 2027), Bug 98: tickSummonUpkeep
+  // (summons.js) -- same 3 ticks, now a shared helper so the other
+  // player-action end-of-turn tails (useElementAbility/this file,
+  // usePlayerAction/resolver.js, useTreeUtilityAbility/combat.js) get
+  // them too, not just a basic attack.
+  out.push(...tickSummonUpkeep(state, "player"));
   return checkReflectDeath(state, out);
 }
 
@@ -4240,6 +4255,10 @@ function useElementAbility(holder, elementKey) {
   if (state.health > 0) out.push(...lowHealthTriggerChecks(state));
   if (retaliation.damage === 0 && state.combat) out.push(...applyDodgeBlockNegateBonuses(state), ...applyLaughingGaleMissBonuses(state), ...applyEndlessHorizonEvasionBonuses(state));
   if ((retaliation.damage === 0 || (state.combat && state.combat.player.avatarOfWarTurns > 0)) && state.combat) out.push(...maybeRiposte(state, creature));
+  // Bug fix (2 Jan 2027), Bug 98: see tickSummonUpkeep's own header
+  // (summons.js) -- playerAttack's identical call (this file, above)
+  // was the only end-of-turn tail that ever ticked these.
+  out.push(...tickSummonUpkeep(state, "player"));
   const tl = tacticsLine(state);
   if (tl) out.push(tl);
   return checkReflectDeath(state, out);

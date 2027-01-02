@@ -37,6 +37,18 @@
 const { buildSandbox } = require("./plain_sandbox.js");
 
 const ledger = [];
+// Bug fix (2 Jan 2027), Bug 84: a dedicated async-aware sibling to
+// record (below), for the one test that needs the real, async
+// handleInput (parser.js) dispatch rather than a direct, synchronous
+// engine-function call. Every other test in this file stays on the
+// plain synchronous record -- this just pushes a placeholder entry
+// immediately and resolves it from the async IIFE at the bottom of
+// this file, right before the final tally, so ordering/printing stays
+// identical to every other ledger file in this series.
+function recordAsync(code, description, asyncFn) {
+  const entry = { code, description, pass: false, errors: 0, detail: null, _pending: asyncFn() };
+  ledger.push(entry);
+}
 function record(code, description, fn) {
   let passed = false, errors = 0, detail = null;
   try {
@@ -183,6 +195,32 @@ record("UNTAMED-DOES-NOTHING-UNLEARNED-01", "with Untamed at rank 0, existing St
   const dmg2 = before2 - sb2.G("activeEnemySlot")(s2.combat).hp;
   return { pass: dmg1 === dmg2, dmg1, dmg2 };
 });
+// Bug fix (2 Jan 2027), Bug 83: gainWildcastingStrain's own stamp ran
+// BEFORE beginTurn's actionCounter increment (same action, just earlier
+// in useTreeAbility's pre-cast block) -- so Untamed's own damage
+// modifier, reading currentWildcastingStrain during THIS SAME cast's
+// damage resolution (which happens after beginTurn runs), saw the
+// just-gained Strain as exactly 1 round old and decayed it straight
+// back to 0 before ever applying the bonus. Starting from 0 existing
+// Strain isolates this -- the ONLY Strain in play for this cast is the
+// 1 point Raw Bolt's own cast just added.
+record("UNTAMED-SEES-THIS-SAME-CASTS-OWN-FRESH-STRAIN-GAIN-NOT-DECAYED-BACK-TO-ZERO-01", "casting Raw Bolt from 0 existing Strain with Untamed learned still deals more damage than the same cast with Untamed unlearned -- the 1 Strain this very cast adds must count for its own damage roll", () => {
+  const sb = buildSandbox(true);
+  const s1 = freshBruiseInCombat(sb, "fire", 20);
+  learn(s1, "raw_bolt", 1);
+  learn(s1, "untamed", 3);
+  const before1 = sb.G("activeEnemySlot")(s1.combat).hp;
+  withForcedHit(sb, () => withForcedChance(sb, 0.5, () => sb.G("useTreeAbility")(s1, "raw_bolt")));
+  const dmg1 = before1 - sb.G("activeEnemySlot")(s1.combat).hp;
+
+  const sb2 = buildSandbox(true);
+  const s2 = freshBruiseInCombat(sb2, "fire", 20);
+  learn(s2, "raw_bolt", 1);
+  const before2 = sb2.G("activeEnemySlot")(s2.combat).hp;
+  withForcedHit(sb2, () => withForcedChance(sb2, 0.5, () => sb2.G("useTreeAbility")(s2, "raw_bolt")));
+  const dmg2 = before2 - sb2.G("activeEnemySlot")(s2.combat).hp;
+  return { pass: dmg1 > dmg2, dmg1, dmg2 };
+});
 
 // ---- Wild Surge (active) ----
 record("WILD-SURGE-HITS-EVERY-ENEMY-IN-THE-TARGETS-ROW-NOT-OTHER-ROWS-01", "a 2nd same-row enemy takes damage, a 3rd different-row enemy does not", () => {
@@ -229,6 +267,36 @@ record("HARD-LESSONS-REDUCES-INCOMING-DAMAGE-WHILE-EXHAUSTED-BY-RANK-01", "rank 
   sb2.G("mitigateAndApplyHitOnPlayer")(s2, 100, "physical");
   const taken2 = hpBefore2 - s2.health;
   return { pass: taken1 < 100 && taken2 < taken1, taken1, taken2 };
+});
+// Bug fix (2 Jan 2027), Bug 84: parser.js's own mustSkipNextAction
+// intercept (handleInput) used to clear the flag BEFORE calling
+// resolveSkippedPlayerAction, which immediately runs beginTurn -- the
+// very round the player is actually unable to act and Hard Lessons'
+// mitigation is supposed to cover. Drives the REAL async handleInput
+// dispatch (recordAsync, above) rather than calling an engine function
+// directly, since the fix lives in handleInput's own call ordering. A
+// self-inflicted DoT tick (tickPlayerStatuses, ticked inside that same
+// beginTurn call) is a deterministic, toHit:"none" hit through the
+// exact same calculateDamage.incoming pipeline Hard Lessons hooks, so
+// this needs no forced hit-roll or RNG pinning.
+recordAsync("HARD-LESSONS-STILL-APPLIES-DURING-THE-SKIPPED-ROUNDS-OWN-RESOLUTION-01", "handleInput's real Exhaustion dispatch still lets Hard Lessons mitigate that same round's own self-DoT tick -- rank 2 (30% less) takes less damage than rank 0 on the same skipped round", async () => {
+  const sb = buildSandbox(true);
+  const s1 = freshBruiseInCombat(sb, "fire", 20);
+  s1.combat.player.mustSkipNextAction = true;
+  s1.combat.player.playerStatuses.burning = { name: "Burning", debuff: {}, dot: { pctMaxHp: 0.10 }, turnsLeft: 2, stacks: 1 };
+  const hpBefore1 = s1.health;
+  await sb.G("handleInput")("attack", s1);
+  const takenUnlearned = hpBefore1 - s1.health;
+
+  const sb2 = buildSandbox(true);
+  const s2 = freshBruiseInCombat(sb2, "fire", 20);
+  learn(s2, "hard_lessons", 2);
+  s2.combat.player.mustSkipNextAction = true;
+  s2.combat.player.playerStatuses.burning = { name: "Burning", debuff: {}, dot: { pctMaxHp: 0.10 }, turnsLeft: 2, stacks: 1 };
+  const hpBefore2 = s2.health;
+  await sb2.G("handleInput")("attack", s2);
+  const takenLearned = hpBefore2 - s2.health;
+  return { pass: takenLearned > 0 && takenLearned < takenUnlearned, takenLearned, takenUnlearned };
 });
 record("HARD-LESSONS-DOES-NOTHING-WHILE-NOT-EXHAUSTED-01", "with mustSkipNextAction false, Hard Lessons has no effect", () => {
   const sb = buildSandbox(true);
@@ -380,7 +448,24 @@ record("STRAIN-DOES-NOT-DECAY-ON-A-ROUND-THAT-ADDS-IT-01", "casting a Wildcastin
   return { pass: s.combat.player.wildcastingStrain === 4, strain: s.combat.player.wildcastingStrain };
 });
 
-const passed = ledger.filter((l) => l.pass).length;
-console.log(ledger.map((l) => `${l.pass ? "PASS" : "FAIL"} ${l.code}: ${l.description}${l.pass ? "" : ` -- ${JSON.stringify(l.detail)}`}`).join("\n"));
-console.log(`RESULT: ${passed}/${ledger.length}`);
-if (passed !== ledger.length) process.exitCode = 1;
+// Bug fix (2 Jan 2027), Bug 84: resolve every recordAsync entry's
+// pending promise before tallying -- record's own entries have no
+// _pending field, so they're skipped untouched.
+(async () => {
+  for (const entry of ledger) {
+    if (!entry._pending) continue;
+    try {
+      const ok = await entry._pending;
+      entry.pass = ok && typeof ok === "object" && "pass" in ok ? !!ok.pass : !!ok;
+      entry.detail = ok;
+    } catch (e) {
+      entry.errors = 1;
+      entry.detail = { error: e.message, stack: (e.stack || "").split("\n").slice(0, 5).join(" / ") };
+    }
+    delete entry._pending;
+  }
+  const passed = ledger.filter((l) => l.pass).length;
+  console.log(ledger.map((l) => `${l.pass ? "PASS" : "FAIL"} ${l.code}: ${l.description}${l.pass ? "" : ` -- ${JSON.stringify(l.detail)}`}`).join("\n"));
+  console.log(`RESULT: ${passed}/${ledger.length}`);
+  if (passed !== ledger.length) process.exitCode = 1;
+})();
