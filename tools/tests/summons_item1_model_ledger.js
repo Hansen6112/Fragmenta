@@ -256,6 +256,27 @@ record("SUM1-END-FALL-OWNER-DESTROYS-ALL-SUMMONS-01", "when the owner falls (pla
   return { pass: con.alive === false && fam.alive === false };
 });
 
+// Bug fix (2 Jan 2027), Bug 103: resolvePlayerDefeatOrDowned's own
+// "down" branch (combat.js) calls fallOwnerSummons for its side effect
+// only, discarding its return (each fallen summon's own line) outright
+// -- nothing ever printed that a summon fell with the player, Bone
+// Burst's own explosion text included. Now folded into the single
+// string this function returns at every one of its own call sites.
+record("SUM1-BUG103-DOWN-MESSAGE-INCLUDES-A-FALLEN-SUMMONS-OWN-LINE-01", "resolvePlayerDefeatOrDowned's own down message includes the line for a summon that falls with the player, not just the bare down narration", () => {
+  const sb = buildSandbox(true);
+  const s = makeState(sb);
+  s.recruitAlly("kessa"); // a standing ally, so the player goes DOWN rather than the fight ending outright
+  sb.seedRandom(1);
+  sb.G("startCombat")(s, "gloomhawk", 20);
+  const con = sb.G("createSummon")(s, STUB_CONSTRUCT).summon;
+  s.health = 0;
+  const msg = sb.G("resolvePlayerDefeatOrDowned")(s);
+  return {
+    pass: con.alive === false && typeof msg === "string" && msg.includes(con.name) && /falls with you/i.test(msg),
+    msg,
+  };
+});
+
 // Bug fix (2 Jan 2027), Bug 93: with only a summon left beside the
 // player (no real companion), falling used to wrongly go "down" (as if
 // a companion could carry the fight), then the fight's own wipe check

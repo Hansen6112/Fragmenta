@@ -6449,12 +6449,16 @@ function resolvePlayerDefeatOrDowned(state) {
     // one case that DOESN'T go on to null state.combat (the fight
     // continues with the player's allies carrying it), so this is the
     // one spot clearAllSummons' own fight-end cleanup below would never
-    // reach -- fallOwnerSummons is called here for its side effect only;
-    // this function's return is a single string everywhere it's called
-    // (6 call sites across combat.js/pipeline.js), so the summons' own
-    // narrative lines are intentionally not folded in here.
-    fallOwnerSummons(state, "player");
-    return `The hit takes everything out of you — you go down hard, the world swimming, and there's nothing left in you to answer it with. Your allies close ranks and keep fighting; whatever happens next isn't yours to decide.`;
+    // reach -- fallOwnerSummons is called here for its side effect.
+    // Bug fix (2 Jan 2027), Bug 103: fallOwnerSummons's own return (each
+    // fallen summon's line, plus a skeleton's own Bone Burst explosion
+    // text) used to be discarded outright -- every one of this
+    // function's 9 call sites only ever pushes/joins its return as a
+    // single line, so the summons' own narrative is folded into that
+    // same string (space-joined, same convention the dungeon-rescue
+    // branch below already uses) rather than returned separately.
+    const summonFallLines = fallOwnerSummons(state, "player");
+    return [`The hit takes everything out of you — you go down hard, the world swimming, and there's nothing left in you to answer it with. Your allies close ranks and keep fighting; whatever happens next isn't yours to decide.`, ...summonFallLines].join(" ");
   }
   // §2 step 4: party wipe — no ally STANDING to carry the fight, whether
   // solo from the start, every ally has since fallen, or every ally left
