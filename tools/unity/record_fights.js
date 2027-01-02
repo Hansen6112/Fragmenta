@@ -698,7 +698,8 @@ async function recordTrees(count, masterSeed, classId) {
   const sets = Object.entries(G("SETS")).filter(([, set]) => Object.values(set.bonuses).some((b) => setBonuses(b).some((x) => [...TREE_SET_BONUSES, "stonewarden_first_hit_75", "legion_shield_wall", "bleed_exploitation"].includes(x)))).map(([name]) => name);
   const SYNERGY_SET = Object.keys(G("SETS")).find((name) => Object.values(G("SETS")[name].bonuses).some((b) => setBonuses(b).includes("prekabal_generic_synergy_140")));
   const trees = G("getClassTrees")(classId), all = trees.flatMap((tree) => tree.nodes.map((node) => ({ tree, node })));
-  for (const focus of all) for (let i = 0; i < count; i++) {
+  const wanted = process.env.FOCUS ? process.env.FOCUS.split(",") : null;
+  for (const focus of all.filter((f) => !wanted || wanted.includes(f.node.id))) for (let i = 0; i < count; i++) {
     const { tree } = focus;
     const others = tree.kind === "advanced" ? [...tree.unlock.baseTrees] : below(3) ? [] : [pick(trees).id];
     const together = i % 2 ? USED_TOGETHER[focus.node.id] || [] : [];

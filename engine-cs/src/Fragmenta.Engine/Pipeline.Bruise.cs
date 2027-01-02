@@ -15,9 +15,9 @@ namespace Fragmenta.Engine
         private double StrainNow()
         {
             int rounds = _combat.Round - _combat.StrainRound;
-            if (rounds <= 0) return _combat.Strain;
+            if (rounds > 0) _combat.Strain = Math.Max(0, _combat.Strain - rounds * (1 - ByRank("waste_not", 0.2, 0.35)));
             _combat.StrainRound = _combat.Round;
-            return _combat.Strain = Math.Max(0, _combat.Strain - rounds * (1 - ByRank("waste_not", 0.2, 0.35)));
+            return _combat.Strain;
         }
 
         private void GainStrain(int amount, List<string> lines)
@@ -66,7 +66,6 @@ namespace Fragmenta.Engine
             {
                 _moreMagic = StrainNow() * ByRank("overflow", 0.3, 0.4);
                 _combat.Strain = 0;
-                _combat.StrainRound = _combat.Round + 1;
             }
             if (attack.ChangesRow) ChangeRow(blurFor: 3); // The round that starts now counts as one.
             if (attack.Uncounterable) _combat.NextAttack ??= 0;
@@ -204,10 +203,9 @@ namespace Fragmenta.Engine
                     return true;
                 case "step_between":
                     if (friend == null) lines.Add("Step between whom? Try \"step between on <ally>.\"");
-                    else if (friend.Position == null || friend.Position == _combat.PlayerPosition) lines.Add("There's nowhere to step -- you're already there.");
                     else
                     {
-                        MoveTo(friend.Position);
+                        MoveTo(friend.Position!);
                         lines.Add($"You blink past {friend.Name}, trading places in an instant.");
                     }
                     return true;

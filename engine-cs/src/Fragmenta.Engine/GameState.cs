@@ -109,7 +109,7 @@ namespace Fragmenta.Engine
                 PendingElementChoice = false;
             }
             Attuned = null;
-            if (ActiveElement != SecondElement) ActiveElement = Element;
+            ActiveElement = Element;
             _magicFromTrees = _speedFromTrees = 0;
             AddMaxHealth(-_healthFromTrees);
             _healthFromTrees = 0;

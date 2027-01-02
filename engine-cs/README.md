@@ -100,27 +100,17 @@ With the Divine Regalia:
 
 With summons (the Mage's Summoner and the Bruise's Necromancer):
 
+- Summons only attack after the player's basic attack, or when they fail to flee.
+  After an ability or an element they do nothing (only `playerAttack` has
+  `resolveSummonActions`).
 - When a familiar kills an enemy other than the one the player faces, the one
   the player faces dies instead, whatever Health it has left. The other fights on
-  without any (`resolveKill` only knows `activeIndex`). It is rare, because
-  familiars rarely hit and do little damage.
-- Summons have 0 Accuracy and 0 Agility, whatever changes them: `createSummon`
-  calls them `acc` and `agi`, and they are read as `accuracy` and `agility`.
-- Reinforced Carvings and Sigil Bone don't protect a summon, and the second rank
-  of Swarm of Echoes doesn't make familiars hit harder. They are only looked up
-  for someone who has learned them (`modifiersFor`).
-- Summons attack twice in a round in which the player uses a basic attack: right
-  after the player, and when it is a companion's turn (`buildInitiativeOrder`).
-- After an ability or an element, a construct isn't repaired and the time Ossuary's
-  skeletons have doesn't pass. Only `playerAttack` does that.
-- A construct that is destroyed never comes back after 5 rounds: `destroySummon`
-  doesn't pass on why it fell.
-- Raise Sul-Keth and Ossuary are spent even if there is no body to raise, or no
-  room (`useTreeUtilityAbility` counts the use first).
+  without any (`resolveKill` only knows `activeIndex`).
+- A round that the player loses, or in which they fail to flee, doesn't count for how
+  long Ossuary's skeletons stay, a construct's repairs or its return
+  (`resolveSkippedPlayerAction` has no `tickSummonUpkeep`).
 - Blight from Withering Touch and Rot does no damage each round
   (`inflictStatusOnHit` gives an amount to Bleeding, Venom and Burning only).
-- With Elemental Carvings, a Spatial Mage's constructs still do physical damage
-  (`infusedElement` gets "transportation" instead of "spatial").
 - Nothing is printed when summons fall with the player, not even the damage
   from Bone Burst (`resolvePlayerDefeatOrDowned` drops the lines).
 
@@ -129,45 +119,20 @@ In the Bruise's ability trees:
 - Every attack of a Bruise's is a spell, so Improvised Rune, Rift Strike and
   Severing Cut use their Magic instead of their Attack, and a higher rank does
   no more damage (`isSpell` in `rollPlayerDamageCoreForPipeline`).
-- Unified Theory, meant for attacks that aren't spells, still adds its damage to
-  the elements' abilities, such as Ignite (they have no `magicPctByRank`).
-- Strain also goes down in the round it is gained, so 1 from Raw Bolt or
-  Scattershot only makes up for that round. From none, it is gone before
-  Untamed counts it. Without Waste Not, being Exhausted by it takes 13 rounds
-  of nothing but these attacks and Wild Surge (`currentWildcastingStrain`).
-- Hard Lessons helps in the round that ends in Exhaustion, but not in the one
-  that is lost to it (`mustSkipNextAction` is cleared first).
-- Blur does nothing for Passing Strike or `shift`: the next round starts, and
-  ends it, before anyone attacks (`performPlayerRowChange`).
-- Step Between can't be used: the game doesn't understand it with a name after
-  it, and without one it asks for a name (`matchTreeAbilityVerb`).
-- Unbound Step doesn't let the player act twice. Everyone still acts after it,
-  and only nobody goes first in the next round. A companion who went first in
-  the round it is used doesn't act in the next (`resolveSpeedInitiative`).
-- Rend the Veil only helps companions, and Grounding Rift nobody: both are about
-  a weapon's hit and rows, and a Bruise's spells ignore those.
-- The second element from Borrowed Element stays after starting over
-  (`respecAbilityTrees` only knows Twin Attunement).
-- Arcane Bleed always happens to the enemy the player faces, also when the spell
-  hit another (`activeEnemySlot` in `applyAndReactPlayerActor`).
-- An enemy that dies of Twin Casting, a Flicker of the Old Ways, Improvised Rune
-  or a Recollection still acts, and falls when the next round starts
-  (`deferKillCheck` in `resolveOldMagicElementalProc`).
+- Unbound Step gives a second action, but the back row makes that one weaker after
+  all: `resolveSpeedInitiative` clears `unboundStepPendingExtraAction` before it.
+- Grounding Rift only counts the hits of Scattershot and Wild Surge on others than
+  their target, and only makes those stronger: `groundingRiftMarked` is written to
+  a copy of the enemy the player faces (`enemySlot` in `usePlayerAction`).
+- An enemy that dies of Twin Casting, a Flicker of the Old Ways or Improvised Rune
+  still acts, and falls when the next round starts (`deferKillCheck` in
+  `resolveOldMagicElementalProc`). Recollection is right.
 
-In the Mage's ability trees:
+In any class's ability trees:
 
-- Starting over leaves the second element active when it was, although the Mage
-  no longer has it, so their spells keep using it (`respecAbilityTrees` leaves
-  `activeElement`).
-- Once Offerendi makes their magic divine, a Mage who changes to their second
-  element can't change back to the one they started with (`switchActiveElement`
-  doesn't know `originalElement`). The same goes for a Bruise with Necromancer.
-
-In the Apothecary's ability trees:
-
-- Every hit on an enemy that is Asleep should be critical, but that never comes up:
-  it wakes when it loses its turn, before the player can attack again
-  (`consumeEnemySleepCharge`).
+- An ability that isn't an attack stops the JavaScript game with an error when it
+  ends the fight, such as one that costs the player their last Health
+  (`useTreeUtilityAbility` counts the bodies after it). C# goes on.
 
 ## Checking it
 
