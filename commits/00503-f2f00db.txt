@@ -1,0 +1,33 @@
+range: 2ca8152d4bb77824833b850f112950ba584e1787..f2f00db6e093de4e457e370a14db9a1e006af77a
+=== f2f00db6e093de4e457e370a14db9a1e006af77a 2027-01-02 00:53:29 +0000
+Bug 101: Blight (Withering Touch/Rot) does no damage each round
+STATUS_EFFECTS.blight's dot.pctMaxHp is never read for an enemy target
+(enemystatus.js's own header: the enemy-side status bag requires a flat
+dotPerTurn, set by whichever ability/rider applied it, not the shared
+table's %maxHp field). Every other DoT-carrying status applied to an
+enemy already computes its own flat dotPerTurn at the call site (Bug
+46/56's "20% of the hit" convention for bleed/venom/burning) -- "blight"
+was missing from both of its own two callers, so it landed but
+tickEnemyStatusBag's `if (entry.dotPerTurn > 0)` gate silently skipped
+it every round.
+
+Withering Touch's own inflictStatusOnHit call now includes "blight" in
+the existing 20%-of-the-hit list (actions.js), the same fix shape as
+bleed/venom/burning.
+
+Rot's own inflictOnEnemyRow call (combat.js) has no hit at all to take
+a % of -- it's a pure row-wide status application -- so no doc gives
+its DoT an independent number. Scaled off the player's Magic instead,
+reusing this same tree's own Raise Sul-Keth/Ossuary convention for
+turning Magic into a flat combat number, at 20%/30% by rank. This
+specific percentage is a judgment call, flagged here in case a
+different number was intended.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4fM3rLvbfUJXL17CRFtwk
+
+
+ js/data/actions.js                       |  9 ++++++++-
+ js/engine/combat.js                      | 17 ++++++++++++++++-
+ tools/tests/bruise_necromancer_ledger.js | 31 +++++++++++++++++++++++++++++++
+ 3 files changed, 55 insertions(+), 2 deletions(-)

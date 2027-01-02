@@ -1,0 +1,32 @@
+diff --git a/js/engine/combat.js b/js/engine/combat.js
+index 44dbc53..ddc3ae9 100644
+--- a/js/engine/combat.js
++++ b/js/engine/combat.js
+@@ -11787,11 +11787,26 @@ function applyTreeUtilityAbilityEffect(state, node, rank, creature, ally) {
+     const statuses = cfg.statusesByRank[Math.min(rank, cfg.statusesByRank.length) - 1];
+     const activePos = activeEnemySlot(state.combat).position;
+     const row = activePos && activePos[0];
++    // Bug fix (2 Jan 2027), Bug 101: "blight" carries a DoT
++    // (STATUS_EFFECTS.blight's own dot.pctMaxHp), but applyEnemyStatus
++    // never read that field for an enemy target (enemystatus.js's own
++    // header is explicit it's party-only) -- every OTHER caller that
++    // lands a DoT status on an enemy computes its own flat dotPerTurn
++    // (Bug 46/56's "20% of the hit" convention), but Rot has no hit at
++    // all to take a % of; it's a pure row-wide status application.
++    // No doc gives Rot's own DoT a number independent of a hit, so
++    // this scales off the player's Magic the same way this tree's own
++    // Raise Sul-Keth/Ossuary already convert Magic into a flat combat
++    // number (atkPct * magic) -- 20%/30% by rank, a judgment call
++    // flagged here rather than guessed silently; a different number
++    // may have been intended.
++    const blightDotPctByRank = [0.20, 0.30];
++    const blightDotPerTurn = Math.max(1, Math.round(stat(state, makePlayerCombatant(state), "magic") * blightDotPctByRank[Math.min(rank, blightDotPctByRank.length) - 1]));
+     let anyApplied = false;
+     for (const enemySlot of state.combat.enemies) {
+       if (!enemySlot.alive || !enemySlot.position || enemySlot.position[0] !== row) continue;
+       for (const statusId of statuses) {
+-        const result = applyEnemyStatus(enemySlot, statusId, { appliedBy: "player" });
++        const result = applyEnemyStatus(enemySlot, statusId, { appliedBy: "player", dotPerTurn: statusId === "blight" ? blightDotPerTurn : undefined });
+         if (result.applied) anyApplied = true;
+       }
+     }
